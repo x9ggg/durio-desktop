@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history-green-2/receipt.json",
+    "sha256": "24b1de0d4a2a9ce591b45a7d0ba5391a11d6f2cff0aaa98a10cf7e2c6314e1a8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history-hm15-later-page-becomes-first/receipt.json",
+    "sha256": "b8d99c4e081a5c18caef3cbca04266ebd7429cbb5f8e516aed2092219d9016d4"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "an unchanged first page keeps later pages, the opened commit and its diff"
+  ],
+  "killedBy": [
+    "a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)"
+  ]
+}

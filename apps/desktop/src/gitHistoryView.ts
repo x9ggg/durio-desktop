@@ -16,26 +16,39 @@ export function historyFlow(
   render: (view: HistoryView) => void,
 ) {
   let revision = Symbol();
+  let rereading = Symbol();
   let view: HistoryView = emptyHistory();
+  /** 当前显示的第一页；读取失败清空列表后没有。 */
+  let first: GitHistoryPage | undefined;
   function emit(next: HistoryView) {
     view = next;
     render(view);
   }
+  function show(next: HistoryView, request: GitHistoryRequest) {
+    emit(next);
+    first = shownFirstPage(first, next, request);
+  }
   async function load(request: GitHistoryRequest, previous: Omit<HistoryView, 'busy'>) {
     const mine = (revision = Symbol());
     emit({ ...previous, busy: true });
-    let next: HistoryView;
-    try {
-      const result = await read(request);
-      if (result.kind !== request.kind) throw new Error('提交历史返回了错误的结果类型');
-      next = historyResult(result, previous);
-    } catch (error) {
-      next = { ...emptyHistory(), error: String(error) };
-    }
-    if (mine === revision) emit(next);
+    const next = await settle(read, request, previous);
+    if (mine === revision) show(next, request);
   }
   async function refresh() {
-    await load({ kind: 'page', cursor: null }, emptyHistory());
+    rereading = Symbol();
+    await load(FIRST_PAGE, emptyHistory());
+  }
+  /**
+   * 仓库状态变化后的重读：读取期间保留已显示的内容；第一页没变时全部保留（后续页、详情、diff 与进行中的读取），
+   * 变了换成新的第一页，失败时清空并给出原因。还没有显示第一页时同 `refresh`。
+   */
+  async function reread() {
+    if (!first) return refresh();
+    const mine = (rereading = Symbol());
+    const next = await settle(read, FIRST_PAGE, emptyHistory());
+    if (mine !== rereading || unchanged(next, first)) return;
+    revision = Symbol();
+    show(next, FIRST_PAGE);
   }
   async function more() {
     if (view.busy || !view.page.next) return;
@@ -49,8 +62,37 @@ export function historyFlow(
   }
   function dispose() {
     revision = Symbol();
+    rereading = Symbol();
   }
-  return { refresh, more, select, diff, dispose };
+  return { refresh, reread, more, select, diff, dispose };
+}
+
+const FIRST_PAGE: GitHistoryRequest = { kind: 'page', cursor: null };
+
+async function settle(
+  read: (request: GitHistoryRequest) => Promise<GitHistoryRead>,
+  request: GitHistoryRequest,
+  previous: Omit<HistoryView, 'busy'>,
+): Promise<HistoryView> {
+  try {
+    const result = await read(request);
+    if (result.kind !== request.kind) throw new Error('提交历史返回了错误的结果类型');
+    return historyResult(result, previous);
+  } catch (error) {
+    return { ...emptyHistory(), error: String(error) };
+  }
+}
+
+/** 显示 `next` 之后的第一页：失败清空列表后没有；读到新的第一页时换成它；其余读取不改变它。 */
+function shownFirstPage(first: GitHistoryPage | undefined, next: HistoryView, request: GitHistoryRequest) {
+  if (next.error !== undefined) return undefined;
+  return request.kind === 'page' && request.cursor === null ? next.page : first;
+}
+
+/** 重读到的第一页与当前显示的相同（同样的提交 SHA 序列与续页游标）：历史没变。读取期间列表被清空时不算相同。 */
+function unchanged(next: HistoryView, first: GitHistoryPage | undefined): boolean {
+  const key = (page: GitHistoryPage) => JSON.stringify([page.commits.map((commit) => commit.sha), page.next]);
+  return next.error === undefined && first !== undefined && key(next.page) === key(first);
 }
 
 function historyResult(result: GitHistoryRead, previous: Omit<HistoryView, 'busy'>): HistoryView {

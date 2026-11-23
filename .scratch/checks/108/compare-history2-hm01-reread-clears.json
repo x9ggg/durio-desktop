@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/history-green-3/receipt.json",
+  "mutant": ".scratch/checks/108/history2-hm01-reread-clears/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "the panel keeps the shown history while it rereads"
+  ]
+}

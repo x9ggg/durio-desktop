@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history-green-3/receipt.json",
+    "sha256": "af9554f80ac3c692dc822e83c701f4bb83e2d0aa8a05beba465b315b4df36850"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history2-hm07-failure-keeps-first/receipt.json",
+    "sha256": "15a25ece1b6d52e8c819625b94e538946c01703283f1fd036cd39656dfc6f4ca"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "with nothing shown the next reread says loading"
+  ],
+  "killedBy": [
+    "a failed status reread clears the history and shows the reason (ticket 108)"
+  ]
+}

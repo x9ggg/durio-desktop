@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=failed status reread",
+    "apps/desktop/src/gitHistoryView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a failed status reread clears the history and shows the reason (ticket 108)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

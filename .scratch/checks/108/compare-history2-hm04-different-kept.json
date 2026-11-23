@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/history-green-3/receipt.json",
+  "mutant": ".scratch/checks/108/history2-hm04-different-kept/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "changed history replaces the first page and drops later pages and the opened commit"
+  ]
+}

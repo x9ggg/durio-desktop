@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/history-green-3/receipt.json",
+  "mutant": ".scratch/checks/108/history2-hm02-failure-kept/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ]
+}

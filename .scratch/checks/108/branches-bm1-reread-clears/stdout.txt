@@ -1,0 +1,69 @@
+TAP version 13
+# Subtest: a reread after a status or panel change keeps the shown branches until the new list arrives (ticket 108)
+not ok 1 - a reread after a status or panel change keeps the shown branches until the new list arrives (ticket 108)
+  ---
+  duration_ms: 1.950792
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitBranchView.test.ts:136:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the picker keeps the shown branches while it rereads
+    + actual - expected
+    
+    + {}
+    - {
+    -   branches: {
+    -     branches: [
+    -       {
+    -         current: true,
+    -         kind: 'local',
+    -         name: 'main',
+    -         occupiedAt: null,
+    -         unavailable: '「main」已是当前分支'
+    -       }
+    -     ],
+    -     head: {
+    -       kind: 'branch',
+    -       name: 'main'
+    -     },
+    -     unavailable: null
+    -   }
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    branches:
+      head:
+        kind: 'branch'
+        name: 'main'
+      unavailable: ~
+      branches:
+        0:
+          name: 'main'
+          kind: 'local'
+          current: true
+          occupiedAt: ~
+          unavailable: '「main」已是当前分支'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitBranchView.test.ts:144:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a failed branch reread shows the reason without the previous choices, and an older read never wins (ticket 108)
+ok 2 - a failed branch reread shows the reason without the previous choices, and an older read never wins (ticket 108)
+  ---
+  duration_ms: 0.181625
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79.589

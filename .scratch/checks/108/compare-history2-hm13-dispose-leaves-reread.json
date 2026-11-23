@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/history-green-3/receipt.json",
+  "mutant": ".scratch/checks/108/history2-hm13-dispose-leaves-reread/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "an unmounted Workspace receives no late reread"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/branches-green-2/receipt.json",
+  "mutant": ".scratch/checks/108/branches-bm2-failure-kept/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitBranchView.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ]
+}

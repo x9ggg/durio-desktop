@@ -11,7 +11,7 @@ import {
   emptyHistory,
   type HistoryView,
 } from './gitHistoryView.ts';
-import type { GitHistoryRead, GitHistoryRequest } from '@durio/protocol';
+import type { GitHistoryCursor, GitHistoryRead, GitHistoryRequest } from '@durio/protocol';
 
 const commit = {
   sha: '1234567890abcdef1234567890abcdef12345678',
@@ -213,3 +213,166 @@ function pendingAt<T>(pending: T[], index: number): T {
   assert.ok(value, `request ${index} must be in flight`);
   return value;
 }
+
+const A = { ...commit, sha: 'aaaaaaaa11111111111111111111111111111111', title: 'A' };
+const B = { ...commit, sha: 'bbbbbbbb22222222222222222222222222222222', title: 'B' };
+const C = { ...commit, sha: 'cccccccc33333333333333333333333333333333', title: 'C' };
+
+function historyHarness() {
+  const pending: Array<{ resolve: (value: GitHistoryRead) => void; reject: (error: Error) => void }> = [];
+  const views: HistoryView[] = [];
+  const flow = historyFlow(
+    () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+    (view) => views.push(view),
+  );
+  const last = () => pendingAt(pending, pending.length - 1);
+  const page = (commits: (typeof commit)[], next: GitHistoryCursor | null): GitHistoryRead => ({
+    kind: 'page',
+    page: { commits: commits.map((row) => ({ ...row })), next: next && { ...next } },
+  });
+  /** 第一页 A、C（还有下一页）→ 加载更多 B → 点开 A → 看它的 diff。 */
+  async function opened() {
+    await answered(flow.reread(), page([A, C], { head: A.sha, offset: 2 }));
+    await answered(flow.more(), page([B], null));
+    await answered(flow.select(A.sha), { kind: 'commit', details: { commit: A, firstParent: null, files: [] } });
+    await answered(flow.diff(A.sha, 'f'), { kind: 'diff', diff: diffOf(A.sha) });
+    return views.at(-1);
+  }
+  async function answered(read: Promise<void>, value: GitHistoryRead) {
+    last().resolve(value);
+    await read;
+  }
+  return { flow, views, pending, last, page, opened, answered };
+}
+
+function diffOf(sha: string) {
+  const text = { kind: 'text' as const, text: 'x\n', version: { kind: 'file' as const, sha256: 'x', size: 2 } };
+  return { sha, firstParent: null, path: 'f', baseline: text, current: text };
+}
+
+test('a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)', async () => {
+  const h = historyHarness();
+  const first = h.flow.reread();
+  assert.equal(
+    historyPresentation(h.views.at(-1)!).loading,
+    '正在读取提交历史…',
+    'nothing shown yet still says loading',
+  );
+  await h.answered(first, h.page([A], { head: A.sha, offset: 1 }));
+  await h.answered(h.flow.more(), h.page([B], null));
+  await h.answered(h.flow.select(A.sha), { kind: 'commit', details: { commit: A, firstParent: null, files: [] } });
+  await h.answered(h.flow.diff(A.sha, 'f'), { kind: 'diff', diff: diffOf(A.sha) });
+  const shown = h.views.at(-1);
+  assert.deepEqual(
+    shown?.page.commits.map((row) => row.title),
+    ['A', 'B'],
+  );
+  assert.ok(shown?.details && shown.pane, 'the opened commit and its diff are shown');
+  const again = h.flow.reread();
+  assert.deepEqual(h.views.at(-1), shown, 'the panel keeps the shown history while it rereads');
+  assert.equal(historyPresentation(h.views.at(-1)!).loading, '');
+  await h.answered(again, h.page([A], { head: A.sha, offset: 1 }));
+  assert.deepEqual(h.views.at(-1), shown, 'an unchanged first page keeps later pages, the opened commit and its diff');
+
+  const loading = historyHarness();
+  await loading.answered(loading.flow.reread(), loading.page([A], { head: A.sha, offset: 1 }));
+  const more = loading.flow.more();
+  const moreRead = loading.last();
+  const reread = loading.flow.reread();
+  await loading.answered(reread, loading.page([A], { head: A.sha, offset: 1 }));
+  moreRead.resolve(loading.page([B], null));
+  await more;
+  assert.deepEqual(
+    loading.views.at(-1)?.page.commits.map((row) => row.title),
+    ['A', 'B'],
+    'an unchanged reread does not drop a later page that is still loading',
+  );
+  assert.equal(loading.views.at(-1)?.busy, false);
+});
+
+test('a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)', async () => {
+  const cases: Array<[string, GitHistoryRead]> = [];
+  const probe = historyHarness();
+  cases.push(['another commit, same next page', probe.page([A, B], { head: A.sha, offset: 2 })]);
+  cases.push(['same commits, another next page', probe.page([A, C], { head: C.sha, offset: 2 })]);
+  cases.push(['same commits, a later next offset', probe.page([A, C], { head: A.sha, offset: 3 })]);
+  cases.push(['one more commit on the first page', probe.page([A, C, B], { head: A.sha, offset: 2 })]);
+  cases.push(['one commit fewer on the first page', probe.page([A], { head: A.sha, offset: 2 })]);
+  for (const [name, changed] of cases) {
+    const h = historyHarness();
+    const shown = await h.opened();
+    const again = h.flow.reread();
+    assert.deepEqual(h.views.at(-1), shown, `${name}: the panel keeps the shown history while it rereads`);
+    await h.answered(again, changed);
+    assert.ok(changed.kind === 'page');
+    assert.deepEqual(
+      h.views.at(-1),
+      { page: changed.page, busy: false },
+      `${name}: changed history replaces the first page and drops later pages and the opened commit`,
+    );
+  }
+});
+
+test('a failed status reread clears the history and shows the reason (ticket 108)', async () => {
+  const h = historyHarness();
+  await h.opened();
+  const failed = h.flow.reread();
+  h.last().reject(new Error('HEAD 不可读'));
+  await failed;
+  assert.deepEqual(h.views.at(-1), { ...emptyHistory(), error: 'Error: HEAD 不可读' });
+  const next = h.flow.reread();
+  assert.equal(
+    historyPresentation(h.views.at(-1)!).loading,
+    '正在读取提交历史…',
+    'with nothing shown the next reread says loading',
+  );
+  await h.answered(next, h.page([A], null));
+  assert.deepEqual(h.views.at(-1), { page: { commits: [A], next: null }, busy: false });
+
+  const cleared = historyHarness();
+  await cleared.opened();
+  const reread = cleared.flow.reread();
+  const rereadRead = cleared.last();
+  const select = cleared.flow.select(C.sha);
+  cleared.last().reject(new Error('提交不可读'));
+  await select;
+  rereadRead.resolve(cleared.page([A, C], { head: A.sha, offset: 2 }));
+  await reread;
+  assert.deepEqual(
+    cleared.views.at(-1),
+    { page: { commits: [A, C], next: { head: A.sha, offset: 2 } }, busy: false },
+    'a reread that returns after a failed read cleared the list shows the first page again',
+  );
+});
+
+test('the refresh button still clears the history and says loading while it reads (ticket 108)', async () => {
+  const h = historyHarness();
+  await h.opened();
+  const refreshed = h.flow.refresh();
+  assert.deepEqual(h.views.at(-1), { ...emptyHistory(), busy: true }, 'an explicit refresh starts from an empty list');
+  assert.equal(historyPresentation(h.views.at(-1)!).loading, '正在读取提交历史…');
+  await h.answered(refreshed, h.page([A], { head: A.sha, offset: 1 }));
+  assert.deepEqual(h.views.at(-1), { page: { commits: [A], next: { head: A.sha, offset: 1 } }, busy: false });
+});
+
+test('an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)', async () => {
+  const h = historyHarness();
+  await h.answered(h.flow.reread(), h.page([A], { head: A.sha, offset: 1 }));
+  const stale = h.flow.reread();
+  const staleRead = h.last();
+  await h.answered(h.flow.refresh(), h.page([B], null));
+  staleRead.resolve(h.page([C], null));
+  await stale;
+  assert.deepEqual(h.views.at(-1)?.page.commits, [B], 'a reread older than a refresh does not win');
+  const older = h.flow.reread();
+  const olderRead = h.last();
+  await h.answered(h.flow.reread(), h.page([A], null));
+  olderRead.resolve(h.page([C], null));
+  await older;
+  assert.deepEqual(h.views.at(-1)?.page.commits, [A], 'an older reread does not overwrite a newer one');
+  const late = h.flow.reread();
+  h.flow.dispose();
+  const count = h.views.length;
+  await h.answered(late, h.page([C], null));
+  assert.equal(h.views.length, count, 'an unmounted Workspace receives no late reread');
+});

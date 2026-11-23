@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history-green-3/receipt.json",
+    "sha256": "af9554f80ac3c692dc822e83c701f4bb83e2d0aa8a05beba465b315b4df36850"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history2-hm13-dispose-leaves-reread/receipt.json",
+    "sha256": "7fe34737aed16763b3b8822f098c594276a417af01fb8dad155730e5a96f1764"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "an unmounted Workspace receives no late reread"
+  ],
+  "killedBy": [
+    "an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)"
+  ]
+}

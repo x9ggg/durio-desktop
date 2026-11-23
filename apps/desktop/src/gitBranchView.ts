@@ -55,6 +55,25 @@ export function switchRefusalView(state: GitPanelState) {
   };
 }
 
+export type BranchRead = { branches?: GitBranches; error?: string };
+
+/**
+ * 当前 Workspace 的分支读取；仓库状态或面板操作变化后重读，读取期间保留已显示的分支，新结果到达后替换；
+ * 读取失败时显示原因，不保留旧的选择。
+ */
+export function branchFlow(read: () => Promise<GitBranches>, render: (read: BranchRead) => void) {
+  let latest = latestOnly(render);
+  function refresh() {
+    latest.cancel();
+    const mine = (latest = latestOnly(render));
+    return read().then(
+      (branches) => mine.show({ branches }),
+      (e) => mine.show({ error: `分支读取失败：${String(e)}` }),
+    );
+  }
+  return { refresh, dispose: () => latest.cancel() };
+}
+
 /** 只采用仍有效的读取结果：Workspace 或仓库状态变化后，迟到的旧分支列表被丢弃。 */
 export function latestOnly<T>(show: (value: T) => void) {
   let live = true;
