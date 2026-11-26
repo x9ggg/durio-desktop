@@ -23,6 +23,12 @@ export function checkpointDiffPane(diff: FileDiff, checkpointId: string): DiffPa
 }
 
 export type DiffChoice = GitComparison | 'batch' | 'checkpoint';
+
+// 这个比较是否读 Git，只在这里判定：comparisonRequest 与 selectedDiffError 共用。
+function isGitComparison(choice: DiffChoice): choice is GitComparison {
+  return choice in GIT_COMPARISONS;
+}
+
 export type DiffOptionGroup = { label: string; options: Array<{ value: DiffChoice; label: string }> };
 
 export function diffChoices(git: boolean, batch?: BatchReview): DiffOptionGroup[] {
@@ -76,7 +82,7 @@ export function comparisonRequest(
   choice: DiffChoice,
   gitReady = true,
 ): ComparisonRequest | undefined {
-  if (choice === 'batch' || choice === 'checkpoint') {
+  if (!isGitComparison(choice)) {
     return savedComparison(selection, choice);
   }
   const { workspaceId, path } = selection;
@@ -102,7 +108,7 @@ export function selectedDiffError(
   status: GitTreeStatus | undefined,
 ) {
   if (request) return view.error;
-  return choice in GIT_COMPARISONS && status?.state === 'failed' ? gitHeader(status).text : undefined;
+  return isGitComparison(choice) && status?.state === 'failed' ? gitHeader(status).text : undefined;
 }
 
 export function chooseDiff(groups: DiffOptionGroup[], value: string, current: DiffChoice): DiffChoice {
