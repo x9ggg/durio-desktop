@@ -1,0 +1,7 @@
+
+running 2 tests
+test snapshot_restore::tests::a_restore_that_fails_after_moving_the_core_store_moves_it_back ... ok
+test snapshot_restore::tests::the_current_core_store_stays_in_place_until_the_snapshot_copy_is_on_disk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1200 filtered out; finished in 0.32s
+

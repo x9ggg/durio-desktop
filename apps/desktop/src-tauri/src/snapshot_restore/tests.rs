@@ -7,7 +7,7 @@ use std::sync::Arc;
 use durio_protocol::app::{SchemaChange, SnapshotChoice, SnapshotSchema, StoreStartup};
 use rusqlite::Connection;
 
-use super::{options, restore};
+use super::{BEFORE_REPLACING, RULES_PENDING, options, restore};
 use crate::data_area::AppDataArea;
 use crate::store::{CoreStore, MIGRATIONS, SCHEMA_VERSION};
 use crate::test_support::{file_digests, sha256};
@@ -191,7 +191,7 @@ fn a_restore_that_fails_partway_puts_the_core_store_back_as_it_was() {
     let area = area(data.path());
     let snapshot = upgraded_then_written_by_a_newer_build(&area);
     std::fs::write(data.path().join("core.db-wal"), b"wal frames").unwrap();
-    // 当前库已移走之后，新核心库的临时文件无法建立。
+    // 新核心库的临时文件无法建立。
     std::fs::create_dir(data.path().join("core.db.partial")).unwrap();
     std::fs::write(data.path().join("core.db.partial/obstacle"), b"x").unwrap();
     let before = file_digests(data.path());
@@ -232,5 +232,125 @@ fn a_snapshot_at_this_builds_version_is_restored_and_opens_without_migrating() {
             })
         ),
         "{reopened:?}"
+    );
+}
+
+/// 在快照副本与标记落盘之后、替换之前运行一次 `probe`（见 `BEFORE_REPLACING`）。
+fn before_replacing(probe: impl FnOnce() + 'static) {
+    BEFORE_REPLACING.with_borrow_mut(|slot| *slot = Some(Box::new(probe)));
+}
+
+/// 恢复留下的被替换目录（每次恢复一个）。
+fn replaced_dir(data: &Path) -> PathBuf {
+    let dirs: Vec<PathBuf> = std::fs::read_dir(data.join("replaced"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(dirs.len(), 1, "{dirs:?}");
+    dirs[0].clone()
+}
+
+#[test]
+fn the_current_core_store_stays_in_place_until_the_snapshot_copy_is_on_disk() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let snapshot = upgraded_then_written_by_a_newer_build(&area);
+    let before = file_digests(data.path());
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let (core, partial, record) = (
+        area.core_db(),
+        area.core_db().with_extension("db.partial"),
+        seen.clone(),
+    );
+    before_replacing(move || {
+        *record.borrow_mut() = Some((core.exists().then(|| sha256(&core)), sha256(&partial)));
+    });
+
+    restore(&area, &name(&snapshot), SCHEMA_VERSION).unwrap();
+
+    assert_eq!(
+        seen.borrow_mut().take(),
+        Some((
+            Some(before["core.db"].clone()),
+            before[&format!("backups/{}", name(&snapshot))].clone()
+        )),
+        "while the copy is written the old core store is still core.db; a crash then leaves it in use"
+    );
+}
+
+#[test]
+fn a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let snapshot = upgraded_then_written_by_a_newer_build(&area);
+    std::fs::write(data.path().join("core.db.partial"), b"half a copy").unwrap();
+
+    let restored = restore(&area, &name(&snapshot), SCHEMA_VERSION);
+
+    assert!(restored.is_ok(), "{restored:?}");
+    assert_eq!(sha256(&area.core_db()), sha256(&snapshot));
+    assert!(!data.path().join("core.db.partial").exists());
+}
+
+#[test]
+fn a_restore_that_fails_after_moving_the_core_store_moves_it_back() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let snapshot = upgraded_then_written_by_a_newer_build(&area);
+    std::fs::write(data.path().join("core.db-wal"), b"wal frames").unwrap();
+    let before = file_digests(data.path());
+    // core.db 移走之后，core.db-wal 在被替换目录里没有位置。
+    let root = data.path().to_owned();
+    before_replacing(move || {
+        let obstacle = replaced_dir(&root).join("core.db-wal");
+        std::fs::create_dir(&obstacle).unwrap();
+        std::fs::write(obstacle.join("x"), b"x").unwrap();
+    });
+
+    let failed = restore(&area, &name(&snapshot), SCHEMA_VERSION).unwrap_err();
+
+    assert!(failed.contains("core.db-wal"), "{failed}");
+    let mut after = file_digests(data.path());
+    after.retain(|file, _| !file.starts_with("replaced/"));
+    assert_eq!(after, before, "everything is back in place");
+}
+
+#[test]
+fn a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let snapshot = upgraded_then_written_by_a_newer_build(&area);
+    // 上一次恢复成功留下、尚未被启动消费的标记。
+    std::fs::write(data.path().join(RULES_PENDING), b"core-v6-earlier.db").unwrap();
+    std::fs::create_dir(data.path().join("core.db.partial")).unwrap();
+    std::fs::write(data.path().join("core.db.partial/obstacle"), b"x").unwrap();
+
+    restore(&area, &name(&snapshot), SCHEMA_VERSION).unwrap_err();
+
+    assert_eq!(
+        std::fs::read(data.path().join(RULES_PENDING)).unwrap(),
+        b"core-v6-earlier.db",
+        "the rules of the earlier restore are still disabled at the next start"
+    );
+}
+
+#[test]
+fn a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason() {
+    use std::os::unix::fs::PermissionsExt;
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let snapshot = upgraded_then_written_by_a_newer_build(&area);
+    // 数据区根目录此后不可写：移走核心库失败，本次写下的标记也删不掉。
+    let root = data.path().to_owned();
+    before_replacing(move || {
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o555)).unwrap();
+    });
+
+    let failed = restore(&area, &name(&snapshot), SCHEMA_VERSION).unwrap_err();
+
+    std::fs::set_permissions(data.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(
+        data.path().join(RULES_PENDING).exists() && failed.contains(RULES_PENDING),
+        "{failed}"
     );
 }
