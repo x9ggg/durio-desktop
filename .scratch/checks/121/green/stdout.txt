@@ -1,0 +1,8 @@
+
+running 3 tests
+test run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head ... ok
+test run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head ... ok
+test run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.95s
+

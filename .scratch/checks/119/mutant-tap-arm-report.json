@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-119/.scratch/checks/119/green-2/receipt.json",
+    "sha256": "7b8a8dcab47903e0447659cb67d90a34d86cfa344208baf7a1886bb49d64c78b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-119/.scratch/checks/119/mutant-tap-arm/receipt.json",
+    "sha256": "3487956ed61e470f6794397973f67cf764ff3e1029bf21249c778f763b8120be"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/outcome.rs"
+  ],
+  "failureContains": [
+    "tape test/*.js"
+  ],
+  "killedBy": [
+    "verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs"
+  ]
+}

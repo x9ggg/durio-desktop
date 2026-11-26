@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-121/.scratch/checks/121/green/receipt.json",
+    "sha256": "8652442db201ba58fee81d888d5e7fde5b9ee1a936c0968e7daee5008a7c92e9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-121/.scratch/checks/121/mutant-skip-remove/receipt.json",
+    "sha256": "9038d93143022472e23cdcd483371713c6687f5fc153f3a59018ef2e88d00e74"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "写入后读回的版本不是基线版本"
+  ],
+  "killedBy": [
+    "run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head",
+    "run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head",
+    "run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened"
+  ]
+}

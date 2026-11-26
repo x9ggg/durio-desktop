@@ -72,7 +72,7 @@ pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, Tu
 pub use verification::NewCheck;
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
-const MIGRATIONS: &[&str] = &["
+pub(crate) const MIGRATIONS: &[&str] = &["
     CREATE TABLE project (
         id TEXT PRIMARY KEY,
         created_at INTEGER NOT NULL
@@ -1078,6 +1078,9 @@ const MIGRATIONS: &[&str] = &["
     -- 票 86 §6／100：结果没能记下的面板操作随发起它的那次应用运行结束；启动核对记下核对时刻，结果仍未记下。
     ALTER TABLE git_panel_operation ADD COLUMN reconciled_at INTEGER;
 "];
+
+/// 本构建的核心库版本：迁移条数。
+pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
 
 pub struct CoreStore {
     conn: Connection,

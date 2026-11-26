@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-ts/receipt.json",
+    "sha256": "041c17ef7b25e890911e58884124e2f0967759a9e69cb12be84106ed57a1e74a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-ts-flag/receipt.json",
+    "sha256": "5e956f812d884c62fcdf929121dfed4e654fdca97a9bb3614295762288291ac4"
+  },
+  "actualChanges": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "migrationFailed"
+  ],
+  "killedBy": [
+    "only the newer-schema and migration-failed pages offer snapshot restore"
+  ]
+}

@@ -1,0 +1,33 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-119/.metrics/mutate/durio_desktop/verification/outcome.edn
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:77 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:83 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:152 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:249 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:249 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:251 == -> !=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:278 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:278 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:311 1 -> 0
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:318 + -> -
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:318 + -> -
+Function        Namespace                             Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------
+by_counts       durio_desktop::verification::outcome       0         0          0     10    n/a
+by_output       durio_desktop::verification::outcome       0         0          0      3    n/a
+classify        durio_desktop::verification::outcome       0         0          0      0    n/a
+conclusion      durio_desktop::verification::outcome       0         0          0      1    n/a
+first_line      durio_desktop::verification::outcome       0         0          0      1    n/a
+in_root         durio_desktop::verification::outcome       0         0          0      0    n/a
+located         durio_desktop::verification::outcome       0         0          0      2    n/a
+location        durio_desktop::verification::outcome       0         0          0      0    n/a
+plain           durio_desktop::verification::outcome       0         0          0      0    n/a
+segments        durio_desktop::verification::outcome       0         0          0      5    n/a
+silent          durio_desktop::verification::outcome       0         0          0      3    n/a
+stylish_item    durio_desktop::verification::outcome       0         0          0      1    n/a
+counts          durio_desktop::verification::outcome       3         0          0      3 100.0%
+expected_report durio_desktop::verification::outcome       2         0          0      2 100.0%
+summary         durio_desktop::verification::outcome       2         0          0      8 100.0%
+tap_points      durio_desktop::verification::outcome       3         0          0     12 100.0%
+without_report  durio_desktop::verification::outcome       1         0          0      3 100.0%
+------------------------------------------------------------------------------------------------
+Total                                                     11         0          0     54  100.0%

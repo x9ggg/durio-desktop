@@ -610,3 +610,35 @@ pub fn kill_unended_terminals(store: &crate::store::CoreStore) {
         }
     }
 }
+
+/// 数据区里除锁文件与退出标记外每个文件的内容摘要。
+pub fn file_digests(data: &Path) -> std::collections::BTreeMap<String, String> {
+    let mut digests = std::collections::BTreeMap::new();
+    for entry in walk(data) {
+        let name = entry.strip_prefix(data).unwrap().display().to_string();
+        if !["durio.lock", "exit.marker"].contains(&name.as_str()) {
+            digests.insert(name, sha256(&entry));
+        }
+    }
+    digests
+}
+
+pub fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut files = vec![];
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files.extend(walk(&path));
+        } else {
+            files.push(path);
+        }
+    }
+    files
+}
+
+pub fn sha256(path: &Path) -> String {
+    format!(
+        "{:x}",
+        <sha2::Sha256 as sha2::Digest>::digest(std::fs::read(path).unwrap())
+    )
+}

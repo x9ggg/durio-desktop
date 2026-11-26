@@ -1,0 +1,1 @@
+{"baseline":".scratch/checks/118/green/receipt.json","mutant":".scratch/checks/118/mutant-reason/receipt.json","changedInputs":["apps/desktop/src-tauri/src/verification/judge.rs"],"failureContains":["basis: \"尚未检查\""]}

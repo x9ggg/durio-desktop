@@ -25,7 +25,7 @@ mod repair;
 pub use inputs::{Manifest, drift};
 use inputs::{file_version, manifest};
 pub use judge::{Confirmation, Current, report, stale};
-pub use outcome::{classify, conclusion, located};
+pub use outcome::{classify, conclusion, expected_report, located};
 pub use plan::{Impact, adjust, brief, discover, matching, select};
 pub use repair::{GRANT as REPAIR_GRANT, held, started, state};
 
@@ -313,7 +313,13 @@ pub fn finish(
     let after = manifest(&started.root);
     let (changed_during, created_during) = drift(&started.before, &after);
     let item = &started.item;
-    let outcome = classify(item.kind, item.necessity, &execution, output);
+    let outcome = classify(
+        item.kind,
+        item.necessity,
+        expected_report(item),
+        &execution,
+        output,
+    );
     let conclusion = if started.before.unreadable.is_empty() && after.unreadable.is_empty() {
         conclusion(&outcome, &changed_during)
     } else {

@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head",
+    "run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head",
+    "run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head",
+    "run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head",
+    "run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；真实临时 Git 仓库（CommandLineTools git 只摆夹具）"
+}

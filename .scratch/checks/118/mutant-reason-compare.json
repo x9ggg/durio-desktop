@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-118/.scratch/checks/118/green/receipt.json",
+    "sha256": "993e3c830388549ed9e5608f166ca78b16a7e227305121dfc126fc868370be19"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-118/.scratch/checks/118/mutant-reason/receipt.json",
+    "sha256": "c7197f8f5170280264425d3e85f76cb96bb721a884b4963f0f741f32a5911bb7"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/judge.rs"
+  ],
+  "failureContains": [
+    "basis: \"尚未检查\""
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason"
+  ]
+}

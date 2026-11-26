@@ -1,0 +1,26 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... FAILED
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... ok
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+
+failures:
+
+---- snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was stdout ----
+
+thread 'snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was' (13262756) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:226:5:
+assertion `left == right` failed: everything is back in place
+  left: {"backups/core-v6-01a2171a-7546-7354-a822-7a75be8de2d7.db": "1d2968b2be98b81a9a6019fba9d02d32683b631ca447d46bda403715c37ac077", "core.db.partial/obstacle": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "replaced/core-1795683940312/core.db": "7b8712ceb9efec73052b8ac74afdaed49dbe1200f5e4748b50d712414b17c807", "replaced/core-1795683940312/core.db-wal": "55bbae5e96996a516a93218f56678a762df3a0857cddffcf01fec70cffc2773f"}
+ right: {"backups/core-v6-01a2171a-7546-7354-a822-7a75be8de2d7.db": "1d2968b2be98b81a9a6019fba9d02d32683b631ca447d46bda403715c37ac077", "core.db": "7b8712ceb9efec73052b8ac74afdaed49dbe1200f5e4748b50d712414b17c807", "core.db-wal": "55bbae5e96996a516a93218f56678a762df3a0857cddffcf01fec70cffc2773f", "core.db.partial/obstacle": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.67s
+

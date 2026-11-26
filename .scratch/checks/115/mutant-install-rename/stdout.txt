@@ -1,0 +1,34 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... FAILED
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... FAILED
+
+failures:
+
+---- snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot stdout ----
+
+thread 'snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot' (13921629) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:81:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a2172e-c10f-74d7-bf1c-ab5781db805e", pid: 41143, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it' (13921624) panicked at apps/desktop/src-tauri/src/host.rs:776:9:
+assertion failed: matches!(&host.startup.store, StoreStartup::Ready
+    { schema: SchemaChange::Upgraded { from: 6, snapshot, .. }, .. } if
+    snapshot.path != choice.path)
+
+
+failures:
+    host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it
+    snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.39s
+

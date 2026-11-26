@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-rust/receipt.json",
+    "sha256": "ea30eba0d8c53c94a03f1e4b9a75bf0e9290f3a6a0dcc7a1b696e62a2c2c7774"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-core-files/receipt.json",
+    "sha256": "9e241a96b5bc1570d5299f30f3e9e77cfca583f7dfd2f0a4573ecd0c5d99d45d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "the replaced store is kept whole"
+  ],
+  "killedBy": [
+    "snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot"
+  ]
+}

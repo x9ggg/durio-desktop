@@ -1,0 +1,32 @@
+{
+ "argv": [
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "run_manager::tests::verification::after_git::",
+  "--",
+  "--color",
+  "never"
+ ],
+ "parser": "cargo",
+ "phase": "green",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "packages/gateway/src",
+  "scripts/fake-upstream",
+  "Cargo.toml",
+  "Cargo.lock",
+  "pnpm-lock.yaml"
+ ],
+ "expectedTests": [
+  "run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale",
+  "run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale",
+  "run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale",
+  "run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale",
+  "run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason"
+ ],
+ "timeoutMs": 600000,
+ "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；系统 Git（CommandLineTools）"
+}

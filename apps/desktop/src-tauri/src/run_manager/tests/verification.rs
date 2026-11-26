@@ -87,7 +87,7 @@ impl Fx {
     }
 }
 
-const NPM_PROJECT: &str = r#"{"name":"todo","scripts":{"test":"node --test"}}"#;
+const NPM_PROJECT: &str = r#"{"name":"todo","scripts":{"test":"node scripts/test.mjs"}}"#;
 
 #[tokio::test]
 async fn a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit()
@@ -827,4 +827,5 @@ async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_t
     fx.shutdown().await;
 }
 
+mod after_git;
 mod review_evidence;

@@ -330,4 +330,6 @@ mod diff_tests;
 #[cfg(test)]
 mod history_tests;
 #[cfg(test)]
+mod linked_worktree_tests;
+#[cfg(test)]
 mod tests;

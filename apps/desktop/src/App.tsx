@@ -7,6 +7,8 @@ import {
   type GatewayStatus,
   type GatewayStatusUpdate,
   type OpenWorkspace,
+  type SnapshotRestored,
+  type SnapshotRestoreOptions,
   type StartupPhase,
   type StartupProgress,
   type WorkspaceView,
@@ -24,6 +26,7 @@ import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
+import { confirmSnapshotRestore, viewSnapshotChoices } from './snapshotRestoreView.ts';
 import { exportNotice, viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
 import type { Tone } from './runView.ts';
 import {
@@ -120,6 +123,7 @@ function Started({ view }: { view: StartupView }) {
   return (
     <>
       <StartupPanel view={view} />
+      {view.blocked && view.snapshotRestore && <SnapshotRestorePanel />}
       {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
       {!view.blocked && (
         <>
@@ -160,6 +164,86 @@ function StartupPanel({ view }: { view: StartupView }) {
       />
       <StartupSteps steps={view.steps} />
       <DiagnosticsExport />
+    </Panel>
+  );
+}
+
+/** 快照恢复（票 115）：列表、不可选原因与确认文案来自视图函数；成功后宿主重新启动应用。 */
+function SnapshotRestorePanel() {
+  const [options, setOptions] = useState<SnapshotRestoreOptions>();
+  const [chosen, setChosen] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: Tone; label: string; detail: string }>();
+  useEffect(() => {
+    invoke<SnapshotRestoreOptions>('snapshot_restore_options').then(setOptions, (error: unknown) =>
+      setNotice({ tone: 'err', label: '无法列出迁移前快照', detail: String(error) }),
+    );
+  }, []);
+  const view = useMemo(() => options && viewSnapshotChoices(options), [options]);
+  const confirm = options && chosen ? confirmSnapshotRestore(options, chosen) : undefined;
+  async function restore(name: string) {
+    setBusy(true);
+    try {
+      const restored = await invoke<SnapshotRestored>('restore_snapshot', { name });
+      setNotice({
+        tone: 'active',
+        label: '快照恢复已完成',
+        detail: `被替换的核心库保留在 ${restored.replaced}；正在重新启动…`,
+      });
+    } catch (error) {
+      setNotice({ tone: 'err', label: '快照恢复未完成', detail: String(error) });
+      setBusy(false);
+    }
+    setChosen(undefined);
+  }
+  return (
+    <Panel title="快照恢复">
+      {notice && <StatusLine tone={notice.tone} label={notice.label} detail={notice.detail} />}
+      {view?.empty && <p className="text-sm text-muted">{view.empty}</p>}
+      <ul className="mt-2 flex flex-col gap-1 text-sm">
+        {view?.choices.map((choice) => (
+          <li key={choice.name} className="flex items-center gap-3">
+            <button
+              type="button"
+              className="rounded border border-line px-3 py-1 disabled:opacity-50"
+              disabled={!choice.selectable || busy}
+              onClick={() => setChosen(choice.name)}
+            >
+              选择
+            </button>
+            <span className="text-primary">{choice.label}</span>
+            {choice.reason && <span className="text-muted">{choice.reason}</span>}
+          </li>
+        ))}
+      </ul>
+      {chosen && confirm && (
+        <div role="alertdialog" aria-label={confirm.title} className="mt-3 rounded border border-line p-3 text-sm">
+          <p className="font-medium text-primary">{confirm.title}</p>
+          {confirm.lines.map((line) => (
+            <p key={line} className="mt-1 text-muted">
+              {line}
+            </p>
+          ))}
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              className="rounded border border-line px-3 py-1 disabled:opacity-50"
+              disabled={busy}
+              onClick={() => void restore(chosen)}
+            >
+              {busy ? '正在恢复…' : '恢复'}
+            </button>
+            <button
+              type="button"
+              className="rounded border border-line px-3 py-1 disabled:opacity-50"
+              disabled={busy}
+              onClick={() => setChosen(undefined)}
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }

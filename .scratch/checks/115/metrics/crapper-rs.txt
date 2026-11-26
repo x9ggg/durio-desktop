@@ -1,0 +1,40 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                         Namespace                             CC    Cov%     CRAP
+------------------------------------------------------------------------------------------
+wait_quit_resources              durio_desktop::host::Host              7   0.0%     56.0
+request_quit_stops               durio_desktop::host::Host              6   0.0%     42.0
+change_model_service             durio_desktop::host::Host              3   0.0%     12.0
+confirm_quit                     durio_desktop::host::Host              3   0.0%     12.0
+launch_claimed                   durio_desktop::host::Host              3   0.0%     12.0
+refresh_quit_targets             durio_desktop::host::Host              3   0.0%     12.0
+register                         durio_desktop::host::Launched          3   0.0%     12.0
+restore                          durio_desktop::snapshot_restore        8  94.1%      8.0
+start_in_account                 durio_desktop::host::Host              8  94.2%      8.0
+choice                           durio_desktop::snapshot_restore        8 100.0%      8.0
+fail_run_startup                 durio_desktop::host                    2   0.0%      6.0
+launch                           durio_desktop::host::Host              2   0.0%      6.0
+observe_quit_refresh_for_test    durio_desktop::host::Host              2   0.0%      6.0
+quit_resources                   durio_desktop::host::Host              2   0.0%      6.0
+quit_targets                     durio_desktop::host::Host              2   0.0%      6.0
+request_quit                     durio_desktop::host::Host              2   0.0%      6.0
+header_version                   durio_desktop::snapshot_restore        5  68.4%      5.8
+restore_snapshot                 durio_desktop::host::BlockedStartup    5  86.7%      5.1
+options                          durio_desktop::snapshot_restore        5  93.8%      5.0
+move_aside                       durio_desktop::snapshot_restore        4 100.0%      4.0
+put_back                         durio_desktop::snapshot_restore        3  61.5%      3.5
+install_copy                     durio_desktop::snapshot_restore        3  72.2%      3.2
+offers_snapshot_restore          durio_desktop::host::BlockedStartup    3 100.0%      3.0
+log_startup                      durio_desktop::host                    2  88.9%      2.0
+snapshot_restore_options         durio_desktop::host::BlockedStartup    2 100.0%      2.0
+cancel_quit                      durio_desktop::host::Host              1   0.0%      2.0
+hold_quit_after_refresh_for_test durio_desktop::host::Host              1   0.0%      2.0
+hold_quit_after_stop_for_test    durio_desktop::host::Host              1   0.0%      2.0
+start                            durio_desktop::host::Host              2 100.0%      2.0
+start_with_home                  durio_desktop::host::Host              1   0.0%      2.0
+append_host_log                  durio_desktop::host                    1 100.0%      1.0
+shutdown                         durio_desktop::host::BlockedStartup    1 100.0%      1.0
+sync_dir                         durio_desktop::snapshot_restore        1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.metrics/crap.edn
