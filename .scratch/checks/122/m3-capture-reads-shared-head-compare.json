@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/122/green/receipt.json",
+  "mutant": ".scratch/checks/122/m3-capture-reads-shared-head/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/git_read/capture.rs"
+  ],
+  "failureContains": [
+    "the other worktree's commits and branch changes move shared refs"
+  ]
+}

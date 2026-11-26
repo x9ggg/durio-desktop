@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-121/.scratch/checks/121/green/receipt.json",
+    "sha256": "8652442db201ba58fee81d888d5e7fde5b9ee1a936c0968e7daee5008a7c92e9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-121/.scratch/checks/121/mutant-queued-batch/receipt.json",
+    "sha256": "479a1b1bfafbd8c92332d4fb13f381356b031004ea4a1756a8b8e01ab1b22f92"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "a command queued for write ownership is not a restore point either"
+  ],
+  "killedBy": [
+    "run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened"
+  ]
+}
