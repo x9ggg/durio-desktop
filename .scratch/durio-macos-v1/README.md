@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+2026-11-27 经两轮设计访谈发布规格[票 125：数据生命周期](issues/125-data-lifecycle.md)，并拆为子票 126–132，`ready-for-agent`，未批准实施。范围是清除与保留：Blob 引用与回收、维护作业、检查点保留与固定、迁移前快照留 3 份、Trace 内容清理与彻底清除及账本、导出与范围越权、百万条 Run 下的 Run 列表。完整备份与损坏恢复、项目清除与 Workspace 移除、磁盘阈值、FTS 拆走。未推送、未写 GitHub。入口见[规格一节](#数据生命周期规格2026-11-27)。下一段是同日较早的记录。
+
 2026-11-27 补做了票 113 与规格 114 的原生界面验收（cmux，构建 `impl/113` `303fb1a6e`），见 [113 原生验收](deliveries/p2-followup-113/native-20261126/README.md)与 [114 原生验收](deliveries/114-p2-near-pass/native-20261126/README.md)。用户在提问框中全部选了推荐项：接受 113，`main` 从 `f0c3fe356` 快进到 `impl/113` 的 `303fb1a6e`，113 closed／completed，[合入回读](deliveries/p2-followup-113/main-merge.json)；A-5 迁移进度不显示，开修复票 [123](issues/123-migration-progress-reaches-the-start-page.md)，P2「迁移（开发构建内）」行改回未登记通过；票 121 的 index 字节存疑与整批拒绝后 Git 面板不自动刷新，开诊断票 [124](issues/124-index-writer-and-git-panel-refresh-after-restore.md)，「既有项目改动保护」行维持通过；其余新观察记为现状。100 万条 Run 迁移后主线程卡在 `list_runs`，不开票，作为下一步「数据生命周期」规格访谈的输入。未推送、未写 GitHub。下一段是 2026-11-26 的记录。
 
 2026-11-26 规格 114 的子票 115–122 已实现，经 xhigh 评审修复后由用户接受，并本地合入 `main`：`main` 从 `1cd08564e` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，八张票 closed／completed。[P2 结果表](../../docs/acceptance/stages/p2.md#结果)登记「既有项目改动保护」「Git 能力与恢复」「Verification 全部」「迁移（开发构建内）」四行为通过，限制写在备注里；持久化 P2 行只注明一项。原生界面验收没有做：会话里没有界面驱动，用户裁定记为未验证，夹具与步骤在 `~/Durio-artifacts/p2-114-int/native-a/PREPARED.md`。父规格 114 保持 open。未推送、未写 GitHub。入口见[规格 114 的接受记录](issues/114-p2-near-pass-rows.md#acceptance-and-main-integration-record2026-11-26)与[场景索引](deliveries/114-p2-near-pass/SCENARIOS.md)。下一段是同日较早的记录。
@@ -337,6 +339,28 @@
 | [122：同一仓库的两个 worktree 作为两个 Workspace](issues/122-two-worktrees-as-two-workspaces.md)         | none                                        | closed／completed（2026-11-26 用户接受） |
 
 未同步：随 101–122 一并同步；当前未推送、未写 GitHub。
+
+## 数据生命周期规格（2026-11-27）
+
+来源是 [P2 缺口盘点](p2-gap-audit-2026-11-26.md)的票 09、11、19 三节，规格 114 原生验收的新观察（百万条 Run 时 `list_runs` 卡住主线程），以及同日两轮设计访谈。规格覆盖 P2「Trace 管理」一行，「持久化 P2」的两类清除与共享 Blob，「Git 能力与恢复」的检查点保留与清理。两类清除都写账本，偏离票 19 Q16，理由见规格第 6 节。
+
+| 票                                                | Status          | State                              |
+| ------------------------------------------------- | --------------- | ---------------------------------- |
+| [125：数据生命周期](issues/125-data-lifecycle.md) | ready-for-agent | open（已拆为 126–132，未批准实施） |
+
+2026-11-27 用户确认拆票方案，新建 7 张子票，`Parent: 125`，`Status: ready-for-agent`，未批准实施。126 与 132 可以先并行。场景索引、原生验收与 P2 结果登记由协调者在集成后完成，不另开票。
+
+| 子票                                                                                        | Blocked by                                                                                                    | State              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------ |
+| [126：Blob 引用与回收，维护作业](issues/126-blob-references-and-maintenance-job.md)         | none                                                                                                          | open（未批准实施） |
+| [127：检查点保留、清理与固定](issues/127-checkpoint-retention-and-pinning.md)               | [126](issues/126-blob-references-and-maintenance-job.md)                                                      | open（未批准实施） |
+| [128：迁移前快照只保留 3 份](issues/128-pre-migration-snapshot-retention.md)                | [126](issues/126-blob-references-and-maintenance-job.md)                                                      | open（未批准实施） |
+| [129：追踪内容清理](issues/129-trace-content-cleanup.md)                                    | [126](issues/126-blob-references-and-maintenance-job.md)、[132](issues/132-run-list-pages-off-main-thread.md) | open（未批准实施） |
+| [130：追踪彻底清除与应用内副本](issues/130-trace-erasure-and-ledger.md)                     | [127](issues/127-checkpoint-retention-and-pinning.md)、[129](issues/129-trace-content-cleanup.md)             | open（未批准实施） |
+| [131：Trace 导出与范围越权](issues/131-trace-export-and-scope.md)                           | [132](issues/132-run-list-pages-off-main-thread.md)                                                           | open（未批准实施） |
+| [132：Run 列表分页、不在主线程执行，以及选择](issues/132-run-list-pages-off-main-thread.md) | none                                                                                                          | open（未批准实施） |
+
+未同步：随 101–132 一并同步；当前未推送、未写 GitHub。
 
 ## 使用方式
 
