@@ -209,3 +209,6 @@ durio 已经能在真实项目里跑 Run、审阅和恢复改动、做 Git 操�
   - 第 2 轮：报告解析维持文本汇总加只看退出码，补 `12:91,97` 的边界用例；非 Node 项目记为未验证；整合后变化只验分支切换、合并、检查点恢复；迁移进度显示阶段与步数；快照恢复入口放在新 schema 被拒与迁移失败两个启动页，列全部快照、高版本不可选；恢复时原库移旁保留；恢复后保存的审批规则全部停用、逐条重新启用；检查点只指自动代码检查点；中样本用本仓库固定提交的本地克隆、配本机假上游；恢复时磁盘满只处理写到一半的 ENOSPC；在 `GLOSSARY.md` 增加「快照恢复」「暂缓」。
   - 第 3 轮：多 Worktree 按第 6 节验收；确认共识，进入 `to-spec`。
 - 2026-11-26：用户调用 `to-spec`。测试接缝沿用三处现有接缝，没有需要用户另行确认的边界选择。本票以 `ready-for-agent` 发布到本地跟踪器；未实现产品、未运行产品测试或真实模型、未推送、未写入 GitHub。
+- 2026-11-26：merger 把评审修复分支 `impl/114-review-fix`（HEAD `dbf460dce`）以 `--no-ff` 并入 `int/p2-near-pass-114`，合并提交 `575c778f7`，无冲突。并入 8 个提交：`c7cac6f32`（S1/S2/S3，115/116）、`b5089aed8`（T1/T2，115）、`fe376416e`（S4/S5/S6/T3/D1，119）、`4cdcb99bf`（D2，120）、`d2db8ddcc`（S8，122）、`d32e8b4f9`（S7，121）、`c27268fb5`（T1，115；度量）、`dbf460dce`（115/116/119/120/121/122 修复记录）。各修复记录见对应票 Comments。
+  - 检查：复用。合并结果的产品文件（排除 `.scratch/` 与 `docs/`）与 `dbf460dce` 无差异，`c27268fb5..dbf460dce` 只改 `.scratch/`；复用 `c27268fb5` 提交 hook 的 `pnpm check`（`~/Durio-artifacts/p2-114-int/review-fix/c27268fb5-pre-commit-pnpm-check.log`，`"status":"PASS"`、`exitCode` 0），`dbf460dce` 的文档检查 PASS（同目录 `docs-dbf460dce-pre-commit.log`）。分提交 hook 日志在 `.scratch/checks/114-review-fix/commit/`。
+  - Worktree `.claude/worktrees/impl-114-fix` 无未跟踪文件（只有被忽略的构建产物与 `*.profraw`），没有证据需要入库，合并后删除；分支 `impl/114-review-fix` 保留。未推送、未写 GitHub。
