@@ -1,0 +1,27 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+inspect                        durio_desktop::store::startup          9 100.0%      9.0
+save_snapshot                  durio_desktop::store::startup          9 100.0%      9.0
+open                           durio_desktop::store::startup          7 100.0%      7.0
+verify_snapshot                durio_desktop::store::startup          6  84.6%      6.1
+migrate                        durio_desktop::store::startup          5 100.0%      5.0
+open_writable                  durio_desktop::store::startup          5 100.0%      5.0
+schema_change                  durio_desktop::store::startup          4 100.0%      4.0
+protect                        durio_desktop::store::startup          3 100.0%      3.0
+quick_check                    durio_desktop::store::startup          3 100.0%      3.0
+fail                           durio_desktop::host::boot::Boot        1   0.0%      2.0
+finish                         durio_desktop::host::boot::Boot        1   0.0%      2.0
+settled                        durio_desktop::host::boot::Boot        1   0.0%      2.0
+check_integrity                durio_desktop::store::startup          2 100.0%      2.0
+after                          durio_desktop::host::boot::Boot        1 100.0%      1.0
+migration                      durio_desktop::host::boot::Boot        1 100.0%      1.0
+new                            durio_desktop::host::boot::Boot        1 100.0%      1.0
+publish                        durio_desktop::host::boot::Boot        1 100.0%      1.0
+published                      durio_desktop::host::boot::Boot        1 100.0%      1.0
+step                           durio_desktop::host::boot::Boot        1 100.0%      1.0
+wait_for                       durio_desktop::host::boot::Boot        1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.metrics/crap.edn

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "host::boot::tests::",
+    "store::startup::tests::upgrading_reports_the_snapshot_stage",
+    "store::startup::tests::a_store_already_at_this_version_reports_no_migration",
+    "host::tests::the_host_publishes"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes",
+    "store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs",
+    "store::startup::tests::a_store_already_at_this_version_reports_no_migration",
+    "host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与合成 P0 核心库"
+}

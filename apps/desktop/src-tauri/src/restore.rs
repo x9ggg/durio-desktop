@@ -51,6 +51,34 @@ mod git_precheck;
 #[cfg(test)]
 type WriteProbe = Box<dyn Fn(&str) + Send + Sync>;
 
+/// 测试接缝：一项写入里可以注入失败的两步。
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WriteStep {
+    /// 往同目录临时文件写入内容（临时文件已建立）。
+    Stage,
+    /// 目标名已空出（原来的目录已删除）之后，把暂存对象改名到目标名。
+    Publish,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// 测试接缝：设定后，下一次到达该步时不执行系统调用，以这个错误失败（如 ENOSPC），只生效一次。
+    static WRITE_FAULT: std::cell::Cell<Option<(WriteStep, rustix::io::Errno)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+fn injected_fault(step: WriteStep) -> io::Result<()> {
+    match WRITE_FAULT.with(|fault| fault.take()) {
+        Some((at, errno)) if at == step => Err(errno.into()),
+        other => {
+            WRITE_FAULT.with(|fault| fault.set(other));
+            Ok(())
+        }
+    }
+}
+
 /// 恢复的宿主入口。
 pub struct Restore {
     store: Arc<Mutex<CoreStore>>,
@@ -870,6 +898,8 @@ fn publish(at: &EntryAt<'_>, temp: &str, before: Option<&Stat>, directory: bool)
     if let Some(before) = before {
         if directory || FileType::from_raw_mode(before.st_mode) == FileType::Directory {
             remove(at, before)?;
+            #[cfg(test)]
+            injected_fault(WriteStep::Publish)?;
         } else {
             require_version(before, at.stat()?.as_ref())?;
             return Ok(at_fs::renameat(&at.parent, temp, &at.parent, at.name)?);
@@ -925,6 +955,8 @@ fn stage(
 }
 
 fn prepare_file(file: &File, bytes: &[u8], mode: u32, modified_ns: i64) -> io::Result<()> {
+    #[cfg(test)]
+    injected_fault(WriteStep::Stage)?;
     io::Write::write_all(&mut &*file, bytes)?;
     let at = SystemTime::UNIX_EPOCH + Duration::from_nanos(modified_ns as u64);
     file.set_modified(at)?;

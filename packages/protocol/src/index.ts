@@ -690,7 +690,12 @@ dataArea: string, previousExit: PreviousExit, store: StoreStartup, isolation: Is
 
 export type StartupPhase = "data" | "isolation" | "gateway" | "toolchain";
 
-export type StartupProgress = { "state": "running", step: StartupPhase, } | { "state": "finished", report: StartupReport, } | { "state": "failed", detail: string, };
+export type StartupProgress = { "state": "running", step: StartupPhase, migration: MigrationProgress | null, } | { "state": "finished", report: StartupReport, } | { "state": "failed", detail: string, };
+
+/**
+ * 核心库迁移进行到哪里（票 117）：先保存迁移前快照，再逐条执行 schema 迁移。
+ */
+export type MigrationProgress = { "kind": "snapshot" } | { "kind": "migrating", step: number, of: number, };
 
 export type GatewayStartup = { "state": "connected", attempts: number, protocolVersion: number, nodeVersion: string, } | { "state": "failed", attempts: number, failure: GatewayFailure, };
 

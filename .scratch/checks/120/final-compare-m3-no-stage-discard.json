@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/120/green-2/receipt.json", "mutant": ".scratch/checks/120/final-mutant-m3-no-stage-discard/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/restore.rs"], "failureContains": ["no staged leftovers"]}

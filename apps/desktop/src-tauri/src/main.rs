@@ -54,9 +54,9 @@ use durio_protocol::app::{
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
     RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
     SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, SnapshotRestoreOptions,
-    SnapshotRestored, StartupPhase, StartupProgress, StartupReport, StopAnswer, ToolCallRecords,
-    ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace,
-    WorkspaceRules, WorkspaceView,
+    SnapshotRestored, StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate,
+    ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
+    WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -176,7 +176,7 @@ fn show_main_window(app: &AppHandle) {
 
 /// 同一阶段重复查询等待下一阶段，避免轮询与事件订阅之间漏掉完成信号。
 #[tauri::command]
-async fn startup_report(app: AppHandle, after: Option<StartupPhase>) -> StartupProgress {
+async fn startup_report(app: AppHandle, after: Option<StartupProgress>) -> StartupProgress {
     app.state::<Boot>().after(after).await
 }
 

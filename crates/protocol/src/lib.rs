@@ -190,6 +190,7 @@ pub fn typescript() -> String {
         decl::<app::StartupReport>(&cfg),
         decl::<app::StartupPhase>(&cfg),
         decl::<app::StartupProgress>(&cfg),
+        decl::<app::MigrationProgress>(&cfg),
         decl::<app::GatewayStartup>(&cfg),
         decl::<app::ToolchainStartup>(&cfg),
         decl::<app::PreviousExit>(&cfg),
