@@ -46,3 +46,11 @@ Updated: 2026-11-26
   - 备注：①报告不完整沿用 `MissingOutput`，界面显示「缺输出：<报告不完整…>」，没有为它单独设分类和前缀。②框架只从命令文本和脚本原文认出；脚本再转调别的脚本（如 `pnpm -r test`、`node scripts/run.mjs` 内部跑 vitest）认不出，按只看退出码处理并标明。③残缺的汇总里即使已经看到失败用例，也记为缺口，不判失败（`12:91` 的「仅保留可靠的局部结论」按最保守理解）。④`node --test` 认出时用 NodeTest 标识，输出若是 TAP 报告器格式同样能解析。
   - 未验证：没有启动应用，没有做原生界面复验；界面上的缺口文案只经视图函数与阅读代码核对。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-26，合并（merger）：`impl/119`（HEAD `e3a7c03f5`，含 `7250c7b36` fix 与 `d28f5363d` 回并）以 `--no-ff` 并入 `int/p2-near-pass-114`，合并提交 `b17dd5980`，无冲突。合并结果的产品文件与 `impl/119` HEAD 不同（集成分支已有票 118 的 `run_manager/tests/verification/after_git.rs` 及其模块声明），所以没有复用实现者的日志，经 `scripts/agent-checks/heavy.sh pnpm check` 在合并树上重跑：exit 0，日志 `~/Durio-artifacts/p2-114-int/119-merge-b17dd5980-pnpm-check.log`（Rust 23 组 `test result: ok`、无 FAILED；票 118 的 `after_git::*` 用例在本票的判定改动下仍通过）。State、Status、验收框未改。
+- 2026-11-26，评审修复（durio-fix-114，分支 `impl/114-review-fix`，起点 `int/p2-near-pass-114` 的 `e09759a49`；评审报告 `~/Durio-artifacts/p2-114-int/review/code-review.md`）：
+  - S4（`fe376416e`）：`TAP_SUMMARY` 名称后接一个或多个空格，tape 的 `# pass  3` 能读出。`tape_summaries_are_read_as_tape_writes_them`；`.scratch/checks/114-review-fix/S4/red`（TEST_FAILED：合计为 0 的缺口）、`S4/green`。
+  - S5（`fe376416e`）：同一输出里有几段完整汇总时 `tests` 也累加。`several_complete_summaries_in_one_output_add_up`；`.scratch/checks/114-review-fix/S5/red`、`S5/green`。
+  - D1（`fe376416e`，2026-11-26 用户裁定）：残缺汇总里已经读到失败数（`failed > 0`）时判 `AssertionFailed`（结论失败），原因写明报告不完整；没读到失败的残缺汇总仍记为缺口（既有用例不变）。只有退出码 ≠ 0、汇总里没有失败数的残缺输出，仍按缺口处理。`a_truncated_report_that_already_shows_a_failure_is_a_failure`；`.scratch/checks/114-review-fix/D1/red`、`D1/green`。
+  - S6（`fe376416e`）：经真实入口（Pi、假上游、`node --test` 脚本、合成 npm exit 0 无汇总）新增 `run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap`。产品行为原本正确，没有 RED；`.scratch/checks/114-review-fix/S6/green`，变异 `expected_report(item)`→`None` KILLED（`S6/mutant-no-expected-report.json`）。
+  - T3（`fe376416e`）：脚本来源标签前缀是 `plan::SCRIPT_SOURCE` 一个常量，`script_source` 与 `expected_report` 共用。`.scratch/checks/114-review-fix/T3/green`；`T3/relabel` 把常量文字改掉后识别用例仍 PASS。
+  - mutator 对 `outcome.rs` 改动行 4／4 KILLED。
+  - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
