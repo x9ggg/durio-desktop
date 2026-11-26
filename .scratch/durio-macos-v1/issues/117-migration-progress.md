@@ -11,8 +11,8 @@ Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；原生验收未做；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭并回读）
-Updated: 2026-11-26（用户接受，本地合入 main）
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；2026-11-26～27 原生验收补做，2026-11-27 记录；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭／原生验收并回读）
+Updated: 2026-11-27（原生验收补做记录）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -49,3 +49,4 @@ Updated: 2026-11-26（用户接受，本地合入 main）
   - 检查：复用实现者提交 hook 的 pnpm check，未重跑。依据：`git diff d04d32bcf impl/115 -- . ':!.scratch' ':!docs'` 为空，合并结果的产品文件与 `impl/115` HEAD 完全相同；hook 日志末行 `"checks":"pnpm check","exitCode":0`，无失败用例。日志原为 impl-115 worktree 中未跟踪的文件，已原样复制到 `.scratch/checks/117/commit/pre-commit-pnpm-check.log`，随本记录提交。
 - 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。
 - 2026-11-26 用户回复「接受」：接受本票；原生验收未验证照原样保留。`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](../deliveries/114-p2-near-pass/main-merge.json)；场景索引见 [SCENARIOS](../deliveries/114-p2-near-pass/SCENARIOS.md)。未推送、未写 GitHub。
+- 2026-11-27，原生验收（2026-11-26 补做）：A-5 **失败**，违反第 1、2 条。da-E（v6、100 万条 Run、969 MB、39 步迁移）跑两次，迁移写库的约 97 秒里共 162 次转储（第二次另有 80 张截图）全是「阶段：保存迁移前快照…」，没有出现「迁移」阶段，也没有「第 k 步／共 39 步」。不显示百分比、迁移结束前不进主界面通过；宿主不受理命令未验证（启动页没有可发命令的入口）。2026-11-27 用户选择推荐项：开修复票 [123](123-migration-progress-reaches-the-start-page.md)，P2「迁移（开发构建内）」行改回「未登记通过」，修好后重新登记。本票保持 closed，Resolution 不改。迁移后主界面卡在 `list_runs` 不开票，记为数据生命周期规格访谈的输入。记录见[规格 114 原生验收](../deliveries/114-p2-near-pass/native-20261126/README.md)，证据 `/Users/nineofour/Durio-artifacts/native-113-114/114a/`（`a5-run1/`、`a5-run2/progress-E.log`、`shots/progress-E-run2/`、`a5-busy-sample.txt`）。未推送、未写 GitHub。

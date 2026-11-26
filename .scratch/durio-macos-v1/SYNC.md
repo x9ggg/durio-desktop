@@ -1354,3 +1354,14 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-26：规格 114 的子票 115–122 用户接受并本地合入 main
 
 用户回复「接受」。115–122 本地 closed／completed；`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](deliveries/114-p2-near-pass/main-merge.json)。补写的[场景索引](deliveries/114-p2-near-pass/SCENARIOS.md)是协调记录，不对应远端票。P2 结果表四行登记为通过（`docs/acceptance/stages/p2.md`）。父规格 114 保持 open。待同步：八张子票的认领、实现、合并、评审修复、接受与关闭，114 的 Comments 与接受记录。当前未推送、未写 GitHub。
+
+## 2026-11-27：票 113 与规格 114 原生验收补做；113 用户接受并本地合入 main；新开 123、124
+
+2026-11-26～27 在 cmux 里补做原生界面验收，构建 `impl/113` `303fb1a6e`。票 113 B-1～B-5 通过，记录见 [113 原生验收](deliveries/p2-followup-113/native-20261126/README.md)。规格 114：A-1～A-4、C-2 通过；A-5 迁移进度失败（票 117）；C-1 的 index 字节存疑，整批拒绝后 Git 面板不自动刷新（票 121）。记录见 [114 原生验收](deliveries/114-p2-near-pass/native-20261126/README.md)。用户在提问框中全部选了推荐项：
+
+- 接受 113：本地 closed／completed，`main` 从 `f0c3fe356` 以 `git merge --ff-only` 快进到 `impl/113` 的 `303fb1a6e`，[合入回读](deliveries/p2-followup-113/main-merge.json)。
+- 本地新建[票 123](issues/123-migration-progress-reaches-the-start-page.md)（迁移进度送达启动页，`ready-for-agent`）与[票 124](issues/124-index-writer-and-git-panel-refresh-after-restore.md)（诊断票，`needs-triage`），`GitHub: none`，`Parent: 114`。
+- 115、116、117、120、121 追加原生验收评论，保持 closed，Resolution 不改。114 追加原生验收与裁定评论，保持 open。
+- P2 结果表追加 2026-11-27 四行：迁移行改回未登记通过（见 123），既有项目改动保护行维持通过、注 index 存疑（见 124）。
+
+待同步：113 的原生验收、接受与关闭；115、116、117、120、121、114 的新评论；123、124 的创建与父子关系（Parent 114）。当前未推送、未写 GitHub。

@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射）
 Implementation baseline: 8ebbb3a5b
-Updated: 2026-11-26
+Updated: 2026-11-27（原生验收补做与用户裁定）
 
 地图：[durio macOS 初版](../map.md)。本票是 P2 清单中四行的实施规格，使用实现票分诊角色。范围与依据来自 [P2 缺口盘点](../p2-gap-audit-2026-11-26.md)和 2026-11-26 的设计访谈（见 Comments）；直接来源是[票 12](12-verification.md#answer)、[票 21](21-macos-deployment.md#answer)、[票 19](19-storage.md#answer)、[票 23](23-quality-and-acceptance.md#answer)、[票 09](09-file-git-recovery.md#answer)。前置决策票均已解决，本票无阻塞。
 
@@ -224,6 +224,15 @@ durio 已经能在真实项目里跑 Run、审阅和恢复改动、做 Git 操�
     3. 评审的 13 条可选项没有修（T4–T10、S9–S14，见评审报告）。
     4. 两条与本规格无关的偶发失败，单独重跑都通过，没有修：`run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers`（疑为读批次前没有等到 settled），以及 `jobs::a_server_is_kept_once…`（随机端口被占用）。
 - 2026-11-26：子票补写了[场景索引](../deliveries/114-p2-near-pass/SCENARIOS.md)（`ee52a74dc`）。拆票时漏掉了规格要求的这份索引，用户接受后由一名文档执行者补写，约 100 个用例名都在 `8f6b7f412` 上逐一 grep 核实。结论：Verification 6／6 自动通过；迁移 6 个，自动通过 5，M3「迁移中不受理命令」为部分证据；既有项目改动保护 3／3 自动通过；Git 能力与恢复 17 个，自动通过 16，G5「一条输入影响多个执行批次」为部分证据；持久化 P2 的「迁移中断：可回到快照」一项为部分证据。
+- 2026-11-27，原生验收（2026-11-26～27 在 cmux 里补做，构建 `impl/113` `303fb1a6e`，含 `main` `f0c3fe356`）与用户裁定。记录见[原生验收](../deliveries/114-p2-near-pass/native-20261126/README.md)，证据 `/Users/nineofour/Durio-artifacts/native-113-114/114a/`、`114b/`；同一轮的票 113 见[113 原生验收](../deliveries/p2-followup-113/native-20261126/README.md)。
+  - 114-A：A-1～A-4 通过（票 115、116；`request_restart` 交接旧进程约 0.5 秒释放锁）。**A-5 失败**：迁移期间启动页始终是「阶段：保存迁移前快照…」，没有「迁移 · 第 k 步／共 n 步」（票 117 第 1、2 条）；迁移结束前不进主界面通过。
+  - 114-B：C-2（票 120）通过，没有构造出「未知」项。C-1（票 121）用户内容、HEAD、refs、两类 diff 两种情形下都通过；`.git/index` 字节两次都变了（只有 stat 缓存，写入者没能确定），记为存疑；整批拒绝后 Git 面板两分钟以上不自动刷新。
+  - 用户在提问框中全部选了推荐项：
+    1. A-5 开修复票 [123](123-migration-progress-reaches-the-start-page.md)；P2「迁移（开发构建内）」行改回「未登记通过」，修好后重新登记。
+    2. 票 121 的两处一起开诊断票 [124](124-index-writer-and-git-panel-refresh-after-restore.md)；面板刷新一项超出 121 验收条目，用户批准额外查。P2「既有项目改动保护」行维持「通过」，备注「index 字节存疑，见票 124」。
+    3. 其余新观察记为现状：中样本基线 4～5.5 分钟、收束 7～9 分钟；恢复收束期间的点击延后执行，结果为冲突、整批暂缓、没有写入；已恢复的项再次恢复时算作冲突；C-2 没构造出「未知」项，由自动测试覆盖，记为限制；113 的 4 条小观察；114-A 的观察 2～4。100 万条 Run 迁移后主线程卡在 `list_runs`（`run_manager.rs:1481` → `runs.rs:361`）不开票，记为接下来「数据生命周期」规格访谈的输入。
+    4. 接受票 113；协调者 `git merge --ff-only impl/113`，`main` 从 `f0c3fe356` 快进到 `303fb1a6e`，[合入回读](../deliveries/p2-followup-113/main-merge.json)。
+  - [P2 结果表](../../../docs/acceptance/stages/p2.md#结果)追加 2026-11-27 的四行，旧行不改。本规格保持 open。未推送、未写 GitHub。
 
 ## Acceptance and main integration record（2026-11-26）
 

@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-27",
+  "authorization": "用户在提问框中选择『接受并快进 main』",
+  "method": "git merge --ff-only",
+  "mainBefore": "f0c3fe356565173967d627c48d68d7e567e3a212",
+  "sourceBranch": "impl/113 (ticket 113, with main f0c3fe356 merged in)",
+  "sourceHead": "303fb1a6eee69466d0b4d13c76c0dcfec82755a4",
+  "mainAfterFastForward": "303fb1a6eee69466d0b4d13c76c0dcfec82755a4",
+  "tree": "6de21742099a69f52ad1b947511874dab9da416e",
+  "workingTreeCleanAfterFastForward": true,
+  "checkedCandidate": "227c31ba7",
+  "productFilesChangedSinceCheckedCandidate": 0,
+  "reusedFullCheck": {
+    "path": ".scratch/checks/113/merge-main-f0c3fe356/pnpm-check.log",
+    "sha256": "1f3cb1ba7d89d31edc67edcff8f8794c7607961471cb4720a5b2a771c3f47685",
+    "result": "Rust 1317 passed/0 failed/26 ignored (23 groups); Node 790 passed/0 failed (desktop 597, gateway 48, fixtures 145), recounted from the log; exit 0 (pnpm-check.exit)"
+  },
+  "nativeUiAcceptance": "performed on the build of 303fb1a6e: B-1..B-5 passed, see .scratch/durio-macos-v1/deliveries/p2-followup-113/native-20261126/README.md",
+  "pushPerformed": false,
+  "notes": "The check ran via scripts/agent-checks/heavy.sh on the merge commit 227c31ba7 (parents 2b965198b, f0c3fe356); 303fb1a6e only adds a .scratch/ record on top. A following documentation-only commit records this fast-forward; product bytes stay identical. productFilesChangedSinceCheckedCandidate counts changed files outside .scratch/."
+}

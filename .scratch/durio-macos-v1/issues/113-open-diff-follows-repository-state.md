@@ -3,15 +3,16 @@
 ID: 113
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-27 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建，同日在 `impl/113` 实现；远端恢复并获授权后创建真实映射、同步实现记录并回读）
-Updated: 2026-11-26（`impl/113` 实现）
+Sync: pending（2026-11-26 本地新建并在 `impl/113` 实现；2026-11-26 原生验收通过；2026-11-27 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射、同步实现／评审／原生验收／关闭并回读）
+Updated: 2026-11-27（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票承接 110、111 原生界面验收的新观察 1、2，是既有行为，不是这两票引入的，不影响 87–112 的接受与 P2「Git 操作面」行的结果。
 
@@ -24,10 +25,10 @@ Updated: 2026-11-26（`impl/113` 实现）
 
 ## Acceptance criteria
 
-- [ ] 已打开的 diff 在它所比较的内容变化后（提交、暂存、切换分支、开始或中止合并，含外部造成的）显示新的内容，不继续显示旧的 blob。
-- [ ] 合并中止或冲突解决之后，「文件尚有合并冲突」这类说明不再保留。
-- [ ] Git 读取失败时，diff 区说明当前无法显示的原因，不只剩控件。
-- [ ] 不回退：已打开的 diff 在内容没有变化的重读中不闪、不丢失滚动位置与所选比较基线；票 111 给出的原因文字不变。
+- [x] 已打开的 diff 在它所比较的内容变化后（提交、暂存、切换分支、开始或中止合并，含外部造成的）显示新的内容，不继续显示旧的 blob。
+- [x] 合并中止或冲突解决之后，「文件尚有合并冲突」这类说明不再保留。
+- [x] Git 读取失败时，diff 区说明当前无法显示的原因，不只剩控件。
+- [x] 不回退：已打开的 diff 在内容没有变化的重读中不闪、不丢失滚动位置与所选比较基线；票 111 给出的原因文字不变。
 
 ## 裁定（2026-11-26）
 
@@ -63,3 +64,5 @@ Updated: 2026-11-26（`impl/113` 实现）
   - 冲突只在两份协调文档，产品代码与测试自动合并，113 的 `DiffView.tsx`、`gitDiffView.ts`、`changesPresentation` 一带无冲突。`.scratch/durio-macos-v1/README.md`：「当前状态」两边新增的段落都保留，按时间排（main 的 114–122 四段在前，113 一段在后，再接 110、111 的接受记录）；表格「授权」取 main 的行，在 110、111 接受一项前插回「用户以 `/implement #113` 启动票 113」；「下一步」取 main 的行，把「113 待用户启动」改为「113 已在 `impl/113` 实现，待原生界面验收后请用户接受」；随后用 Prettier 对齐表格。`SYNC.md`：两边新增的小节都保留，按时间交错（113 实现 → P2 盘点与规格 114 → 113 评审 → 拆票 → 实现 → 接受）。
   - 合并树上经 `scripts/agent-checks/heavy.sh pnpm check` exit 0：desktop Node 597、gateway 48、fixtures 145，共 790 通过／0 失败；Rust 1317 通过／0 失败／26 ignored（23 组）。无偶发失败，未重跑。日志 `merge-main-f0c3fe356/pnpm-check.log`，sha256 `1f3cb1ba7d89d31edc67edcff8f8794c7607961471cb4720a5b2a771c3f47685`；合并提交经 `heavy.sh` 提交，提交 hook 的完整 `pnpm check` 也 exit 0，日志 `merge-main-f0c3fe356/commit-hook.log`，sha256 `024ef6324cf06c5f2f787bca8908bc89922c6b3c5b832934c024480649ee69db`。
   - 未做原生界面验收；worktree 保留。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-26，原生界面验收（cmux 里的执行者，构建 `impl/113` `303fb1a6e`，`durio-desktop` sha256 `f4bb9138…`）：B-1～B-5 全部通过，没有违反验收条目的缺陷。B-1 面板暂存、面板提交、外部提交、开始合并、中止合并、切换分支之后 diff 头都换成新的 blob；B-2 中止合并与解决冲突后「文件尚有合并冲突…」消失；B-3 index 截短或签名被改时 diff 区显示「Git 读取失败：<原因>」，与状态头逐字相同，恢复后回来；B-4 内容没变的重读（切走再回来、无关文件事件）不闪，滚动位置与比较基线保留，票 111 原因文字不变；手动「刷新 Git」重读并滚回顶部，属原有行为（实现者备注①）；B-5 每 0.3 秒一次的连续变化下没有长时间停在旧内容（备注②）。四条新观察（首字符未被吞、原生 select 可用 AX 切换、「工作区对 HEAD」基线不显示冲突说明、手动刷新回到第 1 行）2026-11-27 用户选择记为现状。记录见[原生验收](../deliveries/p2-followup-113/native-20261126/README.md)，证据 `/Users/nineofour/Durio-artifacts/native-113-114/113/`。
+- 2026-11-27 用户在提问框中选择「接受并快进 main」：接受本票。协调者执行 `git merge --ff-only impl/113`，`main` 从 `f0c3fe356` 快进到 `303fb1a6e`（tree `6de217420`），工作区干净；被测构建就是这个 HEAD。复用合并提交 `227c31ba7` 上的完整 `pnpm check`（exit 0，Rust 1317／0／26，Node 790：desktop 597、gateway 48、fixtures 145，记录者从日志重新数过；日志 `.scratch/checks/113/merge-main-f0c3fe356/pnpm-check.log`，sha256 `1f3cb1ba7d89d31edc67edcff8f8794c7607961471cb4720a5b2a771c3f47685`），之后只多了 `.scratch/` 记录。见[合入回读](../deliveries/p2-followup-113/main-merge.json)。worktree `.claude/worktrees/impl-113` 与分支 `impl/113` 未删除。未推送、未写 GitHub。

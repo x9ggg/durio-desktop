@@ -11,8 +11,8 @@ Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；原生验收未做；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭并回读）
-Updated: 2026-11-26（用户接受，本地合入 main）
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；2026-11-26～27 原生验收补做，2026-11-27 记录；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭／原生验收并回读）
+Updated: 2026-11-27（原生验收补做记录）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -55,3 +55,4 @@ Updated: 2026-11-26（用户接受，本地合入 main）
   - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。
 - 2026-11-26 用户回复「接受」：接受本票；原生验收未验证照原样保留。`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](../deliveries/114-p2-near-pass/main-merge.json)；场景索引见 [SCENARIOS](../deliveries/114-p2-near-pass/SCENARIOS.md)。未推送、未写 GitHub。
+- 2026-11-27，原生验收（2026-11-26 补做）：构建 `impl/113` `303fb1a6e`（含本票），`durio-desktop` sha256 `f4bb9138…`。A-1 新 schema 被拒的启动页、A-2 确认恢复与重启交接、A-3 迁移失败的启动页全部通过：两个启动页都有「快照恢复」入口；列表标出时间与版本，v46 不可选并说明原因，读取版本不改快照；确认框内容齐全，取消什么都不变；确认后旧进程约 0.5 秒退出释放锁，被替换的库移到 `replaced/core-<毫秒>/`，快照不动，照常迁移并先另存迁移前快照；`replaced/` 不可写时恢复失败，核心库不变，启动页显示原因；之后再恢复成功。记录见[规格 114 原生验收](../deliveries/114-p2-near-pass/native-20261126/README.md)，证据 `/Users/nineofour/Durio-artifacts/native-113-114/114a/`（`ax/a1-*`、`ax/a2-*`、`ax/a3-*`、`area-A-*`、`area-C-*`、`da-A/pids.log`、`da-C/pids.log`）。未推送、未写 GitHub。

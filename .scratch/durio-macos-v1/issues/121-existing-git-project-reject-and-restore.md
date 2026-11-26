@@ -11,8 +11,8 @@ Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；原生验收未做；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭并回读）
-Updated: 2026-11-26（用户接受，本地合入 main）
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；2026-11-26～27 原生验收补做，2026-11-27 记录；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭／原生验收并回读）
+Updated: 2026-11-27（原生验收补做记录）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -52,3 +52,4 @@ Updated: 2026-11-26（用户接受，本地合入 main）
   - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。
 - 2026-11-26 用户回复「接受」：接受本票；原生验收未验证照原样保留。`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](../deliveries/114-p2-near-pass/main-merge.json)；场景索引见 [SCENARIOS](../deliveries/114-p2-near-pass/SCENARIOS.md)。未推送、未写 GitHub。
+- 2026-11-27，原生验收（2026-11-26 补做）：中样本是本仓库 `f0c3fe356` 的 `git clone --local`（44,898 个跟踪文件）。整批拒绝与按代码检查点逐文件恢复两种情形下，用户的三类内容逐字节不变，HEAD 与分支引用不变，工作区 diff 与暂存 diff 分开显示且与磁盘一致，通过。**`.git/index` 字节两次都变了，记为存疑**：条目不变，只有一个文件的 stat 缓存被刷新；情形 1 可能受执行者自己 `git status` 干扰，情形 2 已排除（`GIT_OPTIONAL_LOCKS=0`，另开 `index-watch.sh`），写入者仍未确定。另外整批拒绝后 Git 面板两分钟以上不自动刷新，手动「刷新 Git」后才正确；这一项超出本票验收条目。2026-11-27 用户选择推荐项：两项一起开诊断票 [124](124-index-writer-and-git-panel-refresh-after-restore.md)；P2「既有项目改动保护」行维持「通过」，备注「index 字节存疑，见票 124」。本票保持 closed，Resolution 不改。记录见[规格 114 原生验收](../deliveries/114-p2-near-pass/native-20261126/README.md)，证据 `/Users/nineofour/Durio-artifacts/native-113-114/114b/`（`state-*/`、`index-watch-c1b.log`、`index-copy-1795721983.bin`、`ax/c1-*`、`ax/c1b-*`、`shots/c1-*`）。未推送、未写 GitHub。
