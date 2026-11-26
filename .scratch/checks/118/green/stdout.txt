@@ -1,0 +1,10 @@
+
+running 5 tests
+test run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason ... ok
+test run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale ... ok
+test run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale ... ok
+test run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale ... ok
+test run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 2.58s
+

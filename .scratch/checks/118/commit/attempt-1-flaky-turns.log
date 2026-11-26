@@ -1,0 +1,21 @@
+[durio] gateway status: Connected { gateway_instance_id: "01a21709-fe65-716a-90d6-e5bba2249b5a", pid: 99103, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers' (12776542) panicked at apps/desktop/src-tauri/src/run_manager/tests/turns.rs:171:10:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers
+
+test result: FAILED. 1147 passed; 1 failed; 22 ignored; 0 measured; 0 filtered out; finished in 142.32s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
+[ELIFECYCLE] Test failed. See above for more details.
+[ELIFECYCLE] Command failed with exit code 101.
+{"status":"FAIL","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/118-verification-after-git-and-non-node.md"],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":101}
+94616c447 docs(115-122): claim the spec 114 tickets on int/p2-near-pass-114
+A  .scratch/checks/118/cmp-drift.json
+A  .scratch/checks/118/cmp-reason.json
+A  .scratch/checks/118/green-formatted/plan.json
+
+[exited with code 0]

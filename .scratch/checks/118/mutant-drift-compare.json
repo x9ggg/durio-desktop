@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-118/.scratch/checks/118/green/receipt.json",
+    "sha256": "993e3c830388549ed9e5608f166ca78b16a7e227305121dfc126fc868370be19"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-118/.scratch/checks/118/mutant-drift/receipt.json",
+    "sha256": "5d3864328c9f813df4e654714b22d5154f674f7b928c74f6924f33ccc7a6cdab"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/judge.rs"
+  ],
+  "failureContains": [
+    "left: (Passed"
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale",
+    "run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale",
+    "run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale",
+    "run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale"
+  ]
+}
