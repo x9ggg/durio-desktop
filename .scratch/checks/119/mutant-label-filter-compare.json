@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/119/green-2/receipt.json",
+  "mutant": ".scratch/checks/119/mutant-label-filter/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/verification/outcome.rs"
+  ],
+  "failureContains": [
+    "pnpm -r test"
+  ]
+}
