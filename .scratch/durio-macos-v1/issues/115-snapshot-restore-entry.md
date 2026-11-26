@@ -4,7 +4,7 @@ ID: 115
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: durio-impl-115（2026-11-26 认领，分支 `impl/115`）
 Blocked by: none
 Parent: 114
 Stage: P2
