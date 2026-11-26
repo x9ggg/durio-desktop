@@ -12,6 +12,10 @@ use durio_protocol::app::{
 
 use crate::data_area::AppDataArea;
 
+/// 快照恢复的待处理标记（票 116）：在数据区根目录、核心库之外，因为快照恢复替换的正是核心库。它在时，
+/// 下一次启动在迁移之后停用恢复出的全部保存规则，再清除它。
+const RULES_PENDING: &str = "snapshot-restore-rules-pending";
+
 /// 核心库及其伴随文件：一起移走，回滚时一起移回。
 const CORE_FILES: [&str; 4] = ["", "-wal", "-shm", "-journal"];
 
@@ -108,9 +112,15 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
         .map_err(|e| format!("无法建立 {}：{e}", replaced.display()))?;
     let snapshot = PathBuf::from(&chosen.path);
     let mut moved = vec![];
-    let result =
-        move_aside(area, &replaced, &mut moved).and_then(|()| install_copy(area, &snapshot));
+    // 标记先于替换落盘：之后任一时刻退出，下一次启动都会停用规则；恢复失败则撤掉它。
+    let marker = area.root().join(RULES_PENDING);
+    let result = std::fs::write(&marker, name.as_bytes())
+        .and_then(|()| File::open(&marker)?.sync_all())
+        .map_err(|e| format!("无法写下待处理标记 {}：{e}", marker.display()))
+        .and_then(|()| move_aside(area, &replaced, &mut moved))
+        .and_then(|()| install_copy(area, &snapshot));
     if let Err(problem) = result {
+        let _ = std::fs::remove_file(&marker);
         return Err(put_back(&replaced, &moved, problem));
     }
     Ok(SnapshotRestored {
@@ -172,6 +182,26 @@ fn put_back(replaced: &Path, moved: &[(PathBuf, PathBuf)], problem: String) -> S
     }
     let _ = std::fs::remove_dir(replaced);
     detail
+}
+
+/// 启动流程在迁移之后、进入主界面之前调用（票 116）：快照恢复留下的待处理标记还在时，停用恢复出的库里
+/// 全部保存规则，再清除标记。
+/// 停用在一个事务里完成，提交之后才清除标记；提交后、清除前退出时，下一次启动再做一遍也只是保持全部停用
+/// （用户此时还没有进入主界面，不可能已经重新启用）。
+pub fn disable_rules_after_restore(
+    area: &AppDataArea,
+    store: &mut crate::store::CoreStore,
+) -> Result<(), String> {
+    let marker = area.root().join(RULES_PENDING);
+    if !marker.exists() {
+        return Ok(());
+    }
+    store
+        .disable_rules_after_snapshot_restore()
+        .map_err(|e| format!("快照恢复后停用保存的审批规则失败，未进入主界面：{e}"))?;
+    std::fs::remove_file(&marker)
+        .map_err(|e| format!("无法清除待处理标记 {}：{e}", marker.display()))?;
+    sync_dir(area.root())
 }
 
 fn sync_dir(dir: &Path) -> Result<(), String> {

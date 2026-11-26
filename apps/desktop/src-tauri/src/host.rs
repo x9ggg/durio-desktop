@@ -294,7 +294,7 @@ impl Host {
             gateway: None,
             toolchain: None,
         };
-        let Ok((store, _)) = opened else {
+        let Ok((mut store, _)) = opened else {
             // 核心库未就绪：不拉起 Gateway、监督器或中继（票 21 启动步骤 ② 阻止进入主界面）。
             log_startup(&area, &startup);
             return Ok(Launched::Blocked(Box::new(BlockedStartup {
@@ -302,6 +302,8 @@ impl Host {
                 area,
             })));
         };
+        // 票 116：快照恢复后的第一次启动，迁移完成、进入主界面之前停用恢复出的保存规则，恰好一次。
+        crate::snapshot_restore::disable_rules_after_restore(&area, &mut store)?;
         let model = Arc::new(model.with_known_secrets(area.logs().secrets.clone()));
         let store = Arc::new(Mutex::new(store));
         let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
@@ -600,7 +602,9 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use durio_protocol::app::{MigrationProgress, PreviousExit, SchemaChange, StartupProgress};
+    use durio_protocol::app::{
+        MigrationProgress, PreviousExit, RuleDisabled, SchemaChange, StartupProgress,
+    };
     use std::path::Path;
     use std::time::{Duration, SystemTime};
 
@@ -780,6 +784,146 @@ mod tests {
                 ..
             } if snapshot.path != choice.path
         ));
+        host.shutdown().await;
+    }
+
+    /// 票 116 的数据区：核心库是停用状态出现之前的版本，两个 Workspace 保存了规则（ws-a 的 #2 已删除），
+    /// 升级时留下的迁移前快照含这些规则；之后核心库被标成更新构建写过的，启动被阻止。返回快照的版本。
+    fn rules_saved_before_disabling_existed(data: &Path) -> u32 {
+        let before = crate::store::MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("ADD COLUMN disabled"))
+            .unwrap();
+        let area = Arc::new(AppDataArea::reacquire(data).unwrap());
+        let conn = rusqlite::Connection::open(area.core_db()).unwrap();
+        for sql in &crate::store::MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before).unwrap();
+        // 规则只需要所属 Workspace；来源审批不在本测试关心的范围内，合成数据不建它。
+        conn.pragma_update(None, "foreign_keys", false).unwrap();
+        conn.execute_batch(
+            "INSERT INTO project VALUES ('p', 1);
+             INSERT INTO workspace (id, project_id, root_path, registered_at)
+                 VALUES ('ws-a', 'p', '/synthetic/a', 1), ('ws-b', 'p', '/synthetic/b', 1);
+             INSERT INTO workspace_rule_set VALUES ('ws-a', 3), ('ws-b', 1);
+             INSERT INTO workspace_rule
+                 (id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at)
+                 VALUES (1, 'ws-a', '/real/a', 'write', 'p', 'ap-1', 1, NULL),
+                        (2, 'ws-a', '/real/gone', 'read', 'p', 'ap-1', 1, 5),
+                        (3, 'ws-a', '/real/b', 'read', 'p', 'ap-2', 2, NULL),
+                        (4, 'ws-b', '/real/c', 'write', 'p', 'ap-3', 3, NULL);",
+        )
+        .unwrap();
+        drop(CoreStore::open(area.clone()).unwrap());
+        conn.pragma_update(None, "user_version", 99).unwrap();
+        area.exit_cleanly().unwrap();
+        before as u32
+    }
+
+    /// 在新 schema 被拒的启动页上恢复唯一的那份快照。
+    async fn restore_the_only_snapshot(data: &Path) {
+        let Launched::Blocked(blocked) = start_on(data).await else {
+            panic!("a newer store blocks the start");
+        };
+        let options = blocked.snapshot_restore_options().unwrap();
+        let [choice] = &options.snapshots[..] else {
+            panic!("the one snapshot is offered: {options:?}");
+        };
+        blocked.restore_snapshot(&choice.name).unwrap();
+        blocked.shutdown();
+    }
+
+    /// 规则列表里的版本与每条仍在的规则是否停用。
+    fn listed(host: &Host, workspace_id: &str) -> (i64, Vec<(i64, Option<RuleDisabled>)>) {
+        let rules = host.runs.workspace_rules(workspace_id).unwrap();
+        let rows = rules.rules.iter().map(|r| (r.id, r.disabled)).collect();
+        (rules.version, rows)
+    }
+
+    #[tokio::test]
+    async fn a_snapshot_restore_disables_every_saved_rule_once_and_a_re_enabled_rule_stays_enabled()
+    {
+        let data = tempfile::tempdir().unwrap();
+        let old = rules_saved_before_disabling_existed(data.path());
+        restore_the_only_snapshot(data.path()).await;
+        let off = Some(RuleDisabled::SnapshotRestore);
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the restored store opens");
+        };
+        assert!(
+            matches!(
+                host.startup.store,
+                StoreStartup::Ready { schema: SchemaChange::Upgraded { from, .. }, .. } if from == old
+            ),
+            "the snapshot predates the disabled state and is migrated first: {:?}",
+            host.startup.store
+        );
+        assert_eq!(
+            listed(&host, "ws-a"),
+            (4, vec![(1, off), (3, off)]),
+            "disabled, not deleted; the removed rule stays removed"
+        );
+        assert_eq!(listed(&host, "ws-b"), (2, vec![(4, off)]));
+        let enabled = host.runs.enable_workspace_rule(1).unwrap();
+        assert_eq!(
+            (
+                enabled.version,
+                enabled.rules.iter().map(|r| r.disabled).collect::<Vec<_>>()
+            ),
+            (5, vec![None, off])
+        );
+        host.shutdown().await;
+        drop(host);
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the store opens again");
+        };
+        assert_eq!(
+            listed(&host, "ws-a"),
+            (5, vec![(1, None), (3, off)]),
+            "a later start does not disable again"
+        );
+        assert_eq!(listed(&host, "ws-b"), (2, vec![(4, off)]));
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start() {
+        let data = tempfile::tempdir().unwrap();
+        rules_saved_before_disabling_existed(data.path());
+        restore_the_only_snapshot(data.path()).await;
+        // 停用进行到 ws-b 时失败：这次启动不进入主界面。
+        let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+        conn.execute_batch(
+            "CREATE TRIGGER interrupt BEFORE UPDATE ON workspace_rule_set WHEN old.workspace_id = 'ws-b'
+             BEGIN SELECT RAISE(ABORT, 'synthetic interruption'); END;",
+        )
+        .unwrap();
+
+        let interrupted = Host::start(
+            Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.path().join("cache/exec")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await;
+        let Err(problem) = &interrupted else {
+            panic!("a start whose disabling failed does not reach the main window");
+        };
+        assert!(problem.contains("synthetic interruption"), "{problem}");
+        drop(interrupted);
+        conn.execute_batch("DROP TRIGGER interrupt").unwrap();
+        drop(conn);
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the next start opens");
+        };
+        let off = Some(RuleDisabled::SnapshotRestore);
+        assert_eq!(listed(&host, "ws-a"), (4, vec![(1, off), (3, off)]));
+        assert_eq!(listed(&host, "ws-b"), (2, vec![(4, off)]));
         host.shutdown().await;
     }
 

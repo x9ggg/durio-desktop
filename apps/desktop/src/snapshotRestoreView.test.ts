@@ -100,3 +100,11 @@ test('the confirmation names the snapshot time, the later records left out and w
   }
   assert.equal(confirmSnapshotRestore(options, 'core-v45-b.db'), undefined, 'a refused snapshot has no confirmation');
 });
+
+test('票 116: the confirmation says the saved approval rules will be disabled after the restore', () => {
+  const text = confirmSnapshotRestore(options, 'core-v6-a.db')?.lines.join('\n') ?? '';
+
+  for (const fact of ['保存的审批规则会停用', '逐条重新启用']) {
+    assert.ok(text.includes(fact), `${fact} in ${text}`);
+  }
+});

@@ -200,7 +200,16 @@ test('saved workspace rules show their version and whether each still applies', 
   const rules: WorkspaceRules = {
     version: 2,
     rules: [
-      { id: 1, path: '/real/outside', action: 'write', purpose: 'p', approvalId: 'a', savedAt: 0, problem: null },
+      {
+        id: 1,
+        path: '/real/outside',
+        action: 'write',
+        purpose: 'p',
+        approvalId: 'a',
+        savedAt: 0,
+        problem: null,
+        disabled: null,
+      },
       {
         id: 2,
         path: '/real/old',
@@ -209,6 +218,7 @@ test('saved workspace rules show their version and whether each still applies', 
         approvalId: 'b',
         savedAt: 0,
         problem: '路径现在解析到 /x',
+        disabled: null,
       },
     ],
   };
@@ -219,6 +229,22 @@ test('saved workspace rules show their version and whether each still applies', 
       { tone: 'err', text: '#2 只读＋执行 /real/old · q · 未通过重验，不生效：路径现在解析到 /x', ruleId: 2 },
     ],
   });
+});
+
+test('票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it', () => {
+  const rule = { path: '/real/outside', action: 'write', purpose: 'p', approvalId: 'a', savedAt: 0 } as const;
+  const shown = rulesView({
+    version: 4,
+    rules: [
+      { ...rule, id: 1, problem: null, disabled: 'snapshotRestore' },
+      { ...rule, id: 2, problem: null, disabled: null },
+    ],
+  });
+
+  assert.deepEqual(shown.lines, [
+    { tone: 'err', text: '#1 读写 /real/outside · p · 快照恢复后已停用', ruleId: 1, reEnable: true },
+    { tone: 'ok', text: '#2 读写 /real/outside · p', ruleId: 2 },
+  ]);
 });
 
 test('票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened', () => {

@@ -166,14 +166,20 @@ export function restartNote(tool: ToolCallView, approvals: ApprovalView[]): stri
   return widened ? '本 Run 的授权在此命令启动后扩大：它仍按启动时的边界运行，新授权待重启生效' : '';
 }
 
-/** 该 Workspace 保存的规则：版本，以及每条此刻能否生效；每行带规则身份，供删除（票 59）。 */
+/**
+ * 该 Workspace 保存的规则：版本，以及每条此刻能否生效；每行带规则身份，供删除（票 59）。快照恢复后停用的规则
+ * 另可逐条重新启用（票 116）。
+ */
 export function rulesView(rules: WorkspaceRules | undefined): {
   title: string;
-  lines: (ToneText & { ruleId: number | null })[];
+  lines: (ToneText & { ruleId: number | null; reEnable?: true })[];
 } {
   if (!rules) return { title: 'Workspace 规则', lines: [] };
   const lines = rules.rules.map((rule) => {
     const base = `#${rule.id} ${ACTION[rule.action]} ${rule.path} · ${rule.purpose}`;
+    if (rule.disabled === 'snapshotRestore') {
+      return { tone: 'err' as const, text: `${base} · 快照恢复后已停用`, ruleId: rule.id, reEnable: true as const };
+    }
     return rule.problem === null
       ? { tone: 'ok' as const, text: base, ruleId: rule.id }
       : { tone: 'err' as const, text: `${base} · 未通过重验，不生效：${rule.problem}`, ruleId: rule.id };

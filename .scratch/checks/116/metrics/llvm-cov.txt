@@ -1,0 +1,15 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.82s
+     Running unittests src/main.rs (target/llvm-cov-target/debug/deps/durio_desktop-031e7f5c5ee8d004)
+
+running 4 tests
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test host::tests::a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start ... ok
+test run_manager::tests::approvals::a_rule_disabled_after_a_snapshot_restore_asks_again_until_it_is_re_enabled ... ok
+test host::tests::a_snapshot_restore_disables_every_saved_rule_once_and_a_re_enabled_rule_stays_enabled ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1188 filtered out; finished in 1.67s
+
+
+    Finished report saved to target/coverage/rust/lcov.info

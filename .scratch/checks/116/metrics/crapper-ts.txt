@@ -1,0 +1,26 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+approvalStatus                 approvalView                           6   N/A       N/A
+restartNote                    approvalView                           6   N/A       N/A
+approvedStatus                 approvalView                           5   N/A       N/A
+endedText                      approvalView                           5   N/A       N/A
+refusedText                    approvalView                           5   N/A       N/A
+rulesView                      approvalView                           5   N/A       N/A
+answerLine                     approvalView                           4   N/A       N/A
+revokeLine                     approvalView                           4   N/A       N/A
+sourceText                     approvalView                           4   N/A       N/A
+confirmSnapshotRestore         snapshotRestoreView                    4   N/A       N/A
+viewSnapshotChoices            snapshotRestoreView                    4   N/A       N/A
+canRevoke                      approvalView                           3   N/A       N/A
+describeApproval               approvalView                           3   N/A       N/A
+unrevoked                      approvalView                           3   N/A       N/A
+refusal                        snapshotRestoreView                    3   N/A       N/A
+accessFact                     approvalView                           2   N/A       N/A
+decision                       approvalView                           2   N/A       N/A
+scopeText                      approvalView                           2   N/A       N/A
+formatSavedAt                  snapshotRestoreView                    1   N/A       N/A
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/.metrics/crap.edn

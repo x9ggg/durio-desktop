@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was",
+    "--",
+    "--color",
+    "never",
+    "--exact"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与合成核心库"
+}

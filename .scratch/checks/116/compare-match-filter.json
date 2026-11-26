@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/116/green-matching-2/receipt.json",
+  "mutant": ".scratch/checks/116/mutant-match-filter/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/approvals.rs"
+  ],
+  "failureContains": [
+    "rule_version"
+  ]
+}

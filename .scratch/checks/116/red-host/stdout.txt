@@ -1,0 +1,52 @@
+
+running 23 tests
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... ok
+test host::tests::a_snapshot_restore_disables_every_saved_rule_once_and_a_re_enabled_rule_stays_enabled ... FAILED
+test host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart ... ok
+test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
+test host::tests::a_service_change_through_the_host_returns_the_settings_it_left ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs ... ok
+test host::tests::a_ready_launch_registers_its_startup_report_and_the_host ... ok
+test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart ... ok
+test host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs ... ok
+test host::tests::the_host_workbench_refuses_its_own_data_area_and_the_account_home ... ok
+test host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails ... ok
+test host::tests::a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start ... FAILED
+test host::tests::startup_reports_a_missing_registered_tool_without_discarding_history ... ok
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+
+failures:
+
+---- host::tests::a_snapshot_restore_disables_every_saved_rule_once_and_a_re_enabled_rule_stays_enabled stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21749-09cc-7239-9cd4-2574cf06699a", pid: 47912, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_snapshot_restore_disables_every_saved_rule_once_and_a_re_enabled_rule_stays_enabled' (14640428) panicked at apps/desktop/src-tauri/src/host.rs:861:9:
+assertion `left == right` failed: disabled, not deleted; the removed rule stays removed
+  left: (3, [(1, None), (3, None)])
+ right: (4, [(1, Some(SnapshotRestore)), (3, Some(SnapshotRestore))])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- host::tests::a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21749-11d0-7104-81b2-38b9d793775c", pid: 48063, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start' (14640896) panicked at apps/desktop/src-tauri/src/host.rs:909:13:
+a start whose disabling failed does not reach the main window
+
+
+failures:
+    host::tests::a_snapshot_restore_disables_every_saved_rule_once_and_a_re_enabled_rule_stays_enabled
+    host::tests::a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start
+
+test result: FAILED. 21 passed; 2 failed; 0 ignored; 0 measured; 1168 filtered out; finished in 4.95s
+

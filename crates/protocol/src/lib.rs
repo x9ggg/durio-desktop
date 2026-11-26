@@ -321,6 +321,7 @@ pub fn typescript() -> String {
         decl::<app::ApprovalAnswer>(&cfg),
         decl::<app::WorkspaceRules>(&cfg),
         decl::<app::WorkspaceRuleView>(&cfg),
+        decl::<app::RuleDisabled>(&cfg),
         decl::<app::ChangeBatchView>(&cfg),
         decl::<app::ChangeBatchState>(&cfg),
         decl::<app::BaselineView>(&cfg),

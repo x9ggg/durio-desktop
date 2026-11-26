@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/116/green-host-2/receipt.json",
+  "mutant": ".scratch/checks/116/mutant-marker-on-failure/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "left: (3, [(1, None), (3, None)])"
+  ]
+}
