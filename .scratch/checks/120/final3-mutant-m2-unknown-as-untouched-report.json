@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-120/.scratch/checks/120/green-3/receipt.json",
+    "sha256": "b9c1b139e5e3173f63b2db28eeb58881b8600a6d5263058099791daf3aa6d3fc"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-120/.scratch/checks/120/final3-mutant-m2-unknown-as-untouched/receipt.json",
+    "sha256": "724457d37f0d8fccc4ec1bec2dfb0d67f935dea3cb1dbb69a401e115f81e105f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "(\"c\", Some(Untouched"
+  ],
+  "killedBy": [
+    "restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed"
+  ]
+}

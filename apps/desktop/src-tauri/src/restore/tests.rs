@@ -1434,6 +1434,97 @@ async fn an_interrupted_restore_reads_back_as_interrupted_with_unknown_items() {
     assert_eq!(record.basis_checkpoint, basis);
 }
 
+/// 恢复写到一半磁盘满（ENOSPC）：已写完的项记为已恢复，写入失败而磁盘未变的项记为未动并写明原因，目标名已
+/// 空出却没能放回的项记为未知；整次是部分恢复，不说成全部成功，也不自动重放。之后再次发起恢复时走既有的
+/// 恢复前检查，不覆盖之后的新内容（票 120，`09:98,139`）。
+#[tokio::test]
+async fn a_disk_full_restore_reports_each_item_and_is_not_replayed() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("a.txt", "a1\n");
+    fx.r.write("b.txt", "b1\n");
+    fx.r.write("c", "c1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.write("b.txt", "b2\n");
+    fs::remove_file(ws.join("c")).unwrap();
+    fs::create_dir(ws.join("c")).unwrap();
+    fx.r.settle(&batch);
+    let disk_full = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let full = disk_full.clone();
+    let _ = fx.restore.before_write.set(Box::new(move |path| {
+        let step = match path {
+            _ if !full.load(std::sync::atomic::Ordering::SeqCst) => return,
+            "b.txt" => WriteStep::Stage,
+            "c" => WriteStep::Publish,
+            _ => return,
+        };
+        WRITE_FAULT.with(|fault| fault.set(Some((step, rustix::io::Errno::NOSPC))));
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        record.state,
+        RestoreState::Partial,
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(
+        outcome_of(&record, "a.txt"),
+        RestoreItemOutcome::Restored { replaced: false }
+    );
+    let RestoreItemOutcome::Untouched { detail } = outcome_of(&record, "b.txt") else {
+        panic!(
+            "the failed write left b.txt as it was: {:?}",
+            outcomes(&record)
+        );
+    };
+    assert!(detail.contains("No space left on device"), "{detail}");
+    assert!(
+        matches!(outcome_of(&record, "c"), RestoreItemOutcome::Unknown { .. }),
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b2\n"[..]));
+    assert!(
+        !fx.exists("c"),
+        "the directory was removed, the file not put back"
+    );
+    let staged: Vec<_> = fs::read_dir(&ws)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(".durio-restore-"))
+        .collect();
+    assert!(staged.is_empty(), "no staged leftovers: {staged:?}");
+    assert_eq!(fx.records().len(), 1, "nothing replays the restore");
+
+    disk_full.store(false, std::sync::atomic::Ordering::SeqCst);
+    fx.r.write("b.txt", "user b3\n");
+    let again = fx
+        .restored(
+            &batch,
+            AcceptScope::File,
+            &["b.txt"],
+            ConflictChoice::HoldBatch,
+        )
+        .await;
+
+    assert_eq!(again.state, RestoreState::Held, "{:?}", outcomes(&again));
+    assert!(
+        matches!(
+            outcome_of(&again, "b.txt"),
+            RestoreItemOutcome::Conflict { .. }
+        ),
+        "{:?}",
+        outcomes(&again)
+    );
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"user b3\n"[..]));
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+    assert_eq!(fx.records().len(), 2);
+}
+
 /// 恢复之后同一 Task 的下一个 Turn：交给 Provider 的消息先说明哪些路径已被恢复、之前的认识已过时；没有恢复时不加。
 #[tokio::test]
 async fn the_next_turn_after_a_restore_tells_the_provider_what_was_restored() {
