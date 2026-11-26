@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/114-review-fix/S7/green/receipt.json",
+  "mutant": ".scratch/checks/114-review-fix/S7/mutant-keep-ownership/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/run_manager.rs"],
+  "failureContains": ["run did not finish"]
+}
