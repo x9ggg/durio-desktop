@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AcceptChanges, FileDiff, GitDiff } from '@durio/protocol';
+import type { AcceptChanges, FileDiff, GitDiff, GitTreeStatus } from '@durio/protocol';
 import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
 import { diffPane, type DiffPane } from './reviewView.ts';
 import {
@@ -10,6 +10,7 @@ import {
   diffChoices,
   followComparison,
   gitDiffPane,
+  selectedDiffError,
   selectedDiffPane,
   type ComparisonRequest,
   type ComparisonView,
@@ -34,22 +35,19 @@ export function ComparisonPanel(props: {
   selection: FileComparison;
   git: boolean;
   gitReady: boolean;
+  status: GitTreeStatus | undefined;
   accept: (request: AcceptChanges) => void;
   close: () => void;
 }) {
-  const { selection } = props;
+  const { selection, gitReady, status } = props;
   const [choice, setChoice] = useState(selection.choice);
   const [view, setView] = useState<ComparisonView>({ loading: false });
   const control = useMemo(() => followComparison(readComparison, setView), []);
   const choices = diffChoices(props.git, selection.batch);
-  const request = useMemo(
-    () => comparisonRequest(selection, choice, props.gitReady),
-    [selection, choice, props.gitReady],
-  );
-  useEffect(() => {
-    void control.open(request);
-    return control.clear;
-  }, [request, control]);
+  // 每个新读到的 Git 状态都重新打开这个比较（票 113）：提交、暂存、切换分支、合并开始或中止之后显示新的内容。
+  const request = useMemo(() => comparisonRequest(selection, choice, gitReady), [selection, choice, gitReady, status]);
+  useEffect(() => control.clear, [control]);
+  useEffect(() => void control.open(request), [request, control]);
   const select = (value: string) => {
     control.clear();
     setChoice(chooseDiff(choices, value, choice));
@@ -72,7 +70,7 @@ export function ComparisonPanel(props: {
         正在读取比较内容…
       </p>
       <p role="status" className="mt-2 text-err empty:hidden">
-        {view.error}
+        {selectedDiffError(view, request, choice, status)}
       </p>
       <DiffView pane={selectedDiffPane(view, request)} accept={props.accept} />
       <button type="button" onClick={props.close} className={`${BUTTON} mt-2`}>

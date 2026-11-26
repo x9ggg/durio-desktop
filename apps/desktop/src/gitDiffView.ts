@@ -1,4 +1,5 @@
-import type { BatchReview, FileDiff, GitComparison, GitDiff } from '@durio/protocol';
+import type { BatchReview, FileDiff, GitComparison, GitDiff, GitTreeStatus } from '@durio/protocol';
+import { gitHeader } from './gitTreeView.ts';
 import { comparedContents, diffPane, type DiffPane } from './reviewView.ts';
 
 export const GIT_COMPARISONS: Record<GitComparison, { label: string; sides: [string, string] }> = {
@@ -93,6 +94,17 @@ export function selectedDiffPane(view: ComparisonView, request: ComparisonReques
   return request ? view.pane : undefined;
 }
 
+/** diff 区的原因：读取失败的原因；Git 比较因 Git 读取失败而没有读取时，说明这次失败，与状态头同一文字（票 113）。 */
+export function selectedDiffError(
+  view: ComparisonView,
+  request: ComparisonRequest | undefined,
+  choice: DiffChoice,
+  status: GitTreeStatus | undefined,
+) {
+  if (request) return view.error;
+  return choice in GIT_COMPARISONS && status?.state === 'failed' ? gitHeader(status).text : undefined;
+}
+
 export function chooseDiff(groups: DiffOptionGroup[], value: string, current: DiffChoice): DiffChoice {
   return groups.flatMap((group) => group.options).find((option) => option.value === value)?.value ?? current;
 }
@@ -104,21 +116,32 @@ export function followComparison(
   render: (view: ComparisonView) => void,
 ) {
   let revision = Symbol();
+  let opened: string | undefined;
+  let shown: ComparisonView = { loading: false };
+  function show(view: ComparisonView) {
+    shown = view;
+    render(view);
+  }
   function clear() {
     revision = Symbol();
-    render({ loading: false });
+    opened = undefined;
+    show({ loading: false });
   }
+  // 再次打开同一比较是仓库状态变化后的重读（票 113）：读取期间保留当前内容；内容没变时保留原对象，Inline Diff 不重新挂载。
   async function open(request: ComparisonRequest | undefined) {
     if (!request) return clear();
     const mine = (revision = Symbol());
-    render({ loading: true });
+    const key = JSON.stringify(request);
+    if (key !== opened) show({ loading: true });
+    opened = key;
     let view: ComparisonView;
     try {
-      view = { loading: false, pane: await read(request) };
+      const pane = await read(request);
+      view = { loading: false, pane: JSON.stringify(pane) === JSON.stringify(shown.pane) ? shown.pane : pane };
     } catch (error) {
       view = { loading: false, error: String(error) };
     }
-    if (mine === revision) render(view);
+    if (mine === revision) show(view);
   }
   return { open, clear };
 }

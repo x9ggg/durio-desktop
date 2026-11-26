@@ -75,6 +75,7 @@ export function changesPresentation(
     scope: view.scopes.includes(scope) ? scope : view.scopes[0],
     git: view.scopes.includes('仓库未提交改动'),
     gitReady: status?.state === 'ready',
+    status,
   };
 }
 

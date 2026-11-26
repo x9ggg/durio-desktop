@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import type { BatchReview, DiffSide, GitComparison } from '@durio/protocol';
+import type { BatchReview, DiffSide, GitComparison, GitTreeStatus } from '@durio/protocol';
 import {
   checkpointDiffPane,
   chooseDiff,
@@ -9,10 +9,12 @@ import {
   diffChoices,
   followComparison,
   gitDiffPane,
+  selectedDiffError,
   selectedDiffPane,
   type ComparisonView,
   type FileComparison,
 } from './gitDiffView.ts';
+import type { DiffPane } from './reviewView.ts';
 
 const text = (text: string): DiffSide => ({
   kind: 'text',
@@ -121,6 +123,47 @@ test('changing or closing a comparison rejects late content and a failed read cl
   assert.deepEqual(state, { loading: false }, 'closing a comparison also invalidates its in-flight read');
 });
 
+test('reopening the same comparison after the repository changes keeps the shown diff until new contents arrive (ticket 113)', async () => {
+  const reads: Array<PromiseWithResolvers<DiffPane>> = [];
+  let state: ComparisonView | undefined;
+  const control = followComparison(
+    () => {
+      reads.push(Promise.withResolvers<DiffPane>());
+      return reads.at(-1)!.promise;
+    },
+    (view) => {
+      state = view;
+    },
+  );
+  const reopen = async (result: DiffPane | Error) => {
+    const flight = control.open({ kind: 'git', workspaceId: 'ws', path: 'file', comparison: 'worktreeToHead' });
+    const read = reads.at(-1)!;
+    if (result instanceof Error) read.reject(result);
+    else read.resolve(result);
+    await flight;
+  };
+  const versions = (head: string, disk: string) =>
+    gitDiffPane({ path: 'file', comparison: 'worktreeToHead', baseline: text(head), current: text(disk) });
+  const shown = versions('a', 'b');
+  await reopen(shown);
+  const reread = control.open({ kind: 'git', workspaceId: 'ws', path: 'file', comparison: 'worktreeToHead' });
+  assert.deepEqual(state, { loading: false, pane: shown }, 'a reread of the same comparison must not clear the diff');
+  reads.at(-1)!.resolve(versions('a', 'b'));
+  await reread;
+  assert.equal(state?.pane, shown, 'unchanged contents keep the shown pane, so the inline diff is not remounted');
+  await reopen(versions('b', 'b'));
+  assert.deepEqual(state, { loading: false, pane: versions('b', 'b') }, 'a commit shows the new HEAD version');
+  await reopen(new Error('文件尚有合并冲突，没有单一的 index 版本'));
+  assert.deepEqual(state, { loading: false, error: 'Error: 文件尚有合并冲突，没有单一的 index 版本' });
+  await reopen(versions('b', 'c'));
+  assert.deepEqual(state, { loading: false, pane: versions('b', 'c') }, 'once the merge is aborted the reason goes');
+  await control.open(undefined);
+  const recovered = control.open({ kind: 'git', workspaceId: 'ws', path: 'file', comparison: 'worktreeToHead' });
+  assert.deepEqual(state, { loading: true }, 'after Git could not be read the comparison opens afresh');
+  reads.at(-1)!.resolve(versions('b', 'c'));
+  await recovered;
+});
+
 test('choosing a baseline keeps Git workspace identity separate from batch and checkpoint identity', () => {
   const selection: FileComparison = { workspaceId: 'workspace', path: 'file', choice: 'indexToHead' };
   assert.deepEqual(comparisonRequest(selection, 'worktreeToIndex'), {
@@ -178,6 +221,33 @@ test('an unavailable comparison clears content and cannot keep the previous Git 
   assert.deepEqual(view, { loading: false });
   assert.equal(chooseDiff(diffChoices(true), 'worktreeToIndex', 'worktreeToHead'), 'worktreeToIndex');
   assert.equal(chooseDiff(diffChoices(false), 'worktreeToIndex', 'batch'), 'batch');
+});
+
+test('a Git comparison not read because Git failed says why, in the words of the status header (ticket 113)', () => {
+  const selection: FileComparison = { workspaceId: 'ws', path: 'file', choice: 'worktreeToHead' };
+  const failed: GitTreeStatus = {
+    state: 'failed',
+    detail: "index 文件内容无效：'/ws/.git/index' 只有 17 字节，短于 Git index 的最小长度; class=Index (10)",
+  };
+  const stale: ComparisonView = { loading: false, error: 'Error: 文件尚有合并冲突，没有单一的 index 版本' };
+  for (const choice of ['worktreeToHead', 'worktreeToIndex', 'indexToHead'] as const) {
+    assert.equal(
+      selectedDiffError(stale, comparisonRequest(selection, choice, false), choice, failed),
+      "Git 读取失败：index 文件内容无效：'/ws/.git/index' 只有 17 字节，短于 Git index 的最小长度; class=Index (10)",
+    );
+  }
+  const request = comparisonRequest(selection, 'worktreeToHead', true);
+  assert.equal(
+    selectedDiffError(stale, request, 'worktreeToHead', failed),
+    stale.error,
+    'a comparison that was read shows the reason its read gave',
+  );
+  assert.equal(
+    selectedDiffError(stale, undefined, 'worktreeToHead', undefined),
+    undefined,
+    'a manual refresh is no failure',
+  );
+  assert.equal(selectedDiffError(stale, undefined, 'batch', failed), undefined, 'a missing batch is not a Git failure');
 });
 
 test('a saved checkpoint comparison names that checkpoint and does not act as batch acceptance', () => {

@@ -11,6 +11,7 @@ import {
   type AcceptOutcome,
   type BatchReview,
   type GitComparison,
+  type GitTreeStatus,
   type RestoreChanges,
   type RestoreOutcome,
   type RestoreGitCheck,
@@ -181,6 +182,7 @@ export function ReviewPanel({
         workspaceId={workspaceId}
         git={view.git}
         gitReady={view.gitReady}
+        status={view.status}
         accept={accept}
         close={() => setDiff(undefined)}
       />
@@ -249,6 +251,7 @@ function SelectedComparison(props: {
   workspaceId: string | undefined;
   git: boolean;
   gitReady: boolean;
+  status: GitTreeStatus | undefined;
   accept: (request: AcceptChanges) => void;
   close: () => void;
 }) {
@@ -260,6 +263,7 @@ function SelectedComparison(props: {
       selection={selection}
       git={props.git}
       gitReady={props.gitReady}
+      status={props.status}
       accept={props.accept}
       close={props.close}
     />
