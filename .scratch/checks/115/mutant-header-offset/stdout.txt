@@ -1,0 +1,32 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... FAILED
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... FAILED
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+
+failures:
+
+---- snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything stdout ----
+
+thread 'snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything' (13452895) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:201:65:
+called `Result::unwrap_err()` on an `Ok` value: SnapshotRestored { snapshot: "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEiRYDz/backups/core-v45-01a21720-e745-7583-b4f8-9f5944cdd00c.db", replaced: "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEiRYDz/replaced/core-1795684362108" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them stdout ----
+
+thread 'snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them' (13452897) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:112:5:
+assertion `left == right` failed: newest first; the failed .partial is not a snapshot
+  left: [("core-v3-01a21720-e756-713c-a588-696188544a0f.db", Unreadable { detail: "不是 SQLite 数据库文件" }), ("core-v45-01a21720-e756-713c-a588-69605eb2e63e.db", Version { version: 1 }), ("core-v6-01a21720-e4d1-70ac-9d78-c5b9d7e93c83.db", Version { version: 1 })]
+ right: [("core-v3-01a21720-e756-713c-a588-696188544a0f.db", Unreadable { detail: "不是 SQLite 数据库文件" }), ("core-v45-01a21720-e756-713c-a588-69605eb2e63e.db", Version { version: 45 }), ("core-v6-01a21720-e4d1-70ac-9d78-c5b9d7e93c83.db", Version { version: 6 })]
+
+
+failures:
+    snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything
+    snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.88s
+

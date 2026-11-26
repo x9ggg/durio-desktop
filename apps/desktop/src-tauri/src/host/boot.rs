@@ -1,40 +1,69 @@
 //! 启动阶段由宿主发布。WebView 可以边等待边显示进度，主线程继续处理窗口事件。
 
-use durio_protocol::app::{StartupPhase, StartupProgress, StartupReport};
+use durio_protocol::app::{MigrationProgress, StartupPhase, StartupProgress, StartupReport};
 use tokio::sync::watch;
 
 #[derive(Clone)]
-pub(crate) struct Boot(watch::Sender<StartupProgress>);
+pub(crate) struct Boot {
+    progress: watch::Sender<StartupProgress>,
+    /// 测试里按顺序记下每一次发布：watch 只保留最新值，等待者会错过很快过去的步骤。
+    #[cfg(test)]
+    published: std::sync::Arc<std::sync::Mutex<Vec<StartupProgress>>>,
+}
 
 impl Boot {
     pub fn new() -> Self {
-        Self(
-            watch::channel(StartupProgress::Running {
+        Self {
+            progress: watch::channel(StartupProgress::Running {
                 step: StartupPhase::Data,
+                migration: None,
             })
             .0,
-        )
+            #[cfg(test)]
+            published: Default::default(),
+        }
+    }
+
+    fn publish(&self, progress: StartupProgress) {
+        #[cfg(test)]
+        crate::shared::unpoisoned(&self.published).push(progress.clone());
+        self.progress.send_replace(progress);
+    }
+
+    #[cfg(test)]
+    pub fn published(&self) -> Vec<StartupProgress> {
+        crate::shared::unpoisoned(&self.published).clone()
     }
 
     pub fn step(&self, step: StartupPhase) {
-        self.0.send_replace(StartupProgress::Running { step });
+        self.publish(StartupProgress::Running {
+            step,
+            migration: None,
+        });
+    }
+
+    /// 核对数据目录阶段里的迁移进度（票 117）。
+    pub fn migration(&self, progress: MigrationProgress) {
+        self.publish(StartupProgress::Running {
+            step: StartupPhase::Data,
+            migration: Some(progress),
+        });
     }
 
     pub fn finish(&self, report: StartupReport) {
-        self.0.send_replace(StartupProgress::Finished {
+        self.publish(StartupProgress::Finished {
             report: Box::new(report),
         });
     }
 
     pub fn fail(&self, detail: String) {
-        self.0.send_replace(StartupProgress::Failed { detail });
+        self.publish(StartupProgress::Failed { detail });
     }
 
-    pub async fn after(&self, previous: Option<StartupPhase>) -> StartupProgress {
-        self.wait_for(
-            |state| !matches!(state, StartupProgress::Running { step } if Some(*step) == previous),
-        )
-        .await
+    /// 等到进度与调用者上次看到的不同；没有看过时立即返回当前进度。
+    pub async fn after(&self, previous: Option<StartupProgress>) -> StartupProgress {
+        self.wait_for(|state| previous.as_ref() != Some(state))
+            .await
     }
 
     pub async fn settled(&self) -> StartupProgress {
@@ -43,11 +72,68 @@ impl Boot {
     }
 
     async fn wait_for(&self, ready: impl FnMut(&StartupProgress) -> bool) -> StartupProgress {
-        let mut updates = self.0.subscribe();
+        let mut updates = self.progress.subscribe();
         updates
             .wait_for(ready)
             .await
             .expect("Boot still owns its sender")
             .clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 下一个与 `previous` 不同的进度；1 秒内没有就是没有发布。
+    async fn next(boot: &Boot, previous: &StartupProgress) -> StartupProgress {
+        tokio::time::timeout(
+            std::time::Duration::from_secs(1),
+            boot.after(Some(previous.clone())),
+        )
+        .await
+        .unwrap_or_else(|_| panic!("no progress was published after {previous:?}"))
+    }
+
+    #[tokio::test]
+    async fn a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes() {
+        let boot = Boot::new();
+        let start = boot.after(None).await;
+        let unchanged = tokio::time::timeout(
+            std::time::Duration::from_millis(50),
+            boot.after(Some(start.clone())),
+        )
+        .await;
+        assert!(
+            unchanged.is_err(),
+            "a waiter is not answered with what it has already seen"
+        );
+
+        boot.migration(MigrationProgress::Snapshot);
+        let snapshot = next(&boot, &start).await;
+        boot.migration(MigrationProgress::Migrating { step: 1, of: 2 });
+        let first = next(&boot, &snapshot).await;
+        boot.migration(MigrationProgress::Migrating { step: 2, of: 2 });
+        let second = next(&boot, &first).await;
+        boot.step(StartupPhase::Isolation);
+        let isolation = next(&boot, &second).await;
+
+        let running = |migration| StartupProgress::Running {
+            step: StartupPhase::Data,
+            migration,
+        };
+        assert_eq!(
+            [start, snapshot, first, second, isolation],
+            [
+                running(None),
+                running(Some(MigrationProgress::Snapshot)),
+                running(Some(MigrationProgress::Migrating { step: 1, of: 2 })),
+                running(Some(MigrationProgress::Migrating { step: 2, of: 2 })),
+                StartupProgress::Running {
+                    step: StartupPhase::Isolation,
+                    migration: None
+                },
+            ]
+        );
     }
 }

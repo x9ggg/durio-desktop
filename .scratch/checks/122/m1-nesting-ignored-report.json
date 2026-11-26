@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/green/receipt.json",
+    "sha256": "159cae18cde179e0a57a2c1ae3764d4d62ca324f26b1ac739544f1bd7ffd6df2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/m1-nesting-ignored/receipt.json",
+    "sha256": "7e1f6a3f16ebb8c580966a316846fe7752245ca7eb0c74bb060906ae1b46cf9b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "failureContains": [
+    "the nested linked worktree waits for the main worktree's writer"
+  ],
+  "killedBy": [
+    "git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership"
+  ]
+}

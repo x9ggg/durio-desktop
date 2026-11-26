@@ -1,0 +1,151 @@
+TAP version 13
+# Subtest: only the newer-schema and migration-failed pages offer snapshot restore
+ok 1 - only the newer-schema and migration-failed pages offer snapshot restore
+  ---
+  duration_ms: 0.76225
+  type: 'test'
+  ...
+# Subtest: each snapshot shows its time and version; one this build cannot open is not selectable and says why
+ok 2 - each snapshot shows its time and version; one this build cannot open is not selectable and says why
+  ---
+  duration_ms: 1.601375
+  type: 'test'
+  ...
+# Subtest: the confirmation names the snapshot time, the later records left out and where the replaced store is kept
+not ok 3 - the confirmation names the snapshot time, the later records left out and where the replaced store is kept
+  ---
+  duration_ms: 0.9465
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/apps/desktop/src/snapshotRestoreView.test.ts:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a refused snapshot has no confirmation
+    + actual - expected
+    
+    + {
+    +   lines: [
+    +     '所选快照保存于 2026-11-20 09:06:07（v45）。这之后的记录不在恢复后的库里。',
+    +     '当前核心库连同 WAL 与共享内存文件会移到 /data/replaced/ 下以恢复时刻命名的目录保留，不删除；快照文件与 Blob 库不动。',
+    +     '恢复后 durio 重新启动；快照版本低于本构建时照常迁移，迁移前先另存一份迁移前快照。'
+    +   ],
+    +   title: '用迁移前快照替换当前核心库？'
+    + }
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    title: '用迁移前快照替换当前核心库？'
+    lines:
+      0: '所选快照保存于 2026-11-20 09:06:07（v45）。这之后的记录不在恢复后的库里。'
+      1: '当前核心库连同 WAL 与共享内存文件会移到 /data/replaced/ 下以恢复时刻命名的目录保留，不删除；快照文件与 Blob 库不动。'
+      2: '恢复后 durio 重新启动；快照版本低于本构建时照常迁移，迁移前先另存一份迁移前快照。'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/apps/desktop/src/snapshotRestoreView.test.ts:94:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 4 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 1.277792
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 5 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 0.201792
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+ok 6 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.161
+  type: 'test'
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 7 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.1545
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+ok 8 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.085875
+  type: 'test'
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 9 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.10275
+  type: 'test'
+  ...
+# Subtest: a version that cannot be read after the check passed keeps the check and fails at the version step
+ok 10 - a version that cannot be read after the check passed keeps the check and fails at the version step
+  ---
+  duration_ms: 0.113333
+  type: 'test'
+  ...
+# Subtest: after an abnormal exit the check is never explained as skipped for a clean exit
+ok 11 - after an abnormal exit the check is never explained as skipped for a clean exit
+  ---
+  duration_ms: 0.165
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 12 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.081375
+  type: 'test'
+  ...
+# Subtest: a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+ok 13 - a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+  ---
+  duration_ms: 0.169917
+  type: 'test'
+  ...
+# Subtest: a current store or a new data area that cannot be opened for writing had no snapshot to make
+ok 14 - a current store or a new data area that cannot be opened for writing had no snapshot to make
+  ---
+  duration_ms: 0.105
+  type: 'test'
+  ...
+# Subtest: failed startup checks show a degraded workbench and the three actual causes in order
+ok 15 - failed startup checks show a degraded workbench and the three actual causes in order
+  ---
+  duration_ms: 0.162333
+  type: 'test'
+  ...
+# Subtest: startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+ok 16 - startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+  ---
+  duration_ms: 0.252458
+  type: 'test'
+  ...
+# Subtest: a diagnostics export the save panel returned without a path says nothing was written and why
+ok 17 - a diagnostics export the save panel returned without a path says nothing was written and why
+  ---
+  duration_ms: 0.076333
+  type: 'test'
+  ...
+# Subtest: a written diagnostics export names where it went
+ok 18 - a written diagnostics export names where it went
+  ---
+  duration_ms: 0.052583
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 17
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 158.830708

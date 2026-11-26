@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/.scratch/checks/116/green-host-2/receipt.json",
+    "sha256": "efe88542bf86d5802bdaef8bcac6955011f75b0a96f2aa367f75b73ed41b72fb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/.scratch/checks/116/mutant-marker-on-failure/receipt.json",
+    "sha256": "63406599551c607b84270c3b5c51880dde901e869040a4fde74c1f1bc63f25f0"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "left: (3, [(1, None), (3, None)])"
+  ],
+  "killedBy": [
+    "host::tests::a_start_that_stops_while_disabling_leaves_every_rule_disabled_after_the_next_start"
+  ]
+}

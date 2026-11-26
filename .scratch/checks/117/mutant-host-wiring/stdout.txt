@@ -1,0 +1,27 @@
+
+running 4 tests
+test host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes ... ok
+test store::startup::tests::a_store_already_at_this_version_reports_no_migration ... ok
+test store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs ... ok
+test host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else ... FAILED
+
+failures:
+
+---- host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a2174e-4988-762d-97f7-e703c76903fe", pid: 77613, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 77613 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else' (14707366) panicked at apps/desktop/src-tauri/src/host.rs:834:9:
+assertion `left == right` failed: isolation, Gateway and the rest start only after the last migration
+  left: [Running { step: Isolation, migration: None }, Running { step: Gateway, migration: None }, Running { step: Toolchain, migration: None }]
+ right: [Running { step: Data, migration: Some(Snapshot) }, Running { step: Data, migration: Some(Migrating { step: 1, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 2, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 3, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 4, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 5, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 6, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 7, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 8, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 9, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 10, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 11, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 12, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 13, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 14, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 15, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 16, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 17, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 18, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 19, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 20, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 21, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 22, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 23, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 24, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 25, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 26, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 27, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 28, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 29, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 30, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 31, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 32, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 33, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 34, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 35, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 36, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 37, of: 38 }) }, Running { step: Data, migration: Some(Migrating { step: 38, of: 38 }) }, Running { step: Isolation, migration: None }, Running { step: Gateway, migration: None }, Running { step: Toolchain, migration: None }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 1189 filtered out; finished in 0.77s
+

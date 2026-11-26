@@ -1,0 +1,26 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... ok
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... FAILED
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+
+failures:
+
+---- snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them stdout ----
+
+thread 'snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them' (13914270) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:112:5:
+assertion `left == right` failed: newest first; the failed .partial is not a snapshot
+  left: [("core-v6-01a2172e-495b-7641-9572-1d9497b26bb1.db", Version { version: 6 }), ("core-v45-01a2172e-4bb2-7025-a2e9-b9278f0b7991.db", Version { version: 45 }), ("core-v3-01a2172e-4bb2-7025-a2e9-b928b961240b.db", Unreadable { detail: "不是 SQLite 数据库文件" })]
+ right: [("core-v3-01a2172e-4bb2-7025-a2e9-b928b961240b.db", Unreadable { detail: "不是 SQLite 数据库文件" }), ("core-v45-01a2172e-4bb2-7025-a2e9-b9278f0b7991.db", Version { version: 45 }), ("core-v6-01a2172e-495b-7641-9572-1d9497b26bb1.db", Version { version: 6 })]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.76s
+

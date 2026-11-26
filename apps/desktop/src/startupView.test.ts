@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { PreMigrationSnapshot, StartupReport, StoreStartup } from '@durio/protocol';
-import { exportNotice, viewStartup, type StepState } from './startupView.ts';
+import { exportNotice, viewStartup, viewStartupProgress, type StepState } from './startupView.ts';
 
 const snapshot: PreMigrationSnapshot = {
   path: '/data/backups/core-v6-0190.db',
@@ -13,6 +13,7 @@ const report = (store: StoreStartup, marker?: string): StartupReport => ({
   dataArea: '/data',
   previousExit: marker === undefined ? { kind: 'clean' } : { kind: 'abnormal', marker },
   store,
+  snapshotRestore: false,
   isolation: null,
   gateway: null,
   toolchain: null,
@@ -332,4 +333,17 @@ test('a written diagnostics export names where it went', () => {
     tone: 'ok',
     detail: '已导出到 /Users/me/durio-diagnostics.jsonl',
   });
+});
+
+test('while migrating, the startup line names the stage and step k of n without a percentage', () => {
+  const data = (migration: Parameters<typeof viewStartupProgress>[0]['migration']) =>
+    viewStartupProgress({ state: 'running', step: 'data', migration });
+
+  assert.equal(data({ kind: 'snapshot' }), '阶段：保存迁移前快照…');
+  assert.equal(data({ kind: 'migrating', step: 3, of: 38 }), '阶段：迁移 · 第 3 步／共 38 步…');
+  assert.match(data(null), /核对数据目录与核心库版本/);
+  assert.match(viewStartupProgress({ state: 'running', step: 'gateway', migration: null }), /Gateway/);
+  for (const line of [data({ kind: 'snapshot' }), data({ kind: 'migrating', step: 1, of: 2 })]) {
+    assert.doesNotMatch(line, /%/);
+  }
 });

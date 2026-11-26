@@ -686,11 +686,20 @@ export type StartupReport = {
 /**
  * 应用数据区目录。
  */
-dataArea: string, previousExit: PreviousExit, store: StoreStartup, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
+dataArea: string, previousExit: PreviousExit, store: StoreStartup, 
+/**
+ * 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
+ */
+snapshotRestore: boolean, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
 
 export type StartupPhase = "data" | "isolation" | "gateway" | "toolchain";
 
-export type StartupProgress = { "state": "running", step: StartupPhase, } | { "state": "finished", report: StartupReport, } | { "state": "failed", detail: string, };
+export type StartupProgress = { "state": "running", step: StartupPhase, migration: MigrationProgress | null, } | { "state": "finished", report: StartupReport, } | { "state": "failed", detail: string, };
+
+/**
+ * 核心库迁移进行到哪里（票 117）：先保存迁移前快照，再逐条执行 schema 迁移。
+ */
+export type MigrationProgress = { "kind": "snapshot" } | { "kind": "migrating", step: number, of: number, };
 
 export type GatewayStartup = { "state": "connected", attempts: number, protocolVersion: number, nodeVersion: string, } | { "state": "failed", attempts: number, failure: GatewayFailure, };
 
@@ -725,6 +734,47 @@ export type PreMigrationSnapshot = { path: string,
  * 快照内的 schema 版本，等于迁移前核心库的版本。
  */
 schemaVersion: number, bytes: number, sha256: string, };
+
+/**
+ * 快照恢复可选的迁移前快照（票 115）：数据区 `backups/` 里的全部快照与本构建支持的版本。
+ */
+export type SnapshotRestoreOptions = { dataArea: string, 
+/**
+ * 本构建的核心库版本；版本更高的快照不可选。
+ */
+supported: number, 
+/**
+ * 按保存时间从新到旧。
+ */
+snapshots: Array<SnapshotChoice>, };
+
+export type SnapshotChoice = { 
+/**
+ * `backups/` 里的文件名，恢复时用它指定快照。
+ */
+name: string, path: string, 
+/**
+ * 保存时间（Unix 毫秒），取自文件名里的 UUIDv7。
+ */
+savedAt: number, schema: SnapshotSchema, 
+/**
+ * 本构建不能恢复这份快照的原因；为空时可选。列出与恢复用同一判定（票 115）。
+ */
+refusal: string | null, };
+
+/**
+ * 快照文件头里的 schema 版本；只读字节，不以 SQLite 打开。
+ */
+export type SnapshotSchema = { "kind": "version", version: number, } | { "kind": "unreadable", detail: string, };
+
+/**
+ * 快照恢复已完成：之后重新走启动流程。
+ */
+export type SnapshotRestored = { snapshot: string, 
+/**
+ * 被替换的核心库（连同 WAL 与共享内存文件）所在的目录。
+ */
+replaced: string, };
 
 export type RunChanged = { runId: string, };
 
@@ -1806,7 +1856,16 @@ approvalId: string, savedAt: number,
 /**
  * 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
  */
-problem: string | null, };
+problem: string | null, 
+/**
+ * 停用时为原因：停用的规则不参与审批匹配，由用户逐条重新启用（票 116）。
+ */
+disabled: RuleDisabled | null, };
+
+/**
+ * 规则为何停用。
+ */
+export type RuleDisabled = "snapshotRestore";
 
 /**
  * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，
@@ -2028,7 +2087,7 @@ export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "
 /**
  * 一项改动的恢复结局（按实际磁盘核对）。
  */
-export type RestoreItemOutcome = { "outcome": "restored", replaced: boolean, } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, } | { "outcome": "outsideAgentReach" };
+export type RestoreItemOutcome = { "outcome": "restored", replaced: boolean, } | { "outcome": "untouched", detail: string, } | { "outcome": "failed", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, } | { "outcome": "outsideAgentReach" };
 
 /**
  * 恢复中的一项改动。

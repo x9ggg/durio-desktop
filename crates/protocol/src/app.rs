@@ -936,6 +936,8 @@ pub struct StartupReport {
     pub data_area: String,
     pub previous_exit: PreviousExit,
     pub store: StoreStartup,
+    /// 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
+    pub snapshot_restore: bool,
     pub isolation: Option<IsolationCheck>,
     pub gateway: Option<GatewayStartup>,
     pub toolchain: Option<ToolchainStartup>,
@@ -957,9 +959,33 @@ pub enum StartupPhase {
     rename_all_fields = "camelCase"
 )]
 pub enum StartupProgress {
-    Running { step: StartupPhase },
-    Finished { report: Box<StartupReport> },
-    Failed { detail: String },
+    /// `migration` 只在核对数据目录的阶段、需要迁移时出现（票 117）。
+    Running {
+        step: StartupPhase,
+        migration: Option<MigrationProgress>,
+    },
+    Finished {
+        report: Box<StartupReport>,
+    },
+    Failed {
+        detail: String,
+    },
+}
+
+/// 核心库迁移进行到哪里（票 117）：先保存迁移前快照，再逐条执行 schema 迁移。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum MigrationProgress {
+    Snapshot,
+    /// 正在执行第 `step` 条（从 1 起），共 `of` 条；一条是一次 schema 迁移。
+    Migrating {
+        step: u32,
+        of: u32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1099,6 +1125,52 @@ pub struct PreMigrationSnapshot {
     #[ts(type = "number")]
     pub bytes: u64,
     pub sha256: String,
+}
+
+/// 快照恢复可选的迁移前快照（票 115）：数据区 `backups/` 里的全部快照与本构建支持的版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotRestoreOptions {
+    pub data_area: String,
+    /// 本构建的核心库版本；版本更高的快照不可选。
+    pub supported: u32,
+    /// 按保存时间从新到旧。
+    pub snapshots: Vec<SnapshotChoice>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotChoice {
+    /// `backups/` 里的文件名，恢复时用它指定快照。
+    pub name: String,
+    pub path: String,
+    /// 保存时间（Unix 毫秒），取自文件名里的 UUIDv7。
+    #[ts(type = "number")]
+    pub saved_at: u64,
+    pub schema: SnapshotSchema,
+    /// 本构建不能恢复这份快照的原因；为空时可选。列出与恢复用同一判定（票 115）。
+    pub refusal: Option<String>,
+}
+
+/// 快照文件头里的 schema 版本；只读字节，不以 SQLite 打开。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SnapshotSchema {
+    Version { version: u32 },
+    Unreadable { detail: String },
+}
+
+/// 快照恢复已完成：之后重新走启动流程。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotRestored {
+    pub snapshot: String,
+    /// 被替换的核心库（连同 WAL 与共享内存文件）所在的目录。
+    pub replaced: String,
 }
 
 /// Tauri 事件名：某个 Run 的持久记录有变化，载荷为 [`RunChanged`]；UI 收到后经宿主查询重新读取。
@@ -2038,6 +2110,16 @@ pub struct WorkspaceRuleView {
     pub saved_at: i64,
     /// 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
     pub problem: Option<String>,
+    /// 停用时为原因：停用的规则不参与审批匹配，由用户逐条重新启用（票 116）。
+    pub disabled: Option<RuleDisabled>,
+}
+
+/// 规则为何停用。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RuleDisabled {
+    /// 快照恢复后一律停用：快照之后撤销过的权限不随恢复悄悄生效（票 19「撤销不随恢复回退」）。
+    SnapshotRestore,
 }
 
 /// 一次 shell ToolCall（Host Tool Execution），从核心库读取。
@@ -2609,8 +2691,10 @@ pub enum RestoreItemOutcome {
         #[serde(default)]
         replaced: bool,
     },
-    /// 没有写入：整批暂缓，或写入失败而磁盘仍是恢复前的版本。
+    /// 没有写入：整批暂缓。
     Untouched { detail: String },
+    /// 写入失败（例如磁盘已满），磁盘仍是恢复前的版本（票 120，2026-11-26 用户裁定）。
+    Failed { detail: String },
     /// 冲突，没有写入。
     Conflict { conflict: RestoreConflict },
     /// 写入中失败，磁盘既不是恢复前也不是基线版本，或没能核对：需要重新审阅。

@@ -1,0 +1,26 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... FAILED
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... ok
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+
+failures:
+
+---- snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot stdout ----
+
+thread 'snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot' (13632058) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:157:5:
+assertion `left == right` failed: the replaced store is kept whole
+  left: {"core.db": "7b8712ceb9efec73052b8ac74afdaed49dbe1200f5e4748b50d712414b17c807", "core.db-shm": "6533dcb1537b2b6fd0b0f820d207744b8ab07aaf45d1af86c54ef1e3e8ac61f3"}
+ right: {"core.db": "7b8712ceb9efec73052b8ac74afdaed49dbe1200f5e4748b50d712414b17c807", "core.db-shm": "6533dcb1537b2b6fd0b0f820d207744b8ab07aaf45d1af86c54ef1e3e8ac61f3", "core.db-wal": "55bbae5e96996a516a93218f56678a762df3a0857cddffcf01fec70cffc2773f"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.85s
+

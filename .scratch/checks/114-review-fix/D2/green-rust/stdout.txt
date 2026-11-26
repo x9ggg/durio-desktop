@@ -1,0 +1,7 @@
+
+running 2 tests
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1204 filtered out; finished in 0.23s
+

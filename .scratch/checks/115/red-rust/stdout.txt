@@ -1,0 +1,41 @@
+
+running 4 tests
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... FAILED
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... FAILED
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... FAILED
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... FAILED
+
+failures:
+
+---- snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot stdout ----
+
+thread 'snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot' (12196811) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:149:69:
+called `Result::unwrap()` on an `Err` value: "未实现"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was stdout ----
+
+thread 'snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was' (12196809) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:221:5:
+未实现
+
+---- snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything stdout ----
+
+thread 'snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything' (12196810) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:200:5:
+未实现
+
+---- snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them stdout ----
+
+thread 'snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them' (12196812) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:103:5:
+assertion `left == right` failed
+  left: ("", 44)
+ right: ("/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpOEdOB2", 44)
+
+
+failures:
+    snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was
+    snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything
+    snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot
+    snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 0.46s
+

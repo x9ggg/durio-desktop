@@ -1,0 +1,6 @@
+
+running 1 test
+test verification::tests::a_truncated_report_that_already_shows_a_failure_is_a_failure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1205 filtered out; finished in 0.01s
+

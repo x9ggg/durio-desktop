@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/115/green-rust/receipt.json",
+  "mutant": ".scratch/checks/115/mutant-core-files/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "the replaced store is kept whole"
+  ]
+}

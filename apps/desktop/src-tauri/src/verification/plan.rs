@@ -38,6 +38,8 @@ pub enum Impact {
 }
 
 const README: &str = "README.md";
+/// package.json 脚本来源的标签前缀；识别命令所属框架时据此找到脚本摘录（`outcome::expected_report`）。
+pub(super) const SCRIPT_SOURCE: &str = "package.json scripts.";
 const TSCONFIG: &str = "tsconfig.json";
 /// 摘录的长度上限（字符）。
 const EXCERPT_CHARS: usize = 200;
@@ -395,7 +397,7 @@ impl Material {
             .and_then(Value::as_str)
             .unwrap_or_default();
         PlanSource {
-            label: format!("package.json scripts.{name}"),
+            label: format!("{SCRIPT_SOURCE}{name}"),
             path: Some(PACKAGE_JSON.into()),
             line,
             version: Some(version.clone()),

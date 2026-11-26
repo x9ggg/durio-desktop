@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1205 filtered out; finished in 1.15s
+

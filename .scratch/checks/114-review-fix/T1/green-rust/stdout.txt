@@ -1,0 +1,8 @@
+
+running 3 tests
+test snapshot_restore::tests::a_snapshot_at_this_builds_version_is_restored_and_opens_without_migrating ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... ok
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1199 filtered out; finished in 0.33s
+

@@ -1,0 +1,25 @@
+
+running 5 tests
+test run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason ... FAILED
+test run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale ... ok
+test run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale ... ok
+test run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale ... ok
+test run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale ... ok
+
+failures:
+
+---- run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 27955 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216f1-cd4a-75e1-b049-f9c9ffc7c283", pid: 27947, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason' (12213940) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification/after_git.rs:233:5:
+ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Unverified, basis: "尚未检查", evidence: None, stale: [], held: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 2.56s
+

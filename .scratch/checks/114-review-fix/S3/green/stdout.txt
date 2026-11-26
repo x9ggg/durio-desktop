@@ -1,0 +1,7 @@
+
+running 2 tests
+test snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left ... ok
+test snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1200 filtered out; finished in 0.24s
+

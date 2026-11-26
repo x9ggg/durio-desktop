@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "restore::tests::linked_worktree::programs_configured_in_the_shared_git_directory_never_run_for_the_baseline_host_reads_or_restore"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::linked_worktree::programs_configured_in_the_shared_git_directory_never_run_for_the_baseline_host_reads_or_restore"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；系统 git 建的临时主工作树与 linked worktree；共享配置里的 hook/filter/fsmonitor 指向写标记的脚本"
+}

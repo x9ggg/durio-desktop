@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "verification::tests::a_truncated_report_is_a_gap_without_test_counts",
+    "verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass",
+    "verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::a_truncated_report_is_a_gap_without_test_counts",
+    "verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass",
+    "verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs"
+  ],
+  "timeoutMs": 1500000,
+  "environment": "macOS arm64\uff1b\u5408\u6210\u8f93\u51fa\u4e0e\u4e34\u65f6\u76ee\u5f55\uff0c\u4e0d\u8fd0\u884c\u9879\u76ee\u811a\u672c"
+}

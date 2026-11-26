@@ -1,0 +1,12 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/snapshotRestoreView.test.ts", "apps/desktop/src/approvalView.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": [
+    "票 116: the confirmation says the saved approval rules will be disabled after the restore",
+    "票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；本地时区"
+}

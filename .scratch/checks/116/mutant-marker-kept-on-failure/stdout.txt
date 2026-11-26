@@ -1,0 +1,20 @@
+
+running 1 test
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... FAILED
+
+failures:
+
+---- snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was stdout ----
+
+thread 'snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was' (14899985) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:202:5:
+assertion `left == right` failed: everything is back in place
+  left: {"backups/core-v6-01a21756-70a2-7719-85a4-cea61e71009b.db": "1d2968b2be98b81a9a6019fba9d02d32683b631ca447d46bda403715c37ac077", "core.db": "8cd1809a478b0e3a14037a636f858251e3720ab2e336ba380bdd300ed513ec8c", "core.db-wal": "55bbae5e96996a516a93218f56678a762df3a0857cddffcf01fec70cffc2773f", "core.db.partial/obstacle": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", "snapshot-restore-rules-pending": "10f70b3fab2336fae8dad71cfe6fe2bea367eb7ba7f8f96b811264deba8821bf"}
+ right: {"backups/core-v6-01a21756-70a2-7719-85a4-cea61e71009b.db": "1d2968b2be98b81a9a6019fba9d02d32683b631ca447d46bda403715c37ac077", "core.db": "8cd1809a478b0e3a14037a636f858251e3720ab2e336ba380bdd300ed513ec8c", "core.db-wal": "55bbae5e96996a516a93218f56678a762df3a0857cddffcf01fec70cffc2773f", "core.db.partial/obstacle": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1191 filtered out; finished in 0.25s
+

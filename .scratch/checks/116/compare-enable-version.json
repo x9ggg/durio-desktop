@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/116/green-matching-2/receipt.json",
+  "mutant": ".scratch/checks/116/mutant-enable-version/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/approvals.rs"
+  ],
+  "failureContains": [
+    "re-enabling advances it again"
+  ]
+}

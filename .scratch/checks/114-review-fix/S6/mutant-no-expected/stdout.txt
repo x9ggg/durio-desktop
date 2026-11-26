@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap ... FAILED
+
+failures:
+
+---- run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 64598 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21791-9d6a-732e-ad31-e3e63e9696bc", pid: 64597, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 64671 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap' (16141474) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification.rs:209:5:
+Passed { counts: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1205 filtered out; finished in 1.48s
+

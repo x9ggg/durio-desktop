@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/114-review-fix/S6/green/receipt.json",
+  "mutant": ".scratch/checks/114-review-fix/S6/mutant-no-expected/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/verification.rs"],
+  "failureContains": ["Passed { counts: None }"]
+}

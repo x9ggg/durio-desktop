@@ -86,6 +86,8 @@ function itemText({ path, outcome }: RestoreItem): string {
         : `${path} · 已恢复`;
     case 'untouched':
       return `${path} · 未动：${outcome.detail}`;
+    case 'failed':
+      return `${path} · 失败：${outcome.detail}`;
     case 'conflict':
       return `${path} · 冲突：${conflictText(outcome.conflict)}`;
     case 'unknown':

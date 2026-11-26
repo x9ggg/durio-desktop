@@ -1,0 +1,40 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+conflictText                   restoreView                           10 100.0%     10.0
+itemText                       restoreView                            9 100.0%      9.0
+versionStep                    startupView                            9 100.0%      9.0
+recordText                     restoreView                            7 100.0%      7.0
+refusalText                    restoreView                            7 100.0%      7.0
+snapshotStep                   startupView                            7 100.0%      7.0
+restoreNotice                  restoreView                            6  90.0%      6.0
+headline                       startupView                            6 100.0%      6.0
+isolationStep                  startupView                            5  83.3%      5.1
+viewSnapshotChoices            snapshotRestoreView                    5 100.0%      5.0
+migrationStep                  startupView                            5 100.0%      5.0
+viewStartup                    startupView                            5 100.0%      5.0
+viewStartupProgress            startupView                            5 100.0%      5.0
+confirmSnapshotRestore         snapshotRestoreView                    4 100.0%      4.0
+integrityStep                  startupView                            4 100.0%      4.0
+readySteps                     startupView                            4 100.0%      4.0
+toolchainStep                  startupView                            4 100.0%      4.0
+restoreAll                     restoreView                            3 100.0%      3.0
+restoreFile                    restoreView                            3 100.0%      3.0
+restoreNoticeUnplaced          restoreView                            3 100.0%      3.0
+checked                        startupView                            3 100.0%      3.0
+gatewayStep                    startupView                            3 100.0%      3.0
+kept                           restoreView                            2 100.0%      2.0
+restoreHistory                 restoreView                            2 100.0%      2.0
+restoreNoticeOn                restoreView                            2 100.0%      2.0
+restored                       restoreView                            2 100.0%      2.0
+exportNotice                   startupView                            2 100.0%      2.0
+knownVersion                   startupView                            2 100.0%      2.0
+noSnapshot                     startupView                            2 100.0%      2.0
+storeSteps                     startupView                            2 100.0%      2.0
+restorable                     restoreView                            1 100.0%      1.0
+formatSavedAt                  snapshotRestoreView                    1 100.0%      1.0
+saved                          startupView                            1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/apps/desktop/.metrics/crap.edn

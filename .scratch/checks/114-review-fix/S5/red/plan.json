@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "verification::tests::several_complete_summaries_in_one_output_add_up"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::several_complete_summaries_in_one_output_add_up"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；纯函数分类，合成输出"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/.scratch/checks/116/green-ts/receipt.json",
+    "sha256": "51c93aa6a756fb383ec8c2e0f3f89eebb5d4dc08b0dea9e7762531562c0435e1"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/.scratch/checks/116/mutant-ts-reenable-all/receipt.json",
+    "sha256": "d58b44a7fb48fd9273724f12464c2927b32ea14eeadadcedfda6d1a6eb0a49a4"
+  },
+  "actualChanges": [
+    "apps/desktop/src/approvalView.ts"
+  ],
+  "failureContains": [
+    "strictly deep-equal"
+  ],
+  "killedBy": [
+    "票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it"
+  ]
+}

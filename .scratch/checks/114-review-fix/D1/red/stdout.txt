@@ -1,0 +1,18 @@
+
+running 1 test
+test verification::tests::a_truncated_report_that_already_shows_a_failure_is_a_failure ... FAILED
+
+failures:
+
+---- verification::tests::a_truncated_report_that_already_shows_a_failure_is_a_failure stdout ----
+
+thread 'verification::tests::a_truncated_report_that_already_shows_a_failure_is_a_failure' (16115963) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1971:9:
+node spec summary cut after fail: MissingOutput { detail: "NodeTest 报告不完整：总数 10，各项合计 4，输出可能被截断；不推算用例数" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verification::tests::a_truncated_report_that_already_shows_a_failure_is_a_failure
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1205 filtered out; finished in 0.00s
+

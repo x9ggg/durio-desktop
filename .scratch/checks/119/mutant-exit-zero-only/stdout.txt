@@ -1,0 +1,20 @@
+
+running 3 tests
+test verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass ... FAILED
+test verification::tests::a_truncated_report_is_a_gap_without_test_counts ... ok
+test verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs ... ok
+
+failures:
+
+---- verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass stdout ----
+
+thread 'verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass' (13232836) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1291:5:
+a failing exit still fails without a summary
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 0.02s
+

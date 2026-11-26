@@ -1,0 +1,12 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... ok
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... ok
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.95s
+

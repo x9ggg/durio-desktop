@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/114-review-fix/T1/green-rust/receipt.json",
+  "mutant": ".scratch/checks/114-review-fix/T1/mutant-boundary/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/snapshot_restore.rs"],
+  "failureContains": ["v45 高于本构建支持的 v45"]
+}

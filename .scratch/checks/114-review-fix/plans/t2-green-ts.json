@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/snapshotRestoreView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the restore entry appears exactly when the host offers snapshot restore for the page"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node"
+}

@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/120/green-3/receipt.json", "mutant": ".scratch/checks/120/final3-mutant-m1-untouched-as-restored/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/restore.rs"], "failureContains": ["Restored"]}

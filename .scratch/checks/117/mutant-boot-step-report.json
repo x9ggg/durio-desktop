@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/117/green-rust-2/receipt.json",
+    "sha256": "7d0e8f4ab1d58598b731b2455d6633f989aff389f5f30df5d12d55d61f93cc5a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/117/mutant-boot-step/receipt.json",
+    "sha256": "501d54219bcfc5201b74e5f2542eef2847f2108526ce0a41244fac0a8b2885cf"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/host/boot.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes",
+    "host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else"
+  ]
+}

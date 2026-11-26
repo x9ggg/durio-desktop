@@ -1,0 +1,25 @@
+
+running 2 tests
+test snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason ... FAILED
+test snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left ... FAILED
+
+failures:
+
+---- snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason stdout ----
+
+thread 'snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason' (15735473) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:351:5:
+快照恢复失败：无法把快照 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpOre78T/backups/core-v6-01a2177f-5381-7153-a8ad-d77e84d8f443.db 复制为核心库：Permission denied (os error 13)；/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpOre78T/core.db 未能移回，仍在 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpOre78T/replaced/core-1795690550325/core.db：Permission denied (os error 13)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left stdout ----
+
+thread 'snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left' (15735472) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:330:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left
+    snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1200 filtered out; finished in 0.25s
+

@@ -1,0 +1,7 @@
+{
+"m1-nesting-ignored":["write_lease.rs","        self.root.starts_with(&other.root)\n            || other.root.starts_with(&self.root)\n            || self.identity","        self.root == other.root\n            || self.identity","the nested linked worktree waits for the main worktree's writer"],
+"m2-one-repository-one-writer":["write_lease.rs","        self.root.starts_with(&other.root)\n            || other.root","        true || self.root.starts_with(&other.root)\n            || other.root","run did not finish"],
+"m3-capture-reads-shared-head":["git_read/capture.rs","        .map(|repo| repository_capture(&repo))","        .map(|repo| git2::Repository::open(repo.commondir()).and_then(|main| repository_capture(&main)))","the other worktree's commits and branch changes move shared refs"],
+"m4-main-occupation-dropped":["git_read/branches.rs","    add_occupation(&main, &mut occupied)?;","    let _ = main;","a branch the main worktree created and checked out is listed as occupied there"],
+"m5-baseline-runs-git":["baseline.rs","    let git_capture = opened","    let _ = std::process::Command::new(\"/Library/Developer/CommandLineTools/usr/bin/git\").arg(\"status\").current_dir(root).output();\n    let git_capture = opened","must not run on the baseline scan"]
+}

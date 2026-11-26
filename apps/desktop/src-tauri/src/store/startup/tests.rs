@@ -6,13 +6,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use durio_protocol::app::{
-    IntegrityCheck, PreMigrationSnapshot, PreviousExit, SchemaChange, StoreStartup, ToolCallState,
+    IntegrityCheck, MigrationProgress, PreMigrationSnapshot, PreviousExit, SchemaChange,
+    StoreStartup, ToolCallState,
 };
 use rusqlite::{Connection, OpenFlags};
-use sha2::{Digest, Sha256};
 
 use crate::data_area::AppDataArea;
 use crate::store::{CoreStore, MIGRATIONS};
+use crate::test_support::{file_digests, sha256};
 
 const CURRENT: u32 = MIGRATIONS.len() as u32;
 
@@ -82,35 +83,6 @@ fn tool_call_state(conn: &Connection, id: &str) -> String {
         r.get(0)
     })
     .unwrap()
-}
-
-/// 数据区里除锁文件与退出标记外每个文件的内容摘要。
-fn file_digests(data: &Path) -> BTreeMap<String, String> {
-    let mut digests = BTreeMap::new();
-    for entry in walk(data) {
-        let name = entry.strip_prefix(data).unwrap().display().to_string();
-        if !["durio.lock", "exit.marker"].contains(&name.as_str()) {
-            digests.insert(name, sha256(&entry));
-        }
-    }
-    digests
-}
-
-fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
-    let mut files = vec![];
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            files.extend(walk(&path));
-        } else {
-            files.push(path);
-        }
-    }
-    files
-}
-
-fn sha256(path: &Path) -> String {
-    format!("{:x}", Sha256::digest(std::fs::read(path).unwrap()))
 }
 
 /// 迁移前快照目录里的文件名（排序）。
@@ -263,6 +235,43 @@ fn upgrading_a_p0_store_first_saves_a_snapshot_that_can_be_checked() {
         "cancelled",
         "the snapshot holds the records as they were before migrating"
     );
+}
+
+#[test]
+fn upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), 6);
+    let seen = std::sync::Mutex::new(vec![]);
+
+    CoreStore::open_reporting(area(data.path()), &|progress| {
+        seen.lock()
+            .unwrap()
+            .push((progress, backups(data.path()).len()));
+    })
+    .unwrap();
+
+    let of = CURRENT - 6;
+    let mut expected = vec![(MigrationProgress::Snapshot, 0)];
+    expected.extend((1..=of).map(|step| (MigrationProgress::Migrating { step, of }, 1)));
+    assert_eq!(
+        seen.into_inner().unwrap(),
+        expected,
+        "the snapshot stage comes before it is saved; every step after it, numbered from 1"
+    );
+}
+
+#[test]
+fn a_store_already_at_this_version_reports_no_migration() {
+    let data = tempfile::tempdir().unwrap();
+    p0_store(data.path(), CURRENT as usize);
+    let seen = std::sync::Mutex::new(vec![]);
+
+    CoreStore::open_reporting(area(data.path()), &|progress| {
+        seen.lock().unwrap().push(progress)
+    })
+    .unwrap();
+
+    assert_eq!(seen.into_inner().unwrap(), []);
 }
 
 #[test]

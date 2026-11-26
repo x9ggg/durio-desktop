@@ -1,0 +1,60 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+publish                        durio_desktop::restore                10  93.3%     10.0
+stage                          durio_desktop::restore                 9  97.0%      9.0
+apply_write                    durio_desktop::restore                 9 100.0%      9.0
+confirmed_version              durio_desktop::restore                 9 100.0%      9.0
+place_parent                   durio_desktop::restore                 9 100.0%      9.0
+admitted                       durio_desktop::restore::Restore        9 100.0%      9.0
+carry_out                      durio_desktop::restore::Restore        8 100.0%      8.0
+check                          durio_desktop::restore::Restore        8 100.0%      8.0
+material                       durio_desktop::restore::Restore        8 100.0%      8.0
+provider_notice                durio_desktop::restore                 7  96.3%      7.0
+bind_parent                    durio_desktop::restore                 7 100.0%      7.0
+placement                      durio_desktop::restore                 7 100.0%      7.0
+settled_batch                  durio_desktop::restore::Restore        7 100.0%      7.0
+settle_outcome                 durio_desktop::restore                 6  87.0%      6.1
+restore                        durio_desktop::restore::Restore        6 100.0%      6.0
+write                          durio_desktop::restore::Restore        6 100.0%      6.0
+selected                       durio_desktop::restore::Restore        5  91.3%      5.0
+at_target                      durio_desktop::restore                 5 100.0%      5.0
+is_untouched                   durio_desktop::restore                 5 100.0%      5.0
+prepare_file                   durio_desktop::restore                 5 100.0%      5.0
+gated                          durio_desktop::restore::Restore        5 100.0%      5.0
+prepare_directory              durio_desktop::restore                 4 100.0%      4.0
+remove                         durio_desktop::restore                 4 100.0%      4.0
+write_order                    durio_desktop::restore                 4 100.0%      4.0
+locate                         durio_desktop::restore::Candidate      4 100.0%      4.0
+finish                         durio_desktop::restore::Restore        4 100.0%      4.0
+outcome                        durio_desktop::restore::Restore        4 100.0%      4.0
+injected_fault                 durio_desktop::restore                 3 100.0%      3.0
+put                            durio_desktop::restore                 3 100.0%      3.0
+target                         durio_desktop::restore                 3 100.0%      3.0
+written_path                   durio_desktop::restore                 3 100.0%      3.0
+parent_entry                   durio_desktop::restore                 2  85.7%      2.0
+check_empty_after_removals     durio_desktop::restore                 2  94.7%      2.0
+held                           durio_desktop::restore                 2 100.0%      2.0
+require_absent                 durio_desktop::restore                 2 100.0%      2.0
+unlink_flags                   durio_desktop::restore                 2 100.0%      2.0
+unread                         durio_desktop::restore                 1   0.0%      2.0
+begin                          durio_desktop::restore::Restore        2 100.0%      2.0
+absent                         durio_desktop::restore                 1 100.0%      1.0
+discard_stage                  durio_desktop::restore                 1 100.0%      1.0
+parent_missing                 durio_desktop::restore                 1 100.0%      1.0
+parent_path                    durio_desktop::restore                 1 100.0%      1.0
+read                           durio_desktop::restore                 1 100.0%      1.0
+restore_targets                durio_desktop::restore                 1 100.0%      1.0
+stat_parent                    durio_desktop::restore                 1 100.0%      1.0
+unconfirmed                    durio_desktop::restore                 1 100.0%      1.0
+unreadable_change              durio_desktop::restore                 1 100.0%      1.0
+written                        durio_desktop::restore::Candidate      1 100.0%      1.0
+removes                        durio_desktop::restore::Planned        1 100.0%      1.0
+target                         durio_desktop::restore::Planned        1 100.0%      1.0
+written                        durio_desktop::restore::Planned        1 100.0%      1.0
+new                            durio_desktop::restore::Restore        1 100.0%      1.0
+preflight                      durio_desktop::restore::Restore        1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-120/.metrics/crap.edn

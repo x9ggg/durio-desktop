@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-121/.scratch/checks/121/green/receipt.json",
+    "sha256": "8652442db201ba58fee81d888d5e7fde5b9ee1a936c0968e7daee5008a7c92e9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-121/.scratch/checks/121/mutant-restage/receipt.json",
+    "sha256": "ba5c2bca3c9c6202b4bc042a6650b009f88680b032a68dffd9ca1c2a13184466"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "the Run's writes are gone"
+  ],
+  "killedBy": [
+    "run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head"
+  ]
+}

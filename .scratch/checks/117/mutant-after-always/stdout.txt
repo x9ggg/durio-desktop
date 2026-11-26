@@ -1,0 +1,21 @@
+
+running 4 tests
+test host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes ... FAILED
+test store::startup::tests::a_store_already_at_this_version_reports_no_migration ... ok
+test store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs ... ok
+test host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else ... ok
+
+failures:
+
+---- host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes stdout ----
+
+thread 'host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes' (14702281) panicked at apps/desktop/src-tauri/src/host/boot.rs:107:9:
+a waiter is not answered with what it has already seen
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 1189 filtered out; finished in 0.77s
+

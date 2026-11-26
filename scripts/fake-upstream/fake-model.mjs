@@ -226,6 +226,18 @@ const repairEdit = (name, mark, next) => ({
  */
 export const TOOL_SCENARIOS = {
   'git-effects': { command: 'sh durio-git.sh commit', accepts: has('GIT_STEP_DONE'), next: 'git-effects-switch' },
+  // 评审 S7（票 121）：同一条输入的第一条写命令因基线不完整未执行；第二条的提出停在开头，直到 `/__fake/release`。
+  'baseline-gap-then-write': {
+    command: 'echo agent step one > notes.txt',
+    accepts: has('写入前基线不完整'),
+    next: 'baseline-gap-then-write-2',
+  },
+  'baseline-gap-then-write-2': {
+    command: 'echo agent step two > notes.txt; echo SECOND_STEP_DONE',
+    accepts: has('SECOND_STEP_DONE'),
+    reply: 'SYNTHETIC_TWO_BATCHES',
+    held: true,
+  },
   'git-effects-switch': {
     command: 'sh durio-git.sh switch',
     accepts: has('GIT_STEP_DONE'),

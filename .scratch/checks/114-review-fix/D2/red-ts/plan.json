@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/restoreView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a partial restore never reads as a whole-batch restore and lists every real outcome"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node"
+}

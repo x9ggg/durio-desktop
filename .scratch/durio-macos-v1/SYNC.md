@@ -1335,6 +1335,22 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 
 用户以 `/implement #113` 启动。实现在 `impl/113` 的 `95f78853a`（基于 `main` 的 `308b9e78a`），只改前端；提交 hook 的完整 `pnpm check` exit 0。记录在[票 113](issues/113-open-diff-follows-repository-state.md) 的 Comments，证据在 `.scratch/checks/113/`。State 仍为 open，待原生界面验收与用户接受。待同步：113 的创建、父子关系（Parent 86）与实现记录。当前未推送、未写 GitHub。
 
+## ## 2026-11-26：P2 缺口盘点与规格票 114
+
+本地新增 [P2 缺口盘点](p2-gap-audit-2026-11-26.md)（`8ebbb3a5b`），是协调记录，不对应远端票。本地新建[票 114](issues/114-p2-near-pass-rows.md)（P2 近通过行收尾的实施规格），`GitHub: none`，`ready-for-agent`，未拆票、未批准实施。`GLOSSARY.md` 增加「快照恢复」「暂缓」两条。待同步：114 的创建、正文与 Comments。当前未推送、未写 GitHub。
+
 ## 2026-11-26：票 113 协调者评审与处理
 
 Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、无缺失、无范围蔓延。用户回复「判断按你推荐，然后收尾」：「是否读 Git」收为一处判定，提交 `643c3f0e6`，提交 hook 的完整 `pnpm check` exit 0；手动刷新先清空、重读持续被取代两条不修。记录在[票 113](issues/113-open-diff-follows-repository-state.md) 的 Comments，证据在 `.scratch/checks/113/`。State 仍为 open，待原生界面验收与用户接受。待同步：随 113 的实现记录一并同步。当前未推送、未写 GitHub。
+
+## 2026-11-26：规格 114 拆为子票 115–122
+
+用户确认拆票方案。本地新建票 115–122，`GitHub: none`，`Parent: 114`，`ready-for-agent`，未批准实施；116 被 115 阻塞，其余无前置。父票 114 正文未改。待同步：八张子票的创建、正文、父子关系（Parent 114）与阻塞关系（116 ← 115）。当前未推送、未写 GitHub。
+
+## 2026-11-26：规格 114 的子票 115–122 本地实现并并入集成分支
+
+用户调用 `implement-spec`。115–122 在 `int/p2-near-pass-114` 上实现并逐一并入，再按 xhigh 评审修复，评审报告与裁定记在[票 114](issues/114-p2-near-pass-rows.md#comments)。八张票的 State 记为「已实现，待用户接受」。原生验收因会话里没有界面驱动，用户裁定记为未验证。尚未并入 `main`，P2 结果表未登记。待同步：八张票的认领、实现、合并、评审修复与协调者 Comments，以及 114 的 Comments。当前未推送、未写 GitHub。
+
+## 2026-11-26：规格 114 的子票 115–122 用户接受并本地合入 main
+
+用户回复「接受」。115–122 本地 closed／completed；`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](deliveries/114-p2-near-pass/main-merge.json)。补写的[场景索引](deliveries/114-p2-near-pass/SCENARIOS.md)是协调记录，不对应远端票。P2 结果表四行登记为通过（`docs/acceptance/stages/p2.md`）。父规格 114 保持 open。待同步：八张子票的认领、实现、合并、评审修复、接受与关闭，114 的 Comments 与接受记录。当前未推送、未写 GitHub。

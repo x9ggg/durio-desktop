@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it",
+    "host::tests::the_migration_failed_page_offers_snapshot_restore",
+    "host::tests::other_blocked_pages_do_not_offer_snapshot_restore"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it",
+    "host::tests::the_migration_failed_page_offers_snapshot_restore",
+    "host::tests::other_blocked_pages_do_not_offer_snapshot_restore"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区；开发构建的 Gateway／监督器"
+}

@@ -1,0 +1,18 @@
+
+running 1 test
+test restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed ... FAILED
+
+failures:
+
+---- restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed stdout ----
+
+thread 'restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed' (12196540) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1470:9:
+the failed write left b.txt as it was: [("a.txt", Some(Restored { replaced: false })), ("b.txt", Some(Restored { replaced: false })), ("c", Some(Unknown { detail: "写入中失败，磁盘已不是恢复前的版本：No space left on device (os error 28)" }))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 0.13s
+

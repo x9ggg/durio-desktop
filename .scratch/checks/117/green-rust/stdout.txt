@@ -1,0 +1,8 @@
+
+running 3 tests
+test host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes ... ok
+test store::startup::tests::a_store_already_at_this_version_reports_no_migration ... ok
+test store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1189 filtered out; finished in 0.14s
+

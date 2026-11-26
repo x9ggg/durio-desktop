@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/122/green/receipt.json",
+  "mutant": ".scratch/checks/122/m2-one-repository-one-writer/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "failureContains": [
+    "run did not finish"
+  ]
+}

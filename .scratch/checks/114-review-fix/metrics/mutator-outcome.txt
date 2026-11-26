@@ -1,0 +1,26 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/.metrics/mutate/durio_desktop/verification/outcome.edn
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:142 > -> >=
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:142 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:284 0 -> 1
+KILLED    apps/desktop/src-tauri/src/verification/outcome.rs:284 + -> -
+Function        Namespace                             Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------
+by_counts       durio_desktop::verification::outcome       0         0          0     10    n/a
+classify        durio_desktop::verification::outcome       0         0          0      0    n/a
+conclusion      durio_desktop::verification::outcome       0         0          0      1    n/a
+counts          durio_desktop::verification::outcome       0         0          0      3    n/a
+expected_report durio_desktop::verification::outcome       0         0          0      2    n/a
+first_line      durio_desktop::verification::outcome       0         0          0      1    n/a
+in_root         durio_desktop::verification::outcome       0         0          0      0    n/a
+located         durio_desktop::verification::outcome       0         0          0      2    n/a
+location        durio_desktop::verification::outcome       0         0          0      0    n/a
+plain           durio_desktop::verification::outcome       0         0          0      0    n/a
+segments        durio_desktop::verification::outcome       0         0          0      5    n/a
+silent          durio_desktop::verification::outcome       0         0          0      3    n/a
+stylish_item    durio_desktop::verification::outcome       0         0          0      1    n/a
+tap_points      durio_desktop::verification::outcome       0         0          0     12    n/a
+without_report  durio_desktop::verification::outcome       0         0          0      3    n/a
+by_output       durio_desktop::verification::outcome       2         0          0      5 100.0%
+summary         durio_desktop::verification::outcome       2         0          0     10 100.0%
+------------------------------------------------------------------------------------------------
+Total                                                      4         0          0     58  100.0%

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/115/green-rust-2/receipt.json",
+  "mutant": ".scratch/checks/115/mutant-version-boundary/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "不能恢复"
+  ]
+}

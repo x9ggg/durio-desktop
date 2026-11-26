@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-ts/receipt.json",
+    "sha256": "041c17ef7b25e890911e58884124e2f0967759a9e69cb12be84106ed57a1e74a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-ts-boundary/receipt.json",
+    "sha256": "7e158e75063f50f09c698e928494fd25352fa5defb1d3058745d19652e97b667"
+  },
+  "actualChanges": [
+    "apps/desktop/src/snapshotRestoreView.ts"
+  ],
+  "failureContains": [
+    "x"
+  ],
+  "killedBy": []
+}

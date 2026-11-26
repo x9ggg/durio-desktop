@@ -758,13 +758,27 @@ function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: 
       },
       (e: unknown) => setError(String(e)),
     );
+  // 票 116：快照恢复后停用的规则由用户逐条重新启用；宿主使规则集版本加一，列表以宿主答复为准。
+  const enable = (ruleId: number) =>
+    void invoke<WorkspaceRules>('enable_workspace_rule', { ruleId }).then(
+      (after) => {
+        setError(undefined);
+        setRules(after);
+      },
+      (e: unknown) => setError(String(e)),
+    );
   return (
     <div className="mt-3 text-xs empty:hidden">
       <p className="font-medium text-primary">{shown.title}</p>
       <ul className="font-mono text-[11px] break-all">
-        {shown.lines.map(({ text, tone, ruleId }) => (
+        {shown.lines.map(({ text, tone, ruleId, reEnable }) => (
           <li key={text} className={`flex items-center gap-2 ${TEXT[tone]}`}>
             <span>{text}</span>
+            {ruleId !== null && reEnable ? (
+              <button type="button" onClick={() => enable(ruleId)} className="text-primary underline">
+                重新启用
+              </button>
+            ) : null}
             {ruleId === null ? null : (
               <button type="button" onClick={() => remove(ruleId)} className="text-err underline">
                 删除

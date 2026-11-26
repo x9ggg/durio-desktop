@@ -1,0 +1,1 @@
+M2 restage：restore() 在 carry_out 之后用 libgit2 把恢复的工作区文件重新暂存（index.add_all + write），模拟恢复隐式改动 index。

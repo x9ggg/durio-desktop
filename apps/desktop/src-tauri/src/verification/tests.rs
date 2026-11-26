@@ -913,7 +913,7 @@ fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests
         ),
     ];
     for (name, kind, necessity, execution, output, expected) in cases {
-        let outcome = classify(kind, necessity, &execution, output);
+        let outcome = classify(kind, necessity, None, &execution, output);
         let shown = match &outcome {
             CheckOutcome::Passed { counts: None } => "passed exit".to_owned(),
             CheckOutcome::Passed { counts: Some(c) } => format!(
@@ -932,7 +932,7 @@ fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests
         assert_eq!(shown, expected, "{name}: {outcome:?}");
     }
     assert_eq!(
-        classify(Test, Required, &exited(0), Some(TAP_PASS)),
+        classify(Test, Required, None, &exited(0), Some(TAP_PASS)),
         CheckOutcome::Passed {
             counts: counts(ReportFormat::Tap, 2, 0, 0)
         }
@@ -941,6 +941,7 @@ fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests
         classify(
             Test,
             Supplementary,
+            None,
             &exited(0),
             Some(
                 "TAP version 13\nok 1 - adds\nok 2 - removes\nok 3 - later # SKIP\n1..3\n# pass 2\n# skipped 1\n"
@@ -955,6 +956,7 @@ fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests
         classify(
             Test,
             Required,
+            None,
             &exited(127),
             Some("\n  env: node: No such file or directory\n")
         ),
@@ -1135,7 +1137,13 @@ fn the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from
 fn tap_without_summary_comments_is_counted_from_its_test_points() {
     let tap = "TAP version 14\nok 1 - adds\nnot ok 2 - keeps items\nok 3 - later # SKIP not yet\nok 4 - todo # TODO\n1..4\n";
     assert_eq!(
-        classify(CheckKind::Test, Necessity::Required, &exited(1), Some(tap)),
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            None,
+            &exited(1),
+            Some(tap)
+        ),
         CheckOutcome::AssertionFailed {
             detail: "1 个用例失败（Tap，共 4）".into()
         }
@@ -1145,6 +1153,7 @@ fn tap_without_summary_comments_is_counted_from_its_test_points() {
         classify(
             CheckKind::Test,
             Necessity::Required,
+            None,
             &exited(0),
             Some(skipped)
         ),
@@ -1154,6 +1163,7 @@ fn tap_without_summary_comments_is_counted_from_its_test_points() {
         classify(
             CheckKind::Test,
             Necessity::Supplementary,
+            None,
             &exited(0),
             Some(skipped)
         ),
@@ -1161,6 +1171,209 @@ fn tap_without_summary_comments_is_counted_from_its_test_points() {
             counts: counts(ReportFormat::Tap, 1, 0, 1)
         }
     );
+}
+
+/// 票 119（`12:91`）：汇总自相矛盾或 TAP 流没走到计划行，说明输出不完整，不从残缺文本推算用例数。
+#[test]
+fn a_truncated_report_is_a_gap_without_test_counts() {
+    let truncated = [
+        (
+            "node spec summary cut after pass",
+            "✔ adds\nℹ tests 10\nℹ suites 0\nℹ pass 3\n",
+        ),
+        (
+            "tap summary cut after pass",
+            "TAP version 13\nok 1 - adds\n1..10\n# tests 10\n# pass 3\n",
+        ),
+        (
+            "tap points without a plan",
+            "TAP version 13\nok 1 - adds\nok 2 - removes\n",
+        ),
+        (
+            "tap points short of the plan",
+            "TAP version 13\n1..5\nok 1 - adds\nok 2 - removes\n",
+        ),
+        (
+            "vitest counts short of the total",
+            " Tests  3 passed (10)\n",
+        ),
+        (
+            "jest counts short of the total",
+            "Tests:       3 passed, 10 total\n",
+        ),
+    ];
+    for (name, output) in truncated {
+        for exit in [0, 1] {
+            let outcome = classify(
+                CheckKind::Test,
+                Necessity::Required,
+                None,
+                &exited(exit),
+                Some(output),
+            );
+            assert!(
+                matches!(&outcome, CheckOutcome::MissingOutput { detail } if detail.contains("不完整")),
+                "{name}, exit {exit}: {outcome:?}"
+            );
+            assert_eq!(conclusion(&outcome, &[]), Conclusion::Unverified, "{name}");
+        }
+    }
+    let real_node = "ℹ tests 7\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 2\nℹ todo 1\nℹ duration_ms 59.7\n";
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Supplementary,
+            None,
+            &exited(0),
+            Some(real_node)
+        ),
+        CheckOutcome::Passed {
+            counts: Some(TestCounts {
+                format: ReportFormat::NodeTest,
+                passed: 4,
+                failed: 0,
+                skipped: 3,
+                total: 7,
+            })
+        },
+        "a complete summary still counts"
+    );
+}
+
+/// 票 119（`12:91,97`）：认得出框架的命令 exit 0 却没有可解析的汇总（或没有输出）是缺口；认不出框架的命令只看
+/// 退出码，并以无用例数的通过表明证据只来自退出码。
+#[test]
+fn a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass() {
+    let cut = " RUN  v2.1.0 /work\n\n ✓ src/sum.test.ts (2 tests) 3ms\n";
+    for (kind, expected, output) in [
+        (CheckKind::Test, ReportFormat::Vitest, Some(cut)),
+        (
+            CheckKind::Test,
+            ReportFormat::Jest,
+            Some("PASS src/sum.test.js\n"),
+        ),
+        (
+            CheckKind::Test,
+            ReportFormat::NodeTest,
+            Some("✔ adds (0.5ms)\n"),
+        ),
+        (
+            CheckKind::Test,
+            ReportFormat::Tap,
+            Some("# Subtest: adds\n"),
+        ),
+        (CheckKind::Script, ReportFormat::Vitest, Some("")),
+        (CheckKind::Script, ReportFormat::Vitest, None),
+    ] {
+        let outcome = classify(
+            kind,
+            Necessity::Required,
+            Some(expected),
+            &exited(0),
+            output,
+        );
+        assert!(
+            matches!(&outcome, CheckOutcome::MissingOutput { .. }),
+            "{kind:?} {expected:?} {output:?}: {outcome:?}"
+        );
+    }
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            None,
+            &exited(0),
+            Some(cut)
+        ),
+        CheckOutcome::Passed { counts: None },
+        "an unrecognised command rests on its exit code alone"
+    );
+    assert!(
+        matches!(
+            classify(
+                CheckKind::Test,
+                Necessity::Required,
+                Some(ReportFormat::Vitest),
+                &exited(1),
+                Some(cut)
+            ),
+            CheckOutcome::AssertionFailed { .. }
+        ),
+        "a failing exit still fails without a summary"
+    );
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            Some(ReportFormat::Vitest),
+            &exited(0),
+            Some(" Tests  2 passed (2)\n")
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Vitest, 2, 0, 0)
+        }
+    );
+}
+
+/// 框架从条目实际运行的命令认出：发现的命令看 package.json 里那条脚本，调整过的命令只看它自己；项目说明里的提及
+/// 不算。
+#[test]
+fn the_framework_is_recognised_from_the_command_or_the_package_script_it_runs() {
+    let cases = [
+        ("vitest run", Some(ReportFormat::Vitest)),
+        ("npx vitest --run", Some(ReportFormat::Vitest)),
+        ("node --test", Some(ReportFormat::NodeTest)),
+        (
+            "node --experimental-strip-types --test src/",
+            Some(ReportFormat::NodeTest),
+        ),
+        ("jest --ci", Some(ReportFormat::Jest)),
+        ("./node_modules/.bin/jest", Some(ReportFormat::Jest)),
+        ("tap test/*.js", Some(ReportFormat::Tap)),
+        ("tape test/*.js", Some(ReportFormat::Tap)),
+        ("pnpm -r test", None),
+        ("node scripts/run-tests.mjs", None),
+        ("run-vitest-wrapper.sh", None),
+        ("make test", None),
+    ];
+    for (script, expected) in cases {
+        let s = sample();
+        s.write(
+            "package.json",
+            &format!(r#"{{"packageManager":"pnpm@9.1.0","scripts":{{"test":"{script}"}}}}"#),
+        )
+        .write(
+            "AGENTS.md",
+            "Run `pnpm test` (it uses vitest under the hood).\n",
+        );
+        let items = s.plan(&[]);
+        assert_eq!(
+            expected_report(item(&items, "script:test")),
+            expected,
+            "{script}"
+        );
+    }
+    let s = sample();
+    s.write(
+        "package.json",
+        r#"{"packageManager":"pnpm@9.1.0","scripts":{"test":"vitest run"}}"#,
+    );
+    let mut adjusted = item(&s.plan(&[]), "script:test").clone();
+    adjusted.command = Some("make check".into());
+    adjusted.adjustment = Some(PlanAdjustment {
+        version: 2,
+        necessity: Necessity::Required,
+        command: Some("make check".into()),
+        reason: "用 make".into(),
+    });
+    assert_eq!(
+        expected_report(&adjusted),
+        None,
+        "an adjusted command replaces the script"
+    );
+    adjusted.command = Some("npx jest".into());
+    adjusted.adjustment.as_mut().unwrap().command = Some("npx jest".into());
+    assert_eq!(expected_report(&adjusted), Some(ReportFormat::Jest));
 }
 
 // —— 界面入口：查看与调整 ——
@@ -1679,4 +1892,87 @@ fn a_task_outcome_follows_its_report_and_an_active_run_holds_it_open() {
         task_outcome(false, Some(&report(Conclusion::Unverified))),
         TaskOutcome::Unverified
     );
+}
+
+/// 评审 S4（票 119）：tape 的汇总行是 `# pass  3`（两个空格，见 tape `lib/results.js`）。
+#[test]
+fn tape_summaries_are_read_as_tape_writes_them() {
+    let passed = "TAP version 13\n# adds\nok 1 should be equal\nok 2 should be equal\nok 3 should be truthy\n\n1..3\n# tests 3\n# pass  3\n\n# ok\n\n";
+    let failed = "TAP version 13\n# adds\nok 1 should be equal\nnot ok 2 should be equal\n  ---\n    operator: equal\n  ...\nok 3 should be truthy\n\n1..3\n# tests 3\n# pass  2\n# fail  1\n\n";
+    let tape = |exit, output| {
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            Some(ReportFormat::Tap),
+            &exited(exit),
+            Some(output),
+        )
+    };
+
+    assert_eq!(
+        tape(0, passed),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 3, 0, 0)
+        }
+    );
+    assert_eq!(
+        tape(1, failed),
+        CheckOutcome::AssertionFailed {
+            detail: "1 个用例失败（Tap，共 3）".into()
+        }
+    );
+}
+
+/// 评审 S5（票 119）：一条命令跑了几次 `node --test`（`a && b`、`pnpm -r test`），每段汇总都完整。
+#[test]
+fn several_complete_summaries_in_one_output_add_up() {
+    let two = "✔ a\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n\
+               ✔ b\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n";
+
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            Some(ReportFormat::NodeTest),
+            &exited(0),
+            Some(two)
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::NodeTest, 5, 0, 0)
+        }
+    );
+}
+
+/// 评审 D1（票 119，2026-11-26 用户裁定）：残缺汇总里已经看到失败时判失败；没看到失败的残缺汇总仍是缺口
+/// （`a_truncated_report_is_a_gap_without_test_counts`）。
+#[test]
+fn a_truncated_report_that_already_shows_a_failure_is_a_failure() {
+    for (name, output) in [
+        (
+            "node spec summary cut after fail",
+            "✖ adds\nℹ tests 10\nℹ suites 0\nℹ pass 3\nℹ fail 1\n",
+        ),
+        (
+            "tap points short of the plan",
+            "TAP version 13\n1..5\nok 1 - adds\nnot ok 2 - removes\n",
+        ),
+        (
+            "jest counts short of the total",
+            "Tests:       1 failed, 3 passed, 10 total\n",
+        ),
+    ] {
+        let outcome = classify(
+            CheckKind::Test,
+            Necessity::Required,
+            None,
+            &exited(1),
+            Some(output),
+        );
+        assert!(
+            matches!(&outcome, CheckOutcome::AssertionFailed { detail }
+                if detail.starts_with("1 个用例失败") && detail.contains("不完整")),
+            "{name}: {outcome:?}"
+        );
+        assert_eq!(conclusion(&outcome, &[]), Conclusion::Failed, "{name}");
+    }
 }

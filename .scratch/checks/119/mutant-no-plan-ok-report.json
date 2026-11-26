@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-119/.scratch/checks/119/green-2/receipt.json",
+    "sha256": "7b8a8dcab47903e0447659cb67d90a34d86cfa344208baf7a1886bb49d64c78b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-119/.scratch/checks/119/mutant-no-plan-ok/receipt.json",
+    "sha256": "74869d29f9b5d58663360f917c08b62246843e6413a9294da296fef4b934007e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification/outcome.rs"
+  ],
+  "failureContains": [
+    "tap points without a plan"
+  ],
+  "killedBy": [
+    "verification::tests::a_truncated_report_is_a_gap_without_test_counts"
+  ]
+}

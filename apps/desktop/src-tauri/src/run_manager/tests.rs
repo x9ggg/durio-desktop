@@ -4,6 +4,7 @@
 mod git_effects;
 mod git_environment;
 mod git_log;
+mod linked_worktrees;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -3984,6 +3985,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 
 mod approvals;
 mod controls;
+mod existing_project;
 mod files;
 mod history;
 mod jobs;

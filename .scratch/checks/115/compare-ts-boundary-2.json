@@ -1,0 +1,11 @@
+{
+  "baseline": ".scratch/checks/115/green-ts-2/receipt.json",
+  "mutant": ".scratch/checks/115/mutant-ts-boundary-2/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/snapshotRestoreView.ts"
+  ],
+  "failureContains": [
+    "+     false",
+    "-     true"
+  ]
+}

@@ -1,15 +1,15 @@
 //! 检查结果的分类、结论与输出中可定位问题的提取（纯函数）。
 //!
-//! 报告解析只认 TAP、`node --test` 的 spec 汇总、vitest 与 jest 的文本汇总（票 12 默认值）；其他输出只有退出码作
-//! 依据。分类只描述这一次执行能支持什么：exit 0 不证明需求覆盖，零用例、必需项跳过、缺输出与基础设施失败都不是
+//! 报告解析只认 TAP、`node --test` 的 spec 汇总、vitest 与 jest 的文本汇总（票 12 默认值）；认不出框架的命令只有
+//! 退出码作依据。汇总自相矛盾、或认得出框架却没有汇总时，输出不完整，记为缺口而不推算用例数（票 119）。分类只描述这一次执行能支持什么：exit 0 不证明需求覆盖，零用例、必需项跳过、缺输出与基础设施失败都不是
 //! 通过；项目输出只影响这一份证据的分类，不改变计划、权限或验收规则。
 
 use std::path::Path;
 use std::sync::LazyLock;
 
 use durio_protocol::verification::{
-    CheckExecution, CheckKind, CheckOutcome, Conclusion, LocatedProblem, Necessity, ReportFormat,
-    TestCounts,
+    CheckExecution, CheckKind, CheckOutcome, Conclusion, LocatedProblem, Necessity, PlanItem,
+    ReportFormat, TestCounts,
 };
 use regex::Regex;
 
@@ -36,11 +36,17 @@ static ANSI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\x1b\[[0-9;]*[A-Za-
 static NODE_SUMMARY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?m)^ℹ (tests|pass|fail|cancelled|skipped|todo) (\d+)\s*$").unwrap()
 });
+/// tape 在名称后补空格对齐（`# pass  3`）。
 static TAP_SUMMARY: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^# (tests|pass|fail|cancelled|skip|skipped|todo) (\d+)\s*$").unwrap()
+    Regex::new(r"(?m)^# (tests|pass|fail|cancelled|skip|skipped|todo) +(\d+)\s*$").unwrap()
 });
 static TAP_POINT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?m)^(not )?ok \d+\b(.*)$").unwrap());
+static TAP_PLAN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^1\.\.(\d+)").unwrap());
+/// 命令里的框架：独立的 `vitest`／`jest`／`tap`／`tape` 程序名（可带路径），或带 `--test` 的 `node`。
+static FRAMEWORK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?:^|[\s/"'])(vitest|jest|tap|tape|node)(?:$|[\s"';&|])([^;&|]*)"#).unwrap()
+});
 static VITEST: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?m)^\s*Tests\s+(.*)\((\d+)\)\s*$").unwrap());
 static JEST: LazyLock<Regex> =
@@ -56,10 +62,36 @@ static LOCATION: LazyLock<Regex> = LazyLock::new(|| {
 static STYLISH_ITEM: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\s+(\d+):(\d+)\s+(.*?)\s*$").unwrap());
 
-/// 按执行事实与输出分类；`output` 为 None 表示没有输出可读。
+/// 条目实际运行的命令属于哪个可解析的框架；认不出时为 None（只看退出码）。
+/// 发现的命令看 package.json 里它运行的那条脚本；调整过的命令只看它自己。
+pub fn expected_report(item: &PlanItem) -> Option<ReportFormat> {
+    let mut texts: Vec<&str> = item.command.iter().map(String::as_str).collect();
+    if item.adjustment.as_ref().is_none_or(|a| a.command.is_none()) {
+        texts.extend(
+            item.sources
+                .iter()
+                .filter(|s| s.label.starts_with(super::plan::SCRIPT_SOURCE))
+                .map(|s| s.excerpt.as_str()),
+        );
+    }
+    texts.iter().find_map(|text| {
+        FRAMEWORK.captures_iter(text).find_map(|c| match &c[1] {
+            "vitest" => Some(ReportFormat::Vitest),
+            "jest" => Some(ReportFormat::Jest),
+            "tap" | "tape" => Some(ReportFormat::Tap),
+            _ => c[2]
+                .split_whitespace()
+                .any(|arg| arg == "--test")
+                .then_some(ReportFormat::NodeTest),
+        })
+    })
+}
+
+/// 按执行事实与输出分类；`output` 为 None 表示没有输出可读。`expected` 是命令所属的可解析框架（[`expected_report`]）。
 pub fn classify(
     kind: CheckKind,
     necessity: Necessity,
+    expected: Option<ReportFormat>,
     execution: &CheckExecution,
     output: Option<&str>,
 ) -> CheckOutcome {
@@ -74,11 +106,23 @@ pub fn classify(
         CheckExecution::Exited {
             exit_code,
             signal: None,
-        } => by_output(kind, necessity, *exit_code, &plain(output.unwrap_or(""))),
+        } => by_output(
+            kind,
+            necessity,
+            expected,
+            *exit_code,
+            &plain(output.unwrap_or("")),
+        ),
     }
 }
 
-fn by_output(kind: CheckKind, necessity: Necessity, exit: i32, text: &str) -> CheckOutcome {
+fn by_output(
+    kind: CheckKind,
+    necessity: Necessity,
+    expected: Option<ReportFormat>,
+    exit: i32,
+    text: &str,
+) -> CheckOutcome {
     if exit == 126 || exit == 127 {
         return CheckOutcome::InfrastructureFailed {
             detail: format!(
@@ -92,8 +136,30 @@ fn by_output(kind: CheckKind, necessity: Necessity, exit: i32, text: &str) -> Ch
             detail: format!("测试框架报告「{marker}」"),
         };
     }
-    if let Some(counts) = counts(text) {
-        return by_counts(necessity, exit, counts);
+    match counts(text) {
+        Some(Ok(counts)) => by_counts(necessity, exit, counts),
+        // 残缺的汇总里已经看到失败：失败本身是可靠的局部结论（票 119，2026-11-26 用户裁定）。
+        Some(Err((found, detail))) if found.failed > 0 => CheckOutcome::AssertionFailed {
+            detail: format!("{} 个用例失败；{detail}", found.failed),
+        },
+        Some(Err((_, detail))) => CheckOutcome::MissingOutput { detail },
+        None => without_report(kind, expected, exit, text),
+    }
+}
+
+/// 没有可解析的报告：认得出框架时 exit 0 也是缺口；认不出时只看退出码。
+fn without_report(
+    kind: CheckKind,
+    expected: Option<ReportFormat>,
+    exit: i32,
+    text: &str,
+) -> CheckOutcome {
+    if let (Some(format), 0) = (expected, exit) {
+        return CheckOutcome::MissingOutput {
+            detail: format!(
+                "退出码 0，但输出里没有可解析的 {format:?} 汇总（报告不完整）：不判通过，不推算用例数"
+            ),
+        };
     }
     if text.trim().is_empty() {
         return silent(kind, exit);
@@ -178,40 +244,68 @@ fn first_line(text: &str) -> &str {
 
 // —— 报告 ——
 
-/// 输出中的测试汇总；没有可识别的汇总时为 None。
-fn counts(text: &str) -> Option<TestCounts> {
-    summary(&NODE_SUMMARY, text, ReportFormat::NodeTest)
+/// 输出中的测试汇总；没有可识别的汇总时为 None，汇总不完整（各项合计与总数不符、TAP 流没走到计划）时为 Err，
+/// 连同残缺汇总里已经读到的数目。
+fn counts(text: &str) -> Option<Result<TestCounts, (TestCounts, String)>> {
+    let (found, expected) = summary(&NODE_SUMMARY, text, ReportFormat::NodeTest)
         .or_else(|| summary(&TAP_SUMMARY, text, ReportFormat::Tap))
         .or_else(|| tap_points(text))
         .or_else(|| segments(&VITEST, text, ReportFormat::Vitest))
-        .or_else(|| segments(&JEST, text, ReportFormat::Jest))
+        .or_else(|| segments(&JEST, text, ReportFormat::Jest))?;
+    let sum = found.passed + found.failed + found.skipped;
+    Some(match expected {
+        Some(total) if total == sum => Ok(found),
+        Some(total) => {
+            let detail = format!(
+                "{:?} 报告不完整：总数 {total}，各项合计 {sum}，输出可能被截断；不推算用例数",
+                found.format
+            );
+            Err((found, detail))
+        }
+        None => {
+            let detail = format!(
+                "{:?} 报告不完整：没有计划行，输出可能被截断；不推算用例数",
+                found.format
+            );
+            Err((found, detail))
+        }
+    })
 }
 
-/// `名称 数目` 形式的汇总行（node spec 与 TAP 注释）。
-fn summary(pattern: &Regex, text: &str, format: ReportFormat) -> Option<TestCounts> {
+/// `名称 数目` 形式的汇总行（node spec 与 TAP 注释）。一条命令跑了几次框架时每段汇总都计入。
+/// 连同报告声明的总数（没有 `tests` 行时为各项合计）。
+fn summary(pattern: &Regex, text: &str, format: ReportFormat) -> Option<(TestCounts, Option<u32>)> {
     let mut found = false;
     let (mut tests, mut passed, mut failed, mut skipped) = (None, 0, 0, 0);
     for capture in pattern.captures_iter(text) {
         let n: u32 = capture[2].parse().ok()?;
         found = true;
         match &capture[1] {
-            "tests" => tests = Some(n),
+            "tests" => tests = Some(tests.unwrap_or(0) + n),
             "pass" => passed += n,
             "fail" | "cancelled" => failed += n,
             _ => skipped += n,
         }
     }
-    found.then(|| TestCounts {
-        format,
-        passed,
-        failed,
-        skipped,
-        total: tests.unwrap_or(passed + failed + skipped),
+    let sum = passed + failed + skipped;
+    found.then(|| {
+        let total = tests.unwrap_or(sum);
+        (
+            TestCounts {
+                format,
+                passed,
+                failed,
+                skipped,
+                total,
+            },
+            Some(total),
+        )
     })
 }
 
 /// 没有汇总注释的 TAP：顶层的 `ok`／`not ok` 行，`# SKIP`／`# TODO` 计为跳过。
-fn tap_points(text: &str) -> Option<TestCounts> {
+/// 连同计划行 `1..N` 声明的数目（没有计划行时为 None）。
+fn tap_points(text: &str) -> Option<(TestCounts, Option<u32>)> {
     if !text.contains("TAP version") {
         return None;
     }
@@ -226,17 +320,26 @@ fn tap_points(text: &str) -> Option<TestCounts> {
             passed += 1;
         }
     }
-    Some(TestCounts {
-        format: ReportFormat::Tap,
-        passed,
-        failed,
-        skipped,
-        total: passed + failed + skipped,
-    })
+    let plan = TAP_PLAN.captures(text).and_then(|c| c[1].parse().ok());
+    Some((
+        TestCounts {
+            format: ReportFormat::Tap,
+            passed,
+            failed,
+            skipped,
+            total: passed + failed + skipped,
+        },
+        plan,
+    ))
 }
 
 /// vitest 的 `Tests  1 failed | 2 passed (3)` 与 jest 的 `Tests: 1 failed, 2 passed, 3 total`。
-fn segments(pattern: &Regex, text: &str, format: ReportFormat) -> Option<TestCounts> {
+/// 连同报告声明的总数。
+fn segments(
+    pattern: &Regex,
+    text: &str,
+    format: ReportFormat,
+) -> Option<(TestCounts, Option<u32>)> {
     let capture = pattern.captures(text)?;
     let (mut passed, mut failed, mut skipped) = (0, 0, 0);
     for segment in SEGMENT.captures_iter(&capture[1]) {
@@ -247,13 +350,17 @@ fn segments(pattern: &Regex, text: &str, format: ReportFormat) -> Option<TestCou
             _ => skipped += n,
         }
     }
-    Some(TestCounts {
-        format,
-        passed,
-        failed,
-        skipped,
-        total: capture[2].parse().ok()?,
-    })
+    let total = capture[2].parse().ok()?;
+    Some((
+        TestCounts {
+            format,
+            passed,
+            failed,
+            skipped,
+            total,
+        },
+        Some(total),
+    ))
 }
 
 // —— 可定位的问题 ——
