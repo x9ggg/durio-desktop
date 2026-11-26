@@ -1,0 +1,15 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/.metrics/mutate/snapshotRestoreView.edn
+KILLED    apps/desktop/src/snapshotRestoreView.ts:17 === -> !==
+KILLED    apps/desktop/src/snapshotRestoreView.ts:18 === -> !==
+KILLED    apps/desktop/src/snapshotRestoreView.ts:32 delete !
+KILLED    apps/desktop/src/snapshotRestoreView.ts:32 || -> &&
+KILLED    apps/desktop/src/snapshotRestoreView.ts:32 !== -> ===
+KILLED    apps/desktop/src/snapshotRestoreView.ts:32 || -> &&
+KILLED    apps/desktop/src/snapshotRestoreView.ts:32 !== -> ===
+Function               Namespace            Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------
+formatSavedAt          snapshotRestoreView       0         0          0      2    n/a
+confirmSnapshotRestore snapshotRestoreView       5         0          0      6 100.0%
+viewSnapshotChoices    snapshotRestoreView       2         0          0      3 100.0%
+--------------------------------------------------------------------------------------
+Total                                            7         0          0     11  100.0%

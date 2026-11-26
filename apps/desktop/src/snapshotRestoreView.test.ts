@@ -93,6 +93,11 @@ test('the confirmation names the snapshot time, the later records left out and w
     assert.ok(text.includes(fact), `${fact} in ${text}`);
   }
   assert.equal(confirmSnapshotRestore(options, 'core-v45-b.db'), undefined, 'a refused snapshot has no confirmation');
+  assert.equal(
+    confirmSnapshotRestore(options, 'core-v6-missing.db'),
+    undefined,
+    'a name not in the list has none either',
+  );
 });
 
 test('票 116: the confirmation says the saved approval rules will be disabled after the restore', () => {

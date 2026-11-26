@@ -9,13 +9,13 @@ export type SnapshotRestoreConfirm = { title: string; lines: string[] };
 /** 快照恢复的可选列表（票 115）：保存时间与 schema 版本；宿主判定不能恢复的快照不可选并写明原因。 */
 export function viewSnapshotChoices(options: SnapshotRestoreOptions): SnapshotChoicesView {
   const choices = options.snapshots.map((snapshot) => {
-    const reason = snapshot.refusal ?? undefined;
+    const reason = snapshot.refusal;
     const version = snapshot.schema.kind === 'version' ? `v${snapshot.schema.version}` : '版本未知';
     return {
       name: snapshot.name,
       label: `${formatSavedAt(snapshot.savedAt)} · ${version}`,
-      selectable: reason === undefined,
-      ...(reason === undefined ? {} : { reason }),
+      selectable: reason === null,
+      ...(reason === null ? {} : { reason }),
     };
   });
   return choices.length
