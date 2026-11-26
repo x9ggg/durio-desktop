@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+    "restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+    "restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时 Workspace；cfg(test) 写入注入 ENOSPC 与只读目录"
+}

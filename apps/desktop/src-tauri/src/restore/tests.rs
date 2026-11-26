@@ -1098,7 +1098,7 @@ async fn a_failure_part_way_reports_each_item_as_it_really_ended() {
     assert!(
         matches!(
             outcome_of(&record, "locked/b.txt"),
-            RestoreItemOutcome::Untouched { .. }
+            RestoreItemOutcome::Failed { .. }
         ),
         "{:?}",
         outcomes(&record)
@@ -1474,7 +1474,7 @@ async fn a_disk_full_restore_reports_each_item_and_is_not_replayed() {
         outcome_of(&record, "a.txt"),
         RestoreItemOutcome::Restored { replaced: false }
     );
-    let RestoreItemOutcome::Untouched { detail } = outcome_of(&record, "b.txt") else {
+    let RestoreItemOutcome::Failed { detail } = outcome_of(&record, "b.txt") else {
         panic!(
             "the failed write left b.txt as it was: {:?}",
             outcomes(&record)

@@ -155,7 +155,7 @@ test('a partial restore never reads as a whole-batch restore and lists every rea
         state: 'partial',
         items: [
           item('a.txt', { outcome: 'restored', replaced: false }),
-          item('b.txt', { outcome: 'untouched', detail: '写入失败，磁盘未变：Permission denied' }),
+          item('b.txt', { outcome: 'failed', detail: '磁盘仍是恢复前的版本：Permission denied' }),
           item('c.txt', { outcome: 'unknown', detail: '写入中失败' }),
           item('d.txt', {
             outcome: 'conflict',
@@ -180,7 +180,7 @@ test('a partial restore never reads as a whole-batch restore and lists every rea
   assert.doesNotMatch(notice.text, /全部/);
   assert.deepEqual(notice.items.slice(0, 3), [
     'a.txt · 已恢复',
-    'b.txt · 未动：写入失败，磁盘未变：Permission denied',
+    'b.txt · 失败：磁盘仍是恢复前的版本：Permission denied',
     'c.txt · 未知：写入中失败',
   ]);
   assert.match(notice.items[3]!, /^d\.txt · 冲突：old\.txt 已被后来的对象占用/);

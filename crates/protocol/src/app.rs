@@ -2691,8 +2691,10 @@ pub enum RestoreItemOutcome {
         #[serde(default)]
         replaced: bool,
     },
-    /// 没有写入：整批暂缓，或写入失败而磁盘仍是恢复前的版本。
+    /// 没有写入：整批暂缓。
     Untouched { detail: String },
+    /// 写入失败（例如磁盘已满），磁盘仍是恢复前的版本（票 120，2026-11-26 用户裁定）。
+    Failed { detail: String },
     /// 冲突，没有写入。
     Conflict { conflict: RestoreConflict },
     /// 写入中失败，磁盘既不是恢复前也不是基线版本，或没能核对：需要重新审阅。

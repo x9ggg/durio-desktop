@@ -815,7 +815,7 @@ fn apply_write(
     Ok((replaced, written))
 }
 
-/// 写入结果按此刻的磁盘判断：是基线版本即已恢复；仍是恢复前的对象为未动；其他为未知。
+/// 写入结果按此刻的磁盘判断：是基线版本即已恢复；仍是恢复前的对象为失败；其他为未知。
 fn settle_outcome(
     root: &io::Result<Directory>,
     item: &Planned,
@@ -835,8 +835,8 @@ fn settle_outcome(
         Err(e) => e.to_string(),
     };
     if is_untouched(root, item) {
-        RestoreItemOutcome::Untouched {
-            detail: format!("写入失败，磁盘未变：{failed}"),
+        RestoreItemOutcome::Failed {
+            detail: format!("磁盘仍是恢复前的版本：{failed}"),
         }
     } else {
         RestoreItemOutcome::Unknown {
