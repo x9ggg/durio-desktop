@@ -3,15 +3,15 @@
 ID: 120
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-120（2026-11-26 认领，分支 `impl/120`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-26
+Sync: pending（2026-11-26 本地新建、实现并并入 `int/p2-near-pass-114`；原生验收未做；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -46,3 +46,4 @@ Updated: 2026-11-26
 - 2026-11-26，评审修复（durio-fix-114，分支 `impl/114-review-fix`，起点 `int/p2-near-pass-114` 的 `e09759a49`；评审报告 `~/Durio-artifacts/p2-114-int/review/code-review.md`）：
   - D2（`4cdcb99bf`，2026-11-26 用户裁定）：协议 `RestoreItemOutcome` 新增 `Failed { detail }`（Rust 协议源定义，`pnpm protocol:gen` 生成 TS）。写入失败而磁盘仍是恢复前的版本（ENOSPC、只读目录）记为 `Failed`，detail 为「磁盘仍是恢复前的版本：…」；恢复面板显示「失败：…」。「同批有冲突，整批暂缓」仍是 `Untouched`，`Unknown` 不变；整体状态的推导不变（`Failed` 不算已恢复）。旧记录里写入失败的 `Untouched` 不迁移。用例 `a_disk_full_restore_reports_each_item_and_is_not_replayed`、`a_failure_part_way_reports_each_item_as_it_really_ended` 与 TS `a partial restore never reads as a whole-batch restore …` 改为期望「失败」。证据 `.scratch/checks/114-review-fix/D2/red-rust`、`red-ts`（TEST_FAILED：仍为 Untouched／文案缺失）、`green-rust`、`green-ts`。
   - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。

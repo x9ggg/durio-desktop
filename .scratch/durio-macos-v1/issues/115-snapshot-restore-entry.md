@@ -3,15 +3,15 @@
 ID: 115
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-115（2026-11-26 认领，分支 `impl/115`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-26
+Sync: pending（2026-11-26 本地新建、实现并并入 `int/p2-near-pass-114`；原生验收未做；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -52,3 +52,4 @@ Updated: 2026-11-26
   - T1（`b5089aed8`、`c27268fb5`）：协议 `SnapshotChoice.refusal`（`pnpm protocol:gen`）。宿主 `snapshot_restore::refusal` 在列出时写入原因，`restore` 用同一个值拒绝，视图只显示；拒绝文案统一为视图原来的写法。证据 `.scratch/checks/114-review-fix/T1/green-rust`、`green-ts`；变异 `<=`→`<` KILLED（`T1/mutant-boundary-report.json`）；mutator 第一轮两个存活，去掉多余的 `?? undefined`、补「名称不在列表」断言后 7／7。
   - T2（`b5089aed8`）：协议 `StartupReport.snapshotRestore`。`host::offers_snapshot_restore` 是唯一定义，既填启动报告，也是两个恢复命令的门槛；`startupView.ts` 只读该字段。证据 `.scratch/checks/114-review-fix/T2/green-rust`、`green-ts`；变异去掉 `MigrationFailed` KILLED（`T2/mutant-no-migration-failed-report.json`）。T1、T2 是结构修改，没有行为 RED。
   - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。

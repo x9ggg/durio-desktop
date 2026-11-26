@@ -3,15 +3,15 @@
 ID: 118
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-118（2026-11-26 认领，分支 `impl/118`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-26
+Sync: pending（2026-11-26 本地新建、实现并并入 `int/p2-near-pass-114`；原生验收未做；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -57,3 +57,4 @@ Updated: 2026-11-26
   - 备注：①「让 durio 解决」在后端只是把草稿填进同一会话的输入框，用户发出后就是一个普通的下一 Turn。测试直接发出这个 Turn，没有经过前端的预填与发送。②第 4 条里，证据从冲突写入 src/a.js 起就已经过时；这条证明的是接受改动批次之后证据不会重新适用，不能单独证明「接受」这一步本身让证据失效（接受不写磁盘）。③只做了 uv 夹具，没有做 Cargo 夹具（票面写的是「或」）。
   - 未验证：没有启动应用，没有做原生界面验收。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-26，合并（merger）：`git merge --no-ff impl/118` 把 `impl/118`（HEAD `4b443025f`，含 `b0fdf8774`、`e901d89e9`、`4b443025f`）并入 `int/p2-near-pass-114`，合并提交 `84af6ef41`，无冲突。检查复用、未重跑：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/118` HEAD 逐字相同（`git diff impl/118 HEAD -- . ':!.scratch' ':!docs'` 为空），`e901d89e9` 与 `4b443025f` 的产品树也相同；实现者提交 hook 的 `pnpm check` 日志 `.scratch/checks/118/commit/pnpm-check-after-merge.log` 跑完全部步骤（protocol、format、docs、typecheck、lint:rust、test），`ℹ fail 0` 三处、`test result: ok` 23 处、无失败，提交得以生成即 hook exit 0。State、Status、验收框未改。
+- 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。
