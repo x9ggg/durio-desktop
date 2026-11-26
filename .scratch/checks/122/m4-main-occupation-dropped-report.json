@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/green/receipt.json",
+    "sha256": "159cae18cde179e0a57a2c1ae3764d4d62ca324f26b1ac739544f1bd7ffd6df2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/m4-main-occupation-dropped/receipt.json",
+    "sha256": "14c45479cf0bde74e4b4b9f6a0d04e70044672aeae2b34a972e3d91b440950f3"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read/branches.rs"
+  ],
+  "failureContains": [
+    "a branch the main worktree created and checked out is listed as occupied there"
+  ],
+  "killedBy": [
+    "git_read::linked_worktree_tests::the_linked_worktree_panel_shows_shared_branch_changes_made_in_the_main_worktree"
+  ]
+}

@@ -1,0 +1,24 @@
+
+running 3 tests
+test run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened ... FAILED
+test run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head ... ok
+test run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head ... ok
+
+failures:
+
+---- run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 32993 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216f3-9c0b-7251-8629-e6579d23f9ce", pid: 32990, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened' (12232153) panicked at apps/desktop/src-tauri/src/run_manager/tests/existing_project.rs:218:5:
+a command queued for write ownership is not a restore point either
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[durio] Change Batch 01a216f3-9fb9-70db-8afd-fd98d5aef736 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+
+failures:
+    run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.85s
+

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "linked_worktree",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time",
+    "restore::tests::linked_worktree::commits_and_branch_changes_in_the_main_worktree_leave_the_linked_restore_precheck_unchanged",
+    "restore::tests::linked_worktree::programs_configured_in_the_shared_git_directory_never_run_for_the_baseline_host_reads_or_restore",
+    "git_read::linked_worktree_tests::the_linked_worktree_panel_shows_shared_branch_changes_made_in_the_main_worktree",
+    "git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；真实执行监督器；系统 git 摆设的临时仓库与 linked worktree",
+  "phase": "mutant"
+}
