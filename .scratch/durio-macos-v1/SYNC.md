@@ -1330,3 +1330,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-26：跟进票 110、111 用户接受并本地合入 main；新开 113
 
 用户在提问框中选择接受。110、111 本地 closed／completed；`main` 从 `9763698b4` 以 `git merge --ff-only` 快进到 `impl/110` 的 `3f2d98606`，[合入回读](deliveries/p2-followups-110-111/main-merge.json)。裁定记入 110、111 的 Comments。本地新建[票 113](issues/113-open-diff-follows-repository-state.md)，`GitHub: none`，只开票、未批准实施。待同步：110、111 的实现、验收与关闭，113 的创建与父子关系（Parent 86）。当前未推送、未写 GitHub。
+
+## 2026-11-26：P2 缺口盘点与规格票 114
+
+本地新增 [P2 缺口盘点](p2-gap-audit-2026-11-26.md)（`8ebbb3a5b`），是协调记录，不对应远端票。本地新建[票 114](issues/114-p2-near-pass-rows.md)（P2 近通过行收尾的实施规格），`GitHub: none`，`ready-for-agent`，未拆票、未批准实施。`GLOSSARY.md` 增加「快照恢复」「暂缓」两条。待同步：114 的创建、正文与 Comments。当前未推送、未写 GitHub。
