@@ -25,6 +25,7 @@ mod restore;
 mod review;
 mod run_manager;
 mod shared;
+mod snapshot_restore;
 mod store;
 mod supervisor;
 mod terminal;
@@ -52,9 +53,10 @@ use durio_protocol::app::{
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
     RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupPhase,
-    StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
-    ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, SnapshotRestoreOptions,
+    SnapshotRestored, StartupPhase, StartupProgress, StartupReport, StopAnswer, ToolCallRecords,
+    ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace,
+    WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -176,6 +178,26 @@ fn show_main_window(app: &AppHandle) {
 #[tauri::command]
 async fn startup_report(app: AppHandle, after: Option<StartupPhase>) -> StartupProgress {
     app.state::<Boot>().after(after).await
+}
+
+/// 快照恢复（票 115）：只在核心库未就绪、启动停在新 schema 被拒或迁移失败的页面时可用。
+#[tauri::command]
+async fn snapshot_restore_options(app: AppHandle) -> Result<SnapshotRestoreOptions, String> {
+    let blocked = app
+        .try_state::<BlockedStartup>()
+        .ok_or("启动未被阻止，没有快照恢复")?;
+    blocked.snapshot_restore_options()
+}
+
+/// 恢复成功后重新启动应用，重新走启动流程；退出时被阻止启动的收束照常执行。
+#[tauri::command]
+async fn restore_snapshot(app: AppHandle, name: String) -> Result<SnapshotRestored, String> {
+    let blocked = app
+        .try_state::<BlockedStartup>()
+        .ok_or("启动未被阻止，没有快照恢复")?;
+    let restored = blocked.restore_snapshot(&name)?;
+    app.request_restart();
+    Ok(restored)
 }
 
 #[tauri::command]
@@ -1110,6 +1132,11 @@ fn on_run_event(app: &AppHandle, event: RunEvent) {
                 .collect();
             activate(app, paths);
         }
+        // 快照恢复后的重启不经退出确认（Tauri 对重启忽略 prevent_exit）。
+        RunEvent::ExitRequested {
+            code: Some(tauri::RESTART_EXIT_CODE),
+            ..
+        } => {}
         RunEvent::ExitRequested { api, .. } => defer_native_exit(app, || api.prevent_exit()),
         RunEvent::Exit => close_exiting_runtime(app),
         _ => {}
@@ -1173,6 +1200,8 @@ fn main() {
             finish_quit,
             force_quit,
             startup_report,
+            snapshot_restore_options,
+            restore_snapshot,
             export_diagnostics,
             gateway_status,
             open_workspace,

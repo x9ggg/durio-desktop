@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::Platform;
 use durio_protocol::app::{
-    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, StartupPhase, StartupReport,
-    ToolchainStartup,
+    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, SnapshotRestoreOptions,
+    SnapshotRestored, StartupPhase, StartupReport, StoreStartup, ToolchainStartup,
 };
 use tokio::sync::watch;
 
@@ -25,7 +25,7 @@ use crate::project_files::ProjectFiles;
 use crate::restore::Restore;
 use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
-use crate::store::CoreStore;
+use crate::store::{CoreStore, SCHEMA_VERSION};
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::terminal::{TerminalDeps, Terminals};
 use crate::toolchain::{Locations, Toolchain};
@@ -52,6 +52,38 @@ pub struct BlockedStartup {
 impl BlockedStartup {
     pub fn shutdown(&self) {
         self.area.exit_blocked();
+    }
+
+    /// 新 schema 被拒与迁移失败两个启动页提供快照恢复（票 115）；其余被阻止的启动不提供。
+    fn offers_snapshot_restore(&self) -> Result<(), String> {
+        match self.report.store {
+            StoreStartup::NewerSchema { .. } | StoreStartup::MigrationFailed { .. } => Ok(()),
+            _ => Err("只有新 schema 被拒或迁移失败的启动页提供快照恢复".into()),
+        }
+    }
+
+    pub fn snapshot_restore_options(&self) -> Result<SnapshotRestoreOptions, String> {
+        self.offers_snapshot_restore()?;
+        crate::snapshot_restore::options(&self.area, SCHEMA_VERSION)
+    }
+
+    /// 恢复的结果追加到宿主日志；之后由调用者重新走启动流程。
+    pub fn restore_snapshot(&self, name: &str) -> Result<SnapshotRestored, String> {
+        self.offers_snapshot_restore()?;
+        let result = crate::snapshot_restore::restore(&self.area, name, SCHEMA_VERSION);
+        let mut record = serde_json::json!({
+            "at": crate::shared::now_millis(),
+            "event": "snapshot-restore",
+            "name": name,
+        });
+        match &result {
+            Ok(restored) => record["restored"] = serde_json::json!(restored),
+            Err(detail) => record["failed"] = serde_json::json!(detail),
+        }
+        if let Err(problem) = append_host_log(&self.area, record) {
+            eprintln!("[durio] {problem}");
+        }
+        result
     }
 }
 
@@ -568,7 +600,7 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use durio_protocol::app::{PreviousExit, SchemaChange, StoreStartup};
+    use durio_protocol::app::{PreviousExit, SchemaChange};
     use std::path::Path;
     use std::time::{Duration, SystemTime};
 
@@ -693,6 +725,110 @@ mod tests {
             logged, reports,
             "every start is appended; the first is kept"
         );
+    }
+
+    async fn start_on(data: &Path) -> Launched {
+        Host::start(
+            Arc::new(AppDataArea::reacquire(data).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.join("cache/exec")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it() {
+        let data = tempfile::tempdir().unwrap();
+        {
+            let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+            let conn = rusqlite::Connection::open(area.core_db()).unwrap();
+            for sql in &crate::store::MIGRATIONS[..6] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 6).unwrap();
+            drop(CoreStore::open(area.clone()).unwrap());
+            conn.pragma_update(None, "user_version", 99).unwrap();
+            area.exit_cleanly().unwrap();
+        }
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("a newer store blocks the start");
+        };
+
+        let options = blocked.snapshot_restore_options().unwrap();
+        let [choice] = &options.snapshots[..] else {
+            panic!("the one snapshot is offered: {options:?}");
+        };
+        let restored = blocked.restore_snapshot(&choice.name).unwrap();
+        blocked.shutdown();
+        drop(blocked);
+
+        let logged = std::fs::read_to_string(data.path().join("logs/host.log")).unwrap();
+        let entry: serde_json::Value =
+            serde_json::from_str(logged.lines().last().unwrap()).unwrap();
+        assert_eq!(entry["event"], "snapshot-restore");
+        assert_eq!(entry["restored"]["replaced"], restored.replaced);
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the restored store opens");
+        };
+        assert!(matches!(
+            &host.startup.store,
+            StoreStartup::Ready {
+                schema: SchemaChange::Upgraded { from: 6, snapshot, .. },
+                ..
+            } if snapshot.path != choice.path
+        ));
+        host.shutdown().await;
+    }
+
+    #[test]
+    fn the_migration_failed_page_offers_snapshot_restore() {
+        let data = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+        let blocked = BlockedStartup {
+            report: StartupReport {
+                data_area: data.path().display().to_string(),
+                previous_exit: PreviousExit::Clean,
+                store: StoreStartup::MigrationFailed {
+                    integrity: durio_protocol::app::IntegrityCheck::NotRun,
+                    from: 6,
+                    to: SCHEMA_VERSION,
+                    failed_version: 7,
+                    detail: "x".into(),
+                    snapshot: None,
+                },
+                isolation: None,
+                gateway: None,
+                toolchain: None,
+            },
+            area,
+        };
+
+        let options = blocked.snapshot_restore_options().unwrap();
+
+        assert_eq!(
+            (options.supported, options.snapshots.len()),
+            (SCHEMA_VERSION, 0)
+        );
+        blocked.shutdown();
+    }
+
+    #[tokio::test]
+    async fn other_blocked_pages_do_not_offer_snapshot_restore() {
+        let data = tempfile::tempdir().unwrap();
+        std::fs::write(data.path().join("core.db"), [b'x'; 4096]).unwrap();
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("an unreadable store blocks the start");
+        };
+
+        let listed = blocked.snapshot_restore_options().unwrap_err();
+        let restored = blocked.restore_snapshot("core-v6-x.db").unwrap_err();
+
+        assert!(listed.contains("新 schema 被拒或迁移失败"), "{listed}");
+        assert_eq!(restored, listed);
+        blocked.shutdown();
     }
 
     /// 记下启动结果登记到了哪里，代替 Tauri 的托管状态。

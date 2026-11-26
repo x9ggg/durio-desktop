@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-rust-2/receipt.json",
+    "sha256": "94dee32bb26d14d265db640384b12c05a1da80ad97f8385f0b4291fdc9ba7d07"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-version-boundary/receipt.json",
+    "sha256": "068f2a36f3aff38b1f55991e42b2d83dc501c62b4e57da58983084cb1fb435c4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "不能恢复"
+  ],
+  "killedBy": [
+    "snapshot_restore::tests::a_snapshot_at_this_builds_version_is_restored_and_opens_without_migrating"
+  ]
+}

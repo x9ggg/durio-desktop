@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/115/green-ts/receipt.json",
+  "mutant": ".scratch/checks/115/mutant-ts-reason/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/snapshotRestoreView.ts"
+  ],
+  "failureContains": [
+    "高于本构建支持的"
+  ]
+}

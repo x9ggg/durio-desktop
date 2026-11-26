@@ -1,0 +1,24 @@
+
+running 7 tests
+test host::tests::the_migration_failed_page_offers_snapshot_restore ... ok
+test host::tests::other_blocked_pages_do_not_offer_snapshot_restore ... ok
+test snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was ... ok
+test snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything ... FAILED
+test snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them ... ok
+test snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot ... ok
+test host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it ... ok
+
+failures:
+
+---- snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything stdout ----
+
+thread 'snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything' (13279952) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:201:65:
+called `Result::unwrap_err()` on an `Ok` value: SnapshotRestored { snapshot: "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGAEKiE/backups/core-v45-01a2171b-ca60-71f2-8a94-92ac1dbb77aa.db", replaced: "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGAEKiE/replaced/core-1795684027033" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.50s
+

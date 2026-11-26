@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-ts/receipt.json",
+    "sha256": "041c17ef7b25e890911e58884124e2f0967759a9e69cb12be84106ed57a1e74a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-ts-reason/receipt.json",
+    "sha256": "df6f42b1fa0ae86017b5c8469888b796d5c709dfa24cc358c7d561b474d844c8"
+  },
+  "actualChanges": [
+    "apps/desktop/src/snapshotRestoreView.ts"
+  ],
+  "failureContains": [
+    "高于本构建支持的"
+  ],
+  "killedBy": [
+    "each snapshot shows its time and version; one this build cannot open is not selectable and says why"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-rust/receipt.json",
+    "sha256": "ea30eba0d8c53c94a03f1e4b9a75bf0e9290f3a6a0dcc7a1b696e62a2c2c7774"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-migration-failed-gate/receipt.json",
+    "sha256": "31d1497c1683707979befbed9fa893a88d4c1734a84f2e08bc6ec5250bdb951b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/host.rs"
+  ],
+  "failureContains": [
+    "只有新 schema 被拒或迁移失败的启动页提供快照恢复"
+  ],
+  "killedBy": [
+    "host::tests::the_migration_failed_page_offers_snapshot_restore"
+  ]
+}

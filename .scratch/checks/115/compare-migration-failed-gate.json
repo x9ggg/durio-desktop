@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/115/green-rust/receipt.json",
+  "mutant": ".scratch/checks/115/mutant-migration-failed-gate/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/host.rs"
+  ],
+  "failureContains": [
+    "只有新 schema 被拒或迁移失败的启动页提供快照恢复"
+  ]
+}
