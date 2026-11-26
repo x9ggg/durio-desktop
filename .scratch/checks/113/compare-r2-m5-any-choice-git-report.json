@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-113/.scratch/checks/113/green-after-code-review/receipt.json",
+    "sha256": "343834a0923c14cd0c713c57b3da5aa650518ab779867b1d5a1834e8e62f14f8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-113/.scratch/checks/113/mutant-r2-m5-any-choice-git/receipt.json",
+    "sha256": "07df4c3f756d199e91622df7c6aab4149167ea702f599c0550e7aedc17474493"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitDiffView.ts"
+  ],
+  "failureContains": [
+    "a missing batch is not a Git failure"
+  ],
+  "killedBy": [
+    "a Git comparison not read because Git failed says why, in the words of the status header (ticket 113)"
+  ]
+}

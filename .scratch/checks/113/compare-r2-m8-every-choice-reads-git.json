@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/113/green-after-code-review/receipt.json",
+  "mutant": ".scratch/checks/113/mutant-r2-m8-every-choice-reads-git/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitDiffView.ts"
+  ],
+  "failureContains": [
+    "a missing batch is not a Git failure"
+  ]
+}

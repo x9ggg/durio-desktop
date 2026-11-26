@@ -1334,3 +1334,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-26：票 113 在 impl/113 实现
 
 用户以 `/implement #113` 启动。实现在 `impl/113` 的 `95f78853a`（基于 `main` 的 `308b9e78a`），只改前端；提交 hook 的完整 `pnpm check` exit 0。记录在[票 113](issues/113-open-diff-follows-repository-state.md) 的 Comments，证据在 `.scratch/checks/113/`。State 仍为 open，待原生界面验收与用户接受。待同步：113 的创建、父子关系（Parent 86）与实现记录。当前未推送、未写 GitHub。
+
+## 2026-11-26：票 113 协调者评审与处理
+
+Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、无缺失、无范围蔓延。用户回复「判断按你推荐，然后收尾」：「是否读 Git」收为一处判定，提交 `643c3f0e6`，提交 hook 的完整 `pnpm check` exit 0；手动刷新先清空、重读持续被取代两条不修。记录在[票 113](issues/113-open-diff-follows-repository-state.md) 的 Comments，证据在 `.scratch/checks/113/`。State 仍为 open，待原生界面验收与用户接受。待同步：随 113 的实现记录一并同步。当前未推送、未写 GitHub。
