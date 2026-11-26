@@ -1,0 +1,27 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "snapshot_restore::tests::a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one"
+  ],
+  "expectedTests": [
+    "snapshot_restore::tests::a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one"
+  ]
+}

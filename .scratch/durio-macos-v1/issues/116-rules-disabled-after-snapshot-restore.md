@@ -49,3 +49,6 @@ Updated: 2026-11-26
 - 2026-11-26，合并（merger，集成分支 `int/p2-near-pass-114`）：
   - 并入 `impl/116` 的 `cc5b7cc7c`（含 `80d6eff01`；该提交已先合入集成分支 `feefb271c`），合并提交 `ac252e492`（`merge(116): integrate impl/116 into int/p2-near-pass-114`），无冲突；`git diff ac252e492 impl/116` 为空。
   - 检查：经 `scripts/agent-checks/heavy.sh pnpm check` 重跑，exit 0（桌面 TS 595 通过 0 失败，Rust 23 组 `test result: ok`）。未复用实现者 hook 结果：impl-116 worktree 中没有 hook 日志可核对（未跟踪与忽略文件里均无），且 HEAD 是合并提交。日志 `~/Durio-artifacts/p2-114-int/116-merge-ac252e492-pnpm-check.log`。
+- 2026-11-26，评审修复（durio-fix-114，分支 `impl/114-review-fix`，起点 `int/p2-near-pass-114` 的 `e09759a49`；评审报告 `~/Durio-artifacts/p2-114-int/review/code-review.md`）：
+  - S3（`c7cac6f32`）：恢复失败只删除本次写下的待处理标记；调用前已存在、尚未被启动消费的标记保留。原来 `let _ = remove_file` 删不掉也不报，现在删不掉时原因里写明标记路径与错误（找不到文件不算）。用例 `a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left`、`a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason`（数据区根目录在写下标记后变为只读）。证据 `.scratch/checks/114-review-fix/S3/red`（TEST_FAILED：标记被删；原因里没有标记）、`S3/green`；mutator 对 `!earlier_marker`、`!= NotFound` 均 KILLED。D5（标记先于替换写下）按裁定维持；复制挪到写标记之前，标记与移走之间没有新增步骤。
+  - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。

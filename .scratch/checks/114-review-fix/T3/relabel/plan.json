@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs",
+    "verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs",
+    "verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；纯函数分类，合成输出；SCRIPT_SOURCE 临时改为「package.json script 」，核对标签文案改动不再让识别静默失效"
+}

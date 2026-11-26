@@ -173,6 +173,89 @@ async fn restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_i
     fx.shutdown().await;
 }
 
+/// 评审 S7（票 121 验收条 4）：一条输入影响多个执行批次。第一条写命令的基线不完整：批次与基线照实登记，命令未执行；
+/// 同一 Run 的下一条写命令再开一个批次，基线是那一刻的磁盘。
+#[tokio::test]
+async fn one_input_opens_another_batch_after_its_first_baseline_was_incomplete() {
+    use durio_protocol::app::{ChangeBatchState, GapReason, ProtectionGap};
+    let fx = fx().await;
+    std::fs::write(
+        fx.workspace.join(".env"),
+        format!("UPSTREAM_KEY={SYNTHETIC_UPSTREAM_KEY}\n"),
+    )
+    .unwrap();
+    std::fs::write(fx.workspace.join("notes.txt"), "user\n").unwrap();
+
+    let run = fx.start("durio-fake:baseline-gap-then-write");
+    let mut refused = None;
+    for _ in 0..400 {
+        let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
+        if matches!(
+            detail.tool_calls.first().map(|t| &t.state),
+            Some(ToolCallState::NotStarted { .. })
+        ) {
+            refused = Some(detail);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let refused = refused.expect("the first command is refused for its incomplete baseline");
+    assert_eq!(refused.change_batches.len(), 1, "{refused:?}");
+    std::fs::remove_file(fx.workspace.join(".env")).unwrap();
+    let mut released = false;
+    for _ in 0..400 {
+        if fx.upstream.release().await == 1 {
+            released = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(
+        released,
+        "the second command's proposal reached the upstream"
+    );
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    let [first, second] = &detail.tool_calls[..] else {
+        panic!("two commands: {detail:?}");
+    };
+    assert!(
+        matches!(&first.state, ToolCallState::NotStarted { detail } if detail.contains("基线不完整")),
+        "{first:?}"
+    );
+    assert!(
+        matches!(second.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{second:?}"
+    );
+    let [blocked, opened] = &detail.change_batches[..] else {
+        panic!("one input, two batches actually opened: {detail:?}");
+    };
+    assert_eq!(blocked.state, ChangeBatchState::Blocked);
+    assert_eq!(
+        blocked.baseline.as_ref().unwrap().gaps,
+        [ProtectionGap {
+            path: ".env".into(),
+            reason: GapReason::SecretContent
+        }],
+        "the incomplete baseline is recorded as it was"
+    );
+    assert!(
+        opened.baseline.as_ref().unwrap().gaps.is_empty(),
+        "{opened:?}"
+    );
+    assert_eq!(
+        fx.baseline_file(opened, "notes.txt").as_deref(),
+        Some(&b"user\n"[..]),
+        "the second baseline is the disk when that batch was opened"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("notes.txt")).unwrap(),
+        "agent step two\n"
+    );
+    fx.shutdown().await;
+}
+
 /// 一条输入（三个命令）排在另一个 Run 的写入归属之后：受理与排队期间没有批次；取得归属后在第一次写入前建立唯一
 /// 的批次，基线是那一刻的磁盘（含排队期间用户的修改与前一个 Run 的结果），三个命令都归入它。
 #[tokio::test]

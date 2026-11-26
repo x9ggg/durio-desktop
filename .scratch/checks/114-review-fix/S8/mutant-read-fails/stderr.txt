@@ -1,0 +1,153 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/apps/desktop/src-tauri)
+warning: unused variable: `workspace`
+   --> apps/desktop/src-tauri/src/git_read.rs:146:20
+    |
+146 | pub fn tree_status(workspace: &Path) -> GitTreeStatus {
+    |                    ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `read_tree` is never used
+   --> apps/desktop/src-tauri/src/git_read.rs:152:4
+    |
+152 | fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
+    |    ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `read_repository` is never used
+   --> apps/desktop/src-tauri/src/git_read.rs:161:4
+    |
+161 | fn read_repository(
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `repository_status` is never used
+   --> apps/desktop/src-tauri/src/git_read.rs:206:4
+    |
+206 | fn repository_status(
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `read` is never used
+ --> apps/desktop/src-tauri/src/git_read/conflicts.rs:7:15
+  |
+7 | pub(super) fn read(
+  |               ^^^^
+
+warning: function `project` is never used
+  --> apps/desktop/src-tauri/src/git_read/conflicts.rs:24:4
+   |
+24 | fn project(
+   |    ^^^^^^^
+
+warning: function `kind` is never used
+  --> apps/desktop/src-tauri/src/git_read/conflicts.rs:48:4
+   |
+48 | fn kind(entry: &IndexConflict) -> Result<GitConflictKind, Error> {
+   |    ^^^^
+
+warning: function `binary` is never used
+  --> apps/desktop/src-tauri/src/git_read/conflicts.rs:62:4
+   |
+62 | fn binary(repo: &Repository, entry: &IndexConflict) -> Result<bool, Error> {
+   |    ^^^^^^
+
+warning: function `commit_unavailable` is never used
+  --> apps/desktop/src-tauri/src/git_read/panel.rs:69:15
+   |
+69 | pub(super) fn commit_unavailable(
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `index_outside` is never used
+  --> apps/desktop/src-tauri/src/git_read/panel.rs:90:15
+   |
+90 | pub(super) fn index_outside(statuses: &git2::Statuses<'_>, root: &Path, workspace: &Path) -> bool {
+   |               ^^^^^^^^^^^^^
+
+warning: function `index_paths` is never used
+   --> apps/desktop/src-tauri/src/git_read/panel.rs:123:4
+    |
+123 | fn index_paths<'a>(entry: &'a git2::StatusEntry<'_>) -> impl Iterator<Item = &'a Path> {
+    |    ^^^^^^^^^^^
+
+warning: struct `Snapshot` is never constructed
+ --> apps/desktop/src-tauri/src/git_read/status.rs:9:19
+  |
+9 | pub(super) struct Snapshot {
+  |                   ^^^^^^^^
+
+warning: function `read` is never used
+  --> apps/desktop/src-tauri/src/git_read/status.rs:16:15
+   |
+16 | pub(super) fn read(
+   |               ^^^^
+
+warning: function `mark_staged_copies` is never used
+  --> apps/desktop/src-tauri/src/git_read/status.rs:42:4
+   |
+42 | fn mark_staged_copies(staged: &mut [GitChange], tree: &[GitTreeEntry]) {
+   |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `groups` is never used
+  --> apps/desktop/src-tauri/src/git_read/status.rs:66:4
+   |
+66 | fn groups(
+   |    ^^^^^^
+
+warning: function `append_change` is never used
+  --> apps/desktop/src-tauri/src/git_read/status.rs:91:4
+   |
+91 | fn append_change(
+   |    ^^^^^^^^^^^^^
+
+warning: function `mark_copies` is never used
+   --> apps/desktop/src-tauri/src/git_read/status.rs:126:4
+    |
+126 | fn mark_copies(
+    |    ^^^^^^^^^^^
+
+warning: function `mark_copy` is never used
+   --> apps/desktop/src-tauri/src/git_read/status.rs:151:4
+    |
+151 | fn mark_copy(
+    |    ^^^^^^^^^
+
+warning: function `project` is never used
+   --> apps/desktop/src-tauri/src/git_read/status.rs:172:4
+    |
+172 | fn project(
+    |    ^^^^^^^
+
+warning: function `workspace_path` is never used
+   --> apps/desktop/src-tauri/src/git_read/status.rs:186:15
+    |
+186 | pub(super) fn workspace_path(
+    |               ^^^^^^^^^^^^^^
+
+warning: function `destination` is never used
+   --> apps/desktop/src-tauri/src/git_read/status.rs:205:4
+    |
+205 | fn destination(entry: &StatusEntry<'_>) -> Result<PathBuf, Error> {
+    |    ^^^^^^^^^^^
+
+warning: function `letter` is never used
+   --> apps/desktop/src-tauri/src/git_read/status.rs:213:4
+    |
+213 | fn letter(status: Status) -> GitFileStatus {
+    |    ^^^^^^
+
+warning: function `read` is never used
+ --> apps/desktop/src-tauri/src/git_read/upstream.rs:4:15
+  |
+4 | pub(super) fn read(repo: &Repository) -> Result<Option<GitUpstream>, Error> {
+  |               ^^^^
+
+warning: function `counts` is never used
+  --> apps/desktop/src-tauri/src/git_read/upstream.rs:25:4
+   |
+25 | fn counts(
+   |    ^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 24 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.41s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-031e7f5c5ee8d004)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

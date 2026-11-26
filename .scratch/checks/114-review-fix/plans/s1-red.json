@@ -1,0 +1,29 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "red",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "snapshot_restore::tests::the_current_core_store_stays_in_place_until_the_snapshot_copy_is_on_disk",
+    "snapshot_restore::tests::a_restore_that_fails_after_moving_the_core_store_moves_it_back"
+  ],
+  "expectedTests": [
+    "snapshot_restore::tests::the_current_core_store_stays_in_place_until_the_snapshot_copy_is_on_disk",
+    "snapshot_restore::tests::a_restore_that_fails_after_moving_the_core_store_moves_it_back"
+  ]
+}

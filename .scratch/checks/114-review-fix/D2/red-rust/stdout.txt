@@ -1,0 +1,25 @@
+
+running 2 tests
+test restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed ... FAILED
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... FAILED
+
+failures:
+
+---- restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed stdout ----
+
+thread 'restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed' (16370377) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1478:9:
+the failed write left b.txt as it was: [("a.txt", Some(Restored { replaced: false })), ("b.txt", Some(Untouched { detail: "写入失败，磁盘未变：No space left on device (os error 28)" })), ("c", Some(Unknown { detail: "写入中失败，磁盘已不是恢复前的版本：No space left on device (os error 28)" }))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended stdout ----
+
+thread 'restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended' (16370378) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1098:5:
+[("a.txt", Some(Restored { replaced: false })), ("c.txt", Some(Conflict { conflict: ChangedSince { now: Read { version: File { sha256: "b53427919c26960511bb186973f02ec728777fd5ebff19506c96a04b813da902", size: 27 } } } })), ("locked/b.txt", Some(Untouched { detail: "写入失败，磁盘未变：Permission denied (os error 13)" }))]
+
+
+failures:
+    restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed
+    restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1204 filtered out; finished in 0.22s
+

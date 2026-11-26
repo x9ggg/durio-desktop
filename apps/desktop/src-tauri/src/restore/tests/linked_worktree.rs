@@ -126,7 +126,15 @@ async fn programs_configured_in_the_shared_git_directory_never_run_for_the_basel
 
     let batch = fx.r.open_batch();
     fx.r.write("file.txt", "agent\n");
-    let _ = crate::git_read::tree_status(&fx.r.ws);
+    // 宿主 Git 读取必须真的读完：失败时只返回 Failed，「没有执行」就证明不了什么。
+    let status = crate::git_read::tree_status(&fx.r.ws);
+    let durio_protocol::git::GitTreeStatus::Ready { changes, .. } = &status else {
+        panic!("the host Git read completes in the linked worktree: {status:?}");
+    };
+    assert!(
+        format!("{changes:?}").contains("file.txt"),
+        "the read sees the agent's change: {changes:?}"
+    );
     crate::git_read::capture_head(&fx.r.ws).unwrap();
     let before = crate::git_read::observe(&fx.r.ws).unwrap().unwrap();
     crate::git_read::effects(&fx.r.ws, &before).unwrap();

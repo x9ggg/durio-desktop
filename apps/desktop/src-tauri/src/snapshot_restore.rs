@@ -30,7 +30,7 @@ pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOpti
     .map_err(|e| format!("无法读取迁移前快照目录 {}：{e}", dir.display()))?;
     let mut found: Vec<(uuid::Uuid, SnapshotChoice)> = entries
         .iter()
-        .filter_map(|entry| choice(&entry.path()))
+        .filter_map(|entry| choice(&entry.path(), supported))
         .collect();
     // UUIDv7 按生成先后排序，同一毫秒内也是。
     found.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
@@ -43,7 +43,7 @@ pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOpti
 
 /// 名为 `core-v<版本>-<UUIDv7>.db` 的文件是一份快照（见 `store::startup::save_snapshot`）；
 /// 保存时间取自 UUIDv7，版本取自文件头。
-fn choice(path: &Path) -> Option<(uuid::Uuid, SnapshotChoice)> {
+fn choice(path: &Path, supported: u32) -> Option<(uuid::Uuid, SnapshotChoice)> {
     let name = path.file_name()?.to_str()?;
     let (_, id) = name
         .strip_prefix("core-v")?
@@ -51,15 +51,30 @@ fn choice(path: &Path) -> Option<(uuid::Uuid, SnapshotChoice)> {
         .split_once('-')?;
     let id = uuid::Uuid::parse_str(id).ok()?;
     let (seconds, nanos) = id.get_timestamp()?.to_unix();
+    let schema = header_version(path);
     Some((
         id,
         SnapshotChoice {
             name: name.to_owned(),
             path: path.display().to_string(),
             saved_at: seconds * 1000 + u64::from(nanos / 1_000_000),
-            schema: header_version(path),
+            refusal: refusal(&schema, supported),
+            schema,
         },
     ))
+}
+
+/// 本构建不能恢复的快照：版本高于本构建，或读不出版本。
+fn refusal(schema: &SnapshotSchema, supported: u32) -> Option<String> {
+    match schema {
+        SnapshotSchema::Version { version } if *version <= supported => None,
+        SnapshotSchema::Version { version } => Some(format!(
+            "v{version} 高于本构建支持的 v{supported}，不能恢复"
+        )),
+        SnapshotSchema::Unreadable { detail } => {
+            Some(format!("无法读取版本（{detail}），不能恢复"))
+        }
+    }
 }
 
 /// SQLite 文件头：前 16 字节是格式标识，偏移 60 起 4 字节（大端）是 `user_version`。
@@ -92,36 +107,44 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
         .into_iter()
         .find(|s| s.name == name)
         .ok_or_else(|| format!("没有这份迁移前快照：{name}"))?;
-    match chosen.schema {
-        SnapshotSchema::Version { version } if version <= supported => {}
-        SnapshotSchema::Version { version } => {
-            return Err(format!(
-                "快照为 v{version}，本构建只支持到 v{supported}，不能恢复"
-            ));
-        }
-        SnapshotSchema::Unreadable { detail } => {
-            return Err(format!("无法确定快照版本（{detail}），不能恢复"));
-        }
+    if let Some(refusal) = chosen.refusal {
+        return Err(refusal);
     }
+    // 先把快照完整复制到 core.db.partial 并落盘，当前核心库此时还在原处；之后的替换只剩几次改名。
+    let snapshot = PathBuf::from(&chosen.path);
+    let partial = copy_partial(area, &snapshot).map_err(|e| format!("快照恢复失败：{e}"))?;
     let replaced = area
         .root()
         .join("replaced")
         .join(format!("core-{}", crate::shared::now_millis()));
-    std::fs::create_dir_all(replaced.parent().expect("replaced 目录有上级"))
-        .and_then(|()| std::fs::create_dir(&replaced))
-        .map_err(|e| format!("无法建立 {}：{e}", replaced.display()))?;
-    let snapshot = PathBuf::from(&chosen.path);
     let mut moved = vec![];
-    // 标记先于替换落盘：之后任一时刻退出，下一次启动都会停用规则；恢复失败则撤掉它。
+    // 标记先于替换落盘：之后任一时刻退出，下一次启动都会停用规则。恢复失败只撤掉本次写下的标记；
+    // 上一次恢复留下、尚未被启动消费的标记保留。
     let marker = area.root().join(RULES_PENDING);
-    let result = std::fs::write(&marker, name.as_bytes())
-        .and_then(|()| File::open(&marker)?.sync_all())
-        .map_err(|e| format!("无法写下待处理标记 {}：{e}", marker.display()))
-        .and_then(|()| move_aside(area, &replaced, &mut moved))
-        .and_then(|()| install_copy(area, &snapshot));
+    let earlier_marker = marker.exists();
+    let result = std::fs::create_dir_all(replaced.parent().expect("replaced 目录有上级"))
+        .and_then(|()| std::fs::create_dir(&replaced))
+        .map_err(|e| format!("无法建立 {}：{e}", replaced.display()))
+        .and_then(|()| {
+            std::fs::write(&marker, name.as_bytes())
+                .and_then(|()| File::open(&marker)?.sync_all())
+                .map_err(|e| format!("无法写下待处理标记 {}：{e}", marker.display()))
+        })
+        .and_then(|()| {
+            before_replacing();
+            move_aside(area, &replaced, &mut moved)
+        })
+        .and_then(|()| install(area, &partial));
     if let Err(problem) = result {
-        let _ = std::fs::remove_file(&marker);
-        return Err(put_back(&replaced, &moved, problem));
+        let _ = std::fs::remove_file(&partial);
+        let mut detail = put_back(&replaced, &moved, problem);
+        if !earlier_marker
+            && let Err(e) = std::fs::remove_file(&marker)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            detail.push_str(&format!("；待处理标记 {} 未能清除：{e}", marker.display()));
+        }
+        return Err(detail);
     }
     Ok(SnapshotRestored {
         snapshot: chosen.path,
@@ -148,16 +171,14 @@ fn move_aside(
     sync_dir(to).and_then(|()| sync_dir(area.root()))
 }
 
-/// 复制到 `core.db.partial`、落盘后改名为 `core.db`；快照只被读取。
-fn install_copy(area: &AppDataArea, snapshot: &Path) -> Result<(), String> {
-    let core = area.core_db();
-    let partial = core.with_extension("db.partial");
+/// 把快照复制到 `core.db.partial` 并落盘；快照只被读取。上一次恢复中途退出留下的 `.partial` 被覆盖。
+fn copy_partial(area: &AppDataArea, snapshot: &Path) -> Result<PathBuf, String> {
+    let partial = area.core_db().with_extension("db.partial");
     let mut target =
-        File::create_new(&partial).map_err(|e| format!("无法建立 {}：{e}", partial.display()))?;
+        File::create(&partial).map_err(|e| format!("无法建立 {}：{e}", partial.display()))?;
     let copied = File::open(snapshot)
         .and_then(|mut source| std::io::copy(&mut source, &mut target))
-        .and_then(|_| target.sync_all())
-        .and_then(|()| std::fs::rename(&partial, &core));
+        .and_then(|_| target.sync_all());
     if let Err(e) = copied {
         let _ = std::fs::remove_file(&partial);
         return Err(format!(
@@ -165,7 +186,28 @@ fn install_copy(area: &AppDataArea, snapshot: &Path) -> Result<(), String> {
             snapshot.display()
         ));
     }
+    Ok(partial)
+}
+
+/// 把落盘的副本改名为 `core.db`。
+fn install(area: &AppDataArea, partial: &Path) -> Result<(), String> {
+    std::fs::rename(partial, area.core_db())
+        .map_err(|e| format!("无法把 {} 改名为核心库：{e}", partial.display()))?;
     sync_dir(area.root())
+}
+
+#[cfg(test)]
+thread_local! {
+    /// 测试在快照副本与待处理标记都已落盘、当前核心库尚未移走时观察或布置数据区。
+    pub(super) static BEFORE_REPLACING: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        Default::default();
+}
+
+fn before_replacing() {
+    #[cfg(test)]
+    if let Some(probe) = BEFORE_REPLACING.with_borrow_mut(Option::take) {
+        probe();
+    }
 }
 
 /// 失败时把移走的文件移回原处；移回也失败时，原因里写明文件现在在哪里。

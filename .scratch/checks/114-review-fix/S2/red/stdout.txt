@@ -1,0 +1,18 @@
+
+running 1 test
+test snapshot_restore::tests::a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one ... FAILED
+
+failures:
+
+---- snapshot_restore::tests::a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one stdout ----
+
+thread 'snapshot_restore::tests::a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one' (15735130) panicked at apps/desktop/src-tauri/src/snapshot_restore/tests.rs:289:5:
+Err("快照恢复失败：无法建立 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpv4qVfU/core.db.partial：File exists (os error 17)")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_restore::tests::a_partial_copy_left_by_an_interrupted_restore_does_not_block_the_next_one
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1201 filtered out; finished in 0.12s
+

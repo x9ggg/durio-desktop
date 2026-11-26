@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/.scratch/checks/114-review-fix/S6/green/receipt.json",
+    "sha256": "da9eaf8f50583f66649efdc675984c0c2a50ebabf7e39afc98daa2f84ad0aab8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/.scratch/checks/114-review-fix/S6/mutant-no-expected/receipt.json",
+    "sha256": "dbc98d9ae09f34d38cc70a1d05bda99650f57550bf49d86cfb67181871d359d9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification.rs"
+  ],
+  "failureContains": [
+    "Passed { counts: None }"
+  ],
+  "killedBy": [
+    "run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap"
+  ]
+}

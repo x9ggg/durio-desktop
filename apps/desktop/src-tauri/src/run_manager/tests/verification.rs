@@ -183,6 +183,39 @@ async fn a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_env
     fx.shutdown().await;
 }
 
+/// 评审 S6（票 119）：经真实入口，package.json 脚本跑的是 `node --test`（认得出的框架），exit 0 却没有可解析的汇总
+/// （合成 npm 只回显参数）：是缺口，不判通过。
+#[tokio::test]
+async fn a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap() {
+    let fx = fx().await;
+    fx.put(
+        "package.json",
+        r#"{"name":"todo","scripts":{"test":"node --test"}}"#,
+    );
+    fx.put("package-lock.json", "{}");
+
+    let run = fx.start("durio-fake:verify-npm");
+    fx.finished(&run.id).await;
+
+    let checks = fx.checks(&run.task_id);
+    assert_eq!(checks.len(), 1, "{checks:#?}");
+    assert_eq!(
+        checks[0].execution,
+        CheckExecution::Exited {
+            exit_code: 0,
+            signal: None
+        }
+    );
+    assert!(
+        matches!(&checks[0].result.outcome, CheckOutcome::MissingOutput { detail }
+            if detail.contains("NodeTest")),
+        "{:?}",
+        checks[0].result.outcome
+    );
+    assert_eq!(checks[0].result.conclusion, Conclusion::Unverified);
+    fx.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_missing_package_manager_is_an_infrastructure_failure_and_stays_unverified() {
     let fx = fx().await;

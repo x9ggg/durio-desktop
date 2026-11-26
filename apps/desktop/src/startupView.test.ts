@@ -13,6 +13,7 @@ const report = (store: StoreStartup, marker?: string): StartupReport => ({
   dataArea: '/data',
   previousExit: marker === undefined ? { kind: 'clean' } : { kind: 'abnormal', marker },
   store,
+  snapshotRestore: false,
   isolation: null,
   gateway: null,
   toolchain: null,

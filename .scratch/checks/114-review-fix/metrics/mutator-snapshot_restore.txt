@@ -1,0 +1,21 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/.metrics/mutate/durio_desktop/snapshot_restore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-114-fix/.metrics/mutate/durio_desktop/verification/outcome.edn
+KILLED    apps/desktop/src-tauri/src/snapshot_restore.rs:70 <= -> <
+KILLED    apps/desktop/src-tauri/src/snapshot_restore.rs:141 delete !
+KILLED    apps/desktop/src-tauri/src/snapshot_restore.rs:143 != -> ==
+Function                    Namespace                        Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------
+before_replacing            durio_desktop::snapshot_restore       0         0          0      0    n/a
+choice                      durio_desktop::snapshot_restore       0         0          0      3    n/a
+copy_partial                durio_desktop::snapshot_restore       0         0          0      0    n/a
+disable_rules_after_restore durio_desktop::snapshot_restore       0         0          0      1    n/a
+header_version              durio_desktop::snapshot_restore       0         0          0      1    n/a
+install                     durio_desktop::snapshot_restore       0         0          0      0    n/a
+move_aside                  durio_desktop::snapshot_restore       0         0          0      1    n/a
+options                     durio_desktop::snapshot_restore       0         0          0      1    n/a
+put_back                    durio_desktop::snapshot_restore       0         0          0      0    n/a
+sync_dir                    durio_desktop::snapshot_restore       0         0          0      0    n/a
+refusal                     durio_desktop::snapshot_restore       1         0          0      1 100.0%
+restore                     durio_desktop::snapshot_restore       2         0          0      3 100.0%
+-------------------------------------------------------------------------------------------------------
+Total                                                             3         0          0     11  100.0%

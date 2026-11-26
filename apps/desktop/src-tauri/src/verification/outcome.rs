@@ -36,8 +36,9 @@ static ANSI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\x1b\[[0-9;]*[A-Za-
 static NODE_SUMMARY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?m)^ℹ (tests|pass|fail|cancelled|skipped|todo) (\d+)\s*$").unwrap()
 });
+/// tape 在名称后补空格对齐（`# pass  3`）。
 static TAP_SUMMARY: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^# (tests|pass|fail|cancelled|skip|skipped|todo) (\d+)\s*$").unwrap()
+    Regex::new(r"(?m)^# (tests|pass|fail|cancelled|skip|skipped|todo) +(\d+)\s*$").unwrap()
 });
 static TAP_POINT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?m)^(not )?ok \d+\b(.*)$").unwrap());
@@ -69,7 +70,7 @@ pub fn expected_report(item: &PlanItem) -> Option<ReportFormat> {
         texts.extend(
             item.sources
                 .iter()
-                .filter(|s| s.label.starts_with("package.json scripts."))
+                .filter(|s| s.label.starts_with(super::plan::SCRIPT_SOURCE))
                 .map(|s| s.excerpt.as_str()),
         );
     }
@@ -137,7 +138,11 @@ fn by_output(
     }
     match counts(text) {
         Some(Ok(counts)) => by_counts(necessity, exit, counts),
-        Some(Err(detail)) => CheckOutcome::MissingOutput { detail },
+        // 残缺的汇总里已经看到失败：失败本身是可靠的局部结论（票 119，2026-11-26 用户裁定）。
+        Some(Err((found, detail))) if found.failed > 0 => CheckOutcome::AssertionFailed {
+            detail: format!("{} 个用例失败；{detail}", found.failed),
+        },
+        Some(Err((_, detail))) => CheckOutcome::MissingOutput { detail },
         None => without_report(kind, expected, exit, text),
     }
 }
@@ -239,8 +244,9 @@ fn first_line(text: &str) -> &str {
 
 // —— 报告 ——
 
-/// 输出中的测试汇总；没有可识别的汇总时为 None，汇总不完整（各项合计与总数不符、TAP 流没走到计划）时为 Err。
-fn counts(text: &str) -> Option<Result<TestCounts, String>> {
+/// 输出中的测试汇总；没有可识别的汇总时为 None，汇总不完整（各项合计与总数不符、TAP 流没走到计划）时为 Err，
+/// 连同残缺汇总里已经读到的数目。
+fn counts(text: &str) -> Option<Result<TestCounts, (TestCounts, String)>> {
     let (found, expected) = summary(&NODE_SUMMARY, text, ReportFormat::NodeTest)
         .or_else(|| summary(&TAP_SUMMARY, text, ReportFormat::Tap))
         .or_else(|| tap_points(text))
@@ -249,18 +255,24 @@ fn counts(text: &str) -> Option<Result<TestCounts, String>> {
     let sum = found.passed + found.failed + found.skipped;
     Some(match expected {
         Some(total) if total == sum => Ok(found),
-        Some(total) => Err(format!(
-            "{:?} 报告不完整：总数 {total}，各项合计 {sum}，输出可能被截断；不推算用例数",
-            found.format
-        )),
-        None => Err(format!(
-            "{:?} 报告不完整：没有计划行，输出可能被截断；不推算用例数",
-            found.format
-        )),
+        Some(total) => {
+            let detail = format!(
+                "{:?} 报告不完整：总数 {total}，各项合计 {sum}，输出可能被截断；不推算用例数",
+                found.format
+            );
+            Err((found, detail))
+        }
+        None => {
+            let detail = format!(
+                "{:?} 报告不完整：没有计划行，输出可能被截断；不推算用例数",
+                found.format
+            );
+            Err((found, detail))
+        }
     })
 }
 
-/// `名称 数目` 形式的汇总行（node spec 与 TAP 注释）。
+/// `名称 数目` 形式的汇总行（node spec 与 TAP 注释）。一条命令跑了几次框架时每段汇总都计入。
 /// 连同报告声明的总数（没有 `tests` 行时为各项合计）。
 fn summary(pattern: &Regex, text: &str, format: ReportFormat) -> Option<(TestCounts, Option<u32>)> {
     let mut found = false;
@@ -269,7 +281,7 @@ fn summary(pattern: &Regex, text: &str, format: ReportFormat) -> Option<(TestCou
         let n: u32 = capture[2].parse().ok()?;
         found = true;
         match &capture[1] {
-            "tests" => tests = Some(n),
+            "tests" => tests = Some(tests.unwrap_or(0) + n),
             "pass" => passed += n,
             "fail" | "cancelled" => failed += n,
             _ => skipped += n,

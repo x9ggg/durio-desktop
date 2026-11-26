@@ -1,0 +1,29 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "red",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left",
+    "snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason"
+  ],
+  "expectedTests": [
+    "snapshot_restore::tests::a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left",
+    "snapshot_restore::tests::a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason"
+  ]
+}

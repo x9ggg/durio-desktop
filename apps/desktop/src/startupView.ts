@@ -18,7 +18,7 @@ export type StartupStep = { label: string; state: StepState; detail: string; chi
 export type StartupView = {
   /** 核心库未就绪：只显示本诊断，不进入主界面。 */
   blocked: boolean;
-  /** 新 schema 被拒与迁移失败的启动页提供快照恢复（票 115）。 */
+  /** 宿主判定这个启动页提供快照恢复（票 115）。 */
   snapshotRestore: boolean;
   degraded: boolean;
   title: string;
@@ -48,7 +48,7 @@ export function viewStartup(report: StartupReport): StartupView {
   const store = headline(report);
   return {
     blocked,
-    snapshotRestore: report.store.state === 'newerSchema' || report.store.state === 'migrationFailed',
+    snapshotRestore: report.snapshotRestore,
     degraded,
     title: degraded ? '降级模式' : store.title,
     summary: degraded ? `${store.summary}；仍可浏览历史与编辑文件。` : store.summary,

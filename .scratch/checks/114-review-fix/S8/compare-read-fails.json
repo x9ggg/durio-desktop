@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/114-review-fix/S8/green/receipt.json",
+  "mutant": ".scratch/checks/114-review-fix/S8/mutant-read-fails/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/git_read.rs"],
+  "failureContains": ["the host Git read completes in the linked worktree: Failed"]
+}

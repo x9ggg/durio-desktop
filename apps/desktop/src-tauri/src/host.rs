@@ -43,6 +43,14 @@ pub enum Launched {
     Blocked(Box<BlockedStartup>),
 }
 
+/// 新 schema 被拒与迁移失败两个启动页提供快照恢复（票 115）；其余启动结果不提供。启动报告与恢复命令都用它。
+fn offers_snapshot_restore(store: &StoreStartup) -> bool {
+    matches!(
+        store,
+        StoreStartup::NewerSchema { .. } | StoreStartup::MigrationFailed { .. }
+    )
+}
+
 /// 被阻止的启动：仍持有应用数据区，直到应用退出。
 pub struct BlockedStartup {
     pub report: StartupReport,
@@ -54,11 +62,11 @@ impl BlockedStartup {
         self.area.exit_blocked();
     }
 
-    /// 新 schema 被拒与迁移失败两个启动页提供快照恢复（票 115）；其余被阻止的启动不提供。
     fn offers_snapshot_restore(&self) -> Result<(), String> {
-        match self.report.store {
-            StoreStartup::NewerSchema { .. } | StoreStartup::MigrationFailed { .. } => Ok(()),
-            _ => Err("只有新 schema 被拒或迁移失败的启动页提供快照恢复".into()),
+        if offers_snapshot_restore(&self.report.store) {
+            Ok(())
+        } else {
+            Err("只有新 schema 被拒或迁移失败的启动页提供快照恢复".into())
         }
     }
 
@@ -290,6 +298,7 @@ impl Host {
                 Ok((_, ready)) => ready.clone(),
                 Err(blocked) => blocked.clone(),
             },
+            snapshot_restore: opened.as_ref().is_err_and(offers_snapshot_restore),
             isolation: None,
             gateway: None,
             toolchain: None,
@@ -760,6 +769,10 @@ mod tests {
         let Launched::Blocked(blocked) = start_on(data.path()).await else {
             panic!("a newer store blocks the start");
         };
+        assert!(
+            blocked.report.snapshot_restore,
+            "the page offers snapshot restore"
+        );
 
         let options = blocked.snapshot_restore_options().unwrap();
         let [choice] = &options.snapshots[..] else {
@@ -998,6 +1011,7 @@ mod tests {
                     detail: "x".into(),
                     snapshot: None,
                 },
+                snapshot_restore: true,
                 isolation: None,
                 gateway: None,
                 toolchain: None,
@@ -1021,6 +1035,7 @@ mod tests {
         let Launched::Blocked(blocked) = start_on(data.path()).await else {
             panic!("an unreadable store blocks the start");
         };
+        assert!(!blocked.report.snapshot_restore);
 
         let listed = blocked.snapshot_restore_options().unwrap_err();
         let restored = blocked.restore_snapshot("core-v6-x.db").unwrap_err();
