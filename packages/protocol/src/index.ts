@@ -726,6 +726,43 @@ export type PreMigrationSnapshot = { path: string,
  */
 schemaVersion: number, bytes: number, sha256: string, };
 
+/**
+ * 快照恢复可选的迁移前快照（票 115）：数据区 `backups/` 里的全部快照与本构建支持的版本。
+ */
+export type SnapshotRestoreOptions = { dataArea: string, 
+/**
+ * 本构建的核心库版本；版本更高的快照不可选。
+ */
+supported: number, 
+/**
+ * 按保存时间从新到旧。
+ */
+snapshots: Array<SnapshotChoice>, };
+
+export type SnapshotChoice = { 
+/**
+ * `backups/` 里的文件名，恢复时用它指定快照。
+ */
+name: string, path: string, 
+/**
+ * 保存时间（Unix 毫秒），取自文件名里的 UUIDv7。
+ */
+savedAt: number, schema: SnapshotSchema, };
+
+/**
+ * 快照文件头里的 schema 版本；只读字节，不以 SQLite 打开。
+ */
+export type SnapshotSchema = { "kind": "version", version: number, } | { "kind": "unreadable", detail: string, };
+
+/**
+ * 快照恢复已完成：之后重新走启动流程。
+ */
+export type SnapshotRestored = { snapshot: string, 
+/**
+ * 被替换的核心库（连同 WAL 与共享内存文件）所在的目录。
+ */
+replaced: string, };
+
 export type RunChanged = { runId: string, };
 
 /**

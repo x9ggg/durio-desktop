@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "snapshot_restore::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "snapshot_restore::tests::the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_version_without_touching_them",
+    "snapshot_restore::tests::restoring_keeps_the_replaced_store_and_the_next_startup_migrates_the_snapshot_after_a_new_snapshot",
+    "snapshot_restore::tests::a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changing_anything",
+    "snapshot_restore::tests::a_restore_that_fails_partway_puts_the_core_store_back_as_it_was"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与合成核心库"
+}

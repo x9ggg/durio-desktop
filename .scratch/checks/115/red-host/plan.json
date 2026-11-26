@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "host::tests::",
+    "--",
+    "--color",
+    "never",
+    "a_newer_schema_page_restores",
+    "other_blocked_pages_do_not_offer"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "host::tests::a_newer_schema_page_restores_a_snapshot_and_the_next_start_migrates_it",
+    "host::tests::other_blocked_pages_do_not_offer_snapshot_restore"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与合成核心库；开发 Gateway"
+}

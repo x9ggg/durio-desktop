@@ -1101,6 +1101,50 @@ pub struct PreMigrationSnapshot {
     pub sha256: String,
 }
 
+/// 快照恢复可选的迁移前快照（票 115）：数据区 `backups/` 里的全部快照与本构建支持的版本。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotRestoreOptions {
+    pub data_area: String,
+    /// 本构建的核心库版本；版本更高的快照不可选。
+    pub supported: u32,
+    /// 按保存时间从新到旧。
+    pub snapshots: Vec<SnapshotChoice>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotChoice {
+    /// `backups/` 里的文件名，恢复时用它指定快照。
+    pub name: String,
+    pub path: String,
+    /// 保存时间（Unix 毫秒），取自文件名里的 UUIDv7。
+    #[ts(type = "number")]
+    pub saved_at: u64,
+    pub schema: SnapshotSchema,
+}
+
+/// 快照文件头里的 schema 版本；只读字节，不以 SQLite 打开。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SnapshotSchema {
+    Version { version: u32 },
+    Unreadable { detail: String },
+}
+
+/// 快照恢复已完成：之后重新走启动流程。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotRestored {
+    pub snapshot: String,
+    /// 被替换的核心库（连同 WAL 与共享内存文件）所在的目录。
+    pub replaced: String,
+}
+
 /// Tauri 事件名：某个 Run 的持久记录有变化，载荷为 [`RunChanged`]；UI 收到后经宿主查询重新读取。
 pub const EVENT_RUN_CHANGED: &str = "run-changed";
 /// Tauri 事件名：运行中的 Provider 输出，载荷为 [`RunOutputUpdate`]。

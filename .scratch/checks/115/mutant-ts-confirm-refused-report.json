@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/green-ts/receipt.json",
+    "sha256": "041c17ef7b25e890911e58884124e2f0967759a9e69cb12be84106ed57a1e74a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/115/mutant-ts-confirm-refused/receipt.json",
+    "sha256": "f32345b91cf678593b0780a1fde45127decf5049828a97813cc7e33efaa1eb07"
+  },
+  "actualChanges": [
+    "apps/desktop/src/snapshotRestoreView.ts"
+  ],
+  "failureContains": [
+    "a refused snapshot has no confirmation"
+  ],
+  "killedBy": [
+    "the confirmation names the snapshot time, the later records left out and where the replaced store is kept"
+  ]
+}

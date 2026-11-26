@@ -1,0 +1,184 @@
+//! 快照恢复（票 115；票 21 启动步骤 ②、票 19 迁移条目）：新 schema 被拒或迁移失败时，用户选一份
+//! 迁移前快照替换当前核心库。被替换的核心库连同 WAL、共享内存与回滚日志移到数据区里一个带时间戳的
+//! 目录保留；快照文件与 Blob 库不动。之后重新走启动流程。
+
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use durio_protocol::app::{
+    SnapshotChoice, SnapshotRestoreOptions, SnapshotRestored, SnapshotSchema,
+};
+
+use crate::data_area::AppDataArea;
+
+/// 核心库及其伴随文件：一起移走，回滚时一起移回。
+const CORE_FILES: [&str; 4] = ["", "-wal", "-shm", "-journal"];
+
+/// 列出 `backups/` 里的全部迁移前快照。只读取文件头字节，不以 SQLite 打开，快照文件不会被改动。
+pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOptions, String> {
+    let dir = area.backups_dir();
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(entries) => entries.collect::<Result<Vec<_>, _>>(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
+        Err(e) => Err(e),
+    }
+    .map_err(|e| format!("无法读取迁移前快照目录 {}：{e}", dir.display()))?;
+    let mut found: Vec<(uuid::Uuid, SnapshotChoice)> = entries
+        .iter()
+        .filter_map(|entry| choice(&entry.path()))
+        .collect();
+    // UUIDv7 按生成先后排序，同一毫秒内也是。
+    found.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
+    Ok(SnapshotRestoreOptions {
+        data_area: area.root().display().to_string(),
+        supported,
+        snapshots: found.into_iter().map(|(_, choice)| choice).collect(),
+    })
+}
+
+/// 名为 `core-v<版本>-<UUIDv7>.db` 的文件是一份快照（见 `store::startup::save_snapshot`）；
+/// 保存时间取自 UUIDv7，版本取自文件头。
+fn choice(path: &Path) -> Option<(uuid::Uuid, SnapshotChoice)> {
+    let name = path.file_name()?.to_str()?;
+    let (_, id) = name
+        .strip_prefix("core-v")?
+        .strip_suffix(".db")?
+        .split_once('-')?;
+    let id = uuid::Uuid::parse_str(id).ok()?;
+    let (seconds, nanos) = id.get_timestamp()?.to_unix();
+    Some((
+        id,
+        SnapshotChoice {
+            name: name.to_owned(),
+            path: path.display().to_string(),
+            saved_at: seconds * 1000 + u64::from(nanos / 1_000_000),
+            schema: header_version(path),
+        },
+    ))
+}
+
+/// SQLite 文件头：前 16 字节是格式标识，偏移 60 起 4 字节（大端）是 `user_version`。
+fn header_version(path: &Path) -> SnapshotSchema {
+    let mut header = [0u8; 64];
+    if let Err(e) = File::open(path).and_then(|mut f| f.read_exact(&mut header)) {
+        return SnapshotSchema::Unreadable {
+            detail: format!("无法读取文件头：{e}"),
+        };
+    }
+    if &header[..16] != b"SQLite format 3\0" {
+        return SnapshotSchema::Unreadable {
+            detail: "不是 SQLite 数据库文件".into(),
+        };
+    }
+    let raw = i32::from_be_bytes([header[60], header[61], header[62], header[63]]);
+    match u32::try_from(raw) {
+        Ok(version) => SnapshotSchema::Version { version },
+        Err(_) => SnapshotSchema::Unreadable {
+            detail: format!("版本字段 {raw} 不是有效的 schema 版本"),
+        },
+    }
+}
+
+/// 用名为 `name` 的快照替换当前核心库。任一步失败时核心库回到恢复前的状态。
+pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<SnapshotRestored, String> {
+    let listed = options(area, supported)?;
+    let chosen = listed
+        .snapshots
+        .into_iter()
+        .find(|s| s.name == name)
+        .ok_or_else(|| format!("没有这份迁移前快照：{name}"))?;
+    match chosen.schema {
+        SnapshotSchema::Version { version } if version <= supported => {}
+        SnapshotSchema::Version { version } => {
+            return Err(format!(
+                "快照为 v{version}，本构建只支持到 v{supported}，不能恢复"
+            ));
+        }
+        SnapshotSchema::Unreadable { detail } => {
+            return Err(format!("无法确定快照版本（{detail}），不能恢复"));
+        }
+    }
+    let replaced = area
+        .root()
+        .join("replaced")
+        .join(format!("core-{}", crate::shared::now_millis()));
+    std::fs::create_dir_all(replaced.parent().expect("replaced 目录有上级"))
+        .and_then(|()| std::fs::create_dir(&replaced))
+        .map_err(|e| format!("无法建立 {}：{e}", replaced.display()))?;
+    let snapshot = PathBuf::from(&chosen.path);
+    let mut moved = vec![];
+    let result =
+        move_aside(area, &replaced, &mut moved).and_then(|()| install_copy(area, &snapshot));
+    if let Err(problem) = result {
+        return Err(put_back(&replaced, &moved, problem));
+    }
+    Ok(SnapshotRestored {
+        snapshot: chosen.path,
+        replaced: replaced.display().to_string(),
+    })
+}
+
+fn move_aside(
+    area: &AppDataArea,
+    to: &Path,
+    moved: &mut Vec<(PathBuf, PathBuf)>,
+) -> Result<(), String> {
+    let core = area.core_db();
+    for suffix in CORE_FILES {
+        let from = PathBuf::from(format!("{}{suffix}", core.display()));
+        if !from.exists() {
+            continue;
+        }
+        let kept = to.join(from.file_name().expect("核心库文件有文件名"));
+        std::fs::rename(&from, &kept)
+            .map_err(|e| format!("无法把 {} 移到 {}：{e}", from.display(), to.display()))?;
+        moved.push((from, kept));
+    }
+    sync_dir(to).and_then(|()| sync_dir(area.root()))
+}
+
+/// 复制到 `core.db.partial`、落盘后改名为 `core.db`；快照只被读取。
+fn install_copy(area: &AppDataArea, snapshot: &Path) -> Result<(), String> {
+    let core = area.core_db();
+    let partial = core.with_extension("db.partial");
+    let mut target =
+        File::create_new(&partial).map_err(|e| format!("无法建立 {}：{e}", partial.display()))?;
+    let copied = File::open(snapshot)
+        .and_then(|mut source| std::io::copy(&mut source, &mut target))
+        .and_then(|_| target.sync_all())
+        .and_then(|()| std::fs::rename(&partial, &core));
+    if let Err(e) = copied {
+        let _ = std::fs::remove_file(&partial);
+        return Err(format!(
+            "无法把快照 {} 复制为核心库：{e}",
+            snapshot.display()
+        ));
+    }
+    sync_dir(area.root())
+}
+
+/// 失败时把移走的文件移回原处；移回也失败时，原因里写明文件现在在哪里。
+fn put_back(replaced: &Path, moved: &[(PathBuf, PathBuf)], problem: String) -> String {
+    let mut detail = format!("快照恢复失败：{problem}");
+    for (original, kept) in moved {
+        if let Err(e) = std::fs::rename(kept, original) {
+            detail.push_str(&format!(
+                "；{} 未能移回，仍在 {}：{e}",
+                original.display(),
+                kept.display()
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir(replaced);
+    detail
+}
+
+fn sync_dir(dir: &Path) -> Result<(), String> {
+    File::open(dir)
+        .and_then(|d| d.sync_all())
+        .map_err(|e| format!("无法落盘目录 {}：{e}", dir.display()))
+}
+
+#[cfg(test)]
+mod tests;

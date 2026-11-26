@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/115/green-ts/receipt.json",
+  "mutant": ".scratch/checks/115/mutant-ts-confirm-refused/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/snapshotRestoreView.ts"
+  ],
+  "failureContains": [
+    "a refused snapshot has no confirmation"
+  ]
+}
