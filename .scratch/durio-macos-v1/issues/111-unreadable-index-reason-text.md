@@ -3,15 +3,16 @@
 ID: 111
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-26 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-23 本地新建，2026-11-24 本地实现并做原生验收；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-24
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-26（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 101–107 原生界面验收后的跟进票，超出票 106 的验收范围，不影响 87–107 的接受与 P2「Git 操作面」行的结果。
 
@@ -51,3 +52,8 @@ Updated: 2026-11-24
   - 未验证：没有启动应用，也没有做原生界面复验。界面最终显示的文字（「Git 读取失败：…」等前缀）靠阅读代码核对。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-24：协调者核对实现。产品改动在 `git_read.rs`（`index_error` 按实际打开结果判定没有读权限，新增 `read_index`）、`git_read/nested.rs` 与 `git_read/conflicts.rs`（两处第一次打开 index 的地方改用 `read_index`），与实现记录一致；从提交 hook 日志重新计数：Rust 1273 通过／0 失败／26 ignored，desktop 573、gateway 48、fixtures 145，日志 sha256 `4adad0889d566f8e7abd6e158b4ccc21c89ff48da1f049ab1ce27967c717a896`；6 个 `fmt-mutant-*-report.json` 都是 KILLED。接受的取舍：改写规则只接在每条路径第一次打开 index 的两处，其余三处仍直接 `repo.index()`，靠各路径的用例守住；一次读取中途 index 才被换成坏文件的情况不再改写原因（原先 `read_tree` 的整体包装会改写），没有用例覆盖。只有没有读权限被改写，其它打开失败仍是 libgit2 的原文。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-24：在 `impl/110`（`18e870f93`，含本票）的开发构建上做了原生界面验收，记录见[原生验收记录](../deliveries/p2-followups-110-111/native-20261124/README.md)。A-1 通过：`chmod 000` 后显示「Git 读取失败：index 文件无法读取：'…/.git/index' 没有读权限; class=Index (10)」，不出现「no longer exists」，旧状态不显示，恢复后状态回来。A-2 头部原因通过；diff 与冲突两条读取路径未验证：头部读取失败时界面不显示这两个区域，也不发起对应读取，原生到不了，只有自动测试覆盖。A-3 通过。
+- 2026-11-26 用户在提问框中选择：接受本票。diff 与冲突两条读取路径的原生未验证照原样保留。
+
+## Acceptance and main integration record（2026-11-26）
+
+2026-11-26 用户在提问框中选择「接受并并入 main」，批准协调者的推荐：接受本票，并授权本地合入 `main`。`main` 从 `9763698b4` 以 `git merge --ff-only` 快进到 `impl/110` 的 `3f2d98606`，无冲突；`impl/110` 同时包含票 111。产品文件与通过提交 hook 完整 `pnpm check` 的 `84964d041` 相同，复用该次检查，[合入回读](../deliveries/p2-followups-110-111/main-merge.json)。原生界面验收见 [native-20261124](../deliveries/p2-followups-110-111/native-20261124/README.md)，其中未验证的条目与限制照原样保留。未推送、未写 GitHub。

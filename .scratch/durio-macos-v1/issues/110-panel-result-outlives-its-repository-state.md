@@ -3,15 +3,16 @@
 ID: 110
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-26 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-23 本地新建，2026-11-24 本地实现并做原生验收；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-24
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-26（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票承接[票 103](103-stale-panel-result-text.md) 的待裁定项①与 101–107 原生界面验收的两条同类观察，不影响 87–107 的接受与 P2「Git 操作面」行的结果。
 
@@ -61,3 +62,8 @@ Updated: 2026-11-24
 - 2026-11-24：实现方式由协调者定（票里原先写未裁定），派发前已向用户说明，用户没有提出异议，也没有明确回复批准：结果文字只在仓库头部状态（`GitRepository` 整体）与操作后读到的那次相同时显示，读到不同的状态、读取失败或手动刷新后移除且不再回来；协议补分支指向的提交与 `index.lock` 是否存在两项事实；只改工作区文件内容不移除。
 - 2026-11-24：协调者核对实现。读了 `gitPanelView.ts`（`basis`、`statusShown`、`sameRepository`）、`gitTreeView.ts`（读取交回状态）、`GitPanelControls.tsx`（`useLayoutEffect` 接线）、`crates/protocol/src/git.rs` 与 `git_read.rs` 的改动，与实现记录一致；`GitTreeStatus` 没有从存储反序列化的地方，新增必填字段不影响旧数据。从两次提交 hook 日志重新计数：都是 Rust 1275 通过／0 失败／26 ignored，gateway 48、fixtures 145，desktop 分别 573、589；14 个 `compare-*-report.json` 都是 KILLED。候选是 `impl/110`，它以 `impl/111` 为起点，同时包含票 111。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-24：在 `impl/110`（`18e870f93`）的开发构建上做了原生界面验收，记录见[原生验收记录](../deliveries/p2-followups-110-111/native-20261124/README.md)。B-1…B-6、B-8 通过：同分支外部提交、reset 与只移动 HEAD 之后结果消失；读取失败恢复后结果不回来；外部删掉 `index.lock` 后失败文字消失；外部提交并开始合并后 CommitBox 的结果消失；手动刷新后消失；只改文件内容时保留；票 103／104／112 的抽查不回退，操作记录条目都在；切换被拒时的阻塞文件与结果一起显示、一起消失。B-7 照实记录：只有「有没有已暂存的改动」翻转时，面板之外的暂存变化才让结果移除。上游 ahead／behind 没有构造。「消失」类结论最早在外部动作之后约 4 秒采样，没有采到重读进行中的那一段。新观察 6 条未修。
+- 2026-11-26 用户在提问框中选择（以下是协调者的推荐，经此批准）：接受本票即认可协调者定的实现方式。原生验收 B-7 的行为（面板之外的暂存变化使「有没有已暂存的改动」翻转时，结果文字被移除）选「保持现状」。新观察 1、2（已打开的 diff 不随仓库状态更新；读取失败时 diff 区没有说明）合成[票 113](113-open-diff-follows-repository-state.md)，只开票、未批准实施。新观察 4（外部 HEAD 移动后历史回到第一页）按票 108 的规则维持现状。
+
+## Acceptance and main integration record（2026-11-26）
+
+2026-11-26 用户在提问框中选择「接受并并入 main」，批准协调者的推荐：接受本票，并授权本地合入 `main`。`main` 从 `9763698b4` 以 `git merge --ff-only` 快进到 `impl/110` 的 `3f2d98606`，无冲突；`impl/110` 同时包含票 111。产品文件与通过提交 hook 完整 `pnpm check` 的 `84964d041` 相同，复用该次检查，[合入回读](../deliveries/p2-followups-110-111/main-merge.json)。原生界面验收见 [native-20261124](../deliveries/p2-followups-110-111/native-20261124/README.md)，其中未验证的条目与限制照原样保留。未推送、未写 GitHub。

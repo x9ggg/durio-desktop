@@ -1326,3 +1326,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-24：跟进票 110、111 本地实现与原生界面验收
 
 `impl/111`（`ba8f2bf3f`）实现票 111，`impl/110`（`18e870f93`，以 `impl/111` 为起点）实现票 110；两票 State 为「已实现，待用户接受」。原生界面验收记录见 [native-20261124](deliveries/p2-followups-110-111/native-20261124/README.md)。待同步：110、111 的实现与验收 Comments。尚未并入 `main`；当前未推送、未写 GitHub。
+
+## 2026-11-26：跟进票 110、111 用户接受并本地合入 main；新开 113
+
+用户在提问框中选择接受。110、111 本地 closed／completed；`main` 从 `9763698b4` 以 `git merge --ff-only` 快进到 `impl/110` 的 `3f2d98606`，[合入回读](deliveries/p2-followups-110-111/main-merge.json)。裁定记入 110、111 的 Comments。本地新建[票 113](issues/113-open-diff-follows-repository-state.md)，`GitHub: none`，只开票、未批准实施。待同步：110、111 的实现、验收与关闭，113 的创建与父子关系（Parent 86）。当前未推送、未写 GitHub。
