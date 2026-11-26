@@ -1893,3 +1893,86 @@ fn a_task_outcome_follows_its_report_and_an_active_run_holds_it_open() {
         TaskOutcome::Unverified
     );
 }
+
+/// 评审 S4（票 119）：tape 的汇总行是 `# pass  3`（两个空格，见 tape `lib/results.js`）。
+#[test]
+fn tape_summaries_are_read_as_tape_writes_them() {
+    let passed = "TAP version 13\n# adds\nok 1 should be equal\nok 2 should be equal\nok 3 should be truthy\n\n1..3\n# tests 3\n# pass  3\n\n# ok\n\n";
+    let failed = "TAP version 13\n# adds\nok 1 should be equal\nnot ok 2 should be equal\n  ---\n    operator: equal\n  ...\nok 3 should be truthy\n\n1..3\n# tests 3\n# pass  2\n# fail  1\n\n";
+    let tape = |exit, output| {
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            Some(ReportFormat::Tap),
+            &exited(exit),
+            Some(output),
+        )
+    };
+
+    assert_eq!(
+        tape(0, passed),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 3, 0, 0)
+        }
+    );
+    assert_eq!(
+        tape(1, failed),
+        CheckOutcome::AssertionFailed {
+            detail: "1 个用例失败（Tap，共 3）".into()
+        }
+    );
+}
+
+/// 评审 S5（票 119）：一条命令跑了几次 `node --test`（`a && b`、`pnpm -r test`），每段汇总都完整。
+#[test]
+fn several_complete_summaries_in_one_output_add_up() {
+    let two = "✔ a\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n\
+               ✔ b\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n";
+
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            Some(ReportFormat::NodeTest),
+            &exited(0),
+            Some(two)
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::NodeTest, 5, 0, 0)
+        }
+    );
+}
+
+/// 评审 D1（票 119，2026-11-26 用户裁定）：残缺汇总里已经看到失败时判失败；没看到失败的残缺汇总仍是缺口
+/// （`a_truncated_report_is_a_gap_without_test_counts`）。
+#[test]
+fn a_truncated_report_that_already_shows_a_failure_is_a_failure() {
+    for (name, output) in [
+        (
+            "node spec summary cut after fail",
+            "✖ adds\nℹ tests 10\nℹ suites 0\nℹ pass 3\nℹ fail 1\n",
+        ),
+        (
+            "tap points short of the plan",
+            "TAP version 13\n1..5\nok 1 - adds\nnot ok 2 - removes\n",
+        ),
+        (
+            "jest counts short of the total",
+            "Tests:       1 failed, 3 passed, 10 total\n",
+        ),
+    ] {
+        let outcome = classify(
+            CheckKind::Test,
+            Necessity::Required,
+            None,
+            &exited(1),
+            Some(output),
+        );
+        assert!(
+            matches!(&outcome, CheckOutcome::AssertionFailed { detail }
+                if detail.starts_with("1 个用例失败") && detail.contains("不完整")),
+            "{name}: {outcome:?}"
+        );
+        assert_eq!(conclusion(&outcome, &[]), Conclusion::Failed, "{name}");
+    }
+}

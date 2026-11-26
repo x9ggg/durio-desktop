@@ -1,0 +1,20 @@
+
+running 1 test
+test verification::tests::several_complete_summaries_in_one_output_add_up ... FAILED
+
+failures:
+
+---- verification::tests::several_complete_summaries_in_one_output_add_up stdout ----
+
+thread 'verification::tests::several_complete_summaries_in_one_output_add_up' (16115666) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1932:5:
+assertion `left == right` failed
+  left: MissingOutput { detail: "NodeTest 报告不完整：总数 2，各项合计 5，输出可能被截断；不推算用例数" }
+ right: Passed { counts: Some(TestCounts { format: NodeTest, passed: 5, failed: 0, skipped: 0, total: 5 }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verification::tests::several_complete_summaries_in_one_output_add_up
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1205 filtered out; finished in 0.00s
+

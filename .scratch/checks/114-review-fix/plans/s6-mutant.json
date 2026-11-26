@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::verification::a_recognised_test_script_that_exits_zero_without_a_summary_is_a_gap"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；合成 npm 只回显参数"
+}

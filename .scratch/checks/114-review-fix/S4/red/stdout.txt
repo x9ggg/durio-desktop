@@ -1,0 +1,20 @@
+
+running 1 test
+test verification::tests::tape_summaries_are_read_as_tape_writes_them ... FAILED
+
+failures:
+
+---- verification::tests::tape_summaries_are_read_as_tape_writes_them stdout ----
+
+thread 'verification::tests::tape_summaries_are_read_as_tape_writes_them' (16115375) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1912:5:
+assertion `left == right` failed
+  left: MissingOutput { detail: "Tap 报告不完整：总数 3，各项合计 0，输出可能被截断；不推算用例数" }
+ right: Passed { counts: Some(TestCounts { format: Tap, passed: 3, failed: 0, skipped: 0, total: 3 }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verification::tests::tape_summaries_are_read_as_tape_writes_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1205 filtered out; finished in 0.01s
+
