@@ -30,7 +30,7 @@ pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOpti
     .map_err(|e| format!("无法读取迁移前快照目录 {}：{e}", dir.display()))?;
     let mut found: Vec<(uuid::Uuid, SnapshotChoice)> = entries
         .iter()
-        .filter_map(|entry| choice(&entry.path()))
+        .filter_map(|entry| choice(&entry.path(), supported))
         .collect();
     // UUIDv7 按生成先后排序，同一毫秒内也是。
     found.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
@@ -43,7 +43,7 @@ pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOpti
 
 /// 名为 `core-v<版本>-<UUIDv7>.db` 的文件是一份快照（见 `store::startup::save_snapshot`）；
 /// 保存时间取自 UUIDv7，版本取自文件头。
-fn choice(path: &Path) -> Option<(uuid::Uuid, SnapshotChoice)> {
+fn choice(path: &Path, supported: u32) -> Option<(uuid::Uuid, SnapshotChoice)> {
     let name = path.file_name()?.to_str()?;
     let (_, id) = name
         .strip_prefix("core-v")?
@@ -51,15 +51,30 @@ fn choice(path: &Path) -> Option<(uuid::Uuid, SnapshotChoice)> {
         .split_once('-')?;
     let id = uuid::Uuid::parse_str(id).ok()?;
     let (seconds, nanos) = id.get_timestamp()?.to_unix();
+    let schema = header_version(path);
     Some((
         id,
         SnapshotChoice {
             name: name.to_owned(),
             path: path.display().to_string(),
             saved_at: seconds * 1000 + u64::from(nanos / 1_000_000),
-            schema: header_version(path),
+            refusal: refusal(&schema, supported),
+            schema,
         },
     ))
+}
+
+/// 本构建不能恢复的快照：版本高于本构建，或读不出版本。
+fn refusal(schema: &SnapshotSchema, supported: u32) -> Option<String> {
+    match schema {
+        SnapshotSchema::Version { version } if *version <= supported => None,
+        SnapshotSchema::Version { version } => Some(format!(
+            "v{version} 高于本构建支持的 v{supported}，不能恢复"
+        )),
+        SnapshotSchema::Unreadable { detail } => {
+            Some(format!("无法读取版本（{detail}），不能恢复"))
+        }
+    }
 }
 
 /// SQLite 文件头：前 16 字节是格式标识，偏移 60 起 4 字节（大端）是 `user_version`。
@@ -92,16 +107,8 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
         .into_iter()
         .find(|s| s.name == name)
         .ok_or_else(|| format!("没有这份迁移前快照：{name}"))?;
-    match chosen.schema {
-        SnapshotSchema::Version { version } if version <= supported => {}
-        SnapshotSchema::Version { version } => {
-            return Err(format!(
-                "快照为 v{version}，本构建只支持到 v{supported}，不能恢复"
-            ));
-        }
-        SnapshotSchema::Unreadable { detail } => {
-            return Err(format!("无法确定快照版本（{detail}），不能恢复"));
-        }
+    if let Some(refusal) = chosen.refusal {
+        return Err(refusal);
     }
     // 先把快照完整复制到 core.db.partial 并落盘，当前核心库此时还在原处；之后的替换只剩几次改名。
     let snapshot = PathBuf::from(&chosen.path);

@@ -936,6 +936,8 @@ pub struct StartupReport {
     pub data_area: String,
     pub previous_exit: PreviousExit,
     pub store: StoreStartup,
+    /// 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
+    pub snapshot_restore: bool,
     pub isolation: Option<IsolationCheck>,
     pub gateway: Option<GatewayStartup>,
     pub toolchain: Option<ToolchainStartup>,
@@ -1146,6 +1148,8 @@ pub struct SnapshotChoice {
     #[ts(type = "number")]
     pub saved_at: u64,
     pub schema: SnapshotSchema,
+    /// 本构建不能恢复这份快照的原因；为空时可选。列出与恢复用同一判定（票 115）。
+    pub refusal: Option<String>,
 }
 
 /// 快照文件头里的 schema 版本；只读字节，不以 SQLite 打开。

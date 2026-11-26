@@ -1,4 +1,4 @@
-import type { SnapshotChoice, SnapshotRestoreOptions } from '@durio/protocol';
+import type { SnapshotRestoreOptions } from '@durio/protocol';
 
 export type SnapshotChoiceView = { name: string; label: string; selectable: boolean; reason?: string };
 
@@ -6,10 +6,10 @@ export type SnapshotChoicesView = { choices: SnapshotChoiceView[]; empty?: strin
 
 export type SnapshotRestoreConfirm = { title: string; lines: string[] };
 
-/** 快照恢复的可选列表（票 115）：保存时间与 schema 版本；本构建打不开的快照不可选并写明原因。 */
+/** 快照恢复的可选列表（票 115）：保存时间与 schema 版本；宿主判定不能恢复的快照不可选并写明原因。 */
 export function viewSnapshotChoices(options: SnapshotRestoreOptions): SnapshotChoicesView {
   const choices = options.snapshots.map((snapshot) => {
-    const reason = refusal(snapshot, options.supported);
+    const reason = snapshot.refusal ?? undefined;
     const version = snapshot.schema.kind === 'version' ? `v${snapshot.schema.version}` : '版本未知';
     return {
       name: snapshot.name,
@@ -23,19 +23,13 @@ export function viewSnapshotChoices(options: SnapshotRestoreOptions): SnapshotCh
     : { choices, empty: `${options.dataArea}/backups/ 里没有迁移前快照，无法做快照恢复` };
 }
 
-function refusal({ schema }: SnapshotChoice, supported: number): string | undefined {
-  if (schema.kind === 'unreadable') return `无法读取版本（${schema.detail}），不能恢复`;
-  if (schema.version > supported) return `v${schema.version} 高于本构建支持的 v${supported}，不能恢复`;
-  return undefined;
-}
-
 /** 确认框文案；不可选的快照没有确认框。 */
 export function confirmSnapshotRestore(
   options: SnapshotRestoreOptions,
   name: string,
 ): SnapshotRestoreConfirm | undefined {
   const snapshot = options.snapshots.find((s) => s.name === name);
-  if (!snapshot || snapshot.schema.kind !== 'version' || refusal(snapshot, options.supported)) return undefined;
+  if (!snapshot || snapshot.schema.kind !== 'version' || snapshot.refusal !== null) return undefined;
   const savedAt = formatSavedAt(snapshot.savedAt);
   return {
     title: '用迁移前快照替换当前核心库？',

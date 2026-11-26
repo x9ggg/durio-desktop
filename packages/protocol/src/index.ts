@@ -686,7 +686,11 @@ export type StartupReport = {
 /**
  * 应用数据区目录。
  */
-dataArea: string, previousExit: PreviousExit, store: StoreStartup, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
+dataArea: string, previousExit: PreviousExit, store: StoreStartup, 
+/**
+ * 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
+ */
+snapshotRestore: boolean, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
 
 export type StartupPhase = "data" | "isolation" | "gateway" | "toolchain";
 
@@ -752,7 +756,11 @@ name: string, path: string,
 /**
  * 保存时间（Unix 毫秒），取自文件名里的 UUIDv7。
  */
-savedAt: number, schema: SnapshotSchema, };
+savedAt: number, schema: SnapshotSchema, 
+/**
+ * 本构建不能恢复这份快照的原因；为空时可选。列出与恢复用同一判定（票 115）。
+ */
+refusal: string | null, };
 
 /**
  * 快照文件头里的 schema 版本；只读字节，不以 SQLite 打开。

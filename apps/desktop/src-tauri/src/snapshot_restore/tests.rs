@@ -76,10 +76,10 @@ fn the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_versio
         (listed.data_area.as_str(), listed.supported),
         (data.path().to_str().unwrap(), SCHEMA_VERSION)
     );
-    let shown: Vec<(&str, &SnapshotSchema)> = listed
+    let shown: Vec<(&str, &SnapshotSchema, Option<&str>)> = listed
         .snapshots
         .iter()
-        .map(|s| (s.name.as_str(), &s.schema))
+        .map(|s| (s.name.as_str(), &s.schema, s.refusal.as_deref()))
         .collect();
     assert_eq!(
         shown,
@@ -88,13 +88,19 @@ fn the_restore_entry_lists_every_pre_migration_snapshot_with_its_time_and_versio
                 name(&garbage).as_str(),
                 &SnapshotSchema::Unreadable {
                     detail: "不是 SQLite 数据库文件".into()
-                }
+                },
+                Some("无法读取版本（不是 SQLite 数据库文件），不能恢复")
             ),
             (
                 name(&newer).as_str(),
-                &SnapshotSchema::Version { version: NEWER }
+                &SnapshotSchema::Version { version: NEWER },
+                Some(format!("v{NEWER} 高于本构建支持的 v{SCHEMA_VERSION}，不能恢复").as_str())
             ),
-            (name(&old).as_str(), &SnapshotSchema::Version { version: 6 }),
+            (
+                name(&old).as_str(),
+                &SnapshotSchema::Version { version: 6 },
+                None
+            ),
         ],
         "newest first; the failed .partial is not a snapshot"
     );
@@ -177,9 +183,12 @@ fn a_snapshot_newer_than_this_build_or_not_in_the_list_is_refused_without_changi
     let refused = restore(&area, &name(&newer), SCHEMA_VERSION).unwrap_err();
     let unknown = restore(&area, "../core.db", SCHEMA_VERSION).unwrap_err();
 
-    assert!(
-        refused.contains(&format!("v{NEWER}")) && refused.contains(&format!("v{SCHEMA_VERSION}")),
-        "{refused}"
+    let listed = options(&area, SCHEMA_VERSION).unwrap();
+    let shown = listed.snapshots.iter().find(|s| s.name == name(&newer));
+    assert_eq!(
+        Some(refused.as_str()),
+        shown.and_then(|s| s.refusal.as_deref()),
+        "the refusal is the one the list showed"
     );
     assert!(unknown.contains("没有这份迁移前快照"), "{unknown}");
     assert_eq!(file_digests(data.path()), before);
