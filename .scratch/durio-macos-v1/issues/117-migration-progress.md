@@ -43,3 +43,6 @@ Updated: 2026-11-26
   - 第三条验收「迁移结束前不进入主界面，宿主不受理命令」：只补了证据，没有新增产品行为。宿主接线测试证明隔离自检、Gateway 与工具链都在最后一步迁移之后才开始，`Launched::Ready` 也在这之后才返回。`Host` 只在 `Launched::register` 时登记为 Tauri 托管状态（既有用例 `host::tests::a_ready_launch_registers_its_startup_report_and_the_host`），所以依赖 `State<Host>` 的命令在这之前都不可用；前端只在收到 `finished` 之后才显示主界面面板（`App.tsx` 的 `Started`）。命令被拒绝这一点没有直接的自动测试，靠阅读代码核对。
   - 备注（请协调者裁定）：①新数据区（`from = 0`）建库也走同一个循环，会显示「迁移 · 第 k 步／共 n 步」（n 为全部迁移条数），没有快照阶段。票面写的是「新构建首次启动做迁移时」，建库是否也该显示为迁移，请裁定。②watch 只保留最新值，迁移很快时界面会跳过中间几步，只显示当时最新的一步；每一步都会发布，但界面不保证每步都停留可见。原生验收需要一个步数多、每步慢的隔离数据区，父规格已经写了这一点。③`Boot` 增加了只在测试里使用的发布历史字段。
   - 未验证：没有启动应用，也没有做原生验收。界面在迁移期间的实际显示，以及迁移期间命令被拒绝，都没有在真实应用上看过。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-26，合并（merger，集成分支 `int/p2-near-pass-114`）：
+  - 并入 `impl/115` 的 `6e52e979b`（票 117；票 115 的 `aa9df0a35` 此前已并入），合并提交 `d04d32bcf`（`merge(117): integrate impl/115 (6e52e979b) into int/p2-near-pass-114`），无冲突。
+  - 检查：复用实现者提交 hook 的 pnpm check，未重跑。依据：`git diff d04d32bcf impl/115 -- . ':!.scratch' ':!docs'` 为空，合并结果的产品文件与 `impl/115` HEAD 完全相同；hook 日志末行 `"checks":"pnpm check","exitCode":0`，无失败用例。日志原为 impl-115 worktree 中未跟踪的文件，已原样复制到 `.scratch/checks/117/commit/pre-commit-pnpm-check.log`，随本记录提交。
