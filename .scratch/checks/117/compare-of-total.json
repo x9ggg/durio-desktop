@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/117/green-rust-2/receipt.json",
+  "mutant": ".scratch/checks/117/mutant-of-total/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/startup.rs"
+  ],
+  "failureContains": [
+    "numbered from 1"
+  ]
+}

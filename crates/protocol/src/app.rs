@@ -957,9 +957,33 @@ pub enum StartupPhase {
     rename_all_fields = "camelCase"
 )]
 pub enum StartupProgress {
-    Running { step: StartupPhase },
-    Finished { report: Box<StartupReport> },
-    Failed { detail: String },
+    /// `migration` 只在核对数据目录的阶段、需要迁移时出现（票 117）。
+    Running {
+        step: StartupPhase,
+        migration: Option<MigrationProgress>,
+    },
+    Finished {
+        report: Box<StartupReport>,
+    },
+    Failed {
+        detail: String,
+    },
+}
+
+/// 核心库迁移进行到哪里（票 117）：先保存迁移前快照，再逐条执行 schema 迁移。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum MigrationProgress {
+    Snapshot,
+    /// 正在执行第 `step` 条（从 1 起），共 `of` 条；一条是一次 schema 迁移。
+    Migrating {
+        step: u32,
+        of: u32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -1,0 +1,23 @@
+
+running 4 tests
+test host::boot::tests::a_waiter_sees_the_snapshot_stage_and_each_migration_step_as_it_comes ... ok
+test store::startup::tests::a_store_already_at_this_version_reports_no_migration ... ok
+test store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs ... FAILED
+test host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else ... ok
+
+failures:
+
+---- store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs stdout ----
+
+thread 'store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs' (14687466) panicked at apps/desktop/src-tauri/src/store/startup/tests.rs:256:5:
+assertion `left == right` failed: the snapshot stage comes before it is saved; every step after it, numbered from 1
+  left: [(Snapshot, 1), (Migrating { step: 1, of: 38 }, 1), (Migrating { step: 2, of: 38 }, 1), (Migrating { step: 3, of: 38 }, 1), (Migrating { step: 4, of: 38 }, 1), (Migrating { step: 5, of: 38 }, 1), (Migrating { step: 6, of: 38 }, 1), (Migrating { step: 7, of: 38 }, 1), (Migrating { step: 8, of: 38 }, 1), (Migrating { step: 9, of: 38 }, 1), (Migrating { step: 10, of: 38 }, 1), (Migrating { step: 11, of: 38 }, 1), (Migrating { step: 12, of: 38 }, 1), (Migrating { step: 13, of: 38 }, 1), (Migrating { step: 14, of: 38 }, 1), (Migrating { step: 15, of: 38 }, 1), (Migrating { step: 16, of: 38 }, 1), (Migrating { step: 17, of: 38 }, 1), (Migrating { step: 18, of: 38 }, 1), (Migrating { step: 19, of: 38 }, 1), (Migrating { step: 20, of: 38 }, 1), (Migrating { step: 21, of: 38 }, 1), (Migrating { step: 22, of: 38 }, 1), (Migrating { step: 23, of: 38 }, 1), (Migrating { step: 24, of: 38 }, 1), (Migrating { step: 25, of: 38 }, 1), (Migrating { step: 26, of: 38 }, 1), (Migrating { step: 27, of: 38 }, 1), (Migrating { step: 28, of: 38 }, 1), (Migrating { step: 29, of: 38 }, 1), (Migrating { step: 30, of: 38 }, 1), (Migrating { step: 31, of: 38 }, 1), (Migrating { step: 32, of: 38 }, 1), (Migrating { step: 33, of: 38 }, 1), (Migrating { step: 34, of: 38 }, 1), (Migrating { step: 35, of: 38 }, 1), (Migrating { step: 36, of: 38 }, 1), (Migrating { step: 37, of: 38 }, 1), (Migrating { step: 38, of: 38 }, 1)]
+ right: [(Snapshot, 0), (Migrating { step: 1, of: 38 }, 1), (Migrating { step: 2, of: 38 }, 1), (Migrating { step: 3, of: 38 }, 1), (Migrating { step: 4, of: 38 }, 1), (Migrating { step: 5, of: 38 }, 1), (Migrating { step: 6, of: 38 }, 1), (Migrating { step: 7, of: 38 }, 1), (Migrating { step: 8, of: 38 }, 1), (Migrating { step: 9, of: 38 }, 1), (Migrating { step: 10, of: 38 }, 1), (Migrating { step: 11, of: 38 }, 1), (Migrating { step: 12, of: 38 }, 1), (Migrating { step: 13, of: 38 }, 1), (Migrating { step: 14, of: 38 }, 1), (Migrating { step: 15, of: 38 }, 1), (Migrating { step: 16, of: 38 }, 1), (Migrating { step: 17, of: 38 }, 1), (Migrating { step: 18, of: 38 }, 1), (Migrating { step: 19, of: 38 }, 1), (Migrating { step: 20, of: 38 }, 1), (Migrating { step: 21, of: 38 }, 1), (Migrating { step: 22, of: 38 }, 1), (Migrating { step: 23, of: 38 }, 1), (Migrating { step: 24, of: 38 }, 1), (Migrating { step: 25, of: 38 }, 1), (Migrating { step: 26, of: 38 }, 1), (Migrating { step: 27, of: 38 }, 1), (Migrating { step: 28, of: 38 }, 1), (Migrating { step: 29, of: 38 }, 1), (Migrating { step: 30, of: 38 }, 1), (Migrating { step: 31, of: 38 }, 1), (Migrating { step: 32, of: 38 }, 1), (Migrating { step: 33, of: 38 }, 1), (Migrating { step: 34, of: 38 }, 1), (Migrating { step: 35, of: 38 }, 1), (Migrating { step: 36, of: 38 }, 1), (Migrating { step: 37, of: 38 }, 1), (Migrating { step: 38, of: 38 }, 1)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 1189 filtered out; finished in 0.85s
+

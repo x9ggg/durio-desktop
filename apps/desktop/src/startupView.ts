@@ -3,6 +3,8 @@ import type {
   PreMigrationSnapshot,
   PreviousExit,
   SchemaChange,
+  StartupPhase,
+  StartupProgress,
   StartupReport,
   StoreStartup,
 } from '@durio/protocol';
@@ -23,6 +25,20 @@ export type StartupView = {
   summary: string;
   /** 五个步骤按实际顺序，数据目录项下保留完整性、快照与迁移细节。 */
   steps: StartupStep[];
+};
+
+/** 启动进行中的一行状态（票 117）：迁移时写明阶段，迁移阶段另给「第 k 步／共 n 步」。 */
+export function viewStartupProgress({ step, migration }: Extract<StartupProgress, { state: 'running' }>): string {
+  if (migration?.kind === 'snapshot') return '阶段：保存迁移前快照…';
+  if (migration?.kind === 'migrating') return `阶段：迁移 · 第 ${migration.step} 步／共 ${migration.of} 步…`;
+  return STARTUP_PHASE[step];
+}
+
+const STARTUP_PHASE: Record<StartupPhase, string> = {
+  data: '正在核对数据目录与核心库版本，必要时保存迁移前快照…',
+  isolation: '正在执行隔离自检…',
+  gateway: '正在启动 Gateway 并等待握手…',
+  toolchain: '正在核对已登记的工具链…',
 };
 
 export function viewStartup(report: StartupReport): StartupView {

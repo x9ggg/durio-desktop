@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/117/green-rust-2/receipt.json",
+    "sha256": "7d0e8f4ab1d58598b731b2455d6633f989aff389f5f30df5d12d55d61f93cc5a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/117/mutant-host-wiring/receipt.json",
+    "sha256": "6fcb524ccf0bb402ac9cfb5c48026c076f823819042fcfd626ed5a5ae988771f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/host.rs"
+  ],
+  "failureContains": [
+    "isolation, Gateway and the rest start only after the last migration"
+  ],
+  "killedBy": [
+    "host::tests::the_host_publishes_each_migration_step_before_it_starts_anything_else"
+  ]
+}

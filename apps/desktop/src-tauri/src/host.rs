@@ -282,7 +282,7 @@ impl Host {
         test_home: Option<PathBuf>,
         boot: &Boot,
     ) -> Result<Launched, String> {
-        let opened = CoreStore::open(area.clone());
+        let opened = CoreStore::open_reporting(area.clone(), &|progress| boot.migration(progress));
         let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
             previous_exit: area.previous_exit().clone(),
@@ -600,7 +600,7 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use durio_protocol::app::{PreviousExit, SchemaChange};
+    use durio_protocol::app::{MigrationProgress, PreviousExit, SchemaChange, StartupProgress};
     use std::path::Path;
     use std::time::{Duration, SystemTime};
 
@@ -781,6 +781,61 @@ mod tests {
             } if snapshot.path != choice.path
         ));
         host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn the_host_publishes_each_migration_step_before_it_starts_anything_else() {
+        let data = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+        {
+            let conn = rusqlite::Connection::open(area.core_db()).unwrap();
+            for sql in &crate::store::MIGRATIONS[..6] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 6).unwrap();
+        }
+        let boot = Boot::new();
+
+        let Launched::Ready(host) = Host::start_in_account(
+            area.clone(),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.path().join("cache/exec")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+            Some(data.path().to_path_buf()),
+            &boot,
+        )
+        .await
+        .unwrap() else {
+            panic!("the old store is migrated and the host starts");
+        };
+        host.shutdown().await;
+
+        let of = SCHEMA_VERSION - 6;
+        let data_step = |migration| StartupProgress::Running {
+            step: StartupPhase::Data,
+            migration,
+        };
+        let mut expected = vec![data_step(Some(MigrationProgress::Snapshot))];
+        expected.extend(
+            (1..=of).map(|step| data_step(Some(MigrationProgress::Migrating { step, of }))),
+        );
+        expected.extend(
+            [
+                StartupPhase::Isolation,
+                StartupPhase::Gateway,
+                StartupPhase::Toolchain,
+            ]
+            .map(|step| StartupProgress::Running {
+                step,
+                migration: None,
+            }),
+        );
+        assert_eq!(
+            boot.published(),
+            expected,
+            "isolation, Gateway and the rest start only after the last migration"
+        );
     }
 
     #[test]
