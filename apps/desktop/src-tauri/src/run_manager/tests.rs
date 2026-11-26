@@ -4,6 +4,7 @@
 mod git_effects;
 mod git_environment;
 mod git_log;
+mod linked_worktrees;
 
 use std::path::PathBuf;
 use std::time::Duration;

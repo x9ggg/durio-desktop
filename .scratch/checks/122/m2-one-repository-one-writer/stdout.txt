@@ -1,0 +1,36 @@
+
+running 9 tests
+test git_read::tests::identifies_linked_worktrees_with_their_own_detached_head ... ok
+test git_read::tests::metadata_targets_include_ancestor_and_linked_worktree_storage_outside_the_workspace ... ok
+test file_watch::tests::git_metadata_events_reach_a_subdirectory_and_a_linked_worktree ... ok
+test git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership ... FAILED
+test restore::tests::linked_worktree::commits_and_branch_changes_in_the_main_worktree_leave_the_linked_restore_precheck_unchanged ... ok
+test git_read::linked_worktree_tests::the_linked_worktree_panel_shows_shared_branch_changes_made_in_the_main_worktree ... ok
+test file_watch::tests::initializing_a_linked_worktree_rebinds_metadata_on_the_next_status_refresh ... ok
+test restore::tests::linked_worktree::programs_configured_in_the_shared_git_directory_never_run_for_the_baseline_host_reads_or_restore ... ok
+test run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time ... FAILED
+
+failures:
+
+---- git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership stdout ----
+
+thread 'git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership' (12249493) panicked at apps/desktop/src-tauri/src/git_read/linked_worktree_tests.rs:96:5:
+a linked worktree outside the main worktree writes at the same time
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 40186 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216f5-c4ef-775a-b6d4-35cf0a8b2744", pid: 40185, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time' (12249499) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:443:9:
+run did not finish: Ok(Some(RunDetail { run: RunSummary { id: "01a216f5-c8a2-70e5-9b04-9c2465d574a0", task_id: "01a216f5-c8a2-70e5-9b04-9c26885cb2d0", session_id: "01a216f5-c8a2-70e5-9b04-9c25c47f0819", turn_id: "01a216f5-c8a2-70e5-9b04-9c281d5f632c", turn_seq: 1, workspace_id: "01a216f5-c7e6-7539-80f1-952a9caf2f8d", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmph7c3ta/linked", input: "durio-fake:shell-probe", status: Running, output: None, trace_gap: None, accepted_at: 1795681536162, ended_at: None, model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None, reconciled_at: None, last_attempt_unreachable: false }, binding: ProviderBinding { service_id: None, agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:50507/v1", relay_endpoint: "http://127.0.0.1:50510/runs/01a216f5-c8a2-70e5-9b04-9c2465d574a0/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [ModelRequestView { id: "01a216f5-c8b2-7381-bcf3-c4804e3c0368", seq: 1, attempts: [AttemptView { id: "01a216f5-c8b2-7381-bcf3-c481939c4dea", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1795681536178, sent_at: Some(1795681536178), credential_version: Some("01a216f5-c856-7558-87f7-a504374fea08"), price_book_revision: Some(0), http_status: Some(200), ended_at: Some(1795681536186), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None, late: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a216f5-c8bb-70e8-8789-e35e1aaf2710", seq: 1, provider_call_id: "call_synthetic_shell-probe|fc_synthetic_1", model_call_id: "call_synthetic_shell-probe", tool: "bash", command: "bash durio-probe.sh", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmph7c3ta/linked", executor: "executionSupervisor", supervisor_pid: None, grant: None, access: [], proposed_by: "01a216f5-c8b2-7381-bcf3-c4804e3c0368", result_request_id: None, state: Running, stop_requested: false, host_stop: None, process_leader: None, collection: None, user_release: None, git_effects: None, requested_at: 1795681536187, ended_at: None, output_bytes: None }], change_batches: [], turn: TurnView { id: "01a216f5-c8a2-70e5-9b04-9c281d5f632c", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "41b6184a20c5038a53878028d92d636730250f3f215052f13ab19a47b41a9763", bytes: 984, truncated: false } }]) }, approvals: [], controls: [] }))
+[durio] Change Batch 01a216f5-c86c-74d3-913f-5ed692f42f7c 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+
+failures:
+    git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership
+    run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 1161 filtered out; finished in 19.05s
+

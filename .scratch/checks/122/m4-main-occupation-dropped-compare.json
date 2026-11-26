@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/122/green/receipt.json",
+  "mutant": ".scratch/checks/122/m4-main-occupation-dropped/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/git_read/branches.rs"
+  ],
+  "failureContains": [
+    "a branch the main worktree created and checked out is listed as occupied there"
+  ]
+}

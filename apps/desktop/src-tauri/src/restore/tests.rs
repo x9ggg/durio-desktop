@@ -1980,4 +1980,5 @@ async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe()
 }
 
 mod git_capture;
+mod linked_worktree;
 mod provenance;
