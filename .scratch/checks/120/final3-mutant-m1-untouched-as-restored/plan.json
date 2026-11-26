@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "a_disk_full_restore_reports_each_item_and_is_not_replayed",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::a_disk_full_restore_reports_each_item_and_is_not_replayed"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机 cargo；临时数据区与临时 Workspace"
+}
