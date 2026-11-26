@@ -10,8 +10,8 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-26
+Sync: pending（2026-11-26 本地新建，同日在 `impl/113` 实现；远端恢复并获授权后创建真实映射、同步实现记录并回读）
+Updated: 2026-11-26（`impl/113` 实现）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票承接 110、111 原生界面验收的新观察 1、2，是既有行为，不是这两票引入的，不影响 87–112 的接受与 P2「Git 操作面」行的结果。
 
@@ -42,3 +42,14 @@ Updated: 2026-11-26
 ## Comments
 
 - 2026-11-26：按用户选择「开新票，先不实施」新建。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-26：用户以 `/implement #113` 启动实施；此前「只批准开票，未批准开始实施」就本票解除。用户在提问框中选择两项推荐：测试接缝定在 `followComparison` 与 diff 区原因的纯函数两处，React 接线不加测试、靠读代码与原生验收；批次基线／检查点 diff 也随仓库状态重读。后一项提交时已标明超出原始现象、可以不做。未授权推送与写 GitHub。
+- 2026-11-26，实现（分支 `impl/113`，提交 `95f78853a`，基于 `main` 的 `308b9e78a`）：只改 `apps/desktop/src` 的前端，Rust 与协议没有改。
+  - 根因：`DiffView.tsx` 的 `ComparisonPanel` 只在请求对象变化时读取。请求只取决于所选文件、比较基线和 Git 是否就绪，所以提交、暂存、切换分支、开始或中止合并之后都不重读。index 读取失败时就绪变为 false，请求为空，diff 区被清空。恢复后请求换了新对象，才重读一次，之后又不再变化，所以「文件尚有合并冲突…」一直留着。读取失败期间只剩控件，因为错误段落只显示读取本身的错误，而这时根本没有读取。
+  - 改动：`changesPresentation` 多交出按 Workspace 限定的 `status`。`ComparisonPanel` 的请求依赖这个 `status`，Git 状态每读到一次（窗口聚焦、Run 变化、文件事件、面板操作之后），比较就重新打开一次。是否就绪仍取 `gitReady`，不在组件里重判。清理改为只在卸载时执行。`gitDiffView.ts` 的 `followComparison` 记下上次打开的请求和当前显示：再次打开同一请求时算作重读，读取期间保留当前的内容或原因；新内容与当前相同时保留原对象，Inline Diff 不重新挂载，滚动位置也不丢。读取成功后替换旧原因，读取失败后去掉旧内容。不同的请求，以及清空之后再打开，仍先显示「正在读取比较内容…」。新增 `selectedDiffError`：Git 比较因 Git 读取失败而没有读取时，返回 `gitHeader` 的「Git 读取失败：<原因>」，与状态头逐字相同，票 111 的原因文字不变；批次比较缺批次、手动刷新期间都不给原因。批次与检查点比较同样随 `status` 重读。
+  - 测试（`apps/desktop/src/gitDiffView.test.ts`）：`reopening the same comparison after the repository changes keeps the shown diff until new contents arrive (ticket 113)` 和 `a Git comparison not read because Git failed says why, in the words of the status header (ticket 113)`。既有断言未改动。
+  - 证据 `.scratch/checks/113/`（计划在 `plans/`）：RED `follow-red/`（TEST_FAILED：同一比较重读时显示 `{ loading: true }`，没有保留当前 diff）、`reason-red/`（先抽出现状桩：只返回读取自身的错误；TEST_FAILED：期望状态头原因，实际是残留的「文件尚有合并冲突…」）；GREEN `green/`、`green-final/`（加了「清空后重开先显示正在读取」的断言后）、`green-after-review/`（评审修复后）。
+  - 变异（基线 `green-final/`，`mutation-run.sh`，`compare-*-report.json` 全部 KILLED）：m1 重读也显示正在读取；m2 总是保留旧内容；m3 从不保留原对象；m4 清空不忘记上次请求；m5 不区分批次与 Git 比较；m6 有请求时也给状态头原因；m7 不给原因。
+  - 提交 hook 的完整 `pnpm check` exit 0：desktop Node 591、gateway 48、fixtures 145；Rust 1275 通过／0 失败／26 ignored。日志 `commit-95f78853a/pre-commit-pnpm-check.log`，sha256 `a04ce18f9addfc9e2487eb07e0e9cda01412bb850b1616861aed6cca4cc9cc18`。
+  - 评审：Standards 与 Spec 两个子 agent 并行评审。Standards 指出组件里重判 `status?.state === 'ready'`，与 `gitReady` 重复，违反 CODING_STANDARDS「一个决定只放一处」，已改为继续传 `gitReady`。其余三条是判断题：`gitReady` 与 `status` 同时传可能是 Data Clumps；`selectedDiffError` 的四个参数；`JSON.stringify` 作比较键，仓库已有同样写法。这三条未改。Spec 没有发现缺失或错误。
+  - 备注：①手动刷新时状态先清空，Git 比较也被清空，之后整份重读，滚动位置会丢。改动前也是这样，与 `followGitTree`「手动刷新先清空」一致，没有改。②每次 Git 重读都会再调用一次 `git_diff`（批次比较是 `review_diff`），频率与 Git 重读相同；读取不写 index，不会反过来触发 Git 重读。③重读期间旧的原因文字留到新结果到达为止。
+  - 未验证：没有启动应用，没有做原生界面复验。React 接线（请求依赖 `status`、只在卸载时清理）只有代码阅读与评审推演，需要原生验收覆盖：面板提交、外部提交、开始合并、中止合并、暂存、切换分支之后 diff 头更新；index 写坏时 diff 区显示原因；内容没变的重读（窗口聚焦、无关文件事件）不闪、滚动位置与比较基线保留。外部操作依赖文件监听覆盖 `.git`，这一点只读了代码。未推送、未写 GitHub；State、Status、验收框未改。

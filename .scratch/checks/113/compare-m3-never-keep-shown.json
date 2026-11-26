@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/113/green-final/receipt.json",
+  "mutant": ".scratch/checks/113/mutant-m3-never-keep-shown/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitDiffView.ts"
+  ],
+  "failureContains": [
+    "unchanged contents keep the shown pane"
+  ]
+}

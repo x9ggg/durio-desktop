@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/113/green-final/receipt.json",
+  "mutant": ".scratch/checks/113/mutant-m7-no-failure-reason/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitDiffView.ts"
+  ],
+  "failureContains": [
+    "Git 读取失败：index 文件内容无效"
+  ]
+}

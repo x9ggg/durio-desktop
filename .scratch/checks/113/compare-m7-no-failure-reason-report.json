@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-113/.scratch/checks/113/green-final/receipt.json",
+    "sha256": "26e285e171512325ec98f12d7a5808daaeee4260d8dd7b3b93c7111018c5e9bf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-113/.scratch/checks/113/mutant-m7-no-failure-reason/receipt.json",
+    "sha256": "481fa12bdf26c11a388ee9879fed86741723f1d35fee8bfdd3d61bfcda4cfb0e"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitDiffView.ts"
+  ],
+  "failureContains": [
+    "Git 读取失败：index 文件内容无效"
+  ],
+  "killedBy": [
+    "a Git comparison not read because Git failed says why, in the words of the status header (ticket 113)"
+  ]
+}

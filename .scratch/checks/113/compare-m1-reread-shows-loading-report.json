@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-113/.scratch/checks/113/green-final/receipt.json",
+    "sha256": "26e285e171512325ec98f12d7a5808daaeee4260d8dd7b3b93c7111018c5e9bf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-113/.scratch/checks/113/mutant-m1-reread-shows-loading/receipt.json",
+    "sha256": "6eadae4d2f2eadaf03ce6376fa2c47e4673a65b6f6d90fc5c673f996db36343f"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitDiffView.ts"
+  ],
+  "failureContains": [
+    "a reread of the same comparison must not clear the diff"
+  ],
+  "killedBy": [
+    "reopening the same comparison after the repository changes keeps the shown diff until new contents arrive (ticket 113)"
+  ]
+}
