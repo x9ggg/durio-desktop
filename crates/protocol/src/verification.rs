@@ -190,7 +190,7 @@ pub enum CheckOutcome {
     AssertionFailed { detail: String },
     /// 命令没能执行、找不到、被信号终止、结局未知或环境阻塞：不归因于代码。
     InfrastructureFailed { detail: String },
-    /// 需要输出才能判断却没有输出。
+    /// 需要输出才能判断却没有输出，或报告不完整（截断、认得出框架却没有可解析的汇总）。
     MissingOutput { detail: String },
     /// 实际执行的用例为零。
     ZeroTests { detail: String },

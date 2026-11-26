@@ -1,0 +1,8 @@
+
+running 3 tests
+test verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass ... ok
+test verification::tests::a_truncated_report_is_a_gap_without_test_counts ... ok
+test verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 0.02s
+

@@ -1,0 +1,34 @@
+
+running 3 tests
+test verification::tests::a_truncated_report_is_a_gap_without_test_counts ... FAILED
+test verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass ... FAILED
+test verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs ... FAILED
+
+failures:
+
+---- verification::tests::a_truncated_report_is_a_gap_without_test_counts stdout ----
+
+thread 'verification::tests::a_truncated_report_is_a_gap_without_test_counts' (12159074) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1202:13:
+node spec summary cut after pass, exit 0: Passed { counts: Some(TestCounts { format: NodeTest, passed: 3, failed: 0, skipped: 0, total: 10 }) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass stdout ----
+
+thread 'verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass' (12159073) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1251:9:
+Test Vitest Some(" RUN  v2.1.0 /work\n\n ✓ src/sum.test.ts (2 tests) 3ms\n"): Passed { counts: None }
+
+---- verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs stdout ----
+
+thread 'verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs' (12159075) panicked at apps/desktop/src-tauri/src/verification/tests.rs:1307:9:
+assertion `left == right` failed: vitest run
+  left: None
+ right: Some(Vitest)
+
+
+failures:
+    verification::tests::a_recognised_framework_without_a_parsable_summary_is_a_gap_not_a_pass
+    verification::tests::a_truncated_report_is_a_gap_without_test_counts
+    verification::tests::the_framework_is_recognised_from_the_command_or_the_package_script_it_runs
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 0.01s
+

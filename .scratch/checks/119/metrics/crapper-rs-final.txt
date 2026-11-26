@@ -1,0 +1,24 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                              CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------
+segments                       durio_desktop::verification::outcome    8 100.0%      8.0
+by_output                      durio_desktop::verification::outcome    7 100.0%      7.0
+located                        durio_desktop::verification::outcome    7 100.0%      7.0
+summary                        durio_desktop::verification::outcome    7 100.0%      7.0
+by_counts                      durio_desktop::verification::outcome    6 100.0%      6.0
+expected_report                durio_desktop::verification::outcome    6 100.0%      6.0
+tap_points                     durio_desktop::verification::outcome    6 100.0%      6.0
+without_report                 durio_desktop::verification::outcome    6 100.0%      6.0
+classify                       durio_desktop::verification::outcome    5 100.0%      5.0
+conclusion                     durio_desktop::verification::outcome    5 100.0%      5.0
+counts                         durio_desktop::verification::outcome    5 100.0%      5.0
+location                       durio_desktop::verification::outcome    5 100.0%      5.0
+in_root                        durio_desktop::verification::outcome    4 100.0%      4.0
+silent                         durio_desktop::verification::outcome    3 100.0%      3.0
+stylish_item                   durio_desktop::verification::outcome    3 100.0%      3.0
+first_line                     durio_desktop::verification::outcome    1 100.0%      1.0
+plain                          durio_desktop::verification::outcome    1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-119/.metrics/crap.edn
