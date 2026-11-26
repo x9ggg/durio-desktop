@@ -3,15 +3,16 @@
 ID: 121
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-26 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建、实现并并入 `int/p2-near-pass-114`；原生验收未做；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；原生验收未做；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭并回读）
+Updated: 2026-11-26（用户接受，本地合入 main）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -50,3 +51,4 @@ Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
   - S7（`d32e8b4f9`）：新增 `run_manager::tests::existing_project::one_input_opens_another_batch_after_its_first_baseline_was_incomplete`，假上游新链 `baseline-gap-then-write`：第一条写命令因 `.env` 含合成密钥基线不完整（批次 Blocked、基线照实登记、命令 NotStarted），测试删掉 `.env` 后放行第二条提出，同一 Run 再开一个基线完整的批次，基线是那一刻的磁盘。产品行为原本正确，没有 RED；`.scratch/checks/114-review-fix/S7/green`，变异「基线不完整后不释放写入归属」KILLED（`S7/mutant-keep-ownership-report.json`）。追加 Turn（D3）维持现状。第一次提交的 pre-commit 因无关用例 `a_server_is_kept_once_and_only_while_its_run_still_runs` 的随机端口被别的进程占用而失败（`.scratch/checks/114-review-fix/commit/s7-1-FAILED-port-in-use.log`），重跑通过。
   - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。
+- 2026-11-26 用户回复「接受」：接受本票；原生验收未验证照原样保留。`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](../deliveries/114-p2-near-pass/main-merge.json)；场景索引见 [SCENARIOS](../deliveries/114-p2-near-pass/SCENARIOS.md)。未推送、未写 GitHub。

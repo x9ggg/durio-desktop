@@ -1342,3 +1342,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-26：规格 114 的子票 115–122 本地实现并并入集成分支
 
 用户调用 `implement-spec`。115–122 在 `int/p2-near-pass-114` 上实现并逐一并入，再按 xhigh 评审修复，评审报告与裁定记在[票 114](issues/114-p2-near-pass-rows.md#comments)。八张票的 State 记为「已实现，待用户接受」。原生验收因会话里没有界面驱动，用户裁定记为未验证。尚未并入 `main`，P2 结果表未登记。待同步：八张票的认领、实现、合并、评审修复与协调者 Comments，以及 114 的 Comments。当前未推送、未写 GitHub。
+
+## 2026-11-26：规格 114 的子票 115–122 用户接受并本地合入 main
+
+用户回复「接受」。115–122 本地 closed／completed；`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](deliveries/114-p2-near-pass/main-merge.json)。补写的[场景索引](deliveries/114-p2-near-pass/SCENARIOS.md)是协调记录，不对应远端票。P2 结果表四行登记为通过（`docs/acceptance/stages/p2.md`）。父规格 114 保持 open。待同步：八张子票的认领、实现、合并、评审修复、接受与关闭，114 的 Comments 与接受记录。当前未推送、未写 GitHub。

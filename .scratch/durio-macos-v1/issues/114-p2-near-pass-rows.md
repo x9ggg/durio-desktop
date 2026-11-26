@@ -223,3 +223,8 @@ durio 已经能在真实项目里跑 Run、审阅和恢复改动、做 Git 操�
     2. 评审判为可接受的实现者备注：一并移走 `-journal`，被替换的库放在 `replaced/core-<Unix毫秒>/`（115）；先提交停用、再删标记，代替「同一事务」，重新启用不走 `revoke_rule`（116）；进度用 watch 推送，可能跳过中间步骤，`Boot` 有一个只在测试里用的字段（117）；只做了 uv 夹具，没有经过前端预填（118）；报告不完整时显示为「缺输出」，脚本转调的情形认不出框架，夹具脚本改成了 `node scripts/test.mjs`（119）；遇到 ENOSPC 后其余项照常尝试；D2 之前写下的旧记录里，写入失败仍是 `Untouched`，没有迁移（120）；按检查点恢复理解为逐文件恢复（121）；linked worktree 上没有重做 diff 与历史的「不执行」证据（122）。
     3. 评审的 13 条可选项没有修（T4–T10、S9–S14，见评审报告）。
     4. 两条与本规格无关的偶发失败，单独重跑都通过，没有修：`run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers`（疑为读批次前没有等到 settled），以及 `jobs::a_server_is_kept_once…`（随机端口被占用）。
+- 2026-11-26：子票补写了[场景索引](../deliveries/114-p2-near-pass/SCENARIOS.md)（`ee52a74dc`）。拆票时漏掉了规格要求的这份索引，用户接受后由一名文档执行者补写，约 100 个用例名都在 `8f6b7f412` 上逐一 grep 核实。结论：Verification 6／6 自动通过；迁移 6 个，自动通过 5，M3「迁移中不受理命令」为部分证据；既有项目改动保护 3／3 自动通过；Git 能力与恢复 17 个，自动通过 16，G5「一条输入影响多个执行批次」为部分证据；持久化 P2 的「迁移中断：可回到快照」一项为部分证据。
+
+## Acceptance and main integration record（2026-11-26）
+
+2026-11-26 用户回复「接受」，接受子票 115–122，并授权本地合入 `main`。随后在提问框中选择「四行都登通过，备注写限制」。`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，没有冲突。合入后的产品文件与通过提交 hook 完整 `pnpm check` 的 `c27268fb5` 相同，复用该次检查（Rust 1317 通过／0 失败／26 ignored，Node 788 通过），见[合入回读](../deliveries/114-p2-near-pass/main-merge.json)。[P2 结果表](../../../docs/acceptance/stages/p2.md#结果)为四行各登记一条「通过」；M3、G5 的限制与原生验收未验证写在备注里；持久化 P2 行只注明一项有部分证据，不登记为通过。本规格保持 open。未推送、未写 GitHub。

@@ -3,15 +3,16 @@
 ID: 116
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-26 用户接受）
 Assignee: none
 Blocked by: 115
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-26 本地新建、实现并并入 `int/p2-near-pass-114`；原生验收未做；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
+Sync: pending（2026-11-26 用户接受、本地 closed／completed 并合入 main；原生验收未做；远端恢复并获授权后创建真实映射、同步实现／评审修复／关闭并回读）
+Updated: 2026-11-26（用户接受，本地合入 main）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -53,3 +54,4 @@ Updated: 2026-11-26（实现并入 `int/p2-near-pass-114`，待用户接受）
   - S3（`c7cac6f32`）：恢复失败只删除本次写下的待处理标记；调用前已存在、尚未被启动消费的标记保留。原来 `let _ = remove_file` 删不掉也不报，现在删不掉时原因里写明标记路径与错误（找不到文件不算）。用例 `a_failed_restore_keeps_the_pending_marker_an_earlier_restore_left`、`a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason`（数据区根目录在写下标记后变为只读）。证据 `.scratch/checks/114-review-fix/S3/red`（TEST_FAILED：标记被删；原因里没有标记）、`S3/green`；mutator 对 `!earlier_marker`、`!= NotFound` 均 KILLED。D5（标记先于替换写下）按裁定维持；复制挪到写标记之前，标记与移走之间没有新增步骤。
   - 度量见 `.scratch/checks/114-review-fix/metrics/README.md`。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-26，协调者：已并入 `int/p2-near-pass-114`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收没有做：会话里没有界面驱动，用户裁定记为未验证。待确认的现状与评审裁定汇总在[规格 114 的 Comments](114-p2-near-pass-rows.md#comments)。未推送、未写 GitHub。
+- 2026-11-26 用户回复「接受」：接受本票；原生验收未验证照原样保留。`main` 从 `1cd08564e` 以 `git merge --ff-only` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，[合入回读](../deliveries/114-p2-near-pass/main-merge.json)；场景索引见 [SCENARIOS](../deliveries/114-p2-near-pass/SCENARIOS.md)。未推送、未写 GitHub。

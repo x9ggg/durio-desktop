@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+2026-11-26 规格 114 的子票 115–122 已实现，经 xhigh 评审修复后由用户接受，并本地合入 `main`：`main` 从 `1cd08564e` 快进到 `int/p2-near-pass-114` 的 `ee52a74dc`，八张票 closed／completed。[P2 结果表](../../docs/acceptance/stages/p2.md#结果)登记「既有项目改动保护」「Git 能力与恢复」「Verification 全部」「迁移（开发构建内）」四行为通过，限制写在备注里；持久化 P2 行只注明一项。原生界面验收没有做：会话里没有界面驱动，用户裁定记为未验证，夹具与步骤在 `~/Durio-artifacts/p2-114-int/native-a/PREPARED.md`。父规格 114 保持 open。未推送、未写 GitHub。入口见[规格 114 的接受记录](issues/114-p2-near-pass-rows.md#acceptance-and-main-integration-record2026-11-26)与[场景索引](deliveries/114-p2-near-pass/SCENARIOS.md)。下一段是同日较早的记录。
+
 2026-11-26 规格 114 拆成 8 张子票 115–122，`ready-for-agent`，未批准实施；只有 116 被 115 阻塞。未推送、未写 GitHub。入口见[规格一节](#p2-近通过行收尾规格2026-11-26)。下一段是同日较早的记录。
 
 2026-11-26 发布规格[票 114：P2 近通过行收尾](issues/114-p2-near-pass-rows.md)（Verification、迁移、既有项目改动保护、Git 能力与恢复），`ready-for-agent`，未拆票、未批准实施；`GLOSSARY.md` 增加「快照恢复」「暂缓」。未推送、未写 GitHub。入口见[规格一节](#p2-近通过行收尾规格2026-11-26)。下一段是同日较早的记录。
