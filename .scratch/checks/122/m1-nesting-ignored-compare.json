@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/122/green/receipt.json",
+  "mutant": ".scratch/checks/122/m1-nesting-ignored/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "failureContains": [
+    "the nested linked worktree waits for the main worktree's writer"
+  ]
+}
