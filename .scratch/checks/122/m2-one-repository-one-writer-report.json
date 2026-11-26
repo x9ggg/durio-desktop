@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/green/receipt.json",
+    "sha256": "159cae18cde179e0a57a2c1ae3764d4d62ca324f26b1ac739544f1bd7ffd6df2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/m2-one-repository-one-writer/receipt.json",
+    "sha256": "f3eaccbe78dc62306f5fb1d8838de386bde245dd33e6eb2de29c9095de442acf"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "failureContains": [
+    "run did not finish"
+  ],
+  "killedBy": [
+    "run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time"
+  ]
+}

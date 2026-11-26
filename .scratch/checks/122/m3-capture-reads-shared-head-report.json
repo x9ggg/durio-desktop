@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/green/receipt.json",
+    "sha256": "159cae18cde179e0a57a2c1ae3764d4d62ca324f26b1ac739544f1bd7ffd6df2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-122/.scratch/checks/122/m3-capture-reads-shared-head/receipt.json",
+    "sha256": "2aedd8843ba14bec8a7de6a1acdc064a961d485d34547d925dded61abe59e9d4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read/capture.rs"
+  ],
+  "failureContains": [
+    "the other worktree's commits and branch changes move shared refs"
+  ],
+  "killedBy": [
+    "restore::tests::linked_worktree::commits_and_branch_changes_in_the_main_worktree_leave_the_linked_restore_precheck_unchanged"
+  ]
+}

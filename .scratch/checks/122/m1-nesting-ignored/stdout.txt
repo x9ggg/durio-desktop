@@ -1,0 +1,26 @@
+
+running 9 tests
+test git_read::tests::identifies_linked_worktrees_with_their_own_detached_head ... ok
+test git_read::tests::metadata_targets_include_ancestor_and_linked_worktree_storage_outside_the_workspace ... ok
+test file_watch::tests::git_metadata_events_reach_a_subdirectory_and_a_linked_worktree ... ok
+test git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership ... FAILED
+test restore::tests::linked_worktree::commits_and_branch_changes_in_the_main_worktree_leave_the_linked_restore_precheck_unchanged ... ok
+test git_read::linked_worktree_tests::the_linked_worktree_panel_shows_shared_branch_changes_made_in_the_main_worktree ... ok
+test file_watch::tests::initializing_a_linked_worktree_rebinds_metadata_on_the_next_status_refresh ... ok
+test restore::tests::linked_worktree::programs_configured_in_the_shared_git_directory_never_run_for_the_baseline_host_reads_or_restore ... ok
+test run_manager::tests::linked_worktrees::runs_in_the_main_worktree_and_a_linked_worktree_of_one_repository_write_at_the_same_time ... ok
+
+failures:
+
+---- git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership stdout ----
+
+thread 'git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership' (12246400) panicked at apps/desktop/src-tauri/src/git_read/linked_worktree_tests.rs:92:5:
+the nested linked worktree waits for the main worktree's writer
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    git_read::linked_worktree_tests::a_linked_worktree_inside_the_main_worktree_shares_its_write_ownership
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 1161 filtered out; finished in 2.09s
+
