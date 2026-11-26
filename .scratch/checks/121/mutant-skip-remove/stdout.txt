@@ -1,0 +1,45 @@
+
+running 3 tests
+test run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head ... FAILED
+test run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head ... FAILED
+test run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened ... FAILED
+
+failures:
+
+---- run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 24573 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ee-93f0-75f9-8638-c8d3d25ace82", pid: 24569, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 24625 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head' (12204232) panicked at apps/desktop/src-tauri/src/run_manager/tests/existing_project.rs:137:5:
+Done { restore: RestoreRecord { id: "01a216ee-98a5-7544-a8e3-143ac897f82f", batch_id: "01a216ee-97ef-7776-a56d-e5373089da1b", scope: File, on_conflict: HoldBatch, basis_checkpoint: "01a216ee-9881-762f-9ea7-ef8f4fa54c7f", requested_at: 1795681065125, ended_at: Some(1795681065126), state: NothingRestored, items: [RestoreItem { path: "agent-new.txt", change: Created, target: Absent, before: Read { version: File { sha256: "b8201051d00754e43162f4ad47a62d35188833d81cd1d00ebf9ad2ba093ded43", size: 10 } }, outcome: Some(Untouched { detail: "写入失败，磁盘未变：写入后读回的版本不是基线版本" }) }] } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 24572 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ee-93f0-75f9-8638-c8d2d6f12f15", pid: 24570, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 24624 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head' (12204231) panicked at apps/desktop/src-tauri/src/run_manager/tests/existing_project.rs:137:5:
+Done { restore: RestoreRecord { id: "01a216ee-98a5-7544-a8e3-143bf27ad358", batch_id: "01a216ee-97ea-746e-974a-18ce25bd72f7", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a216ee-987a-7392-91c2-2d199edac6f5", requested_at: 1795681065125, ended_at: Some(1795681065128), state: Partial, items: [RestoreItem { path: "clean-renamed.txt", change: Renamed { from: "clean.txt" }, target: File { sha256: "cf2253dac5fef8914c74244cdb18f134a384c86da844964f1e023ba08d96b078", size: 16 }, before: Read { version: File { sha256: "cf2253dac5fef8914c74244cdb18f134a384c86da844964f1e023ba08d96b078", size: 16 } }, outcome: Some(Restored { replaced: false }) }, RestoreItem { path: "staged.txt", change: Modified, target: File { sha256: "c9d0ef10db9f158165300e6a2cb5cb2ebafb3e3427a1b72db78feb803f762297", size: 24 }, before: Read { version: File { sha256: "d20bc21bb3c7736d8d03ade3ddb4c68b665cdfbca6f6df0f7fdd192f37f59060", size: 6 } }, outcome: Some(Restored { replaced: false }) }, RestoreItem { path: "tracked.txt", change: Modified, target: File { sha256: "8034aedbfd0f04c83772d1606fe77b028bc32ce90b5d7cc82475c4d543eff457", size: 19 }, before: Read { version: File { sha256: "d20bc21bb3c7736d8d03ade3ddb4c68b665cdfbca6f6df0f7fdd192f37f59060", size: 6 } }, outcome: Some(Restored { replaced: false }) }, RestoreItem { path: "untracked.txt", change: Deleted, target: File { sha256: "4466b2bf7332cdb989bf9df12b1df61233f743b622f98a203a26bded88385402", size: 15 }, before: Read { version: Absent }, outcome: Some(Restored { replaced: false }) }, RestoreItem { path: "agent-new.txt", change: Created, target: Absent, before: Read { version: File { sha256: "b8201051d00754e43162f4ad47a62d35188833d81cd1d00ebf9ad2ba093ded43", size: 10 } }, outcome: Some(Untouched { detail: "写入失败，磁盘未变：写入后读回的版本不是基线版本" }) }] } }
+
+---- run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 24574 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ee-93f0-75f9-8638-c8d4ff6a51b4", pid: 24571, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 24619 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 24631 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened' (12204230) panicked at apps/desktop/src-tauri/src/run_manager/tests/existing_project.rs:137:5:
+Done { restore: RestoreRecord { id: "01a216ee-9911-73c4-a3ed-d42ff500079a", batch_id: "01a216ee-9848-710f-b2d2-0fc0359b9416", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a216ee-98f2-716d-a5a2-289bd84e95a2", requested_at: 1795681065233, ended_at: Some(1795681065234), state: Partial, items: [RestoreItem { path: "notes.txt", change: Modified, target: File { sha256: "5c903469b392379fefa465c679610b305508ac735b9fdf4adf4d4e077aae2563", size: 18 }, before: Read { version: File { sha256: "ac0e9c9ec95a2212891934846c2134190d23348a54244e6084f21235fc1c916b", size: 26 } }, outcome: Some(Restored { replaced: false }) }, RestoreItem { path: "agent-step-2.txt", change: Created, target: Absent, before: Read { version: File { sha256: "a1014942f59996b3578ce7cd23f240a5eb71c553f214f0593a651a17fff651c7", size: 13 } }, outcome: Some(Untouched { detail: "写入失败，磁盘未变：写入后读回的版本不是基线版本" }) }] } }
+
+
+failures:
+    run_manager::tests::existing_project::an_input_queued_behind_another_writer_has_no_restore_point_until_its_batch_is_really_opened
+    run_manager::tests::existing_project::rejecting_the_whole_batch_in_an_existing_git_project_leaves_the_users_content_index_and_head
+    run_manager::tests::existing_project::restoring_each_file_from_the_code_checkpoint_leaves_the_users_content_index_and_head
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 1.93s
+
