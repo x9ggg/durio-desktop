@@ -1,0 +1,157 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 2.662875
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.288792
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.165958
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.112084
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 0.803041
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.165917
+  type: 'test'
+  ...
+# Subtest: 票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it
+not ok 7 - 票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it
+  ---
+  duration_ms: 0.92175
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/apps/desktop/src/approvalView.test.ts:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    -     reEnable: true,
+          ruleId: 1,
+    +     text: '#1 读写 /real/outside · p',
+    +     tone: 'ok'
+    -     text: '#1 读写 /real/outside · p · 快照恢复后已停用',
+    -     tone: 'err'
+        },
+        {
+          ruleId: 2,
+          text: '#2 读写 /real/outside · p',
+          tone: 'ok'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      tone: 'err'
+      text: '#1 读写 /real/outside · p · 快照恢复后已停用'
+      ruleId: 1
+      reEnable: true
+    1:
+      tone: 'ok'
+      text: '#2 读写 /real/outside · p'
+      ruleId: 2
+  actual:
+    0:
+      tone: 'ok'
+      text: '#1 读写 /real/outside · p'
+      ruleId: 1
+    1:
+      tone: 'ok'
+      text: '#2 读写 /real/outside · p'
+      ruleId: 2
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/apps/desktop/src/approvalView.test.ts:244:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 8 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.143833
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+ok 9 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.120708
+  type: 'test'
+  ...
+# Subtest: only the newer-schema and migration-failed pages offer snapshot restore
+ok 10 - only the newer-schema and migration-failed pages offer snapshot restore
+  ---
+  duration_ms: 0.743916
+  type: 'test'
+  ...
+# Subtest: each snapshot shows its time and version; one this build cannot open is not selectable and says why
+ok 11 - each snapshot shows its time and version; one this build cannot open is not selectable and says why
+  ---
+  duration_ms: 0.503667
+  type: 'test'
+  ...
+# Subtest: the confirmation names the snapshot time, the later records left out and where the replaced store is kept
+ok 12 - the confirmation names the snapshot time, the later records left out and where the replaced store is kept
+  ---
+  duration_ms: 0.132667
+  type: 'test'
+  ...
+# Subtest: 票 116: the confirmation says the saved approval rules will be disabled after the restore
+not ok 13 - 票 116: the confirmation says the saved approval rules will be disabled after the restore
+  ---
+  duration_ms: 0.34025
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/apps/desktop/src/snapshotRestoreView.test.ts:104:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    保存的审批规则会停用 in 所选快照保存于 2026-11-20 09:05:07（v6）。这之后的记录不在恢复后的库里。
+    当前核心库连同 WAL 与共享内存文件会移到 /data/replaced/ 下以恢复时刻命名的目录保留，不删除；快照文件与 Blob 库不动。
+    恢复后 durio 重新启动；快照版本低于本构建时照常迁移，迁移前先另存一份迁移前快照。
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-116/apps/desktop/src/snapshotRestoreView.test.ts:108:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 11
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97.74575

@@ -1444,7 +1444,7 @@ impl RunManager {
     pub fn workspace_rules(&self, workspace_id: &str) -> Result<WorkspaceRules, String> {
         let (version, rules) = self
             .store()?
-            .workspace_rules(workspace_id)
+            .listed_workspace_rules(workspace_id)
             .map_err(|e| format!("读取 Workspace 规则失败：{e}"))?;
         let denied = self.supervisors.denied();
         Ok(WorkspaceRules {
@@ -1459,9 +1459,20 @@ impl RunManager {
                     purpose: rule.purpose,
                     approval_id: rule.approval_id,
                     saved_at: rule.saved_at,
+                    disabled: rule.disabled,
                 })
                 .collect(),
         })
+    }
+
+    /// 用户重新启用一条快照恢复后停用的规则（票 116）：规则集版本加一，之后的匹配按它放行。返回之后的规则。
+    pub fn enable_workspace_rule(&self, rule_id: i64) -> Result<WorkspaceRules, String> {
+        let workspace_id = self
+            .store()?
+            .enable_workspace_rule(rule_id)
+            .map_err(|e| format!("重新启用规则没能记下，未生效：{e}"))?
+            .ok_or("规则不存在、已删除或并未停用")?;
+        self.workspace_rules(&workspace_id)
     }
 
     pub fn runs(&self) -> Result<Vec<RunSummary>, String> {

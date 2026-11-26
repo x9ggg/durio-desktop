@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/116/green-ts/receipt.json",
+  "mutant": ".scratch/checks/116/mutant-ts-reenable-all/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/approvalView.ts"
+  ],
+  "failureContains": [
+    "strictly deep-equal"
+  ]
+}

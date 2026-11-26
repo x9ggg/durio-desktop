@@ -729,6 +729,12 @@ async fn remove_workspace_rule(
         .await
 }
 
+/// 票 116：重新启用一条快照恢复后停用的规则。
+#[tauri::command]
+fn enable_workspace_rule(host: State<'_, Host>, rule_id: i64) -> Result<WorkspaceRules, String> {
+    host.runs.enable_workspace_rule(rule_id)
+}
+
 /// 票 64：在当前 Workspace 运行一条终端命令、重启、输入、尺寸、停止与读回。
 #[tauri::command]
 async fn start_terminal(
@@ -1255,6 +1261,7 @@ fn main() {
             stop_run,
             revoke_approval,
             remove_workspace_rule,
+            enable_workspace_rule,
             start_terminal,
             restart_terminal,
             terminal_input,

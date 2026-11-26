@@ -43,6 +43,7 @@ export function confirmSnapshotRestore(
       `所选快照保存于 ${savedAt}（v${snapshot.schema.version}）。这之后的记录不在恢复后的库里。`,
       `当前核心库连同 WAL 与共享内存文件会移到 ${options.dataArea}/replaced/ 下以恢复时刻命名的目录保留，不删除；快照文件与 Blob 库不动。`,
       `恢复后 durio 重新启动；快照版本低于本构建时照常迁移，迁移前先另存一份迁移前快照。`,
+      `恢复后保存的审批规则会停用，需要在审批规则列表里逐条重新启用：快照之后撤销过的权限不会随恢复生效。`,
     ],
   };
 }

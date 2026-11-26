@@ -726,6 +726,57 @@ async fn a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirecte
 }
 
 #[tokio::test]
+async fn a_rule_disabled_after_a_snapshot_restore_asks_again_until_it_is_re_enabled() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let first = fx.start_in(&outside, OUTSIDE_WRITE);
+    let asked = fx.approval_requested(&first.id, 1).await;
+    applied(fx.answer(&asked.id, ApprovalDecision::Approve { save_as_rule: true }));
+    fx.finished(&first.id).await;
+    let rule = fx
+        .manager
+        .workspace_rules(&outside.workspace_id)
+        .unwrap()
+        .rules[0]
+        .id;
+
+    fx.store
+        .lock()
+        .unwrap()
+        .disable_rules_after_snapshot_restore()
+        .unwrap();
+    let second = fx.start_in(&outside, OUTSIDE_WRITE);
+    let again = fx.approval_requested(&second.id, 1).await;
+    assert_eq!(again.rule_version, 2, "disabling advanced the rule set");
+    applied(fx.answer(&again.id, ApprovalDecision::Deny));
+    fx.finished(&second.id).await;
+    assert_eq!(outside.written().as_deref(), Some("wrote\n"));
+
+    let enabled = fx.manager.enable_workspace_rule(rule).unwrap();
+    assert_eq!(
+        (enabled.version, enabled.rules[0].disabled),
+        (3, None),
+        "re-enabling advances it again"
+    );
+    let third = fx.start_in(&outside, OUTSIDE_WRITE);
+    let detail = fx.finished(&third.id).await;
+    assert_eq!(detail.approvals, [], "the re-enabled rule applies again");
+    assert_eq!(
+        detail.tool_calls[0].access,
+        [GrantedAccess {
+            path: outside.dir.display().to_string(),
+            action: AccessAction::Write,
+            source: AccessSource::Rule {
+                rule_id: rule,
+                rule_version: 3
+            },
+        }]
+    );
+    assert_eq!(outside.written().as_deref(), Some("wrote\nwrote\n"));
+    fx.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_cancel_landing_just_before_an_approval_turns_it_stale_instead_of_approved() {
     let fx = fx().await;
     let outside = fx.outside();

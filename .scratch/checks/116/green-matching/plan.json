@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::approvals::a_rule_disabled_after_a_snapshot_restore_asks_again_until_it_is_re_enabled",
+    "--",
+    "--color",
+    "never",
+    "--exact"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::approvals::a_rule_disabled_after_a_snapshot_restore_asks_again_until_it_is_re_enabled"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；真实执行监督器"
+}

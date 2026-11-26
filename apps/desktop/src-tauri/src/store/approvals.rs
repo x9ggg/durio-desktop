@@ -6,7 +6,9 @@
 //! - 规则只在用户批准时显式选择保存：与批准在同一事务里写入，规则集版本加一。
 //! - 宿主重启时仍待批的审批一律过时：原操作已不在等待，恢复后的待审状态不转成批准。
 
-use durio_protocol::app::{ApprovalDecision, ApprovalResource, ApprovalState, ApprovalView};
+use durio_protocol::app::{
+    ApprovalDecision, ApprovalResource, ApprovalState, ApprovalView, RuleDisabled,
+};
 use durio_protocol::control::AccessAction;
 use rusqlite::{OptionalExtension, Transaction, params};
 
@@ -55,6 +57,8 @@ pub struct SavedRule {
     pub purpose: String,
     pub approval_id: String,
     pub saved_at: i64,
+    /// 停用时为原因（票 116）。
+    pub disabled: Option<RuleDisabled>,
 }
 
 const VIEW_SELECT: &str =
@@ -199,6 +203,45 @@ impl CoreStore {
         Ok(workspace_id)
     }
 
+    /// 快照恢复后（票 116）：所有 Workspace 仍在的启用规则一律停用（不删除），受影响的规则集版本加一，同一事务。
+    pub fn disable_rules_after_snapshot_restore(&mut self) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "UPDATE workspace_rule_set SET version = version + 1 WHERE workspace_id IN (
+                 SELECT workspace_id FROM workspace_rule WHERE removed_at IS NULL AND disabled IS NULL)",
+            [],
+        )?;
+        tx.execute(
+            "UPDATE workspace_rule SET disabled = 'snapshotRestore'
+             WHERE removed_at IS NULL AND disabled IS NULL",
+            [],
+        )?;
+        tx.commit()
+    }
+
+    /// 用户重新启用一条停用的规则（票 116）：与删除同一生效路径，规则集版本加一，同一事务。
+    /// 返回规则所属的 Workspace；没有这条规则、已删除或并未停用时为 None。
+    pub fn enable_workspace_rule(&mut self, rule_id: i64) -> rusqlite::Result<Option<String>> {
+        let tx = self.conn.transaction()?;
+        let workspace_id: Option<String> = tx
+            .query_row(
+                "UPDATE workspace_rule SET disabled = NULL
+                 WHERE id = ?1 AND removed_at IS NULL AND disabled IS NOT NULL
+                 RETURNING workspace_id",
+                [rule_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(workspace_id) = &workspace_id {
+            tx.execute(
+                "UPDATE workspace_rule_set SET version = version + 1 WHERE workspace_id = ?1",
+                [workspace_id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(workspace_id)
+    }
+
     /// 宿主启动时：仍待批的审批一律过时。返回受影响的 Run。
     pub fn stale_pending_approvals(&mut self, detail: &str) -> rusqlite::Result<Vec<String>> {
         let tx = self.conn.transaction()?;
@@ -231,8 +274,24 @@ impl CoreStore {
             .collect()
     }
 
-    /// 该 Workspace 的规则集版本与保存的规则（按保存顺序）。
+    /// 规则列表：该 Workspace 的规则集版本与仍在的规则，含停用的（按保存顺序）。
+    pub fn listed_workspace_rules(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<(i64, Vec<SavedRule>)> {
+        self.rules_where(workspace_id, "")
+    }
+
+    /// 该 Workspace 的规则集版本与生效的规则（按保存顺序）：不含停用的，只有它们参与审批匹配。
     pub fn workspace_rules(&self, workspace_id: &str) -> rusqlite::Result<(i64, Vec<SavedRule>)> {
+        self.rules_where(workspace_id, "AND disabled IS NULL")
+    }
+
+    fn rules_where(
+        &self,
+        workspace_id: &str,
+        condition: &str,
+    ) -> rusqlite::Result<(i64, Vec<SavedRule>)> {
         let version = self
             .conn
             .query_row(
@@ -243,10 +302,10 @@ impl CoreStore {
             .optional()?;
         let rules = self
             .conn
-            .prepare(
-                "SELECT id, path, action, purpose, approval_id, saved_at FROM workspace_rule
-                 WHERE workspace_id = ?1 AND removed_at IS NULL ORDER BY id",
-            )?
+            .prepare(&format!(
+                "SELECT id, path, action, purpose, approval_id, saved_at, disabled FROM workspace_rule
+                 WHERE workspace_id = ?1 AND removed_at IS NULL {condition} ORDER BY id"
+            ))?
             .query_map([workspace_id], rule_row)?
             .collect::<rusqlite::Result<_>>()?;
         Ok((version.unwrap_or(0), rules))
@@ -275,7 +334,14 @@ fn rule_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SavedRule> {
         purpose,
         approval_id,
         saved_at,
+        disabled: disabled(r, 6)?,
     })
+}
+
+/// 列的取值由 schema 的 CHECK 限定：非空即快照恢复后停用。
+fn disabled(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Option<RuleDisabled>> {
+    Ok(r.get::<_, Option<String>>(at)?
+        .map(|_| RuleDisabled::SnapshotRestore))
 }
 
 /// 待批的审批记下答复；批准且选择保存时，在同一事务里保存规则并使规则集版本加一。

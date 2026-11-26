@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/116/green-host-2/receipt.json",
+  "mutant": ".scratch/checks/116/mutant-disable-version/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/approvals.rs"
+  ],
+  "failureContains": [
+    "disabled, not deleted"
+  ]
+}

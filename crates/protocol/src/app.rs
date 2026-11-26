@@ -2082,6 +2082,16 @@ pub struct WorkspaceRuleView {
     pub saved_at: i64,
     /// 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
     pub problem: Option<String>,
+    /// 停用时为原因：停用的规则不参与审批匹配，由用户逐条重新启用（票 116）。
+    pub disabled: Option<RuleDisabled>,
+}
+
+/// 规则为何停用。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RuleDisabled {
+    /// 快照恢复后一律停用：快照之后撤销过的权限不随恢复悄悄生效（票 19「撤销不随恢复回退」）。
+    SnapshotRestore,
 }
 
 /// 一次 shell ToolCall（Host Tool Execution），从核心库读取。

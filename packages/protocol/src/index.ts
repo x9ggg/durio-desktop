@@ -1843,7 +1843,16 @@ approvalId: string, savedAt: number,
 /**
  * 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
  */
-problem: string | null, };
+problem: string | null, 
+/**
+ * 停用时为原因：停用的规则不参与审批匹配，由用户逐条重新启用（票 116）。
+ */
+disabled: RuleDisabled | null, };
+
+/**
+ * 规则为何停用。
+ */
+export type RuleDisabled = "snapshotRestore";
 
 /**
  * 一个 Change Batch（票 09、票 53）：Run 取得 Workspace 写入归属后、首次受管写入前建立，

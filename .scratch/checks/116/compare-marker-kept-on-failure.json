@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/116/green-restore/receipt.json",
+  "mutant": ".scratch/checks/116/mutant-marker-kept-on-failure/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "assertion"
+  ]
+}

@@ -1077,6 +1077,9 @@ pub(crate) const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 86 §6／100：结果没能记下的面板操作随发起它的那次应用运行结束；启动核对记下核对时刻，结果仍未记下。
     ALTER TABLE git_panel_operation ADD COLUMN reconciled_at INTEGER;
+", "
+    -- 票 116：保存规则的停用状态，值为原因；NULL 为启用。旧规则保持启用，快照恢复后的停用在迁移之后进行。
+    ALTER TABLE workspace_rule ADD COLUMN disabled TEXT CHECK (disabled IN ('snapshotRestore'));
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1202,7 +1205,8 @@ impl CoreStore {
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
         self.inject_failure_for_test(
-            "DROP TABLE git_panel_operation;
+            "ALTER TABLE workspace_rule DROP COLUMN disabled;
+             DROP TABLE git_panel_operation;
              ALTER TABLE tool_call DROP COLUMN git_effects;
              ALTER TABLE code_checkpoint DROP COLUMN git_capture;
              ALTER TABLE attempt DROP COLUMN price_book_revision;
