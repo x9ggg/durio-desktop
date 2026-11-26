@@ -1,0 +1,71 @@
+
+running 5 tests
+test run_manager::tests::verification::after_git::a_python_project_without_package_json_leaves_the_test_item_unverified_with_its_reason ... ok
+test run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale ... FAILED
+test run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale ... FAILED
+test run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale ... FAILED
+test run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale ... FAILED
+
+failures:
+
+---- run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25276 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ef-776e-75de-875e-ad39a25cbab4", pid: 25270, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale' (12206401) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification/after_git.rs:75:9:
+assertion `left == right` failed: ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Passed, basis: "ToolCall 01a216ef 的结果「通过」：被测输入、方法与工具链未变，仍适用", evidence: Some("01a216ef-7bef-71ae-99b4-2d1b86de0da6"), stale: [], held: None }
+  left: (Passed, Some("01a216ef-7bef-71ae-99b4-2d1b86de0da6"))
+ right: (Unverified, None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25274 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ef-776e-75de-875e-ad3c4e68c154", pid: 25268, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25359 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[git-panel-timing] id=01a216ef-7cb9-77c9-b923-dc973d28554b action=SwitchBranch { name: "theirs" } spawn_us=9010
+[git-panel-timing] total_us=43957
+
+thread 'run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale' (12206405) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification/after_git.rs:75:9:
+assertion `left == right` failed: ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Passed, basis: "ToolCall 01a216ef 的结果「通过」：被测输入、方法与工具链未变，仍适用", evidence: Some("01a216ef-7bef-71ae-99b4-2d1a64e52ce6"), stale: [], held: None }
+  left: (Passed, Some("01a216ef-7bef-71ae-99b4-2d1a64e52ce6"))
+ right: (Unverified, None)
+
+---- run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25273 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ef-776e-75de-875e-ad3a0dc3d422", pid: 25272, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25362 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[git-panel-timing] id=01a216ef-7cc7-7058-badd-9b87350927a1 action=MarkResolved { path: "src/a.js" } spawn_us=6203
+[git-panel-timing] total_us=49838
+[durio] 执行监督器进程组 25375 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[git-panel-timing] id=01a216ef-7cf9-755d-a339-b52b61407f3c action=Commit { message: "Merge branch 'theirs'" } spawn_us=8023
+[git-panel-timing] total_us=58379
+
+thread 'run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale' (12206402) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification/after_git.rs:75:9:
+assertion `left == right` failed: ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Passed, basis: "ToolCall 01a216ef 的结果「通过」：被测输入、方法与工具链未变，仍适用", evidence: Some("01a216ef-7c1d-7151-8fb8-752d4af4b524"), stale: [], held: None }
+  left: (Passed, Some("01a216ef-7c1d-7151-8fb8-752d4af4b524"))
+ right: (Unverified, None)
+
+---- run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 25277 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a216ef-776e-75de-875e-ad3b6b3689b2", pid: 25269, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 25361 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 25380 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale' (12206404) panicked at apps/desktop/src-tauri/src/run_manager/tests/verification/after_git.rs:75:9:
+assertion `left == right` failed: ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Passed, basis: "ToolCall 01a216ef 的结果「通过」：被测输入、方法与工具链未变，仍适用", evidence: Some("01a216ef-7c1d-7151-8fb8-752e1d25b70a"), stale: [], held: None }
+  left: (Passed, Some("01a216ef-7c1d-7151-8fb8-752e1d25b70a"))
+ right: (Unverified, None)
+
+
+failures:
+    run_manager::tests::verification::after_git::a_merge_completed_outside_durio_that_changes_a_checked_file_makes_the_evidence_stale
+    run_manager::tests::verification::after_git::a_merge_continued_in_the_panel_that_changes_a_checked_file_makes_the_evidence_stale
+    run_manager::tests::verification::after_git::accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_evidence_stale
+    run_manager::tests::verification::after_git::switching_to_a_branch_that_changes_a_checked_file_makes_the_evidence_stale
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 2.54s
+
