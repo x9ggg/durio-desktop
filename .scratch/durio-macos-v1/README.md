@@ -309,9 +309,9 @@
 
 2026-11-26 用户在提问框中选择：接受 110、111 并本地快进合入 `main`（`9763698b4` → `3f2d98606`），[合入回读](deliveries/p2-followups-110-111/main-merge.json)；面板之外的暂存变化移除结果文字保持现状；新观察 1、2 合成新票 113，只开票。
 
-| 票                                                                                                        | Status          | State                                              |
-| --------------------------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------- |
-| [113：已打开的 diff 随仓库状态更新，读取失败时说明原因](issues/113-open-diff-follows-repository-state.md) | ready-for-agent | open（已在 `impl/113` 实现，待原生验收与用户接受） |
+| 票                                                                                                        | Status          | State                                    |
+| --------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------- |
+| [113：已打开的 diff 随仓库状态更新，读取失败时说明原因](issues/113-open-diff-follows-repository-state.md) | ready-for-agent | closed／completed（2026-11-27 用户接受） |
 
 未同步：随 101–113 一并同步；当前未推送、未写 GitHub。
 
@@ -319,22 +319,22 @@
 
 来源是 [P2 缺口盘点](p2-gap-audit-2026-11-26.md)与同日三轮设计访谈。规格覆盖 P2 清单四行：Verification（票 12）、迁移（票 21）、既有项目改动保护（票 23）、Git 能力与恢复（票 09，不含检查点保留与清理）；新增产品行为只有迁移进度、快照恢复及其后的审批规则停用、恢复时磁盘满的逐项报告，其余为补证据。
 
-| 票                                                      | Status          | State                      |
-| ------------------------------------------------------- | --------------- | -------------------------- |
-| [114：P2 近通过行收尾](issues/114-p2-near-pass-rows.md) | ready-for-agent | open（未拆票、未批准实施） |
+| 票                                                      | Status          | State                                                               |
+| ------------------------------------------------------- | --------------- | ------------------------------------------------------------------- |
+| [114：P2 近通过行收尾](issues/114-p2-near-pass-rows.md) | ready-for-agent | open（已拆为 115–122 并本地并入 main；原生补做后开跟进票 123、124） |
 
 2026-11-26 用户确认拆票方案，新建 8 张子票，`Parent: 114`，`Status: ready-for-agent`，未批准实施。只有 116 被 115 阻塞；115 与 117 改同一个启动页，宜由同一实现者串行。场景索引、已有证据登记、原生验收与 P2 结果登记由协调者在集成后完成，不另开票。
 
-| 子票                                                                                                     | Blocked by                                  | State              |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------ |
-| [115：快照恢复：两个启动页上的入口](issues/115-snapshot-restore-entry.md)                                | none                                        | open（未批准实施） |
-| [116：快照恢复后停用保存的审批规则](issues/116-rules-disabled-after-snapshot-restore.md)                 | [115](issues/115-snapshot-restore-entry.md) | open（未批准实施） |
-| [117：迁移进度](issues/117-migration-progress.md)                                                        | none                                        | open（未批准实施） |
-| [118：Verification：Git 操作后证据失效，非 Node 项目](issues/118-verification-after-git-and-non-node.md) | none                                        | open（未批准实施） |
-| [119：Verification：报告解析支持边界](issues/119-verification-report-parsing-boundary.md)                | none                                        | open（未批准实施） |
-| [120：恢复时磁盘满逐项报告](issues/120-restore-disk-full-per-item.md)                                    | none                                        | open（未批准实施） |
-| [121：既有 Git 项目里拒绝与恢复改动](issues/121-existing-git-project-reject-and-restore.md)              | none                                        | open（未批准实施） |
-| [122：同一仓库的两个 worktree 作为两个 Workspace](issues/122-two-worktrees-as-two-workspaces.md)         | none                                        | open（未批准实施） |
+| 子票                                                                                                     | Blocked by                                  | State                                    |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------- |
+| [115：快照恢复：两个启动页上的入口](issues/115-snapshot-restore-entry.md)                                | none                                        | closed／completed（2026-11-26 用户接受） |
+| [116：快照恢复后停用保存的审批规则](issues/116-rules-disabled-after-snapshot-restore.md)                 | [115](issues/115-snapshot-restore-entry.md) | closed／completed（2026-11-26 用户接受） |
+| [117：迁移进度](issues/117-migration-progress.md)                                                        | none                                        | closed／completed（2026-11-26 用户接受） |
+| [118：Verification：Git 操作后证据失效，非 Node 项目](issues/118-verification-after-git-and-non-node.md) | none                                        | closed／completed（2026-11-26 用户接受） |
+| [119：Verification：报告解析支持边界](issues/119-verification-report-parsing-boundary.md)                | none                                        | closed／completed（2026-11-26 用户接受） |
+| [120：恢复时磁盘满逐项报告](issues/120-restore-disk-full-per-item.md)                                    | none                                        | closed／completed（2026-11-26 用户接受） |
+| [121：既有 Git 项目里拒绝与恢复改动](issues/121-existing-git-project-reject-and-restore.md)              | none                                        | closed／completed（2026-11-26 用户接受） |
+| [122：同一仓库的两个 worktree 作为两个 Workspace](issues/122-two-worktrees-as-two-workspaces.md)         | none                                        | closed／completed（2026-11-26 用户接受） |
 
 未同步：随 101–122 一并同步；当前未推送、未写 GitHub。
 
