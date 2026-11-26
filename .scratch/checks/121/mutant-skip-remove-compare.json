@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/121/green/receipt.json", "mutant": ".scratch/checks/121/mutant-skip-remove/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/restore.rs"], "failureContains": ["写入后读回的版本不是基线版本"]}
