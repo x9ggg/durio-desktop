@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/117/green-rust-2/receipt.json",
+    "sha256": "7d0e8f4ab1d58598b731b2455d6633f989aff389f5f30df5d12d55d61f93cc5a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-115/.scratch/checks/117/mutant-step-from-1/receipt.json",
+    "sha256": "b5573ecf95e4341aa5d89df1d181a267a8c3c8506df40091b803b61af8fde5ba"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/startup.rs"
+  ],
+  "failureContains": [
+    "numbered from 1"
+  ],
+  "killedBy": [
+    "store::startup::tests::upgrading_reports_the_snapshot_stage_then_each_migration_before_it_runs"
+  ]
+}

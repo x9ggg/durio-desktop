@@ -7,7 +7,8 @@
 use std::path::Path;
 
 use durio_protocol::app::{
-    IntegrityCheck, PreMigrationSnapshot, PreviousExit, SchemaChange, StoreStartup,
+    IntegrityCheck, MigrationProgress, PreMigrationSnapshot, PreviousExit, SchemaChange,
+    StoreStartup,
 };
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
@@ -24,6 +25,7 @@ struct Existing {
 pub(super) fn open(
     area: &AppDataArea,
     migrations: &[&str],
+    progress: &dyn Fn(MigrationProgress),
 ) -> Result<(Connection, StoreStartup), StoreStartup> {
     let path = area.core_db();
     let target = migrations.len() as u32;
@@ -37,14 +39,15 @@ pub(super) fn open(
             supported: target,
         });
     }
-    let snapshot = protect(existing.as_ref(), &area.backups_dir(), target).map_err(|detail| {
-        StoreStartup::SnapshotFailed {
-            integrity: integrity.clone(),
-            from,
-            to: target,
-            detail,
-        }
-    })?;
+    let snapshot =
+        protect(existing.as_ref(), &area.backups_dir(), target, progress).map_err(|detail| {
+            StoreStartup::SnapshotFailed {
+                integrity: integrity.clone(),
+                from,
+                to: target,
+                detail,
+            }
+        })?;
     let created = existing.is_none();
     drop(existing);
 
@@ -60,7 +63,7 @@ pub(super) fn open(
             });
         }
     };
-    if let Err((failed_version, e)) = migrate(&mut conn, from, migrations) {
+    if let Err((failed_version, e)) = migrate(&mut conn, from, migrations, progress) {
         return Err(StoreStartup::MigrationFailed {
             integrity,
             from,
@@ -79,9 +82,11 @@ fn protect(
     existing: Option<&Existing>,
     dir: &Path,
     target: u32,
+    progress: &dyn Fn(MigrationProgress),
 ) -> Result<Option<PreMigrationSnapshot>, String> {
     match existing {
         Some(existing) if existing.version < target => {
+            progress(MigrationProgress::Snapshot);
             save_snapshot(&existing.conn, dir, existing.version).map(Some)
         }
         _ => Ok(None),
@@ -210,11 +215,12 @@ fn open_writable(path: &Path) -> rusqlite::Result<Connection> {
 }
 
 /// 全部迁移在一个事务内：要么升到本构建的版本，要么保持原版本（票 19 Q22「不出现半迁移库」）。
-/// 失败时返回失败那条迁移把库升到的版本。
+/// 失败时返回失败那条迁移把库升到的版本。每条迁移执行前回报它是第几条（票 117）。
 fn migrate(
     conn: &mut Connection,
     from: u32,
     migrations: &[&str],
+    progress: &dyn Fn(MigrationProgress),
 ) -> Result<(), (u32, rusqlite::Error)> {
     let target = migrations.len() as u32;
     if from == target {
@@ -222,6 +228,10 @@ fn migrate(
     }
     let tx = conn.transaction().map_err(|e| (from + 1, e))?;
     for (index, sql) in migrations.iter().enumerate().skip(from as usize) {
+        progress(MigrationProgress::Migrating {
+            step: index as u32 + 1 - from,
+            of: target - from,
+        });
         tx.execute_batch(sql).map_err(|e| (index as u32 + 1, e))?;
     }
     tx.pragma_update(None, "user_version", target)

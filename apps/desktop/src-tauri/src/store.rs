@@ -14,7 +14,7 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_platform::DirectoryIdentity;
-use durio_protocol::app::{StoreStartup, Workspace};
+use durio_protocol::app::{MigrationProgress, StoreStartup, Workspace};
 
 use crate::data_area::AppDataArea;
 use crate::shared::now_millis;
@@ -1091,15 +1091,33 @@ pub struct CoreStore {
 impl CoreStore {
     /// 打开核心库：新数据区建库；旧版本先保存迁移前快照再前向迁移；较新版本拒绝（票 19 Q11／Q13）。
     /// 成功时附带的结果总是 [`StoreStartup::Ready`]；失败时核心库保持打开前的内容，启动应被阻止。
+    #[cfg(test)]
     pub fn open(area: Arc<AppDataArea>) -> Result<(Self, StoreStartup), StoreStartup> {
-        Self::open_migrating(area, MIGRATIONS)
+        Self::open_reporting(area, &|_| {})
     }
 
+    /// 同 [`Self::open`]，需要迁移时先后回报保存快照与每一条迁移（票 117）。
+    pub fn open_reporting(
+        area: Arc<AppDataArea>,
+        progress: &dyn Fn(MigrationProgress),
+    ) -> Result<(Self, StoreStartup), StoreStartup> {
+        Self::open_with(area, MIGRATIONS, progress)
+    }
+
+    #[cfg(test)]
     fn open_migrating(
         area: Arc<AppDataArea>,
         migrations: &[&str],
     ) -> Result<(Self, StoreStartup), StoreStartup> {
-        let (conn, ready) = startup::open(&area, migrations)?;
+        Self::open_with(area, migrations, &|_| {})
+    }
+
+    fn open_with(
+        area: Arc<AppDataArea>,
+        migrations: &[&str],
+        progress: &dyn Fn(MigrationProgress),
+    ) -> Result<(Self, StoreStartup), StoreStartup> {
+        let (conn, ready) = startup::open(&area, migrations, progress)?;
         Ok((Self { conn, _area: area }, ready))
     }
 

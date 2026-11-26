@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/117/green-ts/receipt.json",
+  "mutant": ".scratch/checks/117/mutant-ts-step/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "第 3 步"
+  ]
+}

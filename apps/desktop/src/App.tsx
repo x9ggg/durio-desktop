@@ -9,7 +9,6 @@ import {
   type OpenWorkspace,
   type SnapshotRestored,
   type SnapshotRestoreOptions,
-  type StartupPhase,
   type StartupProgress,
   type WorkspaceView,
 } from '@durio/protocol';
@@ -27,7 +26,14 @@ import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
 import { confirmSnapshotRestore, viewSnapshotChoices } from './snapshotRestoreView.ts';
-import { exportNotice, viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
+import {
+  exportNotice,
+  viewStartup,
+  viewStartupProgress,
+  type StartupStep,
+  type StartupView,
+  type StepState,
+} from './startupView.ts';
 import type { Tone } from './runView.ts';
 import {
   activeWorkbench,
@@ -39,7 +45,7 @@ import {
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
-  const [phase, setPhase] = useState<StartupPhase>('data');
+  const [progress, setProgress] = useState<RunningStartup>({ state: 'running', step: 'data', migration: null });
   const [failure, setFailure] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -47,7 +53,7 @@ export function App() {
     let active = true;
     void followStartup(
       () => active,
-      setPhase,
+      setProgress,
       (progress) => {
         if (progress.state === 'finished') setStartup(viewStartup(progress.report));
         else setFailure(progress.detail);
@@ -67,7 +73,7 @@ export function App() {
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
         {!startup && !error && !failure && (
           <p role="status" className="text-sm text-muted">
-            {STARTUP_PHASE[phase]}
+            {viewStartupProgress(progress)}
           </p>
         )}
         <p className="text-sm text-err empty:hidden">{error}</p>
@@ -84,19 +90,15 @@ export function App() {
   );
 }
 
-const STARTUP_PHASE: Record<StartupPhase, string> = {
-  data: '正在核对数据目录与核心库版本，必要时保存迁移前快照…',
-  isolation: '正在执行隔离自检…',
-  gateway: '正在启动 Gateway 并等待握手…',
-  toolchain: '正在核对已登记的工具链…',
-};
+type RunningStartup = Extract<StartupProgress, { state: 'running' }>;
 
+/** 每次等到与上次看到的不同的进度；迁移的每一步都会单独送达。 */
 async function followStartup(
   active: () => boolean,
-  step: (step: StartupPhase) => void,
+  step: (progress: RunningStartup) => void,
   finished: (result: Exclude<StartupProgress, { state: 'running' }>) => void,
 ) {
-  let after: StartupPhase | null = null;
+  let after: StartupProgress | null = null;
   while (active()) {
     const progress: StartupProgress = await invoke('startup_report', { after });
     if (!active()) return;
@@ -104,8 +106,8 @@ async function followStartup(
       finished(progress);
       return;
     }
-    after = progress.step;
-    step(after);
+    after = progress;
+    step(progress);
   }
 }
 
