@@ -67,3 +67,7 @@ Updated: 2026-11-27（新建）
     7. GREEN 与第一轮变异证据之后运行过 `cargo fmt` 与 prettier，只改格式。`final-baseline-host/` 之后，只在 `store/runs.rs` 的测试模块里改了上面那个既有用例。
   - 提交与合并：产品提交 `431060ea3`，已通过提交 hook 的 `pnpm check`（日志 `commit/pre-commit-431060ea3.log`，Rust 1192 通过／0 失败／22 ignored）。之后 `git merge int/data-lifecycle-125`（`e6291b787`，含票 123）无冲突，合并提交 `23a887085`。合并后本票用例重跑 PASS（`green-merged-host/`、`green-merged-ui/`），完整 `pnpm check` exit 0（`merged/pnpm-check.log`，Rust 1193 通过／0 失败／22 ignored）。
   - 未验证：原生复验（第 5 条）由协调者在 cmux 里做。步骤：①在本分支 HEAD 构建应用（`pnpm --filter @durio/desktop tauri build`）；②`python3 -I …/tools/migrations.py apps/desktop/src-tauri/src/store.rs <mig>` 取迁移，再 `python3 -I /Users/nineofour/Durio-artifacts/p2-114-int/native-a/tools/bigstore.py <mig> <data>/core.db 1000000` 重建 da-E（v6 库），按 114 原生验收的 `launch.sh` 用隔离 HOME 启动；③第一次启动先迁移（比 114 多一步；Python 实测回填约 17 秒），之后进入主界面，计时到可以操作，核对列表首屏显示 100 条，滚到底加载下一页；④另可选一个日期，看「…之前的全部 Run：共 N 个」。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-27，合并（merger，集成分支 `int/data-lifecycle-125`）：
+  - 并入 `impl/132` 的 `cf5c54e78`（产品提交 `431060ea3`，实现者合并提交 `23a887085`）；`git merge --no-ff` 无冲突，合并提交 `f26e3538a`，起点为 `e6291b787`（已是 `impl/132` 的祖先）。
+  - 检查：复用实现者合并后的完整 `pnpm check`。依据：合并结果与 `impl/132` HEAD 的全部文件完全相同（`git diff impl/132 f26e3538a` 为空），`23a887085` 到 `cf5c54e78` 之间只改了 `.scratch/`；日志 `.scratch/checks/132/merged/pnpm-check.log` 已随 `impl/132` 跟踪，与 impl-132 worktree 中的文件逐字节一致。日志中无失败：Rust 工作区合计 1325 通过／0 失败／26 ignored（durio-desktop 套件 1193／0／22），前端 `fail 0`（602＋48＋145 通过），无 `✖`。
+  - `impl-132` worktree 已删除，分支保留。未推送、未写 GitHub；State、Status、验收框未改。
