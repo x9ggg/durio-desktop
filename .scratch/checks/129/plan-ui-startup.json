@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/startupView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "票 129: the first start after a snapshot restore says how many erasures the ledger replayed"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；前端纯视图函数"
+}

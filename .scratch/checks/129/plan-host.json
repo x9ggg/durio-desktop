@@ -1,0 +1,14 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "--", "run_manager::tests::content_cleanup::", "store::runs::tests::cleanup::", "host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "apps/desktop/src-tauri/Cargo.toml", "crates", "packages/gateway/src", "scripts/fake-upstream", "Cargo.toml", "Cargo.lock", "pnpm-lock.yaml"],
+  "expectedTests": [
+    "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost",
+    "run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机固定 Node/Pi；真实 Gateway 与假上游、合成凭证；临时数据区与真实核心库"
+}

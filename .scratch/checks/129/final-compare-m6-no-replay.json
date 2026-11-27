@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/final-green-host/receipt.json",
+ "mutant": ".scratch/checks/129/final-mutant-m6-no-replay/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/snapshot_restore.rs"
+ ],
+ "failureContains": [
+  "after the replay the run reads exactly as it did after the cleanup"
+ ]
+}

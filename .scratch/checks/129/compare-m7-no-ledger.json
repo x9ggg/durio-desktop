@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/green-host/receipt.json",
+ "mutant": ".scratch/checks/129/mutant-m7-no-ledger/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/cleanup.rs"
+ ],
+ "failureContains": [
+  "No such file or directory"
+ ]
+}

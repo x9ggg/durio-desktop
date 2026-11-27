@@ -1,0 +1,35 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                    CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------------
+clean_in                       durio_desktop::store::cleanup                13   N/A       N/A
+clean_run_content              durio_desktop::store::cleanup::CoreStore     10   N/A       N/A
+choice                         durio_desktop::snapshot_restore               8   N/A       N/A
+restore                        durio_desktop::snapshot_restore               8   N/A       N/A
+clear                          durio_desktop::store::cleanup                 8   N/A       N/A
+standing                       durio_desktop::store::cleanup                 8   N/A       N/A
+replay                         durio_desktop::ledger                         6   N/A       N/A
+append                         durio_desktop::ledger::Ledger                 6   N/A       N/A
+header_version                 durio_desktop::snapshot_restore               5   N/A       N/A
+options                        durio_desktop::snapshot_restore               5   N/A       N/A
+sent_attachments               durio_desktop::store::cleanup                 5   N/A       N/A
+entries                        durio_desktop::ledger::Ledger                 4   N/A       N/A
+disable_rules_after_restore    durio_desktop::snapshot_restore               4   N/A       N/A
+move_aside                     durio_desktop::snapshot_restore               4   N/A       N/A
+refusal                        durio_desktop::snapshot_restore               4   N/A       N/A
+copy_partial                   durio_desktop::snapshot_restore               3   N/A       N/A
+put_back                       durio_desktop::snapshot_restore               3   N/A       N/A
+run                            durio_desktop::trace_cleanup::TraceCleanup    3   N/A       N/A
+before_replacing               durio_desktop::snapshot_restore               2   N/A       N/A
+install                        durio_desktop::snapshot_restore               2   N/A       N/A
+replay_ledger_after_restore    durio_desktop::snapshot_restore               2   N/A       N/A
+new                            durio_desktop::ledger::Ledger                 1   N/A       N/A
+sync_dir                       durio_desktop::snapshot_restore               1   N/A       N/A
+referenced                     durio_desktop::store::cleanup                 1   N/A       N/A
+empty_blob                     durio_desktop::trace_cleanup                  1   N/A       N/A
+clean                          durio_desktop::trace_cleanup::TraceCleanup    1   N/A       N/A
+new                            durio_desktop::trace_cleanup::TraceCleanup    1   N/A       N/A
+preview                        durio_desktop::trace_cleanup::TraceCleanup    1   N/A       N/A
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.metrics/crap.edn

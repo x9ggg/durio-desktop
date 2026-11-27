@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/final-green-host/receipt.json",
+ "mutant": ".scratch/checks/129/final-mutant-m2-request-blob-kept/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/cleanup.rs"
+ ],
+ "failureContains": [
+  "of the cleaned records is collected"
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/green-ui/receipt.json",
+    "sha256": "718bc3f4bb1ea738953d97742094aca15003dd5d59ea9822d56f454fa4759137"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/mutant-u1-pick-confirms-despite-skips/receipt.json",
+    "sha256": "29cca356a41ba4d78b85fefe09ac27fde330e6e26d3cd3898b132e35c09926be"
+  },
+  "actualChanges": [
+    "apps/desktop/src/contentCleanupView.ts"
+  ],
+  "failureContains": [
+    "3 个 Run 不能清理"
+  ],
+  "killedBy": []
+}

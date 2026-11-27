@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/green-ui/receipt.json",
+    "sha256": "718bc3f4bb1ea738953d97742094aca15003dd5d59ea9822d56f454fa4759137"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/mutant-u3-replay-step-always/receipt.json",
+    "sha256": "b686fb8ba084576358da81cb19791adb4fc6c517cf3dc3d89babe5f1e61634a3"
+  },
+  "actualChanges": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "an ordinary start shows no replay"
+  ],
+  "killedBy": [
+    "票 129: the first start after a snapshot restore says how many erasures the ledger replayed"
+  ]
+}

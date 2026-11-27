@@ -1,0 +1,8 @@
+skipReasons                  contentCleanupView.ts                         CC  1  cov 100.0%  CRAP   1.0
+confirmContentCleanup        contentCleanupView.ts                         CC  8  cov 100.0%  CRAP   8.0
+cleanupOutcome               contentCleanupView.ts                         CC  3  cov 100.0%  CRAP   3.0
+traceState                   runView.ts                                    CC  6  cov 100.0%  CRAP   6.0
+runRow                       runView.ts                                    CC  5  cov 100.0%  CRAP   5.0
+describeToolCall             runView.ts                                    CC 11  cov 100.0%  CRAP  11.0
+storeSteps                   startupView.ts                                CC  3  cov 100.0%  CRAP   3.0
+turnContextView              turnContextView.ts                            CC  6  cov 100.0%  CRAP   6.0

@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机固定 Node/Pi；真实 Gateway 与假上游、合成凭证；临时数据区与真实核心库"
+}

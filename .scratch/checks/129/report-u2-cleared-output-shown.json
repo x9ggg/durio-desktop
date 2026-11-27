@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/green-ui/receipt.json",
+    "sha256": "718bc3f4bb1ea738953d97742094aca15003dd5d59ea9822d56f454fa4759137"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/mutant-u2-cleared-output-shown/receipt.json",
+    "sha256": "af436d96af52fb2a622052713e23af20a0196fe4b79ffadd64f4205cdcaaec5d"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runView.ts"
+  ],
+  "failureContains": [
+    "内容已清理"
+  ],
+  "killedBy": [
+    "票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record"
+  ]
+}

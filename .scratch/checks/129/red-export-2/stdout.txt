@@ -1,0 +1,28 @@
+
+running 9 tests
+test trace_export::tests::the_reference_cost_follows_the_case_table_shared_with_the_interface ... ok
+test trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began ... ok
+test trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete ... ok
+test trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind ... ok
+test trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty ... ok
+test trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared ... FAILED
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... ok
+test run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential ... ok
+test run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger ... ok
+
+failures:
+
+---- trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared stdout ----
+
+thread 'trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared' (40180324) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:532:5:
+assertion `left == right` failed
+  left: Array []
+ right: Array [String("run-a")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 1233 filtered out; finished in 2.76s
+

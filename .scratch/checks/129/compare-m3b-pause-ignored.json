@@ -1,0 +1,1 @@
+{"baseline":".scratch/checks/129/green-host/receipt.json","mutant":".scratch/checks/129/mutant-m3b-pause-ignored/receipt.json","changedInputs":["apps/desktop/src-tauri/src/store/cleanup.rs"],"failureContains":["reason: Paused"]}

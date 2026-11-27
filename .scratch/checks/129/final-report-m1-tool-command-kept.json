@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/final-green-host/receipt.json",
+    "sha256": "b829eca5844358b0e41975d5ae4ef306fac79ed59d8db3748cf4f3f4405defbc"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/final-mutant-m1-tool-command-kept/receipt.json",
+    "sha256": "df004693af1c46ff06f1c31be364d9e99f5bbbf849a4bac0075a85cc0b4565fa"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/cleanup.rs"
+  ],
+  "failureContains": [
+    "echo ran >> durio-ran.log"
+  ],
+  "killedBy": [
+    "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost"
+  ]
+}

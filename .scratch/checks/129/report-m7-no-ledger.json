@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/green-host/receipt.json",
+    "sha256": "fbf57ffa7e75fa44c6c896122b7afd5fabc6948d1fa4a36a533e80373ec1cd4b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/mutant-m7-no-ledger/receipt.json",
+    "sha256": "c3576679bf46569c09f0b81c27ebb8cf83cd13fa72b3bcc4bdbbdc218f8bf6f9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/cleanup.rs"
+  ],
+  "failureContains": [
+    "No such file or directory"
+  ],
+  "killedBy": [
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back"
+  ]
+}

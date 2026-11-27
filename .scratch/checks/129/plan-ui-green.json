@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/contentCleanupView.test.ts",
+    "apps/desktop/src/startupView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record",
+    "票 129: in a cleaned trace the tool arguments, output and context content read as cleaned",
+    "票 129: the confirmation says what is removed, what stays, and which attachments other records still hold",
+    "票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why",
+    "票 129: the outcome line counts the cleaned, the already cleaned and the skipped",
+    "票 129: the first start after a snapshot restore says how many erasures the ledger replayed"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；前端纯视图函数"
+}
