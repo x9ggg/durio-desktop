@@ -724,6 +724,75 @@ mod tests {
         assert!(orphan.exists(), "nothing was collected on the blocked page");
     }
 
+    /// 在数据区 `backups/` 里放五份保存时间不同的迁移前快照，返回按保存先后排列的文件名。
+    fn five_snapshots(data: &Path) -> Vec<String> {
+        (0..5)
+            .map(|i| {
+                crate::test_support::snapshot_saved_at(
+                    &data.join("backups"),
+                    8 + i,
+                    1_700_000_000 + u64::from(i) * 100,
+                )
+            })
+            .collect()
+    }
+
+    fn backups(data: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(data.join("backups"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// 票 128：宿主就绪后的维护作业只留最近的三份迁移前快照。
+    #[tokio::test]
+    async fn a_ready_host_keeps_only_the_three_latest_snapshots() {
+        let data = tempfile::tempdir().unwrap();
+        let saved = five_snapshots(data.path());
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("a fresh data area starts the host");
+        };
+        let logged = tokio::time::timeout(Duration::from_secs(10), async {
+            while !maintenance_logged(data.path()) {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await;
+        host.shutdown().await;
+
+        assert!(logged.is_ok(), "maintenance ran and was logged");
+        let mut latest = saved[2..].to_vec();
+        latest.sort();
+        assert_eq!(backups(data.path()), latest);
+    }
+
+    /// 票 128：核心库未就绪（启动阻止页、快照恢复页）时一份快照也不删。
+    #[tokio::test]
+    async fn a_blocked_start_keeps_every_pre_migration_snapshot() {
+        let data = tempfile::tempdir().unwrap();
+        let mut saved = five_snapshots(data.path());
+        {
+            let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+            conn.pragma_update(None, "user_version", 99).unwrap();
+        }
+
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("a newer store blocks the start");
+        };
+        assert!(
+            blocked.snapshot_restore_options().is_ok(),
+            "the restore page is offered"
+        );
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        blocked.shutdown();
+
+        saved.sort();
+        assert_eq!(backups(data.path()), saved);
+    }
+
     #[tokio::test]
     async fn without_an_execution_area_the_host_does_not_start() {
         let data = tempfile::tempdir().unwrap();

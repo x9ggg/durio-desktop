@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/128/green/receipt.json", "mutant": ".scratch/checks/128/mutants/m2-keep-two/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/snapshot_retention.rs"], "failureContains": ["older snapshots"]}
