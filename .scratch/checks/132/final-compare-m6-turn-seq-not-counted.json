@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/132/final-baseline-host/receipt.json",
+ "mutant": ".scratch/checks/132/final-mutant-m6-turn-seq-not-counted/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store.rs"
+ ],
+ "failureContains": [
+  "(\"second\", 0)"
+ ]
+}

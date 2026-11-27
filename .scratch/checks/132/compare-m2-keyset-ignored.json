@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/132/baseline-host/receipt.json",
+ "mutant": ".scratch/checks/132/mutant-m2-keyset-ignored/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/runs.rs"
+ ],
+ "failureContains": [
+  "newest first, each run once"
+ ]
+}

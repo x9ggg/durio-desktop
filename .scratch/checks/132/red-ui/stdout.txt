@@ -1,0 +1,302 @@
+TAP version 13
+# Subtest: panel entries show the operation, its target, the result and HEAD before and after
+ok 1 - panel entries show the operation, its target, the result and HEAD before and after
+  ---
+  duration_ms: 11.637042
+  type: 'test'
+  ...
+# Subtest: every panel operation is named with its target
+ok 2 - every panel operation is named with its target
+  ---
+  duration_ms: 2.188583
+  type: 'test'
+  ...
+# Subtest: HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end
+ok 3 - HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end
+  ---
+  duration_ms: 0.531875
+  type: 'test'
+  ...
+# Subtest: a pending process collection is not presented as a settled panel operation
+ok 4 - a pending process collection is not presented as a settled panel operation
+  ---
+  duration_ms: 0.220042
+  type: 'test'
+  ...
+# Subtest: Git effects observed during a Run jump to their ToolCall and keep uncertain or uncollected states
+ok 5 - Git effects observed during a Run jump to their ToolCall and keep uncertain or uncollected states
+  ---
+  duration_ms: 0.702792
+  type: 'test'
+  ...
+# Subtest: the log explains that changes made outside any Run are not recorded
+ok 6 - the log explains that changes made outside any Run are not recorded
+  ---
+  duration_ms: 0.303208
+  type: 'test'
+  ...
+# Subtest: history commits seen during a Run carry a durio mark that jumps to the Run and ToolCall
+ok 7 - history commits seen during a Run carry a durio mark that jumps to the Run and ToolCall
+  ---
+  duration_ms: 0.330042
+  type: 'test'
+  ...
+# Subtest: jumping to a ToolCall selects its Run and Task in the Run list
+ok 8 - jumping to a ToolCall selects its Run and Task in the Run list
+  ---
+  duration_ms: 0.229041
+  type: 'test'
+  ...
+# Subtest: a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal, the Run read by its identity even when no loaded page holds it
+not ok 9 - a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal, the Run read by its identity even when no loaded page holds it
+  ---
+  duration_ms: 6.873667
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/gitOperationLogView.test.ts:251:1'
+  failureType: 'uncaughtException'
+  error: 'runs.find is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    toolCallJump (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/gitOperationLogView.ts:97:20)
+    EventTarget.jump (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/gitOperationLogView.ts:140:20)
+    [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+    EventTarget.dispatchEvent (node:internal/event_target:813:26)
+    jumpToToolCall (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/gitOperationLogView.ts:130:10)
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/gitOperationLogView.test.ts:261:3)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+  ...
+# Subtest: only the focused ToolCall card is scrolled into view
+ok 10 - only the focused ToolCall card is scrolled into view
+  ---
+  duration_ms: 0.151
+  type: 'test'
+  ...
+# Subtest: the log reads from the host, shows a failure reason without old entries, and ignores late answers
+ok 11 - the log reads from the host, shows a failure reason without old entries, and ignores late answers
+  ---
+  duration_ms: 0.261333
+  type: 'test'
+  ...
+# Subtest: the run list reads the next page after the last one shown, and stops when nothing is older
+not ok 12 - the run list reads the next page after the last one shown, and stops when nothing is older
+  ---
+  duration_ms: 2.257708
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:30:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'r5',
+    -   'r4'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'r5'
+    1: 'r4'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:33:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a host change rereads as many pages as are shown from the top, so a new run comes first and none repeats
+not ok 13 - a host change rereads as many pages as are shown from the top, so a new run comes first and none repeats
+  ---
+  duration_ms: 0.313666
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'r5',
+    -   'r4',
+    -   'r3',
+    -   'r2'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'r5'
+    1: 'r4'
+    2: 'r3'
+    3: 'r2'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:47:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: scrolling to the bottom of the list asks for the next page
+not ok 14 - scrolling to the bottom of the list asks for the next page
+  ---
+  duration_ms: 0.193875
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:53:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:55:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: runs are picked one by one, and choosing a date picks every run accepted before that local day
+not ok 15 - runs are picked one by one, and choosing a date picks every run accepted before that local day
+  ---
+  duration_ms: 3.812208
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:59:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + null
+    - {
+    -   kind: 'runs',
+    -   runIds: [
+    -     'a',
+    -     'b'
+    -   ]
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    kind: 'runs'
+    runIds:
+      0: 'a'
+      1: 'b'
+  actual: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:65:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the selection line counts the picked runs, and for a date waits for the host’s count
+not ok 16 - the selection line counts the picked runs, and for a date waits for the host’s count
+  ---
+  duration_ms: 0.601458
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:76:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '' !== '已选 1 个 Run'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '已选 1 个 Run'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:78:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+ok 17 - 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+  ---
+  duration_ms: 1.147125
+  type: 'test'
+  ...
+# Subtest: 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+ok 18 - 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+  ---
+  duration_ms: 0.185958
+  type: 'test'
+  ...
+# Subtest: 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+ok 19 - 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+  ---
+  duration_ms: 0.099875
+  type: 'test'
+  ...
+# Subtest: 票 75: late reports and partial snapshots are not added on top of the final values
+ok 20 - 票 75: late reports and partial snapshots are not added on top of the final values
+  ---
+  duration_ms: 0.114416
+  type: 'test'
+  ...
+# Subtest: 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+ok 21 - 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+  ---
+  duration_ms: 0.083084
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+ok 22 - 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+  ---
+  duration_ms: 0.424625
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope without any model call says so instead of showing zero usage
+ok 23 - 票 75: a scope without any model call says so instead of showing zero usage
+  ---
+  duration_ms: 0.116083
+  type: 'test'
+  ...
+# Subtest: 票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task
+not ok 24 - 票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task
+  ---
+  duration_ms: 0.244041
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/usageView.test.ts:202:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'filter')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    readTaskUsage (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/usageView.ts:92:20)
+    async TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/usageView.test.ts:216:19)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 17
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 212.785167

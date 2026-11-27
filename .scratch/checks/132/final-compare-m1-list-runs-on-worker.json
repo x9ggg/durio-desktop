@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/132/final-baseline-host/receipt.json",
+ "mutant": ".scratch/checks/132/final-mutant-m1-list-runs-on-worker/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/main.rs"
+ ],
+ "failureContains": [
+  "took every runtime worker"
+ ]
+}

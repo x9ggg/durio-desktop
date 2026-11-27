@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runListView.test.ts",
+    "apps/desktop/src/gitOperationLogView.test.ts",
+    "apps/desktop/src/usageView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the run list reads the next page after the last one shown, and stops when nothing is older",
+    "a host change rereads as many pages as are shown from the top, so a new run comes first and none repeats",
+    "scrolling to the bottom of the list asks for the next page",
+    "runs are picked one by one, and choosing a date picks every run accepted before that local day",
+    "the selection line counts the picked runs, and for a date waits for the host’s count",
+    "a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal, the Run read by its identity even when no loaded page holds it",
+    "票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；前端纯视图函数与宿主命令替身"
+}

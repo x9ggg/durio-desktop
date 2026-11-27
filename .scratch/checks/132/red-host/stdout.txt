@@ -1,0 +1,58 @@
+
+running 5 tests
+test store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace ... FAILED
+test store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first ... FAILED
+test store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped ... FAILED
+test run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread ... FAILED
+test run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command ... FAILED
+
+failures:
+
+---- store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace stdout ----
+
+thread 'store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace' (29232495) panicked at apps/desktop/src-tauri/src/store/runs/tests/list.rs:95:5:
+assertion `left == right` failed
+  left: []
+ right: ["old-2", "old-1"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first stdout ----
+
+thread 'store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first' (29232498) panicked at apps/desktop/src-tauri/src/store/runs/tests/list.rs:140:5:
+assertion `left == right` failed
+  left: []
+ right: [("second", 2), ("first", 1)]
+
+---- store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped stdout ----
+
+thread 'store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped' (29232496) panicked at apps/desktop/src-tauri/src/store/runs/tests/list.rs:53:5:
+assertion `left == right` failed: pages hold 100 runs of this workspace
+  left: [251, 252, 252]
+ right: [100, 100, 50]
+
+---- run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21b88-fb25-73ed-93a7-68dfaf23c511", pid: 54276, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Connected { gateway_instance_id: "01a21b88-fb29-7180-abde-20b9b9dab8c3", pid: 54278, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread' (29232494) panicked at apps/desktop/src-tauri/src/run_list_commands.rs:171:5:
+count_selected_runs held the delivering thread
+[durio] gateway 进程组 54276 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+
+thread 'run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command' (29232493) panicked at apps/desktop/src-tauri/src/run_list_commands.rs:151:5:
+list_runs held the delivering (main) thread while it waited for the store
+
+
+failures:
+    run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command
+    run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread
+    store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace
+    store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped
+    store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 14.10s
+

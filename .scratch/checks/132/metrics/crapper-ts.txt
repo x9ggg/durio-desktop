@@ -1,0 +1,34 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+summarize                      usageView                              7 100.0%      7.0
+coverage                       usageView                              5 100.0%      5.0
+afterText                      gitOperationLogView                    4 100.0%      4.0
+followToolCallJumps            gitOperationLogView                    4 100.0%      4.0
+pickLine                       runListView                            4 100.0%      4.0
+historyMark                    gitOperationLogView                    3 100.0%      3.0
+operationLogFlow               gitOperationLogView                    3 100.0%      3.0
+revealFocused                  gitOperationLogView                    3 100.0%      3.0
+readNextPage                   runListView                            3 100.0%      3.0
+rereadRunList                  runListView                            3 100.0%      3.0
+selectionOf                    runListView                            3 100.0%      3.0
+togglePick                     runListView                            3 100.0%      3.0
+logRow                         gitOperationLogView                    2 100.0%      2.0
+toolCallJump                   gitOperationLogView                    2 100.0%      2.0
+isPicked                       runListView                            2 100.0%      2.0
+pickBefore                     runListView                            2 100.0%      2.0
+readTaskUsage                  usageView                              2 100.0%      2.0
+actionText                     gitOperationLogView                    1 100.0%      1.0
+emptyLogView                   gitOperationLogView                    1 100.0%      1.0
+jumpToToolCall                 gitOperationLogView                    1 100.0%      1.0
+logTime                        gitOperationLogView                    1 100.0%      1.0
+operationLogRows               gitOperationLogView                    1 100.0%      1.0
+panelRow                       gitOperationLogView                    1 100.0%      1.0
+nearBottom                     runListView                            1 100.0%      1.0
+startOfDay                     runListView                            1 100.0%      1.0
+requestUsage                   usageView                              1 100.0%      1.0
+taskUsage                      usageView                              1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/.metrics/crap.edn
