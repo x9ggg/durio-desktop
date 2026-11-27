@@ -1,0 +1,29 @@
+
+running 10 tests
+test blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged ... ok
+test host::tests::a_blocked_start_does_not_run_maintenance ... ok
+test maintenance::tests::an_orphan_is_deleted_only_after_the_grace_period ... ok
+test maintenance::tests::writing_the_same_content_again_restarts_the_grace_period ... ok
+test maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks ... ok
+test maintenance::tests::the_job_runs_at_start_and_then_every_six_hours ... FAILED
+test maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone ... ok
+test maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period ... ok
+test host::tests::a_ready_host_runs_maintenance_and_logs_it ... ok
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... ok
+
+failures:
+
+---- maintenance::tests::the_job_runs_at_start_and_then_every_six_hours stdout ----
+
+thread 'maintenance::tests::the_job_runs_at_start_and_then_every_six_hours' (32361437) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:301:5:
+assertion `left == right` failed: [0, 10800000, 21600000]
+  left: 10800000
+ right: 21600000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    maintenance::tests::the_job_runs_at_start_and_then_every_six_hours
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 2.43s
+

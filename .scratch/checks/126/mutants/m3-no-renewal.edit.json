@@ -1,0 +1,1 @@
+{"file": "apps/desktop/src-tauri/src/blob_store.rs", "old": "Ok(file) => file\n                .set_modified(std::time::SystemTime::now())\n                .map(|()| true),", "new": "Ok(file) => { drop(file); Ok(true) }"}

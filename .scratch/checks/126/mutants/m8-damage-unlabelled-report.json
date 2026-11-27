@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is RUNNER_ERROR, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/green-merged/receipt.json",
+    "sha256": "e306b9e1c4616a10e907db1b8561496b28584e46948474222de0c8fde6c291f3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/mutants/m8-damage-unlabelled/receipt.json",
+    "sha256": "f1e3413665a1c0a8276f119294010e1da7cd1804f6c91ff0d2879ca5cacf4c70"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/blob_store.rs"
+  ],
+  "failureContains": [
+    "内容损坏"
+  ],
+  "killedBy": []
+}

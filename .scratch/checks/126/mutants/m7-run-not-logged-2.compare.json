@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/126/green-merged-2/receipt.json",
+  "mutant": ".scratch/checks/126/mutants/m7-run-not-logged-2/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/maintenance.rs"
+  ],
+  "failureContains": [
+    "maintenance ran and was logged"
+  ]
+}

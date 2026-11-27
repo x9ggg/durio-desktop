@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/126/green-merged-2/receipt.json",
+  "mutant": ".scratch/checks/126/mutants/m8-damage-unlabelled-2/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/blob_store.rs"
+  ],
+  "failureContains": [
+    "another record under the same identity is damage"
+  ]
+}

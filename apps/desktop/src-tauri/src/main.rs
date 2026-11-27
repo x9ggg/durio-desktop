@@ -13,6 +13,7 @@ mod git_read;
 mod host;
 mod instance;
 mod lifecycle;
+mod maintenance;
 mod model_service;
 mod model_settings;
 #[cfg(target_os = "macos")]

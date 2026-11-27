@@ -1,0 +1,1 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/apps/desktop/src-tauri)
