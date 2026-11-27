@@ -292,7 +292,15 @@ impl Host {
         test_home: Option<PathBuf>,
         boot: &Boot,
     ) -> Result<Launched, String> {
-        let opened = CoreStore::open_reporting(area.clone(), &|progress| boot.migration(progress));
+        // 迁移可能写库很久：放到阻塞线程上，被进度唤醒的启动页等待者才不会困在这条工作线程上（票 123）。
+        let opened = {
+            let (area, boot) = (area.clone(), boot.clone());
+            tokio::task::spawn_blocking(move || {
+                CoreStore::open_reporting(area, &|progress| boot.migration(progress))
+            })
+            .await
+            .expect("打开核心库的任务不会 panic")
+        };
         let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
             previous_exit: area.previous_exit().clone(),
@@ -1066,6 +1074,99 @@ mod tests {
             boot.published(),
             expected,
             "isolation, Gateway and the rest start only after the last migration"
+        );
+    }
+
+    /// 票 123：真实应用里宿主启动由 Tauri 的多线程运行时执行，启动页的 `startup_report` 是同一运行时上的另一个等待者。
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_start_page_hears_a_migration_step_while_the_store_is_still_migrating() {
+        let data = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+        {
+            let conn = rusqlite::Connection::open(area.core_db()).unwrap();
+            for sql in &crate::store::MIGRATIONS[..6] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 6).unwrap();
+        }
+        let boot = Boot::new();
+        // 启动页：同一运行时上的任务，像 `startup_report` 那样每次等下一个不同的进度。
+        let (heard, hearing) = std::sync::mpsc::channel();
+        let page = boot.clone();
+        tokio::spawn(async move {
+            let mut seen = None;
+            loop {
+                let progress = page.after(seen).await;
+                let settled = !matches!(progress, StartupProgress::Running { .. });
+                if heard.send(progress.clone()).is_err() || settled {
+                    break;
+                }
+                seen = Some(progress);
+            }
+        });
+        let first = hearing.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(
+            first,
+            StartupProgress::Running {
+                step: StartupPhase::Data,
+                migration: None
+            }
+        );
+        // 第 1 步迁移发布后，发布线程像一步耗时的迁移那样不让出，最多等启动页 5 秒。
+        let hearing = std::sync::Mutex::new(hearing);
+        let (during, held) = std::sync::mpsc::channel();
+        boot.after_publish(move |progress| {
+            let StartupProgress::Running {
+                migration: Some(MigrationProgress::Migrating { step: 1, .. }),
+                ..
+            } = progress
+            else {
+                return;
+            };
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            let hearing = crate::shared::unpoisoned(&hearing);
+            let heard_a_step = loop {
+                match hearing
+                    .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+                {
+                    Ok(StartupProgress::Running {
+                        migration: Some(MigrationProgress::Migrating { .. }),
+                        ..
+                    }) => break true,
+                    Ok(_) => continue,
+                    Err(_) => break false,
+                }
+            };
+            during.send(heard_a_step).unwrap();
+        });
+
+        let starting = boot.clone();
+        let home = data.path().to_path_buf();
+        let exec = data.path().join("cache/exec");
+        let launched = tokio::spawn(async move {
+            Host::start_in_account(
+                area,
+                GatewayLaunch::development,
+                SupervisorLaunch::development(exec),
+                ModelSources::unconfigured(),
+                Box::new(|_| {}),
+                Some(home),
+                &starting,
+            )
+            .await
+        })
+        .await
+        .unwrap()
+        .unwrap();
+        let Launched::Ready(host) = launched else {
+            panic!("the old store is migrated and the host starts");
+        };
+        host.shutdown().await;
+
+        assert_eq!(
+            held.try_recv(),
+            Ok(true),
+            "the start page hears 迁移 · 第 k 步 while the store is still migrating, not only after it"
         );
     }
 
