@@ -123,6 +123,8 @@ impl Launched {
 }
 
 pub struct Host {
+    /// 维护作业（票 126）；收束时停下。
+    maintenance: tokio::task::AbortHandle,
     pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
     /// 本次启动对数据区与核心库做了什么。
     pub startup: StartupReport,
@@ -385,6 +387,7 @@ impl Host {
         });
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
         let panel_parts = (workbench.clone(), blobs.clone());
+        let maintenance_parts = (store.clone(), blobs.clone());
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -412,7 +415,16 @@ impl Host {
             panel_parts.1,
             writes.clone(),
         );
+        // 票 126：核心库已就绪、宿主即将开放时开始维护作业；启动被阻止时不会走到这里。
+        let maintenance = crate::maintenance::Maintenance::new(
+            maintenance_parts.0,
+            maintenance_parts.1,
+            area.clone(),
+            Arc::new(crate::shared::now_millis),
+        )
+        .start();
         Ok(Launched::Ready(Box::new(Self {
+            maintenance,
             lifecycle,
             startup,
             area,
@@ -486,7 +498,7 @@ fn log_startup(area: &AppDataArea, startup: &StartupReport) {
     }
 }
 
-fn append_host_log(area: &AppDataArea, record: serde_json::Value) -> Result<(), String> {
+pub(crate) fn append_host_log(area: &AppDataArea, record: serde_json::Value) -> Result<(), String> {
     let log = &area.logs().host;
     log.prepare()
         .and_then(|()| log.append(record, true))
@@ -648,6 +660,68 @@ mod tests {
         })
         .await
         .is_ok()
+    }
+
+    /// 在数据区里留一份两天前写入、没有任何引用的 Blob，返回它的文件位置。
+    fn stale_orphan(data: &Path) -> PathBuf {
+        let area = Arc::new(AppDataArea::reacquire(data).unwrap());
+        let blobs = BlobStore::new(area.clone());
+        let orphan = blobs.put(b"left behind", "text/plain").unwrap();
+        let path = blobs.path_for_test(orphan.id());
+        std::fs::File::open(&path)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(2 * 86_400))
+            .unwrap();
+        area.exit_cleanly().unwrap();
+        path
+    }
+
+    fn maintenance_logged(data: &Path) -> bool {
+        std::fs::read_to_string(data.join("logs/host.log"))
+            .unwrap_or_default()
+            .lines()
+            .any(|line| line.contains("\"event\":\"maintenance\""))
+    }
+
+    /// 票 126：宿主就绪后维护作业运行一次，回收过了宽限期的孤儿，范围与结果写进宿主日志。
+    #[tokio::test]
+    async fn a_ready_host_runs_maintenance_and_logs_it() {
+        let data = tempfile::tempdir().unwrap();
+        let orphan = stale_orphan(data.path());
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("a fresh data area starts the host");
+        };
+        let logged = tokio::time::timeout(Duration::from_secs(10), async {
+            while !maintenance_logged(data.path()) {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await;
+        host.shutdown().await;
+
+        assert!(logged.is_ok(), "maintenance ran and was logged");
+        assert!(!orphan.exists(), "the stale orphan was collected");
+    }
+
+    /// 票 126：核心库未就绪（启动阻止页）时不运行维护作业。
+    #[tokio::test]
+    async fn a_blocked_start_does_not_run_maintenance() {
+        let data = tempfile::tempdir().unwrap();
+        let orphan = stale_orphan(data.path());
+        {
+            let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+            conn.pragma_update(None, "user_version", 99).unwrap();
+        }
+
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("a newer store blocks the start");
+        };
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        blocked.shutdown();
+
+        assert!(!maintenance_logged(data.path()));
+        assert!(orphan.exists(), "nothing was collected on the blocked page");
     }
 
     #[tokio::test]
@@ -1481,6 +1555,10 @@ mod tests {
         const DAY_MS: i64 = 86_400_000;
         let now = crate::shared::now_millis();
         let host_log = &host.area.logs().host;
+        // 启动时那一次维护作业（票 126）也写宿主日志；等它写完再取基准。
+        while !maintenance_logged(data.path()) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let before = std::fs::read_to_string(host_log.path()).unwrap();
         let retained =
             serde_json::json!({ "at": now - 4 * DAY_MS, "event": "retained host record" });

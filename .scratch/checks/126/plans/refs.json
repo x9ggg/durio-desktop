@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period", "--", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": ["maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period"],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与真实核心库"
+}

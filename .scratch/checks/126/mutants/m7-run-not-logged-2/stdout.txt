@@ -1,0 +1,62 @@
+
+running 10 tests
+test blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged ... ok
+test host::tests::a_blocked_start_does_not_run_maintenance ... ok
+test maintenance::tests::an_orphan_is_deleted_only_after_the_grace_period ... ok
+test maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone ... FAILED
+test maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period ... FAILED
+test maintenance::tests::writing_the_same_content_again_restarts_the_grace_period ... ok
+test maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks ... FAILED
+test maintenance::tests::the_job_runs_at_start_and_then_every_six_hours ... FAILED
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... ok
+test host::tests::a_ready_host_runs_maintenance_and_logs_it ... FAILED
+
+failures:
+
+---- maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone stdout ----
+[durio] {"at":1795867446013,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":1,"removed":0,"to":"fd28effdd81286544cb6e0ab6a69864ce69f00f17a82a65245c5f0254e5aee65"},"event":"maintenance"}
+
+thread 'maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone' (32922302) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:155:33:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period stdout ----
+[durio] {"at":1795867446013,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":1,"removed":1,"to":"c4a782ebe8a6d20521046a382fdc83726b2ae57332d44ec2bf905b1526f55697"},"event":"maintenance"}
+
+thread 'maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period' (32922304) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:88:35:
+called `Option::unwrap()` on a `None` value
+
+---- maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks stdout ----
+[durio] {"at":1795867446013,"blobs":{"complete":false,"failed":[],"fresh":0,"from":null,"referenced":0,"removed":2,"to":"77b8fbe53a95a9bed62f2c04e8ea9ce8fe58e6fcd144dd3fb87c5351064a4c58"},"event":"maintenance"}
+
+thread 'maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks' (32922301) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:239:33:
+called `Option::unwrap()` on a `None` value
+
+---- maintenance::tests::the_job_runs_at_start_and_then_every_six_hours stdout ----
+[durio] {"at":1795777446037,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":0,"removed":0,"to":null},"event":"maintenance"}
+[durio] {"at":1795799046037,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":0,"removed":0,"to":null},"event":"maintenance"}
+[durio] {"at":1795820646037,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":0,"removed":0,"to":null},"event":"maintenance"}
+
+thread 'maintenance::tests::the_job_runs_at_start_and_then_every_six_hours' (32922305) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:298:5:
+the job ran 0 times in 13 hours
+
+---- host::tests::a_ready_host_runs_maintenance_and_logs_it stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21cad-40a7-73c6-a5bb-264fed330c5f", pid: 84703, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] {"at":1795777446564,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":0,"removed":1,"to":"6b56f89a918f2feb33c2270465aed9b0e2ed2b3bc0ba33bd743b7ff1631181c1"},"event":"maintenance"}
+[durio] gateway 进程组 84703 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::a_ready_host_runs_maintenance_and_logs_it' (32922300) panicked at apps/desktop/src-tauri/src/host.rs:703:9:
+maintenance ran and was logged
+
+
+failures:
+    host::tests::a_ready_host_runs_maintenance_and_logs_it
+    maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks
+    maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone
+    maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period
+    maintenance::tests::the_job_runs_at_start_and_then_every_six_hours
+
+test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 11.69s
+

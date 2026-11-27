@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/green-merged/receipt.json",
+    "sha256": "e306b9e1c4616a10e907db1b8561496b28584e46948474222de0c8fde6c291f3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/mutants/m3-no-renewal/receipt.json",
+    "sha256": "370dd2a0a224eb23f141a5d4956ac746201fd260a33cfe03a8513a4dc66fe1a9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/blob_store.rs"
+  ],
+  "failureContains": [
+    "fx.kept(orphan.id())"
+  ],
+  "killedBy": [
+    "maintenance::tests::writing_the_same_content_again_restarts_the_grace_period"
+  ]
+}

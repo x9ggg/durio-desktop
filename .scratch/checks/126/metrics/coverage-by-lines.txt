@@ -1,0 +1,17 @@
+覆盖按函数行区间从 lcov.info 计算（crapper 未对上 lcov）；CC 取自 crapper-rs.txt；CRAP = CC²(1−c)³+CC
+collect_blobs            maintenance.rs         L106-139 CC 7 cov 27/30 90.0% CRAP 7.0
+count                    maintenance.rs         L43-50 CC 5 cov 6/7 85.7% CRAP 5.1
+reference_columns        maintenance.rs         L142-150 CC 4 cov 8/9 88.9% CRAP 4.0
+shard_ids                maintenance.rs         L153-167 CC 3 cov 9/13 69.2% CRAP 3.3
+collect_one              maintenance.rs         L170-182 CC 2 cov 13/13 100.0% CRAP 2.0
+run_once                 maintenance.rs         L92-103 CC 2 cov 10/11 90.9% CRAP 2.0
+start                    maintenance.rs         L70-89 CC 4 cov 11/15 73.3% CRAP 4.3
+blob_reference_columns   store/blobs.rs         L10-21 CC 5 cov 11/12 91.7% CRAP 5.0
+blob_ids_with_prefix     store/blobs.rs         L24-29 CC 3 cov 6/6 100.0% CRAP 3.0
+release_blob             store/blobs.rs         L32-60 CC 8 cov 28/29 96.6% CRAP 8.0
+put                      blob_store.rs          L87-115 CC 9 cov 22/26 84.6% CRAP 9.3
+renew                    blob_store.rs          L118-129 CC 4 cov 10/11 90.9% CRAP 4.0
+ids_with_prefix          blob_store.rs          L132-146 CC 8 cov 12/13 92.3% CRAP 8.0
+collect                  blob_store.rs          L150-175 CC 9 cov 22/25 88.0% CRAP 9.1
+modified_ms              blob_store.rs          L235-244 CC 4 cov 6/8 75.0% CRAP 4.2
+get_verified             blob_store.rs          L202-211 CC 3 cov 8/10 80.0% CRAP 3.1

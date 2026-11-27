@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/126/green-merged/receipt.json",
+  "mutant": ".scratch/checks/126/mutants/m2-no-grace/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/blob_store.rs"
+  ],
+  "failureContains": [
+    "in-flight write"
+  ]
+}

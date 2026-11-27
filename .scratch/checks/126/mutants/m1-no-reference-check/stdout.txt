@@ -1,0 +1,37 @@
+
+running 10 tests
+test blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged ... ok
+test host::tests::a_blocked_start_does_not_run_maintenance ... ok
+test maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone ... FAILED
+test maintenance::tests::writing_the_same_content_again_restarts_the_grace_period ... ok
+test maintenance::tests::an_orphan_is_deleted_only_after_the_grace_period ... ok
+test maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period ... FAILED
+test maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks ... ok
+test maintenance::tests::the_job_runs_at_start_and_then_every_six_hours ... ok
+test host::tests::a_ready_host_runs_maintenance_and_logs_it ... ok
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... ok
+
+failures:
+
+---- maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone stdout ----
+
+thread 'maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone' (32281488) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:156:5:
+assertion `left == right` failed: {"at":1795865280919,"blobs":{"complete":true,"failed":["Blob fd28effdd81286544cb6e0ab6a69864ce69f00f17a82a65245c5f0254e5aee65：FOREIGN KEY constraint failed"],"fresh":0,"from":null,"referenced":0,"removed":0,"to":"fd28effdd81286544cb6e0ab6a69864ce69f00f17a82a65245c5f0254e5aee65"},"event":"maintenance"}
+  left: Number(0)
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period stdout ----
+
+thread 'maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period' (32281490) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:89:9:
+assertion `left == right` failed: attempt.request_blob: {"at":1795865280928,"blobs":{"complete":true,"failed":["Blob c4a782ebe8a6d20521046a382fdc83726b2ae57332d44ec2bf905b1526f55697：FOREIGN KEY constraint failed"],"fresh":0,"from":null,"referenced":0,"removed":1,"to":"c4a782ebe8a6d20521046a382fdc83726b2ae57332d44ec2bf905b1526f55697"},"event":"maintenance"}
+  left: Array [String("Blob c4a782ebe8a6d20521046a382fdc83726b2ae57332d44ec2bf905b1526f55697：FOREIGN KEY constraint failed")]
+ right: Array []
+
+
+failures:
+    maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone
+    maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period
+
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 2.29s
+

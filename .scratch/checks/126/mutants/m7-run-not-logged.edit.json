@@ -1,0 +1,1 @@
+{"file": "apps/desktop/src-tauri/src/maintenance.rs", "old": "if let Err(problem) = crate::host::append_host_log(&self.area, record) {", "new": "if let Err(problem) = Err::<(), _>(format!(\"{record}\")) {"}
