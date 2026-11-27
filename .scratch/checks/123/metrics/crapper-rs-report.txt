@@ -1,0 +1,44 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                         Namespace                             CC    Cov%     CRAP
+------------------------------------------------------------------------------------------
+start_in_account                 durio_desktop::host::Host              9   0.0%     90.0
+wait_quit_resources              durio_desktop::host::Host              7   0.0%     56.0
+request_quit_stops               durio_desktop::host::Host              6   0.0%     42.0
+restore_snapshot                 durio_desktop::host::BlockedStartup    5   0.0%     30.0
+change_model_service             durio_desktop::host::Host              3   0.0%     12.0
+confirm_quit                     durio_desktop::host::Host              3   0.0%     12.0
+launch_claimed                   durio_desktop::host::Host              3   0.0%     12.0
+refresh_quit_targets             durio_desktop::host::Host              3   0.0%     12.0
+register                         durio_desktop::host::Launched          3   0.0%     12.0
+fail_run_startup                 durio_desktop::host                    2   0.0%      6.0
+log_startup                      durio_desktop::host                    2   0.0%      6.0
+offers_snapshot_restore          durio_desktop::host::BlockedStartup    2   0.0%      6.0
+snapshot_restore_options         durio_desktop::host::BlockedStartup    2   0.0%      6.0
+launch                           durio_desktop::host::Host              2   0.0%      6.0
+observe_quit_refresh_for_test    durio_desktop::host::Host              2   0.0%      6.0
+quit_resources                   durio_desktop::host::Host              2   0.0%      6.0
+quit_targets                     durio_desktop::host::Host              2   0.0%      6.0
+request_quit                     durio_desktop::host::Host              2   0.0%      6.0
+start                            durio_desktop::host::Host              2   0.0%      6.0
+publish                          durio_desktop::host::boot::Boot        2   0.0%      6.0
+append_host_log                  durio_desktop::host                    1   0.0%      2.0
+offers_snapshot_restore          durio_desktop::host                    1   0.0%      2.0
+shutdown                         durio_desktop::host::BlockedStartup    1   0.0%      2.0
+cancel_quit                      durio_desktop::host::Host              1   0.0%      2.0
+hold_quit_after_refresh_for_test durio_desktop::host::Host              1   0.0%      2.0
+hold_quit_after_stop_for_test    durio_desktop::host::Host              1   0.0%      2.0
+start_with_home                  durio_desktop::host::Host              1   0.0%      2.0
+after                            durio_desktop::host::boot::Boot        1   0.0%      2.0
+after_publish                    durio_desktop::host::boot::Boot        1   0.0%      2.0
+fail                             durio_desktop::host::boot::Boot        1   0.0%      2.0
+finish                           durio_desktop::host::boot::Boot        1   0.0%      2.0
+migration                        durio_desktop::host::boot::Boot        1   0.0%      2.0
+new                              durio_desktop::host::boot::Boot        1   0.0%      2.0
+published                        durio_desktop::host::boot::Boot        1   0.0%      2.0
+settled                          durio_desktop::host::boot::Boot        1   0.0%      2.0
+step                             durio_desktop::host::boot::Boot        1   0.0%      2.0
+wait_for                         durio_desktop::host::boot::Boot        1   0.0%      2.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-123/.metrics/crap.edn
