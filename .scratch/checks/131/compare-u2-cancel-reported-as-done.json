@@ -1,0 +1,8 @@
+{
+  "baseline": ".scratch/checks/131/baseline-ui/receipt.json",
+  "mutant": ".scratch/checks/131/mutant-u2-cancel-reported-as-done/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/traceExportView.ts"
+  ],
+  "failureContains": []
+}

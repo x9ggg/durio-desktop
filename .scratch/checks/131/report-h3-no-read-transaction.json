@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/baseline-host/receipt.json",
+    "sha256": "62e27ee1259794b049cacb98f091ff35db88e8f983016a6985ef83d9f08261db"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h3-no-read-transaction/receipt.json",
+    "sha256": "72894d45fe5bd7f9ccf7e64bd1e3a578fc80fe560268c60c03ac077c0b8754c8"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/export.rs"
+  ],
+  "failureContains": [
+    "the request begun later is not included"
+  ],
+  "killedBy": []
+}

@@ -234,30 +234,41 @@ fn save_attachments(
     let mut mapping = BufWriter::new(File::create(dir.join("attachments.jsonl"))?);
     let mut gaps = Vec::new();
     for (blob, referrers) in attachments {
-        let facts = snapshot.blob(&blob)?;
-        let (file, gap) = match blobs.get_verified(&blob) {
-            Ok(bytes) => {
-                std::fs::write(folder.join(&blob), bytes)?;
-                (Some(format!("attachments/{blob}")), None)
-            }
-            Err(e) => (None, Some(blob_gap(&e))),
-        };
-        if let Some(reason) = &gap {
-            gaps.push(json!({ "kind": "attachment", "blob": blob, "reason": reason }));
-        }
-        let line = json!({
-            "blob": blob,
-            "file": file,
-            "mediaType": facts.as_ref().map(|f| f.media_type.clone()),
-            "byteLen": facts.as_ref().map(|f| f.byte_len),
-            "referencedBy": referrers,
-            "gap": gap,
-        });
+        let (line, gap) = save_attachment(&folder, snapshot, blobs, &blob, referrers)?;
+        gaps.extend(gap);
         serde_json::to_writer(&mut mapping, &line)?;
         mapping.write_all(b"\n")?;
     }
     mapping.flush()?;
     Ok(gaps)
+}
+
+/// 另存一个附件；返回它的映射记录，以及读不到时的缺口。
+fn save_attachment(
+    folder: &Path,
+    snapshot: &TraceSnapshot,
+    blobs: &BlobStore,
+    blob: &str,
+    referrers: Vec<Value>,
+) -> Result<(Value, Option<Value>), Failed> {
+    let facts = snapshot.blob(blob)?;
+    let (file, gap) = match blobs.get_verified(blob) {
+        Ok(bytes) => {
+            std::fs::write(folder.join(blob), bytes)?;
+            (Some(format!("attachments/{blob}")), None)
+        }
+        Err(e) => (None, Some(blob_gap(&e))),
+    };
+    let line = json!({
+        "blob": blob,
+        "file": file,
+        "mediaType": facts.as_ref().map(|f| f.media_type.clone()),
+        "byteLen": facts.as_ref().map(|f| f.byte_len),
+        "referencedBy": referrers,
+        "gap": gap,
+    });
+    let gap = gap.map(|reason| json!({ "kind": "attachment", "blob": blob, "reason": reason }));
+    Ok((line, gap))
 }
 
 fn blob_gap(e: &std::io::Error) -> String {
@@ -414,25 +425,35 @@ fn write_usage(dir: &Path, snapshot: &TraceSnapshot, runs: &[String]) -> Result<
     let mut all = Tally::default();
     // 与 runs.jsonl 相同，按受理顺序。
     for run in runs.iter().rev() {
-        let (binding, requests) = snapshot.usage(run)?;
-        let mut tally = Tally::default();
-        for request in &requests {
-            for attempt in &request.attempts {
-                let cost = attempt_cost(attempt, &binding, &book);
-                for row in measurement_rows(run, request, attempt, &cost) {
-                    write_row(&mut out, &row)?;
-                }
-                tally.add(attempt, cost);
-            }
-        }
-        write_row(&mut out, &tally.run_row(run))?;
-        all.merge(tally);
+        all.merge(write_run_usage(&mut out, snapshot, &book, run)?);
     }
     for row in all.currency_rows() {
         write_row(&mut out, &row)?;
     }
     out.flush()?;
     Ok(())
+}
+
+/// 一个 Run 的测量行与它的小计行；返回它的计数，供按币种的小计合并。
+fn write_run_usage(
+    out: &mut impl Write,
+    snapshot: &TraceSnapshot,
+    book: &PriceBook,
+    run: &str,
+) -> Result<Tally, Failed> {
+    let (binding, requests) = snapshot.usage(run)?;
+    let mut tally = Tally::default();
+    for request in &requests {
+        for attempt in &request.attempts {
+            let cost = attempt_cost(attempt, &binding, book);
+            for row in measurement_rows(run, request, attempt, &cost) {
+                write_row(out, &row)?;
+            }
+            tally.add(attempt, cost);
+        }
+    }
+    write_row(out, &tally.run_row(run))?;
+    Ok(tally)
 }
 
 fn state_text(state: AttemptState) -> String {

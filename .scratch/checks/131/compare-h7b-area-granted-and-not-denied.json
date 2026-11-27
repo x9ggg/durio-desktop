@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/131/baseline-host/receipt.json",
+  "mutant": ".scratch/checks/131/mutant-h7b-area-granted-and-not-denied/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/supervisor.rs"],
+  "failureContains": ["隔离自检未通过（边界内对应用数据区的访问没有被拒绝"]
+}

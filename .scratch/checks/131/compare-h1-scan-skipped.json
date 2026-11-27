@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/131/baseline-host/receipt.json",
+  "mutant": ".scratch/checks/131/mutant-h1-scan-skipped/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/trace_export.rs"
+  ],
+  "failureContains": [
+    "unwrap_err"
+  ]
+}

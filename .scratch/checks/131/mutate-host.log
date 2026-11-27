@@ -1,0 +1,14 @@
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h1-scan-skipped"}
+h1-scan-skipped worktrees/impl-131/.scratch/checks/131/report-h1-scan-skipped.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h2-cleared-not-stripped"}
+h2-cleared-not-stripped s/impl-131/.scratch/checks/131/report-h2-cleared-not-stripped.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h3-no-read-transaction"}
+h3-no-read-transaction p/.claude/worktrees/impl-131/.scratch/checks/131/report-h3-no-read-transaction.json","reason":"expected diagnostics are absent from the failing target; Cargo comparisons require captured test output"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h4-first-version-not-backfilling"}
+h4-first-version-not-backfilling 1/.scratch/checks/131/report-h4-first-version-not-backfilling.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h5-partial-usage-priced"}
+h5-partial-usage-priced s/impl-131/.scratch/checks/131/report-h5-partial-usage-priced.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h6-staging-left-behind"}
+h6-staging-left-behind es/impl-131/.scratch/checks/131/report-h6-staging-left-behind.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}
+{"verdict":"PASS","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h7-data-area-not-denied"}
+h7-data-area-not-denied {"verdict":"SURVIVED","out":"/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/report-h7-data-area-not-denied.json","reason":"expected tests still passed"}
