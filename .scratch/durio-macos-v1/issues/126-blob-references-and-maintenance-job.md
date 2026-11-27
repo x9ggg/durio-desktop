@@ -4,7 +4,7 @@ ID: 126
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: durio-impl-126（2026-11-27 认领，分支 `impl/126`）
 Blocked by: none
 Parent: 125
 Stage: P2

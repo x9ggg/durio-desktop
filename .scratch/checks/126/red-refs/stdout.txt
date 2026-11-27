@@ -1,0 +1,18 @@
+
+running 1 test
+test maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period ... FAILED
+
+failures:
+
+---- maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period stdout ----
+
+thread 'maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period' (29129596) panicked at apps/desktop/src-tauri/src/maintenance/tests.rs:74:9:
+the unreferenced control blob was not collected
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 0.12s
+

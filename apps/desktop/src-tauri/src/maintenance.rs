@@ -1,0 +1,171 @@
+//! 宿主内的维护作业（票 126、票 19 Q21）：启动时运行一次，之后每 6 小时一次；单次不超过 5 分钟，
+//! 时间片用完就让出，下次从断点继续。本票只承担 Blob 回收。
+
+use std::sync::{Arc, Mutex};
+
+use crate::blob_store::{BlobStore, Collect};
+use crate::data_area::AppDataArea;
+use crate::store::CoreStore;
+
+/// UTC 毫秒时钟；测试注入。
+pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+/// 两次运行的间隔。
+const INTERVAL: std::time::Duration = std::time::Duration::from_secs(6 * 3600);
+/// 单次运行的时间片。
+const SLICE_MS: i64 = 5 * 60_000;
+/// 没有引用的 Blob 至少落盘（或最近一次写入同内容）这么久才回收：防止误删引用尚未提交的在途写入。
+const GRACE_MS: i64 = 24 * 3_600_000;
+
+pub struct Maintenance {
+    store: Arc<Mutex<CoreStore>>,
+    blobs: Arc<BlobStore>,
+    area: Arc<AppDataArea>,
+    clock: Clock,
+    /// Blob 回收的断点：上次处理到的最后一个标识；None 表示从头开始。
+    blob_cursor: Option<String>,
+}
+
+/// Blob 回收一个时间片的范围与结果。
+#[derive(Debug, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BlobPass {
+    from: Option<String>,
+    to: Option<String>,
+    complete: bool,
+    removed: u64,
+    referenced: u64,
+    fresh: u64,
+    failed: Vec<String>,
+}
+
+impl Maintenance {
+    pub fn new(
+        store: Arc<Mutex<CoreStore>>,
+        blobs: Arc<BlobStore>,
+        area: Arc<AppDataArea>,
+        clock: Clock,
+    ) -> Self {
+        Self {
+            store,
+            blobs,
+            area,
+            clock,
+            blob_cursor: None,
+        }
+    }
+
+    /// 在当前 Tokio 运行时上开始：立即运行一次，之后每隔 [`INTERVAL`] 一次，每次在阻塞线程上运行一个时间片。
+    pub fn start(mut self) -> tokio::task::AbortHandle {
+        tokio::spawn(async move {
+            loop {
+                self = match tokio::task::spawn_blocking(move || {
+                    self.run_once();
+                    self
+                })
+                .await
+                {
+                    Ok(job) => job,
+                    Err(error) => {
+                        eprintln!("[durio] 维护作业异常结束：{error}");
+                        return;
+                    }
+                };
+                tokio::time::sleep(INTERVAL).await;
+            }
+        })
+        .abort_handle()
+    }
+
+    /// 运行一个时间片，范围与结果追加到宿主日志。
+    pub fn run_once(&mut self) {
+        let started = (self.clock)();
+        let blobs = self.collect_blobs(started + SLICE_MS);
+        let record = serde_json::json!({
+            "at": started,
+            "event": "maintenance",
+            "blobs": blobs,
+        });
+        if let Err(problem) = crate::host::append_host_log(&self.area, record) {
+            eprintln!("[durio] {problem}");
+        }
+    }
+
+    /// 从断点起按标识顺序逐份核对并回收，到 `until` 时让出。
+    fn collect_blobs(&mut self, until: i64) -> BlobPass {
+        let mut pass = BlobPass {
+            from: self.blob_cursor.clone(),
+            ..BlobPass::default()
+        };
+        let columns = match CoreStore::lock(&self.store)
+            .and_then(|s| s.blob_reference_columns().map_err(|e| e.to_string()))
+        {
+            Ok(columns) if !columns.is_empty() => columns,
+            Ok(_) => {
+                pass.failed
+                    .push("核心库里没有找到任何 Blob 引用列，未回收".into());
+                return pass;
+            }
+            Err(e) => {
+                pass.failed.push(format!("无法列出 Blob 引用：{e}"));
+                return pass;
+            }
+        };
+        let first = self
+            .blob_cursor
+            .as_deref()
+            .map_or(0, |id| u8::from_str_radix(&id[..2], 16).unwrap_or(0));
+        for shard in first..=u8::MAX {
+            let prefix = format!("{shard:02x}");
+            let mut ids = match self.blobs.ids_with_prefix(&prefix) {
+                Ok(ids) => ids,
+                Err(e) => {
+                    pass.failed
+                        .push(format!("无法列出 Blob 目录 {prefix}：{e}"));
+                    Vec::new()
+                }
+            };
+            match CoreStore::lock(&self.store)
+                .and_then(|s| s.blob_ids_with_prefix(&prefix).map_err(|e| e.to_string()))
+            {
+                Ok(rows) => ids.extend(rows),
+                Err(e) => pass
+                    .failed
+                    .push(format!("无法列出 Blob 登记 {prefix}：{e}")),
+            }
+            ids.sort();
+            ids.dedup();
+            for id in ids {
+                if self.blob_cursor.as_ref().is_some_and(|done| id <= *done) {
+                    continue;
+                }
+                let now = (self.clock)();
+                if now >= until {
+                    pass.to = self.blob_cursor.clone();
+                    return pass;
+                }
+                let cutoff = now - GRACE_MS;
+                let verdict = CoreStore::lock(&self.store).and_then(|mut store| {
+                    self.blobs.collect(&id, cutoff, || {
+                        store
+                            .release_blob(&id, &columns, cutoff)
+                            .map_err(|e| e.to_string())
+                    })
+                });
+                match verdict {
+                    Ok(Collect::Removed) => pass.removed += 1,
+                    Ok(Collect::Referenced) => pass.referenced += 1,
+                    Ok(Collect::Fresh) => pass.fresh += 1,
+                    Err(e) => pass.failed.push(format!("Blob {id}：{e}")),
+                }
+                self.blob_cursor = Some(id);
+            }
+        }
+        pass.to = self.blob_cursor.take();
+        pass.complete = true;
+        pass
+    }
+}
+
+#[cfg(test)]
+mod tests;

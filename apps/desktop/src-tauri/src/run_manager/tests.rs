@@ -1437,9 +1437,9 @@ async fn a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown() {
     std::fs::write(path(&request), serde_json::to_vec(&forged).unwrap()).unwrap();
     let attempt = fx.manager.attempt_records(&after.id);
     assert!(
-        attempt
-            .as_ref()
-            .is_err_and(|e| e.contains("请求记录") && e.contains(&request)),
+        attempt.as_ref().is_err_and(|e| e.contains("请求记录")
+            && e.contains(&request)
+            && e.contains("内容损坏")),
         "another record under the same identity is damage: {attempt:?}"
     );
     fx.shutdown().await;

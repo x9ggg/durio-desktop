@@ -43,6 +43,7 @@ async fn upgrading_old_checkpoints_keeps_their_contents_and_restores_without_inv
         .unwrap();
     {
         let mut old = fx.store.lock().unwrap();
+        old.revert_blob_reference_indexes_for_test();
         old.inject_failure_for_test(&format!(
             "ALTER TABLE workspace_rule DROP COLUMN disabled;
              DROP TABLE git_panel_operation;

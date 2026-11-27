@@ -30,8 +30,21 @@ impl BlobRef {
     }
 }
 
+/// 一次回收的结论。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Collect {
+    /// 仍被核心库引用，保留。
+    Referenced,
+    /// 还在宽限期内（可能是尚未提交引用的在途写入），保留。
+    Fresh,
+    /// 已删除。
+    Removed,
+}
+
 pub struct BlobStore {
     dir: PathBuf,
+    /// 写入与回收互斥：落盘或续期一份 Blob 与回收对它的最终核对、删除不会交错。
+    gate: std::sync::Mutex<()>,
     _area: Arc<AppDataArea>,
     /// 测试接缝：内容含该片段的写入失败。
     #[cfg(test)]
@@ -55,6 +68,7 @@ impl BlobStore {
     pub fn new(area: Arc<AppDataArea>) -> Self {
         Self {
             dir: area.blob_dir(),
+            gate: Default::default(),
             _area: area,
             #[cfg(test)]
             fail_containing: Default::default(),
@@ -80,20 +94,91 @@ impl BlobStore {
             return Err(std::io::Error::other("injected blob write failure"));
         }
         let id = hex(&Sha256::digest(bytes));
-        let path = self.path(&id);
-        if !path.exists() {
-            let parent = path.parent().expect("Blob 路径有上级目录");
-            std::fs::create_dir_all(parent)?;
-            let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
-            tmp.write_all(bytes)?;
-            tmp.as_file().sync_all()?;
-            tmp.persist(&path).map_err(|e| e.error)?;
-        }
-        Ok(BlobRef {
+        let blob = BlobRef {
             id,
             byte_len: bytes.len(),
             media_type,
-        })
+        };
+        let path = self.path(&blob.id);
+        // 已有同内容时续期修改时间：回收按它计宽限期，这份内容的引用可能正要提交。
+        if Self::renew(&path, &crate::shared::unpoisoned(&self.gate))? {
+            return Ok(blob);
+        }
+        let parent = path.parent().expect("Blob 路径有上级目录");
+        std::fs::create_dir_all(parent)?;
+        let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+        tmp.write_all(bytes)?;
+        tmp.as_file().sync_all()?;
+        let _gate = crate::shared::unpoisoned(&self.gate);
+        tmp.persist(&path).map_err(|e| e.error)?;
+        Ok(blob)
+    }
+
+    /// 持写入闸时把已有文件的修改时间设为此刻；文件不存在时为 false。
+    fn renew(
+        path: &std::path::Path,
+        _gate: &std::sync::MutexGuard<'_, ()>,
+    ) -> std::io::Result<bool> {
+        match std::fs::File::open(path) {
+            Ok(file) => file
+                .set_modified(std::time::SystemTime::now())
+                .map(|()| true),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Blob 目录里以 `prefix`（两位十六进制）开头的 Blob 标识；目录不存在时为空。
+    pub fn ids_with_prefix(&self, prefix: &str) -> std::io::Result<Vec<String>> {
+        let entries = match std::fs::read_dir(self.dir.join(prefix)) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e),
+        };
+        let mut ids = Vec::new();
+        for entry in entries {
+            let name = entry?.file_name();
+            if let Some(name) = name.to_str().filter(|n| is_id(n) && n.starts_with(prefix)) {
+                ids.push(name.to_owned());
+            }
+        }
+        Ok(ids)
+    }
+
+    /// 回收一份 Blob：持写入闸核对文件修改时间早于 `cutoff_ms`（文件不存在也算），再由 `release` 按此刻的
+    /// 核心库引用决定并删除登记，最后删除文件。任一核对不成立就保留。
+    pub fn collect(
+        &self,
+        id: &str,
+        cutoff_ms: i64,
+        release: impl FnOnce() -> Result<Collect, String>,
+    ) -> Result<Collect, String> {
+        if !is_id(id) {
+            return Err(format!("不是 Blob 标识：{id}"));
+        }
+        let path = self.path(id);
+        let _gate = crate::shared::unpoisoned(&self.gate);
+        match std::fs::metadata(&path).and_then(|m| m.modified()) {
+            Ok(modified) => {
+                let at = modified
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+                if at >= cutoff_ms {
+                    return Ok(Collect::Fresh);
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("无法读取 Blob {id} 的修改时间：{e}")),
+        }
+        let verdict = release()?;
+        if verdict == Collect::Removed {
+            match std::fs::remove_file(&path) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(format!("登记已删除，文件删除失败（Blob {id}）：{e}")),
+            }
+        }
+        Ok(verdict)
     }
 
     /// 测试用的故障注入接缝：此后的读取按 `fault` 出错（None 恢复正常）。
@@ -126,14 +211,14 @@ impl BlobStore {
         if hex(&Sha256::digest(&bytes)) != id {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                "内容与标识不符",
+                "内容损坏：内容与标识不符",
             ));
         }
         Ok(bytes)
     }
 
     fn read(&self, id: &str) -> std::io::Result<Vec<u8>> {
-        if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        if !is_id(id) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 "不是 Blob 标识",
@@ -151,6 +236,10 @@ impl BlobStore {
     fn path(&self, id: &str) -> PathBuf {
         self.dir.join(&id[..2]).join(id)
     }
+}
+
+fn is_id(id: &str) -> bool {
+    id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
@@ -196,6 +285,22 @@ mod tests {
 
         assert!(result.is_err());
         assert!(walk(&dir).is_empty());
+    }
+
+    /// 票 126：文件不存在读作缺失（NotFound，视图显示「内容缺失」）；内容与标识不符读作「内容损坏」，不交出字节。
+    #[test]
+    fn a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged() {
+        let (_data, blobs) = store();
+        let kept = blobs.put(b"payload", "application/json").unwrap();
+        let gone = blobs.put(b"removed", "application/json").unwrap();
+        std::fs::remove_file(blobs.path_for_test(gone.id())).unwrap();
+        std::fs::write(blobs.path_for_test(kept.id()), b"tampered").unwrap();
+
+        let missing = blobs.get_verified(gone.id()).unwrap_err();
+        assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+        let damaged = blobs.get_verified(kept.id()).unwrap_err();
+        assert_eq!(damaged.kind(), std::io::ErrorKind::InvalidData);
+        assert!(damaged.to_string().contains("内容损坏"), "{damaged}");
     }
 
     #[test]

@@ -25,6 +25,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 mod approvals;
 mod batches;
+mod blobs;
 mod buffers;
 mod events;
 mod file_ops;
@@ -1080,6 +1081,18 @@ pub(crate) const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 116：保存规则的停用状态，值为原因；NULL 为启用。旧规则保持启用，快照恢复后的停用在迁移之后进行。
     ALTER TABLE workspace_rule ADD COLUMN disabled TEXT CHECK (disabled IN ('snapshotRestore'));
+", "
+    -- 票 126：Blob 回收按此刻的实际引用核对资格，每个引用列一个索引，核对一份 Blob 不扫全表。数据不变。
+    CREATE INDEX attempt_request_blob ON attempt(request_blob);
+    CREATE INDEX attempt_response_blob ON attempt(response_blob);
+    CREATE INDEX checkpoint_entry_content_blob ON checkpoint_entry(content_blob);
+    CREATE INDEX git_panel_operation_result_blob ON git_panel_operation(result_blob);
+    CREATE INDEX tool_call_output_blob ON tool_call(output_blob);
+    CREATE INDEX tool_step_output_blob ON tool_step(output_blob);
+    CREATE INDEX turn_prompt_blob ON turn(prompt_blob);
+    CREATE INDEX turn_context_snapshot_blob ON turn_context(snapshot_blob);
+    CREATE INDEX verification_check_inputs_blob ON verification_check(inputs_blob);
+    CREATE INDEX verification_confirmation_inputs_blob ON verification_confirmation(inputs_blob);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1218,10 +1231,23 @@ impl CoreStore {
         self.inject_failure_for_test(old);
     }
 
+    /// 旧库夹具往回拆表与列之前，先撤去票 126 的引用列索引。
+    #[cfg(test)]
+    pub(in crate::store) fn revert_blob_reference_indexes_for_test(&self) {
+        self.inject_failure_for_test(
+            "DROP INDEX attempt_request_blob; DROP INDEX attempt_response_blob;
+             DROP INDEX checkpoint_entry_content_blob; DROP INDEX git_panel_operation_result_blob;
+             DROP INDEX tool_call_output_blob; DROP INDEX tool_step_output_blob; DROP INDEX turn_prompt_blob;
+             DROP INDEX turn_context_snapshot_blob; DROP INDEX verification_check_inputs_blob;
+             DROP INDEX verification_confirmation_inputs_blob;",
+        );
+    }
+
     /// 旧 schema 夹具撤掉后追加的用户确认表/视图；只能用于尚未生成任何恢复/用户裁定的合成库。
     #[cfg(test)]
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
+        self.revert_blob_reference_indexes_for_test();
         self.inject_failure_for_test(
             "ALTER TABLE workspace_rule DROP COLUMN disabled;
              DROP TABLE git_panel_operation;

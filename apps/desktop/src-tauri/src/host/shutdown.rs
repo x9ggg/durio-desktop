@@ -76,6 +76,7 @@ impl Host {
         prior: Option<Completion>,
         commit: Option<Commit>,
     ) -> tokio::task::JoinHandle<ShutdownReport> {
+        self.maintenance.abort();
         let gateway = self.gateway.clone();
         let runs = self.runs.clone();
         let terminals = self.terminals.clone();
