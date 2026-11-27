@@ -93,3 +93,6 @@ Updated: 2026-11-27（新建）
     4. 运行中的 Run 不能确认；按日期选时列出跳过的个数与原因。
     5. 退出，用 `sqlite3` 把 `core.db` 的 `user_version` 改为 99，再启动。在启动页恢复迁移前快照，重启后核对启动诊断「已按账本重放 1 条清除」，Run 仍显示「内容已清理」。
   - 未推送，未写 GitHub；State、Status、验收框未改。
+- 2026-11-28，合并（durio-merge-129）：`impl/129`（HEAD `b804feefc`，含产品提交 `4d64953e9` 与合并提交 `1edcdc60d`）以 `--no-ff` 并入 `int/data-lifecycle-125`，合并提交 `1f06d7813`。`impl/129` 已包含集成分支原 HEAD `f5d611125`，无冲突。
+  - 检查：复用实现者合并提交 `1edcdc60d` 的提交 hook `pnpm check`（`.scratch/checks/129/commit/pre-commit-merge.log`，`exitCode` 0，Rust 合计 1352 通过／0 失败／26 ignored）。依据：合并结果的整棵树与 `impl/129` HEAD 完全相同（`git diff impl/129 1f06d7813` 为空），`b804feefc` 相对 `1edcdc60d` 只改 `.scratch/`。
+  - 已删除 worktree `.claude/worktrees/impl-129`，分支 `impl/129` 保留。未推送，未写 GitHub。
