@@ -1,0 +1,441 @@
+{
+  "$comment": "票 131：参考费用的同一张用例表。costView.test.ts 与宿主 trace_export 的 Rust 测试都逐条读取并断言相同结果。scope、attempt 与每条规则在 defaults 上逐字段覆盖；usage 里的 \"USAGE\" 指 defaults.usage，对象在 defaults.usage 上覆盖。amount 是至多 8 位小数、去掉末尾 0 的金额。",
+  "defaults": {
+    "scope": {
+      "serviceId": 1,
+      "modelService": "OpenDesign",
+      "modelId": "m1",
+      "protocol": "openai-responses"
+    },
+    "rule": {
+      "serviceId": 1,
+      "modelService": "OpenDesign",
+      "modelId": "m1",
+      "protocol": "openai-responses",
+      "version": 1,
+      "currency": "USD",
+      "inputPerMtok": "2",
+      "cachedInputPerMtok": "0.5",
+      "outputPerMtok": "8",
+      "effectiveAt": 1793491200000,
+      "note": "pricing page",
+      "savedAt": 1793491200000,
+      "priceBookRevision": null
+    },
+    "usage": {
+      "raw": "{}",
+      "source": "response.completed",
+      "inputTokens": 1000,
+      "cachedInputTokens": 200,
+      "outputTokens": 100,
+      "reasoningTokens": 0,
+      "totalTokens": 1100
+    },
+    "attempt": {
+      "id": "a1",
+      "attemptNo": 1,
+      "method": "POST",
+      "path": "/responses",
+      "state": "completed",
+      "recordedAt": 1793491200010,
+      "sentAt": 1793491200010,
+      "credentialVersion": null,
+      "priceBookRevision": null,
+      "httpStatus": 200,
+      "endedAt": 1793491200020,
+      "usage": {
+        "finalReport": "USAGE",
+        "snapshot": null,
+        "late": null
+      },
+      "error": null,
+      "hasResponseRecord": true
+    }
+  },
+  "cases": [
+    {
+      "name": "按发送时生效的首版规则计价",
+      "rules": [{}],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 1
+      }
+    },
+    {
+      "name": "服务改名后仍按稳定服务身份计价",
+      "scope": {
+        "modelService": "renamed"
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 1
+      }
+    },
+    {
+      "name": "新建的同名服务不能借用旧服务的价格",
+      "scope": {
+        "serviceId": 2
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有在发送时生效的价格规则"
+      }
+    },
+    {
+      "name": "另一协议的规则不适用",
+      "scope": {
+        "protocol": "another-protocol"
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有在发送时生效的价格规则"
+      }
+    },
+    {
+      "name": "另一 model ID 的规则不适用",
+      "rules": [
+        {
+          "modelId": "m2"
+        }
+      ],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有在发送时生效的价格规则"
+      }
+    },
+    {
+      "name": "没有绑定服务的旧名称规则不计价",
+      "rules": [
+        {
+          "serviceId": null
+        }
+      ],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有在发送时生效的价格规则"
+      }
+    },
+    {
+      "name": "调用没有可证明的服务身份",
+      "scope": {
+        "serviceId": null
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "原调用的服务身份未知，不能按名称匹配价格"
+      }
+    },
+    {
+      "name": "没有价格规则",
+      "rules": [],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有在发送时生效的价格规则"
+      }
+    },
+    {
+      "name": "只有累计快照、没有最终报告",
+      "attempt": {
+        "usage": {
+          "finalReport": null,
+          "snapshot": "USAGE",
+          "late": null
+        }
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "最终 usage 未知"
+      }
+    },
+    {
+      "name": "最终报告缺缓存输入",
+      "attempt": {
+        "usage": {
+          "finalReport": {
+            "cachedInputTokens": null
+          },
+          "snapshot": null,
+          "late": null
+        }
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "usage 缺少计价所需的字段（输入、缓存输入、输出）"
+      }
+    },
+    {
+      "name": "从未发送",
+      "attempt": {
+        "sentAt": null,
+        "state": "upstreamUnreachable"
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有发送时刻"
+      }
+    },
+    {
+      "name": "迟到报告不计价、不改最终报告的费用",
+      "attempt": {
+        "usage": {
+          "finalReport": "USAGE",
+          "snapshot": null,
+          "late": {
+            "inputTokens": 9000,
+            "outputTokens": 9000,
+            "totalTokens": 18000
+          }
+        }
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 1
+      }
+    },
+    {
+      "name": "修订生效后发送的按新版本计价",
+      "attempt": {
+        "sentAt": 1793491200200
+      },
+      "rules": [
+        {},
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200100,
+          "savedAt": 1793491200100
+        }
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0041",
+        "version": 2
+      }
+    },
+    {
+      "name": "规则自生效那一刻起适用",
+      "attempt": {
+        "sentAt": 1793491200000
+      },
+      "rules": [
+        {},
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200100,
+          "savedAt": 1793491200100
+        }
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 1
+      }
+    },
+    {
+      "name": "列表顺序不影响选择",
+      "attempt": {
+        "sentAt": 1793491200200
+      },
+      "rules": [
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200100,
+          "savedAt": 1793491200100
+        },
+        {}
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0041",
+        "version": 2
+      }
+    },
+    {
+      "name": "同一时刻生效的取版本号大的",
+      "rules": [
+        {
+          "version": 2
+        },
+        {
+          "version": 3
+        },
+        {}
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 3
+      }
+    },
+    {
+      "name": "规则不追溯到生效之前",
+      "attempt": {
+        "sentAt": 1793491199999
+      },
+      "rules": [{}],
+      "expect": {
+        "kind": "unknown",
+        "reason": "没有在发送时生效的价格规则"
+      }
+    },
+    {
+      "name": "同毫秒修订只对之后发送的计价（发送时修订号 2）",
+      "attempt": {
+        "sentAt": 1793491200010,
+        "priceBookRevision": 2
+      },
+      "rules": [
+        {
+          "priceBookRevision": 1
+        },
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200010,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 3
+        },
+        {
+          "version": 3,
+          "inputPerMtok": "9",
+          "effectiveAt": 1793491200011,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 5
+        }
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 1
+      }
+    },
+    {
+      "name": "同毫秒修订只对之后发送的计价（发送时修订号 3）",
+      "attempt": {
+        "sentAt": 1793491200010,
+        "priceBookRevision": 3
+      },
+      "rules": [
+        {
+          "priceBookRevision": 1
+        },
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200010,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 3
+        },
+        {
+          "version": 3,
+          "inputPerMtok": "9",
+          "effectiveAt": 1793491200011,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 5
+        }
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0041",
+        "version": 2
+      }
+    },
+    {
+      "name": "同毫秒修订只对之后发送的计价（发送时修订号 5）",
+      "attempt": {
+        "sentAt": 1793491200010,
+        "priceBookRevision": 5
+      },
+      "rules": [
+        {
+          "priceBookRevision": 1
+        },
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200010,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 3
+        },
+        {
+          "version": 3,
+          "inputPerMtok": "9",
+          "effectiveAt": 1793491200011,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 5
+        }
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0041",
+        "version": 2
+      }
+    },
+    {
+      "name": "首版可填补升级前的历史缺口，升级后的修订不重估",
+      "attempt": {
+        "sentAt": 1793491200010
+      },
+      "rules": [
+        {
+          "savedAt": 1793491200015,
+          "priceBookRevision": 1
+        },
+        {
+          "version": 2,
+          "inputPerMtok": "4",
+          "effectiveAt": 1793491200010,
+          "savedAt": 1793491200010,
+          "priceBookRevision": 3
+        }
+      ],
+      "expect": {
+        "kind": "priced",
+        "currency": "USD",
+        "amount": "0.0025",
+        "version": 1
+      }
+    },
+    {
+      "name": "旧规则同毫秒保存时无法确认版本",
+      "attempt": {
+        "sentAt": 1793491200010
+      },
+      "rules": [
+        {},
+        {
+          "version": 2,
+          "effectiveAt": 1793491200010,
+          "savedAt": 1793491200010
+        }
+      ],
+      "expect": {
+        "kind": "unknown",
+        "reason": "无法确认发送时适用的价格规则版本"
+      }
+    }
+  ]
+}

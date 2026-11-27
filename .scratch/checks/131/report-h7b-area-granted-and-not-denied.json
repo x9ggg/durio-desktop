@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/baseline-host/receipt.json",
+    "sha256": "62e27ee1259794b049cacb98f091ff35db88e8f983016a6985ef83d9f08261db"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h7b-area-granted-and-not-denied/receipt.json",
+    "sha256": "9dc7f91f4fc8c108aef42ed8bacae8dc92a4a887b51ca8872780256787a114dd"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "failureContains": [
+    "隔离自检未通过（边界内对应用数据区的访问没有被拒绝"
+  ],
+  "killedBy": [
+    "run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger"
+  ]
+}

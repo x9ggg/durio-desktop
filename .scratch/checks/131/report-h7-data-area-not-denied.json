@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/baseline-host/receipt.json",
+    "sha256": "62e27ee1259794b049cacb98f091ff35db88e8f983016a6985ef83d9f08261db"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-h7-data-area-not-denied/receipt.json",
+    "sha256": "64181546858a8f492d6f6e3bc4a53a5d9fa0f5dc19e007d4ffd646cf901c28af"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "failureContains": [
+    "REFUSED missing"
+  ],
+  "killedBy": []
+}

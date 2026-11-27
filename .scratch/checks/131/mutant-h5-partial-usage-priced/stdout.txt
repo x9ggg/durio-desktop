@@ -1,0 +1,28 @@
+
+running 9 tests
+test trace_export::tests::the_reference_cost_follows_the_case_table_shared_with_the_interface ... ok
+test trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared ... ok
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... ok
+test trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete ... ok
+test trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began ... ok
+test trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty ... FAILED
+test trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind ... ok
+test run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential ... ok
+test run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger ... ok
+
+failures:
+
+---- trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty stdout ----
+
+thread 'trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty' (36636526) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:434:5:
+assertion `left == right` failed
+  left: ["row,run_id,model_request_id,request_seq,attempt_id,attempt_no,attempt_state,measurement,source,input_tokens,cached_input_tokens,output_tokens,reasoning_tokens,total_tokens,value_note,currency,reference_cost,price_rule_version,cost_note,coverage", "attempt,run-a,01a21db2-c1a2-76fc-aa54-a41e408e7cea,1,01a21db2-c1a2-76fc-aa54-a41f85093e9a,1,httpError,none,,,,,,,未上报（服务商没有返回 usage）,,,,无法计价：最终 usage 未知（不计为 0）,", "attempt,run-a,01a21db2-c1a2-76fc-aa54-a41e408e7cea,1,01a21db2-c1c3-7786-88b0-45c0e9c3a340,2,completed,final,response.completed,1000,200,50,0,,reasoning_tokens 真实为 0；total_tokens 未上报,USD,0.0021,1,估算（参考费用，非实际扣款）,", "attempt,run-a,01a21db2-c1a2-76fc-aa54-a41e408e7cea,1,01a21db2-c1c3-7786-88b0-45c0e9c3a340,2,completed,snapshot,response.in_progress,1000,,20,,,累计快照的部分值，不计入小计；cached_input_tokens 未上报；reasoning_tokens 未上报；total_tokens 未上报,USD,0.0021,1,估算（参考费用，非实际扣款）,", "run,run-a,,,,,,final,,1000,200,50,0,,input_tokens 已知小计，另有 1 次 Attempt 未上报；cached_input_tokens 已知小计，另有 1 次 Attempt 未上报；output_tokens 已知小计，另有 1 次 Attempt 未上报；reasoning_tokens 已知小计，另有 1 次 Attempt 未上报；total_tokens 未上报,USD,0.0021,,估算（参考费用，非实际扣款）；另有 1 次 Attempt 无法计价（不计为 0）,2 次 Attempt 中 1 次有最终 usage 报告", "attempt,run-b,01a21db2-c1e3-77e0-a71d-6ab954b1a128,1,01a21db2-c1e3-77e0-a71d-6aba65a145c7,1,completed,none,,,,,,,未上报（服务商没有返回 usage）,,,,无法计价：最终 usage 未知（不计为 0）,", "run,run-b,,,,,,final,,,,,,,input_tokens 未上报；cached_input_tokens 未上报；output_tokens 未上报；reasoning_tokens 未上报；total_tokens 未上报,,,,无法计价：1 次 Attempt 均无法计价（不计为 0）,1 次 Attempt 中 0 次有最终 usage 报告", "currency,,,,,,,,,,,,,,,USD,0.0021,,估算（参考费用，非实际扣款）；另有 2 次 Attempt 无法计价（不计为 0）,3 次 Attempt 中 1 次计价"]
+ right: ["row,run_id,model_request_id,request_seq,attempt_id,attempt_no,attempt_state,measurement,source,input_tokens,cached_input_tokens,output_tokens,reasoning_tokens,total_tokens,value_note,currency,reference_cost,price_rule_version,cost_note,coverage", "attempt,run-a,01a21db2-c1a2-76fc-aa54-a41e408e7cea,1,01a21db2-c1a2-76fc-aa54-a41f85093e9a,1,httpError,none,,,,,,,未上报（服务商没有返回 usage）,,,,无法计价：最终 usage 未知（不计为 0）,", "attempt,run-a,01a21db2-c1a2-76fc-aa54-a41e408e7cea,1,01a21db2-c1c3-7786-88b0-45c0e9c3a340,2,completed,final,response.completed,1000,200,50,0,,reasoning_tokens 真实为 0；total_tokens 未上报,USD,0.0021,1,估算（参考费用，非实际扣款）,", "attempt,run-a,01a21db2-c1a2-76fc-aa54-a41e408e7cea,1,01a21db2-c1c3-7786-88b0-45c0e9c3a340,2,completed,snapshot,response.in_progress,1000,,20,,,累计快照的部分值，不计入小计；cached_input_tokens 未上报；reasoning_tokens 未上报；total_tokens 未上报,,,,不计价,", "run,run-a,,,,,,final,,1000,200,50,0,,input_tokens 已知小计，另有 1 次 Attempt 未上报；cached_input_tokens 已知小计，另有 1 次 Attempt 未上报；output_tokens 已知小计，另有 1 次 Attempt 未上报；reasoning_tokens 已知小计，另有 1 次 Attempt 未上报；total_tokens 未上报,USD,0.0021,,估算（参考费用，非实际扣款）；另有 1 次 Attempt 无法计价（不计为 0）,2 次 Attempt 中 1 次有最终 usage 报告", "attempt,run-b,01a21db2-c1e3-77e0-a71d-6ab954b1a128,1,01a21db2-c1e3-77e0-a71d-6aba65a145c7,1,completed,none,,,,,,,未上报（服务商没有返回 usage）,,,,无法计价：最终 usage 未知（不计为 0）,", "run,run-b,,,,,,final,,,,,,,input_tokens 未上报；cached_input_tokens 未上报；output_tokens 未上报；reasoning_tokens 未上报；total_tokens 未上报,,,,无法计价：1 次 Attempt 均无法计价（不计为 0）,1 次 Attempt 中 0 次有最终 usage 报告", "currency,,,,,,,,,,,,,,,USD,0.0021,,估算（参考费用，非实际扣款）；另有 2 次 Attempt 无法计价（不计为 0）,3 次 Attempt 中 1 次计价"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 2.42s
+

@@ -28,6 +28,7 @@ mod batches;
 mod blobs;
 mod buffers;
 mod events;
+mod export;
 mod file_ops;
 mod git_effects;
 mod git_panel;
@@ -54,6 +55,7 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
+pub use export::{ENTITIES, Entity, ExportRow, TraceSnapshot};
 pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;

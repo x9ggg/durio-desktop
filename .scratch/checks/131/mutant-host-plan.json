@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "trace_export::",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/fake-upstream"
+  ],
+  "expectedTests": [
+    "trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store",
+    "trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty",
+    "trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began",
+    "trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete",
+    "trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared",
+    "trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind",
+    "trace_export::tests::the_reference_cost_follows_the_case_table_shared_with_the_interface",
+    "run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential",
+    "run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与真实核心库、Blob 库；真实 Gateway／Pi SDK／中继／假上游／执行监督器；合成凭证"
+}

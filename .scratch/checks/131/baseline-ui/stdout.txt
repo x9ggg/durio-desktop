@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: 票 75: price scope follows the stable service through a rename and never a deleted namesake
+ok 1 - 票 75: price scope follows the stable service through a rename and never a deleted namesake
+  ---
+  duration_ms: 0.763417
+  type: 'test'
+  ...
+# Subtest: 票 75: legacy rules and calls without a provable service identity stay unknown
+ok 2 - 票 75: legacy rules and calls without a provable service identity stay unknown
+  ---
+  duration_ms: 0.163583
+  type: 'test'
+  ...
+# Subtest: 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+ok 3 - 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+  ---
+  duration_ms: 0.356292
+  type: 'test'
+  ...
+# Subtest: 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+ok 4 - 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+  ---
+  duration_ms: 1.290792
+  type: 'test'
+  ...
+# Subtest: 票 75: a late usage report is never priced and does not change the cost of the final report
+ok 5 - 票 75: a late usage report is never priced and does not change the cost of the final report
+  ---
+  duration_ms: 0.1115
+  type: 'test'
+  ...
+# Subtest: 票 75: a same-millisecond revision only prices attempts sent after it was saved
+ok 6 - 票 75: a same-millisecond revision only prices attempts sent after it was saved
+  ---
+  duration_ms: 0.270875
+  type: 'test'
+  ...
+# Subtest: 票 75: the first price and rate may fill a historical gap while legacy same-millisecond revisions stay unknown
+ok 7 - 票 75: the first price and rate may fill a historical gap while legacy same-millisecond revisions stay unknown
+  ---
+  duration_ms: 0.197292
+  type: 'test'
+  ...
+# Subtest: 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+ok 8 - 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+  ---
+  duration_ms: 0.103625
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope adds known costs per currency and names the attempts it could not price
+ok 9 - 票 75: a scope adds known costs per currency and names the attempts it could not price
+  ---
+  duration_ms: 0.353791
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：按发送时生效的首版规则计价
+ok 10 - 票 131 共用计价用例：按发送时生效的首版规则计价
+  ---
+  duration_ms: 0.203875
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：服务改名后仍按稳定服务身份计价
+ok 11 - 票 131 共用计价用例：服务改名后仍按稳定服务身份计价
+  ---
+  duration_ms: 0.07175
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：新建的同名服务不能借用旧服务的价格
+ok 12 - 票 131 共用计价用例：新建的同名服务不能借用旧服务的价格
+  ---
+  duration_ms: 0.040708
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：另一协议的规则不适用
+ok 13 - 票 131 共用计价用例：另一协议的规则不适用
+  ---
+  duration_ms: 0.049167
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：另一 model ID 的规则不适用
+ok 14 - 票 131 共用计价用例：另一 model ID 的规则不适用
+  ---
+  duration_ms: 0.037667
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：没有绑定服务的旧名称规则不计价
+ok 15 - 票 131 共用计价用例：没有绑定服务的旧名称规则不计价
+  ---
+  duration_ms: 0.026125
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：调用没有可证明的服务身份
+ok 16 - 票 131 共用计价用例：调用没有可证明的服务身份
+  ---
+  duration_ms: 0.033375
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：没有价格规则
+ok 17 - 票 131 共用计价用例：没有价格规则
+  ---
+  duration_ms: 0.0275
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：只有累计快照、没有最终报告
+ok 18 - 票 131 共用计价用例：只有累计快照、没有最终报告
+  ---
+  duration_ms: 0.028667
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：最终报告缺缓存输入
+ok 19 - 票 131 共用计价用例：最终报告缺缓存输入
+  ---
+  duration_ms: 0.044
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：从未发送
+ok 20 - 票 131 共用计价用例：从未发送
+  ---
+  duration_ms: 0.032417
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：迟到报告不计价、不改最终报告的费用
+ok 21 - 票 131 共用计价用例：迟到报告不计价、不改最终报告的费用
+  ---
+  duration_ms: 0.036208
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：修订生效后发送的按新版本计价
+ok 22 - 票 131 共用计价用例：修订生效后发送的按新版本计价
+  ---
+  duration_ms: 0.032667
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：规则自生效那一刻起适用
+ok 23 - 票 131 共用计价用例：规则自生效那一刻起适用
+  ---
+  duration_ms: 0.025125
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：列表顺序不影响选择
+ok 24 - 票 131 共用计价用例：列表顺序不影响选择
+  ---
+  duration_ms: 0.022292
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：同一时刻生效的取版本号大的
+ok 25 - 票 131 共用计价用例：同一时刻生效的取版本号大的
+  ---
+  duration_ms: 0.024417
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：规则不追溯到生效之前
+ok 26 - 票 131 共用计价用例：规则不追溯到生效之前
+  ---
+  duration_ms: 0.022708
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：同毫秒修订只对之后发送的计价（发送时修订号 2）
+ok 27 - 票 131 共用计价用例：同毫秒修订只对之后发送的计价（发送时修订号 2）
+  ---
+  duration_ms: 0.02475
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：同毫秒修订只对之后发送的计价（发送时修订号 3）
+ok 28 - 票 131 共用计价用例：同毫秒修订只对之后发送的计价（发送时修订号 3）
+  ---
+  duration_ms: 0.022458
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：同毫秒修订只对之后发送的计价（发送时修订号 5）
+ok 29 - 票 131 共用计价用例：同毫秒修订只对之后发送的计价（发送时修订号 5）
+  ---
+  duration_ms: 0.026125
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：首版可填补升级前的历史缺口，升级后的修订不重估
+ok 30 - 票 131 共用计价用例：首版可填补升级前的历史缺口，升级后的修订不重估
+  ---
+  duration_ms: 0.022542
+  type: 'test'
+  ...
+# Subtest: 票 131 共用计价用例：旧规则同毫秒保存时无法确认版本
+ok 31 - 票 131 共用计价用例：旧规则同毫秒保存时无法确认版本
+  ---
+  duration_ms: 0.020542
+  type: 'test'
+  ...
+# Subtest: exporting asks the host with the workspace and the selection, and reports where the package went
+ok 32 - exporting asks the host with the workspace and the selection, and reports where the package went
+  ---
+  duration_ms: 0.728833
+  type: 'test'
+  ...
+# Subtest: a cancelled folder choice says nothing, and a refused export says why
+ok 33 - a cancelled folder choice says nothing, and a refused export says why
+  ---
+  duration_ms: 0.122791
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.222791

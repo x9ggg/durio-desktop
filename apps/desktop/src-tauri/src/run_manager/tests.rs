@@ -3997,6 +3997,7 @@ mod replay;
 mod review_boundaries;
 mod services;
 mod stop;
+mod trace_export;
 mod turns;
 mod verification;
 

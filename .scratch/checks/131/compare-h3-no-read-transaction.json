@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/131/baseline-host/receipt.json",
+  "mutant": ".scratch/checks/131/mutant-h3-no-read-transaction/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/export.rs"
+  ],
+  "failureContains": [
+    "the request begun later is not included"
+  ]
+}
