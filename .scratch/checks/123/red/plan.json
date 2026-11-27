@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating"
+  ],
+  "timeoutMs": 1500000,
+  "environment": "macOS arm64；本机固定 Node/Pi；tokio 多线程运行时 2 个工作线程；合成 v6 核心库"
+}

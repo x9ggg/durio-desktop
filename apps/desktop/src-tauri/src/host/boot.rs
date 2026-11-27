@@ -9,7 +9,13 @@ pub(crate) struct Boot {
     /// 测试里按顺序记下每一次发布：watch 只保留最新值，等待者会错过很快过去的步骤。
     #[cfg(test)]
     published: std::sync::Arc<std::sync::Mutex<Vec<StartupProgress>>>,
+    /// 测试里在发布之后于发布线程上执行，用来模拟一步耗时的迁移：发布者在此期间不让出线程。
+    #[cfg(test)]
+    after_publish: std::sync::Arc<std::sync::Mutex<Option<PublishHook>>>,
 }
+
+#[cfg(test)]
+type PublishHook = Box<dyn Fn(&StartupProgress) + Send + Sync>;
 
 impl Boot {
     pub fn new() -> Self {
@@ -21,13 +27,26 @@ impl Boot {
             .0,
             #[cfg(test)]
             published: Default::default(),
+            #[cfg(test)]
+            after_publish: Default::default(),
         }
     }
 
     fn publish(&self, progress: StartupProgress) {
         #[cfg(test)]
         crate::shared::unpoisoned(&self.published).push(progress.clone());
+        #[cfg(test)]
+        let published = progress.clone();
         self.progress.send_replace(progress);
+        #[cfg(test)]
+        if let Some(hook) = crate::shared::unpoisoned(&self.after_publish).as_ref() {
+            hook(&published);
+        }
+    }
+
+    #[cfg(test)]
+    pub fn after_publish(&self, hook: impl Fn(&StartupProgress) + Send + Sync + 'static) {
+        *crate::shared::unpoisoned(&self.after_publish) = Some(Box::new(hook));
     }
 
     #[cfg(test)]
