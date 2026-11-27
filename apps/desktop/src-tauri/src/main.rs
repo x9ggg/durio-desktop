@@ -32,6 +32,7 @@ mod terminal;
 #[cfg(test)]
 mod test_support;
 mod toolchain;
+mod trace_export;
 mod turn_context;
 mod verification;
 mod workspace;
@@ -55,8 +56,8 @@ use durio_protocol::app::{
     RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
     SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
     SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState,
-    Workspace, WorkspaceRules, WorkspaceView,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceExport, TurnSubmission,
+    WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -657,6 +658,35 @@ async fn count_selected_runs(
 ) -> Result<usize, String> {
     let runs = host.runs.clone();
     off_main(move || Ok(runs.selected_runs(&workspace_id, &selection)?.len())).await?
+}
+
+/// 「导出…」（票 131）：每次由用户选择目标目录，取消时为 None；导出在阻塞线程上进行。
+#[tauri::command]
+async fn export_runs(
+    app: AppHandle,
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<Option<TraceExport>, String> {
+    let Some(destination) = choose_path(
+        app.clone(),
+        "选择导出目录",
+        rfd::AsyncFileDialog::pick_folder,
+    )
+    .await?
+    else {
+        return Ok(None);
+    };
+    let application = trace_export::Application {
+        identifier: app.config().identifier.clone(),
+        version: app.package_info().version.to_string(),
+    };
+    let runs = host.runs.clone();
+    off_main(move || {
+        runs.export_runs(&workspace_id, &selection, &destination, &application)
+            .map(Some)
+    })
+    .await?
 }
 
 /// 一个 Task 的全部 Run（票 132）：界面不再从全量列表里按 Task 筛选。
@@ -1276,6 +1306,7 @@ fn main() {
             start_run,
             list_runs,
             count_selected_runs,
+            export_runs,
             task_runs,
             run_detail,
             process_recoveries,

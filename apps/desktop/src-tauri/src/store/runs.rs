@@ -390,23 +390,7 @@ impl CoreStore {
         workspace_id: &str,
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<String>> {
-        match selection {
-            RunSelection::Runs { run_ids } => self
-                .conn
-                .prepare(
-                    "SELECT id FROM run WHERE workspace_id = ?1
-                     AND id IN (SELECT value FROM json_each(?2)) ORDER BY rowid DESC",
-                )?
-                .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
-                .collect(),
-            RunSelection::Before { before } => self
-                .conn
-                .prepare(
-                    "SELECT id FROM run WHERE workspace_id = ?1 AND accepted_at < ?2 ORDER BY rowid DESC",
-                )?
-                .query_map(params![workspace_id, before], |r| r.get(0))?
-                .collect(),
-        }
+        selected_runs(&self.conn, workspace_id, selection)
     }
 
     /// 一个 Task 的全部 Run，新的在前（票 132：取代界面在全量列表里按 Task 筛选）。
@@ -479,6 +463,28 @@ const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, record
     snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens,
     late_usage, abandoned_at IS NOT NULL, credential_version, price_book_revision
     FROM attempt";
+
+pub(super) fn selected_runs(
+    conn: &rusqlite::Connection,
+    workspace_id: &str,
+    selection: &RunSelection,
+) -> rusqlite::Result<Vec<String>> {
+    match selection {
+        RunSelection::Runs { run_ids } => conn
+            .prepare(
+                "SELECT id FROM run WHERE workspace_id = ?1
+                 AND id IN (SELECT value FROM json_each(?2)) ORDER BY rowid DESC",
+            )?
+            .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
+            .collect(),
+        RunSelection::Before { before } => conn
+            .prepare(
+                "SELECT id FROM run WHERE workspace_id = ?1 AND accepted_at < ?2 ORDER BY rowid DESC",
+            )?
+            .query_map(params![workspace_id, before], |r| r.get(0))?
+            .collect(),
+    }
+}
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
     conn.query_row(
@@ -773,7 +779,10 @@ fn insert_turn_and_run(
     Ok(turn_id)
 }
 
-fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
+pub(super) fn binding(
+    conn: &rusqlite::Connection,
+    run_id: &str,
+) -> rusqlite::Result<ProviderBinding> {
     conn.query_row(
         "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
             protocol, upstream_base_url, relay_endpoint, credential_source, model_source, model_parameters,
@@ -816,7 +825,7 @@ fn chosen_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<ChosenColumns> {
 }
 
 /// 该 Run 的模型调用（按序号）及各自的 Attempt。
-fn model_requests(
+pub(super) fn model_requests(
     conn: &rusqlite::Connection,
     run_id: &str,
 ) -> rusqlite::Result<Vec<ModelRequestView>> {

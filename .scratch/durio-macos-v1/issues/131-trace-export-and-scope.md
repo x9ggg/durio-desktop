@@ -4,7 +4,7 @@ ID: 131
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: durio-impl-131（2026-11-27 认领，分支 `impl/131`）
 Blocked by: 132
 Parent: 125
 Stage: P2

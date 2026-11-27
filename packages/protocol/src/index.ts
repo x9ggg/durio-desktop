@@ -1021,6 +1021,11 @@ lastAttemptUnreachable: boolean, };
 export type RunPage = { runs: Array<RunSummary>, next: number | null, };
 
 /**
+ * 一次 Trace 导出的结果（票 131）：导出目录，导出的 Run 数，以及 manifest 缺口清单的条数。
+ */
+export type TraceExport = { directory: string, runs: number, gaps: number, };
+
+/**
  * Run 列表上的选择（票 132），供清除与导出共用：选中的若干 Run，或当前 Workspace 里某时刻之前受理的全部 Run。
  * 后者由宿主按时刻求出 Run 集合，不靠界面翻完全部页。
  */
