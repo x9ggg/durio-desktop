@@ -86,10 +86,9 @@ function coverage(attempts: AttemptView[], reported: number): string {
 /** 宿主命令的调用方式（界面里是 Tauri 的 invoke）。 */
 export type Call = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
-/** 从宿主读取 Task 的全部 Run 及各自的 Trace 后汇总；读不到 Trace 的 Run 仍计入 Run 数，但没有可汇总的请求。 */
+/** 按 Task 向宿主读取它的全部 Run（票 132）及各自的 Trace 后汇总；读不到 Trace 的 Run 仍计入 Run 数，但没有可汇总的请求。 */
 export async function readTaskUsage(taskId: string, call: Call, book: PriceBook): Promise<UsageSummary> {
-  const runs = await call<RunSummary[]>('list_runs');
-  const ids = runs.filter((r) => r.taskId === taskId).map((r) => r.id);
+  const ids = (await call<RunSummary[]>('task_runs', { taskId })).map((r) => r.id);
   const details = await Promise.all(ids.map((runId) => call<RunDetail | null>('run_detail', { runId })));
   // 读不到 Trace 的 Run 没有 Binding：作用范围为空，不会匹配任何价格规则。
   const none: CostScope = { serviceId: null, modelService: '', modelId: '', protocol: '' };

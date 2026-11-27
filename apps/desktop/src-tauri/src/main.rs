@@ -52,11 +52,11 @@ use durio_protocol::app::{
     ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
-    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, SnapshotRestoreOptions,
-    SnapshotRestored, StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
-    WorkspaceView,
+    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
+    SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
+    SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState,
+    Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -637,9 +637,33 @@ async fn start_run(
     off_main(move || runs.start_run(&submission)).await?
 }
 
+/// 当前 Workspace 的 Run 列表的一页（票 132）。百万条 Run 时读库也不占主线程。
 #[tauri::command]
-fn list_runs(host: State<'_, Host>) -> Result<Vec<RunSummary>, String> {
-    host.runs.runs()
+async fn list_runs(
+    host: State<'_, Host>,
+    workspace_id: String,
+    after: Option<i64>,
+) -> Result<RunPage, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.run_page(&workspace_id, after)).await?
+}
+
+/// 选择对应的 Run 个数（票 132）：「某日期之前的全部」由宿主求出，不靠界面翻完全部页。
+#[tauri::command]
+async fn count_selected_runs(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<usize, String> {
+    let runs = host.runs.clone();
+    off_main(move || Ok(runs.selected_runs(&workspace_id, &selection)?.len())).await?
+}
+
+/// 一个 Task 的全部 Run（票 132）：界面不再从全量列表里按 Task 筛选。
+#[tauri::command]
+async fn task_runs(host: State<'_, Host>, task_id: String) -> Result<Vec<RunSummary>, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.task_runs(&task_id)).await?
 }
 
 #[tauri::command]
@@ -1251,6 +1275,8 @@ fn main() {
             run_readiness,
             start_run,
             list_runs,
+            count_selected_runs,
+            task_runs,
             run_detail,
             process_recoveries,
             confirm_process_release,
@@ -1314,3 +1340,7 @@ mod quit_commands {
         assert_eq!(finish_blocked_quit(&lifecycle, &id).unwrap(), finished);
     }
 }
+
+#[cfg(test)]
+#[path = "run_list_commands.rs"]
+mod run_list_commands;

@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/132/baseline-ui/receipt.json",
+ "mutant": ".scratch/checks/132/mutant-u3-jump-after-stop/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src/gitOperationLogView.ts"
+ ],
+ "failureContains": [
+  "tool-6"
+ ]
+}

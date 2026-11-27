@@ -4,7 +4,7 @@ ID: 132
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: durio-impl-132（2026-11-27 认领，分支 `impl/132`）
 Blocked by: none
 Parent: 125
 Stage: P2
@@ -34,3 +34,36 @@ Updated: 2026-11-27（新建）
 验证沿用[父规格的 Testing Decisions](125-data-lifecycle.md#testing-decisions)：接缝 ① 与 ③；2 秒这一条靠原生复验，不在自动测试里计时。本票通过只证明本切片。
 
 ## Comments
+
+- 2026-11-27，实现（durio-impl-132，分支 `impl/132`，起点 `int/data-lifecycle-125` 的 `dd21ea0ef`）：
+  - 先核实：①前端依赖 `list_runs` 全量列表的有 5 处：`RunsPanel` 的列表本身、`composerTask`（续作说明）、`selectedReviewSession`（本会话批次）、`followToolCallJumps`（提交历史／操作记录跳到 ToolCall）、`readTaskUsage`（Task 用量，另有 Rust 端到端用例 `price_history.mjs` 走它）。②在 114 的 da-E 形状上实测（`bigstore.py` 造 100 万条 Run 并迁移到当前版本）：按 rowid 取 100 条只要 1 ms，但 `SUMMARY_SELECT` 的轮次列逐行数整条 Task，单页 15–17 秒；只给 `run(task_id)` 加索引仍要 5.7 秒，因为 da-E 的 100 万条 Run 都在同一个 Task 里。`model_request`、`tool_call` 的 `run_id` 已有唯一约束带来的索引，不是瓶颈。
+  - 实现：
+    - 宿主：`CoreStore::run_page`（`store/runs.rs:366`）按 Workspace 读一页 100 条，新的在前，用 rowid 键集翻页，`next` 为 None 表示没有更早的。`selected_runs`（`:388`）求选择对应的 Run 集合：选中的若干 Run 只留本 Workspace 里存在的；「某时刻之前」按 `accepted_at` 在核心库里求出。`task_runs`（`:413`）按 Task 读取。`RunManager` 同名三个方法（`run_manager.rs:1489` 起）加上记录缺口投影。
+    - 命令：`list_runs(workspaceId, after)`、`count_selected_runs(workspaceId, selection)`、`task_runs(taskId)`（`main.rs:642`、`:653`、`:664`）都是异步命令，读库经既有 `off_main` 放到阻塞线程。协议新增 `RunPage`、`RunSelection`（`crates/protocol/src/app.rs`，`pnpm protocol:gen` 生成 TS）。
+    - 迁移（`store.rs:1084`）：`run` 新增 `turn_seq`，按 Task 内 rowid 顺序回填。新 Run 由迁移建的 `AFTER INSERT` 触发器 `run_turn_seq` 写入「Task 内最大轮次 + 1」，受理语句不变。另建 `run(task_id, turn_seq)`、`run(workspace_id)` 两个索引。`SUMMARY_SELECT` 改为直接读 `turn_seq`。同一夹具上单页降到 3–42 ms；回填 100 万行约 17 秒，计入启动迁移。
+    - 前端：`runListView.ts` 负责分页与选择：`rereadRunList`／`readNextPage`／`nearBottom`，以及 `togglePick`／`pickBefore`／`isPicked`／`selectionOf`／`pickLine`。`RunsPanel` 的 `useRunList`（`RunsPanel.tsx:117`）在宿主事件后从头重读已显示的页数，列表滚到底时读下一页。续作说明与本会话批次改用 `useTaskRuns`（`:150`）按 Task 读取；跳转改为 `run_detail` 按身份读取；`readTaskUsage` 改用 `task_runs`。`RunPickBar`（`:456`）与每行的勾选框提供两种选法；按日期选择时个数由宿主求出。「清除…」「导出…」入口没有加，留给 129–131。
+  - 场景落点（规格「（跨行）Run 列表规模」行，接缝 ①③）：
+    - 分页在并发插入下不重复、不遗漏（①）：`store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped`（`apps/desktop/src-tauri/src/store/runs/tests/list.rs:41`）。
+    - 按日期求出的 Run 集合正确（①）：`…::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace`（`list.rs:76`）。
+    - 命令走异步路径（①，经 Tauri 模拟运行时的真实派发，核心库被占住时递交）：`run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command`（`apps/desktop/src-tauri/src/run_list_commands.rs:159`）、`…::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread`（`:176`），以及 `…::list_runs_waiting_on_a_busy_store_leaves_the_async_runtime_free_for_other_commands`（`:200`）：并发数多于工作线程数的 `list_runs` 等库时，另一个异步命令仍能答复。这一条也能抓到「异步命令里直接同步读库、占住 tokio 工作线程」的写法，即票 123 的失效方式。
+    - 按身份读取（①）：`…::list::the_runs_of_a_task_read_by_its_identity_newest_first`（`list.rs:110`）；升级后数据仍在：`…::list::upgrading_keeps_each_existing_run_at_its_turn_in_its_task`（`list.rs:147`）。
+    - 前端视图（③）：`apps/desktop/src/runListView.test.ts:30`（翻页至最后）、`:42`（宿主变化后重读，新 Run 在前、不重复）、`:53`（滚到底读下一页）、`:59`（多选与按日期选择）、`:80`（选择说明与宿主个数）；`gitOperationLogView.test.ts:251`（跳到不在已读页里的 Run；停止跟随后到达的答复不选择）；`usageView.test.ts:202`（Task 用量按 Task 向宿主读取）。
+  - 证据 `.scratch/checks/132/`：RED `red-host/`（5 条 TEST_FAILED：三个存储方法是桩，分别得到 `[251, 252, 252]`、`[]`、`[]`；同步命令下「list_runs held the delivering (main) thread」「count_selected_runs held the delivering thread」）、`red-ui/`（7 条 TEST_FAILED：桩返回空，`runs.find is not a function`，`list_runs` 替身不再应答）。GREEN `green-host/`、`green-ui/`；前端变异基线 `baseline-ui/`；host 最终基线 `final-baseline-host/`（最终源码）。`upgrading_keeps_…` 与 `list_runs_waiting_on_a_busy_store_…` 是实现之后补的，没有有效 RED，由下面的 m5、m1 证明能失败。
+  - 变异（host 以 `final-baseline-host/` 为基线，见 `final-report-*.json`；前端以 `baseline-ui/` 为基线，见 `report-u*.json`。全部 KILLED，源码已按备份还原并核对）：
+    - m1：`list_runs` 去掉 `off_main`、在异步命令里直接读库，由 `:200` 杀死（「took every runtime worker」）。
+    - m2：键集条件 `<` 改为 `<>`；m3：去掉 Workspace 过滤。均由 `list.rs:41` 杀死。第一轮（`report-m*.json`，基线 `baseline-host/`，轮次当时写在受理语句里）中 m2、m3、m5 因诊断串选错判 INVALID，用 `-b` 重比为 KILLED。改用触发器后，在最终源码上重跑了全部 6 个。
+    - m4：「之前」改为含当时，由 `list.rs:76` 杀死。
+    - m5：迁移不回填，由 `list.rs:147` 杀死（`turn_seq` 为 Null）。
+    - m6：触发器从 0 起算，由 `list.rs:110` 杀死。
+    - 前端 u1–u5：只重读一页、日期含当天零点、停止跟随后仍选择、按日期选择时勾选不切换、个数不显示。均 KILLED。u3 第一轮存活，补了「读取中停止跟随」一步后重存基线。
+  - 度量（`metrics/`）：Rust 覆盖取自 `cargo llvm-cov` 只跑 `store::runs::tests::` 与 `run_list_commands::`（`lcov.info`、`crapper-rs.txt`）：`CoreStore::selected_runs` CC 7、90.9%、CRAP 7.0；`CoreStore::run_page` 6、94.1%、6.0；其余变更函数（`count_selected_runs`、`list_runs`、`task_runs` 三处、`RunManager::run_page`／`selected_runs`）CC 2–3、100%。TS 覆盖取自 Node 内置覆盖，只跑三个视图测试文件（`crapper-ts.txt`）：`followToolCallJumps`、`pickLine` 4.0，其余 ≤3.0，均 100%。
+  - 备注（需裁定或知会）：
+    1. 轮次改为受理时记下，不再即时计数。130 彻底清除删掉某 Task 中间的 Run 后，其余 Run 的轮次保持原编号，不重新编号。
+    2. da-E 的 100 万条 Run 同属一个 Task。在其中选中任一 Run，续作说明与本会话批次会经 `task_runs` 读回 100 万条，打开 Trace 时 Task 用量还会逐个读 100 万次 `run_detail`（后者是既有行为，只是数据来源从全量列表换成了 `task_runs`）。真实使用中一个 Task 不会有这么多轮。本票只保证进入主界面、首屏与滚动加载；要不要给「Task 很大」单独处理，请裁定。
+    3. 宿主有变化时从头重读已显示的页数。滚动很深时，每次 Run 状态变化都要重读多页，每页约 20 ms，读取不在主线程上。
+    4. 退出流程 `host/quit.rs:143` 仍然调用 `CoreStore::runs()` 读全部 Run，100 万条时会拖慢退出。不在本票范围，未改。
+    5. `RunManager::runs` 在正式构建里已没有调用者，改为 `#[cfg(test)]`（clippy dead_code）。既有的「降级当前库再升级」夹具按惯例补上撤销本票迁移的语句（删触发器、两个索引与 `turn_seq` 列）：`store.rs` 的 `revert_user_process_recovery_for_test` 与 `store/batches/tests.rs:47`。不补的话，那 8 个升级用例会在第 46 步报 duplicate column。另有 `store::runs::tests::upgrading_an_existing_attempt_preserves_the_send_and_leaves_its_credential_version_unknown` 原先在旧 schema 上调用产品的受理；受理会按当前结构回读 Run，旧结构里没有轮次列，所以改为按那一版的结构直接写入 Run。用例要证明的内容不变。
+    6. 测试依赖新增 `tauri` 的 `test` 特性（只在 dev-dependencies，无新 crate）。
+    7. GREEN 与第一轮变异证据之后运行过 `cargo fmt` 与 prettier，只改格式。`final-baseline-host/` 之后，只在 `store/runs.rs` 的测试模块里改了上面那个既有用例。
+  - 提交与合并：产品提交 `431060ea3`，已通过提交 hook 的 `pnpm check`（日志 `commit/pre-commit-431060ea3.log`，Rust 1192 通过／0 失败／22 ignored）。之后 `git merge int/data-lifecycle-125`（`e6291b787`，含票 123）无冲突，合并提交 `23a887085`。合并后本票用例重跑 PASS（`green-merged-host/`、`green-merged-ui/`），完整 `pnpm check` exit 0（`merged/pnpm-check.log`，Rust 1193 通过／0 失败／22 ignored）。
+  - 未验证：原生复验（第 5 条）由协调者在 cmux 里做。步骤：①在本分支 HEAD 构建应用（`pnpm --filter @durio/desktop tauri build`）；②`python3 -I …/tools/migrations.py apps/desktop/src-tauri/src/store.rs <mig>` 取迁移，再 `python3 -I /Users/nineofour/Durio-artifacts/p2-114-int/native-a/tools/bigstore.py <mig> <data>/core.db 1000000` 重建 da-E（v6 库），按 114 原生验收的 `launch.sh` 用隔离 HOME 启动；③第一次启动先迁移（比 114 多一步；Python 实测回填约 17 秒），之后进入主界面，计时到可以操作，核对列表首屏显示 100 条，滚到底加载下一页；④另可选一个日期，看「…之前的全部 Run：共 N 个」。未推送、未写 GitHub；State、Status、验收框未改。

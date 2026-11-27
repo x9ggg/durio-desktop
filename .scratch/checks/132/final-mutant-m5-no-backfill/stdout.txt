@@ -1,0 +1,24 @@
+
+running 7 tests
+test store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first ... ok
+test store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace ... ok
+test store::runs::tests::list::upgrading_keeps_each_existing_run_at_its_turn_in_its_task ... FAILED
+test store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped ... ok
+test run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command ... ok
+test run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread ... ok
+test run_list_commands::list_runs_waiting_on_a_busy_store_leaves_the_async_runtime_free_for_other_commands ... ok
+
+failures:
+
+---- store::runs::tests::list::upgrading_keeps_each_existing_run_at_its_turn_in_its_task stdout ----
+
+thread 'store::runs::tests::list::upgrading_keeps_each_existing_run_at_its_turn_in_its_task' (32979943) panicked at apps/desktop/src-tauri/src/store/runs/tests/list.rs:197:52:
+called `Result::unwrap()` on an `Err` value: InvalidColumnType(15, "turn_seq", Null)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::list::upgrading_keeps_each_existing_run_at_its_turn_in_its_task
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 1.61s
+

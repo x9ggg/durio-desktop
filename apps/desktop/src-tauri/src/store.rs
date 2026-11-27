@@ -1080,6 +1080,20 @@ pub(crate) const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 116：保存规则的停用状态，值为原因；NULL 为启用。旧规则保持启用，快照恢复后的停用在迁移之后进行。
     ALTER TABLE workspace_rule ADD COLUMN disabled TEXT CHECK (disabled IN ('snapshotRestore'));
+", "
+    -- 票 132：Run 在 Task 中的轮次随受理记下（触发器写入，受理语句不变），按页读列表时不再逐行数整条 Task；
+    -- 按 Workspace 分页、按 Task 读取走索引。
+    ALTER TABLE run ADD COLUMN turn_seq INTEGER;
+    UPDATE run SET turn_seq = s.n
+        FROM (SELECT rowid AS rid, row_number() OVER (PARTITION BY task_id ORDER BY rowid) AS n FROM run) AS s
+        WHERE s.rid = run.rowid;
+    CREATE INDEX run_task_turn ON run(task_id, turn_seq);
+    CREATE INDEX run_workspace ON run(workspace_id);
+    CREATE TRIGGER run_turn_seq AFTER INSERT ON run WHEN NEW.turn_seq IS NULL BEGIN
+        UPDATE run SET turn_seq = 1 + coalesce(
+            (SELECT max(turn_seq) FROM run WHERE task_id = NEW.task_id AND rowid <> NEW.rowid), 0)
+        WHERE rowid = NEW.rowid;
+    END;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1223,7 +1237,9 @@ impl CoreStore {
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
         self.inject_failure_for_test(
-            "ALTER TABLE workspace_rule DROP COLUMN disabled;
+            "DROP TRIGGER run_turn_seq; DROP INDEX run_task_turn; DROP INDEX run_workspace;
+             ALTER TABLE run DROP COLUMN turn_seq;
+             ALTER TABLE workspace_rule DROP COLUMN disabled;
              DROP TABLE git_panel_operation;
              ALTER TABLE tool_call DROP COLUMN git_effects;
              ALTER TABLE code_checkpoint DROP COLUMN git_capture;

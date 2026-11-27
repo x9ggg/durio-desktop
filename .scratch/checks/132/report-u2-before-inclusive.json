@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/.scratch/checks/132/baseline-ui/receipt.json",
+    "sha256": "5622832e72ae6e980fa414732e248dbafc2d04bdb2abc4566820a8a8169b394b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/.scratch/checks/132/mutant-u2-before-inclusive/receipt.json",
+    "sha256": "3d0f66d4456c2a204cf403d6ef182a029cec85dba8191690ea2590a9bafb1348"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runListView.ts"
+  ],
+  "failureContains": [
+    "true"
+  ],
+  "killedBy": [
+    "runs are picked one by one, and choosing a date picks every run accepted before that local day"
+  ]
+}

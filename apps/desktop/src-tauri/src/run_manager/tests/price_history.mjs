@@ -39,7 +39,7 @@ check(original, after, 0.000017, 1);
 
 // 使用 UI 同一个历史读取入口，而不是自行构造作用范围或把 Task 绑定到当前服务。
 const call = async (command, args) =>
-  command === 'list_runs' ? details.map((d) => d.run) : details.find((d) => d.run.id === args.runId);
+  command === 'task_runs' ? details.map((d) => d.run) : details.find((d) => d.run.id === args.runId);
 const partial = await readTaskUsage(original.run.taskId, call, before);
 assert.match(partial.cost.join(' '), /USD 已知小计 0.000039 · 另有 1 次 Attempt 无法计价/);
 const complete = await readTaskUsage(original.run.taskId, call, after);

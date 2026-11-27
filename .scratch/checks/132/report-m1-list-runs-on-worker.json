@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/.scratch/checks/132/baseline-host/receipt.json",
+    "sha256": "81d0e51446c7063409cf2ec4f47664ef581a69582c4785fe15322b0b63b9557e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/.scratch/checks/132/mutant-m1-list-runs-on-worker/receipt.json",
+    "sha256": "555d49a115499e837b837a381252397c8ea0bca0b6e1e08fe180199f07e00a44"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/main.rs"
+  ],
+  "failureContains": [
+    "took every runtime worker"
+  ],
+  "killedBy": [
+    "run_list_commands::list_runs_waiting_on_a_busy_store_leaves_the_async_runtime_free_for_other_commands"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::runs::tests::list::",
+    "run_list_commands::",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped",
+    "store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace",
+    "store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first",
+    "run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command",
+    "run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；Tauri 模拟运行时；临时数据区与真实核心库；未配置模型服务"
+}
