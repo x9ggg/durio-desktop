@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/green-host/receipt.json",
+ "mutant": ".scratch/checks/129/mutant-m4-pick-not-whole/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/cleanup.rs"
+ ],
+ "failureContains": [
+  "called `Result::unwrap_err()` on an `Ok` value"
+ ]
+}

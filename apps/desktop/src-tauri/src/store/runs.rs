@@ -437,7 +437,7 @@ impl CoreStore {
 /// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
 /// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）；
 /// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）；第 23 列：最后一个模型调用的最后一次 Attempt 是否连不上上游；
-/// 第 24 列：Run 列表翻页的位置（票 132）。
+/// 第 24 列：Run 列表翻页的位置（票 132）；第 25 列：内容清理的时刻（票 129）。
 /// Run 列表每页的条数（票 132）。
 const RUN_PAGE: usize = 100;
 
@@ -453,7 +453,7 @@ const SUMMARY_SELECT: &str =
         AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at,
     coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
         WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0),
-    r.rowid
+    r.rowid, r.content_cleared_at
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
@@ -519,6 +519,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         unsettled_processes: unsettled(r)?,
         reconciled_at,
         last_attempt_unreachable,
+        content_cleared_at: r.get(25)?,
     })
 }
 
@@ -945,6 +946,7 @@ pub(super) fn parse_enum<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite
 
 #[cfg(test)]
 pub(super) mod tests {
+    mod cleanup;
     mod list;
 
     use std::path::Path;

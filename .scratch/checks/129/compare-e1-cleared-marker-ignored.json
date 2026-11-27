@@ -1,0 +1,1 @@
+{"baseline":".scratch/checks/129/green-export/receipt.json","mutant":".scratch/checks/129/mutant-e1-cleared-marker-ignored/receipt.json","changedInputs":["apps/desktop/src-tauri/src/store/export.rs"],"failureContains":["(String(\"\"), Null)"]}

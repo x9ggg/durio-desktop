@@ -1534,7 +1534,6 @@ impl RunManager {
                 selection,
                 destination,
                 application,
-                cleared: &[],
             },
         )
     }

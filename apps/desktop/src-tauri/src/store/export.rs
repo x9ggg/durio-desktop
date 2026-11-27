@@ -8,8 +8,8 @@ use serde_json::{Map, Value};
 
 use super::CoreStore;
 
-/// 一类导出实体：写入 `<file>.jsonl`。查询的 `?1` 是所选 Run 身份的 JSON 数组，`?2` 是其中内容已清理的 Run；
-/// 最后一列 `content_cleared` 表示这一行属于内容已清理的 Run，不写进记录本身。
+/// 一类导出实体：写入 `<file>.jsonl`。查询的 `?1` 是所选 Run 身份的 JSON 数组；最后一列 `content_cleared` 表示这一行
+/// 属于内容已清理的 Run（票 129 的 `run.content_cleared_at`），不写进记录本身。
 pub struct Entity {
     pub file: &'static str,
     sql: &'static str,
@@ -22,13 +22,12 @@ pub struct Entity {
 }
 
 const RUNS: &str = "SELECT value FROM json_each(?1)";
-// 票 129 接上「已清理」状态后，`?2` 改为读 Run 的清理标记，其余不变。
-const CLEARED: &str = "SELECT value FROM json_each(?2)";
+const CLEARED: &str = "SELECT id FROM run WHERE content_cleared_at IS NOT NULL";
 
 pub const ENTITIES: &[Entity] = &[
     Entity {
         file: "runs",
-        sql: "SELECT r.*, r.id IN (SELECT value FROM json_each(?2)) AS content_cleared FROM run r
+        sql: "SELECT r.*, r.content_cleared_at IS NOT NULL AS content_cleared FROM run r
               WHERE r.id IN (SELECT value FROM json_each(?1)) ORDER BY r.rowid",
         key: &["id"],
         blobs: &[],
@@ -176,7 +175,6 @@ impl TraceSnapshot {
         &self,
         entity: &Entity,
         runs: &str,
-        cleared: &str,
         mut row: impl FnMut(ExportRow) -> Result<(), E>,
     ) -> Result<(), E> {
         let sql = entity.sql.replace("RUNS", RUNS).replace("CLEARED", CLEARED);
@@ -186,10 +184,7 @@ impl TraceSnapshot {
             .into_iter()
             .map(str::to_owned)
             .collect();
-        // 不涉及清理状态的实体只用 `?1`。
-        let params = [runs, cleared];
-        let count = statement.parameter_count();
-        let mut rows = statement.query(rusqlite::params_from_iter(&params[..count]))?;
+        let mut rows = statement.query([runs])?;
         while let Some(found) = rows.next()? {
             let mut fields = Map::new();
             for (at, name) in names.iter().enumerate() {
@@ -202,6 +197,17 @@ impl TraceSnapshot {
             })?;
         }
         Ok(())
+    }
+
+    /// `runs`（JSON 数组）里内容已清理的 Run。
+    pub fn content_cleared(&self, runs: &str) -> rusqlite::Result<Vec<String>> {
+        self.conn
+            .prepare(
+                "SELECT id FROM run WHERE id IN (SELECT value FROM json_each(?1))
+                 AND content_cleared_at IS NOT NULL ORDER BY rowid",
+            )?
+            .query_map([runs], |r| r.get(0))?
+            .collect()
     }
 
     pub fn blob(&self, id: &str) -> rusqlite::Result<Option<BlobFacts>> {

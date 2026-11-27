@@ -13,7 +13,7 @@ use durio_protocol::app::{
 use crate::data_area::AppDataArea;
 
 /// 快照恢复的待处理标记（票 116）：在数据区根目录、核心库之外，因为快照恢复替换的正是核心库。它在时，
-/// 下一次启动在迁移之后停用恢复出的全部保存规则，再清除它。
+/// 下一次启动在迁移之后按撤销与清除账本重放（票 129）、停用恢复出的全部保存规则，再清除它。
 const RULES_PENDING: &str = "snapshot-restore-rules-pending";
 
 /// 核心库及其伴随文件：一起移走，回滚时一起移回。
@@ -244,6 +244,21 @@ pub fn disable_rules_after_restore(
     std::fs::remove_file(&marker)
         .map_err(|e| format!("无法清除待处理标记 {}：{e}", marker.display()))?;
     sync_dir(area.root())
+}
+
+/// 快照恢复后的第一次启动（票 116 的待处理标记还在）：按撤销与清除账本重放，返回起了作用的条数；不是这样的启动
+/// 为 None。重放之后、标记清除之前退出时，下一次启动再重放一遍也没有额外效果。
+pub fn replay_ledger_after_restore(
+    area: &AppDataArea,
+    store: &mut crate::store::CoreStore,
+    blobs: &crate::blob_store::BlobStore,
+) -> Result<Option<u32>, String> {
+    if !area.root().join(RULES_PENDING).exists() {
+        return Ok(None);
+    }
+    crate::ledger::replay(&crate::ledger::Ledger::new(area), store, blobs)
+        .map(Some)
+        .map_err(|e| format!("快照恢复后按撤销与清除账本重放失败，未进入主界面：{e}"))
 }
 
 fn sync_dir(dir: &Path) -> Result<(), String> {

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/green-host/receipt.json",
+    "sha256": "fbf57ffa7e75fa44c6c896122b7afd5fabc6948d1fa4a36a533e80373ec1cd4b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/mutant-m6-no-replay/receipt.json",
+    "sha256": "003afd1448ad296e3622e6c9badbaa3b2a88809f14e5d2ca84fc5a233ad3db14"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/snapshot_restore.rs"
+  ],
+  "failureContains": [
+    "after the replay the run reads exactly as it did after the cleanup"
+  ],
+  "killedBy": [
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back"
+  ]
+}

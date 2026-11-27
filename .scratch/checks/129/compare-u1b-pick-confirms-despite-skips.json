@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/green-ui/receipt.json",
+ "mutant": ".scratch/checks/129/mutant-u1-pick-confirms-despite-skips/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src/contentCleanupView.ts"
+ ],
+ "failureContains": [
+  "true !== false"
+ ]
+}

@@ -14,6 +14,7 @@ const report = (store: StoreStartup, marker?: string): StartupReport => ({
   previousExit: marker === undefined ? { kind: 'clean' } : { kind: 'abnormal', marker },
   store,
   snapshotRestore: false,
+  ledgerReplay: null,
   isolation: null,
   gateway: null,
   toolchain: null,
@@ -346,4 +347,16 @@ test('while migrating, the startup line names the stage and step k of n without 
   for (const line of [data({ kind: 'snapshot' }), data({ kind: 'migrating', step: 1, of: 2 })]) {
     assert.doesNotMatch(line, /%/);
   }
+});
+
+test('票 129: the first start after a snapshot restore says how many erasures the ledger replayed', () => {
+  const ready = report({ state: 'ready', integrity: 'notRun', schema: { kind: 'current', version: 48 } });
+  const replayed = { ...ready, ledgerReplay: 2 };
+  assert.deepEqual(states(replayed).at(-1), ['撤销与清除账本', 'done']);
+  assert.equal(detail(replayed, '撤销与清除账本'), '已按账本重放 2 条清除');
+  assert.equal(
+    states(ready).some(([label]) => label === '撤销与清除账本'),
+    false,
+    'an ordinary start shows no replay',
+  );
 });

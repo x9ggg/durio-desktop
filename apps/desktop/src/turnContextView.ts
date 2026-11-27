@@ -4,6 +4,7 @@ import type { AttachmentRequest, ContextItem, RunSummary, TurnView } from '@duri
 import type { Tone } from './runView.ts';
 import { isDirty, type EditorState, type Tab } from './editorView.ts';
 import { selectedEntry, type TreeState } from './fileTreeView.ts';
+import { CLEARED } from './contentCleanupView.ts';
 
 /** 下一 Turn 的附件及其操作（工作台持有，文件树、编辑器与发送框共用）。 */
 export type TurnDraft = { input: string; attachments: AttachmentRequest[] };
@@ -173,8 +174,11 @@ function itemState(item: ContextItem): { detail: string; tone: Tone } {
   }
 }
 
-/** Turn 的上下文记录：来源、版本，以及内容是否交给了模型；没有记录时如实说明。 */
-export function turnContextView(turn: TurnView): { notes: string[]; rows: ContextRow[] } {
+/**
+ * Turn 的上下文记录：来源、版本，以及内容是否交给了模型；没有记录时如实说明。内容已清理（票 129）时来源与版本
+ * 照常列出，交给模型的内容不能再查看。
+ */
+export function turnContextView(turn: TurnView, cleared = false): { notes: string[]; rows: ContextRow[] } {
   const notes: string[] = [];
   const gate = turn.gateChoice === null ? undefined : GATE[turn.gateChoice];
   if (gate) notes.push(gate);
@@ -185,8 +189,8 @@ export function turnContextView(turn: TurnView): { notes: string[]; rows: Contex
   const rows = turn.context.map((item) => ({
     ordinal: item.ordinal,
     title: itemTitle(item),
-    ...itemState(item),
-    viewable: item.state.state === 'sent',
+    ...(cleared ? { detail: CLEARED, tone: 'active' as Tone } : itemState(item)),
+    viewable: !cleared && item.state.state === 'sent',
   }));
   return { notes, rows };
 }

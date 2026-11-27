@@ -690,7 +690,11 @@ dataArea: string, previousExit: PreviousExit, store: StoreStartup,
 /**
  * 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
  */
-snapshotRestore: boolean, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
+snapshotRestore: boolean, 
+/**
+ * 快照恢复后的第一次启动按撤销与清除账本重放的条数（票 129）；不是这样的启动为 None。
+ */
+ledgerReplay: number | null, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
 
 export type StartupPhase = "data" | "isolation" | "gateway" | "toolchain";
 
@@ -1013,7 +1017,12 @@ reconciledAt: number | null,
  * 本 Run 最后一次 Attempt 以无法连接上游结束（[`AttemptState::UpstreamUnreachable`]）。界面据此把模型阶段的失败
  * 说成连不上模型服务，不去解析 Provider 转述的错误文本；错误原文仍在各 Attempt 记录里。
  */
-lastAttemptUnreachable: boolean, };
+lastAttemptUnreachable: boolean, 
+/**
+ * 做过追踪内容清理的时刻（票 129）：对话、请求、流事件、回复、工具参数与结果、附件都已删除，只留骨架、用量
+ * 与费用。界面在原内容处显示「内容已清理」。没有清理过为 None。
+ */
+contentClearedAt: number | null, };
 
 /**
  * Run 列表的一页（票 132）：新的在前；`next` 是读下一页时交回的位置，没有更早的 Run 时为 None。
@@ -1030,6 +1039,39 @@ export type TraceExport = { directory: string, runs: number, gaps: number, };
  * 后者由宿主按时刻求出 Run 集合，不靠界面翻完全部页。
  */
 export type RunSelection = { "kind": "runs", runIds: Array<string>, } | { "kind": "before", before: number, };
+
+/**
+ * 追踪内容清理不处理的 Run 的原因（票 129）：先结束它。
+ */
+export type CleanupRefusal = "running" | "paused";
+
+export type SkippedRun = { runId: string, reason: CleanupRefusal, };
+
+/**
+ * 清理后仍被其他记录引用、因此仍在本机的一份附件（票 129）。
+ */
+export type SharedAttachment = { runId: string, 
+/**
+ * 附件相对 Workspace 根目录的路径；没有单一路径时为 None。
+ */
+path: string | null, };
+
+/**
+ * 一次追踪内容清理的结果，或它的预演（确认框据此写明范围，票 129）。
+ */
+export type ContentCleanup = { 
+/**
+ * 本次清理（预演时为将要清理）的 Run。
+ */
+cleared: Array<string>, 
+/**
+ * 之前已经清理过、这次没有额外效果的 Run。
+ */
+alreadyCleared: Array<string>, 
+/**
+ * 不能清理而跳过的 Run 及原因。
+ */
+skipped: Array<SkippedRun>, sharedAttachments: Array<SharedAttachment>, };
 
 /**
  * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。

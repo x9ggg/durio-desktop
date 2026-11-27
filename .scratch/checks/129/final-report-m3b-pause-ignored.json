@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/final-green-host/receipt.json",
+    "sha256": "b829eca5844358b0e41975d5ae4ef306fac79ed59d8db3748cf4f3f4405defbc"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/final-mutant-m3b-pause-ignored/receipt.json",
+    "sha256": "a232b0f90cf2b9753e086cd5d7b759dc3b087bb65cfaf9938674750c8ed9d000"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/cleanup.rs"
+  ],
+  "failureContains": [
+    "reason: Paused"
+  ],
+  "killedBy": [
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why"
+  ]
+}

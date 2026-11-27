@@ -242,7 +242,6 @@ fn run_export(
     fx: &Fx,
     selection: &RunSelection,
     redactor: &Redactor,
-    cleared: &[String],
 ) -> Result<durio_protocol::app::TraceExport, String> {
     let snapshot = fx.store.trace_snapshot().unwrap();
     export(
@@ -254,7 +253,6 @@ fn run_export(
             selection,
             destination: fx.out.path(),
             application: &app(),
-            cleared,
         },
     )
 }
@@ -306,7 +304,7 @@ fn exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match
     let mut fx = fx();
     let rec = recorded(&mut fx);
 
-    let done = run_export(&fx, &picked(&["run-a", "run-b"]), &Redactor::default(), &[]).unwrap();
+    let done = run_export(&fx, &picked(&["run-a", "run-b"]), &Redactor::default()).unwrap();
 
     let [dir] = entries(fx.out.path())
         .try_into()
@@ -410,7 +408,7 @@ fn usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_ga
     let mut fx = fx();
     let rec = recorded(&mut fx);
 
-    let done = run_export(&fx, &picked(&["run-a", "run-b"]), &Redactor::default(), &[]).unwrap();
+    let done = run_export(&fx, &picked(&["run-a", "run-b"]), &Redactor::default()).unwrap();
 
     let csv = std::fs::read_to_string(Path::new(&done.directory).join("usage.csv")).unwrap();
     let q = |run: &str| {
@@ -454,7 +452,6 @@ fn the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began() {
             selection: &RunSelection::Before { before: i64::MAX },
             destination: fx.out.path(),
             application: &app(),
-            cleared: &[],
         },
     )
     .unwrap();
@@ -479,7 +476,7 @@ fn a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_comple
     std::fs::remove_file(fx.blobs.path_for_test(&rec.failed_response)).unwrap();
     std::fs::write(fx.blobs.path_for_test(&rec.completed_response), b"tampered").unwrap();
 
-    let done = run_export(&fx, &picked(&["run-a"]), &Redactor::default(), &[]).unwrap();
+    let done = run_export(&fx, &picked(&["run-a"]), &Redactor::default()).unwrap();
 
     let dir = Path::new(&done.directory);
     assert_eq!(done.gaps, 2);
@@ -513,14 +510,23 @@ fn a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared()
     let mut fx = fx();
     let rec = recorded(&mut fx);
 
-    // 票 129 尚未合入：「已清理」状态由夹具直接给出。
-    let done = run_export(
-        &fx,
-        &picked(&["run-a", "run-b"]),
-        &Redactor::default(),
-        &["run-a".into()],
-    )
-    .unwrap();
+    // 票 129：run-a 结束后经真实的内容清理标记它。
+    fx.store
+        .finish_run("run-a", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    let cleaned = fx
+        .store
+        .clean_run_content(
+            &["run-a".to_string()],
+            &empty,
+            9,
+            crate::store::Cleaning::Clean { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(cleaned.cleared, vec!["run-a".to_string()]);
+    let done = run_export(&fx, &picked(&["run-a", "run-b"]), &Redactor::default()).unwrap();
 
     let dir = Path::new(&done.directory);
     assert_eq!(manifest(dir)["contentCleared"], json!(["run-a"]));
@@ -572,7 +578,7 @@ fn a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind() {
     accept(&mut fx, "run-key", "my key is sk-live-0123456789");
     let redactor = Redactor::new(["sk-live-0123456789".to_owned()]);
 
-    let refused = run_export(&fx, &picked(&["run-a", "run-key"]), &redactor, &[]).unwrap_err();
+    let refused = run_export(&fx, &picked(&["run-a", "run-key"]), &redactor).unwrap_err();
 
     assert!(refused.contains("已知凭证"), "{refused}");
     assert!(
@@ -585,7 +591,7 @@ fn a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind() {
         "no partial directory is left"
     );
 
-    let done = run_export(&fx, &picked(&["run-a"]), &redactor, &[]).unwrap();
+    let done = run_export(&fx, &picked(&["run-a"]), &redactor).unwrap();
     assert!(!contains(
         &every_byte(Path::new(&done.directory)),
         "sk-live-0123456789"

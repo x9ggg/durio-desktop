@@ -34,8 +34,6 @@ pub struct ExportRequest<'a> {
     /// 用户这次选择的目录；导出包是其中新建的一个子目录。
     pub destination: &'a Path,
     pub application: &'a Application,
-    /// 内容已清理的 Run。票 129 接上「已清理」状态之前由调用方给出（正式路径为空）。
-    pub cleared: &'a [String],
 }
 
 /// 导出失败的原因（交给用户）。
@@ -101,19 +99,12 @@ fn write_package(
     request: &ExportRequest<'_>,
     at: i64,
 ) -> Result<usize, Failed> {
-    let cleared: Vec<&String> = request
-        .cleared
-        .iter()
-        .filter(|run| runs.contains(run))
-        .collect();
-    let (ids, cleared_ids) = (
-        serde_json::to_string(runs)?,
-        serde_json::to_string(&cleared)?,
-    );
+    let ids = serde_json::to_string(runs)?;
+    let cleared = snapshot.content_cleared(&ids)?;
     let mut found = Found::default();
     let mut files = Vec::new();
     for entity in ENTITIES {
-        let records = write_entity(dir, snapshot, entity, &ids, &cleared_ids, &mut found)?;
+        let records = write_entity(dir, snapshot, entity, &ids, &mut found)?;
         files.push(json!({ "file": format!("{}.jsonl", entity.file), "records": records }));
     }
     let mut gaps = save_attachments(dir, snapshot, blobs, found.attachments)?;
@@ -161,12 +152,11 @@ fn write_entity(
     snapshot: &TraceSnapshot,
     entity: &Entity,
     ids: &str,
-    cleared: &str,
     found: &mut Found,
 ) -> Result<usize, Failed> {
     let mut out = BufWriter::new(File::create(dir.join(format!("{}.jsonl", entity.file)))?);
     let mut records = 0;
-    snapshot.each_row(entity, ids, cleared, |row| -> Result<(), Failed> {
+    snapshot.each_row(entity, ids, |row| -> Result<(), Failed> {
         serde_json::to_writer(&mut out, &record(entity, row, found))?;
         out.write_all(b"\n")?;
         records += 1;

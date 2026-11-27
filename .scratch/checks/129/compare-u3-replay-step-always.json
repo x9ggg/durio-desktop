@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/green-ui/receipt.json",
+ "mutant": ".scratch/checks/129/mutant-u3-replay-step-always/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src/startupView.ts"
+ ],
+ "failureContains": [
+  "an ordinary start shows no replay"
+ ]
+}

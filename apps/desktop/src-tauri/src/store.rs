@@ -27,6 +27,7 @@ mod approvals;
 mod batches;
 mod blobs;
 mod buffers;
+mod cleanup;
 mod events;
 mod export;
 mod file_ops;
@@ -52,6 +53,7 @@ pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
+pub use cleanup::Cleaning;
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
@@ -1109,6 +1111,9 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     CREATE INDEX turn_context_snapshot_blob ON turn_context(snapshot_blob);
     CREATE INDEX verification_check_inputs_blob ON verification_check(inputs_blob);
     CREATE INDEX verification_confirmation_inputs_blob ON verification_confirmation(inputs_blob);
+", "
+    -- 票 129：追踪内容清理的时刻；NULL 为未清理。内容列在清理时就地清空，旧 Run 不变。
+    ALTER TABLE run ADD COLUMN content_cleared_at INTEGER;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1247,9 +1252,10 @@ impl CoreStore {
         self.inject_failure_for_test(old);
     }
 
-    /// 旧库夹具往回拆表与列之前，先撤去票 126 的引用列索引。
+    /// 旧库夹具往回拆表与列之前，先撤去票 129 的清理时刻与票 126 的引用列索引。
     #[cfg(test)]
     pub(in crate::store) fn revert_blob_reference_indexes_for_test(&self) {
+        self.inject_failure_for_test("ALTER TABLE run DROP COLUMN content_cleared_at;");
         self.inject_failure_for_test(
             "DROP INDEX attempt_request_blob; DROP INDEX attempt_response_blob;
              DROP INDEX checkpoint_entry_content_blob; DROP INDEX git_panel_operation_result_blob;

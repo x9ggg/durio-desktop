@@ -1,0 +1,54 @@
+
+running 5 tests
+test host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back ... FAILED
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... FAILED
+test store::runs::tests::cleanup::upgrading_leaves_every_existing_run_uncleaned_with_its_content ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... FAILED
+test run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine ... FAILED
+
+failures:
+
+---- host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back stdout ----
+
+thread 'host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back' (36554559) panicked at apps/desktop/src-tauri/src/host.rs:906:14:
+called `Result::unwrap()` on an `Err` value: "Refused { resolved: Some(\"/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7Jhy8S/project\"), reason: ControlData }"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why stdout ----
+
+thread 'store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why' (36554562) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:59:5:
+assertion `left == right` failed
+  left: ([], [])
+ right: (["done"], [SkippedRun { run_id: "running", reason: Running }, SkippedRun { run_id: "paused", reason: Paused }])
+
+---- run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 28179 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21dac-fc20-7776-8c2f-7617976368e6", pid: 28176, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 28267 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost' (36554561) panicked at apps/desktop/src-tauri/src/run_manager/tests/content_cleanup.rs:108:5:
+assertion `left == right` failed
+  left: []
+ right: ["01a21dac-ff71-7426-ba13-6c0105cbc096"]
+
+---- run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 28178 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21dac-fc20-7776-8c2f-7618477599bc", pid: 28177, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 28266 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine' (36554560) panicked at apps/desktop/src-tauri/src/run_manager/tests/content_cleanup.rs:199:5:
+assertion `left == right` failed
+  left: []
+ right: ["01a21dac-ff69-7527-abc2-61075f430403"]
+
+
+failures:
+    host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back
+    run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine
+    run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost
+    store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 14.81s
+

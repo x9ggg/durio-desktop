@@ -1,4 +1,5 @@
 // Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
+import { CLEARED } from './contentCleanupView.ts';
 import { userReleaseLine } from './recoveryReleaseView.ts';
 import type {
   AttachmentRequest,
@@ -122,6 +123,7 @@ function lateLine(late: ReportedUsage | null): string | null {
 
 /** Trace 的记录状态：有缺口时先说缺口，不宣称完整。 */
 export function traceState(run: RunSummary, attempts: AttemptView[]): string {
+  if (run.contentClearedAt !== null) return `${CLEARED}：只保留 ${run.modelRequestCount} 次模型调用的骨架、用量与费用`;
   if (run.traceGap !== null) return `记录缺口：${run.traceGap}`;
   if (attempts.some((a) => a.state === 'unrecorded')) return '记录缺口：有模型调用在宿主退出时仍在进行，结束事实未记录';
   if (attempts.some((a) => a.state === 'inFlight')) return '记录中';
@@ -290,10 +292,12 @@ export function runRow(run: RunSummary, live: string | undefined, selected: bool
   const shown = pauseLine(run) ?? describeRun(run.status, run.lastAttemptUnreachable);
   const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
   const stop = stopView(run);
+  const cleared = run.contentClearedAt !== null;
   return {
     label: shown.label,
     dot: DOT[shown.tone],
-    output: runOutput(run, live),
+    input: cleared ? CLEARED : run.input,
+    output: cleared ? CLEARED : runOutput(run, live),
     note: [shown.detail, gap, stop.note].filter(Boolean).join(' · '),
     selected,
     canStop: stop.canStop,
@@ -371,11 +375,11 @@ const requestName = (requests: ModelRequestView[], id: string) =>
   `模型调用 #${requests.find((r) => r.id === id)?.seq ?? '?'}`;
 
 /** 一次 ToolCall：状态、实际参数与执行者，以及提出它和接收其结果的模型调用。 */
-export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[]) {
+export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[], cleared = false) {
   const status = toolStatus(tool.state);
   const pid = tool.supervisorPid === null ? '未启动' : `pid ${tool.supervisorPid}`;
   const facts: [string, string][] = [
-    ['命令', tool.command],
+    ['命令', cleared ? CLEARED : tool.command],
     ['Workspace', tool.workspaceRoot],
     ['实际执行者', `${tool.executor}（${pid}）`],
     ['执行边界', boundaryFact(tool.grant)],
@@ -383,7 +387,7 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
     ['调用标识', `${tool.providerCallId} · 模型协议 ${tool.modelCallId}`],
     ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
     ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],
-    ['完整输出', tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
+    ['完整输出', cleared ? CLEARED : tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
     ['宿主停止', tool.hostStop ?? '无'],
     ['进程收束', collectionFact(tool)],
     ...gitEffectFacts(tool.gitEffects),

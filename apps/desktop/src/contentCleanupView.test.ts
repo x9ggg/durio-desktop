@@ -1,0 +1,147 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type { ContentCleanup, RunSummary, ToolCallView } from '@durio/protocol';
+import { cleanupOutcome, confirmContentCleanup } from './contentCleanupView.ts';
+import { describeToolCall, runRow, traceState } from './runView.ts';
+import { turnContextView } from './turnContextView.ts';
+
+const run = (over: Partial<RunSummary> = {}): RunSummary => ({
+  id: 'r1',
+  taskId: 't1',
+  sessionId: 's1',
+  turnId: 'u1',
+  turnSeq: 1,
+  workspaceId: 'w1',
+  workspaceRoot: '/ws',
+  input: 'hi',
+  status: { state: 'completed' },
+  output: 'reply',
+  traceGap: null,
+  acceptedAt: 1,
+  endedAt: 2,
+  modelRequestCount: 2,
+  stopRequest: null,
+  unsettledProcesses: 0,
+  reconciledAt: null,
+  lastAttemptUnreachable: false,
+  pause: null,
+  contentClearedAt: null,
+  ...over,
+});
+
+const cleared = run({ input: '', output: null, contentClearedAt: 5 });
+
+const plan = (over: Partial<ContentCleanup> = {}): ContentCleanup => ({
+  cleared: ['r1', 'r2'],
+  alreadyCleared: [],
+  skipped: [],
+  sharedAttachments: [],
+  ...over,
+});
+
+test('票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record', () => {
+  const row = runRow(cleared, undefined, false);
+  assert.equal(row.input, '内容已清理');
+  assert.equal(row.output, '内容已清理');
+  assert.equal(runRow(run(), undefined, false).input, 'hi', 'an uncleaned run shows its input');
+  const state = traceState(cleared, []);
+  assert.match(state, /^内容已清理/);
+  assert.doesNotMatch(state, /完整/);
+});
+
+test('票 129: in a cleaned trace the tool arguments, output and context content read as cleaned', () => {
+  const tool = {
+    id: 'c1',
+    seq: 1,
+    providerCallId: 'p',
+    modelCallId: 'm',
+    tool: 'bash',
+    command: '',
+    workspaceRoot: '/ws',
+    executor: 'executionSupervisor',
+    supervisorPid: 7,
+    grant: null,
+    access: [],
+    proposedBy: 'q1',
+    resultRequestId: null,
+    state: { state: 'exited', exitCode: 0, signal: null },
+    outputBytes: 0,
+    hostStop: null,
+    collection: null,
+    gitEffects: null,
+  } as unknown as ToolCallView;
+  const facts = new Map(describeToolCall(tool, [], true).facts);
+  assert.equal(facts.get('命令'), '内容已清理');
+  assert.equal(facts.get('完整输出'), '内容已清理');
+  const context = turnContextView(
+    {
+      id: 'u1',
+      gateChoice: null,
+      context: [
+        {
+          ordinal: 1,
+          role: 'attachment',
+          path: 'notes.md',
+          lines: null,
+          version: null,
+          state: { state: 'sent', snapshot: 'e3', bytes: 18, truncated: false },
+        },
+      ],
+    } as never,
+    true,
+  );
+  assert.equal(context.rows[0]!.viewable, false, 'no content to open');
+  assert.equal(context.rows[0]!.detail, '内容已清理');
+});
+
+test('票 129: the confirmation says what is removed, what stays, and which attachments other records still hold', () => {
+  const view = confirmContentCleanup(
+    plan({
+      sharedAttachments: [
+        { runId: 'r1', path: 'notes.md' },
+        { runId: 'r2', path: null },
+      ],
+    }),
+    'runs',
+  );
+  assert.equal(view.canConfirm, true);
+  assert.equal(view.title, '清理 2 个 Run 的内容');
+  assert.ok(view.lines.some((l) => l.includes('对话、请求、流事件、最终回复、工具参数与结果、附件')));
+  assert.ok(view.lines.some((l) => l.includes('用量与费用') && l.includes('保留')));
+  assert.ok(view.lines.some((l) => l.includes('改动批次与检查点不受影响')));
+  assert.ok(view.lines.includes('这些附件仍被其他记录引用，因此仍在本机：notes.md、（无路径的附件）'));
+  assert.equal(
+    confirmContentCleanup(plan(), 'runs').lines.some((l) => l.includes('仍在本机')),
+    false,
+    'no shared line when nothing is shared',
+  );
+});
+
+test('票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why', () => {
+  const skipped = plan({
+    cleared: ['r3'],
+    skipped: [
+      { runId: 'r1', reason: 'running' },
+      { runId: 'r2', reason: 'paused' },
+      { runId: 'r4', reason: 'running' },
+    ],
+  });
+  const picked = confirmContentCleanup(skipped, 'runs');
+  assert.equal(picked.canConfirm, false);
+  assert.ok(picked.lines.includes('3 个 Run 不能清理：2 个尚未结束、1 个已暂停；请先结束它们'));
+  const byDate = confirmContentCleanup(skipped, 'before');
+  assert.equal(byDate.canConfirm, true);
+  assert.equal(byDate.title, '清理 1 个 Run 的内容');
+  assert.ok(byDate.lines.includes('将跳过 3 个 Run：2 个尚未结束、1 个已暂停'));
+  const nothing = confirmContentCleanup(plan({ cleared: [], alreadyCleared: ['r1'] }), 'runs');
+  assert.equal(nothing.canConfirm, false, 'nothing left to clean');
+  assert.ok(nothing.lines.includes('1 个 Run 已清理过，再清理没有额外效果'));
+});
+
+test('票 129: the outcome line counts the cleaned, the already cleaned and the skipped', () => {
+  assert.equal(
+    cleanupOutcome(plan({ alreadyCleared: ['r9'], skipped: [{ runId: 'r1', reason: 'paused' }] })),
+    '已清理 2 个 Run 的内容；1 个此前已清理；跳过 1 个：1 个已暂停',
+  );
+  assert.equal(cleanupOutcome(plan()), '已清理 2 个 Run 的内容');
+});
