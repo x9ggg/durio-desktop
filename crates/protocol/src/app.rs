@@ -1725,9 +1725,6 @@ pub struct RunDetail {
     pub approvals: Vec<ApprovalView>,
     /// 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
     pub controls: Vec<RunControlView>,
-    /// 本 Run 所在 Workspace 里最早一个检查点完好、可以恢复的批次的基线时间（票 127）；没有时为 None。
-    #[ts(type = "number | null")]
-    pub earliest_restorable_at: Option<i64>,
 }
 
 /// 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。

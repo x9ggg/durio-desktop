@@ -103,16 +103,16 @@ impl CoreStore {
         Ok(changed == 1)
     }
 
-    /// Run 所在 Workspace 里最早一个检查点完好、可以恢复（已有结果、基线完整）的批次的基线捕获时间。
-    pub(super) fn earliest_restorable_at(&self, run_id: &str) -> rusqlite::Result<Option<i64>> {
+    /// Workspace 里最早一个检查点完好、可以恢复（已有结果、基线完整）的批次的基线捕获时间。
+    pub fn earliest_restorable_at(&self, workspace_id: &str) -> rusqlite::Result<Option<i64>> {
         self.conn.query_row(
             "SELECT min(base.captured_at) FROM change_batch b
              JOIN code_checkpoint base ON base.id = b.baseline_id
              JOIN change_batch_result res ON res.batch_id = b.id
-             WHERE b.workspace_id = (SELECT workspace_id FROM run WHERE id = ?1)
+             WHERE b.workspace_id = ?1
                AND b.checkpoint_cleared_at IS NULL
                AND NOT EXISTS (SELECT 1 FROM checkpoint_gap g WHERE g.checkpoint_id = b.baseline_id)",
-            [run_id],
+            [workspace_id],
             |r| r.get(0),
         )
     }

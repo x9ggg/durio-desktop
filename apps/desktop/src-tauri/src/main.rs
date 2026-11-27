@@ -910,6 +910,16 @@ async fn pin_change_batch(
     off_main(move || review.pin(&batch_id, pinned)).await?
 }
 
+/// Workspace 里最早一个检查点完好、可以恢复的批次的基线时间（票 127）。
+#[tauri::command]
+async fn earliest_restorable(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Option<i64>, String> {
+    let review = host.review.clone();
+    off_main(move || review.earliest_restorable(&workspace_id)).await?
+}
+
 /// 当前 Workspace 最近一个 Task 的 Verification：计划、按改动影响的选择、各条目最近的证据与问题条目（票 67）。
 /// 读文件系统，不在主线程上做。
 #[tauri::command]
@@ -1327,6 +1337,7 @@ fn main() {
             review_checkpoint_diff,
             accept_changes,
             pin_change_batch,
+            earliest_restorable,
             restore_changes,
             restore_precheck
         ])

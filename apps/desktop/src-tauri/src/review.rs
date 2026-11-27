@@ -186,6 +186,14 @@ impl Review {
         changed.then_some(()).ok_or_else(|| "批次不存在".into())
     }
 
+    /// 「最早可恢复到」（票 127）：Workspace 里最早一个检查点完好、可以恢复的批次的基线时间。是 Workspace 此刻的
+    /// 事实，不属于任何一个 Run 的记录。
+    pub fn earliest_restorable(&self, workspace_id: &str) -> Result<Option<i64>, String> {
+        self.store()?
+            .earliest_restorable_at(workspace_id)
+            .map_err(unread)
+    }
+
     /// 一个可审阅批次的审阅；不存在或不可审阅时为 None。
     pub fn batch_review(&self, batch_id: &str) -> Result<Option<BatchReview>, String> {
         self.batch(batch_id)?

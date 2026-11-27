@@ -61,14 +61,7 @@ async fn a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_
     let batch = fx.settled_batch("a.txt", "before\n", "after\n");
     let ended = fx.batch_view(&batch).ended_at.unwrap();
     let captured = fx.batch_view(&batch).baseline.unwrap().captured_at;
-    let earliest = || {
-        let store = fx.store.lock().unwrap();
-        store
-            .run_detail(&fx.run_id)
-            .unwrap()
-            .unwrap()
-            .earliest_restorable_at
-    };
+    let earliest = || fx.review.earliest_restorable(&fx.workspace_id).unwrap();
     assert_eq!(earliest(), Some(captured));
     let mut retention = fx.retention(LIMITS);
 

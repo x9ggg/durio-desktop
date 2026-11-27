@@ -626,7 +626,7 @@ function TraceDetail({
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
       ))}
       {detail.changeBatches.length > 0 ? (
-        <p className="text-xs text-muted">{earliestRestorableLine(detail.earliestRestorableAt)}</p>
+        <EarliestRestorable workspaceId={detail.run.workspaceId} revision={revision} />
       ) : null}
       {detail.changeBatches.map((batch) => (
         <ChangeBatchCard key={`${batch.id}:${batch.pinned}`} batch={batch} />
@@ -765,6 +765,18 @@ function PauseState({ run }: { run: RunSummary }) {
       <p className="mt-1 text-body">{line.detail}</p>
     </>
   );
+}
+
+/** 批次区顶部的「最早可恢复到」（票 127）：Workspace 此刻的事实，按身份向宿主读取，不随 Run 记录保存。 */
+function EarliestRestorable({ workspaceId, revision }: { workspaceId: string; revision: number }) {
+  const [line, setLine] = useState('');
+  useEffect(() => {
+    void invoke<number | null>('earliest_restorable', { workspaceId }).then(
+      (at) => setLine(earliestRestorableLine(at)),
+      (e: unknown) => setLine(String(e)),
+    );
+  }, [workspaceId, revision]);
+  return <p className="text-xs text-muted empty:hidden">{line}</p>;
 }
 
 /** 一个 Change Batch：批次身份、写入前基线版本与保护状态，以及排除项与没能保护的路径（票 53）。 */
