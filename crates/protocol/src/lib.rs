@@ -226,6 +226,8 @@ pub fn typescript() -> String {
         decl::<app::AttachmentRequest>(&cfg),
         decl::<app::RunAcceptance>(&cfg),
         decl::<app::RunSummary>(&cfg),
+        decl::<app::RunPage>(&cfg),
+        decl::<app::RunSelection>(&cfg),
         decl::<app::RunStopRequest>(&cfg),
         decl::<app::StopAnswer>(&cfg),
         decl::<app::RunPause>(&cfg),

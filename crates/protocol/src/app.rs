@@ -1551,6 +1551,34 @@ pub struct RunSummary {
     pub last_attempt_unreachable: bool,
 }
 
+/// Run 列表的一页（票 132）：新的在前；`next` 是读下一页时交回的位置，没有更早的 Run 时为 None。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunPage {
+    pub runs: Vec<RunSummary>,
+    #[ts(type = "number | null")]
+    pub next: Option<i64>,
+}
+
+/// Run 列表上的选择（票 132），供清除与导出共用：选中的若干 Run，或当前 Workspace 里某时刻之前受理的全部 Run。
+/// 后者由宿主按时刻求出 Run 集合，不靠界面翻完全部页。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RunSelection {
+    Runs {
+        run_ids: Vec<String>,
+    },
+    /// `before` 是毫秒时刻：受理时间早于它的 Run。
+    Before {
+        #[ts(type = "number")]
+        before: i64,
+    },
+}
+
 /// 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

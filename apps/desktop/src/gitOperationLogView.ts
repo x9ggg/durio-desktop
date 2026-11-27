@@ -130,18 +130,25 @@ export function jumpToToolCall(target: ToolCallTarget, events: EventTarget = win
   events.dispatchEvent(new CustomEvent<ToolCallTarget>(FOCUS_TOOL_CALL, { detail: target }));
 }
 
+/** Run 列表按页读取（票 132）：要跳到的 Run 不一定在已读的页里，按身份向宿主读取；停止跟随后到达的答复不再选择。 */
 export function followToolCallJumps(
   events: EventTarget,
-  runs: () => RunSummary[],
+  readRun: (runId: string) => Promise<RunSummary | null>,
   select: (picked: Picked, toolCallId: string) => void,
 ): () => void {
+  let following = true;
   const jump = (event: Event) => {
     const target = (event as CustomEvent<ToolCallTarget>).detail;
-    const picked = toolCallJump(runs(), target);
-    if (picked) select(picked, target.toolCallId);
+    void readRun(target.runId).then((run) => {
+      const picked = toolCallJump(run ? [run] : [], target);
+      if (picked && following) select(picked, target.toolCallId);
+    });
   };
   events.addEventListener(FOCUS_TOOL_CALL, jump);
-  return () => events.removeEventListener(FOCUS_TOOL_CALL, jump);
+  return () => {
+    following = false;
+    events.removeEventListener(FOCUS_TOOL_CALL, jump);
+  };
 }
 
 export function revealFocused(focused: boolean, element: Pick<HTMLElement, 'scrollIntoView'> | null) {

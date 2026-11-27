@@ -1016,6 +1016,17 @@ reconciledAt: number | null,
 lastAttemptUnreachable: boolean, };
 
 /**
+ * Run 列表的一页（票 132）：新的在前；`next` 是读下一页时交回的位置，没有更早的 Run 时为 None。
+ */
+export type RunPage = { runs: Array<RunSummary>, next: number | null, };
+
+/**
+ * Run 列表上的选择（票 132），供清除与导出共用：选中的若干 Run，或当前 Workspace 里某时刻之前受理的全部 Run。
+ * 后者由宿主按时刻求出 Run 集合，不靠界面翻完全部页。
+ */
+export type RunSelection = { "kind": "runs", runIds: Array<string>, } | { "kind": "before", before: number, };
+
+/**
  * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
  */
 export type RunStopRequest = { requestedAt: number, reason: string, };

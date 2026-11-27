@@ -44,8 +44,8 @@ use durio_protocol::app::{
     DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis, GatewayStatus,
     GatewayStatusUpdate, GrantedAccess, IsolationCheck, ModelParameters, ModelServiceChange,
     ModelViewRecord, ParameterSource, ProviderBinding, RunAcceptance, RunChanged, RunDetail,
-    RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary, StopAnswer,
-    ToolCallRecords, ToolCandidate, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
+    RunFailureStage, RunOutputUpdate, RunPage, RunReadiness, RunSelection, RunStatus, RunSummary,
+    StopAnswer, ToolCallRecords, ToolCandidate, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
 };
 use durio_protocol::control::{
     AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
@@ -1475,10 +1475,48 @@ impl RunManager {
         self.workspace_rules(&workspace_id)
     }
 
+    /// 全部 Run（测试用：界面按页读取，见 [`Self::run_page`]）。
+    #[cfg(test)]
     pub fn runs(&self) -> Result<Vec<RunSummary>, String> {
         let runs = self
             .store()?
             .runs()
+            .map_err(|e| format!("读取 Run 失败：{e}"))?;
+        Ok(runs.into_iter().map(|run| self.with_gap(run)).collect())
+    }
+
+    /// Run 列表的一页（票 132）；由命令放到阻塞线程上调用。
+    pub fn run_page(&self, workspace_id: &str, after: Option<i64>) -> Result<RunPage, String> {
+        let page = self
+            .store()?
+            .run_page(workspace_id, after)
+            .map_err(|e| format!("读取 Run 失败：{e}"))?;
+        Ok(RunPage {
+            runs: page
+                .runs
+                .into_iter()
+                .map(|run| self.with_gap(run))
+                .collect(),
+            next: page.next,
+        })
+    }
+
+    /// 选择对应的 Run 集合（票 132），供清除与导出共用。
+    pub fn selected_runs(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+    ) -> Result<Vec<String>, String> {
+        self.store()?
+            .selected_runs(workspace_id, selection)
+            .map_err(|e| format!("读取所选 Run 失败：{e}"))
+    }
+
+    /// 一个 Task 的全部 Run，新的在前（票 132）。
+    pub fn task_runs(&self, task_id: &str) -> Result<Vec<RunSummary>, String> {
+        let runs = self
+            .store()?
+            .task_runs(task_id)
             .map_err(|e| format!("读取 Run 失败：{e}"))?;
         Ok(runs.into_iter().map(|run| self.with_gap(run)).collect())
     }

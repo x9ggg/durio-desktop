@@ -1,7 +1,7 @@
 // 发送一句话、查看 Run 与其 Trace。展示的 Run、请求与响应全部经宿主命令从核心库／Blob 库读取。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
   EVENT_RUN_CHANGED,
@@ -18,6 +18,7 @@ import {
   type RunControlAnswer,
   type RunControlView,
   type RunOutputUpdate,
+  type RunPage,
   type RunReadiness,
   type RunSummary,
   type StopAnswer,
@@ -83,6 +84,21 @@ import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
 import { selectedReviewSession, type ReviewSession } from './gitChangesView.ts';
 import { followToolCallJumps, revealFocused } from './gitOperationLogView.ts';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
+import { LITERAL } from './literalInput.ts';
+import {
+  EMPTY_RUN_LIST,
+  NO_PICK,
+  isPicked,
+  nearBottom,
+  pickBefore,
+  pickLine,
+  readNextPage,
+  rereadRunList,
+  selectionOf,
+  togglePick,
+  type RunList,
+  type RunPick,
+} from './runListView.ts';
 import { requestUsage } from './usageView.ts';
 import {
   attachmentLabel,
@@ -97,20 +113,59 @@ import {
   type Picked,
 } from './turnContextView.ts';
 
-/** 宿主的 Run 列表、实时输出与派发条件；收到宿主事件后重新查询。 */
-function useHostRuns() {
+/** 当前 Workspace 的 Run 列表按页读取（票 132）：宿主有变化时从头重读已显示的页数，滚到底时读下一页。 */
+function useRunList(workspaceId: string | undefined, revision: number, setError: (error: string) => void) {
+  const [list, setList] = useState<RunList>(EMPTY_RUN_LIST);
+  const shown = useRef(list);
+  shown.current = list;
+  const reads = useMemo(() => latestOnly<RunList>(), []);
+  const read = useCallback(
+    (after: number | null) => invoke<RunPage>('list_runs', { workspaceId, after }),
+    [workspaceId],
+  );
+  const pages = useRef(1);
+  useEffect(() => {
+    pages.current = 1;
+    setList(EMPTY_RUN_LIST);
+  }, [workspaceId]);
+  useEffect(() => {
+    if (workspaceId === undefined) return;
+    reads(() => rereadRunList(read, pages.current), setList).catch((e: unknown) => setError(String(e)));
+  }, [workspaceId, revision, read, reads, setError]);
+  const more = useCallback(() => {
+    const current = shown.current;
+    if (workspaceId === undefined || current.next === null) return;
+    reads(
+      () => readNextPage(current, read),
+      (next) => {
+        pages.current = next.pages;
+        setList(next);
+      },
+    ).catch((e: unknown) => setError(String(e)));
+  }, [workspaceId, read, reads, setError]);
+  return { runs: list.runs, more };
+}
+
+/** 一个 Task 的全部 Run（票 132），按 Task 向宿主读取：续作说明与本会话批次不依赖列表读到了哪一页。 */
+function useTaskRuns(taskId: string | null, revision: number, setError: (error: string) => void) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
+  const reads = useMemo(() => latestOnly<RunSummary[]>(), []);
+  useEffect(() => {
+    const read = taskId === null ? async () => [] : () => invoke<RunSummary[]>('task_runs', { taskId });
+    reads(read, setRuns).catch((e: unknown) => setError(String(e)));
+  }, [taskId, revision, reads, setError]);
+  return runs;
+}
+
+/** 宿主的实时输出与派发条件；收到宿主事件后递增修订号，列表据此重新查询。 */
+function useHostRuns() {
   const [live, setLive] = useState<Record<string, string>>({});
   const [readiness, setReadiness] = useState<RunReadiness>();
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState<string>();
-  const readRuns = useMemo(() => latestOnly<RunSummary[]>(), []);
 
   useEffect(() => {
-    const refresh = () => {
-      setRevision((r) => r + 1);
-      readRuns(() => invoke<RunSummary[]>('list_runs'), setRuns).catch((e: unknown) => setError(String(e)));
-    };
+    const refresh = () => setRevision((r) => r + 1);
     const ready = () => invoke<RunReadiness>('run_readiness').then(setReadiness, (e: unknown) => setError(String(e)));
     const subscriptions = [
       listen(EVENT_RUN_CHANGED, refresh),
@@ -132,9 +187,9 @@ function useHostRuns() {
       window.removeEventListener(TOOLCHAIN_CHECKED, reread);
       window.removeEventListener('focus', reread);
     };
-  }, [readRuns]);
+  }, []);
 
-  return { runs, live, readiness, revision, error };
+  return { live, readiness, revision, error, setError };
 }
 
 /** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
@@ -154,16 +209,17 @@ export function RunsPanel({
   onRefused: () => void;
   onReviewSession: (session: ReviewSession) => void;
 }) {
-  const hostRuns = useHostRuns();
-  const { live, readiness, revision, error } = hostRuns;
+  const { live, readiness, revision, error, setError } = useHostRuns();
   // 下一输入继续的 Task（票 60）：选中或刚发送的 Run 所在的 Task；「新任务」清除。
   const [picked, setPicked] = useState<Picked>();
   const workspaceId = workspace?.workspace.id;
+  const list = useRunList(workspaceId, revision, setError);
   // 只显示当前 Workspace 的 Run；别的 Workspace 的 Task 与选中 Run 不在这里生效（票 77）。
-  const { runs, task, run: selected } = inWorkspace(hostRuns.runs, workspaceId, picked);
+  const { runs, task, run: selected } = inWorkspace(list.runs, workspaceId, picked);
+  const taskRuns = useTaskRuns(task, revision, setError);
   const reviewSession = useMemo(
-    () => selectedReviewSession(hostRuns.runs, workspaceId, task),
-    [hostRuns.runs, workspaceId, task],
+    () => selectedReviewSession(taskRuns, workspaceId, task),
+    [taskRuns, workspaceId, task],
   );
   useEffect(() => onReviewSession(reviewSession), [onReviewSession, reviewSession]);
   const select = (owner: string, run: string, task: string | null) => setPicked({ workspaceId: owner, run, task });
@@ -173,14 +229,16 @@ export function RunsPanel({
     () =>
       followToolCallJumps(
         window,
-        () => hostRuns.runs,
+        (runId) => invoke<RunDetail | null>('run_detail', { runId }).then((detail) => detail?.run ?? null),
         (next, toolCallId) => {
           setPicked(next);
           setFocus(toolCallId);
         },
       ),
-    [hostRuns.runs],
+    [],
   );
+  const [pick, setPick] = useState<RunPick>(NO_PICK);
+  useEffect(() => setPick(NO_PICK), [workspaceId]);
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -190,18 +248,25 @@ export function RunsPanel({
         workspace={workspace}
         buffers={buffers}
         next={next}
-        task={{ id: task, line: composerTask(runs, task), reset: () => setPicked(resetTaskSelection) }}
+        task={{ id: task, line: composerTask(taskRuns, task), reset: () => setPicked(resetTaskSelection) }}
         onStarted={select}
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
       <RulesList workspaceId={workspaceId} revision={revision} />
-      <ul className="mt-4 flex flex-col gap-2">
+      <RunPickBar workspaceId={workspaceId} pick={pick} onPick={setPick} revision={revision} />
+      <ul
+        aria-label="Run 列表"
+        onScroll={(e) => nearBottom(e.currentTarget) && list.more()}
+        className="mt-2 flex max-h-[60vh] flex-col gap-2 overflow-y-auto"
+      >
         {runs.map((run) => (
           <RunRow
             key={run.id}
             row={runRow(run, live[run.id], run.id === selected)}
             run={run}
+            picked={isPicked(pick, run)}
+            onPick={() => setPick((current) => togglePick(current, run.id))}
             onSelect={() => select(run.workspaceId, run.id, run.taskId)}
           />
         ))}
@@ -387,7 +452,63 @@ export function SendGate({
   );
 }
 
-function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSelect: () => void }) {
+/** Run 列表的选法（票 132）：逐个勾选，或某日期之前的全部；后者的个数由宿主求出。清除与导出的入口由后续票加。 */
+function RunPickBar(props: {
+  workspaceId: string | undefined;
+  pick: RunPick;
+  onPick: (pick: RunPick) => void;
+  revision: number;
+}) {
+  const { workspaceId, pick } = props;
+  const [count, setCount] = useState<{ date: string; count: number }>();
+  const date = pick.kind === 'before' ? pick.date : '';
+  useEffect(() => {
+    const selection = selectionOf(pick);
+    if (workspaceId === undefined || selection?.kind !== 'before') return;
+    let current = true;
+    void invoke<number>('count_selected_runs', { workspaceId, selection }).then(
+      (n) => current && setCount({ date, count: n }),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [workspaceId, pick, date, props.revision]);
+  const line = pickLine(pick, count?.date === date ? count.count : undefined);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-body">
+      <label className="flex items-center gap-1">
+        选择此日期之前的全部
+        <input
+          type="date"
+          {...LITERAL}
+          aria-label="选择此日期之前的全部 Run"
+          value={date}
+          onChange={(e) => props.onPick(pickBefore(e.target.value))}
+          className="rounded-md border border-line bg-base px-2 py-0.5"
+        />
+      </label>
+      <span>{line}</span>
+      {line && (
+        <button
+          type="button"
+          onClick={() => props.onPick(NO_PICK)}
+          className="rounded-md border border-line px-2 py-0.5"
+        >
+          取消选择
+        </button>
+      )}
+    </div>
+  );
+}
+
+function RunRow(props: {
+  row: ReturnType<typeof runRow>;
+  run: RunSummary;
+  picked: boolean;
+  onPick: () => void;
+  onSelect: () => void;
+}) {
   const { row, run } = props;
   return (
     <li
@@ -396,6 +517,14 @@ function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSele
       className="cursor-pointer rounded-md bg-subtle px-3 py-2 data-[selected=true]:ring-1 data-[selected=true]:ring-brand"
     >
       <p className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          aria-label="选中此 Run"
+          checked={props.picked}
+          onClick={(e) => e.stopPropagation()}
+          onChange={props.onPick}
+          className="mt-1 shrink-0"
+        />
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
         <span className="shrink-0 font-medium text-primary">{row.label}</span>
         <span className="shrink-0 text-xs text-muted">{turnText(run.turnSeq)}</span>

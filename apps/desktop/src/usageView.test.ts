@@ -199,14 +199,13 @@ test('票 75: a scope without any model call says so instead of showing zero usa
   assert.ok(summary.rows.every(([, value]) => value === '无记录'));
 });
 
-test('票 75: the task scope is read from every run of the selected run’s task and no other', async () => {
+test('票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task', async () => {
   const calls: string[] = [];
   const call = async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
-    calls.push(args ? `${command} ${String(args.runId)}` : command);
-    if (command === 'list_runs') {
+    calls.push(`${command} ${String(args?.runId ?? args?.taskId)}`);
+    if (command === 'task_runs') {
       return [
         { id: 'r1', taskId: 't1' },
-        { id: 'r2', taskId: 't2' },
         { id: 'r3', taskId: 't1' },
       ] as T;
     }
@@ -215,7 +214,7 @@ test('票 75: the task scope is read from every run of the selected run’s task
     return (args?.runId === 'r1' ? { binding, modelRequests: [request([attempt({ usage })])] } : null) as T;
   };
   const summary = await readTaskUsage('t1', call, { rules: [usdRule()], rates: [] });
-  assert.deepEqual(calls, ['list_runs', 'run_detail r1', 'run_detail r3']);
+  assert.deepEqual(calls, ['task_runs t1', 'run_detail r1', 'run_detail r3']);
   // r3 读不到 Trace：仍计为一个 Run，但没有可汇总的请求。
   assert.equal(summary.scope, 'Task 范围 · 2 个 Run · 1 次请求 · 1 次 Attempt');
   assert.equal(row(summary, '合计'), '3');
