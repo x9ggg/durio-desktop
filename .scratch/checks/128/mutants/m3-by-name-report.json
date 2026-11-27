@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-128/.scratch/checks/128/green/receipt.json",
+    "sha256": "f910ec0a42d44b976b26ec6e57e33308066f9d9a05bb15faec9ae4ad0ac634ac"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-128/.scratch/checks/128/mutants/m3-by-name/receipt.json",
+    "sha256": "95468a59a069782b18538767a52ee8c65b9eb0509ef544b026f8db4c10ec3a7a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/snapshot_retention.rs"
+  ],
+  "failureContains": [
+    "older snapshots"
+  ],
+  "killedBy": [
+    "snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots"
+  ]
+}

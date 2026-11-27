@@ -27,6 +27,7 @@ mod review;
 mod run_manager;
 mod shared;
 mod snapshot_restore;
+mod snapshot_retention;
 mod store;
 mod supervisor;
 mod terminal;
