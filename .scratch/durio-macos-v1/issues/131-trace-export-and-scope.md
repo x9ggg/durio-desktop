@@ -67,5 +67,5 @@ Updated: 2026-11-27（新建）
     3. 不导出：代码检查点与改动批次、凭证库、`providers/`、索引。`runs.jsonl` 保留 `relay_endpoint`（不含 token）与 `credential_source`（来源说明，不含值）。
     4. 按 Run 的小计在多币种时金额留空，只在 `cost_note` 里分列；没有总计行，不同币种不相加。
     5. 换算（汇率）不进 CSV，只出原币种参考费用。
-  - 提交与合并：产品提交 `fda29e386` 通过提交 hook 的 `pnpm check`（日志 `commit/pre-commit.log`）；合并 `int/data-lifecycle-125` 的 `b07979ec4`（票 126）无冲突，合并提交 `d73d82931`；之后拆分函数另行提交。
+  - 提交与合并：产品提交 `fda29e386` 通过提交 hook 的 `pnpm check`（日志 `commit/pre-commit.log`）；合并 `int/data-lifecycle-125` 的 `b07979ec4`（票 126）无冲突，合并提交 `d73d82931`；拆分函数与证据提交 `0cbaef928`（hook 的 `pnpm check` 通过，`commit/pre-commit-2.log`）；再合并 `1c49e8da6`（票 128）无冲突，合并提交 `db8561bee`。合并后完整 `pnpm check` exit 0（`merged/pnpm-check.log`，durio-desktop 套件 1215 通过／0 失败／22 ignored），本票用例重跑 PASS（`green-merged-host/`、`green-merged-ui/`）。
   - 未验证：原生复验由协调者在 cmux 里做。步骤：①在本分支 HEAD 构建（`pnpm --filter @durio/desktop tauri build`）；②用带真实模型凭证的隔离 HOME 启动（凭证 env 文件只 source），跑一个带附件与工具调用的 Run；③在 Run 列表勾选它（或选一个日期），点「导出…」，在系统面板里选一个目录，核对选择栏下的「已导出 N 个 Run 到 …」；④在 Finder／终端里用普通工具打开 `manifest.json`、`*.jsonl`、`attachments.jsonl` 与 `usage.csv`（Numbers 或 `column -s, -t`），核对附件文件名与映射、CSV 空格不为 0；⑤再导出一次后取消面板，确认没有新目录。「已清理的 Run 只出骨架」要等 129 并入后才能在原生界面上看到。未推送、未写 GitHub；State、Status、验收框未改。
