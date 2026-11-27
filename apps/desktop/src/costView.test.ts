@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AttemptView, ExchangeRate, PriceBook, PriceRule, ReportedUsage } from '@durio/protocol';
 import { attemptCost, attemptCostLines, costSummaryLines, type CostScope } from './costView.ts';
@@ -252,3 +253,47 @@ test('票 75: a scope adds known costs per currency and names the attempts it co
   ]);
   assert.deepEqual(costSummaryLines([]), ['参考费用：没有模型调用记录']);
 });
+
+// 票 131：宿主导出的 usage.csv 按同一口径计价；两边逐条读同一张用例表。
+type CaseTable = {
+  defaults: { scope: CostScope; rule: PriceRule; usage: ReportedUsage; attempt: AttemptView };
+  cases: {
+    name: string;
+    scope?: Partial<CostScope>;
+    attempt?: Partial<AttemptView> & { usage?: Record<string, unknown> };
+    rules: Partial<PriceRule>[];
+    expect: { kind: 'priced'; currency: string; amount: string; version: number } | { kind: 'unknown'; reason: string };
+  }[];
+};
+
+const table = JSON.parse(
+  readFileSync(new URL('./fixtures/attemptCost.cases.json', import.meta.url), 'utf8'),
+) as CaseTable;
+
+/** 用例表里的 usage：`"USAGE"` 指默认 usage，对象在它上面覆盖。 */
+const reportOf = (value: unknown): ReportedUsage | null =>
+  value === null ? null : { ...table.defaults.usage, ...(value === 'USAGE' ? {} : (value as Partial<ReportedUsage>)) };
+
+for (const c of table.cases) {
+  test(`票 131 共用计价用例：${c.name}`, () => {
+    const { usage: over, ...rest } = c.attempt ?? {};
+    const base = { ...table.defaults.attempt.usage, ...over } as Record<string, unknown>;
+    const view: AttemptView = {
+      ...table.defaults.attempt,
+      ...rest,
+      usage: { finalReport: reportOf(base.finalReport), snapshot: reportOf(base.snapshot), late: reportOf(base.late) },
+    };
+    const rules = c.rules.map((r) => ({ ...table.defaults.rule, ...r }));
+    const cost = attemptCost(view, { ...table.defaults.scope, ...c.scope }, book(rules));
+    const seen =
+      cost.kind === 'priced'
+        ? {
+            kind: cost.kind,
+            currency: cost.currency,
+            amount: cost.amount.toFixed(8).replace(/\.?0+$/, ''),
+            version: cost.rule.version,
+          }
+        : { kind: cost.kind, reason: cost.reason };
+    assert.deepEqual(seen, c.expect);
+  });
+}

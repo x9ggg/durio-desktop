@@ -642,3 +642,14 @@ pub fn sha256(path: &Path) -> String {
         <sha2::Sha256 as sha2::Digest>::digest(std::fs::read(path).unwrap())
     )
 }
+
+/// 在 `backups/` 写一份 v`version`、保存于 Unix 秒 `saved` 的迁移前快照（命名同 `save_snapshot`），返回文件名。
+pub fn snapshot_saved_at(backups: &Path, version: u32, saved: u64) -> String {
+    std::fs::create_dir_all(backups).unwrap();
+    let id = uuid::Uuid::new_v7(uuid::Timestamp::from_unix(uuid::NoContext, saved, 0));
+    let name = format!("core-v{version}-{id}.db");
+    let conn = rusqlite::Connection::open(backups.join(&name)).unwrap();
+    conn.execute_batch("CREATE TABLE t(x)").unwrap();
+    conn.pragma_update(None, "user_version", version).unwrap();
+    name
+}

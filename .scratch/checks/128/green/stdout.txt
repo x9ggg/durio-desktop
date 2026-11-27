@@ -1,0 +1,9 @@
+
+running 4 tests
+test snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots ... ok
+test snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept ... ok
+test host::tests::a_blocked_start_keeps_every_pre_migration_snapshot ... ok
+test host::tests::a_ready_host_keeps_only_the_three_latest_snapshots ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 1.42s
+

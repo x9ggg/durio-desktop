@@ -1,0 +1,53 @@
+
+running 6 tests
+test trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete ... FAILED
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... FAILED
+test trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind ... FAILED
+test trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared ... FAILED
+test trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty ... FAILED
+test trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began ... FAILED
+
+failures:
+
+---- trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete stdout ----
+
+thread 'trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete' (33963229) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:374:80:
+called `Result::unwrap()` on an `Err` value: "未实现"
+
+---- trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store stdout ----
+
+thread 'trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store' (33963231) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:255:89:
+called `Result::unwrap()` on an `Err` value: "未实现"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind stdout ----
+
+thread 'trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind' (33963228) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:435:5:
+未实现
+
+---- trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared stdout ----
+
+thread 'trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared' (33963230) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:399:103:
+called `Result::unwrap()` on an `Err` value: "未实现"
+
+---- trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty stdout ----
+
+thread 'trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty' (33963233) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:317:89:
+called `Result::unwrap()` on an `Err` value: "未实现"
+
+---- trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began stdout ----
+
+thread 'trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began' (33963232) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:359:6:
+called `Result::unwrap()` on an `Err` value: "未实现"
+
+
+failures:
+    trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind
+    trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete
+    trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared
+    trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store
+    trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began
+    trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 1215 filtered out; finished in 1.05s
+

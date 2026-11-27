@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots",
+    "snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept",
+    "host::tests::a_ready_host_keeps_only_the_three_latest_snapshots",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots",
+    "snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept",
+    "host::tests::a_ready_host_keeps_only_the_three_latest_snapshots"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与真实核心库"
+}

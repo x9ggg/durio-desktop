@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/131/baseline-host/receipt.json",
+  "mutant": ".scratch/checks/131/mutant-h7-data-area-not-denied/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "failureContains": [
+    "REFUSED missing"
+  ]
+}

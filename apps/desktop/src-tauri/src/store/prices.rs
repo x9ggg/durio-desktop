@@ -9,25 +9,7 @@ use super::CoreStore;
 impl CoreStore {
     /// 全部价格规则与汇率版本，按保存顺序。
     pub fn price_book(&self) -> rusqlite::Result<PriceBook> {
-        let rules = self
-            .conn
-            .prepare(
-                "SELECT model_service, model_id, protocol, version, currency, input_per_mtok,
-                        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id,
-                        price_book_revision
-                 FROM price_rule ORDER BY seq",
-            )?
-            .query_map([], rule_row)?
-            .collect::<rusqlite::Result<_>>()?;
-        let rates = self
-            .conn
-            .prepare(
-                "SELECT from_currency, to_currency, version, rate, effective_at, note, saved_at, price_book_revision
-                 FROM exchange_rate ORDER BY seq",
-            )?
-            .query_map([], rate_row)?
-            .collect::<rusqlite::Result<_>>()?;
-        Ok(PriceBook { rules, rates })
+        price_book(&self.conn)
     }
 
     /// 追加一条价格规则（已校验）；版本和价格簿修订号均由核心库分配。返回记下的版本。
@@ -99,6 +81,26 @@ impl CoreStore {
             ..rate.clone()
         })
     }
+}
+
+pub(super) fn price_book(conn: &rusqlite::Connection) -> rusqlite::Result<PriceBook> {
+    let rules = conn
+        .prepare(
+            "SELECT model_service, model_id, protocol, version, currency, input_per_mtok,
+                    cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id,
+                    price_book_revision
+             FROM price_rule ORDER BY seq",
+        )?
+        .query_map([], rule_row)?
+        .collect::<rusqlite::Result<_>>()?;
+    let rates = conn
+        .prepare(
+            "SELECT from_currency, to_currency, version, rate, effective_at, note, saved_at, price_book_revision
+             FROM exchange_rate ORDER BY seq",
+        )?
+        .query_map([], rate_row)?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(PriceBook { rules, rates })
 }
 
 fn advance_price_book(tx: &Transaction<'_>) -> rusqlite::Result<i64> {

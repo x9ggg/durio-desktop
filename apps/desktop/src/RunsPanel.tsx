@@ -87,6 +87,7 @@ import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
 import { LITERAL } from './literalInput.ts';
 import { ContentCleanupBar } from './ContentCleanupBar.tsx';
 import { CLEARED } from './contentCleanupView.ts';
+import { TraceExportButton } from './TraceExportButton.tsx';
 import {
   EMPTY_RUN_LIST,
   NO_PICK,
@@ -508,6 +509,7 @@ function RunPickBar(props: {
           取消选择
         </button>
       )}
+      <TraceExportButton workspaceId={workspaceId} selection={selectionOf(pick)} />
     </div>
   );
 }

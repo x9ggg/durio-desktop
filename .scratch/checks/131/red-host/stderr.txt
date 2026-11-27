@@ -1,0 +1,112 @@
+warning: unused imports: `ENTITIES`, `Entity`, and `ExportRow`
+  --> apps/desktop/src-tauri/src/store.rs:57:18
+   |
+57 | pub use export::{ENTITIES, Entity, ExportRow, TraceSnapshot};
+   |                  ^^^^^^^^  ^^^^^^  ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Entity` is never constructed
+  --> apps/desktop/src-tauri/src/store/export.rs:13:12
+   |
+13 | pub struct Entity {
+   |            ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `RUNS` is never used
+  --> apps/desktop/src-tauri/src/store/export.rs:24:7
+   |
+24 | const RUNS: &str = "SELECT value FROM json_each(?1)";
+   |       ^^^^
+
+warning: constant `CLEARED` is never used
+  --> apps/desktop/src-tauri/src/store/export.rs:26:7
+   |
+26 | const CLEARED: &str = "SELECT value FROM json_each(?2)";
+   |       ^^^^^^^
+
+warning: constant `ENTITIES` is never used
+  --> apps/desktop/src-tauri/src/store/export.rs:28:11
+   |
+28 | pub const ENTITIES: &[Entity] = &[
+   |           ^^^^^^^^
+
+warning: struct `ExportRow` is never constructed
+   --> apps/desktop/src-tauri/src/store/export.rs:138:12
+    |
+138 | pub struct ExportRow {
+    |            ^^^^^^^^^
+
+warning: struct `BlobFacts` is never constructed
+   --> apps/desktop/src-tauri/src/store/export.rs:144:12
+    |
+144 | pub struct BlobFacts {
+    |            ^^^^^^^^^
+
+warning: field `conn` is never read
+   --> apps/desktop/src-tauri/src/store/export.rs:151:5
+    |
+150 | pub struct TraceSnapshot {
+    |            ------------- field in this struct
+151 |     conn: Connection,
+    |     ^^^^
+
+warning: methods `selected_runs`, `each_row`, `blob`, `usage`, and `price_book` are never used
+   --> apps/desktop/src-tauri/src/store/export.rs:166:12
+    |
+165 | impl TraceSnapshot {
+    | ------------------ methods in this implementation
+166 |     pub fn selected_runs(
+    |            ^^^^^^^^^^^^^
+...
+175 |     pub fn each_row<E: From<rusqlite::Error>>(
+    |            ^^^^^^^^
+...
+204 |     pub fn blob(&self, id: &str) -> rusqlite::Result<Option<BlobFacts>> {
+    |            ^^^^
+...
+221 |     pub fn usage(
+    |            ^^^^^
+...
+231 |     pub fn price_book(&self) -> rusqlite::Result<PriceBook> {
+    |            ^^^^^^^^^^
+
+warning: function `json_value` is never used
+   --> apps/desktop/src-tauri/src/store/export.rs:236:4
+    |
+236 | fn json_value(value: ValueRef<'_>) -> Value {
+    |    ^^^^^^^^^^
+
+warning: fields `identifier` and `version` are never read
+  --> apps/desktop/src-tauri/src/trace_export.rs:13:9
+   |
+12 | pub struct Application {
+   |            ----------- fields in this struct
+13 |     pub identifier: String,
+   |         ^^^^^^^^^^
+14 |     pub version: String,
+   |         ^^^^^^^
+
+warning: fields `workspace_id`, `selection`, `destination`, `application`, and `cleared` are never read
+  --> apps/desktop/src-tauri/src/trace_export.rs:18:9
+   |
+17 | pub struct ExportRequest<'a> {
+   |            ------------- fields in this struct
+18 |     pub workspace_id: &'a str,
+   |         ^^^^^^^^^^^^
+19 |     pub selection: &'a RunSelection,
+   |         ^^^^^^^^^
+20 |     /// 用户这次选择的目录；导出包是其中新建的一个子目录。
+21 |     pub destination: &'a Path,
+   |         ^^^^^^^^^^^
+22 |     pub application: &'a Application,
+   |         ^^^^^^^^^^^
+23 |     /// 内容已清理的 Run。票 129 接上「已清理」状态之前由调用方给出（正式路径为空）。
+24 |     pub cleared: &'a [String],
+   |         ^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 12 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
