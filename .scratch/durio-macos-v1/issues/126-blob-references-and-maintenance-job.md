@@ -36,7 +36,7 @@ Updated: 2026-11-27（新建）
 
 ## Comments
 
-- 2026-11-27，实现（durio-impl-126，分支 `impl/126`，起点 `int/data-lifecycle-125` 的 `dd21ea0ef`，交回前并入该分支 `e6291b787`）：
+- 2026-11-27，实现（durio-impl-126，分支 `impl/126`，起点 `int/data-lifecycle-125` 的 `dd21ea0ef`，交回前两次并入该分支：`e6291b787`（票 123）与 `8935a0f2c`（票 132），后一次在 `MIGRATIONS` 末尾冲突，按集成分支顺序把 126 的索引迁移排在 132 之后；合并提交 `623f4c422` 通过提交 hook 的完整 `pnpm check`）：
   - 核实的事实（规格「实施时需要核实的事实」第 1 条）：当前 schema 里引用 Blob 的列共 10 个，全部带 `REFERENCES blob(id)`：`attempt.request_blob`／`response_blob`、`checkpoint_entry.content_blob`（检查点条目）、`git_panel_operation.result_blob`、`tool_call.output_blob`、`tool_step.output_blob`、`turn.prompt_blob`、`turn_context.snapshot_blob`、`verification_check.inputs_blob`、`verification_confirmation.inputs_blob`。所有 `put` 的调用方都在同一事务里 `insert_blob` 并写引用列，或只在内存里暂存（`run_manager/files.rs:278` 的 `call.read` 是同一份 `tool_step.output_blob`；基线捕获在写 `checkpoint_entry` 之前先落盘，由宽限期覆盖）。`restore_item.target`／`before` 与 `change_acceptance.version` 的 JSON 里带内容的 SHA-256，但恢复读的是依据检查点的 `checkpoint_entry`，这些 JSON 不需要 Blob 内容，所以不算引用。核心库开着 `foreign_keys`，删除仍被引用的登记会被外键拒绝，这是第二道保护。读取侧已有：Blob 不存在时 `get_verified` 报 NotFound，视图显示「…的内容缺失」（票 71）；标识不符原来报「内容与标识不符」，作为错误显示，不显示为完整。
   - 实现：
     - 回收资格按引用列查询，不存计数。`CoreStore::blob_reference_columns`（`store/blobs.rs:10`）从 schema 读出外键指向 `blob` 的列与所有 `*_blob` 列；`release_blob`（`:32`）在一个事务里核对此刻有没有引用，以及登记是否早于宽限期，满足才删登记。新迁移给 10 个引用列各建一个索引（`store.rs:1085`），核对一份 Blob 不用扫全表。
