@@ -85,6 +85,8 @@ import { selectedReviewSession, type ReviewSession } from './gitChangesView.ts';
 import { followToolCallJumps, revealFocused } from './gitOperationLogView.ts';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
 import { LITERAL } from './literalInput.ts';
+import { ContentCleanupBar } from './ContentCleanupBar.tsx';
+import { CLEARED } from './contentCleanupView.ts';
 import {
   EMPTY_RUN_LIST,
   NO_PICK,
@@ -189,7 +191,7 @@ function useHostRuns() {
     };
   }, []);
 
-  return { live, readiness, revision, error, setError };
+  return { live, readiness, revision, error, setError, refresh: () => setRevision((r) => r + 1) };
 }
 
 /** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
@@ -209,7 +211,7 @@ export function RunsPanel({
   onRefused: () => void;
   onReviewSession: (session: ReviewSession) => void;
 }) {
-  const { live, readiness, revision, error, setError } = useHostRuns();
+  const { live, readiness, revision, error, setError, refresh } = useHostRuns();
   // 下一输入继续的 Task（票 60）：选中或刚发送的 Run 所在的 Task；「新任务」清除。
   const [picked, setPicked] = useState<Picked>();
   const workspaceId = workspace?.workspace.id;
@@ -255,6 +257,14 @@ export function RunsPanel({
       <ErrorLine error={error} />
       <RulesList workspaceId={workspaceId} revision={revision} />
       <RunPickBar workspaceId={workspaceId} pick={pick} onPick={setPick} revision={revision} />
+      <ContentCleanupBar
+        workspaceId={workspaceId}
+        pick={pick}
+        onCleaned={() => {
+          setPick(NO_PICK);
+          refresh();
+        }}
+      />
       <ul
         aria-label="Run 列表"
         onScroll={(e) => nearBottom(e.currentTarget) && list.more()}
@@ -528,7 +538,7 @@ function RunRow(props: {
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
         <span className="shrink-0 font-medium text-primary">{row.label}</span>
         <span className="shrink-0 text-xs text-muted">{turnText(run.turnSeq)}</span>
-        <span className="truncate text-muted">{run.input}</span>
+        <span className="truncate text-muted">{row.input}</span>
         <StopButton runId={run.id} canStop={row.canStop} />
       </p>
       <p className="mt-1 whitespace-pre-wrap text-sm text-body">{row.output}</p>
@@ -613,6 +623,8 @@ function TraceDetail({
 }) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
   const scope = detail.binding;
+  // 票 129：内容已清理的 Run 只剩骨架，原内容处显示「内容已清理」，不再提供查看。
+  const cleared = detail.run.contentClearedAt !== null;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       <RunControls run={detail.run} controls={detail.controls} />
@@ -620,7 +632,7 @@ function TraceDetail({
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts facts={bindingFacts(detail.binding)} />
       <TaskUsageCard run={detail.run} revision={revision} book={book} />
-      <TurnContextCard runId={detail.run.id} turn={detail.turn} />
+      <TurnContextCard runId={detail.run.id} turn={detail.turn} cleared={cleared} />
       {detail.approvals.map((approval) => (
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
       ))}
@@ -634,6 +646,7 @@ function TraceDetail({
           requests={detail.modelRequests}
           restart={restartNote(tool, detail.approvals)}
           focused={tool.id === focus}
+          cleared={cleared}
         />
       ))}
       {detail.modelRequests.map((request) => (
@@ -647,6 +660,7 @@ function TraceDetail({
               key={attempt.id}
               attempt={attempt}
               cost={attemptCostLines(attemptCost(attempt, scope, book))}
+              cleared={cleared}
             />
           ))}
         </div>
@@ -656,8 +670,8 @@ function TraceDetail({
 }
 
 /** 触发本 Run 的 Turn 的上下文记录：来源、版本与是否交给了模型；交出的内容从宿主读回（票 60）。 */
-function TurnContextCard({ runId, turn }: { runId: string; turn: TurnView }) {
-  const view = turnContextView(turn);
+function TurnContextCard({ runId, turn, cleared }: { runId: string; turn: TurnView; cleared: boolean }) {
+  const view = turnContextView(turn, cleared);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <p className="font-medium text-primary">Turn 上下文</p>
@@ -931,17 +945,19 @@ function ToolCallCard({
   requests,
   restart,
   focused,
+  cleared,
 }: {
   tool: ToolCallView;
   requests: ModelRequestView[];
   restart: string;
   focused: boolean;
+  cleared: boolean;
 }) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => revealFocused(focused, card.current), [focused]);
   const [records, setRecords] = useState<ToolCallRecords>();
   const [error, setError] = useState<string>();
-  const shown = describeToolCall(tool, requests);
+  const shown = describeToolCall(tool, requests, cleared);
   const open = () =>
     invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }).then(setRecords, (e) => setError(String(e)));
 
@@ -958,7 +974,7 @@ function ToolCallCard({
       <ErrorLine error={shown.detail} />
       <p className="mt-1 text-active empty:hidden">{restart}</p>
       <Facts facts={shown.facts} />
-      <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
+      <button hidden={cleared} type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看完整输出与交给模型的结果
       </button>
       <ErrorLine error={error} />
@@ -1001,7 +1017,7 @@ export function Facts({ facts }: { facts: [string, string][] }) {
   );
 }
 
-function AttemptCard({ attempt, cost }: { attempt: AttemptView; cost: string[] }) {
+function AttemptCard({ attempt, cost, cleared }: { attempt: AttemptView; cost: string[]; cleared: boolean }) {
   const [records, setRecords] = useState<AttemptRecords>();
   const [error, setError] = useState<string>();
   const usage = usageRows(attempt.usage, attempt.state);
@@ -1023,7 +1039,10 @@ function AttemptCard({ attempt, cost }: { attempt: AttemptView; cost: string[] }
           {line}
         </p>
       ))}
-      <button type="button" onClick={() => void open()} className="mt-2 text-brand underline">
+      <p hidden={!cleared} className="mt-2 text-muted">
+        请求与响应：{CLEARED}
+      </p>
+      <button hidden={cleared} type="button" onClick={() => void open()} className="mt-2 text-brand underline">
         查看已保存的请求原文与响应流
       </button>
       <ErrorLine error={error} />

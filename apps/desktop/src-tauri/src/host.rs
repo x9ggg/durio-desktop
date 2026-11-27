@@ -155,6 +155,8 @@ pub struct Host {
     pub verification: Arc<Verification>,
     /// 用户维护的参考价格规则与汇率（票 75）。
     pub prices: Arc<Prices>,
+    /// 追踪内容清理（票 129）。
+    pub cleanup: Arc<crate::trace_cleanup::TraceCleanup>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Arc<Mutex<Option<Gateway>>>,
@@ -309,6 +311,7 @@ impl Host {
                 Err(blocked) => blocked.clone(),
             },
             snapshot_restore: opened.as_ref().is_err_and(offers_snapshot_restore),
+            ledger_replay: None,
             isolation: None,
             gateway: None,
             toolchain: None,
@@ -321,6 +324,10 @@ impl Host {
                 area,
             })));
         };
+        let blobs = Arc::new(BlobStore::new(area.clone()));
+        // 票 129：快照恢复后的第一次启动，在受理命令之前按撤销与清除账本重放晚于快照的清除；票 116 的标记随后才清除。
+        startup.ledger_replay =
+            crate::snapshot_restore::replay_ledger_after_restore(&area, &mut store, &blobs)?;
         // 票 116：快照恢复后的第一次启动，迁移完成、进入主界面之前停用恢复出的保存规则，恰好一次。
         crate::snapshot_restore::disable_rules_after_restore(&area, &mut store)?;
         let model = Arc::new(model.with_known_secrets(area.logs().secrets.clone()));
@@ -367,7 +374,6 @@ impl Host {
         let tool_reads = gateway
             .take_tool_reads()
             .expect("刚拉起的 Gateway 尚未交出读取通道");
-        let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
         let verification = Arc::new(Verification::new(
             store.clone(),
@@ -388,6 +394,11 @@ impl Host {
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
         let panel_parts = (workbench.clone(), blobs.clone());
         let maintenance_parts = (store.clone(), blobs.clone());
+        let cleanup = Arc::new(crate::trace_cleanup::TraceCleanup::new(
+            store.clone(),
+            blobs.clone(),
+            area.clone(),
+        ));
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -442,6 +453,7 @@ impl Host {
             review,
             verification,
             prices,
+            cleanup,
             restore: Arc::new(Restore::new(
                 restore_parts.0,
                 restore_parts.1,
@@ -882,6 +894,168 @@ mod tests {
         host.shutdown().await;
     }
 
+    /// 票 129 的数据区：一个已结束、带输入与回复的 Run，核心库停在本票迁移之前的版本；下一次启动升级它，并留下
+    /// 一份含这个 Run 原内容的迁移前快照。返回 Workspace 与 Run 的身份。
+    fn a_finished_run_before_the_cleanup_column(data: &Path, project: &Path) -> (String, String) {
+        let area = Arc::new(AppDataArea::reacquire(data).unwrap());
+        let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+        let workspace_id = store
+            .register_workspace(project.to_str().unwrap())
+            .unwrap()
+            .id;
+        let binding = durio_protocol::app::ProviderBinding {
+            agent_provider: "pi-sdk".into(),
+            sdk_package: "@earendil-works/pi-coding-agent".into(),
+            sdk_version: "1.4.0".into(),
+            adapter_version: "0.1.0".into(),
+            service_id: None,
+            model_service: "fake-upstream (test)".into(),
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            upstream_base_url: "http://127.0.0.1:1/v1".into(),
+            relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+            credential_source: None,
+            model_source: None,
+            parameters: None,
+        };
+        let run = store
+            .accept_run(crate::store::NewRun {
+                run_id: "r-cleaned",
+                workspace_id: &workspace_id,
+                input: "SYNTHETIC_PROMPT_TEXT",
+                binding: &binding,
+            })
+            .unwrap();
+        store
+            .finish_run(
+                &run.id,
+                &durio_protocol::app::RunStatus::Completed,
+                Some("SYNTHETIC_REPLY"),
+            )
+            .unwrap();
+        drop(store);
+        let conn = rusqlite::Connection::open(area.core_db()).unwrap();
+        conn.execute_batch("ALTER TABLE run DROP COLUMN content_cleared_at;")
+            .unwrap();
+        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 1)
+            .unwrap();
+        area.exit_cleanly().unwrap();
+        (workspace_id, run.id)
+    }
+
+    #[tokio::test]
+    async fn a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back() {
+        let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (workspace_id, run_id) =
+            a_finished_run_before_the_cleanup_column(data.path(), project.path());
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the store upgrades and opens");
+        };
+        assert_eq!(
+            host.startup.ledger_replay, None,
+            "an ordinary start replays nothing"
+        );
+        let cleaned = host
+            .cleanup
+            .clean(
+                &workspace_id,
+                &durio_protocol::app::RunSelection::Runs {
+                    run_ids: vec![run_id.clone()],
+                },
+            )
+            .unwrap();
+        assert_eq!(cleaned.cleared, vec![run_id.clone()]);
+        let after_cleanup = host.runs.run_detail(&run_id).unwrap().unwrap();
+        assert_eq!(after_cleanup.run.input, "");
+        let ledger = std::fs::read_to_string(data.path().join("ledger/erasures.jsonl")).unwrap();
+        let [entry] = &ledger.lines().collect::<Vec<_>>()[..] else {
+            panic!("one entry: {ledger}");
+        };
+        let entry: serde_json::Value = serde_json::from_str(entry).unwrap();
+        assert_eq!(entry["kind"], "contentCleanup");
+        assert_eq!(entry["runIds"], serde_json::json!([run_id]));
+        assert!(entry["at"].is_i64());
+        host.shutdown().await;
+        drop(host);
+
+        // 核心库被标成更新构建写过的：启动被阻止，恢复清理之前的那份快照。
+        rusqlite::Connection::open(data.path().join("core.db"))
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+        restore_the_only_snapshot(data.path()).await;
+        let snapshot = std::fs::read_dir(data.path().join("backups"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .find(|p| p.extension().is_some_and(|x| x == "db"))
+            .unwrap();
+        let held = rusqlite::Connection::open(&snapshot)
+            .unwrap()
+            .query_row("SELECT input FROM turn", [], |r| r.get::<_, String>(0))
+            .unwrap();
+        assert_eq!(
+            held, "SYNTHETIC_PROMPT_TEXT",
+            "the snapshot still holds the content"
+        );
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the restored store opens");
+        };
+        assert_eq!(host.startup.ledger_replay, Some(1));
+        let logged = std::fs::read_to_string(data.path().join("logs/host.log")).unwrap();
+        assert!(
+            logged.contains("\"ledgerReplay\":1"),
+            "the startup diagnostic records it: {logged}"
+        );
+        assert_eq!(
+            host.runs.run_detail(&run_id).unwrap().unwrap(),
+            after_cleanup,
+            "after the replay the run reads exactly as it did after the cleanup"
+        );
+        host.shutdown().await;
+        drop(host);
+
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the store opens again");
+        };
+        assert_eq!(
+            host.startup.ledger_replay, None,
+            "only the start after a restore replays"
+        );
+        assert_eq!(
+            host.runs.run_detail(&run_id).unwrap().unwrap(),
+            after_cleanup
+        );
+        host.shutdown().await;
+        drop(host);
+
+        // 恢复后的那次启动迁移时又存了一份快照：它晚于账本条目，却仍含原内容。恢复它，内容同样不回来。
+        rusqlite::Connection::open(data.path().join("core.db"))
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("a newer store blocks the start");
+        };
+        let options = blocked.snapshot_restore_options().unwrap();
+        assert_eq!(options.snapshots.len(), 2, "{options:?}");
+        assert!(options.snapshots[0].saved_at as i64 > entry["at"].as_i64().unwrap());
+        blocked
+            .restore_snapshot(&options.snapshots[0].name)
+            .unwrap();
+        blocked.shutdown();
+        drop(blocked);
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the newer snapshot opens");
+        };
+        assert_eq!(host.startup.ledger_replay, Some(1));
+        assert_eq!(
+            host.runs.run_detail(&run_id).unwrap().unwrap(),
+            after_cleanup
+        );
+        host.shutdown().await;
+    }
+
     /// 票 116 的数据区：核心库是停用状态出现之前的版本，两个 Workspace 保存了规则（ws-a 的 #2 已删除），
     /// 升级时留下的迁移前快照含这些规则；之后核心库被标成更新构建写过的，启动被阻止。返回快照的版本。
     fn rules_saved_before_disabling_existed(data: &Path) -> u32 {
@@ -1187,6 +1361,7 @@ mod tests {
                     snapshot: None,
                 },
                 snapshot_restore: true,
+                ledger_replay: None,
                 isolation: None,
                 gateway: None,
                 toolchain: None,

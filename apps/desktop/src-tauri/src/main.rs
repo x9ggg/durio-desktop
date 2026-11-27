@@ -12,6 +12,7 @@ mod git_panel;
 mod git_read;
 mod host;
 mod instance;
+mod ledger;
 mod lifecycle;
 mod maintenance;
 mod model_service;
@@ -33,6 +34,7 @@ mod terminal;
 #[cfg(test)]
 mod test_support;
 mod toolchain;
+mod trace_cleanup;
 mod turn_context;
 mod verification;
 mod workspace;
@@ -48,8 +50,8 @@ use data_area::AppDataArea;
 use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
-    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
-    FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
+    BufferDraft, CheckFile, ContentCleanup, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
+    FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
     ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
@@ -658,6 +660,28 @@ async fn count_selected_runs(
 ) -> Result<usize, String> {
     let runs = host.runs.clone();
     off_main(move || Ok(runs.selected_runs(&workspace_id, &selection)?.len())).await?
+}
+
+/// 追踪内容清理的预演（票 129）：确认框据此写明范围、跳过的 Run 与仍在本机的附件。
+#[tauri::command]
+async fn preview_content_cleanup(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<ContentCleanup, String> {
+    let cleanup = host.cleanup.clone();
+    off_main(move || cleanup.preview(&workspace_id, &selection)).await?
+}
+
+/// 追踪内容清理（票 129）。
+#[tauri::command]
+async fn clean_run_content(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<ContentCleanup, String> {
+    let cleanup = host.cleanup.clone();
+    off_main(move || cleanup.clean(&workspace_id, &selection)).await?
 }
 
 /// 一个 Task 的全部 Run（票 132）：界面不再从全量列表里按 Task 筛选。
@@ -1277,6 +1301,8 @@ fn main() {
             start_run,
             list_runs,
             count_selected_runs,
+            preview_content_cleanup,
+            clean_run_content,
             task_runs,
             run_detail,
             process_recoveries,

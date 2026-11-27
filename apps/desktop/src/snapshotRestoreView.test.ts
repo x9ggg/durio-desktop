@@ -9,6 +9,7 @@ const report = (store: StoreStartup, snapshotRestore: boolean): StartupReport =>
   previousExit: { kind: 'clean' },
   store,
   snapshotRestore,
+  ledgerReplay: null,
   isolation: null,
   gateway: null,
   toolchain: null,
