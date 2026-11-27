@@ -74,3 +74,7 @@ Updated: 2026-11-27（新建）
       4. 把核心库 `user_version` 改为 99 启动到阻止页，打开快照恢复：列出的正是那三份，`backups/` 不变，没有 `maintenance` 记录。
     - 全量 `cargo test` 以提交 hook 的 `pnpm check` 为准。
     - 未推送，未写 GitHub；State、Status、验收框未改。
+- 2026-11-28，合并（durio-merge-128，merger）：
+  - 并入：`impl/128` 的 `908b52ffa`（feat(128): keep only the three latest pre-migration snapshots），合并提交 `d1d42fa3a`（`--no-ff`，父提交 `b07979ec4`）；无冲突，实现者起点即 `b07979ec4`，其间集成分支没有新提交。
+  - 检查：复用实现者提交 hook 的 `pnpm check`，未重跑。依据：`git diff d1d42fa3a impl/128` 排除 `.scratch/` 与 `docs` 后为空，产品文件与 `908b52ffa` 完全相同；impl-128 worktree 除 `.scratch/checks/128/commit/` 外无未提交改动。日志 `.scratch/checks/128/commit/pre-commit-pnpm-check.log`（原样复制自 impl-128 worktree，与 `~/Durio-artifacts/p2-125-int/128-commit.log` 逐字节相同）末行 `"status":"PASS"`、`"exitCode":0`；全仓 Rust 合计 1338 通过／0 失败／26 忽略。
+  - 未改 State、Status、验收框；未推送，未写 GitHub。
