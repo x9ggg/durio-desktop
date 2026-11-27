@@ -1,0 +1,24 @@
+
+running 1 test
+test host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating ... FAILED
+
+failures:
+
+---- host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-123/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21b7f-93bd-77b1-96cd-4d9d7e5e1281", pid: 180, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 180 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating' (29073642) panicked at apps/desktop/src-tauri/src/host.rs:1084:9:
+assertion `left == right` failed: the start page hears 迁移 · 第 k 步 while the store is still migrating, not only after it
+  left: Ok(false)
+ right: Ok(true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 9.48s
+

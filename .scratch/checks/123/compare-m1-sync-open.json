@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/123/green/receipt.json","mutant": ".scratch/checks/123/mutant-m1-sync-open/receipt.json","changedInputs": ["apps/desktop/src-tauri/src/host.rs"],"failureContains": ["the start page hears 迁移 · 第 k 步 while the store is still migrating"]}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-123/.scratch/checks/123/green/receipt.json",
+    "sha256": "fcd2358f594f61228db05c730cf8ac4e269ac79f603a4bea2d7404280332e773"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-123/.scratch/checks/123/mutant-m1-sync-open/receipt.json",
+    "sha256": "9589d3e47647bf0282b0c53caa7d8ac61c8069a1a47fbcdebfa996575fa65c87"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/host.rs"
+  ],
+  "failureContains": [
+    "the start page hears 迁移 · 第 k 步 while the store is still migrating"
+  ],
+  "killedBy": [
+    "host::tests::the_start_page_hears_a_migration_step_while_the_store_is_still_migrating"
+  ]
+}
