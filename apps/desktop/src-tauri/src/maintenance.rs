@@ -102,6 +102,7 @@ impl Maintenance {
             "event": "maintenance",
             "checkpoints": checkpoints,
             "blobs": blobs,
+            "snapshots": crate::snapshot_retention::prune(&self.area),
         });
         if let Err(problem) = crate::host::append_host_log(&self.area, record) {
             eprintln!("[durio] {problem}");

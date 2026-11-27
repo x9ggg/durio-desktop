@@ -1,0 +1,16 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.68s
+     Running unittests src/main.rs (target/llvm-cov-target/debug/deps/durio_desktop-8eead79457041ff8)
+
+running 5 tests
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... ok
+test store::runs::tests::cleanup::upgrading_leaves_every_existing_run_uncleaned_with_its_content ... ok
+test run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+test host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 3.28s
+
+
+    Finished report saved to .scratch/checks/129/metrics/lcov.info

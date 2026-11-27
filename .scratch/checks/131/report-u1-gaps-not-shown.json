@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/baseline-ui/receipt.json",
+    "sha256": "5a02d186d7feceb0dff78f210f1446aaa11ba5cd7bd405a37d2ea1e1179cd8a6"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.scratch/checks/131/mutant-u1-gaps-not-shown/receipt.json",
+    "sha256": "981b3ec4c5484cb4ce6428750d984b1e19f55557c0a6bbca346f19db2f9aafd9"
+  },
+  "actualChanges": [
+    "apps/desktop/src/traceExportView.ts"
+  ],
+  "failureContains": [
+    "strictly equal"
+  ],
+  "killedBy": [
+    "exporting asks the host with the workspace and the selection, and reports where the package went"
+  ]
+}

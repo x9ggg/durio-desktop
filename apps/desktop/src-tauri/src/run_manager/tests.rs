@@ -4058,6 +4058,7 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 }
 
 mod approvals;
+mod content_cleanup;
 mod controls;
 mod existing_project;
 mod files;
@@ -4071,6 +4072,7 @@ mod replay;
 mod review_boundaries;
 mod services;
 mod stop;
+mod trace_export;
 mod turns;
 mod verification;
 

@@ -1,0 +1,21 @@
++ (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-131) apps/desktop/sidecars/node/bin/node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info apps/desktop/src/traceExportView.test.ts apps/desktop/src/costView.test.ts
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+attemptCost                    costView                               9 100.0%      9.0
+exportLine                     traceExportView                        8 100.0%      8.0
+inEffect                       costView                               7 100.0%      7.0
+billable                       costView                               6 100.0%      6.0
+couldApply                     costView                               6 100.0%      6.0
+attemptCostLines               costView                               5  88.9%      5.0
+convert                        costView                               5 100.0%      5.0
+costSummaryLines               costView                               5 100.0%      5.0
+conversionLines                costView                               3  90.9%      3.0
+exportPicked                   traceExportView                        3 100.0%      3.0
+iso                            costView                               1 100.0%      1.0
+money                          costView                               1 100.0%      1.0
+sum                            costView                               1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-131/.metrics/crap.edn

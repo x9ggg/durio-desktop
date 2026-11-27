@@ -13,6 +13,7 @@ mod git_panel;
 mod git_read;
 mod host;
 mod instance;
+mod ledger;
 mod lifecycle;
 mod maintenance;
 mod model_service;
@@ -28,12 +29,15 @@ mod review;
 mod run_manager;
 mod shared;
 mod snapshot_restore;
+mod snapshot_retention;
 mod store;
 mod supervisor;
 mod terminal;
 #[cfg(test)]
 mod test_support;
 mod toolchain;
+mod trace_cleanup;
+mod trace_export;
 mod turn_context;
 mod verification;
 mod workspace;
@@ -49,16 +53,16 @@ use data_area::AppDataArea;
 use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
-    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
-    FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
+    BufferDraft, CheckFile, ContentCleanup, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
+    FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
     ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
     RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
     SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
     SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState,
-    Workspace, WorkspaceRules, WorkspaceView,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceExport, TurnSubmission,
+    WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -659,6 +663,57 @@ async fn count_selected_runs(
 ) -> Result<usize, String> {
     let runs = host.runs.clone();
     off_main(move || Ok(runs.selected_runs(&workspace_id, &selection)?.len())).await?
+}
+
+/// 追踪内容清理的预演（票 129）：确认框据此写明范围、跳过的 Run 与仍在本机的附件。
+#[tauri::command]
+async fn preview_content_cleanup(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<ContentCleanup, String> {
+    let cleanup = host.cleanup.clone();
+    off_main(move || cleanup.preview(&workspace_id, &selection)).await?
+}
+
+/// 追踪内容清理（票 129）。
+#[tauri::command]
+async fn clean_run_content(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<ContentCleanup, String> {
+    let cleanup = host.cleanup.clone();
+    off_main(move || cleanup.clean(&workspace_id, &selection)).await?
+}
+
+/// 「导出…」（票 131）：每次由用户选择目标目录，取消时为 None；导出在阻塞线程上进行。
+#[tauri::command]
+async fn export_runs(
+    app: AppHandle,
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<Option<TraceExport>, String> {
+    let Some(destination) = choose_path(
+        app.clone(),
+        "选择导出目录",
+        rfd::AsyncFileDialog::pick_folder,
+    )
+    .await?
+    else {
+        return Ok(None);
+    };
+    let application = trace_export::Application {
+        identifier: app.config().identifier.clone(),
+        version: app.package_info().version.to_string(),
+    };
+    let runs = host.runs.clone();
+    off_main(move || {
+        runs.export_runs(&workspace_id, &selection, &destination, &application)
+            .map(Some)
+    })
+    .await?
 }
 
 /// 一个 Task 的全部 Run（票 132）：界面不再从全量列表里按 Task 筛选。
@@ -1299,6 +1354,9 @@ fn main() {
             start_run,
             list_runs,
             count_selected_runs,
+            preview_content_cleanup,
+            clean_run_content,
+            export_runs,
             task_runs,
             run_detail,
             process_recoveries,

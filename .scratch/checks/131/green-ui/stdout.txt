@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: exporting asks the host with the workspace and the selection, and reports where the package went
+ok 1 - exporting asks the host with the workspace and the selection, and reports where the package went
+  ---
+  duration_ms: 1.178166
+  type: 'test'
+  ...
+# Subtest: a cancelled folder choice says nothing, and a refused export says why
+ok 2 - a cancelled folder choice says nothing, and a refused export says why
+  ---
+  duration_ms: 0.164583
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 163.09975

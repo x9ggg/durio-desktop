@@ -1517,6 +1517,32 @@ impl RunManager {
             .map_err(|e| format!("读取所选 Run 失败：{e}"))
     }
 
+    /// 把所选 Run 导出到用户这次选择的目录（票 131）。快照在核心库锁内开始，之后的读取与写盘都不占用核心库连接。
+    /// 票 129 接上「已清理」状态前，没有内容已清理的 Run。
+    pub fn export_runs(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+        destination: &std::path::Path,
+        application: &crate::trace_export::Application,
+    ) -> Result<durio_protocol::app::TraceExport, String> {
+        let snapshot = self
+            .store()?
+            .trace_snapshot()
+            .map_err(|e| format!("读取核心库失败：{e}"))?;
+        crate::trace_export::export(
+            &snapshot,
+            &self.blobs,
+            &self.redactor(),
+            crate::trace_export::ExportRequest {
+                workspace_id,
+                selection,
+                destination,
+                application,
+            },
+        )
+    }
+
     /// 一个 Task 的全部 Run，新的在前（票 132）。
     pub fn task_runs(&self, task_id: &str) -> Result<Vec<RunSummary>, String> {
         let runs = self

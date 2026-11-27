@@ -1,0 +1,91 @@
+//! 撤销与清除账本（票 129、票 125 第 6 节）：应用数据区里追加式的 `ledger/`，不属于核心库，快照与被替换的库里
+//! 都没有它。每次清除写一条；快照恢复后按它重放，删掉的内容不随旧核心库回来。票 130 在 [`Entry`] 里加彻底清除。
+
+use std::fs::{File, OpenOptions};
+use std::io::Write;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use crate::blob_store::BlobStore;
+use crate::data_area::AppDataArea;
+use crate::store::{Cleaning, CoreStore};
+
+const FILE: &str = "erasures.jsonl";
+
+/// 账本的一条：类别、Run 身份与时间。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Entry {
+    ContentCleanup { at: i64, run_ids: Vec<String> },
+}
+
+pub struct Ledger {
+    dir: PathBuf,
+}
+
+impl Ledger {
+    pub fn new(area: &AppDataArea) -> Self {
+        Self {
+            dir: area.root().join("ledger"),
+        }
+    }
+
+    /// 追加一条并落盘；第一次写时连同目录一起落盘。
+    pub fn append(&self, entry: &Entry) -> Result<(), String> {
+        let created = !self.dir.exists();
+        let mut line = serde_json::to_vec(entry).expect("账本条目可以序列化");
+        line.push(b'\n');
+        std::fs::create_dir_all(&self.dir)
+            .and_then(|()| {
+                let mut file = OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(self.dir.join(FILE))?;
+                file.write_all(&line)?;
+                file.sync_all()
+            })
+            .and_then(|()| match created {
+                true => File::open(&self.dir)?.sync_all(),
+                false => Ok(()),
+            })
+            .map_err(|e| format!("无法写入撤销与清除账本 {}：{e}", self.dir.display()))
+    }
+
+    /// 全部条目，按写入顺序。写到一半中断留下的末行（没有换行）不算。
+    pub fn entries(&self) -> Result<Vec<Entry>, String> {
+        let path = self.dir.join(FILE);
+        let text = match std::fs::read_to_string(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+            read => read.map_err(|e| format!("无法读取撤销与清除账本 {}：{e}", path.display()))?,
+        };
+        let complete = text.rfind('\n').map_or("", |end| &text[..end]);
+        complete
+            .lines()
+            .filter(|l| !l.is_empty())
+            .map(|line| {
+                serde_json::from_str(line)
+                    .map_err(|e| format!("撤销与清除账本 {} 有无法读取的条目：{e}", path.display()))
+            })
+            .collect()
+    }
+}
+
+/// 按账本重放全部条目，返回重放后起了作用的条数。不按快照时间筛选：恢复后的那次启动迁移时会另存一份仍含原内容、
+/// 时间却晚于这些条目的快照，以后恢复它也要重放。可以重复执行：已清理的 Run 没有额外效果。
+pub fn replay(ledger: &Ledger, store: &mut CoreStore, blobs: &BlobStore) -> Result<u32, String> {
+    let empty = crate::trace_cleanup::empty_blob(blobs)?;
+    let mut replayed = 0;
+    for entry in ledger.entries()? {
+        let Entry::ContentCleanup { at, run_ids } = entry;
+        let done = store.clean_run_content(&run_ids, &empty, at, Cleaning::Replay, |_| Ok(()))?;
+        if !done.cleared.is_empty() {
+            replayed += 1;
+        }
+    }
+    Ok(replayed)
+}

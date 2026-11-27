@@ -1,0 +1,24 @@
+
+running 5 tests
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... FAILED
+test store::runs::tests::cleanup::upgrading_leaves_every_existing_run_uncleaned_with_its_content ... ok
+test run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+test host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back ... ok
+
+failures:
+
+---- store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why stdout ----
+
+thread 'store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why' (37536888) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:59:5:
+assertion `left == right` failed
+  left: (["done"], [SkippedRun { run_id: "running", reason: Running }, SkippedRun { run_id: "paused", reason: Running }])
+ right: (["done"], [SkippedRun { run_id: "running", reason: Running }, SkippedRun { run_id: "paused", reason: Paused }])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 3.27s
+

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/green-export/receipt.json",
+    "sha256": "3b3537fe9695456209b233334216b80954b7888e6803c384660a7aa09e1a39e0"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/.scratch/checks/129/mutant-e1-cleared-marker-ignored/receipt.json",
+    "sha256": "3021e04325315bb8abd38e153e1adf66135dc246134a7e57bbba40b88edef5c4"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/export.rs"
+  ],
+  "failureContains": [
+    "(String(\"\"), Null)"
+  ],
+  "killedBy": [
+    "trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared"
+  ]
+}

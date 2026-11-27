@@ -1,0 +1,11 @@
+
+running 6 tests
+test trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete ... ok
+test trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began ... ok
+test trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty ... ok
+test trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared ... ok
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... ok
+test trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1215 filtered out; finished in 1.13s
+

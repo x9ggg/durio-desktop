@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/final-green-host/receipt.json",
+ "mutant": ".scratch/checks/129/final-mutant-m1-tool-command-kept/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/cleanup.rs"
+ ],
+ "failureContains": [
+  "echo ran >> durio-ran.log"
+ ]
+}

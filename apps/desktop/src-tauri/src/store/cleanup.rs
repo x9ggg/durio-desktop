@@ -1,0 +1,191 @@
+//! 追踪内容清理（票 129）：就地清空 Run 的内容列，留下骨架、用量与费用。
+
+use durio_protocol::app::{CleanupRefusal, ContentCleanup, SharedAttachment, SkippedRun};
+use rusqlite::{OptionalExtension, params};
+
+use super::CoreStore;
+use super::runs::insert_blob;
+use crate::blob_store::BlobRef;
+
+/// 清理的方式。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cleaning {
+    /// 只求出结果，不改动（确认框用）。
+    Preview,
+    /// 清理可以清理的 Run；`whole` 为真时，有任何一个不能清理就整次不做。
+    Clean { whole: bool },
+    /// 快照恢复后按账本重放：不论此刻状态都清理。
+    Replay,
+}
+
+/// 一个 Run 此刻能否清理。
+enum Standing {
+    Cleanable,
+    Cleared,
+    Refused(CleanupRefusal),
+}
+
+impl CoreStore {
+    /// 清理 `run_ids` 里能清理的 Run（核心库里没有的忽略），在一个事务里完成；`before_commit` 在提交之前
+    /// 拿到结果（写账本），失败则整次不做。可空的内容列置空；必填的文本写空串，必填的 Blob 引用改指 `empty`。
+    pub fn clean_run_content(
+        &mut self,
+        run_ids: &[String],
+        empty: &BlobRef,
+        now: i64,
+        cleaning: Cleaning,
+        before_commit: impl FnOnce(&ContentCleanup) -> Result<(), String>,
+    ) -> Result<ContentCleanup, String> {
+        let columns = self.blob_reference_columns().map_err(|e| e.to_string())?;
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        let done =
+            clean_in(&tx, &columns, run_ids, empty, now, cleaning).map_err(|e| e.to_string())?;
+        match cleaning {
+            Cleaning::Preview => return Ok(done),
+            Cleaning::Clean { whole: true } if !done.skipped.is_empty() => {
+                return Err(format!(
+                    "有 {} 个 Run 尚未结束或已暂停，不能清理；请先结束它们",
+                    done.skipped.len()
+                ));
+            }
+            _ => {}
+        }
+        if !done.cleared.is_empty() {
+            before_commit(&done)?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(done)
+    }
+}
+
+/// 在事务里逐个归类并清理，最后核对清理后仍被引用的附件。
+fn clean_in(
+    tx: &rusqlite::Transaction<'_>,
+    columns: &[(String, String)],
+    run_ids: &[String],
+    empty: &BlobRef,
+    now: i64,
+    cleaning: Cleaning,
+) -> rusqlite::Result<ContentCleanup> {
+    let mut done = ContentCleanup {
+        cleared: vec![],
+        already_cleared: vec![],
+        skipped: vec![],
+        shared_attachments: vec![],
+    };
+    let mut attachments = vec![];
+    insert_blob(tx, empty, now)?;
+    for run_id in run_ids {
+        match (standing(tx, run_id)?, cleaning) {
+            (None, _) => {}
+            (Some(Standing::Cleared), _) => done.already_cleared.push(run_id.clone()),
+            (Some(Standing::Refused(reason)), Cleaning::Preview | Cleaning::Clean { .. }) => {
+                done.skipped.push(SkippedRun {
+                    run_id: run_id.clone(),
+                    reason,
+                })
+            }
+            _ => {
+                attachments.extend(sent_attachments(tx, run_id)?);
+                clear(tx, run_id, empty.id(), now)?;
+                done.cleared.push(run_id.clone());
+            }
+        }
+    }
+    for (run_id, path, blob) in attachments {
+        if referenced(tx, columns, &blob)? {
+            done.shared_attachments
+                .push(SharedAttachment { run_id, path });
+        }
+    }
+    Ok(done)
+}
+
+fn standing(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Standing>> {
+    tx.query_row(
+        "SELECT r.content_cleared_at IS NOT NULL, r.ended_at IS NULL,
+            EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL)
+         FROM run r WHERE r.id = ?1",
+        [run_id],
+        |r| {
+            Ok(match (r.get(0)?, r.get(1)?, r.get(2)?) {
+                (true, _, _) => Standing::Cleared,
+                (false, _, true) => Standing::Refused(CleanupRefusal::Paused),
+                (false, true, false) => Standing::Refused(CleanupRefusal::Running),
+                (false, false, false) => Standing::Cleanable,
+            })
+        },
+    )
+    .optional()
+}
+
+/// 这个 Run 交给模型的附件：路径与内容的 Blob。
+fn sent_attachments(
+    tx: &rusqlite::Transaction<'_>,
+    run_id: &str,
+) -> rusqlite::Result<Vec<(String, Option<String>, String)>> {
+    tx.prepare(
+        "SELECT c.path, c.snapshot_blob FROM turn_context c JOIN run r ON r.turn_id = c.turn_id
+         WHERE r.id = ?1 AND c.role = 'attachment' AND c.snapshot_blob IS NOT NULL ORDER BY c.ordinal",
+    )?
+    .query_map([run_id], |r| Ok((run_id.to_owned(), r.get(0)?, r.get(1)?)))?
+    .collect()
+}
+
+fn referenced(
+    tx: &rusqlite::Transaction<'_>,
+    columns: &[(String, String)],
+    blob: &str,
+) -> rusqlite::Result<bool> {
+    let any = columns
+        .iter()
+        .map(|(table, column)| {
+            format!("EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)")
+        })
+        .collect::<Vec<_>>()
+        .join(" OR ");
+    tx.query_row(&format!("SELECT {any}"), [blob], |r| r.get(0))
+}
+
+fn clear(
+    tx: &rusqlite::Transaction<'_>,
+    run_id: &str,
+    empty: &str,
+    now: i64,
+) -> rusqlite::Result<()> {
+    let turn = "(SELECT turn_id FROM run WHERE id = ?1)";
+    // 用户消息的 Blob 有无表示受理时是否记录了上下文（票 60），所以改指空内容，不置空。
+    tx.execute(
+        &format!(
+            "UPDATE turn SET input = '', prompt_blob = iif(prompt_blob IS NULL, NULL, ?2) WHERE id = {turn}"
+        ),
+        [run_id, empty],
+    )?;
+    tx.execute(
+        &format!("UPDATE turn_context SET snapshot_blob = ?2 WHERE turn_id = {turn} AND snapshot_blob IS NOT NULL"),
+        [run_id, empty],
+    )?;
+    tx.execute(
+        "UPDATE attempt SET request_blob = ?2, response_blob = iif(response_blob IS NULL, NULL, ?2)
+         WHERE model_request_id IN (SELECT id FROM model_request WHERE run_id = ?1)",
+        [run_id, empty],
+    )?;
+    tx.execute(
+        "UPDATE tool_call SET command = '', output_blob = iif(output_blob IS NULL, NULL, ?2) WHERE run_id = ?1",
+        [run_id, empty],
+    )?;
+    tx.execute(
+        "UPDATE tool_step SET target = NULL, output_blob = iif(output_blob IS NULL, NULL, ?2)
+         WHERE tool_call_id IN (SELECT id FROM tool_call WHERE run_id = ?1)",
+        [run_id, empty],
+    )?;
+    tx.execute(
+        "UPDATE approval SET purpose = '' WHERE run_id = ?1",
+        [run_id],
+    )?;
+    tx.execute(
+        "UPDATE run SET output = NULL, content_cleared_at = ?2 WHERE id = ?1",
+        params![run_id, now],
+    )?;
+    Ok(())
+}

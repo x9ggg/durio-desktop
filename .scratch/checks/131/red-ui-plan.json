@@ -1,0 +1,12 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/traceExportView.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": [
+    "exporting asks the host with the workspace and the selection, and reports where the package went",
+    "a cancelled folder choice says nothing, and a refused export says why"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；前端纯视图函数与宿主命令替身"
+}

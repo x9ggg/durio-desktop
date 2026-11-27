@@ -390,23 +390,7 @@ impl CoreStore {
         workspace_id: &str,
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<String>> {
-        match selection {
-            RunSelection::Runs { run_ids } => self
-                .conn
-                .prepare(
-                    "SELECT id FROM run WHERE workspace_id = ?1
-                     AND id IN (SELECT value FROM json_each(?2)) ORDER BY rowid DESC",
-                )?
-                .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
-                .collect(),
-            RunSelection::Before { before } => self
-                .conn
-                .prepare(
-                    "SELECT id FROM run WHERE workspace_id = ?1 AND accepted_at < ?2 ORDER BY rowid DESC",
-                )?
-                .query_map(params![workspace_id, before], |r| r.get(0))?
-                .collect(),
-        }
+        selected_runs(&self.conn, workspace_id, selection)
     }
 
     /// 一个 Task 的全部 Run，新的在前（票 132：取代界面在全量列表里按 Task 筛选）。
@@ -453,7 +437,7 @@ impl CoreStore {
 /// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
 /// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）；
 /// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）；第 23 列：最后一个模型调用的最后一次 Attempt 是否连不上上游；
-/// 第 24 列：Run 列表翻页的位置（票 132）。
+/// 第 24 列：Run 列表翻页的位置（票 132）；第 25 列：内容清理的时刻（票 129）。
 /// Run 列表每页的条数（票 132）。
 const RUN_PAGE: usize = 100;
 
@@ -469,7 +453,7 @@ const SUMMARY_SELECT: &str =
         AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at,
     coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
         WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0),
-    r.rowid
+    r.rowid, r.content_cleared_at
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
@@ -479,6 +463,28 @@ const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, record
     snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens,
     late_usage, abandoned_at IS NOT NULL, credential_version, price_book_revision
     FROM attempt";
+
+pub(super) fn selected_runs(
+    conn: &rusqlite::Connection,
+    workspace_id: &str,
+    selection: &RunSelection,
+) -> rusqlite::Result<Vec<String>> {
+    match selection {
+        RunSelection::Runs { run_ids } => conn
+            .prepare(
+                "SELECT id FROM run WHERE workspace_id = ?1
+                 AND id IN (SELECT value FROM json_each(?2)) ORDER BY rowid DESC",
+            )?
+            .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
+            .collect(),
+        RunSelection::Before { before } => conn
+            .prepare(
+                "SELECT id FROM run WHERE workspace_id = ?1 AND accepted_at < ?2 ORDER BY rowid DESC",
+            )?
+            .query_map(params![workspace_id, before], |r| r.get(0))?
+            .collect(),
+    }
+}
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
     conn.query_row(
@@ -513,6 +519,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         unsettled_processes: unsettled(r)?,
         reconciled_at,
         last_attempt_unreachable,
+        content_cleared_at: r.get(25)?,
     })
 }
 
@@ -773,7 +780,10 @@ fn insert_turn_and_run(
     Ok(turn_id)
 }
 
-fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
+pub(super) fn binding(
+    conn: &rusqlite::Connection,
+    run_id: &str,
+) -> rusqlite::Result<ProviderBinding> {
     conn.query_row(
         "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
             protocol, upstream_base_url, relay_endpoint, credential_source, model_source, model_parameters,
@@ -816,7 +826,7 @@ fn chosen_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<ChosenColumns> {
 }
 
 /// 该 Run 的模型调用（按序号）及各自的 Attempt。
-fn model_requests(
+pub(super) fn model_requests(
     conn: &rusqlite::Connection,
     run_id: &str,
 ) -> rusqlite::Result<Vec<ModelRequestView>> {
@@ -936,6 +946,7 @@ pub(super) fn parse_enum<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite
 
 #[cfg(test)]
 pub(super) mod tests {
+    mod cleanup;
     mod list;
 
     use std::path::Path;

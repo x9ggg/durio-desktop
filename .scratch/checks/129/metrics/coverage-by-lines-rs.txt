@@ -1,0 +1,14 @@
+clean_run_content            store/cleanup.rs                              CC 10  cov 100.0%  CRAP  10.0
+clean_in                     store/cleanup.rs                              CC 13  cov 100.0%  CRAP  13.0
+standing                     store/cleanup.rs                              CC  8  cov 100.0%  CRAP   8.0
+sent_attachments             store/cleanup.rs                              CC  5  cov 100.0%  CRAP   5.0
+referenced                   store/cleanup.rs                              CC  1  cov 100.0%  CRAP   1.0
+clear                        store/cleanup.rs                              CC  8  cov 100.0%  CRAP   8.0
+append                       src/ledger.rs                                 CC  6  cov  94.7%  CRAP   6.0
+entries                      src/ledger.rs                                 CC  4  cov  93.3%  CRAP   4.0
+replay                       src/ledger.rs                                 CC  6  cov 100.0%  CRAP   6.0
+replay_ledger_after_restore  snapshot_restore.rs                           CC  2  cov 100.0%  CRAP   2.0
+empty_blob                   trace_cleanup.rs                              CC  1  cov 100.0%  CRAP   1.0
+preview                      trace_cleanup.rs                              CC  1  cov 100.0%  CRAP   1.0
+clean                        trace_cleanup.rs                              CC  1  cov 100.0%  CRAP   1.0
+run                          trace_cleanup.rs                              CC  3  cov 100.0%  CRAP   3.0

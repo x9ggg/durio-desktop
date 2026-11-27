@@ -1,0 +1,5 @@
+apps/desktop/src-tauri/src/store/cleanup.rs:16:5: warning: variant `Replay` is never constructed
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 1 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 2.045583
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 2 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 0.20125
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+ok 3 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.156958
+  type: 'test'
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 4 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.153042
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+ok 5 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.113
+  type: 'test'
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 6 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.113791
+  type: 'test'
+  ...
+# Subtest: a version that cannot be read after the check passed keeps the check and fails at the version step
+ok 7 - a version that cannot be read after the check passed keeps the check and fails at the version step
+  ---
+  duration_ms: 0.099375
+  type: 'test'
+  ...
+# Subtest: after an abnormal exit the check is never explained as skipped for a clean exit
+ok 8 - after an abnormal exit the check is never explained as skipped for a clean exit
+  ---
+  duration_ms: 0.147625
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 9 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.076625
+  type: 'test'
+  ...
+# Subtest: a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+ok 10 - a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+  ---
+  duration_ms: 0.16025
+  type: 'test'
+  ...
+# Subtest: a current store or a new data area that cannot be opened for writing had no snapshot to make
+ok 11 - a current store or a new data area that cannot be opened for writing had no snapshot to make
+  ---
+  duration_ms: 0.094083
+  type: 'test'
+  ...
+# Subtest: failed startup checks show a degraded workbench and the three actual causes in order
+ok 12 - failed startup checks show a degraded workbench and the three actual causes in order
+  ---
+  duration_ms: 0.154667
+  type: 'test'
+  ...
+# Subtest: startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+ok 13 - startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+  ---
+  duration_ms: 0.203
+  type: 'test'
+  ...
+# Subtest: a diagnostics export the save panel returned without a path says nothing was written and why
+ok 14 - a diagnostics export the save panel returned without a path says nothing was written and why
+  ---
+  duration_ms: 0.069875
+  type: 'test'
+  ...
+# Subtest: a written diagnostics export names where it went
+ok 15 - a written diagnostics export names where it went
+  ---
+  duration_ms: 0.041
+  type: 'test'
+  ...
+# Subtest: while migrating, the startup line names the stage and step k of n without a percentage
+ok 16 - while migrating, the startup line names the stage and step k of n without a percentage
+  ---
+  duration_ms: 0.092375
+  type: 'test'
+  ...
+# Subtest: 票 129: the first start after a snapshot restore says how many erasures the ledger replayed
+not ok 17 - 票 129: the first start after a snapshot restore says how many erasures the ledger replayed
+  ---
+  duration_ms: 0.752208
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/apps/desktop/src/startupView.test.ts:352:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '迁移',
+    +   'skipped'
+    -   '撤销与清除账本',
+    -   'done'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '撤销与清除账本'
+    1: 'done'
+  actual:
+    0: '迁移'
+    1: 'skipped'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/apps/desktop/src/startupView.test.ts:355:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 16
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104.130333

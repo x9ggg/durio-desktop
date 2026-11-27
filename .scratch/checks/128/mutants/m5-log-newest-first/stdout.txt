@@ -1,0 +1,23 @@
+
+running 4 tests
+test snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots ... FAILED
+test snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept ... ok
+test host::tests::a_blocked_start_keeps_every_pre_migration_snapshot ... ok
+test host::tests::a_ready_host_keeps_only_the_three_latest_snapshots ... ok
+
+failures:
+
+---- snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots stdout ----
+
+thread 'snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots' (36585869) panicked at apps/desktop/src-tauri/src/snapshot_retention/tests.rs:108:5:
+assertion `left == right` failed: {"at":1795794362293,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":0,"removed":0,"to":null},"event":"maintenance","snapshots":{"failed":[],"kept":3,"removed":["core-v10-018bcfe6-eea0-7478-88cc-d6087715133c.db","core-v8-018bcfe5-6800-71ef-a50a-9118023aa0ea.db"]}}
+  left: Array [String("core-v10-018bcfe6-eea0-7478-88cc-d6087715133c.db"), String("core-v8-018bcfe5-6800-71ef-a50a-9118023aa0ea.db")]
+ right: Array [String("core-v8-018bcfe5-6800-71ef-a50a-9118023aa0ea.db"), String("core-v10-018bcfe6-eea0-7478-88cc-d6087715133c.db")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 1.18s
+

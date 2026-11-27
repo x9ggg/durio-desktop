@@ -70,13 +70,18 @@ function storeSteps(report: StartupReport): StartupStep[] {
     report.previousExit.kind === 'clean'
       ? { label: '上次退出', state: 'done', detail: '正常退出' }
       : { label: '上次退出', state: 'warn', detail: `上次未正常退出（退出标记 ${report.previousExit.marker}）` };
-  return [
+  const steps = [
     exit,
     integrityStep(report),
     versionStep(report.store),
     snapshotStep(report.store),
     migrationStep(report.store),
   ];
+  // 票 129：快照恢复后的第一次启动按撤销与清除账本重放了清除。
+  if (report.ledgerReplay !== null) {
+    steps.push({ label: '撤销与清除账本', state: 'done', detail: `已按账本重放 ${report.ledgerReplay} 条清除` });
+  }
+  return steps;
 }
 
 /** 失败（或未能进行）的那一步之后的各步。 */

@@ -1,0 +1,38 @@
+
+running 9 tests
+test trace_export::tests::the_reference_cost_follows_the_case_table_shared_with_the_interface ... ok
+test trace_export::tests::a_missing_or_corrupt_attachment_is_listed_as_a_gap_and_not_exported_as_complete ... ok
+test trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty ... ok
+test trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared ... ok
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... ok
+test trace_export::tests::the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began ... ok
+test trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind ... ok
+test run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger ... FAILED
+test run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential ... FAILED
+
+failures:
+
+---- run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger stdout ----
+[durio] 隔离自检：Failed { detail: "边界内对应用数据区的访问没有被拒绝：Finished { exit: Some(Code { code: 0 }), output: \"DURIO_SELF_CHECK_CANARY\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 92279, started_micros: Some(1795794920258675) }) }" }
+[durio] 执行监督器进程组 92249 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21db7-e20f-73b6-9429-e25097d06228", pid: 92248, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger' (36713074) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:387:22:
+a new submission is accepted as a new run: Err("隔离自检未通过（边界内对应用数据区的访问没有被拒绝：Finished { exit: Some(Code { code: 0 }), output: \"DURIO_SELF_CHECK_CANARY\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 92279, started_micros: Some(1795794920258675) }) }）")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential stdout ----
+[durio] 隔离自检：Failed { detail: "边界内对应用数据区的访问没有被拒绝：Finished { exit: Some(Code { code: 0 }), output: \"DURIO_SELF_CHECK_CANARY\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 92278, started_micros: Some(1795794920258669) }) }" }
+[durio] 执行监督器进程组 92250 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21db7-e20f-73b6-9429-e2515cabd5a2", pid: 92247, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential' (36713075) panicked at apps/desktop/src-tauri/src/run_manager/tests/trace_export.rs:35:9:
+accepted
+
+
+failures:
+    run_manager::tests::trace_export::a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger
+    run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 2.11s
+

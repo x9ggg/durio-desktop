@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/129/final-green-host/receipt.json",
+ "mutant": ".scratch/checks/129/final-mutant-m5-shared-unchecked/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/cleanup.rs"
+ ],
+ "failureContains": [
+  "nothing else holds it once both are cleaned"
+ ]
+}

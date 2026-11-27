@@ -62,6 +62,7 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   unsettledProcesses: 0,
   reconciledAt: null,
   lastAttemptUnreachable: false,
+  contentClearedAt: null,
   pause: null,
   ...over,
 });

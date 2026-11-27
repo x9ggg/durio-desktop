@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "--", "trace_export::", "--color", "never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src", "apps/desktop/src-tauri/Cargo.toml", "crates", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": ["trace_export::tests::a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared"],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；临时数据区与真实核心库；合并 f5d611125 之后"
+}

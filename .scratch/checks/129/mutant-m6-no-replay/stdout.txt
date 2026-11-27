@@ -1,0 +1,30 @@
+
+running 5 tests
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... ok
+test store::runs::tests::cleanup::upgrading_leaves_every_existing_run_uncleaned_with_its_content ... ok
+test run_manager::tests::content_cleanup::an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+test host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back ... FAILED
+
+failures:
+
+---- host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21dce-d849-72a4-af31-83809a10396c", pid: 12534, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 12534 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-129/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21dce-dc70-739c-a2ab-63411d9cf031", pid: 12662, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back' (37303196) panicked at apps/desktop/src-tauri/src/host.rs:1010:9:
+assertion `left == right` failed: after the replay the run reads exactly as it did after the cleanup
+  left: RunDetail { run: RunSummary { id: "r-cleaned", task_id: "01a21dce-d79d-736f-854b-8772c93bafa1", session_id: "01a21dce-d79d-736f-854b-8771c1c039f2", turn_id: "01a21dce-d79d-736f-854b-87754b72d732", turn_seq: 1, workspace_id: "01a21dce-d79c-76ea-8c2b-a03ebb594a4e", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpSrzq27", input: "SYNTHETIC_PROMPT_TEXT", status: Completed, output: Some("SYNTHETIC_REPLY"), trace_gap: None, accepted_at: 1795796424605, ended_at: Some(1795796424613), model_request_count: 0, stop_request: None, unsettled_processes: 0, pause: None, reconciled_at: None, last_attempt_unreachable: false, content_cleared_at: None }, binding: ProviderBinding { service_id: None, agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:1/v1", relay_endpoint: "http://127.0.0.1:2/runs/r/v1", credential_source: None, model_source: None, parameters: None }, model_requests: [], tool_calls: [], change_batches: [], turn: TurnView { id: "01a21dce-d79d-736f-854b-87754b72d732", gate_choice: None, context: None }, approvals: [], controls: [] }
+ right: RunDetail { run: RunSummary { id: "r-cleaned", task_id: "01a21dce-d79d-736f-854b-8772c93bafa1", session_id: "01a21dce-d79d-736f-854b-8771c1c039f2", turn_id: "01a21dce-d79d-736f-854b-87754b72d732", turn_seq: 1, workspace_id: "01a21dce-d79c-76ea-8c2b-a03ebb594a4e", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpSrzq27", input: "", status: Completed, output: None, trace_gap: None, accepted_at: 1795796424605, ended_at: Some(1795796424613), model_request_count: 0, stop_request: None, unsettled_processes: 0, pause: None, reconciled_at: None, last_attempt_unreachable: false, content_cleared_at: Some(1795796425640) }, binding: ProviderBinding { service_id: None, agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:1/v1", relay_endpoint: "http://127.0.0.1:2/runs/r/v1", credential_source: None, model_source: None, parameters: None }, model_requests: [], tool_calls: [], change_batches: [], turn: TurnView { id: "01a21dce-d79d-736f-854b-87754b72d732", gate_choice: None, context: None }, approvals: [], controls: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 2.37s
+
