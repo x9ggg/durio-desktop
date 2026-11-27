@@ -1,0 +1,16 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                 CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------
+collect_blobs                  durio_desktop::maintenance::Maintenance    7   N/A       N/A
+prune                          durio_desktop::snapshot_retention          6   N/A       N/A
+count                          durio_desktop::maintenance::BlobPass       5   N/A       N/A
+reference_columns              durio_desktop::maintenance::Maintenance    4   N/A       N/A
+start                          durio_desktop::maintenance::Maintenance    4   N/A       N/A
+shard_ids                      durio_desktop::maintenance::Maintenance    3   N/A       N/A
+collect_one                    durio_desktop::maintenance::Maintenance    2   N/A       N/A
+run_once                       durio_desktop::maintenance::Maintenance    2   N/A       N/A
+new                            durio_desktop::maintenance::Maintenance    1   N/A       N/A
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-128/.metrics/crap.edn

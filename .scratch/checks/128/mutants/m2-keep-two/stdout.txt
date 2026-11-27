@@ -1,0 +1,43 @@
+
+running 4 tests
+test snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots ... FAILED
+test snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept ... FAILED
+test host::tests::a_blocked_start_keeps_every_pre_migration_snapshot ... ok
+test host::tests::a_ready_host_keeps_only_the_three_latest_snapshots ... FAILED
+
+failures:
+
+---- snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots stdout ----
+
+thread 'snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots' (36530880) panicked at apps/desktop/src-tauri/src/snapshot_retention/tests.rs:91:5:
+assertion `left == right` failed: older snapshots core-v8-018bcfe5-6800-7755-b584-84ef201fa10c.db, core-v10-018bcfe6-eea0-70b3-acf7-66b28acffd4c.db go
+  left: {"core-v10-018bcfe9-fbe0-7c6b-b39a-4e09e7514574.db", "core-v11-018bcfeb-8280-7165-bf39-e3594f34d494.db", "core-v12-0190a2b0-0000-7000-8000-000000000000.db.partial"}
+ right: {"core-v10-018bcfe9-fbe0-7c6b-b39a-4e09e7514574.db", "core-v11-018bcfeb-8280-7165-bf39-e3594f34d494.db", "core-v12-0190a2b0-0000-7000-8000-000000000000.db.partial", "core-v9-018bcfe8-7540-7854-8b71-c0f5d65cad4c.db"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept stdout ----
+
+thread 'snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept' (36530881) panicked at apps/desktop/src-tauri/src/snapshot_retention/tests.rs:128:5:
+assertion `left == right` failed
+  left: {"core-v10-018bcfe8-7540-7459-b0db-b8555af588d9.db": "c306a200f502207d105891c49860f6e571da2a9509ce514b3a7884e87b941db7", "core-v9-018bcfe6-eea0-709c-9f1e-10f67e034d9e.db": "a42ff7f62ca1a5e66faf47d44cc1c47a69f96cc9616286633e7c05488bd8f050"}
+ right: {"core-v10-018bcfe8-7540-7459-b0db-b8555af588d9.db": "c306a200f502207d105891c49860f6e571da2a9509ce514b3a7884e87b941db7", "core-v8-018bcfe5-6800-771b-8a2b-b20dca22bb85.db": "43e19f552f1c5aa3a70ea527df0760cd848041eaa771aa3340465c72bc5a24b9", "core-v9-018bcfe6-eea0-709c-9f1e-10f67e034d9e.db": "a42ff7f62ca1a5e66faf47d44cc1c47a69f96cc9616286633e7c05488bd8f050"}
+
+---- host::tests::a_ready_host_keeps_only_the_three_latest_snapshots stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-128/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21daa-e606-7757-b21e-ca77674e2b98", pid: 16686, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 16686 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::a_ready_host_keeps_only_the_three_latest_snapshots' (36530879) panicked at apps/desktop/src-tauri/src/host.rs:769:9:
+assertion `left == right` failed
+  left: ["core-v11-018bcfe9-fbe0-7a80-b9f0-97f453b6deef.db", "core-v12-018bcfeb-8280-753a-afa8-5a29f5320315.db"]
+ right: ["core-v10-018bcfe8-7540-7810-83bf-e4dda79469f9.db", "core-v11-018bcfe9-fbe0-7a80-b9f0-97f453b6deef.db", "core-v12-018bcfeb-8280-753a-afa8-5a29f5320315.db"]
+
+
+failures:
+    host::tests::a_ready_host_keeps_only_the_three_latest_snapshots
+    snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots
+    snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 0.88s
+

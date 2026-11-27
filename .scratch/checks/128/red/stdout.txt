@@ -1,0 +1,34 @@
+
+running 3 tests
+test snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots ... FAILED
+test snapshot_retention::tests::three_snapshots_or_fewer_are_all_kept ... ok
+test host::tests::a_ready_host_keeps_only_the_three_latest_snapshots ... FAILED
+
+failures:
+
+---- snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots stdout ----
+
+thread 'snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots' (36244785) panicked at apps/desktop/src-tauri/src/snapshot_retention/tests.rs:91:5:
+assertion `left == right` failed: older snapshots core-v8-018bcfe5-6800-7434-b1dd-6904b3c41c50.db, core-v10-018bcfe6-eea0-720d-a027-86e40fd734a0.db go
+  left: {"core-v10-018bcfe6-eea0-720d-a027-86e40fd734a0.db", "core-v10-018bcfe9-fbe0-75db-af01-c60ade0cfd01.db", "core-v11-018bcfeb-8280-7e08-98e1-59f71422d9f6.db", "core-v12-0190a2b0-0000-7000-8000-000000000000.db.partial", "core-v8-018bcfe5-6800-7434-b1dd-6904b3c41c50.db", "core-v9-018bcfe8-7540-79be-a59c-3d4b91dc222b.db"}
+ right: {"core-v10-018bcfe9-fbe0-75db-af01-c60ade0cfd01.db", "core-v11-018bcfeb-8280-7e08-98e1-59f71422d9f6.db", "core-v12-0190a2b0-0000-7000-8000-000000000000.db.partial", "core-v9-018bcfe8-7540-79be-a59c-3d4b91dc222b.db"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- host::tests::a_ready_host_keeps_only_the_three_latest_snapshots stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-128/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a21d9f-bf8b-70ed-ad98-1578b9857c19", pid: 7381, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 7381 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::a_ready_host_keeps_only_the_three_latest_snapshots' (36244784) panicked at apps/desktop/src-tauri/src/host.rs:769:9:
+assertion `left == right` failed
+  left: ["core-v10-018bcfe8-7540-78e6-af07-69173eab631a.db", "core-v11-018bcfe9-fbe0-75bc-9ee6-1bd371e53ac1.db", "core-v12-018bcfeb-8280-7c15-84fa-a4e812448db8.db", "core-v8-018bcfe5-6800-7a87-bda8-1174a05840b9.db", "core-v9-018bcfe6-eea0-766a-81ad-8fe78c997b11.db"]
+ right: ["core-v10-018bcfe8-7540-78e6-af07-69173eab631a.db", "core-v11-018bcfe9-fbe0-75bc-9ee6-1bd371e53ac1.db", "core-v12-018bcfeb-8280-7c15-84fa-a4e812448db8.db"]
+
+
+failures:
+    host::tests::a_ready_host_keeps_only_the_three_latest_snapshots
+    snapshot_retention::tests::maintenance_keeps_only_the_three_latest_pre_migration_snapshots
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1225 filtered out; finished in 3.76s
+
