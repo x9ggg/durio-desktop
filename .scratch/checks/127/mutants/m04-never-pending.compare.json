@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/127/green-final/receipt.json",
+  "mutant": ".scratch/checks/127/mutants/m04-never-pending/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/checkpoint_retention.rs"
+  ],
+  "failureContains": [
+    "right: Some(PendingReview)"
+  ]
+}

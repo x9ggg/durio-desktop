@@ -1,0 +1,20 @@
+
+running 1 test
+test checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass ... FAILED
+
+failures:
+
+---- checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass stdout ----
+
+thread 'checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass' (36707394) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:194:5:
+assertion `left == right` failed
+  left: None
+ right: Some(1798473287970)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1228 filtered out; finished in 0.12s
+

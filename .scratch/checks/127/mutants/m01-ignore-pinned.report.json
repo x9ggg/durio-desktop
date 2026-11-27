@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/green-final/receipt.json",
+    "sha256": "e9f1ee060b6e910b68912794348e995561d6c50463116736e2ced5700ca79cfa"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/mutants/m01-ignore-pinned/receipt.json",
+    "sha256": "9a9e88cc938feb7b78d66d244b16171268cf10b11ddbe551662101a94be0b5ca"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/checkpoint_retention.rs"
+  ],
+  "failureContains": [
+    "right: Some(Pinned)"
+  ],
+  "killedBy": [
+    "checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept"
+  ]
+}

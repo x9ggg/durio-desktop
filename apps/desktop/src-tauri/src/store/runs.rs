@@ -432,6 +432,7 @@ impl CoreStore {
             turn: turns::turn_view(&self.conn, run_id)?,
             approvals: super::approvals::approvals(&self.conn, run_id)?,
             controls: super::pauses::run_controls(&self.conn, run_id)?,
+            earliest_restorable_at: self.earliest_restorable_at(run_id)?,
         }))
     }
 

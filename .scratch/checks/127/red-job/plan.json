@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；临时数据区与真实核心库；注入时钟"
+}

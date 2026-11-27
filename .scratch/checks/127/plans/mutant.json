@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "checkpoint_retention::",
+    "a_full_checkpoint_store",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays",
+    "checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept",
+    "checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit",
+    "checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass",
+    "checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break",
+    "checkpoint_retention::tests::a_cleared_batch_refuses_to_restore",
+    "checkpoint_retention::tests::making_room_clears_what_it_safely_can_and_refuses_when_nothing_can_go",
+    "run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch",
+    "checkpoint_retention::tests::a_batch_restored_to_its_baseline_is_no_longer_pending"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；注入容量阈值"
+}

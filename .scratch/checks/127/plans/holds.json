@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept","--","--color","never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": ["checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept"],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；临时数据区与真实核心库；注入时钟"
+}

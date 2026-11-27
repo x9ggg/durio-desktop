@@ -4,7 +4,7 @@ ID: 127
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: durio-impl-127（2026-11-27 认领，分支 `impl/127`）
 Blocked by: 126
 Parent: 125
 Stage: P2
@@ -34,3 +34,10 @@ Updated: 2026-11-27（新建）
 验证沿用[父规格的 Testing Decisions](125-data-lifecycle.md#testing-decisions)：接缝 ①②③。本票通过只证明本切片，不自动宣告 P2「Git 能力与恢复」行的检查点一项通过。
 
 ## Comments
+
+- 2026-11-28，进度（durio-impl-127，分支 `impl/127`，未提交、未并入最新 tip，用量上限中断）：
+  - 实现：`checkpoint_retention.rs`（判断 `Retention::hold`、清理 `sweep`、写入前 `make_room`）、`store/checkpoints.rs`、迁移（`change_batch.pinned_at`／`checkpoint_cleared_at`）、`maintenance.rs` 登记一项、两条写入批次入口的容量闸、恢复拒绝 `CheckpointCleared`、`pin_change_batch` 命令、Run 面板批次区的固定开关／「最早可恢复到」／已清理说明。
+  - 用例：`checkpoint_retention/tests.rs:59,86,180,205,232,269,299,332`；`run_manager/tests.rs:3562`；`runView.test.ts:935,957`、`restoreView.test.ts:361`、`reviewView.test.ts:391`。
+  - 证据 `.scratch/checks/127/`：red-*（9 条有效）、green-final、green-views；mutants/m01–m14 均 TEST_FAILED（compare 文件未写）。
+  - 判断偏离待裁定：「待审阅」按批次自己的版本是否接受或已恢复回基线，不按此刻磁盘（否则后续批次改过的旧批次永不清理）。
+  - 未做：变异 compare、CRAP、全量 `pnpm check`（`history_reads_back_after_a_restart…` 全量时失败一次、单跑 4 次通过）、merge 最新 tip、提交；原生复验未验证。

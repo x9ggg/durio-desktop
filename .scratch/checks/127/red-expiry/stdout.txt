@@ -1,0 +1,20 @@
+
+running 1 test
+test checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays ... FAILED
+
+failures:
+
+---- checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays stdout ----
+
+thread 'checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays' (36521180) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:57:5:
+assertion `left == right` failed: ChangeBatchView { id: "01a21daa-3bb3-7110-a0e8-f97db394cde0", seq: 1, workspace_id: "01a21daa-3bb1-741b-ac83-c06b42b499d8", state: Released, opened_at: 1795794025395, ended_at: Some(1795794025403), baseline: Some(BaselineView { checkpoint_id: "01a21daa-3bb9-74c5-8901-fc6372f651a2", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpJpTdIv/projects/ws", captured_at: 1795794025401, git_capture: None, files: 1, directories: 0, symlinks: 0, bytes: 7, exclusions: [], gaps: [] }), pinned: false, checkpoint_cleared_at: None }
+  left: None
+ right: Some(1798386025403)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 0.10s
+

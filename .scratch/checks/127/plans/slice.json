@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break","--","--color","never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": ["checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break"],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；临时数据区与真实核心库；注入时钟"
+}

@@ -42,15 +42,16 @@ export const NO_RESTORE: RestoreNotice = {
 /** 在 Agent 写入范围内、可以恢复的改动；范围之外的只是批次期间观察到的改动。 */
 const restorable = (batch: BatchReview) => batch.files.filter((f) => !f.sources.includes('outsideAgentReach'));
 
-/** 拒绝一个文件：写入者收束后才有可以恢复的结果。 */
+/** 拒绝一个文件：写入者收束后才有可以恢复的结果；检查点已清理的批次没有（票 127）。 */
 export function restoreFile(batch: BatchReview, path: string): RestoreChanges | undefined {
-  if (!batch.result || !restorable(batch).some((f) => f.path === path)) return undefined;
+  if (!batch.result || batch.checkpointClearedAt !== null || !restorable(batch).some((f) => f.path === path))
+    return undefined;
   return { batchId: batch.batchId, scope: 'file', paths: [path], onConflict: 'holdBatch' };
 }
 
 /** 整批拒绝：批次有结果、且有可以恢复的改动时。 */
 export function restoreAll(batch: BatchReview): RestoreChanges | undefined {
-  if (!batch.result || restorable(batch).length === 0) return undefined;
+  if (!batch.result || batch.checkpointClearedAt !== null || restorable(batch).length === 0) return undefined;
   return { batchId: batch.batchId, scope: 'batch', paths: [], onConflict: 'holdBatch' };
 }
 
@@ -146,6 +147,8 @@ function refusalText(reason: RestoreRefusal): string {
       return `${reason.path} 不是本批次的改动`;
     case 'invalidRequest':
       return '恢复请求无效';
+    case 'checkpointCleared':
+      return '检查点已按保留规则清理，没有恢复依据，没有开始恢复';
   }
 }
 

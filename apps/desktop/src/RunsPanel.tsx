@@ -51,6 +51,7 @@ import {
   credentialVersionLine,
   describeChangeBatch,
   DOT,
+  earliestRestorableLine,
   describeToolCall,
   isolationLine,
   latestOnly,
@@ -624,8 +625,11 @@ function TraceDetail({
       {detail.approvals.map((approval) => (
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
       ))}
+      {detail.changeBatches.length > 0 ? (
+        <p className="text-xs text-muted">{earliestRestorableLine(detail.earliestRestorableAt)}</p>
+      ) : null}
       {detail.changeBatches.map((batch) => (
-        <ChangeBatchCard key={batch.id} batch={batch} />
+        <ChangeBatchCard key={`${batch.id}:${batch.pinned}`} batch={batch} />
       ))}
       {detail.toolCalls.map((tool) => (
         <ToolCallCard
@@ -765,13 +769,35 @@ function PauseState({ run }: { run: RunSummary }) {
 
 /** 一个 Change Batch：批次身份、写入前基线版本与保护状态，以及排除项与没能保护的路径（票 53）。 */
 function ChangeBatchCard({ batch }: { batch: ChangeBatchView }) {
-  const shown = describeChangeBatch(batch);
+  const [pinned, setPinned] = useState(batch.pinned);
+  const [problem, setProblem] = useState('');
+  const shown = describeChangeBatch({ ...batch, pinned });
+  const toggle = () =>
+    void invoke('pin_change_batch', { batchId: batch.id, pinned: !pinned }).then(
+      () => {
+        setPinned(!pinned);
+        setProblem('');
+      },
+      (e: unknown) => setProblem(String(e)),
+    );
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <p className="flex items-center gap-2 font-medium text-primary">
         <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
         {shown.label}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={shown.pin.pinned}
+          disabled={!shown.pin.available}
+          onClick={toggle}
+          className="ml-auto rounded border border-line px-2 py-1 font-normal"
+        >
+          {shown.pin.label}
+        </button>
       </p>
+      <p className="mt-1 text-err empty:hidden">{shown.retention}</p>
+      <p className="mt-1 text-err empty:hidden">{problem}</p>
       <Facts facts={shown.facts} />
       <PathList title="按规则排除（不可恢复）" lines={shown.excluded} />
       <PathList title="未能保护" lines={shown.gaps} />

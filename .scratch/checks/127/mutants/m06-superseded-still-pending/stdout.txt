@@ -1,0 +1,28 @@
+
+running 9 tests
+test checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays ... ok
+test checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass ... ok
+test checkpoint_retention::tests::a_cleared_batch_refuses_to_restore ... ok
+test checkpoint_retention::tests::a_batch_restored_to_its_baseline_is_no_longer_pending ... ok
+test checkpoint_retention::tests::making_room_clears_what_it_safely_can_and_refuses_when_nothing_can_go ... ok
+test checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break ... ok
+test checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit ... FAILED
+test checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept ... ok
+test run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch ... ok
+
+failures:
+
+---- checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit stdout ----
+
+thread 'checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit' (37710676) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:198:5:
+assertion `left == right` failed
+  left: None
+ right: Some(1795884098607)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 2.01s
+

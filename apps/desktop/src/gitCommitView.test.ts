@@ -77,6 +77,7 @@ test('CommitBox warns about pending review and unsaved buffers without treating 
     rootPath: '/repo',
     result: { checkpointId: 'after', capturedAt: 2 },
     restores: [],
+    checkpointClearedAt: null,
     files: [reviewFile('partial.txt', true), reviewFile('other.txt', true)],
   };
   given.batches = [batch, { ...batch, batchId: 'another', files: [reviewFile('partial.txt', true)] }];

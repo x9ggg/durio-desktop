@@ -544,7 +544,7 @@ fn model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment() 
         .conn
         .execute_batch(&format!(
             "INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at) VALUES ('cp', '{ws}', '/ws', 1);
-             INSERT INTO change_batch VALUES ('b', 'r1', 1, '{ws}', 'released', 'cp', 1, 2);
+             INSERT INTO change_batch VALUES ('b', 'r1', 1, '{ws}', 'released', 'cp', 1, 2, NULL, NULL);
              INSERT INTO checkpoint_restore VALUES ('x', 'b', 'batch', 'holdBatch', 'cp', 5, 9);
              INSERT INTO restore_item VALUES ('x', 0, 'src/a.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', '{{\"outcome\":\"restored\"}}', 8);
              INSERT INTO restore_item VALUES ('x', 1, 'src/c.js', '{{\"kind\":\"renamed\",\"from\":\"src/old.js\"}}', '{{}}', '{{}}', '{{\"outcome\":\"restored\"}}', 8);

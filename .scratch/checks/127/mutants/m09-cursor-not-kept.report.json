@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/green-final/receipt.json",
+    "sha256": "e9f1ee060b6e910b68912794348e995561d6c50463116736e2ced5700ca79cfa"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/mutants/m09-cursor-not-kept/receipt.json",
+    "sha256": "aa9afeafa8b883f0ca67f35c6a343a431db11c61b54e83180387d222f186f3e9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/checkpoint_retention.rs"
+  ],
+  "failureContains": [
+    "left: None"
+  ],
+  "killedBy": [
+    "checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break"
+  ]
+}

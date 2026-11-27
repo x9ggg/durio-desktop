@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/restoreView.test.ts",
+    "apps/desktop/src/reviewView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "票 127: a pinned batch offers to unpin and a cleared one says its checkpoint is gone and cannot be pinned",
+    "票 127: the batch area says how far back the Workspace can still be restored",
+    "票 127: a batch whose checkpoint was cleared offers no restore and says why if asked",
+    "票 127: a cleared batch reads as cleared by the retention rule, not as a batch without changes"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；随包 Node；纯视图函数"
+}

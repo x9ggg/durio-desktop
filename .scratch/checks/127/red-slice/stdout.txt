@@ -1,0 +1,20 @@
+
+running 1 test
+test checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break ... FAILED
+
+failures:
+
+---- checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break stdout ----
+
+thread 'checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break' (36722171) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:223:5:
+assertion `left == right` failed
+  left: None
+ right: Some("01a21db8-47a9-7711-8718-cc15283468c4")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1228 filtered out; finished in 0.11s
+

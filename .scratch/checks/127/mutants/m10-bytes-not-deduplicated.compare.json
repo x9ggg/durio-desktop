@@ -1,0 +1,11 @@
+{
+  "baseline": ".scratch/checks/127/green-final/receipt.json",
+  "mutant": ".scratch/checks/127/mutants/m10-bytes-not-deduplicated/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/checkpoints.rs"
+  ],
+  "failureContains": [
+    "counts once",
+    "left: 400"
+  ]
+}

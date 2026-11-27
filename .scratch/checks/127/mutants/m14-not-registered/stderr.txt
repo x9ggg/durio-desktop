@@ -1,0 +1,25 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/apps/desktop/src-tauri)
+warning: field `checkpoints` is never read
+  --> apps/desktop/src-tauri/src/maintenance.rs:29:5
+   |
+21 | pub struct Maintenance {
+   |            ----------- field in this struct
+...
+29 |     checkpoints: Retention,
+   |     ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `checkpoint_cleared_at` is never used
+   --> apps/desktop/src-tauri/src/store/checkpoints.rs:121:12
+    |
+ 32 | impl CoreStore {
+    | -------------- method in this implementation
+...
+121 |     pub fn checkpoint_cleared_at(&self, batch_id: &str) -> rusqlite::Result<Option<i64>> {
+    |            ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.73s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

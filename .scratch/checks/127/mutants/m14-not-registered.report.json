@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/green-final/receipt.json",
+    "sha256": "e9f1ee060b6e910b68912794348e995561d6c50463116736e2ced5700ca79cfa"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/mutants/m14-not-registered/receipt.json",
+    "sha256": "29d40f621f20b193ad267ad67c398686f8194340c7a1b4328fd8152bb7283dae"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/maintenance.rs"
+  ],
+  "failureContains": [
+    "left: None"
+  ],
+  "killedBy": [
+    "checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass"
+  ]
+}

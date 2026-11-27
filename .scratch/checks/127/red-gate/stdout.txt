@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch ... FAILED
+
+failures:
+
+---- run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15758 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21dc8-da77-710e-9dbe-6e8088853352", pid: 15756, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15833 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 15843 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch' (37127638) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3582:5:
+nothing was written while the checkpoints are full
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1231 filtered out; finished in 14.49s
+

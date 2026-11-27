@@ -1,0 +1,23 @@
+warning: associated function `new` is never used
+  --> apps/desktop/src-tauri/src/checkpoint_retention.rs:73:12
+   |
+72 | impl Retention {
+   | -------------- associated function in this implementation
+73 |     pub fn new(store: Arc<Mutex<CoreStore>>, blobs: Arc<BlobStore>) -> Self {
+   |            ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `checkpoint_cleared_at` is never used
+   --> apps/desktop/src-tauri/src/store/checkpoints.rs:116:12
+    |
+ 32 | impl CoreStore {
+    | -------------- method in this implementation
+...
+116 |     pub fn checkpoint_cleared_at(&self, batch_id: &str) -> rusqlite::Result<Option<i64>> {
+    |            ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

@@ -1089,7 +1089,11 @@ approvals: Array<ApprovalView>,
 /**
  * 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
  */
-controls: Array<RunControlView>, };
+controls: Array<RunControlView>, 
+/**
+ * 本 Run 所在 Workspace 里最早一个检查点完好、可以恢复的批次的基线时间（票 127）；没有时为 None。
+ */
+earliestRestorableAt: number | null, };
 
 export type RecoveryTarget = { "kind": "toolCall", toolCallId: string, } | { "kind": "instance", sessionId: string, instanceId: string, };
 
@@ -1894,7 +1898,15 @@ endedAt: number | null,
 /**
  * 写入前基线；捕获尚未完成（或进程在捕获中退出）时为 None。
  */
-baseline: BaselineView | null, };
+baseline: BaselineView | null, 
+/**
+ * 用户固定了这个批次：它的检查点不参与保留规则（票 127）。
+ */
+pinned: boolean, 
+/**
+ * 检查点（基线与结果的文件内容引用）按保留规则清理的时间；None 为完好。
+ */
+checkpointClearedAt: number | null, };
 
 export type ChangeBatchState = "capturing" | "open" | "blocked" | "released";
 
@@ -2030,7 +2042,11 @@ result: BatchResult | null, files: Array<ReviewFile>,
 /**
  * 对这个批次的恢复，按请求先后（票 63）。
  */
-restores: Array<RestoreRecord>, };
+restores: Array<RestoreRecord>, 
+/**
+ * 检查点按保留规则清理的时间（票 127）：清理后没有可审阅的改动，也不能恢复。
+ */
+checkpointClearedAt: number | null, };
 
 /**
  * Inline Diff 的一侧。
@@ -2133,7 +2149,7 @@ basisCheckpoint: string, requestedAt: number, endedAt: number | null, state: Res
 
 export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
 
-export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" };
+export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" } | { "kind": "checkpointCleared" };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

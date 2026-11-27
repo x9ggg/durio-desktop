@@ -1,0 +1,31 @@
+
+running 9 tests
+test checkpoint_retention::tests::a_cleared_batch_refuses_to_restore ... ok
+test checkpoint_retention::tests::a_batch_restored_to_its_baseline_is_no_longer_pending ... ok
+test checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit ... ok
+test checkpoint_retention::tests::a_checkpoint_expires_thirty_days_after_its_batch_settles_and_the_batch_stays ... ok
+test checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass ... ok
+test checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break ... ok
+test checkpoint_retention::tests::making_room_clears_what_it_safely_can_and_refuses_when_nothing_can_go ... ok
+test checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept ... ok
+test run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch ... FAILED
+
+failures:
+
+---- run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 38921 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21de5-9da4-706c-a824-d7c1dc2ddf19", pid: 38920, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 38970 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 38982 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch' (37748574) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3588:5:
+nothing was written while the checkpoints are full
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 1224 filtered out; finished in 2.02s
+

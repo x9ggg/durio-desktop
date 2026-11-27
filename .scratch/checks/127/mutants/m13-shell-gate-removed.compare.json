@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/127/green-final/receipt.json",
+  "mutant": ".scratch/checks/127/mutants/m13-shell-gate-removed/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "nothing was written while the checkpoints are full"
+  ]
+}

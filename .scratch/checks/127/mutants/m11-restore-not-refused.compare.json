@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/127/green-final/receipt.json",
+  "mutant": ".scratch/checks/127/mutants/m11-restore-not-refused/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "right: Refused { reason: CheckpointCleared }"
+  ]
+}
