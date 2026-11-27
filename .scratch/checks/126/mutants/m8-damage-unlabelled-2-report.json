@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/green-merged-2/receipt.json",
+    "sha256": "b04fe424982a317f7c01e124dd3e093768004963d172fd38696c45c153fd8968"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/mutants/m8-damage-unlabelled-2/receipt.json",
+    "sha256": "edd9dd562d5e0232ee1641bec0e3f7d1881b00c50e7820dd44dd706e4e6cc5a9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/blob_store.rs"
+  ],
+  "failureContains": [
+    "内容损坏"
+  ],
+  "killedBy": []
+}

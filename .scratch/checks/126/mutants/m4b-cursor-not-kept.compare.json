@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/126/green-merged/receipt.json",
+  "mutant": ".scratch/checks/126/mutants/m4-cursor-not-kept/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/maintenance.rs"
+  ],
+  "failureContains": [
+    "\"to\":null"
+  ]
+}

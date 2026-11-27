@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/green-merged/receipt.json",
+    "sha256": "e306b9e1c4616a10e907db1b8561496b28584e46948474222de0c8fde6c291f3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-126/.scratch/checks/126/mutants/m4-cursor-not-kept/receipt.json",
+    "sha256": "ccf55be17a67bb9538d54bd1221eb1e860fd986b25bb0d88432deee6d00e436d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/maintenance.rs"
+  ],
+  "failureContains": [
+    "\"to\":null"
+  ],
+  "killedBy": [
+    "maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks"
+  ]
+}

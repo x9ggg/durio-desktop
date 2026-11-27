@@ -39,6 +39,17 @@ struct BlobPass {
     failed: Vec<String>,
 }
 
+impl BlobPass {
+    fn count(&mut self, id: &str, verdict: Result<Collect, String>) {
+        match verdict {
+            Ok(Collect::Removed) => self.removed += 1,
+            Ok(Collect::Referenced) => self.referenced += 1,
+            Ok(Collect::Fresh) => self.fresh += 1,
+            Err(e) => self.failed.push(format!("Blob {id}：{e}")),
+        }
+    }
+}
+
 impl Maintenance {
     pub fn new(
         store: Arc<Mutex<CoreStore>>,
@@ -97,17 +108,10 @@ impl Maintenance {
             from: self.blob_cursor.clone(),
             ..BlobPass::default()
         };
-        let columns = match CoreStore::lock(&self.store)
-            .and_then(|s| s.blob_reference_columns().map_err(|e| e.to_string()))
-        {
-            Ok(columns) if !columns.is_empty() => columns,
-            Ok(_) => {
-                pass.failed
-                    .push("核心库里没有找到任何 Blob 引用列，未回收".into());
-                return pass;
-            }
+        let columns = match self.reference_columns() {
+            Ok(columns) => columns,
             Err(e) => {
-                pass.failed.push(format!("无法列出 Blob 引用：{e}"));
+                pass.failed.push(e);
                 return pass;
             }
         };
@@ -116,26 +120,7 @@ impl Maintenance {
             .as_deref()
             .map_or(0, |id| u8::from_str_radix(&id[..2], 16).unwrap_or(0));
         for shard in first..=u8::MAX {
-            let prefix = format!("{shard:02x}");
-            let mut ids = match self.blobs.ids_with_prefix(&prefix) {
-                Ok(ids) => ids,
-                Err(e) => {
-                    pass.failed
-                        .push(format!("无法列出 Blob 目录 {prefix}：{e}"));
-                    Vec::new()
-                }
-            };
-            match CoreStore::lock(&self.store)
-                .and_then(|s| s.blob_ids_with_prefix(&prefix).map_err(|e| e.to_string()))
-            {
-                Ok(rows) => ids.extend(rows),
-                Err(e) => pass
-                    .failed
-                    .push(format!("无法列出 Blob 登记 {prefix}：{e}")),
-            }
-            ids.sort();
-            ids.dedup();
-            for id in ids {
+            for id in self.shard_ids(&format!("{shard:02x}"), &mut pass.failed) {
                 if self.blob_cursor.as_ref().is_some_and(|done| id <= *done) {
                     continue;
                 }
@@ -144,26 +129,56 @@ impl Maintenance {
                     pass.to = self.blob_cursor.clone();
                     return pass;
                 }
-                let cutoff = now - GRACE_MS;
-                let verdict = CoreStore::lock(&self.store).and_then(|mut store| {
-                    self.blobs.collect(&id, cutoff, || {
-                        store
-                            .release_blob(&id, &columns, cutoff)
-                            .map_err(|e| e.to_string())
-                    })
-                });
-                match verdict {
-                    Ok(Collect::Removed) => pass.removed += 1,
-                    Ok(Collect::Referenced) => pass.referenced += 1,
-                    Ok(Collect::Fresh) => pass.fresh += 1,
-                    Err(e) => pass.failed.push(format!("Blob {id}：{e}")),
-                }
+                pass.count(&id, self.collect_one(&id, &columns, now - GRACE_MS));
                 self.blob_cursor = Some(id);
             }
         }
         pass.to = self.blob_cursor.take();
         pass.complete = true;
         pass
+    }
+
+    /// 此刻的引用列；一列也没有时不回收（否则一切都会被当作无人引用）。
+    fn reference_columns(&self) -> Result<Vec<(String, String)>, String> {
+        let columns = CoreStore::lock(&self.store)?
+            .blob_reference_columns()
+            .map_err(|e| format!("无法列出 Blob 引用：{e}"))?;
+        if columns.is_empty() {
+            return Err("核心库里没有找到任何 Blob 引用列，未回收".into());
+        }
+        Ok(columns)
+    }
+
+    /// 一个分片里的全部标识：Blob 目录里的文件与核心库里的登记，排序去重。读不到的一侧记入 `failed`。
+    fn shard_ids(&self, prefix: &str, failed: &mut Vec<String>) -> Vec<String> {
+        let mut ids = self.blobs.ids_with_prefix(prefix).unwrap_or_else(|e| {
+            failed.push(format!("无法列出 Blob 目录 {prefix}：{e}"));
+            Vec::new()
+        });
+        match CoreStore::lock(&self.store)
+            .and_then(|s| s.blob_ids_with_prefix(prefix).map_err(|e| e.to_string()))
+        {
+            Ok(rows) => ids.extend(rows),
+            Err(e) => failed.push(format!("无法列出 Blob 登记 {prefix}：{e}")),
+        }
+        ids.sort();
+        ids.dedup();
+        ids
+    }
+
+    /// 持核心库连接（先于 Blob 写入闸）回收一份：此刻的引用与宽限期都在删除前核对。
+    fn collect_one(
+        &self,
+        id: &str,
+        columns: &[(String, String)],
+        cutoff: i64,
+    ) -> Result<Collect, String> {
+        let mut store = CoreStore::lock(&self.store)?;
+        self.blobs.collect(id, cutoff, || {
+            store
+                .release_blob(id, columns, cutoff)
+                .map_err(|e| e.to_string())
+        })
     }
 }
 

@@ -287,10 +287,19 @@ async fn the_job_runs_at_start_and_then_every_six_hours() {
     );
 
     let running = job.start();
-    while fx.runs().len() < 3 {
+    // 模拟时间最多等 13 小时：足够跑三次，没跑够就失败，不无限等。
+    for _ in 0..13 * 60 {
+        if fx.runs().len() >= 3 {
+            break;
+        }
         tokio::time::sleep(std::time::Duration::from_secs(60)).await;
     }
     running.abort();
+    assert!(
+        fx.runs().len() >= 3,
+        "the job ran {} times in 13 hours",
+        fx.runs().len()
+    );
 
     let at: Vec<i64> = fx
         .runs()

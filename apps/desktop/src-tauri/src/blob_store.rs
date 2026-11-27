@@ -158,17 +158,10 @@ impl BlobStore {
         }
         let path = self.path(id);
         let _gate = crate::shared::unpoisoned(&self.gate);
-        match std::fs::metadata(&path).and_then(|m| m.modified()) {
-            Ok(modified) => {
-                let at = modified
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
-                if at >= cutoff_ms {
-                    return Ok(Collect::Fresh);
-                }
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(format!("无法读取 Blob {id} 的修改时间：{e}")),
+        let modified =
+            modified_ms(&path).map_err(|e| format!("无法读取 Blob {id} 的修改时间：{e}"))?;
+        if modified.is_some_and(|at| at >= cutoff_ms) {
+            return Ok(Collect::Fresh);
         }
         let verdict = release()?;
         if verdict == Collect::Removed {
@@ -235,6 +228,18 @@ impl BlobStore {
 
     fn path(&self, id: &str) -> PathBuf {
         self.dir.join(&id[..2]).join(id)
+    }
+}
+
+/// 文件的修改时间（UTC 毫秒）；文件不存在为 None。
+fn modified_ms(path: &std::path::Path) -> std::io::Result<Option<i64>> {
+    match std::fs::metadata(path).and_then(|m| m.modified()) {
+        Ok(at) => Ok(Some(
+            at.duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX)),
+        )),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
     }
 }
 

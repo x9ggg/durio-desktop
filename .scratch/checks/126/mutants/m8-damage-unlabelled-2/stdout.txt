@@ -1,0 +1,37 @@
+
+running 10 tests
+test blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged ... FAILED
+test host::tests::a_blocked_start_does_not_run_maintenance ... ok
+test maintenance::tests::writing_the_same_content_again_restarts_the_grace_period ... ok
+test maintenance::tests::a_shared_blob_stays_until_its_last_reference_is_gone ... ok
+test maintenance::tests::an_orphan_is_deleted_only_after_the_grace_period ... ok
+test maintenance::tests::a_run_yields_when_its_slice_is_used_and_the_next_resumes_and_rechecks ... ok
+test maintenance::tests::the_job_runs_at_start_and_then_every_six_hours ... ok
+test host::tests::a_ready_host_runs_maintenance_and_logs_it ... ok
+test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... FAILED
+test maintenance::tests::every_kind_of_reference_holds_a_blob_past_the_grace_period ... ok
+
+failures:
+
+---- blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged stdout ----
+
+thread 'blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged' (32947203) panicked at apps/desktop/src-tauri/src/blob_store.rs:303:9:
+内容与标识不符
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95199 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a21cae-f6cb-728d-ae6f-1eb322bb341a", pid: 95198, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 95252 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown' (32947212) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:1439:5:
+another record under the same identity is damage: Err("请求记录读取失败（Blob beae92fe28d40a12a84d180172dea9364c62fd68c0c1eeaa3939ad79f4a1477e）：内容与标识不符")
+
+
+failures:
+    blob_store::tests::a_missing_blob_reads_as_missing_and_a_changed_one_as_damaged
+    run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown
+
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 1207 filtered out; finished in 2.14s
+
