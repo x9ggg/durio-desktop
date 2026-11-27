@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/.scratch/checks/132/final-baseline-host/receipt.json",
+    "sha256": "54dd620c1d117357c3130aa0c7cf05b4b85c79d25a4d77f6bf2e198a22dac915"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/.scratch/checks/132/final-mutant-m4-before-inclusive/receipt.json",
+    "sha256": "505ffd913879025e743a6afe5fb6cfe2e2dc9bac35c893054cdb7a0cffa0a92b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/runs.rs"
+  ],
+  "failureContains": [
+    "old-2"
+  ],
+  "killedBy": [
+    "store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace"
+  ]
+}

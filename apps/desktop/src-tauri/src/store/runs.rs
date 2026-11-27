@@ -6,8 +6,8 @@
 
 use durio_protocol::app::{
     AttemptState, AttemptUsage, AttemptView, ModelParameters, ModelRequestView, ModelSource,
-    ProviderBinding, ReportedUsage, RunDetail, RunFailureStage, RunStatus, RunStopRequest,
-    RunSummary,
+    ProviderBinding, ReportedUsage, RunDetail, RunFailureStage, RunPage, RunSelection, RunStatus,
+    RunStopRequest, RunSummary,
 };
 use rusqlite::{OptionalExtension, params};
 
@@ -361,6 +361,64 @@ impl CoreStore {
             .collect()
     }
 
+    /// 一个 Workspace 的 Run 列表的一页（票 132）：新的在前，从 `after` 之后（更早的一侧）接着读。键集翻页：
+    /// 翻页期间受理的 Run 排在已读位置之前，不会混进后面的页，也不会挤掉其中的 Run。
+    pub fn run_page(&self, workspace_id: &str, after: Option<i64>) -> rusqlite::Result<RunPage> {
+        let mut rows: Vec<(RunSummary, i64)> = self
+            .conn
+            .prepare(&format!(
+                "{SUMMARY_SELECT} WHERE r.workspace_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT ?3"
+            ))?
+            .query_map(
+                params![workspace_id, after.unwrap_or(i64::MAX), RUN_PAGE + 1],
+                |row| Ok((summary_row(row)?, row.get(24)?)),
+            )?
+            .collect::<rusqlite::Result<_>>()?;
+        let more = rows.len() > RUN_PAGE;
+        rows.truncate(RUN_PAGE);
+        let next = rows.last().filter(|_| more).map(|(_, position)| *position);
+        Ok(RunPage {
+            runs: rows.into_iter().map(|(run, _)| run).collect(),
+            next,
+        })
+    }
+
+    /// 选择对应的 Run 集合（票 132），新的在前：选中的若干 Run 只留本 Workspace 里存在的；「某时刻之前的全部」
+    /// 按受理时间在核心库里求出。
+    pub fn selected_runs(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+    ) -> rusqlite::Result<Vec<String>> {
+        match selection {
+            RunSelection::Runs { run_ids } => self
+                .conn
+                .prepare(
+                    "SELECT id FROM run WHERE workspace_id = ?1
+                     AND id IN (SELECT value FROM json_each(?2)) ORDER BY rowid DESC",
+                )?
+                .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
+                .collect(),
+            RunSelection::Before { before } => self
+                .conn
+                .prepare(
+                    "SELECT id FROM run WHERE workspace_id = ?1 AND accepted_at < ?2 ORDER BY rowid DESC",
+                )?
+                .query_map(params![workspace_id, before], |r| r.get(0))?
+                .collect(),
+        }
+    }
+
+    /// 一个 Task 的全部 Run，新的在前（票 132：取代界面在全量列表里按 Task 筛选）。
+    pub fn task_runs(&self, task_id: &str) -> rusqlite::Result<Vec<RunSummary>> {
+        self.conn
+            .prepare(&format!(
+                "{SUMMARY_SELECT} WHERE r.task_id = ?1 ORDER BY r.turn_seq DESC"
+            ))?
+            .query_map([task_id], summary_row)?
+            .collect()
+    }
+
     pub fn run_detail(&self, run_id: &str) -> rusqlite::Result<Option<RunDetail>> {
         let Some(run) = run_summary(&self.conn, run_id).optional()? else {
             return Ok(None);
@@ -394,19 +452,24 @@ impl CoreStore {
 
 /// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
 /// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）；
-/// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）；第 23 列：最后一个模型调用的最后一次 Attempt 是否连不上上游。
+/// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）；第 23 列：最后一个模型调用的最后一次 Attempt 是否连不上上游；
+/// 第 24 列：Run 列表翻页的位置（票 132）。
+/// Run 列表每页的条数（票 132）。
+const RUN_PAGE: usize = 100;
+
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
     (SELECT count(*) FROM model_request m WHERE m.run_id = r.id),
     r.task_id, t.session_id, r.turn_id,
-    (SELECT count(*) FROM run e WHERE e.task_id = r.task_id AND e.rowid <= r.rowid),
+    r.turn_seq,
     p.id, p.requested_at, p.paused_at, r.stop_requested_at, r.stop_reason,
     (SELECT count(*) FROM tool_call c WHERE c.run_id = r.id
         AND json_extract(c.collection, '$.state') = 'pending'
         AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at,
     coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
-        WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0)
+        WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0),
+    r.rowid
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
@@ -873,6 +936,8 @@ pub(super) fn parse_enum<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite
 
 #[cfg(test)]
 pub(super) mod tests {
+    mod list;
+
     use std::path::Path;
     use std::sync::Arc;
 
@@ -894,7 +959,7 @@ pub(super) mod tests {
         fx_with_schema(MIGRATIONS)
     }
 
-    fn fx_with_schema(migrations: &[&str]) -> Fx {
+    pub(super) fn fx_with_schema(migrations: &[&str]) -> Fx {
         let data = tempfile::tempdir().unwrap();
         let project = tempfile::tempdir().unwrap();
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
@@ -956,7 +1021,32 @@ pub(super) mod tests {
             "the credential migration follows the quit proof"
         );
         let mut fx = fx_with_schema(&MIGRATIONS[..before]);
-        accept(&mut fx, "run-1");
+        // 按这一版的结构写入 Run：受理会按当前结构回读 Run（含票 132 的轮次列），不适用于旧结构。
+        let project: String = fx
+            .store
+            .conn
+            .query_row(
+                "SELECT project_id FROM workspace WHERE id = ?1",
+                [&fx.workspace_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let workspace = fx.workspace_id.clone();
+        fx.store
+            .conn
+            .execute_batch(&format!(
+                "INSERT INTO session VALUES ('s', '{project}', 1);
+                 INSERT INTO task VALUES ('t', '{project}', '{workspace}', 's', 1);
+                 INSERT INTO turn (id, session_id, input, accepted_at) VALUES ('u', 's', 'say hi', 1);
+                 INSERT INTO agent_instance VALUES ('a', 't', 'pi-sdk', 1);
+                 INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id,
+                   workspace_root, agent_provider, sdk_package, sdk_version, adapter_version, model_service,
+                   model_id, protocol, upstream_base_url, relay_endpoint, status, accepted_at)
+                   VALUES ('run-1', 't', 'u', 'a', '{project}', '{workspace}', '/ws', 'pi-sdk', 'pkg',
+                   '1.4.0', '0.1.0', 'svc', 'm', 'openai-responses', 'http://x/v1', 'http://y/v1',
+                   'running', 1);"
+            ))
+            .unwrap();
         let request = fx.blobs.put(b"{}", "application/json").unwrap();
         let ids = fx
             .store

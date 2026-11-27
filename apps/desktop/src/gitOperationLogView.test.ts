@@ -248,19 +248,24 @@ test('jumping to a ToolCall selects its Run and Task in the Run list', () => {
   assert.equal(toolCallJump(runs, { runId: 'gone', toolCallId: 't' }), undefined);
 });
 
-test('a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal', () => {
+test('a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal, the Run read by its identity even when no loaded page holds it', async () => {
   const events = new EventTarget();
-  const runs = [{ id: 'run-1', workspaceId: 'w1', taskId: 'task-1' }] as RunSummary[];
+  const run = { id: 'run-1', workspaceId: 'w1', taskId: 'task-1' } as RunSummary;
+  const asked: string[] = [];
+  const read = async (runId: string) => {
+    asked.push(runId);
+    return runId === run.id ? run : null;
+  };
   const seen: [unknown, string][] = [];
-  const stop = followToolCallJumps(
-    events,
-    () => runs,
-    (picked, toolCallId) => seen.push([picked, toolCallId]),
-  );
+  const stop = followToolCallJumps(events, read, (picked, toolCallId) => seen.push([picked, toolCallId]));
   jumpToToolCall({ runId: 'run-1', toolCallId: 'tool-3' }, events);
   jumpToToolCall({ runId: 'unknown', toolCallId: 'tool-4' }, events);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  jumpToToolCall({ runId: 'run-1', toolCallId: 'tool-6' }, events);
   stop();
   jumpToToolCall({ runId: 'run-1', toolCallId: 'tool-5' }, events);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(asked, ['run-1', 'unknown', 'run-1'], 'a read still under way when following stops selects nothing');
   assert.deepEqual(seen, [[{ workspaceId: 'w1', run: 'run-1', task: 'task-1' }, 'tool-3']]);
 });
 

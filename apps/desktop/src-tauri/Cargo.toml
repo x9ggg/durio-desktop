@@ -49,6 +49,8 @@ regex = "1.13.1"
 walkdir = "2.5.0"
 
 [dev-dependencies]
+# 宿主命令经真实的 Tauri 派发执行（票 132）：模拟运行时替代窗口系统。
+tauri = { version = "2", features = ["test"] }
 # 暂停的测试时钟：证明宿主写入前的未保存门控不会超时替用户选择（票 51）。
 tokio = { version = "1", features = ["test-util"] }
 rcgen = "0.14"

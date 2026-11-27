@@ -1,0 +1,31 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.92s
+     Running unittests src/main.rs (target/llvm-cov-target/debug/deps/durio_desktop-8eead79457041ff8)
+
+running 20 tests
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::a_retry_is_the_next_attempt_of_the_same_model_request ... ok
+test store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test run_list_commands::selecting_runs_and_reading_a_task_also_stay_off_the_delivering_thread ... ok
+test run_list_commands::list_runs_reads_the_store_off_the_thread_that_delivered_the_command ... ok
+test store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back ... ok
+test run_list_commands::list_runs_waiting_on_a_busy_store_leaves_the_async_runtime_free_for_other_commands ... ok
+test store::runs::tests::list::choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_keeps_only_runs_of_the_workspace ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::list::the_runs_of_a_task_read_by_its_identity_newest_first ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::list::upgrading_keeps_each_existing_run_at_its_turn_in_its_task ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream ... ok
+test store::runs::tests::upgrading_an_existing_attempt_preserves_the_send_and_leaves_its_credential_version_unknown ... ok
+test store::runs::tests::list::the_run_list_reads_pages_of_100_newest_first_and_a_run_accepted_while_paging_is_neither_repeated_nor_skipped ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 1194 filtered out; finished in 2.55s
+
+
+    Finished report saved to .scratch/checks/132/metrics/lcov.info

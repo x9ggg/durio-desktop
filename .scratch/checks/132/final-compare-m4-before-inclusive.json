@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/132/final-baseline-host/receipt.json",
+ "mutant": ".scratch/checks/132/final-mutant-m4-before-inclusive/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/runs.rs"
+ ],
+ "failureContains": [
+  "old-2"
+ ]
+}

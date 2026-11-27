@@ -1,0 +1,8 @@
+{
+ "baseline": ".scratch/checks/132/baseline-host/receipt.json",
+ "mutant": ".scratch/checks/132/mutant-m5-no-backfill/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store.rs"
+ ],
+ "failureContains": []
+}

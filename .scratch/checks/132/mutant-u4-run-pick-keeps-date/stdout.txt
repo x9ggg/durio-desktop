@@ -1,0 +1,187 @@
+TAP version 13
+# Subtest: panel entries show the operation, its target, the result and HEAD before and after
+ok 1 - panel entries show the operation, its target, the result and HEAD before and after
+  ---
+  duration_ms: 2.733083
+  type: 'test'
+  ...
+# Subtest: every panel operation is named with its target
+ok 2 - every panel operation is named with its target
+  ---
+  duration_ms: 0.237667
+  type: 'test'
+  ...
+# Subtest: HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end
+ok 3 - HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end
+  ---
+  duration_ms: 0.135042
+  type: 'test'
+  ...
+# Subtest: a pending process collection is not presented as a settled panel operation
+ok 4 - a pending process collection is not presented as a settled panel operation
+  ---
+  duration_ms: 0.086541
+  type: 'test'
+  ...
+# Subtest: Git effects observed during a Run jump to their ToolCall and keep uncertain or uncollected states
+ok 5 - Git effects observed during a Run jump to their ToolCall and keep uncertain or uncollected states
+  ---
+  duration_ms: 0.169541
+  type: 'test'
+  ...
+# Subtest: the log explains that changes made outside any Run are not recorded
+ok 6 - the log explains that changes made outside any Run are not recorded
+  ---
+  duration_ms: 0.101042
+  type: 'test'
+  ...
+# Subtest: history commits seen during a Run carry a durio mark that jumps to the Run and ToolCall
+ok 7 - history commits seen during a Run carry a durio mark that jumps to the Run and ToolCall
+  ---
+  duration_ms: 0.115792
+  type: 'test'
+  ...
+# Subtest: jumping to a ToolCall selects its Run and Task in the Run list
+ok 8 - jumping to a ToolCall selects its Run and Task in the Run list
+  ---
+  duration_ms: 0.081416
+  type: 'test'
+  ...
+# Subtest: a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal, the Run read by its identity even when no loaded page holds it
+ok 9 - a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal, the Run read by its identity even when no loaded page holds it
+  ---
+  duration_ms: 4.160959
+  type: 'test'
+  ...
+# Subtest: only the focused ToolCall card is scrolled into view
+ok 10 - only the focused ToolCall card is scrolled into view
+  ---
+  duration_ms: 0.191875
+  type: 'test'
+  ...
+# Subtest: the log reads from the host, shows a failure reason without old entries, and ignores late answers
+ok 11 - the log reads from the host, shows a failure reason without old entries, and ignores late answers
+  ---
+  duration_ms: 0.244708
+  type: 'test'
+  ...
+# Subtest: the run list reads the next page after the last one shown, and stops when nothing is older
+ok 12 - the run list reads the next page after the last one shown, and stops when nothing is older
+  ---
+  duration_ms: 0.845417
+  type: 'test'
+  ...
+# Subtest: a host change rereads as many pages as are shown from the top, so a new run comes first and none repeats
+ok 13 - a host change rereads as many pages as are shown from the top, so a new run comes first and none repeats
+  ---
+  duration_ms: 0.155792
+  type: 'test'
+  ...
+# Subtest: scrolling to the bottom of the list asks for the next page
+ok 14 - scrolling to the bottom of the list asks for the next page
+  ---
+  duration_ms: 0.078458
+  type: 'test'
+  ...
+# Subtest: runs are picked one by one, and choosing a date picks every run accepted before that local day
+not ok 15 - runs are picked one by one, and choosing a date picks every run accepted before that local day
+  ---
+  duration_ms: 5.37275
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:59:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    picking a run leaves the date
+    + actual - expected
+    
+      {
+    +   before: 1793462400000,
+    +   kind: 'before'
+    -   kind: 'runs',
+    -   runIds: [
+    -     'b'
+    -   ]
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    kind: 'runs'
+    runIds:
+      0: 'b'
+  actual:
+    kind: 'before'
+    before: 1793462400000
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-132/apps/desktop/src/runListView.test.ts:73:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the selection line counts the picked runs, and for a date waits for the host’s count
+ok 16 - the selection line counts the picked runs, and for a date waits for the host’s count
+  ---
+  duration_ms: 0.120417
+  type: 'test'
+  ...
+# Subtest: 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+ok 17 - 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+  ---
+  duration_ms: 1.077541
+  type: 'test'
+  ...
+# Subtest: 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+ok 18 - 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+  ---
+  duration_ms: 0.2045
+  type: 'test'
+  ...
+# Subtest: 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+ok 19 - 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+  ---
+  duration_ms: 0.102792
+  type: 'test'
+  ...
+# Subtest: 票 75: late reports and partial snapshots are not added on top of the final values
+ok 20 - 票 75: late reports and partial snapshots are not added on top of the final values
+  ---
+  duration_ms: 0.111334
+  type: 'test'
+  ...
+# Subtest: 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+ok 21 - 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+  ---
+  duration_ms: 0.0895
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+ok 22 - 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+  ---
+  duration_ms: 0.374584
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope without any model call says so instead of showing zero usage
+ok 23 - 票 75: a scope without any model call says so instead of showing zero usage
+  ---
+  duration_ms: 0.112292
+  type: 'test'
+  ...
+# Subtest: 票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task
+ok 24 - 票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task
+  ---
+  duration_ms: 0.237833
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 23
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114.708625

@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/132/baseline-ui/receipt.json",
+ "mutant": ".scratch/checks/132/mutant-u5-count-ignored/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src/runListView.ts"
+ ],
+ "failureContains": [
+  "1234"
+ ]
+}
