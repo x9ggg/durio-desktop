@@ -105,3 +105,10 @@ Updated: 2026-11-27（新建）
       4. 再用 `user_version = 99` 的核心库启动到阻止页，确认没有 `maintenance` 记录。
     - 大库上时间片的实际吞吐（百万级 Run）没有测。
     - 未推送，未写 GitHub；State、Status、验收框未改。
+
+- 2026-11-27 merger：impl/126 并入 int/data-lifecycle-125。
+  - 并入 `impl/126` HEAD `fc46d9dbc`；合并提交 `8d3118e43`（`--no-ff`），无冲突。
+  - 合并结果的产品文件（非 `.scratch/` 与 docs）与 `impl/126` HEAD 完全相同；因实现者合并提交 `623f4c422` 的 hook 未留日志，仍经 `scripts/agent-checks/heavy.sh pnpm check` 重跑：exit 0。
+  - 日志 `~/Durio-artifacts/p2-125-int/126-merged-pnpm-check.log`，副本 `.scratch/checks/126/merged/pnpm-check.log`。
+  - 全仓 Rust（23 行 test result 相加）：1334 通过／0 失败／26 ignored。
+  - State、Status、验收框未改；未推送，未写 GitHub。
