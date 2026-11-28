@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-2026-11-29 规格 125 的子票 126–132 与票 123 已在 `int/data-lifecycle-125` 上实现并逐一并入，经 Fable 5.2 high 评审修复，State 记为「已实现，待用户接受」。最终完整 `pnpm check` exit 0（Rust 1408 通过／0 失败／26 ignored，Node 145）。原生界面验收还没有做，要在 cmux 里做，说明在 `~/Durio-artifacts/p2-125-int/native/BRIEF.md`。评审里没在本轮修的 5 条开了跟进票 133–137，未批准实施。实施中的裁定按用户要求交给 GPT 6.2 Astra，待确认的现状与已知限制见[规格 125 的 Comments](issues/125-data-lifecycle.md#comments)，场景索引见 [SCENARIOS](deliveries/125-data-lifecycle/SCENARIOS.md)。尚未并入 `main`，P2 结果表未登记。未推送、未写 GitHub。下一段是 2026-11-27 的记录。
+2026-11-29 规格 125 的子票 126–132 与票 123 已在 `int/data-lifecycle-125` 上实现并逐一并入，经 Fable 5.2 high 评审修复，State 记为「已实现，待用户接受」。最终完整 `pnpm check` exit 0（Rust 1408 通过／0 失败／26 ignored，Node 145）。原生界面验收还没有做，要在 cmux 里做，说明在 `~/Durio-artifacts/p2-125-int/native/BRIEF.md`。评审里没在本轮修的 5 条开了跟进票 133–137，未批准实施。实施中的裁定按用户要求交给 GPT 6.2 Astra，待确认的现状与已知限制见[规格 125 的 Comments](issues/125-data-lifecycle.md#comments)，场景索引还没有写成，原因见同一处。尚未并入 `main`，P2 结果表未登记。未推送、未写 GitHub。下一段是 2026-11-27 的记录。
 
 2026-11-27 经两轮设计访谈发布规格[票 125：数据生命周期](issues/125-data-lifecycle.md)，并拆为子票 126–132，`ready-for-agent`，未批准实施。范围是清除与保留：Blob 引用与回收、维护作业、检查点保留与固定、迁移前快照留 3 份、Trace 内容清理与彻底清除及账本、导出与范围越权、百万条 Run 下的 Run 列表。完整备份与损坏恢复、项目清除与 Workspace 移除、磁盘阈值、FTS 拆走。未推送、未写 GitHub。入口见[规格一节](#数据生命周期规格2026-11-27)。下一段是同日较早的记录。
 

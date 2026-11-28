@@ -339,3 +339,6 @@ P2 只验两点：
     3. 评审修复改动的函数里有 21 个 CRAP ≥ 10，最高 20（`clear_free_text`），除 `export_runs` 外覆盖率都在 88% 以上。没有拆分：范围不含顺手重构，这一条是协调者定的，没有另请裁定。
     4. 改动写在 SQL 文本里的条目没有变异点，由各自的 RED 作反向证明（见 `.scratch/checks/125-review-fix/metrics/README.md`）。
   - 两条偶发失败，单独重跑都通过，没有修：`run_manager::tests::jobs::revoking_the_approval_of_a_keep_retry_collects_its_job`（票 129 第一次提交 hook，日志显示端口 60667 已被占用、服务未启动）；`run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers`（评审修复 P-13 第一次提交 hook，规格 114 那一轮也出现过）。
+- 2026-11-29，协调者：规格要求的场景索引（`deliveries/125-data-lifecycle/SCENARIOS.md`）还没有写成。派去编写的会话核对完用例后，写文件的那次回复被安全分类器中止，文件没有落盘；该会话按系统要求不再重写。协调者没有换会话重试，等用户决定怎么处理。
+  - 该会话已核实、可以直接用的结论：票 123、126–132 的 Comments 与评审修复记录里列出的 100 个 Rust 用例名，99 个在 `9e3e7f2e1` 的产品代码里存在；另 1 个（票 130 记录里的 `an_erasure_s_history_gap_is_listed_among_the_export_gaps`）被评审修复 T5 改名为 `an_erasure_s_history_gaps_are_listed_as_far_as_the_selection_reaches`。票里写的用例行号多处已经偏移，用例名都对得上。
+  - 按「场景落点」表 14 行加票 123 共 15 个场景：自动通过 13 个，部分证据 2 个，无自动证据 0 个。部分证据的两个：「Blob 缺失或内容标识不符」里，「内容损坏」在前端视图层没有用例，只有宿主层的；「清除的前提与跳过」里，有待处理或已固定批次的 Run「仍可做内容清理」没有用例直接断言。
