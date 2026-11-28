@@ -1,0 +1,18 @@
+
+running 1 test
+test store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states ... FAILED
+
+failures:
+
+---- store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states stdout ----
+
+thread 'store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states' (52065125) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:351:5:
+SYNTHETIC_STATUS_DETAILabortedSYNTHETIC_UPSTREAM_ERRORupstreamFailedunknownSYNTHETIC_TOOL_DETAIL{"state":"changed","effects":[{"kind":"branchCreated","name":"SYNTHETIC_BRANCH","sha":"abc123"},{"kind":"newCommit","sha":"def456"}],"attributionUncertain":false,"startedAt":1,"endedAt":2}unknownSYNTHETIC_STEP_DETAIL[{"path":"SYNTHETIC_RESOURCE"}]SYNTHETIC_STALEstaleaa113missingSYNTHETIC_CONTEXT_DETAIL
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1285 filtered out; finished in 0.11s
+

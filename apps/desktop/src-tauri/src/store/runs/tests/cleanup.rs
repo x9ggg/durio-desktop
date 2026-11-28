@@ -257,7 +257,7 @@ fn an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_bu
                 state: AttemptState::Completed,
                 http_status: Some(200),
                 usage: &usage,
-                error: None,
+                error: Some("SYNTHETIC_LATE_ERROR"),
                 response: Some(&response),
                 proposed_calls: &[],
             },
@@ -280,4 +280,99 @@ fn an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_bu
         Some(request_blob.as_str()),
         "the response is recorded as present but empty, like the rest of the cleaned run"
     );
+    let error: Option<String> = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT error FROM attempt WHERE id = ?1",
+            [&ids.attempt_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        error.as_deref(),
+        Some(crate::store::CLEARED_INPUT),
+        "已定 T1"
+    );
+}
+
+/// 已定 T1（票 129）：清理同样清掉导出视为内容的自由文本（Run 的状态说明、Attempt 的错误、ToolCall 与步骤的说明与
+/// 目标、Git 效果里的分支名与未采集说明、审批的资源与说明、上下文记录的说明），保留哈希、大小与可读的状态骨架。
+#[test]
+fn cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states() {
+    use crate::store::AttemptEnd;
+    use durio_protocol::app::{AttemptState, AttemptUsage};
+    let mut fx = fx();
+    accept(&mut fx, "r");
+    let call = registered_call(&mut fx, "r");
+    let request = fx.blobs.put(b"req", "application/json").unwrap();
+    let ids = fx
+        .store
+        .begin_attempt("r", "POST", "/responses", &request, &[])
+        .unwrap();
+    fx.store
+        .finish_attempt(
+            &ids.attempt_id,
+            &AttemptEnd {
+                state: AttemptState::UpstreamFailed,
+                http_status: Some(500),
+                usage: &AttemptUsage::default(),
+                error: Some("SYNTHETIC_UPSTREAM_ERROR"),
+                response: None,
+                proposed_calls: &[],
+            },
+        )
+        .unwrap();
+    fx.store.inject_failure_for_test(&format!(
+        r#"UPDATE tool_call SET state = 'unknown', detail = 'SYNTHETIC_TOOL_DETAIL', ended_at = 5,
+             git_effects = '{{"state":"changed","effects":[{{"kind":"branchCreated","name":"SYNTHETIC_BRANCH","sha":"abc123"}},{{"kind":"newCommit","sha":"def456"}}],"attributionUncertain":false,"startedAt":1,"endedAt":2}}'
+           WHERE id = '{call}';
+         INSERT INTO tool_step (tool_call_id, step, op, target, state, detail, requested_at, ended_at)
+           VALUES ('{call}', 0, 'read', 'SYNTHETIC_TARGET', 'unknown', 'SYNTHETIC_STEP_DETAIL', 1, 2);
+         INSERT INTO approval (id, run_id, tool_call_id, resources, purpose, rule_version, requested_at, expires_at,
+             state, detail, ended_at)
+           VALUES ('ap', 'r', '{call}', '[{{"path":"SYNTHETIC_RESOURCE"}}]', 'SYNTHETIC_PURPOSE', 0, 1, 2, 'stale',
+             'SYNTHETIC_STALE', 3);
+         INSERT INTO turn_context (turn_id, ordinal, role, path, sha256, size, state, detail)
+           VALUES ((SELECT turn_id FROM run WHERE id = 'r'), 1, 'instructionFile', 'AGENTS.md', 'aa11', 3, 'missing',
+             'SYNTHETIC_CONTEXT_DETAIL');"#
+    ));
+    fx.store
+        .finish_run(
+            "r",
+            &RunStatus::Aborted {
+                detail: "SYNTHETIC_STATUS_DETAIL".into(),
+            },
+            None,
+        )
+        .unwrap();
+
+    clean_one(&mut fx, "r", Cleaning::Clean { whole: true }).unwrap();
+    let kept: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT (SELECT coalesce(status_detail, '') || status FROM run WHERE id = 'r')
+                 || (SELECT coalesce(error, '') || state FROM attempt)
+                 || (SELECT state || coalesce(detail, '') || coalesce(git_effects, '') FROM tool_call)
+                 || (SELECT coalesce(target, '') || state || coalesce(detail, '') FROM tool_step)
+                 || (SELECT resources || purpose || coalesce(detail, '') || state FROM approval)
+                 || (SELECT sha256 || size || state || coalesce(detail, '') FROM turn_context)",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(!kept.contains("SYNTHETIC_"), "{kept}");
+    for skeleton in [
+        "aborted",
+        "upstreamFailed",
+        "unknown",
+        "abc123",
+        "def456",
+        "aa113",
+        "stale",
+        "missing",
+    ] {
+        assert!(kept.contains(skeleton), "{skeleton} in {kept}");
+    }
 }

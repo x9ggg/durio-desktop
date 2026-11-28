@@ -1,0 +1,6 @@
+
+running 1 test
+test store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1285 filtered out; finished in 0.13s
+

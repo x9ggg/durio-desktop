@@ -3,6 +3,8 @@
 use durio_protocol::app::{CleanupRefusal, ContentCleanup, SharedAttachment, SkippedRun};
 use rusqlite::{OptionalExtension, params};
 
+use durio_protocol::git::GitHead;
+use durio_protocol::git_effects::{GitEffect, ToolGitEffects};
 use durio_protocol::verification::CheckResult;
 
 use super::CoreStore;
@@ -201,6 +203,7 @@ fn clear(
         "UPDATE approval SET purpose = '' WHERE run_id = ?1",
         [run_id],
     )?;
+    clear_free_text(tx, run_id)?;
     let task: String = tx.query_row("SELECT task_id FROM run WHERE id = ?1", [run_id], |r| {
         r.get(0)
     })?;
@@ -211,6 +214,95 @@ fn clear(
         params![run_id, now],
     )?;
     Ok(())
+}
+
+/// 已定 T1：导出视为内容的自由文本同样清掉（与导出一致）。必填的说明换成 [`CLEARED_INPUT`]，状态、哈希、大小
+/// 与时间保留；审批的资源清单置空；Git 效果保留状态与 SHA，只换掉分支名与未采集的说明。
+fn clear_free_text(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
+    let calls = "(SELECT id FROM tool_call WHERE run_id = ?1)";
+    for sql in [
+        "UPDATE run SET status_detail = iif(status_detail IS NULL, NULL, ?2) WHERE id = ?1".to_owned(),
+        "UPDATE turn_context SET detail = iif(detail IS NULL, NULL, ?2)
+         WHERE turn_id = (SELECT turn_id FROM run WHERE id = ?1)"
+            .to_owned(),
+        "UPDATE attempt SET error = iif(error IS NULL, NULL, ?2)
+         WHERE model_request_id IN (SELECT id FROM model_request WHERE run_id = ?1)"
+            .to_owned(),
+        "UPDATE tool_call SET detail = iif(detail IS NULL, NULL, ?2) WHERE run_id = ?1".to_owned(),
+        format!("UPDATE tool_step SET detail = iif(detail IS NULL, NULL, ?2) WHERE tool_call_id IN {calls}"),
+        "UPDATE approval SET resources = '[]', detail = iif(detail IS NULL, NULL, ?2) WHERE run_id = ?1"
+            .to_owned(),
+    ] {
+        tx.execute(&sql, [run_id, CLEARED_INPUT])?;
+    }
+    let effects: Vec<(String, String)> = tx
+        .prepare(
+            "SELECT id, git_effects FROM tool_call WHERE run_id = ?1 AND git_effects IS NOT NULL",
+        )?
+        .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (call, text) in effects {
+        let scrubbed = without_names(parse(&text)?);
+        tx.execute(
+            "UPDATE tool_call SET git_effects = ?2 WHERE id = ?1",
+            params![
+                call,
+                serde_json::to_string(&scrubbed).expect("Git 效果可以序列化")
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+/// Git 效果里的分支名与未采集说明换成 [`CLEARED_INPUT`]。
+fn without_names(effects: ToolGitEffects) -> ToolGitEffects {
+    let name = || CLEARED_INPUT.to_owned();
+    let head = |head: GitHead| match head {
+        GitHead::Branch { .. } => GitHead::Branch { name: name() },
+        detached => detached,
+    };
+    match effects {
+        ToolGitEffects::NotCollected { .. } => ToolGitEffects::NotCollected { detail: name() },
+        ToolGitEffects::Changed {
+            effects,
+            attribution_uncertain,
+            started_at,
+            ended_at,
+        } => ToolGitEffects::Changed {
+            effects: effects
+                .into_iter()
+                .map(|effect| match effect {
+                    GitEffect::BranchSwitched { from, to } => GitEffect::BranchSwitched {
+                        from: head(from),
+                        to: head(to),
+                    },
+                    GitEffect::BranchCreated { sha, .. } => {
+                        GitEffect::BranchCreated { name: name(), sha }
+                    }
+                    GitEffect::BranchDeleted { sha, .. } => {
+                        GitEffect::BranchDeleted { name: name(), sha }
+                    }
+                    GitEffect::HistoryRewritten { before, after, .. } => {
+                        GitEffect::HistoryRewritten {
+                            branch: name(),
+                            before,
+                            after,
+                        }
+                    }
+                    GitEffect::BranchAdvanced { before, after, .. } => GitEffect::BranchAdvanced {
+                        branch: name(),
+                        before,
+                        after,
+                    },
+                    other => other,
+                })
+                .collect(),
+            attribution_uncertain,
+            started_at,
+            ended_at,
+        },
+        unchanged => unchanged,
+    }
 }
 
 /// 这个 Run 的检查从工具输出里摘出的问题：说明换成 [`CLEARED_INPUT`]，文件与行号保留。
