@@ -570,3 +570,36 @@ async fn the_maintenance_log_names_the_batches_it_kept_and_why() {
     );
     assert!(!log.contains("SYNTHETIC_FILE_TEXT"));
 }
+
+/// 评审修复 P-13：检查点已按保留规则清理的批次，宿主原子地拒绝固定并说明；已有的无效固定可以解除。
+#[tokio::test]
+async fn a_batch_whose_checkpoint_was_cleared_cannot_be_pinned_but_an_old_pin_can_be_lifted() {
+    let fx = fx().await;
+    let batch = fx.settled_batch("a.txt", "before\n", "after\n");
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .clear_batch_checkpoints(&batch, 7)
+            .unwrap()
+    );
+
+    let refused = fx.review.pin(&batch, true).unwrap_err();
+    assert!(
+        refused.contains("检查点已按保留规则清理，无法固定"),
+        "{refused}"
+    );
+    assert!(!fx.batch_view(&batch).pinned);
+
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE change_batch SET pinned_at = 1 WHERE id = '{batch}'"
+    ));
+    assert_eq!(fx.review.pin(&batch, false), Ok(()));
+    assert!(!fx.batch_view(&batch).pinned);
+    assert!(
+        fx.review
+            .pin("no-such-batch", true)
+            .unwrap_err()
+            .contains("批次不存在")
+    );
+}

@@ -92,7 +92,8 @@ impl CoreStore {
         Ok(marked == 1)
     }
 
-    /// 固定或取消固定一个批次；批次不存在时返回 false。
+    /// 固定或取消固定一个批次；批次不存在、或要固定的批次检查点已清理时什么都不改，返回 false（评审修复 P-13：
+    /// 同一条语句里核对，取消固定总是允许）。
     pub fn set_batch_pinned(
         &mut self,
         batch_id: &str,
@@ -100,10 +101,22 @@ impl CoreStore {
         at: i64,
     ) -> rusqlite::Result<bool> {
         let changed = self.conn.execute(
-            "UPDATE change_batch SET pinned_at = CASE WHEN ?2 THEN coalesce(pinned_at, ?3) END WHERE id = ?1",
+            "UPDATE change_batch SET pinned_at = CASE WHEN ?2 THEN coalesce(pinned_at, ?3) END
+             WHERE id = ?1 AND (NOT ?2 OR checkpoint_cleared_at IS NULL)",
             params![batch_id, pinned, at],
         )?;
         Ok(changed == 1)
+    }
+
+    /// 批次的检查点是否已按保留规则清理；批次不存在时为 None。
+    pub fn batch_checkpoint_cleared(&self, batch_id: &str) -> rusqlite::Result<Option<bool>> {
+        self.conn
+            .query_row(
+                "SELECT checkpoint_cleared_at IS NOT NULL FROM change_batch WHERE id = ?1",
+                [batch_id],
+                |r| r.get(0),
+            )
+            .optional()
     }
 
     /// Workspace 里最早一个检查点完好、可以恢复（已有结果、基线完整）的批次的基线捕获时间。
