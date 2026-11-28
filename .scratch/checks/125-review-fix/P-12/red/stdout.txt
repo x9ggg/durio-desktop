@@ -1,0 +1,18 @@
+
+running 1 test
+test trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric ... FAILED
+
+failures:
+
+---- trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric stdout ----
+
+thread 'trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric' (52931142) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:897:13:
+"=HYPERLINK(""http://x"" in attempt,run-f,01a221f2-1c7a-72b3-9675-30ef1a596235,1,01a221f2-1c7a-72b3-9675-30f0ce241d75,1,completed,final,"=HYPERLINK(""http://x"",""y"")",5,,3,,8,cached_input_tokens 未上报；reasoning_tokens 未上报,,,,无法计价：usage 缺少计价所需的字段（输入、缓存输入、输出）（不计为 0）,
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1287 filtered out; finished in 0.10s
+

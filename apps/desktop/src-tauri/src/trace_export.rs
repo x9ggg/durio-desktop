@@ -519,11 +519,19 @@ fn money(amount: f64) -> String {
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
+/// 一格 CSV。以 = + - @ 或制表、回车起头的文本（来自上游的事件名等）前加 `'`，表格软件按字面文本读，不当作公式
+/// （评审修复 P-12）；数值（金额、token 数）不变。JSONL 保留原文。
 fn csv_field(text: &str) -> String {
+    let formula =
+        text.starts_with(['=', '+', '-', '@', '\t', '\r']) && text.parse::<f64>().is_err();
+    let text = match formula {
+        true => format!("'{text}"),
+        false => text.to_owned(),
+    };
     if text.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", text.replace('"', "\"\""))
     } else {
-        text.to_owned()
+        text
     }
 }
 

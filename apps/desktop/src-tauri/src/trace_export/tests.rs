@@ -869,3 +869,52 @@ fn an_export_into_the_app_data_area_is_refused_and_says_why() {
             .contains("trace-export")
     }));
 }
+
+/// 评审修复 P-12：CSV 里来自上游的文本字段按字面文本写入（以 = + - @ 起头的不会被表格软件当作公式）；JSONL 保留原文，
+/// 金额与 token 数仍是数值。
+#[test]
+fn usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric() {
+    let mut fx = fx();
+    accept(&mut fx, "run-f", "SYNTHETIC_ASK");
+    let request = fx.blobs.put(b"{}", "application/json").unwrap();
+    let ids = fx
+        .store
+        .begin_attempt("run-f", "POST", "/responses", &request, &[])
+        .unwrap();
+    let formula = "=HYPERLINK(\"http://x\",\"y\")";
+    let usage = AttemptUsage {
+        final_report: Some(reported(formula, [Some(5), None, Some(3), None, Some(8)])),
+        snapshot: Some(reported("@SUM(1)", [Some(5), None, Some(3), None, Some(8)])),
+        late: None,
+    };
+    finish(
+        &mut fx,
+        &ids.attempt_id,
+        AttemptState::Completed,
+        &usage,
+        b"{}",
+    );
+
+    let done = run_export(&fx, &picked(&["run-f"]), &Redactor::default()).unwrap();
+    let csv = std::fs::read_to_string(Path::new(&done.directory).join("usage.csv")).unwrap();
+    for line in csv.lines().skip(1) {
+        for cell in line.split(',') {
+            let bare = cell.trim_start_matches('"');
+            assert!(
+                !bare.starts_with(['=', '+', '@'])
+                    && !(bare.starts_with('-') && bare.parse::<f64>().is_err()),
+                "{cell} in {line}"
+            );
+        }
+    }
+    assert!(
+        csv.contains("'=HYPERLINK") && csv.contains("'@SUM(1)"),
+        "{csv}"
+    );
+    assert!(csv.contains(",5,") && csv.contains(",8"), "{csv}");
+    let attempts = jsonl(Path::new(&done.directory), "attempts.jsonl");
+    assert!(
+        attempts.iter().any(|a| a["usage_source"] == formula),
+        "{attempts:?}"
+    );
+}
