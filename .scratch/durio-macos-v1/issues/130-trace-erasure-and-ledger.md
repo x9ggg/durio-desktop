@@ -160,3 +160,7 @@ Updated: 2026-11-27（新建）
        6. 退出，用 `sqlite3` 把 `core.db` 的 `user_version` 改为 99，再启动；在启动页恢复清除前的快照，重启后启动诊断显示「已按账本重放 1 条清除」，Run 仍不在。
     2. pauseRun 回执指向已清除暂停的分支（裁定第 7 条）没有自动用例：要先在运行中受理暂停，再结束并清除 Run，现有夹具做不到，只经评审核对。
   - 未推送，未写 GitHub；State、Status、验收框未改。
+- 2026-11-28，合并（durio-merge-130，merger）：
+  - `git merge --no-ff impl/130` 并入 `int/data-lifecycle-125`，合并提交 `62e5c704c`；并入 `7a60b7170`（产品）与 `5f6830d66`（记录），impl/130 起点即集成分支当时 tip `39c652277`，无冲突。
+  - 检查：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/130` HEAD `5f6830d66` 无差异（`git diff impl/130 HEAD` 为空），复用产品提交 `7a60b7170` 的提交 hook `pnpm check`：`.scratch/checks/130/commit/pre-commit.log`，`exitCode` 0，全仓 Rust 1371 通过／0 失败／26 ignored；未重跑。
+  - `.claude/worktrees/impl-130` 按协调者更正保留（裁定人 durio-judge-125c 在用），分支 `impl/130` 保留。未推送，未写 GitHub；State、Status、验收框未改。
