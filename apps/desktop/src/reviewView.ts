@@ -148,6 +148,7 @@ function acceptAll(batch: BatchReview): AcceptChanges | undefined {
 }
 
 function batchStatus(batch: BatchReview): { tone: Tone; label: string } {
+  if (batch.checkpointClearedAt !== null) return { tone: 'err', label: '检查点已按保留规则清理：改动不能再审阅或恢复' };
   if (!batch.result && batch.state === 'open') {
     return { tone: 'active', label: '写入者仍持有写入归属：命令结束、写入者收束后才能审阅' };
   }

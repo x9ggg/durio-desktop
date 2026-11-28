@@ -305,6 +305,9 @@ impl Restore {
         if row.result.is_none() {
             return Ok(Err(RestoreRefusal::NotSettled));
         }
+        if row.checkpoint_cleared_at.is_some() {
+            return Ok(Err(RestoreRefusal::CheckpointCleared));
+        }
         if let Some(run_id) = store.unsettled_run(&workspace_id).map_err(unread)? {
             return Ok(Err(RestoreRefusal::StopPending { run_id }));
         }

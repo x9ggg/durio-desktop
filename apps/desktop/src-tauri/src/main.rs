@@ -2,6 +2,7 @@ mod approvals;
 mod baseline;
 mod blob_store;
 mod buffers;
+mod checkpoint_retention;
 mod data_area;
 mod diagnostics;
 mod editor;
@@ -953,6 +954,27 @@ async fn accept_changes(
     off_main(move || review.accept(&request)).await?
 }
 
+/// 固定或取消固定一个 Change Batch（票 127）：固定的批次检查点不参与保留规则。
+#[tauri::command]
+async fn pin_change_batch(
+    host: State<'_, Host>,
+    batch_id: String,
+    pinned: bool,
+) -> Result<(), String> {
+    let review = host.review.clone();
+    off_main(move || review.pin(&batch_id, pinned)).await?
+}
+
+/// Workspace 里最早一个检查点完好、可以恢复的批次的基线时间（票 127）。
+#[tauri::command]
+async fn earliest_restorable(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Option<i64>, String> {
+    let review = host.review.clone();
+    off_main(move || review.earliest_restorable(&workspace_id)).await?
+}
+
 /// 当前 Workspace 最近一个 Task 的 Verification：计划、按改动影响的选择、各条目最近的证据与问题条目（票 67）。
 /// 读文件系统，不在主线程上做。
 #[tauri::command]
@@ -1372,6 +1394,8 @@ fn main() {
             review_diff,
             review_checkpoint_diff,
             accept_changes,
+            pin_change_batch,
+            earliest_restorable,
             restore_changes,
             restore_precheck
         ])

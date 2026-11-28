@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/green-final/receipt.json",
+    "sha256": "e9f1ee060b6e910b68912794348e995561d6c50463116736e2ced5700ca79cfa"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/mutants/m13-shell-gate-removed/receipt.json",
+    "sha256": "6470cbad440afdd10170c6c2e518f0b52ffd5d18d2160e3e0f8ea3c08571a1ed"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "nothing was written while the checkpoints are full"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch"
+  ]
+}

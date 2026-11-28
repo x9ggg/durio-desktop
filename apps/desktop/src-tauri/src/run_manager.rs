@@ -284,6 +284,9 @@ pub struct RunManager {
     /// 测试接缝：文件写入已采集基线，尚未核对和封存。
     #[cfg(test)]
     file_baseline_captured: std::sync::OnceLock<FileBaselineCaptured>,
+    /// 测试接缝：检查点保留的期限与容量（票 127），不真的写 5 GB。
+    #[cfg(test)]
+    checkpoint_limits: std::sync::OnceLock<crate::checkpoint_retention::Limits>,
     #[cfg(test)]
     drive_exit: Arc<crate::test_support::ExitTaskState>,
     #[cfg(test)]
@@ -752,6 +755,8 @@ impl RunManager {
             baseline_after_read: Default::default(),
             #[cfg(test)]
             file_baseline_captured: Default::default(),
+            #[cfg(test)]
+            checkpoint_limits: Default::default(),
             #[cfg(test)]
             drive_exit: Arc::default(),
             #[cfg(test)]
@@ -2622,6 +2627,9 @@ impl RunManager {
         };
         let mut held = slot.lock().await;
         if held.is_none() {
+            self.checkpoint_room()
+                .await
+                .map_err(|why| self.not_started(&key, tool_call_id, redactor, why))?;
             let lease = tokio::select! {
                 lease = self.writes.acquire(scope.clone()) => lease,
                 why = self.until_halted(&key) => {
@@ -2681,6 +2689,21 @@ impl RunManager {
         let gaps = captured.gaps.len();
         let detail = format!("写入前基线不完整（{gaps} 项未能保护），未开始写入，命令未执行");
         Err(self.not_started(key, tool_call_id, redactor, detail))
+    }
+
+    /// 新的写入批次登记之前（票 127）：检查点占用超过上限时先清理可以安全清理的，仍超过就不开始写入。
+    async fn checkpoint_room(&self) -> Result<(), String> {
+        let limits = crate::checkpoint_retention::LIMITS;
+        #[cfg(test)]
+        let limits = self.checkpoint_limits.get().copied().unwrap_or(limits);
+        let retention = crate::checkpoint_retention::Retention::with_limits(
+            self.store.clone(),
+            self.blobs.clone(),
+            limits,
+        );
+        self.blocking_work("检查点容量核对", move || retention.make_room())
+            .await
+            .unwrap_or_else(|_| Err("检查点容量核对没有完成，命令未执行".into()))
     }
 
     async fn wait_for_baseline_scan(

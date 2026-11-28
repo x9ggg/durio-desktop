@@ -479,12 +479,16 @@ function protectionState(base: BaselineView | null): string {
 export function describeChangeBatch(batch: ChangeBatchView) {
   const status = batchStatus(batch);
   const base = batch.baseline;
-  const scope = base
-    ? `${base.rootPath} 下 ${base.files} 个文件、${base.directories} 个目录、${base.symlinks} 个链接，共 ${base.bytes} 字节；不按 ignore 规则排除`
-    : '—';
+  const cleared = batch.checkpointClearedAt !== null;
+  const scope = !base
+    ? '—'
+    : cleared
+      ? '基线内容已清理'
+      : `${base.rootPath} 下 ${base.files} 个文件、${base.directories} 个目录、${base.symlinks} 个链接，共 ${base.bytes} 字节；不按 ignore 规则排除`;
+  const captured = base && (cleared ? '基线内容已清理' : `捕获于 ${new Date(base.capturedAt).toISOString()}`);
   const facts: [string, string][] = [
     ['批次', batch.id],
-    ['基线版本', base ? `${base.checkpointId} · 捕获于 ${new Date(base.capturedAt).toISOString()}` : '尚未建立'],
+    ['基线版本', base ? `${base.checkpointId} · ${captured}` : '尚未建立'],
     ['保护范围', scope],
     ['保护状态', protectionState(base)],
   ];
@@ -494,7 +498,20 @@ export function describeChangeBatch(batch: ChangeBatchView) {
     facts,
     excluded: base ? base.exclusions.map((e) => `${e.path} — ${EXCLUSION[e.rule]}`) : [],
     gaps: base ? base.gaps.map((g) => `${g.path} — ${gapText(g.reason)}`) : [],
+    /** 票 127：检查点按保留规则清理后的说明；完好时为空。 */
+    retention: cleared ? '检查点已按保留规则清理：这个批次不能再恢复' : '',
+    /** 票 127：「固定」开关。没有完整基线或检查点已清理时，没有可以固定的恢复点。 */
+    pin: {
+      pinned: batch.pinned,
+      label: batch.pinned ? '取消固定' : '固定',
+      available: base !== null && base.gaps.length === 0 && !cleared,
+    },
   };
+}
+
+/** 票 127：批次区顶部的「最早可恢复到」。 */
+export function earliestRestorableLine(at: number | null): string {
+  return at === null ? '当前 Workspace 没有可以恢复的检查点' : `最早可恢复到 ${new Date(at).toISOString()}`;
 }
 
 /**

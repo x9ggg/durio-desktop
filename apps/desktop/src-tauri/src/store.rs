@@ -27,6 +27,7 @@ mod approvals;
 mod batches;
 mod blobs;
 mod buffers;
+mod checkpoints;
 mod cleanup;
 mod events;
 mod export;
@@ -53,6 +54,7 @@ pub use batches::{BaselineEntry, BaselineObject};
 #[cfg(test)]
 pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
+pub use checkpoints::RetentionCandidate;
 pub use cleanup::Cleaning;
 #[cfg(test)]
 pub use events::RunEvents;
@@ -1114,6 +1116,11 @@ pub(crate) const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 129：追踪内容清理的时刻；NULL 为未清理。内容列在清理时就地清空，旧 Run 不变。
     ALTER TABLE run ADD COLUMN content_cleared_at INTEGER;
+", "
+    -- 票 127：检查点保留（票 09）。用户固定批次的时刻（NULL 为未固定），以及按保留规则清理检查点的时刻：清理删去
+    -- 基线与结果检查点的条目（文件内容引用），批次、检查点身份与恢复记录保留。旧批次升级后未固定、完好。
+    ALTER TABLE change_batch ADD COLUMN pinned_at INTEGER;
+    ALTER TABLE change_batch ADD COLUMN checkpoint_cleared_at INTEGER;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1252,10 +1259,14 @@ impl CoreStore {
         self.inject_failure_for_test(old);
     }
 
-    /// 旧库夹具往回拆表与列之前，先撤去票 129 的清理时刻与票 126 的引用列索引。
+    /// 旧库夹具往回拆表与列之前，先撤去票 127 的批次列、票 129 的清理时刻与票 126 的引用列索引。
     #[cfg(test)]
     pub(in crate::store) fn revert_blob_reference_indexes_for_test(&self) {
         self.inject_failure_for_test("ALTER TABLE run DROP COLUMN content_cleared_at;");
+        self.inject_failure_for_test(
+            "ALTER TABLE change_batch DROP COLUMN pinned_at;
+             ALTER TABLE change_batch DROP COLUMN checkpoint_cleared_at;",
+        );
         self.inject_failure_for_test(
             "DROP INDEX attempt_request_blob; DROP INDEX attempt_response_blob;
              DROP INDEX checkpoint_entry_content_blob; DROP INDEX git_panel_operation_result_blob;

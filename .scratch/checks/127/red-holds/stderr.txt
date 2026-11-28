@@ -1,0 +1,68 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/apps/desktop/src-tauri)
+warning: unused import: `checkpoints::RetentionCandidate`
+  --> apps/desktop/src-tauri/src/store.rs:52:9
+   |
+52 | pub use checkpoints::RetentionCandidate;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+  --> apps/desktop/src-tauri/src/checkpoint_retention.rs:55:12
+   |
+54 | impl Retention {
+   | -------------- associated function in this implementation
+55 |     pub fn new(store: Arc<Mutex<CoreStore>>, blobs: Arc<BlobStore>) -> Self {
+   |            ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `batch_review` is never used
+   --> apps/desktop/src-tauri/src/review.rs:181:12
+    |
+169 | impl Review {
+    | ----------- method in this implementation
+...
+181 |     pub fn batch_review(&self, batch_id: &str) -> Result<Option<BatchReview>, String> {
+    |            ^^^^^^^^^^^^
+
+warning: struct `RetentionCandidate` is never constructed
+ --> apps/desktop/src-tauri/src/store/checkpoints.rs:9:12
+  |
+9 | pub struct RetentionCandidate {
+  |            ^^^^^^^^^^^^^^^^^^
+
+warning: constant `CANDIDATE` is never used
+  --> apps/desktop/src-tauri/src/store/checkpoints.rs:18:7
+   |
+18 | const CANDIDATE: &str = "
+   |       ^^^^^^^^^
+
+warning: function `candidate` is never used
+  --> apps/desktop/src-tauri/src/store/checkpoints.rs:23:4
+   |
+23 | fn candidate(r: &rusqlite::Row<'_>) -> rusqlite::Result<RetentionCandidate> {
+   |    ^^^^^^^^^
+
+warning: methods `retention_candidates`, `retention_candidate`, `clear_batch_checkpoints`, and `checkpoint_cleared_at` are never used
+   --> apps/desktop/src-tauri/src/store/checkpoints.rs:34:12
+    |
+ 32 | impl CoreStore {
+    | -------------- methods in this implementation
+ 33 |     /// 检查点完好的已收束批次，最早收束的在前；`after` 是断点（收束时间与批次身份），只列它之后的。
+ 34 |     pub fn retention_candidates(
+    |            ^^^^^^^^^^^^^^^^^^^^
+...
+ 48 |     pub fn retention_candidate(
+    |            ^^^^^^^^^^^^^^^^^^^
+...
+ 69 |     pub fn clear_batch_checkpoints(&mut self, batch_id: &str, at: i64) -> rusqlite::Result<bool> {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^
+...
+116 |     pub fn checkpoint_cleared_at(&self, batch_id: &str) -> rusqlite::Result<Option<i64>> {
+    |            ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 7 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.37s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

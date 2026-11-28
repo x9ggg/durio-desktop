@@ -35,6 +35,8 @@ pub struct ReviewBatch {
     pub(crate) root: RegisteredRoot,
     /// 结果检查点的身份与捕获时间。
     pub result: Option<(String, i64)>,
+    /// 检查点按保留规则清理的时间（票 127）。
+    pub checkpoint_cleared_at: Option<i64>,
 }
 
 /// 一次实际写入了内容的用户保存：写入的内容摘要与记下结果的时间。
@@ -84,7 +86,7 @@ struct AcceptedVersion {
 /// 可审阅：基线完整（批次曾 open），写入者持有或已释放归属。不完整的基线批次从未写入。
 const REVIEW_BATCH: &str = "
     SELECT b.id, b.run_id, b.seq, b.state, b.opened_at, b.baseline_id, base.root_path,
-           res.checkpoint_id, cp.captured_at, w.root_volume, w.root_object
+           res.checkpoint_id, cp.captured_at, w.root_volume, w.root_object, b.checkpoint_cleared_at
     FROM change_batch b
     JOIN code_checkpoint base ON base.id = b.baseline_id
     LEFT JOIN workspace w ON w.id = b.workspace_id AND w.root_path = base.root_path
@@ -436,6 +438,7 @@ fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {
         baseline_id: r.get(5)?,
         root: checkpoint_root(r, 6, 9)?,
         result: batch_result(r)?,
+        checkpoint_cleared_at: r.get(11)?,
     })
 }
 

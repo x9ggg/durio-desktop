@@ -4,6 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use crate::blob_store::{BlobStore, Collect};
+use crate::checkpoint_retention::Retention;
 use crate::data_area::AppDataArea;
 use crate::store::CoreStore;
 
@@ -24,6 +25,8 @@ pub struct Maintenance {
     clock: Clock,
     /// Blob 回收的断点：上次处理到的最后一个标识；None 表示从头开始。
     blob_cursor: Option<String>,
+    /// 过期检查点的清理（票 127），先于 Blob 回收：清理解除的引用在同一次运行里回收。
+    checkpoints: Retention,
 }
 
 /// Blob 回收一个时间片的范围与结果。
@@ -58,6 +61,7 @@ impl Maintenance {
         clock: Clock,
     ) -> Self {
         Self {
+            checkpoints: Retention::new(store.clone(), blobs.clone()),
             store,
             blobs,
             area,
@@ -91,10 +95,12 @@ impl Maintenance {
     /// 运行一个时间片，范围与结果追加到宿主日志。
     pub fn run_once(&mut self) {
         let started = (self.clock)();
+        let checkpoints = self.checkpoints.sweep(&*self.clock, started + SLICE_MS);
         let blobs = self.collect_blobs(started + SLICE_MS);
         let record = serde_json::json!({
             "at": started,
             "event": "maintenance",
+            "checkpoints": checkpoints,
             "blobs": blobs,
             "snapshots": crate::snapshot_retention::prune(&self.area),
         });

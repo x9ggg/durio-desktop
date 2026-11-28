@@ -1004,9 +1004,14 @@ mod tests {
             .unwrap();
         drop(store);
         let conn = rusqlite::Connection::open(area.core_db()).unwrap();
-        conn.execute_batch("ALTER TABLE run DROP COLUMN content_cleared_at;")
-            .unwrap();
-        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 1)
+        // 票 127 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
+        conn.execute_batch(
+            "ALTER TABLE change_batch DROP COLUMN pinned_at;
+             ALTER TABLE change_batch DROP COLUMN checkpoint_cleared_at;
+             ALTER TABLE run DROP COLUMN content_cleared_at;",
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 2)
             .unwrap();
         area.exit_cleanly().unwrap();
         (workspace_id, run.id)

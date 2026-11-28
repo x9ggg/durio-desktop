@@ -100,6 +100,7 @@ pub(crate) struct Fx {
     pub(crate) ws: PathBuf,
     /// 与 Workspace 并列、在它之外的目录。
     pub(crate) outside: PathBuf,
+    pub(crate) area: Arc<AppDataArea>,
     pub(crate) store: Arc<Mutex<CoreStore>>,
     pub(crate) blobs: Arc<BlobStore>,
     pub(crate) editor: Editor,
@@ -148,6 +149,7 @@ pub(crate) async fn fx() -> Fx {
         outside,
         editor: Editor::new(workbench, crate::write_lease::WriteCoordinator::new()),
         review: Review::new(store.clone(), blobs.clone()),
+        area,
         store,
         blobs,
         workspace_id,

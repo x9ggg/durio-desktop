@@ -177,6 +177,30 @@ impl Review {
         rows.into_iter().map(|row| self.review(row)).collect()
     }
 
+    /// 固定或取消固定一个批次（票 127）：固定的批次检查点不参与保留规则；接受改动不等于固定。
+    pub fn pin(&self, batch_id: &str, pinned: bool) -> Result<(), String> {
+        let changed = self
+            .store()?
+            .set_batch_pinned(batch_id, pinned, crate::shared::now_millis())
+            .map_err(|e| format!("固定没能记下：{e}"))?;
+        changed.then_some(()).ok_or_else(|| "批次不存在".into())
+    }
+
+    /// 「最早可恢复到」（票 127）：Workspace 里最早一个检查点完好、可以恢复的批次的基线时间。是 Workspace 此刻的
+    /// 事实，不属于任何一个 Run 的记录。
+    pub fn earliest_restorable(&self, workspace_id: &str) -> Result<Option<i64>, String> {
+        self.store()?
+            .earliest_restorable_at(workspace_id)
+            .map_err(unread)
+    }
+
+    /// 一个可审阅批次的审阅；不存在或不可审阅时为 None。
+    pub fn batch_review(&self, batch_id: &str) -> Result<Option<BatchReview>, String> {
+        self.batch(batch_id)?
+            .map(|row| self.review(row))
+            .transpose()
+    }
+
     fn review(&self, row: ReviewBatch) -> Result<BatchReview, String> {
         let files = match self.settled(&row)? {
             Some(settled) => files(&row, &settled),
@@ -185,6 +209,7 @@ impl Review {
         let restores = self.store()?.restores(&row.id).map_err(unread)?;
         Ok(BatchReview {
             restores,
+            checkpoint_cleared_at: row.checkpoint_cleared_at,
             result: row.result.map(|(checkpoint_id, captured_at)| BatchResult {
                 checkpoint_id,
                 captured_at,

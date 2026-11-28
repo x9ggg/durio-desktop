@@ -182,6 +182,7 @@ function batch(files: ReviewFile[]): BatchReview {
     result: { checkpointId: 'result', capturedAt: 2 },
     files,
     restores: [],
+    checkpointClearedAt: null,
   };
 }
 

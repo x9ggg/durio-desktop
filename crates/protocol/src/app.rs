@@ -2315,6 +2315,11 @@ pub struct ChangeBatchView {
     pub ended_at: Option<i64>,
     /// 写入前基线；捕获尚未完成（或进程在捕获中退出）时为 None。
     pub baseline: Option<BaselineView>,
+    /// 用户固定了这个批次：它的检查点不参与保留规则（票 127）。
+    pub pinned: bool,
+    /// 检查点（基线与结果的文件内容引用）按保留规则清理的时间；None 为完好。
+    #[ts(type = "number | null")]
+    pub checkpoint_cleared_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -2573,6 +2578,9 @@ pub struct BatchReview {
     pub files: Vec<ReviewFile>,
     /// 对这个批次的恢复，按请求先后（票 63）。
     pub restores: Vec<RestoreRecord>,
+    /// 检查点按保留规则清理的时间（票 127）：清理后没有可审阅的改动，也不能恢复。
+    #[ts(type = "number | null")]
+    pub checkpoint_cleared_at: Option<i64>,
 }
 
 /// Inline Diff 的一侧。
@@ -2868,6 +2876,8 @@ pub enum RestoreRefusal {
     },
     /// 逐文件恢复不是一项，或整批恢复带了路径。
     InvalidRequest,
+    /// 批次的检查点已按保留规则清理（票 127）：没有恢复依据。
+    CheckpointCleared,
 }
 
 /// 项目工具链中的工具种类（票 54）：Node 与包管理器。随包 Node 只供 durio 自身使用，不在其中。

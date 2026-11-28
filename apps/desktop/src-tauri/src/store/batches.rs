@@ -295,7 +295,8 @@ pub(super) fn change_batches(
 ) -> rusqlite::Result<Vec<ChangeBatchView>> {
     let rows: Vec<(ChangeBatchView, Option<String>)> = conn
         .prepare(
-            "SELECT id, seq, workspace_id, state, opened_at, ended_at, baseline_id
+            "SELECT id, seq, workspace_id, state, opened_at, ended_at, baseline_id,
+                    pinned_at IS NOT NULL, checkpoint_cleared_at
              FROM change_batch WHERE run_id = ?1 ORDER BY seq",
         )?
         .query_map([run_id], batch_row)?
@@ -318,6 +319,8 @@ fn batch_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(ChangeBatchView, Option
         opened_at: r.get(4)?,
         ended_at: r.get(5)?,
         baseline: None,
+        pinned: r.get(7)?,
+        checkpoint_cleared_at: r.get(8)?,
     };
     Ok((batch, r.get(6)?))
 }

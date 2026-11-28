@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/127/green-final/receipt.json",
+  "mutant": ".scratch/checks/127/mutants/m12-file-tool-gate-removed/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/files/write.rs"
+  ],
+  "failureContains": [
+    "RunDetail { run: RunSummary"
+  ]
+}

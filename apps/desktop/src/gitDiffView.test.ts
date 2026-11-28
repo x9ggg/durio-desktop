@@ -63,6 +63,7 @@ test('baseline choices separate batch, saved checkpoint, HEAD and index comparis
     result: { checkpointId: 'after', capturedAt: 2 },
     files: [],
     restores: [],
+    checkpointClearedAt: null,
   };
   assert.deepEqual(diffChoices(true, batch), [
     { label: '改动批次', options: [{ value: 'batch', label: '批次基线 · before' }] },
@@ -185,6 +186,7 @@ test('choosing a baseline keeps Git workspace identity separate from batch and c
     result: { checkpointId: 'after', capturedAt: 2 },
     files: [],
     restores: [],
+    checkpointClearedAt: null,
   };
   assert.deepEqual(comparisonRequest(selection, 'batch'), {
     kind: 'batch',

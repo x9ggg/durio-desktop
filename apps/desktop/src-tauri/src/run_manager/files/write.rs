@@ -265,6 +265,9 @@ impl RunManager {
         call: &Call<'_>,
         scope: &WriteScope,
     ) -> Result<Unsealed, ToolExecResult> {
+        self.checkpoint_room()
+            .await
+            .map_err(|why| call.refused(self, why))?;
         let lease = tokio::select! {
             biased;
             why = self.until_halted(call.key) => return Err(call.refused(self, why)),

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/green-final/receipt.json",
+    "sha256": "e9f1ee060b6e910b68912794348e995561d6c50463116736e2ced5700ca79cfa"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/.scratch/checks/127/mutants/m10-bytes-not-deduplicated/receipt.json",
+    "sha256": "7602ba3020745dee35ce4e8a25d4275ed2658f6a4425ddc9281fc65a83679a3c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/checkpoints.rs"
+  ],
+  "failureContains": [
+    "counts once",
+    "left: 400"
+  ],
+  "killedBy": [
+    "checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit"
+  ]
+}

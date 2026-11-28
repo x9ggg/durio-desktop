@@ -1,0 +1,11 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-127/apps/desktop/src-tauri)
+error[E0382]: borrow of partially moved value: `again`
+   --> apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:232:73
+    |
+232 |     assert_eq!((again.from, again.held, again.cleared), (None, 1, 0), "{again:?}");
+    |                 ---------- value partially moved here                   ^^^^^ value borrowed here after partial move
+    |
+    = note: partial move occurs because `again.from` has type `std::option::Option<(i64, std::string::String)>`, which does not implement the `Copy` trait
+
+For more information about this error, try `rustc --explain E0382`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

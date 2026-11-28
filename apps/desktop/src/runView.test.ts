@@ -22,6 +22,7 @@ import {
   composerTarget,
   credentialVersionLine,
   describeChangeBatch,
+  earliestRestorableLine,
   describeRun,
   describeToolCall,
   latestOnly,
@@ -844,6 +845,8 @@ const batch = (over: Partial<ChangeBatchView> = {}): ChangeBatchView => ({
   openedAt: 1,
   endedAt: null,
   baseline: baseline(),
+  pinned: false,
+  checkpointClearedAt: null,
   ...over,
 });
 
@@ -873,6 +876,8 @@ test('a change batch shows its identity, baseline version and what is protected'
       'node_modules — 依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
     ],
     gaps: [],
+    retention: '',
+    pin: { pinned: false, label: '固定', available: true },
   });
 });
 
@@ -926,4 +931,31 @@ test('a capturing batch has no baseline and an ended batch claims no process col
     [unfinished.label, done.label],
     ['Change Batch #1 · 基线未建立，批次已结束', 'Change Batch #1 · 批次已结束'],
   );
+});
+
+test('票 127: a pinned batch offers to unpin and a cleared one says its checkpoint is gone and cannot be pinned', () => {
+  assert.deepEqual(describeChangeBatch(batch({ state: 'released', endedAt: 2 })).pin, {
+    pinned: false,
+    label: '固定',
+    available: true,
+  });
+  assert.deepEqual(describeChangeBatch(batch({ state: 'released', endedAt: 2, pinned: true })).pin, {
+    pinned: true,
+    label: '取消固定',
+    available: true,
+  });
+
+  const cleared = describeChangeBatch(batch({ state: 'released', endedAt: 2, checkpointClearedAt: 3 }));
+  assert.equal(cleared.retention, '检查点已按保留规则清理：这个批次不能再恢复');
+  assert.deepEqual(cleared.facts.slice(1, 3), [
+    ['基线版本', 'cp-1 · 基线内容已清理'],
+    ['保护范围', '基线内容已清理'],
+  ]);
+  assert.equal(cleared.pin.available, false);
+  assert.equal(describeChangeBatch(batch()).retention, '');
+});
+
+test('票 127: the batch area says how far back the Workspace can still be restored', () => {
+  assert.equal(earliestRestorableLine(Date.UTC(2026, 10, 3, 8, 0, 0)), '最早可恢复到 2026-11-03T08:00:00.000Z');
+  assert.equal(earliestRestorableLine(null), '当前 Workspace 没有可以恢复的检查点');
 });

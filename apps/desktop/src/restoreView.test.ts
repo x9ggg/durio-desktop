@@ -71,6 +71,7 @@ const batch = (over: Partial<BatchReview> = {}): BatchReview => ({
     },
   ],
   restores: [],
+  checkpointClearedAt: null,
   ...over,
 });
 
@@ -355,4 +356,15 @@ test('a restore result whose batch is no longer listed still shows above the lis
     { ...REQUESTED, batchId: 'b0' },
   );
   assert.equal(restoreNoticeUnplaced(otherSession, [b1]), NO_RESTORE, 'another batch’s result is not shown here');
+});
+
+test('票 127: a batch whose checkpoint was cleared offers no restore and says why if asked', () => {
+  const cleared = batch({ checkpointClearedAt: 3 });
+  assert.equal(restoreAll(cleared), undefined);
+  assert.equal(restoreFile(cleared, 'a.txt'), undefined);
+  const refused = restoreNotice(
+    { outcome: 'refused', reason: { kind: 'checkpointCleared' } },
+    { batchId: 'b1', scope: 'batch', paths: [], onConflict: 'holdBatch' },
+  );
+  assert.match(refused.text, /检查点已按保留规则清理/);
 });

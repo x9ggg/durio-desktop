@@ -3556,6 +3556,80 @@ async fn an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs() {
     fx.shutdown().await;
 }
 
+/// 票 127：检查点占用超过上限、又没有可以安全清理的检查点（唯一的批次已固定）时，要写入的命令在登记批次之前
+/// 被拦下，说明原因与出路；Run 照常收束。
+#[tokio::test]
+async fn a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_before_its_batch() {
+    let fx = fx().await;
+    let first = fx.start("durio-fake:shell-ok");
+    let first = fx.finished(&first.id).await;
+    let [kept] = &first.change_batches[..] else {
+        panic!("{first:?}");
+    };
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .set_batch_pinned(&kept.id, true, 1)
+            .unwrap()
+    );
+    std::fs::remove_file(fx.workspace.join("durio-ran.log")).unwrap();
+    fx.manager
+        .checkpoint_limits
+        .set(crate::checkpoint_retention::Limits {
+            max_bytes: 0,
+            ..crate::checkpoint_retention::LIMITS
+        })
+        .unwrap();
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        !fx.workspace.join("durio-ran.log").exists(),
+        "nothing was written while the checkpoints are full"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("{detail:?}");
+    };
+    let ToolCallState::NotStarted { detail: why } = &tool.state else {
+        panic!("the command was not started: {tool:?}");
+    };
+    assert!(
+        why.contains("没有可以安全清理") && why.contains("取消固定"),
+        "{why}"
+    );
+    assert!(
+        detail.change_batches.is_empty(),
+        "stopped before any batch: {detail:?}"
+    );
+    assert!(
+        detail.run.ended_at.is_some(),
+        "the Run still settles: {detail:?}"
+    );
+    assert_eq!(
+        fx.manager
+            .run_detail(&first.run.id)
+            .unwrap()
+            .unwrap()
+            .change_batches[0]
+            .checkpoint_cleared_at,
+        None
+    );
+
+    // Pi 文件工具的写入走另一条登记批次的路径，同样被拦下。
+    let files = fx.start("durio-fake:files-project");
+    let files = fx.finished(&files.id).await;
+    assert!(!fx.workspace.join("app/greet.js").exists(), "{files:?}");
+    assert!(
+        matches!(&files.tool_calls[0].state, ToolCallState::NotStarted { detail } if detail.contains("没有可以安全清理")),
+        "{:?}",
+        files.tool_calls[0]
+    );
+    assert!(files.change_batches.is_empty(), "{files:?}");
+    fx.shutdown().await;
+}
+
 /// 必要记录失败：批次或基线写不进核心库时，命令不执行，Run 按记录缺口停止。
 async fn a_change_batch_record_failure(table: &str) -> RunDetail {
     let fx = fx().await;

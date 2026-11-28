@@ -42,6 +42,7 @@ const batch = (over: Partial<SessionBatch> = {}): SessionBatch => ({
   result: { checkpointId: 'cp-result', capturedAt: Date.UTC(2026, 10, 3, 8, 0, 0) },
   files: [reviewFile()],
   restores: [],
+  checkpointClearedAt: null,
   ...over,
 });
 
@@ -385,4 +386,9 @@ test('the resolve prefill notice goes once the draft is sent or cleared', () => 
     other,
     'other notices are not the draft’s',
   );
+});
+
+test('票 127: a cleared batch reads as cleared by the retention rule, not as a batch without changes', () => {
+  const card = batchCard(batch({ files: [], checkpointClearedAt: 3 }));
+  assert.deepEqual(card.status, { tone: 'err', label: '检查点已按保留规则清理：改动不能再审阅或恢复' });
 });
