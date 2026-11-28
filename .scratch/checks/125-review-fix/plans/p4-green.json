@@ -1,0 +1,29 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "green",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore",
+  "host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back"
+ ],
+ "expectedTests": [
+  "host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore",
+  "host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back"
+ ]
+}

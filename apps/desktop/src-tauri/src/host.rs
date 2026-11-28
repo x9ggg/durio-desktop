@@ -1193,6 +1193,63 @@ mod tests {
         host.shutdown().await;
     }
 
+    /// 评审修复 P-4：写账本时中断留下没有换行的半条；下一次清除成功后两条意图都还在，从旧快照恢复后照样重放、启动。
+    #[tokio::test]
+    async fn a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore() {
+        use std::io::Write;
+        let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (workspace_id, run_id) =
+            a_finished_run_before_the_cleanup_column(data.path(), project.path());
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the store upgrades and opens");
+        };
+        let picked = durio_protocol::app::RunSelection::Runs {
+            run_ids: vec![run_id.clone()],
+        };
+        host.cleanup.clean(&workspace_id, &picked).unwrap();
+        let path = data.path().join("ledger/erasures.jsonl");
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap()
+            .write_all(br#"{"kind":"erasure","at":1,"runIds":["#)
+            .unwrap();
+        host.cleanup
+            .erase(&workspace_id, &picked, &Default::default())
+            .unwrap();
+        let kinds: Vec<String> = crate::ledger::Ledger::new(&host.area)
+            .entries()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                format!("{e:?}")
+                    .split_whitespace()
+                    .next()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            ["ContentCleanup", "Erasure"],
+            "both intents read back"
+        );
+        host.shutdown().await;
+        drop(host);
+
+        rusqlite::Connection::open(data.path().join("core.db"))
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+        restore_the_only_snapshot(data.path()).await;
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the restored store replays the ledger and opens");
+        };
+        assert_eq!(host.startup.ledger_replay, Some(2));
+        assert_eq!(host.runs.run_detail(&run_id).unwrap(), None);
+        host.shutdown().await;
+    }
+
     /// 票 116 的数据区：核心库是停用状态出现之前的版本，两个 Workspace 保存了规则（ws-a 的 #2 已删除），
     /// 升级时留下的迁移前快照含这些规则；之后核心库被标成更新构建写过的，启动被阻止。返回快照的版本。
     fn rules_saved_before_disabling_existed(data: &Path) -> u32 {
