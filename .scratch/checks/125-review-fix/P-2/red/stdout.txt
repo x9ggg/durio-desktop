@@ -1,0 +1,25 @@
+
+running 2 tests
+test store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned ... FAILED
+test store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders ... FAILED
+
+failures:
+
+---- store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned stdout ----
+
+thread 'store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned' (50407515) panicked at apps/desktop/src-tauri/src/store/process_release/tests.rs:308:5:
+assertion failed: !kept_text(&fx).contains("synthetic; never executed")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders stdout ----
+
+thread 'store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders' (50407516) panicked at apps/desktop/src-tauri/src/store/process_release/tests.rs:262:5:
+the same object keeps its release: [ProcessRecovery { id: "01a22189-bde4-716c-9010-10046e4e6779", run_id: "r", target: ToolCall { tool_call_id: "01a22189-bdde-707d-a699-d36e11dcd8ca" }, command: "synthetic; never executed", workspace_root: "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpbrnEPS", process_leader: None, process_started: None, collection: Pending { running: [], detail: "命令进程的身份不明，无法核对它的进程组" }, recorded_at: 1795859004896, can_confirm: false, release: Some(UserProcessRelease { confirmed_at: 1795859004902, note: "合成对象已检查停止", applies: false }) }, ProcessRecovery { id: "01a22189-bde4-716c-9010-1006b93a9cec", run_id: "r", target: Instance { session_id: "s-run", instance_id: "i-s-run" }, command: "SYNTHETIC_DEV_SERVER_CMD", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpbrnEPS", process_leader: None, process_started: None, collection: Pending { running: [], detail: "命令进程的身份不明，无法核对它的进程组" }, recorded_at: 1795859004896, can_confirm: false, release: Some(UserProcessRelease { confirmed_at: 1795859004904, note: "合成对象已检查停止", applies: true }) }]
+
+
+failures:
+    store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned
+    store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1265 filtered out; finished in 0.23s
+

@@ -177,3 +177,133 @@ fn upgrading_the_actual_previous_schema_preserves_records_and_does_not_invent_a_
         before.run.workspace_root
     );
 }
+
+// —— 评审修复 P-2／P-8（票 129）：内容清理清去原命令，已有解除的适用性不变 ——
+
+fn grant() -> durio_protocol::supervisor::ExecutionGrant {
+    durio_protocol::supervisor::ExecutionGrant {
+        read_write: vec!["/w".into()],
+        read_only: vec![],
+        home: "/Users/synthetic".into(),
+        denied: vec![],
+        mach_services: vec![],
+        listen: vec![],
+    }
+}
+
+/// 一个会话与它的第一个实例；`run_id` 为 None 是用户自己的终端。
+fn terminal(fx: &mut Fx, session: &str, command: &str, run_id: Option<&str>) {
+    let workspace_id = fx.workspace_id.clone();
+    fx.store
+        .begin_terminal(
+            &crate::store::NewSession {
+                id: session,
+                workspace_id: &workspace_id,
+                command,
+                pty: false,
+                service_port: Some(5173),
+            },
+            &crate::store::NewInstance {
+                id: &format!("i-{session}"),
+                session_id: session,
+                grant: &grant(),
+                access: &[],
+                run_id,
+            },
+        )
+        .unwrap();
+}
+
+/// 工具调用与 Agent 经 `dev_server` 启动的实例都在重启后待核对；用户的终端另在。返回两种待核对对象。
+fn left_behind(fx: &mut Fx) -> Vec<ProcessRecovery> {
+    terminal(fx, "s-run", "SYNTHETIC_DEV_SERVER_CMD", Some("r"));
+    terminal(fx, "s-user", "SYNTHETIC_USER_TERMINAL_CMD", None);
+    fx.store.reconcile_last_run("synthetic lost").unwrap();
+    let items = fx.store.process_recoveries("r").unwrap();
+    assert_eq!(items.len(), 2, "{items:?}");
+    items
+}
+
+fn clean(fx: &mut Fx, cleaning: crate::store::Cleaning) {
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    fx.store
+        .clean_run_content(&["r".to_owned()], &empty, 9, cleaning, |_| Ok(()))
+        .unwrap();
+}
+
+fn kept_text(fx: &Fx) -> String {
+    fx.store
+        .conn
+        .query_row(
+            "SELECT (SELECT group_concat(binding) FROM process_recovery)
+                 || (SELECT group_concat(command) FROM terminal_session)
+                 || (SELECT group_concat(command) FROM tool_call)",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap()
+}
+
+#[test]
+fn cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders() {
+    let mut fx = prepared();
+    for item in left_behind(&mut fx) {
+        fx.store
+            .confirm_process_release(&request(&item), |_| Ok(Capture::default()))
+            .unwrap();
+    }
+    let batch = fx.store.run_detail("r").unwrap().unwrap().change_batches[0]
+        .id
+        .clone();
+    assert!(!fx.store.batch_has_unsettled_writers(&batch).unwrap());
+
+    clean(&mut fx, crate::store::Cleaning::Clean { whole: true });
+    let after = fx.store.process_recoveries("r").unwrap();
+    assert!(
+        after.iter().all(|i| i.release.as_ref().unwrap().applies),
+        "the same object keeps its release: {after:?}"
+    );
+    assert!(after.iter().all(|i| i.command.is_empty()), "{after:?}");
+    assert!(
+        !fx.store.batch_has_unsettled_writers(&batch).unwrap(),
+        "the cleaned calls do not hold writes again"
+    );
+    let kept = kept_text(&fx);
+    for gone in ["synthetic; never executed", "SYNTHETIC_DEV_SERVER_CMD"] {
+        assert!(!kept.contains(gone), "{gone} stays in {kept}");
+    }
+    assert!(
+        kept.contains("SYNTHETIC_USER_TERMINAL_CMD"),
+        "the user's own terminal is not the run's content"
+    );
+}
+
+#[test]
+fn a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned() {
+    let mut fx = prepared();
+    for item in left_behind(&mut fx) {
+        fx.store
+            .confirm_process_release(&request(&item), |_| Ok(Capture::default()))
+            .unwrap();
+    }
+    fx.store.inject_failure_for_test(
+        "UPDATE tool_call SET command = 'changed synthetic object';
+         UPDATE terminal_session SET command = 'changed dev server' WHERE id = 's-run';",
+    );
+    assert!(
+        fx.store.process_recoveries("r").unwrap().iter().all(|i| !i
+            .release
+            .as_ref()
+            .unwrap()
+            .applies)
+    );
+
+    // 失配的解除不放行写入，所以清理只会经账本重放发生。
+    clean(&mut fx, crate::store::Cleaning::Replay);
+    let after = fx.store.process_recoveries("r").unwrap();
+    assert!(
+        after.iter().all(|i| !i.release.as_ref().unwrap().applies),
+        "{after:?}"
+    );
+    assert!(!kept_text(&fx).contains("synthetic; never executed"));
+}

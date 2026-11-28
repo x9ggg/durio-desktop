@@ -4,6 +4,11 @@ import type { CleanupRefusal, ContentCleanup, SkippedRun, TraceErasure } from '@
 /** 已清理的 Run 在原内容处显示的文字。 */
 export const CLEARED = '内容已清理';
 
+/** 命令在内容清理时清去（评审修复 P-2／P-8：工具调用与 Agent 启动的开发服务器），原处显示这句。 */
+export function shownCommand(command: string): string {
+  return command === '' ? '命令内容已清理' : command;
+}
+
 export type CleanupConfirm = { title: string; lines: string[]; canConfirm: boolean };
 
 const REFUSAL: Record<CleanupRefusal, string> = {

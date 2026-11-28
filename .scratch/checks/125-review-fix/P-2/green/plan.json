@@ -1,0 +1,35 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders",
+    "store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned",
+    "store::process_release::tests::a_saved_user_release_is_history_only_when_the_original_object_binding_changes",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost"
+  ],
+  "expectedTests": [
+    "store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders",
+    "store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned",
+    "store::process_release::tests::a_saved_user_release_is_history_only_when_the_original_object_binding_changes",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost"
+  ]
+}

@@ -21,6 +21,7 @@ import {
   type WorkspaceView,
 } from '@durio/protocol';
 import { DOT } from './runView.ts';
+import { shownCommand } from './contentCleanupView.ts';
 import { codeFont } from './font.ts';
 import { LITERAL } from './literalInput.ts';
 import {
@@ -189,7 +190,7 @@ function TerminalRow({
     <li className="rounded-md bg-subtle px-3 py-2 text-sm">
       <p className="flex items-start gap-2">
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
-        <span className="font-mono break-all text-primary">{terminal.command}</span>
+        <span className="font-mono break-all text-primary">{shownCommand(terminal.command)}</span>
         <span className="shrink-0 text-xs text-muted">{labels.mode}</span>
       </p>
       <p className="mt-1 text-xs text-muted">

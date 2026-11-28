@@ -1,0 +1,10 @@
+
+running 5 tests
+test store::process_release::tests::a_saved_user_release_is_history_only_when_the_original_object_binding_changes ... ok
+test store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned ... ok
+test store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders ... ok
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1262 filtered out; finished in 1.71s
+

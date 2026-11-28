@@ -176,8 +176,9 @@ fn clear(
          WHERE model_request_id IN (SELECT id FROM model_request WHERE run_id = ?1)",
         [run_id, empty],
     )?;
+    clear_commands(tx, run_id)?;
     tx.execute(
-        "UPDATE tool_call SET command = '', output_blob = iif(output_blob IS NULL, NULL, ?2) WHERE run_id = ?1",
+        "UPDATE tool_call SET output_blob = iif(output_blob IS NULL, NULL, ?2) WHERE run_id = ?1",
         [run_id, empty],
     )?;
     tx.execute(
@@ -221,6 +222,48 @@ fn scrub_check_problems(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlit
                 call,
                 serde_json::to_string(&result).expect("检查结果可以序列化")
             ],
+        )?;
+    }
+    Ok(())
+}
+
+/// 清去这个 Run 的工具调用命令，以及它经 `dev_server` 启动、只属于它的会话命令（用户自己的终端与别的 Run 的
+/// 会话不动）。两者都编进待核对对象的 binding（评审修复 P-2／P-8）：原先适用的解除改记清理后的 binding，
+/// 同一对象仍然适用；原先已失配的只抹去命令，另加标记使它保持失配。
+fn clear_commands(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
+    let current = "SELECT c.binding FROM recovery_process_current c JOIN process_recovery p
+         ON c.kind = p.kind AND c.holder_id = p.holder_id WHERE p.id = ?1";
+    let before: Vec<(String, String, String)> = tx
+        .prepare(
+            "SELECT p.id, p.binding, c.binding FROM process_recovery p JOIN recovery_process_current c
+             ON c.kind = p.kind AND c.holder_id = p.holder_id WHERE c.run_id = ?1",
+        )?
+        .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    tx.execute(
+        "UPDATE tool_call SET command = '' WHERE run_id = ?1",
+        [run_id],
+    )?;
+    tx.execute(
+        "UPDATE terminal_session SET command = '' WHERE id IN (SELECT session_id FROM terminal_instance WHERE run_id = ?1)
+         AND NOT EXISTS (SELECT 1 FROM terminal_instance i WHERE i.session_id = terminal_session.id
+           AND (i.run_id IS NULL OR i.run_id <> ?1))",
+        [run_id],
+    )?;
+    for (id, stored, was) in before {
+        let now: String = tx.query_row(current, [&id], |r| r.get(0))?;
+        let rebound = match (now == was, stored == was) {
+            (true, _) => continue,
+            (false, true) => now,
+            (false, false) => tx.query_row(
+                "SELECT json_set(?1, '$.command', '', '$.stale_when_cleaned', json('true'))",
+                [&stored],
+                |r| r.get(0),
+            )?,
+        };
+        tx.execute(
+            "UPDATE process_recovery SET binding = ?2 WHERE id = ?1",
+            params![id, rebound],
         )?;
     }
     Ok(())

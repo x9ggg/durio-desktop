@@ -1,7 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { ContentCleanup, RunSummary, ToolCallView, TraceErasure } from '@durio/protocol';
-import { cleanupOutcome, confirmContentCleanup, confirmTraceErasure, erasureOutcome } from './contentCleanupView.ts';
+import {
+  cleanupOutcome,
+  confirmContentCleanup,
+  confirmTraceErasure,
+  erasureOutcome,
+  shownCommand,
+} from './contentCleanupView.ts';
 import { describeToolCall, runRow, traceState } from './runView.ts';
 import { turnContextView } from './turnContextView.ts';
 
@@ -218,4 +224,9 @@ test('票 130: the erasure outcome says the totals now read as incomplete and wh
     erasureOutcome(erasure({ copies, skipped: [{ runId: 'r9', reason: 'running' }] })),
     '已彻底清除 2 个 Run，合计显示「历史不完整」；跳过 1 个：1 个尚未结束；1 份应用内副本保留',
   );
+});
+
+test('a command cleared by content cleanup reads as cleared where the command was', () => {
+  assert.equal(shownCommand(''), '命令内容已清理');
+  assert.equal(shownCommand('pnpm dev'), 'pnpm dev');
 });
