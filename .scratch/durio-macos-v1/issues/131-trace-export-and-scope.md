@@ -75,4 +75,4 @@ Updated: 2026-11-27（新建）
   - T2（`e52f3f6dd`）：所选目录在应用数据区内（含经别名指向的情况）时拒绝导出并说明原因。
   - P-12（`10baeb368`）：usage.csv 中以 = + - @ 开头的非数值文本前加 `'`；JSONL 保留原文。
   - P-11（`fea58b756`）：导出在取快照前持有 ExportHold，期间 Blob 回收不删除任何 Blob（计为 deferred），不占核心库写锁。
-  - D-4（`07500875c`）：导出前按此刻的来源再选用一次：启用且获准读取的来源读取凭证并纳入扫描集，停用或撤权的来源不读；适用来源读不出凭证时停止导出；manifest 用 `redactionCoverage` 写明扫描覆盖了哪些凭证。「读不出即停止」这一分支没有自动用例。
+  - D-4（`07500875c`）：导出前按此刻的来源再选用一次：启用且获准读取的来源读取凭证并纳入扫描集，停用或撤权的来源不读；适用来源读不出凭证时停止导出；manifest 用 `redactionCoverage` 写明扫描覆盖了哪些凭证。「读不出即停止」和「停用／撤权不读」两个分支的用例在 D-4 补测提交里（`an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing`、`an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential`，证据见 `.scratch/checks/125-review-fix/D-4-coverage/`；RED 是临时改坏分支取得的）。

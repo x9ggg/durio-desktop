@@ -1,0 +1,29 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "red",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing",
+  "run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential"
+ ],
+ "expectedTests": [
+  "run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing",
+  "run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential"
+ ]
+}
