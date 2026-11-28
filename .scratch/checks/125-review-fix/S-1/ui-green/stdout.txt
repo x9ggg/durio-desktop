@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+ok 1 - 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+  ---
+  duration_ms: 0.675084
+  type: 'test'
+  ...
+# Subtest: 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+ok 2 - 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+  ---
+  duration_ms: 0.302917
+  type: 'test'
+  ...
+# Subtest: 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+ok 3 - 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+  ---
+  duration_ms: 0.194
+  type: 'test'
+  ...
+# Subtest: 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+ok 4 - 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+  ---
+  duration_ms: 0.14675
+  type: 'test'
+  ...
+# Subtest: 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+ok 5 - 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+  ---
+  duration_ms: 0.090291
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+ok 6 - 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+  ---
+  duration_ms: 0.138792
+  type: 'test'
+  ...
+# Subtest: 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+ok 7 - 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+  ---
+  duration_ms: 0.088125
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+ok 8 - 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+  ---
+  duration_ms: 0.11
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+ok 9 - 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+  ---
+  duration_ms: 0.386375
+  type: 'test'
+  ...
+# Subtest: a command cleared by content cleanup reads as cleared where the command was
+ok 10 - a command cleared by content cleanup reads as cleared where the command was
+  ---
+  duration_ms: 0.1115
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97.815625

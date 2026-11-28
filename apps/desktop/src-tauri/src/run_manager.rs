@@ -54,7 +54,7 @@ use durio_protocol::control::{
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
 use durio_protocol::terminal::TerminalView;
-use durio_protocol::verification::{CheckEnvironment, CheckExecution, PlanItem};
+use durio_protocol::verification::{CheckEnvironment, CheckExecution};
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
 
@@ -1097,7 +1097,7 @@ impl RunManager {
         root: &str,
         submission: &TurnSubmission,
         input: &str,
-    ) -> Result<(turn_context::Prepared, Vec<PlanItem>), String> {
+    ) -> Result<(turn_context::Prepared, verification::Draft), String> {
         let root = std::path::Path::new(root);
         let task = submission.task_id.as_deref();
         // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
@@ -1111,7 +1111,7 @@ impl RunManager {
             &submission.attachments,
             &redactor,
             &self.blobs,
-            Some(&verification::brief(&plan)),
+            Some(&verification::brief(&plan.items)),
         )?;
         Ok((prepared, plan))
     }
@@ -1521,15 +1521,45 @@ impl RunManager {
             .map_err(|e| format!("读取所选 Run 失败：{e}"))
     }
 
+    /// 导出扫描用的脱敏器与覆盖范围的说明（评审修复 D-4）。
+    /// 内存里的已知凭证只是本进程读过的；这里另按此刻的来源选用一次（启用且获准读取的才读凭证，停用、撤权的不读，
+    /// 不另存旧凭证），读到的值随之纳入。适用的来源读不出凭证时无法核对，不导出。
+    pub(crate) fn export_scan(&self) -> Result<(Redactor, String), String> {
+        let saved = self
+            .store()
+            .and_then(|s| s.model_settings().map_err(|e| e.to_string()));
+        let withheld = matches!(&saved, Ok(Some(s)) if crate::model_service::unusable_state(s.state).is_some());
+        let selected = crate::model_service::select(&self.sources, saved);
+        let coverage = match (&selected.active, &selected.service) {
+            (_, Ok(Some(_))) => "本进程已知的凭证，以及当前启用的模型服务的凭证（导出时读取）",
+            (_, Ok(None)) => "本进程已知的凭证（没有已配置的模型服务）",
+            (
+                durio_protocol::app::ActiveModel::Unusable {
+                    source: durio_protocol::app::ModelSource::Settings { .. },
+                    ..
+                },
+                Err(_),
+            ) if withheld => "本进程已知的凭证（当前模型服务已停用或撤权，不读取它的凭证）",
+            (_, Err(reason)) => {
+                return Err(format!("无法核对当前模型服务的凭证（{reason}），没有导出"));
+            }
+        };
+        Ok((self.redactor(), coverage.to_owned()))
+    }
+
     /// 把所选 Run 导出到用户这次选择的目录（票 131）。快照在核心库锁内开始，之后的读取与写盘都不占用核心库连接。
     /// 票 129 接上「已清理」状态前，没有内容已清理的 Run。
     pub fn export_runs(
         &self,
+        area: &crate::data_area::AppDataArea,
         workspace_id: &str,
         selection: &RunSelection,
         destination: &std::path::Path,
         application: &crate::trace_export::Application,
     ) -> Result<durio_protocol::app::TraceExport, String> {
+        // 快照之前取得：导出读完附件之前，回收不删除快照里还引用的 Blob（评审修复 P-11）。
+        let (redactor, scanned) = self.export_scan()?;
+        let _hold = self.blobs.export_hold();
         let snapshot = self
             .store()?
             .trace_snapshot()
@@ -1537,8 +1567,10 @@ impl RunManager {
         crate::trace_export::export(
             &snapshot,
             &self.blobs,
-            &self.redactor(),
+            &redactor,
             crate::trace_export::ExportRequest {
+                area,
+                scanned: &scanned,
                 workspace_id,
                 selection,
                 destination,

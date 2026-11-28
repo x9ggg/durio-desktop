@@ -1,0 +1,93 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 2.126417
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.64325
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.191208
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.108
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 0.143208
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.14125
+  type: 'test'
+  ...
+# Subtest: 票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it
+ok 7 - 票 116: a rule disabled after a snapshot restore says so and offers re-enabling it, and only it
+  ---
+  duration_ms: 0.0735
+  type: 'test'
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 8 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.10975
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+ok 9 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.129792
+  type: 'test'
+  ...
+# Subtest: 评审修复 P-15: an approval of a cleaned run reads as cleaned where its content was, not as unexplained
+not ok 10 - 评审修复 P-15: an approval of a cleaned run reads as cleaned where its content was, not as unexplained
+  ---
+  duration_ms: 0.697667
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/approvalView.test.ts:296:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '模型给出的用途（只作说明，不构成授权）：未说明'
+    - '模型给出的用途（只作说明，不构成授权）：内容已清理'
+                           ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '模型给出的用途（只作说明，不构成授权）：内容已清理'
+  actual: '模型给出的用途（只作说明，不构成授权）：未说明'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/approvalView.test.ts:298:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89.286833

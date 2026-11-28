@@ -292,3 +292,32 @@ test('票 66: a keep asks to keep one server as a background job, says what the 
     '已批准 · 已生效 · 作业的授权，撤销即停止作业',
   );
 });
+
+test('评审修复 P-15: an approval of a cleaned run reads as cleaned where its content was, not as unexplained', () => {
+  const shown = describeApproval(
+    approval({ state: 'approved', decidedAt: 1, savedAsRule: false }, { purpose: '', command: '', resources: [] }),
+    [],
+    true,
+  );
+  assert.equal(shown.purpose, '模型给出的用途（只作说明，不构成授权）：内容已清理');
+  assert.ok(
+    shown.facts.some(([k, v]) => k === '命令' && v === '内容已清理'),
+    JSON.stringify(shown.facts),
+  );
+  assert.deepEqual(shown.resources, []);
+  assert.equal(
+    describeApproval(approval({ state: 'pending' }, { purpose: '' }), [], false).purpose,
+    '模型给出的用途（只作说明，不构成授权）：未说明',
+  );
+});
+
+test("裁定 T1b: a cleaned approval keeps what kind of access it was, so a kept job still reads as the job's authority", () => {
+  const kept = approval(
+    { state: 'approved', decidedAt: 1, savedAsRule: false },
+    { purpose: '', command: '', resources: [{ requested: '', resolved: '', action: 'keep' }] },
+  );
+  const shown = describeApproval(kept, [], true);
+  assert.match(shown.label, /作业的授权/);
+  assert.doesNotMatch(shown.label, /只在本 Run 有效/);
+  assert.deepEqual(shown.resources, ['保留为后台作业（不随本 Run 结束，停止或撤销本批准时收束） · 内容已清理']);
+});

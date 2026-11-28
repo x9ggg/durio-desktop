@@ -1,0 +1,9 @@
+
+running 4 tests
+test store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states ... ok
+test store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders ... ok
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1282 filtered out; finished in 1.83s
+

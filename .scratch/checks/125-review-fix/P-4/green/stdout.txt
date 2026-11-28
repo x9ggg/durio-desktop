@@ -1,0 +1,7 @@
+
+running 2 tests
+test host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back ... ok
+test host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1271 filtered out; finished in 1.78s
+

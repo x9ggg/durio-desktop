@@ -1,0 +1,19 @@
+
+running 2 tests
+test store::runs::tests::cleanup::cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches ... ok
+test store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states ... FAILED
+
+failures:
+
+---- store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states stdout ----
+
+thread 'store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states' (55180547) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:350:62:
+called `Result::unwrap()` on an `Err` value: "内容清理未完成：Conversion error from type Text at index: 0, missing field `requested` at line 1 column 30"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1289 filtered out; finished in 0.26s
+

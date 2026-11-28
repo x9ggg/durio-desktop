@@ -260,7 +260,7 @@ impl CoreStore {
         Ok(runs)
     }
 
-    /// 该 Run 批准过的资源，按批准。
+    /// 该 Run 批准过的资源，按批准。内容已清理的 Run 没有可匹配的资源（裁定 T1b：路径已清掉）。
     pub fn approved_resources(
         &self,
         run_id: &str,
@@ -269,6 +269,8 @@ impl CoreStore {
             .prepare(
                 "SELECT id, resources FROM approval
                  WHERE run_id = ?1 AND state = 'approved' AND revoked_at IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM run r WHERE r.id = approval.run_id
+                                   AND r.content_cleared_at IS NOT NULL)
                  ORDER BY ended_at, rowid",
             )?
             .query_map([run_id], |r| Ok((r.get(0)?, from_json(r, 1)?)))?

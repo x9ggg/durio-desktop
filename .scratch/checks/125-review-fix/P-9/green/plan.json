@@ -1,0 +1,37 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned",
+    "trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else",
+    "trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites",
+    "trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind",
+    "trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store",
+    "run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential"
+  ],
+  "expectedTests": [
+    "trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned",
+    "trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else",
+    "trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites",
+    "trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind",
+    "trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store",
+    "run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential"
+  ]
+}

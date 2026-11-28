@@ -10,7 +10,9 @@ use durio_protocol::app::{
 };
 use serde_json::{Value, json};
 
-use super::{Application, ExportRequest, export};
+use super::{
+    Application, BEFORE_SCAN, ExportRequest, clear_staging, copy_published, export, publish_with,
+};
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
 use crate::redact::Redactor;
@@ -19,6 +21,7 @@ use crate::store::{AttemptEnd, CoreStore, NewRun};
 struct Fx {
     _data: tempfile::TempDir,
     _project: tempfile::TempDir,
+    area: Arc<AppDataArea>,
     store: CoreStore,
     blobs: BlobStore,
     workspace_id: String,
@@ -67,6 +70,7 @@ fn fx() -> Fx {
     Fx {
         _data: data,
         _project: project,
+        area: area.clone(),
         store,
         blobs: BlobStore::new(area),
         workspace_id,
@@ -249,6 +253,8 @@ fn run_export(
         &fx.blobs,
         redactor,
         ExportRequest {
+            area: &fx.area,
+            scanned: "测试：合成凭证",
             workspace_id: &fx.workspace_id,
             selection,
             destination: fx.out.path(),
@@ -448,6 +454,8 @@ fn the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began() {
         &fx.blobs,
         &Redactor::default(),
         ExportRequest {
+            area: &fx.area,
+            scanned: "测试：合成凭证",
             workspace_id: &fx.workspace_id,
             selection: &RunSelection::Before { before: i64::MAX },
             destination: fx.out.path(),
@@ -572,51 +580,81 @@ fn a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared()
 }
 
 /// 票 130：彻底清除写下的历史缺口行出现在导出的缺口清单里，只有范围与时间。
+/// 已定 T5（票 130／131）：manifest 的历史缺口按所选范围。逐个勾选现存 Run 时不列；按日期导出时，用受理时间对照
+/// 截止点：完整落入的照列，完全在外的不列，跨界的只写一句「所选日期范围内有 Run 已彻底清除，历史不完整」，不附 Task
+/// 或截止点之后的受理时间。
 #[test]
-fn an_erasure_s_history_gap_is_listed_among_the_export_gaps() {
+fn an_erasure_s_history_gaps_are_listed_as_far_as_the_selection_reaches() {
     let mut fx = fx();
-    recorded(&mut fx);
-    fx.store
-        .finish_run("run-a", &durio_protocol::app::RunStatus::Completed, None)
-        .unwrap();
-    let task = fx.store.run_detail("run-a").unwrap().unwrap().run.task_id;
-    let erased = fx
-        .store
-        .erase_runs(
-            &["run-a".to_string()],
-            &std::collections::HashMap::new(),
-            9,
-            crate::store::Erasing::Erase { whole: true },
-            |_| Ok(()),
-        )
-        .unwrap();
-    assert_eq!(erased.done.erased, vec!["run-a".to_string()]);
-    let [gap] = &fx.store.workspace_history_gaps(&fx.workspace_id).unwrap()[..] else {
-        panic!("one history gap");
+    for (run, at) in [
+        ("run-e", 50),
+        ("run-a", 100),
+        ("run-b", 200),
+        ("run-c", 300),
+        ("run-d", 400),
+    ] {
+        accept(&mut fx, run, "SYNTHETIC_ASK");
+        fx.store
+            .finish_run(run, &durio_protocol::app::RunStatus::Completed, None)
+            .unwrap();
+        fx.store.inject_failure_for_test(&format!(
+            "UPDATE run SET accepted_at = {at} WHERE id = '{run}';
+             UPDATE turn SET accepted_at = {at} WHERE id = (SELECT turn_id FROM run WHERE id = '{run}');"
+        ));
+    }
+    let task_of = |fx: &Fx, run: &str| fx.store.run_detail(run).unwrap().unwrap().run.task_id;
+    let task_a = task_of(&fx, "run-a");
+    for erased in [&["run-a"][..], &["run-c", "run-d"]] {
+        fx.store
+            .erase_runs(
+                &erased.iter().map(|r| r.to_string()).collect::<Vec<_>>(),
+                &std::collections::HashMap::new(),
+                9,
+                crate::store::Erasing::Erase { whole: true },
+                |_| Ok(()),
+            )
+            .unwrap();
+    }
+    let history = |selection: &RunSelection| -> Vec<Value> {
+        let done = run_export(&fx, selection, &Redactor::default()).unwrap();
+        let listed = manifest(Path::new(&done.directory))["gaps"].clone();
+        assert_eq!(done.gaps, listed.as_array().unwrap().len());
+        listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|g| g["kind"] == "historyGap")
+            .cloned()
+            .collect()
     };
-    let gap = gap.clone();
+    let whole_a = json!({
+        "kind": "historyGap",
+        "workspaceId": fx.workspace_id,
+        "taskIds": [task_a],
+        "from": 100,
+        "to": 100,
+        "erasedAt": 9,
+    });
+    let straddling = json!({
+        "kind": "historyGap",
+        "detail": "所选日期范围内有 Run 已彻底清除，历史不完整",
+    });
 
-    let done = run_export(&fx, &picked(&["run-b"]), &Redactor::default()).unwrap();
-    let listed = manifest(Path::new(&done.directory))["gaps"].clone();
-    let history: Vec<&Value> = listed
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|g| g["kind"] == "historyGap")
-        .collect();
     assert_eq!(
-        history,
-        [&json!({
-            "kind": "historyGap",
-            "workspaceId": fx.workspace_id,
-            "taskIds": [task],
-            "from": gap.from,
-            "to": gap.to,
-            "erasedAt": 9,
-        })],
-        "{listed}"
+        history(&picked(&["run-b"])),
+        Vec::<Value>::new(),
+        "a pick of existing runs"
     );
-    assert_eq!(done.gaps, listed.as_array().unwrap().len());
+    assert_eq!(
+        history(&RunSelection::Before { before: 350 }),
+        [whole_a.clone(), straddling],
+        "the first gap falls inside, the second straddles the cut"
+    );
+    assert_eq!(history(&RunSelection::Before { before: 150 }), [whole_a]);
+    assert_eq!(
+        history(&RunSelection::Before { before: 99 }),
+        Vec::<Value>::new()
+    );
 }
 
 #[test]
@@ -723,4 +761,258 @@ fn the_reference_cost_follows_the_case_table_shared_with_the_interface() {
         }
     }
     assert_eq!(differing, Vec::<String>::new());
+}
+
+// —— 评审修复 P-9／D-5：在应用私有位置生成并扫完，才在用户选择的位置出现 ——
+
+/// 扫描之前用户选择的位置里什么都没有（同步目录不会先看到未扫描的原文）；扫描失败也不在那里留下任何东西。
+#[test]
+fn nothing_appears_in_the_chosen_directory_before_the_package_is_scanned() {
+    let mut fx = fx();
+    recorded(&mut fx);
+    let out = fx.out.path().to_path_buf();
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let saw = seen.clone();
+    BEFORE_SCAN.with(|seam| {
+        *seam.borrow_mut() = Some(Box::new(move || {
+            *saw.borrow_mut() = Some(entries(&out));
+        }))
+    });
+    let done = run_export(&fx, &picked(&["run-a"]), &Redactor::default());
+    BEFORE_SCAN.with(|seam| *seam.borrow_mut() = None);
+    let done = done.unwrap();
+    assert_eq!(seen.borrow().as_deref(), Some(&[][..]), "before the scan");
+    assert_eq!(entries(fx.out.path()), [PathBuf::from(&done.directory)]);
+    assert!(manifest(Path::new(&done.directory)).is_object());
+    assert_eq!(
+        entries(&fx.area.export_staging_dir()),
+        Vec::<PathBuf>::new()
+    );
+}
+
+/// 下次启动清掉本应用中断留下的暂存，只认自己的命名；暂存目录里别的东西不动。
+#[test]
+fn the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else() {
+    let fx = fx();
+    let staging = fx.area.export_staging_dir();
+    let ours = staging.join("durio-trace-export-1795800000000.partial");
+    std::fs::create_dir_all(ours.join("attachments")).unwrap();
+    std::fs::write(ours.join("runs.jsonl"), b"SYNTHETIC_UNSCANNED").unwrap();
+    let other = staging.join("notes.partial");
+    std::fs::create_dir_all(&other).unwrap();
+
+    clear_staging(&fx.area);
+
+    assert!(!ours.exists());
+    assert!(other.exists(), "not a name this app gives");
+}
+
+/// 跨卷发布：只复制已扫描的字节，复制完整之后才出现正式目录；不覆盖已有目标。
+#[test]
+fn publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites() {
+    let fx = fx();
+    let staging = fx
+        .area
+        .export_staging_dir()
+        .join("durio-trace-export-7.partial");
+    std::fs::create_dir_all(staging.join("attachments")).unwrap();
+    std::fs::write(staging.join("manifest.json"), b"{}").unwrap();
+    std::fs::write(staging.join("attachments").join("ab"), b"scanned").unwrap();
+    let target = fx.out.path().join("durio-trace-export-7");
+
+    copy_published(&staging, &target).unwrap();
+    assert_eq!(
+        std::fs::read(target.join("attachments").join("ab")).unwrap(),
+        b"scanned"
+    );
+    assert_eq!(std::fs::read(target.join("manifest.json")).unwrap(), b"{}");
+    assert_eq!(
+        entries(fx.out.path()),
+        std::slice::from_ref(&target),
+        "no partial copy is left beside it"
+    );
+
+    std::fs::write(staging.join("manifest.json"), b"{\"again\":1}").unwrap();
+    assert!(copy_published(&staging, &target).is_err());
+    assert_eq!(
+        std::fs::read(target.join("manifest.json")).unwrap(),
+        b"{}",
+        "not overwritten"
+    );
+}
+
+/// 已定 T2（票 131）：所选目录在应用数据区内（含经别名指向）时拒绝并说明，什么都不写。
+#[test]
+fn an_export_into_the_app_data_area_is_refused_and_says_why() {
+    let mut fx = fx();
+    recorded(&mut fx);
+    let inside = fx.area.root().join("blobs");
+    let alias = fx.out.path().join("alias");
+    std::os::unix::fs::symlink(fx.area.root(), &alias).unwrap();
+    for destination in [fx.area.root().to_path_buf(), inside.clone(), alias] {
+        let snapshot = fx.store.trace_snapshot().unwrap();
+        let refused = export(
+            &snapshot,
+            &fx.blobs,
+            &Redactor::default(),
+            ExportRequest {
+                area: &fx.area,
+                scanned: "测试：合成凭证",
+                workspace_id: &fx.workspace_id,
+                selection: &picked(&["run-a"]),
+                destination: &destination,
+                application: &app(),
+            },
+        )
+        .unwrap_err();
+        assert!(refused.contains("请选择应用数据区以外的位置"), "{refused}");
+    }
+    assert!(!std::fs::read_dir(&inside).unwrap().any(|e| {
+        e.unwrap()
+            .file_name()
+            .to_string_lossy()
+            .contains("trace-export")
+    }));
+}
+
+/// 评审修复 P-12：CSV 里来自上游的文本字段按字面文本写入（以 = + - @ 起头的不会被表格软件当作公式）；JSONL 保留原文，
+/// 金额与 token 数仍是数值。
+#[test]
+fn usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric() {
+    let mut fx = fx();
+    accept(&mut fx, "run-f", "SYNTHETIC_ASK");
+    let request = fx.blobs.put(b"{}", "application/json").unwrap();
+    let ids = fx
+        .store
+        .begin_attempt("run-f", "POST", "/responses", &request, &[])
+        .unwrap();
+    let formula = "=HYPERLINK(\"http://x\",\"y\")";
+    let usage = AttemptUsage {
+        final_report: Some(reported(formula, [Some(5), None, Some(3), None, Some(8)])),
+        snapshot: Some(reported("@SUM(1)", [Some(5), None, Some(3), None, Some(8)])),
+        late: None,
+    };
+    finish(
+        &mut fx,
+        &ids.attempt_id,
+        AttemptState::Completed,
+        &usage,
+        b"{}",
+    );
+
+    let done = run_export(&fx, &picked(&["run-f"]), &Redactor::default()).unwrap();
+    let csv = std::fs::read_to_string(Path::new(&done.directory).join("usage.csv")).unwrap();
+    for line in csv.lines().skip(1) {
+        for cell in line.split(',') {
+            let bare = cell.trim_start_matches('"');
+            assert!(
+                !bare.starts_with(['=', '+', '@'])
+                    && !(bare.starts_with('-') && bare.parse::<f64>().is_err()),
+                "{cell} in {line}"
+            );
+        }
+    }
+    assert!(
+        csv.contains("'=HYPERLINK") && csv.contains("'@SUM(1)"),
+        "{csv}"
+    );
+    assert!(csv.contains(",5,") && csv.contains(",8"), "{csv}");
+    let attempts = jsonl(Path::new(&done.directory), "attempts.jsonl");
+    assert!(
+        attempts.iter().any(|a| a["usage_source"] == formula),
+        "{attempts:?}"
+    );
+}
+
+/// 评审修复 P-11：导出取快照之后，某个 Run 被彻底清除、维护作业随即回收它的 Blob：导出在途时回收这一轮不删，附件照样
+/// 读出，不会被误记为缺失；导出结束后才回收。
+#[test]
+fn an_attachment_erased_during_an_export_is_read_before_the_collector_removes_it() {
+    let mut fx = fx();
+    let ids = recorded(&mut fx);
+    for run in ["run-a", "run-b"] {
+        fx.store
+            .finish_run(run, &durio_protocol::app::RunStatus::Completed, None)
+            .unwrap();
+    }
+    let hold = fx.blobs.export_hold();
+    let snapshot = fx.store.trace_snapshot().unwrap();
+    fx.store
+        .erase_runs(
+            &["run-a".to_string()],
+            &std::collections::HashMap::new(),
+            9,
+            crate::store::Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    let columns = fx.store.blob_reference_columns().unwrap();
+    let response = ids.completed_response.clone();
+    let store = &mut fx.store;
+    let verdict = fx
+        .blobs
+        .collect(&response, i64::MAX, || {
+            store
+                .release_blob(&response, &columns, i64::MAX)
+                .map_err(|e| e.to_string())
+        })
+        .unwrap();
+    assert_eq!(verdict, crate::blob_store::Collect::Exporting);
+
+    let done = export(
+        &snapshot,
+        &fx.blobs,
+        &Redactor::default(),
+        ExportRequest {
+            area: &fx.area,
+            scanned: "测试：合成凭证",
+            workspace_id: &fx.workspace_id,
+            selection: &picked(&["run-a"]),
+            destination: fx.out.path(),
+            application: &app(),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        done.gaps,
+        0,
+        "{:?}",
+        manifest(Path::new(&done.directory))["gaps"]
+    );
+    drop(hold);
+    let store = &mut fx.store;
+    let verdict = fx
+        .blobs
+        .collect(&response, i64::MAX, || {
+            store
+                .release_blob(&response, &columns, i64::MAX)
+                .map_err(|e| e.to_string())
+        })
+        .unwrap();
+    assert_eq!(verdict, crate::blob_store::Collect::Removed);
+}
+
+/// P-9 的跨卷分支：改名报 EXDEV（跨设备）时改为复制已扫描的字节，复制完整才出现正式目录，暂存仍在由调用方删除。
+#[test]
+fn publishing_across_volumes_falls_back_to_copying_the_scanned_package() {
+    let fx = fx();
+    let staging = fx
+        .area
+        .export_staging_dir()
+        .join("durio-trace-export-8.partial");
+    std::fs::create_dir_all(&staging).unwrap();
+    std::fs::write(staging.join("manifest.json"), b"{\"scanned\":true}").unwrap();
+    let target = fx.out.path().join("durio-trace-export-8");
+    let cross_device = |_: &Path, _: &Path| Err(std::io::Error::from_raw_os_error(libc::EXDEV));
+
+    publish_with(&staging, &target, cross_device).unwrap();
+    assert_eq!(
+        std::fs::read(target.join("manifest.json")).unwrap(),
+        b"{\"scanned\":true}"
+    );
+    assert_eq!(entries(fx.out.path()), std::slice::from_ref(&target));
+    assert!(
+        staging.exists(),
+        "the copy leaves the staging for the caller to remove"
+    );
 }

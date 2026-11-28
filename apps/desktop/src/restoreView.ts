@@ -110,6 +110,13 @@ const STATE: Record<RestoreState, string> = {
   interrupted: '中断（没有记下结束，未记下结局的项效果未知）',
 };
 
+/** 恢复的整体状态；中断后已了结的（评审修复 D-1）写明了结时间与要重新审阅。 */
+function stateText(record: RestoreRecord): string {
+  if (record.state === 'interrupted' && record.settledAt !== null)
+    return `恢复中断，未记下结局的项效果未知，请重新审阅 · 了结于 ${new Date(record.settledAt).toISOString()}`;
+  return STATE[record.state];
+}
+
 function recordText(record: RestoreRecord): { tone: Tone; text: string } {
   const counted = `${restored(record)} / ${record.items.length - kept(record)} 项已恢复`;
   const outside = kept(record) ? `另有 ${kept(record)} 项不在 Agent 写入范围内，保留原样。` : '';
@@ -199,7 +206,7 @@ export function restoreNotice(outcome: RestoreOutcome, requested: RestoreChanges
 export function restoreHistory(batch: BatchReview): [string, string][] {
   return batch.restores.map((record) => [
     `恢复 · ${new Date(record.requestedAt).toISOString()}`,
-    `${STATE[record.state]} · ${restored(record)} / ${record.items.length - kept(record)} 项已恢复` +
+    `${stateText(record)} · ${restored(record)} / ${record.items.length - kept(record)} 项已恢复` +
       (kept(record) ? ` · 保留 ${kept(record)} 项（不在 Agent 写入范围）` : ''),
   ]);
 }

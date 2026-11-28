@@ -1,0 +1,33 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost",
+    "store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders"
+  ],
+  "expectedTests": [
+    "store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost",
+    "store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders"
+  ]
+}

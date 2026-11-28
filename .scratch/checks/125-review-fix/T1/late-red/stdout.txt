@@ -1,0 +1,20 @@
+
+running 1 test
+test store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response ... FAILED
+
+failures:
+
+---- store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response stdout ----
+
+thread 'store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response' (52142087) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:288:5:
+assertion `left == right` failed: 已定 T1
+  left: Some("SYNTHETIC_LATE_ERROR")
+ right: Some("内容已清理")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1285 filtered out; finished in 0.13s
+

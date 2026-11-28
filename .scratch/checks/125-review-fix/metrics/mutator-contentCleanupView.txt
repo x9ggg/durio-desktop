@@ -1,0 +1,37 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+KILLED    apps/desktop/src/contentCleanupView.ts:9 === -> !==
+KILLED    apps/desktop/src/contentCleanupView.ts:67 > -> >=
+SURVIVED  apps/desktop/src/contentCleanupView.ts:67 0 -> 1
+KILLED    apps/desktop/src/contentCleanupView.ts:85 delete !
+KILLED    apps/desktop/src/contentCleanupView.ts:85 && -> ||
+KILLED    apps/desktop/src/contentCleanupView.ts:85 > -> >=
+KILLED    apps/desktop/src/contentCleanupView.ts:85 0 -> 1
+SURVIVED  apps/desktop/src/contentCleanupView.ts:96 ?? -> ||
+KILLED    apps/desktop/src/contentCleanupView.ts:138 delete !
+KILLED    apps/desktop/src/contentCleanupView.ts:138 && -> ||
+KILLED    apps/desktop/src/contentCleanupView.ts:138 > -> >=
+KILLED    apps/desktop/src/contentCleanupView.ts:138 0 -> 1
+SURVIVED  apps/desktop/src/contentCleanupView.ts:150 ?. -> .
+SURVIVED  apps/desktop/src/contentCleanupView.ts:170 ?? -> ||
+Function              Namespace           Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------
+copyChoice            contentCleanupView       0         0          0      0    n/a
+skipReasons           contentCleanupView       0         0          0      3    n/a
+skippedRuns           contentCleanupView       0         0          0      0    n/a
+cleanupOutcome        contentCleanupView       0         1          0      5   0.0%
+copyOutcome           contentCleanupView       0         1          0      1   0.0%
+erasureOutcome        contentCleanupView       0         1          0      3   0.0%
+confirmContentCleanup contentCleanupView       5         1          0     17  83.3%
+confirmTraceErasure   contentCleanupView       4         0          0     15 100.0%
+shownCommand          contentCleanupView       1         0          0      1 100.0%
+------------------------------------------------------------------------------------
+Total                                         10         4          0     45   71.4%

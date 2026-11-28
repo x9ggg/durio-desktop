@@ -39,6 +39,8 @@ struct BlobPass {
     removed: u64,
     referenced: u64,
     fresh: u64,
+    /// 有导出在途，这一轮留下的（评审修复 P-11）。
+    deferred: u64,
     failed: Vec<String>,
 }
 
@@ -48,6 +50,7 @@ impl BlobPass {
             Ok(Collect::Removed) => self.removed += 1,
             Ok(Collect::Referenced) => self.referenced += 1,
             Ok(Collect::Fresh) => self.fresh += 1,
+            Ok(Collect::Exporting) => self.deferred += 1,
             Err(e) => self.failed.push(format!("Blob {id}：{e}")),
         }
     }

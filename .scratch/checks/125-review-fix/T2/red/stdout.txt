@@ -1,0 +1,18 @@
+
+running 1 test
+test trace_export::tests::an_export_into_the_app_data_area_is_refused_and_says_why ... FAILED
+
+failures:
+
+---- trace_export::tests::an_export_into_the_app_data_area_is_refused_and_says_why stdout ----
+
+thread 'trace_export::tests::an_export_into_the_app_data_area_is_refused_and_says_why' (51868026) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:832:10:
+called `Result::unwrap_err()` on an `Ok` value: TraceExport { directory: "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpGROUMW/durio-trace-export-1795863518993", runs: 1, gaps: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_export::tests::an_export_into_the_app_data_area_is_refused_and_says_why
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1284 filtered out; finished in 0.15s
+

@@ -174,7 +174,7 @@ async fn erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_
             &RunSelection::Runs {
                 run_ids: vec![a.run.id.clone(), c.run.id.clone()],
             },
-            false,
+            &Default::default(),
         )
         .unwrap();
     let mut gone = erased.erased.clone();
@@ -280,7 +280,7 @@ async fn erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_
             &RunSelection::Runs {
                 run_ids: vec![b.run.id.clone(), d.run.id.clone()],
             },
-            false,
+            &Default::default(),
         )
         .unwrap();
     for table in RUN_TABLES {
@@ -355,7 +355,7 @@ async fn erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_
             &RunSelection::Runs {
                 run_ids: vec![run.id.clone()],
             },
-            false,
+            &Default::default(),
         )
         .unwrap();
     let after = plan(&fx);

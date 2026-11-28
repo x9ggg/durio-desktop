@@ -1,0 +1,51 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/approvalView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger/Ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup/TraceCleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:23 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:38 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:38 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:41 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:46 true -> false
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:156 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/verification.rs:159 false -> true
+Function             Namespace                                      Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------------
+checks               durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+column               durio_desktop::store::verification                  0         0          0      0    n/a
+evidence             durio_desktop::store::verification                  0         0          0      0    n/a
+execution            durio_desktop::store::verification                  0         0          0      0    n/a
+identity             durio_desktop::store::verification                  0         0          0      2    n/a
+insert               durio_desktop::store::verification                  0         0          0      3    n/a
+latest               durio_desktop::store::verification                  0         0          0      0    n/a
+latest_plan          durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+latest_run_in        durio_desktop::store::verification::CoreStore       0         0          0      2    n/a
+origin               durio_desktop::store::verification                  0         0          0      0    n/a
+plan                 durio_desktop::store::verification                  0         0          0      2    n/a
+plan_for_run         durio_desktop::store::verification::CoreStore       0         0          0      1    n/a
+recorded             durio_desktop::store::verification                  0         0          0      0    n/a
+save_adjusted_plan   durio_desktop::store::verification::CoreStore       0         0          0      1    n/a
+save_discovered_plan durio_desktop::store::verification::CoreStore       0         0          0      1    n/a
+save_drafted_plan    durio_desktop::store::verification::CoreStore       0         0          0      0    n/a
+workspace_tasks      durio_desktop::store::verification::CoreStore       0         0          0      2    n/a
+record_check         durio_desktop::store::verification::CoreStore       2         0          0      2 100.0%
+restated             durio_desktop::store::verification                  4         0          0      4 100.0%
+turn_label           durio_desktop::store::verification                  1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------------------
+Total                                                                    7         0          0     21  100.0%
+exit=0

@@ -166,6 +166,11 @@ impl AppDataArea {
         self.root.join("run")
     }
 
+    /// Trace 导出在这里生成并扫描，通过之后才发布到用户选择的位置（评审修复 P-9）。
+    pub fn export_staging_dir(&self) -> PathBuf {
+        self.root.join("export-staging")
+    }
+
     /// 迁移前快照（票 19 Q11）。
     pub fn backups_dir(&self) -> PathBuf {
         self.root.join("backups")

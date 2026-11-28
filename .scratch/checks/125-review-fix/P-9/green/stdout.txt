@@ -1,0 +1,11 @@
+
+running 6 tests
+test trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else ... ok
+test trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites ... ok
+test trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned ... ok
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... ok
+test trace_export::tests::a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind ... ok
+test run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1278 filtered out; finished in 2.27s
+

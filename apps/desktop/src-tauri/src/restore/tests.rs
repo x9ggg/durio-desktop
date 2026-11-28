@@ -2073,3 +2073,91 @@ async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe()
 mod git_capture;
 mod linked_worktree;
 mod provenance;
+
+/// 评审修复 P-14：恢复在等用户答复编辑器时，保留规则清理了它的检查点；登记恢复时在同一事务里核对，回「检查点已按
+/// 保留规则清理」，一个文件都不写。
+#[tokio::test]
+async fn a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.settle(&batch);
+    fx.r.store
+        .lock()
+        .unwrap()
+        .finish_run(
+            &fx.r.run_id,
+            &durio_protocol::app::RunStatus::Completed,
+            None,
+        )
+        .unwrap();
+    draft(&fx, "a.txt", "a2 with unsaved typing\n");
+
+    let restore = fx.restore.clone();
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let running = tokio::spawn(async move { restore.restore(&req).await });
+    let gate = asked(&fx).await;
+    assert!(
+        fx.r.store
+            .lock()
+            .unwrap()
+            .clear_batch_checkpoints(&batch, 99)
+            .unwrap(),
+        "the restore is not registered yet, so the cleanup goes ahead"
+    );
+    let target = fx.r.ws.join("a.txt").to_str().unwrap().to_owned();
+    fx.buffers.drop_draft(&fx.r.workspace_id, &target).unwrap();
+    fx.buffers.answer(&gate.id, GateChoice::Discard).unwrap();
+    let outcome = running.await.unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        RestoreOutcome::Refused {
+            reason: durio_protocol::app::RestoreRefusal::CheckpointCleared
+        }
+    );
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(&b"a2\n"[..]),
+        "nothing written"
+    );
+    assert!(
+        fx.r.store
+            .lock()
+            .unwrap()
+            .restores(&batch)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+/// 评审修复 D-1：这次执行记不下结局、从错误路径退出时当场了结：之后不再算「恢复中」，记录仍是中断、未记下结局的项
+/// 效果未知。
+#[tokio::test]
+async fn a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.settle(&batch);
+    fx.r.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER synthetic_unrecorded BEFORE UPDATE OF outcome ON restore_item
+         BEGIN SELECT RAISE(FAIL, 'synthetic disk full'); END;",
+    );
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let failed = fx.restore.restore(&req).await.unwrap_err();
+    assert!(failed.contains("恢复结局没能记下"), "{failed}");
+    let record =
+        fx.r.store
+            .lock()
+            .unwrap()
+            .restores(&batch)
+            .unwrap()
+            .remove(0);
+    assert_eq!(
+        (record.ended_at, record.state),
+        (None, RestoreState::Interrupted)
+    );
+    assert!(record.settled_at.is_some(), "{record:?}");
+    assert!(record.items.iter().all(|i| i.outcome.is_none()));
+}

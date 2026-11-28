@@ -1071,7 +1071,16 @@ alreadyCleared: Array<string>,
 /**
  * 不能清理而跳过的 Run 及原因。
  */
-skipped: Array<SkippedRun>, sharedAttachments: Array<SharedAttachment>, };
+skipped: Array<SkippedRun>, sharedAttachments: Array<SharedAttachment>, 
+/**
+ * 仍可能含被清理原文的应用内副本（评审修复 D-2）：晚于其中最早一个 Run 的迁移前快照、失败材料与被替换库。
+ * 执行之后各自带结局；默认保留。
+ */
+copies: Array<InAppCopy>, 
+/**
+ * 未能核实副本时的原因（评审修复 D-2，同 [`TraceErasure::copies_unverified`]）。
+ */
+copiesUnverified: string | null, };
 
 /**
  * 仍含所选 Run 记录的一份应用内副本（票 130）。
@@ -1080,9 +1089,24 @@ export type InAppCopy = { kind: InAppCopyKind, path: string,
 /**
  * 副本建立的时刻（毫秒）。
  */
-savedAt: number, };
+savedAt: number, 
+/**
+ * 执行之后这份副本的结局；预演时为 None（评审修复 S-1）。
+ */
+outcome: CopyOutcome | null, };
 
 export type InAppCopyKind = "snapshot" | "failedSnapshot" | "replaced";
+
+/**
+ * 用户在确认框里对应用内副本的选择（评审修复 S-1）：看见了哪些、勾选删除哪些（路径）。不在 `shown` 里的副本
+ * 没有经过确认，执行时不删除。
+ */
+export type CopyChoice = { shown: Array<string>, delete: Array<string>, };
+
+/**
+ * 彻底清除提交之后一份应用内副本的结局（评审修复 S-1）。
+ */
+export type CopyOutcome = { "kind": "deleted" } | { "kind": "kept" } | { "kind": "notConfirmed" } | { "kind": "failed", reason: string, };
 
 /**
  * 一次追踪彻底清除的结果，或它的预演（票 130）。
@@ -1105,9 +1129,9 @@ sharedAttachments: Array<SharedAttachment>,
  */
 copies: Array<InAppCopy>, 
 /**
- * 这些副本已一并删除（只在确认时勾选「一并删除这些副本」后为真）。
+ * 未能核实哪些副本仍含这些记录（读取副本目录失败）时的原因；列出的副本可能不全（评审修复 S-1）。
  */
-copiesDeleted: boolean, };
+copiesUnverified: string | null, };
 
 /**
  * 彻底清除留下的「历史缺口」（票 130）：只含范围与时间，不含金额与内容。
@@ -2237,7 +2261,12 @@ export type RestoreRecord = { id: string, batchId: string, scope: AcceptScope, o
 /**
  * 恢复前依据所在的检查点（批次结果）。
  */
-basisCheckpoint: string, requestedAt: number, endedAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
+basisCheckpoint: string, requestedAt: number, endedAt: number | null, 
+/**
+ * 中断的恢复被了结的时刻（评审修复 D-1）：这次执行已停止，或下次启动确认旧宿主已终止。了结只解除「恢复中」，
+ * 不补写结局：整体状态仍是中断，未记下结局的项效果未知。
+ */
+settledAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
 
 export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
 

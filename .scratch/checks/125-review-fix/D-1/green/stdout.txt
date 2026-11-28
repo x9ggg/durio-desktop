@@ -1,0 +1,12 @@
+
+running 7 tests
+test restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out ... ok
+test restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... ok
+test checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts ... ok
+test checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept ... ok
+test trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1269 filtered out; finished in 2.54s
+

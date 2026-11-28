@@ -1,0 +1,18 @@
+
+running 1 test
+test store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded ... FAILED
+
+failures:
+
+---- store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded stdout ----
+
+thread 'store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded' (52400573) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:399:5:
+FOREIGN KEY constraint failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1286 filtered out; finished in 0.10s
+

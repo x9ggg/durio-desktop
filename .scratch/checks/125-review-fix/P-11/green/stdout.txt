@@ -1,0 +1,8 @@
+
+running 3 tests
+test checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass ... ok
+test trace_export::tests::an_attachment_erased_during_an_export_is_read_before_the_collector_removes_it ... ok
+test run_manager::tests::trace_export::a_real_run_exports_its_trace_tool_output_and_attachment_without_the_upstream_credential ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1290 filtered out; finished in 1.76s
+

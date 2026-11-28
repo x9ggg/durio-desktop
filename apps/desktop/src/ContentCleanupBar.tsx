@@ -2,7 +2,14 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useState } from 'react';
 import type { ContentCleanup, RunSelection, TraceErasure } from '@durio/protocol';
-import { cleanupOutcome, confirmContentCleanup, confirmTraceErasure, erasureOutcome } from './contentCleanupView.ts';
+import {
+  cleanupOutcome,
+  confirmContentCleanup,
+  confirmTraceErasure,
+  copyChoice,
+  erasureOutcome,
+  skippedRuns,
+} from './contentCleanupView.ts';
 import { selectionOf, type RunPick } from './runListView.ts';
 
 type Asked =
@@ -13,17 +20,17 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
   const { workspaceId, pick } = props;
   const [choosing, setChoosing] = useState(false);
   const [asked, setAsked] = useState<Asked>();
-  // 「一并删除这些副本」默认不勾选。
-  const [deleteCopies, setDeleteCopies] = useState(false);
+  // 应用内副本默认保留；逐份勾选的才删除（评审修复 D-2）。
+  const [ticked, setTicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ error: boolean; text: string }>();
+  const [notice, setNotice] = useState<{ error: boolean; text: string; skipped?: string[] }>();
   const selection = selectionOf(pick);
   if (workspaceId === undefined) return null;
 
   async function ask(kind: Asked['kind'], selection: RunSelection) {
     setNotice(undefined);
     setChoosing(false);
-    setDeleteCopies(false);
+    setTicked([]);
     try {
       if (kind === 'content') {
         const plan = await invoke<ContentCleanup>('preview_content_cleanup', { workspaceId, selection });
@@ -41,20 +48,26 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
     setBusy(true);
     try {
       if (asked.kind === 'content') {
-        const done = await invoke<ContentCleanup>('clean_run_content', { workspaceId, selection: asked.selection });
-        setNotice({ error: false, text: cleanupOutcome(done) });
+        const done = await invoke<ContentCleanup>('clean_run_content', {
+          workspaceId,
+          selection: asked.selection,
+          copies: copyChoice(asked.plan, ticked),
+        });
+        setNotice({ error: false, text: cleanupOutcome(done), skipped: skippedRuns(done.skipped) });
       } else {
         const done = await invoke<TraceErasure>('erase_runs', {
           workspaceId,
           selection: asked.selection,
-          deleteCopies,
+          copies: copyChoice(asked.plan, ticked),
         });
-        setNotice({ error: false, text: erasureOutcome(done) });
+        setNotice({ error: false, text: erasureOutcome(done), skipped: skippedRuns(done.skipped) });
       }
       props.onCleaned();
     } catch (error) {
-      const what = asked.kind === 'content' ? '内容清理' : '彻底清除';
-      setNotice({ error: true, text: `${what}未完成：${String(error)}` });
+      // 内容清理的宿主说明自成一句：普通失败写「内容清理未完成：原因」，账本已落盘而提交失败写「当前清理未完成，意图已记账，
+      // 恢复后会补做」（裁定 T3／T3b），界面原样显示。
+      const text = asked.kind === 'content' ? String(error) : `彻底清除未完成：${String(error)}`;
+      setNotice({ error: true, text });
     }
     setBusy(false);
     setAsked(undefined);
@@ -65,7 +78,7 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
     (asked.kind === 'content'
       ? confirmContentCleanup(asked.plan, asked.selection.kind)
       : confirmTraceErasure(asked.plan, asked.selection.kind));
-  const hasCopies = asked?.kind === 'erase' && asked.plan.copies.length > 0;
+  const copies = asked?.plan.copies ?? [];
   return (
     <div className="mt-2 flex flex-col gap-2 text-xs text-body">
       {selection && !asked && !choosing && (
@@ -114,12 +127,19 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
               <li key={line}>{line}</li>
             ))}
           </ul>
-          {hasCopies && (
-            <label className="mt-2 flex items-center gap-1">
-              <input type="checkbox" checked={deleteCopies} onChange={(e) => setDeleteCopies(e.target.checked)} />
-              一并删除这些副本
+          <SkippedList skipped={confirm.skipped} />
+          {copies.map((copy) => (
+            <label key={copy.path} className="mt-2 flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={ticked.includes(copy.path)}
+                onChange={(e) =>
+                  setTicked(e.target.checked ? [...ticked, copy.path] : ticked.filter((p) => p !== copy.path))
+                }
+              />
+              删除整份副本 {copy.path}
             </label>
-          )}
+          ))}
           <div className="mt-2 flex gap-2">
             <button
               type="button"
@@ -140,6 +160,26 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
         </div>
       )}
       {notice && <p className={notice.error ? 'text-err' : 'text-muted'}>{notice.text}</p>}
+      {notice?.skipped && <SkippedList skipped={notice.skipped} />}
     </div>
+  );
+}
+
+/** 跳过（或整次拒绝）的每个 Run 与原因、出路（评审修复 S-2／D-3）：多于 5 个时折叠，展开可看全部。 */
+function SkippedList({ skipped }: { skipped: string[] }) {
+  if (skipped.length === 0) return null;
+  const items = (
+    <ul className="mt-1 list-disc pl-4">
+      {skipped.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+  if (skipped.length <= 5) return items;
+  return (
+    <details className="mt-1">
+      <summary>跳过 {skipped.length} 个 Run（展开查看每个的原因）</summary>
+      {items}
+    </details>
   );
 }

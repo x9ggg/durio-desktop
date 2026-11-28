@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -44,7 +44,8 @@ impl Ledger {
         }
     }
 
-    /// 追加一条并落盘；第一次写时连同目录一起落盘。
+    /// 追加一条并落盘；第一次写时连同目录一起落盘。之前写到一半中断留下的末尾（最后一个换行之后的字节）先在同一次
+    /// 写入里截去，新条目不与它接成一行（评审修复 P-4）；完整的行原样保留。调用方持核心库的锁，账本没有别的写入者。
     pub fn append(&self, entry: &Entry) -> Result<(), String> {
         let created = !self.dir.exists();
         let mut line = serde_json::to_vec(entry).expect("账本条目可以序列化");
@@ -53,8 +54,15 @@ impl Ledger {
             .and_then(|()| {
                 let mut file = OpenOptions::new()
                     .create(true)
-                    .append(true)
+                    .read(true)
+                    .write(true)
+                    .truncate(false)
                     .open(self.dir.join(FILE))?;
+                let mut bytes = vec![];
+                file.read_to_end(&mut bytes)?;
+                let complete = bytes.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+                file.set_len(complete as u64)?;
+                file.seek(SeekFrom::Start(complete as u64))?;
                 file.write_all(&line)?;
                 file.sync_all()
             })

@@ -1,0 +1,7 @@
+
+running 2 tests
+test trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric ... ok
+test trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1286 filtered out; finished in 0.24s
+

@@ -1,0 +1,10 @@
+
+running 5 tests
+test trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did ... ok
+test trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result ... ok
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... ok
+test trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason ... ok
+test run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1267 filtered out; finished in 11.59s
+

@@ -325,6 +325,8 @@ impl Host {
             })));
         };
         let blobs = Arc::new(BlobStore::new(area.clone()));
+        // 上次中断的导出留在私有暂存里的材料（评审修复 P-9）：数据区由本进程独占，上次的宿主已终止。
+        crate::trace_export::clear_staging(&area);
         // 票 129：快照恢复后的第一次启动，在受理命令之前按撤销与清除账本重放晚于快照的清除；票 116 的标记随后才清除。
         startup.ledger_replay =
             crate::snapshot_restore::replay_ledger_after_restore(&area, &mut store, &blobs)?;
@@ -1002,7 +1004,7 @@ mod tests {
                 Some("SYNTHETIC_REPLY"),
             )
             .unwrap();
-        // 票 127、130 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
+        // 票 127、130 与评审修复 D-1 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
         store.revert_trace_erasure_for_test();
         drop(store);
         let conn = rusqlite::Connection::open(area.core_db()).unwrap();
@@ -1012,7 +1014,7 @@ mod tests {
              ALTER TABLE run DROP COLUMN content_cleared_at;",
         )
         .unwrap();
-        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 3)
+        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 4)
             .unwrap();
         area.exit_cleanly().unwrap();
         (workspace_id, run.id)
@@ -1037,6 +1039,7 @@ mod tests {
                 &durio_protocol::app::RunSelection::Runs {
                     run_ids: vec![run_id.clone()],
                 },
+                &Default::default(),
             )
             .unwrap();
         assert_eq!(cleaned.cleared, vec![run_id.clone()]);
@@ -1148,7 +1151,7 @@ mod tests {
                 &durio_protocol::app::RunSelection::Runs {
                     run_ids: vec![run_id.clone()],
                 },
-                false,
+                &Default::default(),
             )
             .unwrap();
         assert_eq!(erased.erased, vec![run_id.clone()]);
@@ -1190,6 +1193,82 @@ mod tests {
         );
         let listed = host.runs.task_runs(&task_id).unwrap();
         assert!(listed.is_empty(), "{listed:?}");
+        host.shutdown().await;
+    }
+
+    /// 评审修复 P-9：上次导出中断留在私有暂存里的材料，下次启动时清掉；暂存目录里不是本应用命名的不动。
+    #[tokio::test]
+    async fn the_start_clears_export_staging_left_by_an_interrupted_export() {
+        let data = tempfile::tempdir().unwrap();
+        let staging = data.path().join("export-staging");
+        let ours = staging.join("durio-trace-export-1795800000000.partial");
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join("runs.jsonl"), b"SYNTHETIC_UNSCANNED").unwrap();
+        let other = staging.join("keep-me");
+        std::fs::create_dir_all(&other).unwrap();
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("a fresh data area starts");
+        };
+        assert!(!ours.exists() && other.exists());
+        host.shutdown().await;
+    }
+
+    /// 评审修复 P-4：写账本时中断留下没有换行的半条；下一次清除成功后两条意图都还在，从旧快照恢复后照样重放、启动。
+    #[tokio::test]
+    async fn a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore() {
+        use std::io::Write;
+        let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (workspace_id, run_id) =
+            a_finished_run_before_the_cleanup_column(data.path(), project.path());
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the store upgrades and opens");
+        };
+        let picked = durio_protocol::app::RunSelection::Runs {
+            run_ids: vec![run_id.clone()],
+        };
+        host.cleanup
+            .clean(&workspace_id, &picked, &Default::default())
+            .unwrap();
+        let path = data.path().join("ledger/erasures.jsonl");
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap()
+            .write_all(br#"{"kind":"erasure","at":1,"runIds":["#)
+            .unwrap();
+        host.cleanup
+            .erase(&workspace_id, &picked, &Default::default())
+            .unwrap();
+        let kinds: Vec<String> = crate::ledger::Ledger::new(&host.area)
+            .entries()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                format!("{e:?}")
+                    .split_whitespace()
+                    .next()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            ["ContentCleanup", "Erasure"],
+            "both intents read back"
+        );
+        host.shutdown().await;
+        drop(host);
+
+        rusqlite::Connection::open(data.path().join("core.db"))
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+        restore_the_only_snapshot(data.path()).await;
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the restored store replays the ledger and opens");
+        };
+        assert_eq!(host.startup.ledger_replay, Some(2));
+        assert_eq!(host.runs.run_detail(&run_id).unwrap(), None);
         host.shutdown().await;
     }
 

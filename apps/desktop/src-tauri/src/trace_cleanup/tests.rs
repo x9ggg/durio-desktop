@@ -189,12 +189,14 @@ async fn a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_
             (vec![], &skipped),
             "{case:?}"
         );
-        let refused = fx.cleanup().erase(&fx.workspace_id, &picked, false);
+        let refused = fx
+            .cleanup()
+            .erase(&fx.workspace_id, &picked, &Default::default());
         assert!(refused.is_err(), "{case:?}: {refused:?}");
         assert!(fx.exists(), "{case:?}: a refused pick erases nothing");
         let dated = fx
             .cleanup()
-            .erase(&fx.workspace_id, &by_date, false)
+            .erase(&fx.workspace_id, &by_date, &Default::default())
             .unwrap();
         assert_eq!(
             (dated.erased, dated.skipped),
@@ -239,7 +241,7 @@ async fn a_finished_run_with_accepted_changes_is_erased() {
         .erase(
             &fx.workspace_id,
             &RunSelection::Before { before: i64::MAX },
-            false,
+            &Default::default(),
         )
         .unwrap();
     assert_eq!(
@@ -299,16 +301,19 @@ async fn the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_ask
                 kind: InAppCopyKind::Snapshot,
                 path: backups.join(&newer).display().to_string(),
                 saved_at: ((second + 1) * 1000) as i64,
+                outcome: None,
             },
             InAppCopy {
                 kind: InAppCopyKind::FailedSnapshot,
                 path: failed_path.display().to_string(),
                 saved_at: ((second + 2) * 1000) as i64,
+                outcome: None,
             },
             InAppCopy {
                 kind: InAppCopyKind::Replaced,
                 path: new_replaced.display().to_string(),
                 saved_at: ((second + 3) * 1000) as i64,
+                outcome: None,
             },
         ];
         let picked = RunSelection::Runs {
@@ -319,15 +324,33 @@ async fn the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_ask
             .preview_erasure(&fx.workspace_id, &picked)
             .unwrap();
         assert_eq!(preview.copies, expected);
-        assert!(!preview.copies_deleted);
 
+        let shown: Vec<String> = expected.iter().map(|c| c.path.clone()).collect();
+        let choice = durio_protocol::app::CopyChoice {
+            delete: if delete { shown.clone() } else { vec![] },
+            shown,
+        };
         let done = fx
             .cleanup()
-            .erase(&fx.workspace_id, &picked, delete)
+            .erase(&fx.workspace_id, &picked, &choice)
             .unwrap();
+        let outcome = if delete {
+            durio_protocol::app::CopyOutcome::Deleted
+        } else {
+            durio_protocol::app::CopyOutcome::Kept
+        };
         assert_eq!(
-            (done.copies, done.copies_deleted),
-            (expected.clone(), delete)
+            (done.copies, done.copies_unverified),
+            (
+                expected
+                    .iter()
+                    .map(|c| InAppCopy {
+                        outcome: Some(outcome.clone()),
+                        ..c.clone()
+                    })
+                    .collect::<Vec<_>>(),
+                None
+            )
         );
         for copy in &expected {
             assert_eq!(
@@ -350,4 +373,166 @@ async fn the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_ask
         };
         assert_eq!(listed, expected_list, "the snapshot restore list");
     }
+}
+
+/// 评审修复 S-1：清除一旦提交，副本出错也照样交回结果。删不掉的一份记为失败并继续处理其余勾选的；确认框里没有的
+/// （之后才出现）不删；读不出副本目录时报「未能核实副本」。
+#[tokio::test]
+async fn after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result()
+ {
+    use crate::test_support::snapshot_saved_at;
+    use durio_protocol::app::CopyOutcome;
+    use std::os::unix::fs::PermissionsExt;
+    let fx = fx().await;
+    fx.finish();
+    let accepted = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_detail(&fx.run_id)
+        .unwrap()
+        .unwrap()
+        .run
+        .accepted_at;
+    let second = (accepted / 1000) as u64;
+    let backups = fx.area.backups_dir();
+    let stuck = fx
+        .area
+        .root()
+        .join("replaced")
+        .join(format!("core-{}", (second + 1) * 1000));
+    std::fs::create_dir_all(&stuck).unwrap();
+    std::fs::write(stuck.join("core.db"), b"synthetic").unwrap();
+    let shown = backups.join(snapshot_saved_at(&backups, 1, second + 2));
+    let picked = RunSelection::Runs {
+        run_ids: vec![fx.run_id.clone()],
+    };
+    let preview = fx
+        .cleanup()
+        .preview_erasure(&fx.workspace_id, &picked)
+        .unwrap();
+    let confirmed: Vec<String> = preview.copies.iter().map(|c| c.path.clone()).collect();
+    assert_eq!(confirmed.len(), 2);
+    let later = backups.join(snapshot_saved_at(&backups, 1, second + 3));
+    std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(0o500)).unwrap();
+
+    let choice = durio_protocol::app::CopyChoice {
+        shown: confirmed.clone(),
+        delete: confirmed,
+    };
+    let done = fx.cleanup().erase(&fx.workspace_id, &picked, &choice);
+    std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let done = done.expect("the erasure committed, so its result comes back");
+    assert_eq!(done.erased, std::slice::from_ref(&fx.run_id));
+    let outcomes: Vec<(String, CopyOutcome)> = done
+        .copies
+        .iter()
+        .map(|c| (c.path.clone(), c.outcome.clone().unwrap()))
+        .collect();
+    assert_eq!(outcomes.len(), 3, "{outcomes:?}");
+    assert!(
+        matches!(&outcomes[0], (p, CopyOutcome::Failed { reason }) if *p == stuck.display().to_string() && !reason.is_empty()),
+        "{outcomes:?}"
+    );
+    assert_eq!(
+        outcomes[1],
+        (shown.display().to_string(), CopyOutcome::Deleted)
+    );
+    assert_eq!(
+        outcomes[2],
+        (later.display().to_string(), CopyOutcome::NotConfirmed)
+    );
+    assert!(stuck.exists() && !shown.exists() && later.exists());
+    assert_eq!(done.copies_unverified, None);
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .run_detail(&fx.run_id)
+            .unwrap()
+            .is_none(),
+        "the list no longer has the erased run"
+    );
+}
+
+#[tokio::test]
+async fn copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did()
+ {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = fx().await;
+    fx.finish();
+    let replaced = fx.area.root().join("replaced");
+    std::fs::create_dir_all(&replaced).unwrap();
+    std::fs::set_permissions(&replaced, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let picked = RunSelection::Runs {
+        run_ids: vec![fx.run_id.clone()],
+    };
+    let preview = fx.cleanup().preview_erasure(&fx.workspace_id, &picked);
+    let done = fx
+        .cleanup()
+        .erase(&fx.workspace_id, &picked, &Default::default());
+    std::fs::set_permissions(&replaced, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let preview = preview.unwrap();
+    assert!(
+        preview
+            .copies_unverified
+            .as_deref()
+            .is_some_and(|r| r.contains("未能核实副本")),
+        "{preview:?}"
+    );
+    let done = done.unwrap();
+    assert_eq!(done.erased, std::slice::from_ref(&fx.run_id));
+    assert!(done.copies_unverified.is_some(), "{done:?}");
+}
+
+/// 评审修复 D-2：内容清理的预演同样列出仍可能含原文的应用内副本（晚于最早一个所选 Run 的快照、失败材料与被替换库），
+/// 默认保留；执行时只删除勾选的那几份，逐份记下结局。
+#[tokio::test]
+async fn content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones() {
+    use crate::test_support::snapshot_saved_at;
+    use durio_protocol::app::{CopyChoice, CopyOutcome};
+    let fx = fx().await;
+    fx.finish();
+    let accepted = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_detail(&fx.run_id)
+        .unwrap()
+        .unwrap()
+        .run
+        .accepted_at;
+    let second = (accepted / 1000) as u64;
+    let backups = fx.area.backups_dir();
+    let older = backups.join(snapshot_saved_at(&backups, 1, second - 86_400));
+    let kept = backups.join(snapshot_saved_at(&backups, 1, second + 1));
+    let ticked = backups.join(snapshot_saved_at(&backups, 1, second + 2));
+    let picked = RunSelection::Runs {
+        run_ids: vec![fx.run_id.clone()],
+    };
+
+    let preview = fx.cleanup().preview(&fx.workspace_id, &picked).unwrap();
+    let listed: Vec<String> = preview.copies.iter().map(|c| c.path.clone()).collect();
+    assert_eq!(
+        listed,
+        [kept.display().to_string(), ticked.display().to_string()],
+        "the older snapshot predates the run"
+    );
+    assert!(preview.copies.iter().all(|c| c.outcome.is_none()));
+
+    let choice = CopyChoice {
+        shown: listed.clone(),
+        delete: vec![ticked.display().to_string()],
+    };
+    let done = fx
+        .cleanup()
+        .clean(&fx.workspace_id, &picked, &choice)
+        .unwrap();
+    let outcomes: Vec<Option<CopyOutcome>> =
+        done.copies.iter().map(|c| c.outcome.clone()).collect();
+    assert_eq!(
+        outcomes,
+        [Some(CopyOutcome::Kept), Some(CopyOutcome::Deleted)]
+    );
+    assert!(kept.exists() && !ticked.exists() && older.exists());
 }

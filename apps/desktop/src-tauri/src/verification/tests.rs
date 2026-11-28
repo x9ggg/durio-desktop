@@ -1441,7 +1441,15 @@ impl Service {
             .unwrap();
         drop(store);
         let items = self.project.plan(&[("Turn 1 输入", "Build a todo app")]);
-        save(&self.store, &run.task_id, &run.turn_id, &items);
+        save(
+            &self.store,
+            &run.task_id,
+            &run.turn_id,
+            &Draft {
+                items,
+                basis: vec![],
+            },
+        );
         run.task_id
     }
 

@@ -1646,6 +1646,11 @@ pub struct ContentCleanup {
     /// 不能清理而跳过的 Run 及原因。
     pub skipped: Vec<SkippedRun>,
     pub shared_attachments: Vec<SharedAttachment>,
+    /// 仍可能含被清理原文的应用内副本（评审修复 D-2）：晚于其中最早一个 Run 的迁移前快照、失败材料与被替换库。
+    /// 执行之后各自带结局；默认保留。
+    pub copies: Vec<InAppCopy>,
+    /// 未能核实副本时的原因（评审修复 D-2，同 [`TraceErasure::copies_unverified`]）。
+    pub copies_unverified: Option<String>,
 }
 
 /// 仍含所选 Run 记录的一份应用内副本（票 130）。
@@ -1657,6 +1662,35 @@ pub struct InAppCopy {
     /// 副本建立的时刻（毫秒）。
     #[ts(type = "number")]
     pub saved_at: i64,
+    /// 执行之后这份副本的结局；预演时为 None（评审修复 S-1）。
+    pub outcome: Option<CopyOutcome>,
+}
+
+/// 用户在确认框里对应用内副本的选择（评审修复 S-1）：看见了哪些、勾选删除哪些（路径）。不在 `shown` 里的副本
+/// 没有经过确认，执行时不删除。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyChoice {
+    pub shown: Vec<String>,
+    pub delete: Vec<String>,
+}
+
+/// 彻底清除提交之后一份应用内副本的结局（评审修复 S-1）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum CopyOutcome {
+    /// 用户勾选，已删除。
+    Deleted,
+    /// 用户没有勾选，保留。
+    Kept,
+    /// 确认框里没有它（之后才出现），没有经过用户确认，保留。
+    NotConfirmed,
+    /// 用户勾选，但没能删除；其余副本照常处理。
+    Failed { reason: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1682,8 +1716,8 @@ pub struct TraceErasure {
     pub shared_attachments: Vec<SharedAttachment>,
     /// 仍含这些记录的应用内副本：晚于其中最早一个 Run 的迁移前快照与失败材料，以及被替换库。
     pub copies: Vec<InAppCopy>,
-    /// 这些副本已一并删除（只在确认时勾选「一并删除这些副本」后为真）。
-    pub copies_deleted: bool,
+    /// 未能核实哪些副本仍含这些记录（读取副本目录失败）时的原因；列出的副本可能不全（评审修复 S-1）。
+    pub copies_unverified: Option<String>,
 }
 
 /// 彻底清除留下的「历史缺口」（票 130）：只含范围与时间，不含金额与内容。
@@ -2906,6 +2940,10 @@ pub struct RestoreRecord {
     pub requested_at: i64,
     #[ts(type = "number | null")]
     pub ended_at: Option<i64>,
+    /// 中断的恢复被了结的时刻（评审修复 D-1）：这次执行已停止，或下次启动确认旧宿主已终止。了结只解除「恢复中」，
+    /// 不补写结局：整体状态仍是中断，未记下结局的项效果未知。
+    #[ts(type = "number | null")]
+    pub settled_at: Option<i64>,
     pub state: RestoreState,
     pub items: Vec<RestoreItem>,
 }

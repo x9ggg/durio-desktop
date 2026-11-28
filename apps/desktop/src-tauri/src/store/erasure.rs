@@ -125,7 +125,7 @@ pub(super) fn gaps(
 }
 
 /// 拒绝原因的说明（宿主报错用；界面另有文案）。
-fn refusal_text(reason: CleanupRefusal) -> &'static str {
+pub(super) fn refusal_text(reason: CleanupRefusal) -> &'static str {
     match reason {
         CleanupRefusal::Running => "尚未结束，请先结束",
         CleanupRefusal::Paused => "已暂停，请先结束",
@@ -160,7 +160,7 @@ fn erase_in(
         skipped: vec![],
         shared_attachments: vec![],
         copies: vec![],
-        copies_deleted: false,
+        copies_unverified: None,
     };
     let mut doomed = vec![];
     for run_id in run_ids {
@@ -218,32 +218,52 @@ fn identity(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Doome
 
 /// 事务里能核对的拒绝原因：未结束、暂停、进程未收束，以及固定与恢复中的批次。
 fn standing(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<CleanupRefusal>> {
-    let (ended, paused, unsettled, running, pinned, restoring): (bool, bool, bool, bool, bool, bool) =
-        tx.query_row(
-            &format!(
-                "WITH unsettled(run_id) AS ({UNSETTLED_WRITERS})
-                 SELECT r.ended_at IS NOT NULL,
-                   EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
-                   EXISTS (SELECT 1 FROM unsettled u WHERE u.run_id = r.id),
-                   EXISTS (SELECT 1 FROM tool_call c WHERE c.run_id = r.id AND c.state = 'running')
-                     OR EXISTS (SELECT 1 FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
-                       WHERE coalesce(j.source_run_id, i.run_id) = r.id AND i.ended_at IS NULL),
-                   EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
-                   EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
-                     WHERE b.run_id = r.id AND cr.ended_at IS NULL)
-                 FROM run r WHERE r.id = ?1"
-            ),
-            [run_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
-        )?;
+    let (ended, paused, pinned, restoring): (bool, bool, bool, bool) = tx.query_row(
+        &format!(
+            "SELECT r.ended_at IS NOT NULL,
+               EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
+               EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
+               EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
+                 WHERE b.run_id = r.id AND {})
+             FROM run r WHERE r.id = ?1",
+            super::restore::restoring("cr")
+        ),
+        [run_id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?;
     Ok(match () {
         () if paused => Some(CleanupRefusal::Paused),
         () if !ended => Some(CleanupRefusal::Running),
-        () if unsettled && running => Some(CleanupRefusal::ProcessesRunning),
-        () if unsettled => Some(CleanupRefusal::ProcessesUnconfirmed),
-        () if pinned => Some(CleanupRefusal::Pinned),
-        () if restoring => Some(CleanupRefusal::Restoring),
-        () => None,
+        () => match process_refusal(tx, run_id)? {
+            Some(reason) => Some(reason),
+            None if pinned => Some(CleanupRefusal::Pinned),
+            None if restoring => Some(CleanupRefusal::Restoring),
+            None => None,
+        },
+    })
+}
+
+/// 已结束的 Run 仍有写入者（评审修复 P-3，清理与彻底清除共用）：它的 ToolCall 还在执行（含已登记、尚未交出的）
+/// 或它启动、接管的实例还在运行时，请先停止；都已结束、但进程收束未确认且没有适用的用户解除时，请先处理进程恢复。
+pub(super) fn process_refusal(
+    tx: &Transaction<'_>,
+    run_id: &str,
+) -> rusqlite::Result<Option<CleanupRefusal>> {
+    let (unsettled, running): (bool, bool) = tx.query_row(
+        &format!(
+            "WITH unsettled(run_id) AS ({UNSETTLED_WRITERS})
+             SELECT EXISTS (SELECT 1 FROM unsettled u WHERE u.run_id = ?1),
+               EXISTS (SELECT 1 FROM tool_call c WHERE c.run_id = ?1 AND c.state = 'running')
+                 OR EXISTS (SELECT 1 FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+                   WHERE coalesce(j.source_run_id, i.run_id) = ?1 AND i.ended_at IS NULL)"
+        ),
+        [run_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(match (running, unsettled) {
+        (true, _) => Some(CleanupRefusal::ProcessesRunning),
+        (false, true) => Some(CleanupRefusal::ProcessesUnconfirmed),
+        (false, false) => None,
     })
 }
 
@@ -360,7 +380,7 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
         |r| r.get(0),
     )?;
     if shared_task {
-        scrub_requirement(tx, run)?;
+        scrub_requirement(tx, &run.task_id, id, ERASED_INPUT)?;
     }
     tx.execute(
         "UPDATE verification_plan SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
@@ -406,13 +426,19 @@ fn erase_task(tx: &Transaction<'_>, task_id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// 共享 Task 里，计划版本与用户确认的需求来源中来自这个 Turn 的输入摘录换成 [`ERASED_INPUT`]（裁定第 5 条）。
-/// 需求来源按受理顺序列出当时 Task 的每个 Turn；之前清除的 Turn 留下占位、更早清除的不在其中，所以第 k 个
-/// 不是占位的来源就是此刻仍在的第 k 个 Turn。
-fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()> {
+/// 计划版本与用户确认的需求来源中来自 `run_id` 这个 Turn 的输入摘录换成 `placeholder`：彻底清除换成
+/// [`ERASED_INPUT`]（裁定第 5 条），内容清理换成 [`super::cleanup::CLEARED_INPUT`]（评审修复 P-1）。
+/// 需求来源按受理顺序列出当时 Task 的每个 Turn；之前清除的 Turn 留下占位、更早清除的不在其中，内容已清理的
+/// Turn 仍在，所以第 k 个不是清除占位的来源就是此刻仍在的第 k 个 Turn。
+pub(super) fn scrub_requirement(
+    tx: &Transaction<'_>,
+    task_id: &str,
+    run_id: &str,
+    placeholder: &str,
+) -> rusqlite::Result<()> {
     let k: usize = tx.query_row(
         "SELECT count(*) FROM run WHERE task_id = ?1 AND turn_seq < (SELECT turn_seq FROM run WHERE id = ?2)",
-        [&run.task_id, &run.run_id],
+        [task_id, run_id],
         |r| r.get(0),
     )?;
     let scrub = |sources: &mut Vec<PlanSource>| {
@@ -421,7 +447,7 @@ fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()>
             .filter(|s| s.path.is_none() && s.excerpt != ERASED_INPUT)
             .nth(k);
         if let Some(source) = target {
-            source.excerpt = ERASED_INPUT.to_owned();
+            source.excerpt = placeholder.to_owned();
         }
     };
     for (table, column) in [
@@ -432,7 +458,7 @@ fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()>
             .prepare(&format!(
                 "SELECT rowid, {column} FROM {table} WHERE task_id = ?1"
             ))?
-            .query_map([&run.task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map([task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?;
         for (rowid, text) in rows {
             let rewritten = match table {
@@ -492,7 +518,7 @@ fn scrub_gap_evidence(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()
     Ok(())
 }
 
-fn parse<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
+pub(super) fn parse<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
     serde_json::from_str(text).map_err(|e| {
         rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
     })

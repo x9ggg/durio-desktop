@@ -1,0 +1,29 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "checkpoint_retention::tests::a_batch_whose_checkpoint_was_cleared_cannot_be_pinned_but_an_old_pin_can_be_lifted",
+    "checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept"
+  ],
+  "expectedTests": [
+    "checkpoint_retention::tests::a_batch_whose_checkpoint_was_cleared_cannot_be_pinned_but_an_old_pin_can_be_lifted",
+    "checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept"
+  ]
+}

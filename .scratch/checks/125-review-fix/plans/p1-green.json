@@ -1,0 +1,39 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "green",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "store::verification::tests::cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems",
+  "store::verification::tests::a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining",
+  "store::verification::tests::a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input",
+  "verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified",
+  "verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_erased_cannot_be_verified",
+  "run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told",
+  "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost"
+ ],
+ "expectedTests": [
+  "store::verification::tests::cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems",
+  "store::verification::tests::a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining",
+  "store::verification::tests::a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input",
+  "verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified",
+  "verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_erased_cannot_be_verified",
+  "run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told",
+  "run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost"
+ ]
+}

@@ -39,12 +39,27 @@ pub enum Collect {
     Fresh,
     /// 已删除。
     Removed,
+    /// 有导出正在进行，这一轮不回收（评审修复 P-11：导出读的是开始时的快照，附件要等它读完）。
+    Exporting,
+}
+
+/// 一次导出在途的凭据：存在期间回收不删除任何 Blob（评审修复 P-11）。
+pub struct ExportHold<'a> {
+    store: &'a BlobStore,
+}
+
+impl Drop for ExportHold<'_> {
+    fn drop(&mut self) {
+        *crate::shared::unpoisoned(&self.store.exports) -= 1;
+    }
 }
 
 pub struct BlobStore {
     dir: PathBuf,
     /// 写入与回收互斥：落盘或续期一份 Blob 与回收对它的最终核对、删除不会交错。
     gate: std::sync::Mutex<()>,
+    /// 在途导出的个数（评审修复 P-11）；在写入闸内读，大于 0 时回收不删除。
+    exports: std::sync::Mutex<u32>,
     _area: Arc<AppDataArea>,
     /// 测试接缝：内容含该片段的写入失败。
     #[cfg(test)]
@@ -69,12 +84,20 @@ impl BlobStore {
         Self {
             dir: area.blob_dir(),
             gate: Default::default(),
+            exports: Default::default(),
             _area: area,
             #[cfg(test)]
             fail_containing: Default::default(),
             #[cfg(test)]
             get_fault: Default::default(),
         }
+    }
+
+    /// 导出开始取快照之前取得，读完附件之后释放。
+    pub fn export_hold(&self) -> ExportHold<'_> {
+        let _gate = crate::shared::unpoisoned(&self.gate);
+        *crate::shared::unpoisoned(&self.exports) += 1;
+        ExportHold { store: self }
     }
 
     /// 测试用的故障注入接缝：此后内容含 `fragment` 的写入失败（只让某一类记录保存失败）。
@@ -158,6 +181,9 @@ impl BlobStore {
         }
         let path = self.path(id);
         let _gate = crate::shared::unpoisoned(&self.gate);
+        if *crate::shared::unpoisoned(&self.exports) > 0 {
+            return Ok(Collect::Exporting);
+        }
         let modified =
             modified_ms(&path).map_err(|e| format!("无法读取 Blob {id} 的修改时间：{e}"))?;
         if modified.is_some_and(|at| at >= cutoff_ms) {

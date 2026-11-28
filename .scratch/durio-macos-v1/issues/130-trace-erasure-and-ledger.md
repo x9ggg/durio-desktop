@@ -164,3 +164,5 @@ Updated: 2026-11-27（新建）
   - `git merge --no-ff impl/130` 并入 `int/data-lifecycle-125`，合并提交 `62e5c704c`；并入 `7a60b7170`（产品）与 `5f6830d66`（记录），impl/130 起点即集成分支当时 tip `39c652277`，无冲突。
   - 检查：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/130` HEAD `5f6830d66` 无差异（`git diff impl/130 HEAD` 为空），复用产品提交 `7a60b7170` 的提交 hook `pnpm check`：`.scratch/checks/130/commit/pre-commit.log`，`exitCode` 0，全仓 Rust 1371 通过／0 失败／26 ignored；未重跑。
   - `.claude/worktrees/impl-130` 按协调者更正保留（裁定人 durio-judge-125c 在用），分支 `impl/130` 保留。未推送，未写 GitHub；State、Status、验收框未改。
+- 2026-11-28，评审修复（`impl/125-review-fix`）：修复范围见 `~/Durio-artifacts/p2-125-int/review/fix-scope.md`（裁定人 gpt-6.2-astra，用户授权），评审报告 `review/code-review.md`。证据在 `.scratch/checks/125-review-fix/<条目>/`，CRAP 与变异见 `.scratch/checks/125-review-fix/metrics/README.md`。每个提交的 pre-commit 都跑过完整 `pnpm check` 并通过；未推送，未写 GitHub；State、Status、验收框未改。
+  - S-1（`22d7a97b3`）：彻底清除一旦提交，就总是返回结果并刷新列表；每份副本各有结局（已删、保留、未经确认、失败及原因），读不出副本目录时报「未能核实副本」；命令改为接收 CopyChoice。

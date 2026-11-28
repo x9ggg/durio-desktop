@@ -1,0 +1,57 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/approvalView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/blob_store.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/blob_store/BlobRef.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/blob_store/BlobStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/blob_store/ExportHold.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger/Ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/checkpoints.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/checkpoints/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/erasure.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/erasure/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup/TraceCleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/restoreView.edn
+KILLED    apps/desktop/src-tauri/src/blob_store.rs:53 1 -> 0
+KILLED    apps/desktop/src-tauri/src/blob_store.rs:99 1 -> 0
+KILLED    apps/desktop/src-tauri/src/blob_store.rs:184 > -> >=
+KILLED    apps/desktop/src-tauri/src/blob_store.rs:184 0 -> 1
+Function                      Namespace                              Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------------
+byte_len                      durio_desktop::blob_store::BlobRef          0         0          0      0    n/a
+fail_puts_containing_for_test durio_desktop::blob_store::BlobStore        0         0          0      0    n/a
+get                           durio_desktop::blob_store::BlobStore        0         0          0      1    n/a
+get_verified                  durio_desktop::blob_store::BlobStore        0         0          0      1    n/a
+hex                           durio_desktop::blob_store                   0         0          0      0    n/a
+id                            durio_desktop::blob_store::BlobRef          0         0          0      0    n/a
+ids_with_prefix               durio_desktop::blob_store::BlobStore        0         0          0      2    n/a
+is_id                         durio_desktop::blob_store                   0         0          0      2    n/a
+media_type                    durio_desktop::blob_store::BlobRef          0         0          0      0    n/a
+modified_ms                   durio_desktop::blob_store                   0         0          0      2    n/a
+new                           durio_desktop::blob_store::BlobStore        0         0          0      0    n/a
+path                          durio_desktop::blob_store::BlobStore        0         0          0      0    n/a
+path_for_test                 durio_desktop::blob_store::BlobStore        0         0          0      0    n/a
+put                           durio_desktop::blob_store::BlobStore        0         0          0      1    n/a
+read                          durio_desktop::blob_store::BlobStore        0         0          0      1    n/a
+renew                         durio_desktop::blob_store::BlobStore        0         0          0      3    n/a
+set_get_fault_for_test        durio_desktop::blob_store::BlobStore        0         0          0      0    n/a
+collect                       durio_desktop::blob_store::BlobStore        2         0          0      6 100.0%
+drop                          durio_desktop::blob_store::ExportHold       1         0          0      1 100.0%
+export_hold                   durio_desktop::blob_store::BlobStore        1         0          0      1 100.0%
+---------------------------------------------------------------------------------------------------------------
+Total                                                                     4         0          0     21  100.0%
+exit=0

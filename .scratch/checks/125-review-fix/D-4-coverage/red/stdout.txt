@@ -1,0 +1,33 @@
+
+running 2 tests
+test run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing ... FAILED
+test run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential ... FAILED
+
+failures:
+
+---- run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60498 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a222db-4355-76c4-9c5b-c48755880e29", pid: 60495, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing' (57952007) panicked at apps/desktop/src-tauri/src/run_manager/tests/trace_export.rs:192:5:
+所选范围内没有 Run
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60499 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a222db-4355-76c4-9c5b-c488891625f9", pid: 60496, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential' (57952008) panicked at apps/desktop/src-tauri/src/run_manager/tests/trace_export.rs:231:9:
+assertion `left == right` failed: Disable
+  left: String("本进程已知的凭证")
+ right: "本进程已知的凭证（当前模型服务已停用或撤权，不读取它的凭证）"
+
+
+failures:
+    run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing
+    run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1296 filtered out; finished in 1.75s
+

@@ -1,0 +1,11 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src-tauri)
+error[E0062]: field `scanned` specified more than once
+   --> apps/desktop/src-tauri/src/trace_export/tests.rs:859:13
+    |
+858 |                 scanned: "测试：合成凭证",
+    |                 ------------------------- first use of `scanned`
+859 |             scanned: "测试：合成凭证",
+    |             ^^^^^^^ used more than once
+
+For more information about this error, try `rustc --explain E0062`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

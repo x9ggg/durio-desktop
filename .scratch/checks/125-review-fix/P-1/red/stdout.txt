@@ -1,0 +1,29 @@
+
+running 2 tests
+test store::verification::tests::cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems ... FAILED
+test store::verification::tests::a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining ... FAILED
+
+failures:
+
+---- store::verification::tests::cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems stdout ----
+
+thread 'store::verification::tests::cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems' (50178164) panicked at apps/desktop/src-tauri/src/store/verification/tests.rs:876:5:
+assertion `left == right` failed: only the cleaned turn's excerpt goes; the neighbours and the decision stay
+  left: ([["say hi", "SYNTHETIC_SECOND_ASK"], ["say hi", "SYNTHETIC_SECOND_ASK", "SYNTHETIC_THIRD_ASK"]], [["say hi", "SYNTHETIC_SECOND_ASK", "SYNTHETIC_THIRD_ASK"]])
+ right: ([["say hi", "内容已清理"], ["say hi", "内容已清理", "SYNTHETIC_THIRD_ASK"]], [["say hi", "内容已清理", "SYNTHETIC_THIRD_ASK"]])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::verification::tests::a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining stdout ----
+
+thread 'store::verification::tests::a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining' (50178163) panicked at apps/desktop/src-tauri/src/store/verification/tests.rs:932:5:
+assertion `left == right` failed
+  left: [["来源输入已彻底清除", "SYNTHETIC_SECOND_ASK"], ["来源输入已彻底清除", "SYNTHETIC_SECOND_ASK", "SYNTHETIC_THIRD_ASK"]]
+ right: [["来源输入已彻底清除", "内容已清理"], ["来源输入已彻底清除", "内容已清理", "SYNTHETIC_THIRD_ASK"]]
+
+
+failures:
+    store::verification::tests::a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining
+    store::verification::tests::cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1261 filtered out; finished in 0.24s
+

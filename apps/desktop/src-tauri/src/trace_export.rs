@@ -1,6 +1,7 @@
 //! 票 131：Trace 导出。用户选中的 Run 从核心库的一个读事务快照导出成一个应用外可读的目录：`manifest.json`、
 //! 按实体的 JSONL、`attachments/`（按内容标识命名）与映射 `attachments.jsonl`、`usage.csv`。
-//! 先写到同一目录下的临时目录，扫描通过后才改名为导出包；任何失败都删除临时目录。
+//! 先在应用数据区的私有暂存里写完并扫描，通过后才发布到用户选择的位置（同卷改名，跨卷复制已扫描的字节、复制完整
+//! 再改名为正式目录）；任何失败都删除暂存，上次中断留下的暂存在下次启动时清掉（评审修复 P-9／D-5）。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
@@ -19,7 +20,7 @@ use crate::shared::now_millis;
 use crate::store::{ENTITIES, Entity, ExportRow, TraceSnapshot};
 
 const FORMAT_VERSION: u32 = 1;
-const REDACTION: &str = "已知凭证在写入核心库与 Blob 库之前已替换为 [REDACTED]；导出前按宿主此刻已知的全部凭证值扫描导出的每个文件，\
+const REDACTION: &str = "已知凭证在写入核心库与 Blob 库之前已替换为 [REDACTED]；导出前按 redactionCoverage 所说的凭证值扫描导出的每个文件（不含已停用、撤权来源的凭证与已轮换掉的旧凭证），\
 命中即导出失败、不留目录。导出不含凭证库、Provider 私有状态（providers/）、索引与代码检查点内容。";
 const ESTIMATE: &str = "估算（参考费用，非实际扣款）";
 
@@ -29,6 +30,10 @@ pub struct Application {
 }
 
 pub struct ExportRequest<'a> {
+    /// 应用数据区：导出包先在它的私有暂存里生成并扫描。
+    pub area: &'a crate::data_area::AppDataArea,
+    /// 这次扫描覆盖了哪些凭证（评审修复 D-4），如实写进 manifest。
+    pub scanned: &'a str,
     pub workspace_id: &'a str,
     pub selection: &'a RunSelection,
     /// 用户这次选择的目录；导出包是其中新建的一个子目录。
@@ -36,7 +41,100 @@ pub struct ExportRequest<'a> {
     pub application: &'a Application,
 }
 
+/// 清掉上次中断留下的导出暂存（评审修复 P-9）：只处理暂存目录里本应用命名的 `durio-trace-export-<毫秒>.partial`。
+/// 在启动时、上次的宿主已终止之后调用。
+pub fn clear_staging(area: &crate::data_area::AppDataArea) {
+    let Ok(entries) = std::fs::read_dir(area.export_staging_dir()) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let ours = name
+            .to_str()
+            .and_then(|n| n.strip_prefix("durio-trace-export-"))
+            .and_then(|n| n.strip_suffix(".partial"))
+            .is_some_and(|at| !at.is_empty() && at.bytes().all(|b| b.is_ascii_digit()));
+        if ours {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// 跨卷发布：把暂存里已扫描的文件复制到 `target` 旁的临时名下，复制完整后改名为 `target`；`target` 已存在时不发布。
+fn copy_published(staging: &Path, target: &Path) -> Result<(), Failed> {
+    let name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("durio-trace-export");
+    let partial = target.with_file_name(format!(".{name}.partial"));
+    if target.symlink_metadata().is_ok() || partial.symlink_metadata().is_ok() {
+        return Err(Failed(format!("{} 已存在，没有覆盖", target.display())));
+    }
+    let copied = copy_tree(staging, &partial).and_then(|()| publish_new(&partial, target));
+    if copied.is_err() {
+        let _ = std::fs::remove_dir_all(&partial);
+    }
+    copied
+}
+
+/// 把 `from` 下的目录与文件原样复制到新建的 `to`。
+fn copy_tree(from: &Path, to: &Path) -> Result<(), Failed> {
+    std::fs::create_dir(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let path = entry.path();
+        let dest = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&path, &dest)?;
+        } else {
+            std::fs::copy(&path, &dest)?;
+            File::open(&dest)?.sync_all()?;
+        }
+    }
+    File::open(to)?.sync_all()?;
+    Ok(())
+}
+
+/// 把 `from` 改名为尚不存在的 `target`。
+fn publish_new(from: &Path, target: &Path) -> Result<(), Failed> {
+    renamed_new(from, target, |from, to| std::fs::rename(from, to))
+}
+
+fn renamed_new(
+    from: &Path,
+    target: &Path,
+    rename: impl Fn(&Path, &Path) -> std::io::Result<()>,
+) -> Result<(), Failed> {
+    if target.symlink_metadata().is_ok() {
+        return Err(Failed(format!("{} 已存在，没有覆盖", target.display())));
+    }
+    Ok(rename(from, target)?)
+}
+
+/// 发布扫描过的暂存：同卷直接改名，跨卷（改名失败、目标仍不存在）复制已扫描的字节。
+fn publish(staging: &Path, target: &Path) -> Result<(), Failed> {
+    publish_with(staging, target, |from, to| std::fs::rename(from, to))
+}
+
+fn publish_with(
+    staging: &Path,
+    target: &Path,
+    rename: impl Fn(&Path, &Path) -> std::io::Result<()>,
+) -> Result<(), Failed> {
+    match renamed_new(staging, target, rename) {
+        Err(Failed(_)) if target.symlink_metadata().is_err() => copy_published(staging, target),
+        done => done,
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// 测试接缝：导出包写完、扫描之前调用。
+    pub static BEFORE_SCAN: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+}
+
 /// 导出失败的原因（交给用户）。
+#[derive(Debug)]
 struct Failed(String);
 
 impl From<std::io::Error> for Failed {
@@ -69,25 +167,63 @@ pub fn export(
     if runs.is_empty() {
         return Err("所选范围内没有 Run".into());
     }
+    // 已定 T2：导出包不放进应用数据区（含经别名指向的位置）。只解析目录名，不打开其中的文件。
+    let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    if real(request.destination).starts_with(real(request.area.root())) {
+        return Err("所选目录在应用数据区内，导出不能放在这里；请选择应用数据区以外的位置".into());
+    }
     let at = now_millis();
     let name = format!("durio-trace-export-{at}");
     let target = request.destination.join(&name);
-    let staging = request.destination.join(format!(".{name}.partial"));
-    std::fs::create_dir(&staging).map_err(|e| Failed::from(e).0)?;
+    let staging = request
+        .area
+        .export_staging_dir()
+        .join(format!("{name}.partial"));
+    std::fs::create_dir_all(request.area.export_staging_dir())
+        .and_then(|()| std::fs::create_dir(&staging))
+        .map_err(|e| format!("无法在应用数据区准备导出：{e}"))?;
     let written = write_package(&staging, snapshot, blobs, &runs, &request, at)
-        .and_then(|gaps| scan(&staging, redactor).map(|()| gaps))
-        .and_then(|gaps| Ok(std::fs::rename(&staging, &target).map(|()| gaps)?));
+        .and_then(|gaps| {
+            #[cfg(test)]
+            BEFORE_SCAN.with(|seam| seam.borrow().as_ref().map(|f| f()));
+            scan(&staging, redactor).map(|()| gaps)
+        })
+        .and_then(|gaps| publish(&staging, &target).map(|()| gaps));
+    let left = std::fs::remove_dir_all(&staging).is_err() && staging.exists();
     match written {
         Ok(gaps) => Ok(TraceExport {
             directory: target.display().to_string(),
             runs: runs.len(),
             gaps,
         }),
-        Err(Failed(reason)) => {
-            let _ = std::fs::remove_dir_all(&staging);
-            Err(reason)
-        }
+        Err(Failed(reason)) => Err(match left {
+            false => format!("{reason}；所选位置没有留下任何文件"),
+            true => format!(
+                "{reason}；所选位置没有留下任何文件，未扫描的材料暂留在应用数据区 {}，下次启动时清理",
+                staging.display()
+            ),
+        }),
     }
+}
+
+/// 按日期导出时一条历史缺口的写法：受理时间完整落在截止点之前的照列，完全在之后的不列；跨过截止点的只写一句，
+/// 不附无法归入范围的 Task 或截止点之后的受理时间。逐个勾选的是现存 Run，不列历史缺口。
+fn gap_in_range(
+    gap: &durio_protocol::app::HistoryGap,
+    before: i64,
+) -> Result<Option<Value>, Failed> {
+    Ok(match (gap.to < before, gap.from < before) {
+        (true, _) => {
+            let mut value = serde_json::to_value(gap)?;
+            value["kind"] = "historyGap".into();
+            Some(value)
+        }
+        (false, true) => Some(json!({
+            "kind": "historyGap",
+            "detail": "所选日期范围内有 Run 已彻底清除，历史不完整",
+        })),
+        (false, false) => None,
+    })
 }
 
 /// 写出导出包的全部文件，返回缺口条数。
@@ -109,11 +245,13 @@ fn write_package(
     }
     let mut gaps = save_attachments(dir, snapshot, blobs, found.attachments)?;
     gaps.extend(found.gaps);
-    // 彻底清除留下的历史缺口（票 130）：合计因此不完整，只有范围与时间。
-    for gap in snapshot.history_gaps(request.workspace_id)? {
-        let mut value = serde_json::to_value(&gap)?;
-        value["kind"] = "historyGap".into();
-        gaps.push(value);
+    // 彻底清除留下的历史缺口（票 130）：合计因此不完整，只有范围与时间；按所选范围列出（已定 T5）。
+    if let RunSelection::Before { before } = request.selection {
+        for gap in snapshot.history_gaps(request.workspace_id)? {
+            if let Some(value) = gap_in_range(&gap, *before)? {
+                gaps.push(value);
+            }
+        }
     }
     write_usage(dir, snapshot, runs)?;
     let manifest = json!({
@@ -122,6 +260,7 @@ fn write_package(
         "application": { "identifier": request.application.identifier, "version": request.application.version },
         "scope": { "workspaceId": request.workspace_id, "selection": request.selection, "runs": runs },
         "redaction": REDACTION,
+        "redactionCoverage": request.scanned,
         "contentCleared": cleared,
         "gaps": gaps,
         "files": files,
@@ -288,9 +427,7 @@ fn scan(dir: &Path, redactor: &Redactor) -> Result<(), Failed> {
             let bytes = std::fs::read(&path)?;
             if redactor.redact_bytes(&bytes) != bytes {
                 let file = path.strip_prefix(dir).unwrap_or(&path).display();
-                return Err(Failed(format!(
-                    "导出内容含已知凭证（{file}），已取消导出，没有留下导出目录"
-                )));
+                return Err(Failed(format!("导出内容含已知凭证（{file}），已取消导出")));
             }
         }
     }
@@ -401,11 +538,19 @@ fn money(amount: f64) -> String {
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
+/// 一格 CSV。以 = + - @ 或制表、回车起头的文本（来自上游的事件名等）前加 `'`，表格软件按字面文本读，不当作公式
+/// （评审修复 P-12）；数值（金额、token 数）不变。JSONL 保留原文。
 fn csv_field(text: &str) -> String {
+    let formula =
+        text.starts_with(['=', '+', '-', '@', '\t', '\r']) && text.parse::<f64>().is_err();
+    let text = match formula {
+        true => format!("'{text}"),
+        false => text.to_owned(),
+    };
     if text.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", text.replace('"', "\"\""))
     } else {
-        text.to_owned()
+        text
     }
 }
 

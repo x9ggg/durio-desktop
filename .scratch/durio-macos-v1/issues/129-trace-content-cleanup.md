@@ -79,7 +79,7 @@ Updated: 2026-11-27（新建）
     - TS：`describeToolCall` 11.0（原有 CC 9，本票加了两处 `cleared` 分支）；`confirmContentCleanup` 8.0；`traceState` 6.0；`turnContextView` 6.0；`runRow` 5.0；其余不超过 3，均 100%。
     - 未覆盖的分支：账本末行残缺与条目无法解析时的报错，没有用例。
   - 提交与检查：
-    - 产品提交 `4d64953e9` 通过提交 hook 的 `pnpm check`（`commit/pre-commit-2.log`）。第一次提交（`commit/pre-commit.log`）的唯一失败是 `run_manager::tests::jobs::revoking_the_approval_of_a_keep_retry_collects_its_job`（「the call's output is absent」），判断与本票无关、属负载下偶发：本分支单跑 3/3 通过；集成分支 `f5d611125` 的临时 worktree 上单跑 5/5 通过，用完已删除；第二次全量也通过。本票没有改它。
+    - 产品提交 `4d64953e9` 通过提交 hook 的 `pnpm check`（`commit/pre-commit-2.log`）。第一次提交（`commit/pre-commit.log`）的唯一失败是 `run_manager::tests::jobs::revoking_the_approval_of_a_keep_retry_collects_its_job`（「the call's output is absent」），原因是端口 60667 已占用，服务未启动，与本票无关（裁定 A6 纠正：原记录写成负载下偶发）。本分支单跑 3/3 通过；集成分支 `f5d611125` 的临时 worktree 上单跑 5/5 通过，用完已删除；第二次全量也通过。本票没有改它。
     - 合并提交 `1edcdc60d` 通过 hook 的 `pnpm check`（`commit/pre-commit-merge.log`）：Rust 合计 1352 通过／0 失败／26 ignored，其中 durio-desktop 1220／0／22。
   - 备注：
     1. 骨架里保留了 `run.status_detail`、`attempt.error`、上下文文件的 SHA-256 与大小、`run_event.digest`。它们是状态与完整性信息，不能还原内容；但错误摘要可能转述上游错误体，摘要能用来核对对内容的猜测。要不要也清，请裁定。
@@ -96,3 +96,12 @@ Updated: 2026-11-27（新建）
 - 2026-11-28，合并（durio-merge-129）：`impl/129`（HEAD `b804feefc`，含产品提交 `4d64953e9` 与合并提交 `1edcdc60d`）以 `--no-ff` 并入 `int/data-lifecycle-125`，合并提交 `1f06d7813`。`impl/129` 已包含集成分支原 HEAD `f5d611125`，无冲突。
   - 检查：复用实现者合并提交 `1edcdc60d` 的提交 hook `pnpm check`（`.scratch/checks/129/commit/pre-commit-merge.log`，`exitCode` 0，Rust 合计 1352 通过／0 失败／26 ignored）。依据：合并结果的整棵树与 `impl/129` HEAD 完全相同（`git diff impl/129 1f06d7813` 为空），`b804feefc` 相对 `1edcdc60d` 只改 `.scratch/`。
   - 已删除 worktree `.claude/worktrees/impl-129`，分支 `impl/129` 保留。未推送，未写 GitHub。
+- 2026-11-28，评审修复（`impl/125-review-fix`）：修复范围见 `~/Durio-artifacts/p2-125-int/review/fix-scope.md`（裁定人 gpt-6.2-astra，用户授权），评审报告 `review/code-review.md`。证据在 `.scratch/checks/125-review-fix/<条目>/`，CRAP 与变异见 `.scratch/checks/125-review-fix/metrics/README.md`。每个提交的 pre-commit 都跑过完整 `pnpm check` 并通过；未推送，未写 GitHub；State、Status、验收框未改。
+  - P-1＋存疑⑤（`1f96ecf1a`）：内容清理同时按位置清掉各版本计划与用户确认里该 Turn 的输入摘录，以及该 Run 检查结果里的问题文本，原处写「内容已清理」；确认处两边都是这个占位时，不再判为仍然适用。草稿带上起草时读到的 Turn，保存时在同一把锁内按此刻重述，旧草稿不会把已清内容写回。
+  - P-2＋P-8（`4f50e3908`）：清理工具调用命令，以及本 Run 经 `dev_server` 启动、只属于它的会话命令；同时重绑待核对对象的 binding：原先适用的解除仍然适用，原先已失配的仍然失配。界面显示「命令内容已清理」。
+  - P-3（`469f9b63e`）：清理与彻底清除共用同一个进程谓词，已登记但尚未交出的调用也算仍在运行；迟到的检查证据不写回问题文本，迟到的 Attempt 响应改指空内容，结局与用量保留。
+  - T1（`d705883d7`）＋T1b（`17951ad30`，裁定 T1b）：清掉导出视为内容的自由文本；审批资源只清 requested、resolved，保留 action，因此 `keeps` 与界面上保留作业的说明不回退；已清理 Run 的批准不再参与授权匹配。
+  - T3（`8b1cd0da7`）＋T3b（`76fec7f3a`，裁定 T3b）：账本已落盘而核心库提交失败时，提示「当前清理未完成，意图已记账，恢复后会补做（原因）」；其余执行失败写「内容清理未完成：原因」，界面原样显示宿主给出的这句话。
+  - T4（`15de40a03`）：本票记录中首次 hook 失败的原因改为「端口 60667 已占用，服务未启动，与本票无关」。
+  - P-15（`b033c61f2`）：已清理 Run 的审批卡片，用途、命令和资源处显示「内容已清理」。
+  - D-2（`25e7e08a4`）：内容清理的确认框列出可能仍含原文的应用内副本及其时间，默认保留；逐份勾选的才删除整份；写明账本防止恢复后内容复活，外部导出与 Time Machine 由用户自行管理。

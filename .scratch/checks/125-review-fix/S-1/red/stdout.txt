@@ -1,0 +1,34 @@
+
+running 3 tests
+test trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did ... FAILED
+test trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result ... FAILED
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... FAILED
+
+failures:
+
+---- trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did stdout ----
+
+thread 'trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did' (50762213) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:447:27:
+called `Result::unwrap()` on an `Err` value: "无法读取 /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIGGCQZ/apps/durio-data/replaced：Permission denied (os error 13)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result stdout ----
+
+thread 'trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result' (50762212) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:411:21:
+the erasure committed, so its result comes back: "彻底清除已完成，但应用内副本 /private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpI81qIA/apps/durio-data/replaced/core-1795860094000 未能删除：Permission denied (os error 13)"
+
+---- trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked stdout ----
+
+thread 'trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked' (50762214) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:340:9:
+assertion `left == right` failed
+  left: ([InAppCopy { kind: Snapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxZFGPH/apps/durio-data/backups/core-v1-01a2219a-5c30-7bcf-b4b3-ac65e99e3c7d.db", saved_at: 1795860094000, outcome: None }, InAppCopy { kind: FailedSnapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxZFGPH/apps/durio-data/backups/core-v1-01a2219a-6018-7332-aa70-cab6b1a6b380.db.partial", saved_at: 1795860095000, outcome: None }, InAppCopy { kind: Replaced, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxZFGPH/apps/durio-data/replaced/core-1795860096000", saved_at: 1795860096000, outcome: None }], None)
+ right: ([InAppCopy { kind: Snapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxZFGPH/apps/durio-data/backups/core-v1-01a2219a-5c30-7bcf-b4b3-ac65e99e3c7d.db", saved_at: 1795860094000, outcome: Some(Kept) }, InAppCopy { kind: FailedSnapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxZFGPH/apps/durio-data/backups/core-v1-01a2219a-6018-7332-aa70-cab6b1a6b380.db.partial", saved_at: 1795860095000, outcome: Some(Kept) }, InAppCopy { kind: Replaced, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxZFGPH/apps/durio-data/replaced/core-1795860096000", saved_at: 1795860096000, outcome: Some(Kept) }], None)
+
+
+failures:
+    trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result
+    trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did
+    trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1269 filtered out; finished in 0.43s
+

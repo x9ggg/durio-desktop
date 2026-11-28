@@ -1,0 +1,7 @@
+
+running 2 tests
+test store::runs::tests::cleanup::cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches ... ok
+test store::runs::tests::cleanup::cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1289 filtered out; finished in 0.24s
+

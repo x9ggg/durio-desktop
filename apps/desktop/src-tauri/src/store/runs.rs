@@ -275,7 +275,8 @@ impl CoreStore {
         }
     }
 
-    /// 记录 Attempt 的结束事实；只对进行中的 Attempt 生效。
+    /// 记录 Attempt 的结束事实；只对进行中的 Attempt 生效。所属 Run 的内容已在其间清理时，响应记为与请求一样
+    /// 已清空（评审修复 P-3：清理先把请求改指空内容），错误说明也不写回（已定 T1），结局与用量照记。
     pub fn finish_attempt(
         &mut self,
         attempt_id: &str,
@@ -291,7 +292,11 @@ impl CoreStore {
             usage_params(end.usage.snapshot.as_ref()),
         );
         tx.execute(
-            "UPDATE attempt SET state = ?2, http_status = ?3, ended_at = ?4, response_blob = ?5, error = ?6,
+            "UPDATE attempt SET state = ?2, http_status = ?3, ended_at = ?4,
+                response_blob = iif(?5 IS NOT NULL AND (SELECT r.content_cleared_at IS NOT NULL FROM run r
+                  JOIN model_request m ON m.run_id = r.id WHERE m.id = attempt.model_request_id), request_blob, ?5),
+                error = iif(?6 IS NOT NULL AND (SELECT r.content_cleared_at IS NOT NULL FROM run r
+                  JOIN model_request m ON m.run_id = r.id WHERE m.id = attempt.model_request_id), ?22, ?6),
                 usage_raw = ?7, usage_source = ?8, input_tokens = ?9, cached_input_tokens = ?10,
                 output_tokens = ?11, reasoning_tokens = ?12, total_tokens = ?13,
                 snapshot_raw = ?14, snapshot_source = ?15, snapshot_input_tokens = ?16,
@@ -319,7 +324,8 @@ impl CoreStore {
                 snap.2[2],
                 snap.2[3],
                 snap.2[4],
-                end.usage.late.as_ref().map(json::<ReportedUsage>)
+                end.usage.late.as_ref().map(json::<ReportedUsage>),
+                super::CLEARED_INPUT
             ],
         )?;
         // 提议以已保存的响应记录为依据：响应没能保存时不登记，ToolCall 不能以它为依据执行。

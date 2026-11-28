@@ -179,11 +179,17 @@ impl Review {
 
     /// 固定或取消固定一个批次（票 127）：固定的批次检查点不参与保留规则；接受改动不等于固定。
     pub fn pin(&self, batch_id: &str, pinned: bool) -> Result<(), String> {
-        let changed = self
-            .store()?
+        let store = &mut *self.store()?;
+        let changed = store
             .set_batch_pinned(batch_id, pinned, crate::shared::now_millis())
             .map_err(|e| format!("固定没能记下：{e}"))?;
-        changed.then_some(()).ok_or_else(|| "批次不存在".into())
+        if changed {
+            return Ok(());
+        }
+        match store.batch_checkpoint_cleared(batch_id).map_err(unread)? {
+            Some(true) => Err("检查点已按保留规则清理，无法固定".into()),
+            _ => Err("批次不存在".into()),
+        }
     }
 
     /// 「最早可恢复到」（票 127）：Workspace 里最早一个检查点完好、可以恢复的批次的基线时间。是 Workspace 此刻的

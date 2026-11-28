@@ -1,0 +1,52 @@
+
+running 5 tests
+test checkpoint_retention::tests::making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in ... FAILED
+test checkpoint_retention::tests::making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one ... FAILED
+test checkpoint_retention::tests::making_room_reports_when_the_total_cannot_be_read ... FAILED
+test checkpoint_retention::tests::a_refusal_names_each_blocking_batch_with_its_reason_and_way_out ... FAILED
+test checkpoint_retention::tests::the_maintenance_log_names_the_batches_it_kept_and_why ... FAILED
+
+failures:
+
+---- checkpoint_retention::tests::making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in stdout ----
+
+thread 'checkpoint_retention::tests::making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in' (51471051) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:457:5:
+assertion `left == right` failed
+  left: Err("批次在判断之后变了（已清理、已固定或开始恢复），这次没有清理")
+ right: Ok(())
+
+---- checkpoint_retention::tests::making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one stdout ----
+
+thread 'checkpoint_retention::tests::making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one' (51471049) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:479:5:
+assertion `left == right` failed
+  left: Err("synthetic unreadable review")
+ right: Ok(())
+
+---- checkpoint_retention::tests::making_room_reports_when_the_total_cannot_be_read stdout ----
+
+thread 'checkpoint_retention::tests::making_room_reports_when_the_total_cannot_be_read' (51471050) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:527:5:
+核心库读取失败：no such table: checkpoint_entry
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- checkpoint_retention::tests::a_refusal_names_each_blocking_batch_with_its_reason_and_way_out stdout ----
+
+thread 'checkpoint_retention::tests::a_refusal_names_each_blocking_batch_with_its_reason_and_way_out' (51471048) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:512:9:
+超过 7 字节 in synthetic unreadable review
+
+---- checkpoint_retention::tests::the_maintenance_log_names_the_batches_it_kept_and_why stdout ----
+
+thread 'checkpoint_retention::tests::the_maintenance_log_names_the_batches_it_kept_and_why' (51471052) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:554:5:
+assertion `left == right` failed: {"at":1798540688690,"blobs":{"complete":true,"failed":[],"fresh":0,"from":null,"referenced":2,"removed":0,"to":"9160d4be34c8695bd172a76c7c7966587ea5a4d991ad22c87b2b91af54aa9ebb"},"checkpoints":{"cleared":0,"complete":true,"failed":[],"from":null,"held":1,"to":[1795862288690,"01a221bb-d922-738a-ac51-370e97a90c85"]},"event":"maintenance","snapshots":{"failed":[],"kept":0,"removed":[]}}
+  left: Null
+ right: Array [Object {"batchId": String("01a221bb-d922-738a-ac51-370e97a90c85"), "hold": String("pinned")}]
+
+
+failures:
+    checkpoint_retention::tests::a_refusal_names_each_blocking_batch_with_its_reason_and_way_out
+    checkpoint_retention::tests::making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one
+    checkpoint_retention::tests::making_room_reports_when_the_total_cannot_be_read
+    checkpoint_retention::tests::making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in
+    checkpoint_retention::tests::the_maintenance_log_names_the_batches_it_kept_and_why
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 1276 filtered out; finished in 1.03s
+

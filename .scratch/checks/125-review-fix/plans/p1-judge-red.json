@@ -1,0 +1,27 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "red",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified"
+ ],
+ "expectedTests": [
+  "verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified"
+ ]
+}

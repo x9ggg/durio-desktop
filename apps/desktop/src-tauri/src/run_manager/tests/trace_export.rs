@@ -44,6 +44,7 @@ async fn a_real_run_exports_its_trace_tool_output_and_attachment_without_the_ups
     let done = fx
         .manager
         .export_runs(
+            &fx.area,
             &fx.workspace_id,
             &RunSelection::Runs {
                 run_ids: vec![run.id.clone()],
@@ -144,4 +145,94 @@ async fn a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger(
     }
     assert!(!output.contains("SYNTHETIC_LEDGER_ENTRY"), "{output}");
     fx.shutdown().await;
+}
+
+/// 评审修复 D-4：启动后还没跑过 Run、也没打开设置时，宿主还不知道当前凭证；导出的扫描集要自己纳入此刻启用、获准读取的
+/// 来源（这里是开发接缝的环境变量）的凭证。
+#[tokio::test]
+async fn the_export_scan_includes_the_credential_of_the_source_enabled_now() {
+    let fx = fx().await;
+    assert!(
+        fx.manager
+            .redactor()
+            .redact(SYNTHETIC_UPSTREAM_KEY)
+            .contains(SYNTHETIC_UPSTREAM_KEY),
+        "nothing has read the credential yet"
+    );
+    let (scan, coverage) = fx.manager.export_scan().unwrap();
+    assert!(
+        !scan
+            .redact(SYNTHETIC_UPSTREAM_KEY)
+            .contains(SYNTHETIC_UPSTREAM_KEY)
+    );
+    assert!(coverage.contains("当前启用的模型服务"), "{coverage}");
+    fx.shutdown().await;
+}
+
+/// 评审修复 D-4：适用的来源（已启用的钥匙串凭证）读不出时核对不了，导出停止并说明，所选目录里什么都不出现。
+#[tokio::test]
+async fn an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing() {
+    let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    fx.credentials.set(
+        KEYCHAIN_SERVICE,
+        "fake-upstream",
+        Err(durio_platform::CredentialFailure::Denied { code: -128 }),
+    );
+    let out = tempfile::tempdir().unwrap();
+    let refused = fx
+        .manager
+        .export_runs(
+            &fx.area,
+            &fx.workspace_id,
+            &RunSelection::Before { before: i64::MAX },
+            out.path(),
+            &app(),
+        )
+        .unwrap_err();
+    assert!(
+        refused.starts_with("无法核对当前模型服务的凭证（") && refused.ends_with("），没有导出"),
+        "{refused}"
+    );
+    assert_eq!(std::fs::read_dir(out.path()).unwrap().count(), 0);
+    fx.shutdown().await;
+}
+
+/// 评审修复 D-4：当前模型服务已停用或撤权时不读取它的凭证（此时读会失败），导出照常完成，manifest 如实写明覆盖范围。
+#[tokio::test]
+async fn an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential() {
+    use durio_protocol::app::ModelServiceChange;
+    for change in [ModelServiceChange::Disable, ModelServiceChange::Revoke] {
+        let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+        let run = fx.start("durio-fake:reply-only");
+        fx.finished(&run.id).await;
+        fx.manager.change_model_service(change).unwrap();
+        fx.credentials.set(
+            KEYCHAIN_SERVICE,
+            "fake-upstream",
+            Err(durio_platform::CredentialFailure::Denied { code: -128 }),
+        );
+        let out = tempfile::tempdir().unwrap();
+        let done = fx
+            .manager
+            .export_runs(
+                &fx.area,
+                &fx.workspace_id,
+                &RunSelection::Runs {
+                    run_ids: vec![run.id.clone()],
+                },
+                out.path(),
+                &app(),
+            )
+            .unwrap_or_else(|e| panic!("{change:?}: {e}"));
+        let manifest: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(std::path::Path::new(&done.directory).join("manifest.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            manifest["redactionCoverage"],
+            "本进程已知的凭证（当前模型服务已停用或撤权，不读取它的凭证）",
+            "{change:?}"
+        );
+        fx.shutdown().await;
+    }
 }

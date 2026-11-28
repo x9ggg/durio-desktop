@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { ProcessRecovery } from '@durio/protocol';
 import { latestOnly } from './runView.ts';
+import { shownCommand } from './contentCleanupView.ts';
 import { releaseCard, releaseLines, releaseRequest, savingLabel } from './recoveryReleaseView.ts';
 
 /** 72-A：Run 详情中的遗留 writer；查询和确认都由宿主针对持久对象核对。 */
@@ -36,7 +37,7 @@ function RecoveryCard({ item, onConfirmed }: { item: ProcessRecovery; onConfirme
   return (
     <section className="rounded-md border border-line bg-subtle p-3 text-xs">
       <h4 className="font-medium text-primary">遗留进程 · {view.title}</h4>
-      <p className="mt-1 font-mono break-all text-body">命令：{item.command}</p>
+      <p className="mt-1 font-mono break-all text-body">命令：{shownCommand(item.command)}</p>
       <p className="font-mono break-all text-body">工作目录：{item.workspaceRoot}</p>
       <p className="font-mono break-all text-muted">{view.subject}</p>
       {releaseLines(item).map((line) => (

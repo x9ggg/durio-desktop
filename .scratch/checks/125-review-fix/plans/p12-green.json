@@ -1,0 +1,29 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "green",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric",
+  "trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty"
+ ],
+ "expectedTests": [
+  "trace_export::tests::usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric",
+  "trace_export::tests::usage_csv_has_a_row_per_measurement_and_subtotals_by_run_and_currency_with_gaps_left_empty"
+ ]
+}

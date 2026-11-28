@@ -1,0 +1,43 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/approvalView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger/Ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup/TraceCleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+KILLED    apps/desktop/src-tauri/src/store/restore.rs:98 0 -> 1
+Function            Namespace                                 Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------
+batch_workspace     durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+end_restore         durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+end_restore_item    durio_desktop::store::restore::CoreStore       0         0          0      2    n/a
+enum_col            durio_desktop::store::restore                  0         0          0      0    n/a
+json                durio_desktop::store::restore                  0         0          0      0    n/a
+json_col            durio_desktop::store::restore                  0         0          0      0    n/a
+one_text            durio_desktop::store::restore::CoreStore       0         0          0      1    n/a
+restore_head        durio_desktop::store::restore                  0         0          0      2    n/a
+restore_item        durio_desktop::store::restore                  0         0          0      2    n/a
+restore_items       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restored_since_task durio_desktop::store::restore::CoreStore       0         0          0      2    n/a
+restored_write      durio_desktop::store::restore                  0         0          0      6    n/a
+restored_writes     durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restores            durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+restoring           durio_desktop::store::restore                  0         0          0      0    n/a
+settle_restore      durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+settle_restores     durio_desktop::store::restore                  0         0          0      0    n/a
+state_of            durio_desktop::store::restore                  0         0          0      3    n/a
+unsettled_run       durio_desktop::store::restore::CoreStore       0         0          0      0    n/a
+begin_restore       durio_desktop::store::restore::CoreStore       1         0          0      1 100.0%
+--------------------------------------------------------------------------------------------------------
+Total                                                              1         0          0     19  100.0%
+exit=0

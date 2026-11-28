@@ -1,0 +1,7 @@
+
+running 2 tests
+test trace_export::tests::an_export_into_the_app_data_area_is_refused_and_says_why ... ok
+test trace_export::tests::exporting_picked_runs_makes_one_directory_whose_records_and_attachments_match_the_store ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1283 filtered out; finished in 0.27s
+

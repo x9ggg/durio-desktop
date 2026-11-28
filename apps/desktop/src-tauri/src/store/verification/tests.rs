@@ -545,7 +545,7 @@ fn model_requests_restored_paths_and_the_task_scope_are_read_for_the_judgment() 
         .execute_batch(&format!(
             "INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at) VALUES ('cp', '{ws}', '/ws', 1);
              INSERT INTO change_batch VALUES ('b', 'r1', 1, '{ws}', 'released', 'cp', 1, 2, NULL, NULL);
-             INSERT INTO checkpoint_restore VALUES ('x', 'b', 'batch', 'holdBatch', 'cp', 5, 9);
+             INSERT INTO checkpoint_restore VALUES ('x', 'b', 'batch', 'holdBatch', 'cp', 5, 9, NULL);
              INSERT INTO restore_item VALUES ('x', 0, 'src/a.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', '{{\"outcome\":\"restored\"}}', 8);
              INSERT INTO restore_item VALUES ('x', 1, 'src/c.js', '{{\"kind\":\"renamed\",\"from\":\"src/old.js\"}}', '{{}}', '{{}}', '{{\"outcome\":\"restored\"}}', 8);
              INSERT INTO restore_item VALUES ('x', 2, 'src/held.js', '{{\"kind\":\"modified\"}}', '{{}}', '{{}}', '{{\"outcome\":\"untouched\",\"detail\":\"held\"}}', 8);
@@ -702,4 +702,391 @@ fn a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased() {
         fx.store.gap_acceptances(&first.task_id).unwrap(),
         [expected]
     );
+}
+
+// —— 评审修复 P-1（票 129）：内容清理也清掉复制进验证记录的输入摘录与工具输出 ——
+
+/// 同一 Task 上三个已结束的 Run，输入各不相同；第二、三个接着前一个。
+fn three_turns(fx: &mut Fx) -> durio_protocol::app::RunSummary {
+    use crate::store::{Continuation, TurnInput};
+    let first = accept(fx, "r1");
+    fx.store
+        .finish_run("r1", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    let workspace_id = fx.workspace_id.clone();
+    let mut last = first.turn_id.clone();
+    for (run, input) in [
+        ("r2", "SYNTHETIC_SECOND_ASK"),
+        ("r3", "SYNTHETIC_THIRD_ASK"),
+    ] {
+        let next = fx
+            .store
+            .accept_run_once(
+                crate::store::NewRun {
+                    run_id: run,
+                    workspace_id: &workspace_id,
+                    input,
+                    binding: &crate::store::runs::tests::binding(run),
+                },
+                &TurnInput {
+                    task: Some(Continuation {
+                        task_id: &first.task_id,
+                        last_turn: &last,
+                    }),
+                    ..TurnInput::default()
+                },
+                &crate::store::CommandReceipt {
+                    scope: "startRun",
+                    key: run,
+                    content_sha256: run,
+                },
+            )
+            .unwrap();
+        last = next.turn_id.clone();
+        fx.store
+            .finish_run(run, &durio_protocol::app::RunStatus::Completed, None)
+            .unwrap();
+    }
+    first
+}
+
+/// 需求条目：按受理顺序列出 `excerpts`。
+fn requirement_from(excerpts: &[&str]) -> PlanItem {
+    PlanItem {
+        sources: excerpts
+            .iter()
+            .enumerate()
+            .map(|(i, text)| durio_protocol::verification::PlanSource {
+                label: format!("Turn {} 输入", i + 1),
+                path: None,
+                line: None,
+                version: None,
+                excerpt: (*text).to_owned(),
+            })
+            .collect(),
+        ..requirement_item()
+    }
+}
+
+fn excerpts(item: &PlanItem) -> Vec<String> {
+    item.sources.iter().map(|s| s.excerpt.clone()).collect()
+}
+
+/// 两个计划版本（第二、三个 Turn 各一版）与一次用户确认都复制了输入摘录；第二个 Run 的检查从工具输出里摘出问题。
+fn copied_into_verification(fx: &mut Fx, task: &str) {
+    let two = ["say hi", "SYNTHETIC_SECOND_ASK"];
+    let three = ["say hi", "SYNTHETIC_SECOND_ASK", "SYNTHETIC_THIRD_ASK"];
+    let turn: String = fx
+        .store
+        .conn
+        .query_row("SELECT turn_id FROM run WHERE id = 'r3'", [], |r| r.get(0))
+        .unwrap();
+    fx.store
+        .save_discovered_plan(task, &turn, &[requirement_from(&two)])
+        .unwrap();
+    let plan = fx
+        .store
+        .save_discovered_plan(task, &turn, &[requirement_from(&three)])
+        .unwrap();
+    let manifest = fx.blobs.put(b"{\"files\":{}}", "application/json").unwrap();
+    fx.store
+        .record_confirmation(
+            task,
+            &plan.plan_id,
+            &requirement_from(&three),
+            "works",
+            &manifest,
+        )
+        .unwrap();
+    let (call, _) = finished_call(fx, "r2", "npm test");
+    let mut found = result();
+    found.problems[0].message = "SYNTHETIC_TOOL_PROBLEM".into();
+    fx.store
+        .record_check(&NewCheck {
+            tool_call_id: &call,
+            plan_id: &plan.plan_id,
+            item_key: "script:test",
+            necessity: Necessity::Required,
+            cwd: "/ws",
+            environment: &CheckEnvironment {
+                variables: vec![],
+                tools: vec![],
+            },
+            inputs_blob: &manifest,
+            inputs: &InputManifest {
+                blob_id: manifest.id().to_owned(),
+                files: 0,
+                unreadable: vec![],
+            },
+            unsaved: &[],
+            started_at: 10,
+            ended_at: 20,
+            result: &found,
+        })
+        .unwrap();
+}
+
+/// 各版本计划的需求摘录（按版本），与用户确认里的摘录。
+fn copied(fx: &Fx, task: &str) -> (Vec<Vec<String>>, Vec<Vec<String>>) {
+    let plans: Vec<String> = fx
+        .store
+        .conn
+        .prepare("SELECT items FROM verification_plan WHERE task_id = ?1 ORDER BY version")
+        .unwrap()
+        .query_map([task], |r| r.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    let plans = plans
+        .iter()
+        .map(|text| {
+            let items: Vec<PlanItem> = serde_json::from_str(text).unwrap();
+            excerpts(&items[0])
+        })
+        .collect();
+    let confirmed = fx
+        .store
+        .confirmations(task)
+        .unwrap()
+        .iter()
+        .map(|c| excerpts(&c.item))
+        .collect();
+    (plans, confirmed)
+}
+
+fn clean(fx: &mut Fx, run: &str, cleaning: crate::store::Cleaning) {
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    fx.store
+        .clean_run_content(&[run.to_owned()], &empty, 11, cleaning, |_| Ok(()))
+        .unwrap();
+}
+
+fn erase(fx: &mut Fx, run: &str) {
+    fx.store
+        .erase_runs(
+            &[run.to_owned()],
+            &std::collections::HashMap::new(),
+            12,
+            crate::store::Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+}
+
+#[test]
+fn cleaning_a_turn_replaces_its_input_in_every_plan_version_and_confirmation_and_its_check_problems()
+ {
+    const CLEARED: &str = "内容已清理";
+    let mut fx = fx();
+    let task = three_turns(&mut fx).task_id;
+    copied_into_verification(&mut fx, &task);
+
+    clean(&mut fx, "r2", crate::store::Cleaning::Clean { whole: true });
+    assert_eq!(
+        copied(&fx, &task),
+        (
+            vec![
+                vec!["say hi".to_owned(), CLEARED.into()],
+                vec![
+                    "say hi".to_owned(),
+                    CLEARED.into(),
+                    "SYNTHETIC_THIRD_ASK".into()
+                ],
+            ],
+            vec![vec![
+                "say hi".to_owned(),
+                CLEARED.into(),
+                "SYNTHETIC_THIRD_ASK".into()
+            ]],
+        ),
+        "only the cleaned turn's excerpt goes; the neighbours and the decision stay"
+    );
+    let checks = fx.store.checks(&task).unwrap();
+    assert_eq!(checks[0].result.problems[0].message, CLEARED);
+    assert_eq!(
+        (
+            checks[0].result.problems[0].path.as_str(),
+            checks[0].result.problems[0].line
+        ),
+        ("src/a.ts", 3),
+        "where the problem was stays"
+    );
+    let kept: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT (SELECT group_concat(items) FROM verification_plan) || (SELECT group_concat(item) FROM verification_confirmation) || (SELECT group_concat(result) FROM verification_check)",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        !kept.contains("SYNTHETIC_SECOND_ASK") && !kept.contains("SYNTHETIC_TOOL_PROBLEM"),
+        "{kept}"
+    );
+
+    // 之后彻底清除第一个 Turn：按位置找到的是它，不是已清理的邻居。
+    erase(&mut fx, "r1");
+    assert_eq!(
+        copied(&fx, &task).0[1],
+        [crate::store::ERASED_INPUT, CLEARED, "SYNTHETIC_THIRD_ASK"]
+    );
+    // 重放（快照恢复后）再清理第三个：已清理的占位仍算作在场的 Turn。
+    clean(&mut fx, "r3", crate::store::Cleaning::Replay);
+    assert_eq!(
+        copied(&fx, &task).0[1],
+        [crate::store::ERASED_INPUT, CLEARED, CLEARED]
+    );
+}
+
+#[test]
+fn a_turn_cleaned_after_an_earlier_one_was_erased_is_found_by_position_among_the_remaining() {
+    const CLEARED: &str = "内容已清理";
+    let mut fx = fx();
+    let task = three_turns(&mut fx).task_id;
+    copied_into_verification(&mut fx, &task);
+
+    erase(&mut fx, "r1");
+    clean(&mut fx, "r2", crate::store::Cleaning::Clean { whole: true });
+    let (plans, confirmed) = copied(&fx, &task);
+    assert_eq!(
+        plans,
+        [
+            vec![crate::store::ERASED_INPUT.to_owned(), CLEARED.into()],
+            vec![
+                crate::store::ERASED_INPUT.to_owned(),
+                CLEARED.into(),
+                "SYNTHETIC_THIRD_ASK".into()
+            ],
+        ]
+    );
+    assert_eq!(confirmed[0][1], CLEARED);
+}
+
+/// 存疑⑤：起草时读到的 Turn 在写入之前被清理或彻底清除（有序交错，不靠竞速），旧草稿不把它的输入写回。
+#[test]
+fn a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input() {
+    const CLEARED: &str = "内容已清理";
+    let drafted = |fx: &Fx| {
+        let turns: Vec<String> = fx
+            .store
+            .conn
+            .prepare("SELECT turn_id FROM run WHERE id IN ('r1', 'r2') ORDER BY turn_seq")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let turn: String = fx
+            .store
+            .conn
+            .query_row("SELECT turn_id FROM run WHERE id = 'r3'", [], |r| r.get(0))
+            .unwrap();
+        let items = [requirement_from(&[
+            "say hi",
+            "SYNTHETIC_SECOND_ASK",
+            "SYNTHETIC_THIRD_ASK",
+        ])];
+        (turns, turn, items)
+    };
+    let labelled =
+        |plan: &durio_protocol::verification::VerificationPlan| -> Vec<(String, String)> {
+            plan.items[0]
+                .sources
+                .iter()
+                .map(|s| (s.label.clone(), s.excerpt.clone()))
+                .collect()
+        };
+
+    let mut fx = fx();
+    let task = three_turns(&mut fx).task_id;
+    let (basis, turn, items) = drafted(&fx);
+    clean(&mut fx, "r2", crate::store::Cleaning::Clean { whole: true });
+    let saved = fx
+        .store
+        .save_drafted_plan(&task, &turn, &items, &basis)
+        .unwrap();
+    assert_eq!(
+        labelled(&saved),
+        [
+            ("Turn 1 输入".to_owned(), "say hi".to_owned()),
+            ("Turn 2 输入".into(), CLEARED.into()),
+            ("Turn 3 输入".into(), "SYNTHETIC_THIRD_ASK".into()),
+        ]
+    );
+
+    let mut fx = super::super::runs::tests::fx();
+    let task = three_turns(&mut fx).task_id;
+    let (basis, turn, items) = drafted(&fx);
+    erase(&mut fx, "r1");
+    let saved = fx
+        .store
+        .save_drafted_plan(&task, &turn, &items, &basis)
+        .unwrap();
+    assert_eq!(
+        labelled(&saved),
+        [
+            ("Turn 1 输入".to_owned(), "SYNTHETIC_SECOND_ASK".to_owned()),
+            ("Turn 2 输入".into(), "SYNTHETIC_THIRD_ASK".into()),
+        ],
+        "a version drafted after the erasure would not list it at all"
+    );
+    let all: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT group_concat(items) FROM verification_plan",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(!all.contains("say hi"), "{all}");
+}
+
+/// 评审修复 P-3：工具结局先落库、检查证据随后才写（run_manager 的 finish_dispatched）；其间清理了 Run 时，
+/// 证据保留结论与位置，不写回工具输出摘出的问题。
+#[test]
+fn a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems() {
+    let mut fx = fx();
+    let run = accept(&mut fx, "r1");
+    let plan = fx
+        .store
+        .save_discovered_plan(&run.task_id, &run.turn_id, &items("npm test"))
+        .unwrap();
+    let (call, _) = finished_call(&mut fx, "r1", "npm test");
+    fx.store
+        .finish_run("r1", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    clean(&mut fx, "r1", crate::store::Cleaning::Clean { whole: true });
+
+    let manifest = fx.blobs.put(b"{\"files\":{}}", "application/json").unwrap();
+    let mut found = result();
+    found.problems[0].message = "SYNTHETIC_TOOL_PROBLEM".into();
+    fx.store
+        .record_check(&NewCheck {
+            tool_call_id: &call,
+            plan_id: &plan.plan_id,
+            item_key: "script:test",
+            necessity: Necessity::Required,
+            cwd: "/ws",
+            environment: &CheckEnvironment {
+                variables: vec![],
+                tools: vec![],
+            },
+            inputs_blob: &manifest,
+            inputs: &InputManifest {
+                blob_id: manifest.id().to_owned(),
+                files: 0,
+                unreadable: vec![],
+            },
+            unsaved: &[],
+            started_at: 10,
+            ended_at: 20,
+            result: &found,
+        })
+        .unwrap();
+    let evidence = fx.store.checks(&run.task_id).unwrap().remove(0);
+    let mut expected = found.clone();
+    expected.problems[0].message = crate::store::CLEARED_INPUT.into();
+    assert_eq!(evidence.result, expected);
 }

@@ -1,0 +1,20 @@
+
+running 1 test
+test trace_cleanup::tests::content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones ... FAILED
+
+failures:
+
+---- trace_cleanup::tests::content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones stdout ----
+
+thread 'trace_cleanup::tests::content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones' (55658455) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:516:5:
+assertion `left == right` failed: the older snapshot predates the run
+  left: []
+ right: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBsmarU/apps/durio-data/backups/core-v1-01a22292-54a8-7ca4-bc79-10fc5e211a61.db", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpBsmarU/apps/durio-data/backups/core-v1-01a22292-5890-7f5e-98f6-025a71989c33.db"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_cleanup::tests::content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1291 filtered out; finished in 0.12s
+

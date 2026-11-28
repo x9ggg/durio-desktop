@@ -1,0 +1,43 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "checkpoint_retention::tests::making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in",
+    "checkpoint_retention::tests::making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one",
+    "checkpoint_retention::tests::a_refusal_names_each_blocking_batch_with_its_reason_and_way_out",
+    "checkpoint_retention::tests::making_room_reports_when_the_total_cannot_be_read",
+    "checkpoint_retention::tests::the_maintenance_log_names_the_batches_it_kept_and_why",
+    "checkpoint_retention::tests::making_room_clears_what_it_safely_can_and_refuses_when_nothing_can_go",
+    "checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass",
+    "checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break",
+    "checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit"
+  ],
+  "expectedTests": [
+    "checkpoint_retention::tests::making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in",
+    "checkpoint_retention::tests::making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one",
+    "checkpoint_retention::tests::a_refusal_names_each_blocking_batch_with_its_reason_and_way_out",
+    "checkpoint_retention::tests::making_room_reports_when_the_total_cannot_be_read",
+    "checkpoint_retention::tests::the_maintenance_log_names_the_batches_it_kept_and_why",
+    "checkpoint_retention::tests::making_room_clears_what_it_safely_can_and_refuses_when_nothing_can_go",
+    "checkpoint_retention::tests::the_maintenance_job_clears_expired_checkpoints_and_logs_the_pass",
+    "checkpoint_retention::tests::a_sweep_yields_when_its_slice_is_used_and_the_next_resumes_from_the_break",
+    "checkpoint_retention::tests::over_capacity_clears_the_oldest_until_the_deduplicated_bytes_fit"
+  ]
+}

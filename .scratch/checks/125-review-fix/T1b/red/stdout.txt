@@ -1,0 +1,18 @@
+
+running 1 test
+test store::runs::tests::cleanup::cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches ... FAILED
+
+failures:
+
+---- store::runs::tests::cleanup::cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches stdout ----
+
+thread 'store::runs::tests::cleanup::cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches' (55164075) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:458:5:
+still a kept job's approval
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1290 filtered out; finished in 0.11s
+

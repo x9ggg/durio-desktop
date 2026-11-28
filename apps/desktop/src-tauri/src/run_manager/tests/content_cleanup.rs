@@ -121,6 +121,7 @@ async fn cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_us
             &RunSelection::Runs {
                 run_ids: vec![run_id.clone()],
             },
+            &Default::default(),
         )
         .unwrap();
     assert_eq!(cleaned.cleared, vec![run_id.clone()]);
@@ -232,6 +233,7 @@ async fn cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_us
             &RunSelection::Runs {
                 run_ids: vec![run_id.clone()],
             },
+            &Default::default(),
         )
         .unwrap();
     assert_eq!(
@@ -289,7 +291,7 @@ async fn an_attachment_another_run_also_sent_is_named_as_staying_on_this_machine
 
     let cleaned = fx
         .cleanup()
-        .clean(&fx.workspace_id, &pick(&[&first]))
+        .clean(&fx.workspace_id, &pick(&[&first]), &Default::default())
         .unwrap();
     assert_eq!(cleaned.shared_attachments, preview.shared_attachments);
     let kept = fx.manager.run_detail(&second).unwrap().unwrap();

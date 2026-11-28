@@ -1,0 +1,13 @@
+
+running 8 tests
+test store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response ... ok
+test store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems ... ok
+test store::process_release::tests::cleaning_a_run_keeps_its_confirmed_releases_applying_for_tool_and_instance_holders ... ok
+test store::process_release::tests::a_release_that_no_longer_applied_does_not_apply_again_once_the_command_is_cleaned ... ok
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... ok
+test store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+test run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1262 filtered out; finished in 2.70s
+

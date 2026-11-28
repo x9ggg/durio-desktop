@@ -1,0 +1,20 @@
+
+running 1 test
+test host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore ... FAILED
+
+failures:
+
+---- host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a221a5-42f2-76f8-89cf-8525fe570b7e", pid: 98702, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore' (50979517) panicked at apps/desktop/src-tauri/src/host.rs:1222:14:
+called `Result::unwrap()` on an `Err` value: "撤销与清除账本 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmptgSxJx/ledger/erasures.jsonl 有无法读取的条目：EOF while parsing a list at line 1 column 95"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1272 filtered out; finished in 0.73s
+

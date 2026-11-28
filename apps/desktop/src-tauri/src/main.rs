@@ -676,15 +676,16 @@ async fn preview_content_cleanup(
     off_main(move || cleanup.preview(&workspace_id, &selection)).await?
 }
 
-/// 追踪内容清理（票 129）。
+/// 追踪内容清理（票 129）；`copies` 是用户在确认框里对应用内副本的选择（评审修复 D-2）。
 #[tauri::command]
 async fn clean_run_content(
     host: State<'_, Host>,
     workspace_id: String,
     selection: RunSelection,
+    copies: durio_protocol::app::CopyChoice,
 ) -> Result<ContentCleanup, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.clean(&workspace_id, &selection)).await?
+    off_main(move || cleanup.clean(&workspace_id, &selection, &copies)).await?
 }
 
 /// 追踪彻底清除的预演（票 130）：确认框据此写明范围、跳过的 Run 与原因、仍在本机的附件与应用内副本。
@@ -698,16 +699,16 @@ async fn preview_trace_erasure(
     off_main(move || cleanup.preview_erasure(&workspace_id, &selection)).await?
 }
 
-/// 追踪彻底清除（票 130）；`delete_copies` 为真时一并删除仍含这些记录的应用内副本。
+/// 追踪彻底清除（票 130）；`copies` 是用户在确认框里对应用内副本的选择。
 #[tauri::command]
 async fn erase_runs(
     host: State<'_, Host>,
     workspace_id: String,
     selection: RunSelection,
-    delete_copies: bool,
+    copies: durio_protocol::app::CopyChoice,
 ) -> Result<TraceErasure, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.erase(&workspace_id, &selection, delete_copies)).await?
+    off_main(move || cleanup.erase(&workspace_id, &selection, &copies)).await?
 }
 
 /// 一个 Task 涉及的历史缺口（票 130）。
@@ -725,6 +726,7 @@ async fn task_history_gaps(
 async fn export_runs(
     app: AppHandle,
     host: State<'_, Host>,
+    area: State<'_, Arc<AppDataArea>>,
     workspace_id: String,
     selection: RunSelection,
 ) -> Result<Option<TraceExport>, String> {
@@ -741,9 +743,9 @@ async fn export_runs(
         identifier: app.config().identifier.clone(),
         version: app.package_info().version.to_string(),
     };
-    let runs = host.runs.clone();
+    let (runs, area) = (host.runs.clone(), area.inner().clone());
     off_main(move || {
-        runs.export_runs(&workspace_id, &selection, &destination, &application)
+        runs.export_runs(&area, &workspace_id, &selection, &destination, &application)
             .map(Some)
     })
     .await?

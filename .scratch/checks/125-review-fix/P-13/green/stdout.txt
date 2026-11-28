@@ -1,0 +1,7 @@
+
+running 2 tests
+test checkpoint_retention::tests::a_batch_whose_checkpoint_was_cleared_cannot_be_pinned_but_an_old_pin_can_be_lifted ... ok
+test checkpoint_retention::tests::pinned_pending_conflicted_restoring_and_in_flight_checkpoints_are_kept ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1287 filtered out; finished in 0.65s
+

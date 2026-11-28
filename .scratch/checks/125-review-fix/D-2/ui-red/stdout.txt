@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+ok 1 - 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+  ---
+  duration_ms: 0.746458
+  type: 'test'
+  ...
+# Subtest: 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+ok 2 - 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+  ---
+  duration_ms: 0.321375
+  type: 'test'
+  ...
+# Subtest: 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+ok 3 - 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+  ---
+  duration_ms: 0.202084
+  type: 'test'
+  ...
+# Subtest: 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+ok 4 - 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+  ---
+  duration_ms: 0.1655
+  type: 'test'
+  ...
+# Subtest: 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+ok 5 - 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+  ---
+  duration_ms: 0.091333
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+ok 6 - 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+  ---
+  duration_ms: 0.156708
+  type: 'test'
+  ...
+# Subtest: 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+ok 7 - 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+  ---
+  duration_ms: 0.091833
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+ok 8 - 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+  ---
+  duration_ms: 0.121333
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+not ok 9 - 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+  ---
+  duration_ms: 1.192208
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/contentCleanupView.test.ts:245:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   delete: [
+    +     '/b/x.db',
+    +     '/r/core-2'
+    +   ],
+    -   delete: [],
+        shown: [
+          '/b/x.db',
+          '/r/core-2'
+        ]
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    shown:
+      0: '/b/x.db'
+      1: '/r/core-2'
+    delete:
+  actual:
+    shown:
+      0: '/b/x.db'
+      1: '/r/core-2'
+    delete: <Circular>
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/contentCleanupView.test.ts:252:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a command cleared by content cleanup reads as cleared where the command was
+ok 10 - a command cleared by content cleanup reads as cleared where the command was
+  ---
+  duration_ms: 0.125083
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out
+ok 11 - 评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out
+  ---
+  duration_ms: 0.1525
+  type: 'test'
+  ...
+# Subtest: 评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked
+not ok 12 - 评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked
+  ---
+  duration_ms: 0.166958
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/contentCleanupView.test.ts:285:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    迁移前快照 /data/backups/core-v40-a.db（2026-11-01T00:00:00.000Z）
+    将删除：对话、请求、流事件、最终回复、工具参数与结果、附件，以及由它们派生的内容
+    将保留：Run／Turn 的身份与关系、时间、状态、模型与 Provider、工具名与退出码、用量与费用；合计不变
+    改动批次与检查点不受影响
+    删除是普通的文件删除，不是安全擦除
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/contentCleanupView.test.ts:304:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 10
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.470125

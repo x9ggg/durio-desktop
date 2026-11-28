@@ -1,0 +1,8 @@
+
+running 3 tests
+test run_manager::tests::trace_export::the_export_scan_includes_the_credential_of_the_source_enabled_now ... ok
+test run_manager::tests::trace_export::an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing ... ok
+test run_manager::tests::trace_export::an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1295 filtered out; finished in 2.03s
+

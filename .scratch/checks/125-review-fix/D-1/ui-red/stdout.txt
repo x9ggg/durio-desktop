@@ -1,0 +1,133 @@
+TAP version 13
+# Subtest: rejecting asks the host to restore with the whole batch held on any conflict by default
+ok 1 - rejecting asks the host to restore with the whole batch held on any conflict by default
+  ---
+  duration_ms: 1.538709
+  type: 'test'
+  ...
+# Subtest: changes Outside Agent Reach cannot be rejected and a mixed source is a conflict
+ok 2 - changes Outside Agent Reach cannot be rejected and a mixed source is a conflict
+  ---
+  duration_ms: 0.333458
+  type: 'test'
+  ...
+# Subtest: a held restore says nothing was written and offers only the clean items or a manual merge
+ok 3 - a held restore says nothing was written and offers only the clean items or a manual merge
+  ---
+  duration_ms: 0.140625
+  type: 'test'
+  ...
+# Subtest: a held restore with nothing clean offers no partial restore
+ok 4 - a held restore with nothing clean offers no partial restore
+  ---
+  duration_ms: 0.091167
+  type: 'test'
+  ...
+# Subtest: a partial restore never reads as a whole-batch restore and lists every real outcome
+ok 5 - a partial restore never reads as a whole-batch restore and lists every real outcome
+  ---
+  duration_ms: 0.1645
+  type: 'test'
+  ...
+# Subtest: a complete restore says what now needs review again
+ok 6 - a complete restore says what now needs review again
+  ---
+  duration_ms: 0.078334
+  type: 'test'
+  ...
+# Subtest: an object replaced after the batch is named as replaced, never as a failed read
+ok 7 - an object replaced after the batch is named as replaced, never as a failed read
+  ---
+  duration_ms: 0.079417
+  type: 'test'
+  ...
+# Subtest: a restore lists the changes it kept Outside Agent Reach without counting them as restored
+ok 8 - a restore lists the changes it kept Outside Agent Reach without counting them as restored
+  ---
+  duration_ms: 4.310333
+  type: 'test'
+  ...
+# Subtest: nothing restored and an interrupted restore are reported as such
+ok 9 - nothing restored and an interrupted restore are reported as such
+  ---
+  duration_ms: 0.176584
+  type: 'test'
+  ...
+# Subtest: 评审修复 D-1: a settled interrupted restore says the unrecorded items are unknown, when it was settled, and to review again
+not ok 10 - 评审修复 D-1: a settled interrupted restore says the unrecorded items are unknown, when it was settled, and to review again
+  ---
+  duration_ms: 1.097333
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/restoreView.test.ts:283:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          '恢复 · 2026-11-04T08:00:00.000Z',
+    +     '中断（没有记下结束，未记下结局的项效果未知） · 0 / 1 项已恢复'
+    -     '恢复中断，未记下结局的项效果未知，请重新审阅 · 了结于 2026-11-05T09:00:00.000Z · 0 / 1 项已恢复'
+        ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '恢复 · 2026-11-04T08:00:00.000Z'
+      1: '恢复中断，未记下结局的项效果未知，请重新审阅 · 了结于 2026-11-05T09:00:00.000Z · 0 / 1 项已恢复'
+  actual:
+    0:
+      0: '恢复 · 2026-11-04T08:00:00.000Z'
+      1: '中断（没有记下结束，未记下结局的项效果未知） · 0 / 1 项已恢复'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src/restoreView.test.ts:290:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refused restore says why nothing started
+ok 11 - a refused restore says why nothing started
+  ---
+  duration_ms: 0.121958
+  type: 'test'
+  ...
+# Subtest: the batch card keeps each restore as history with its real result
+ok 12 - the batch card keeps each restore as history with its real result
+  ---
+  duration_ms: 0.090209
+  type: 'test'
+  ...
+# Subtest: a restore result shows only on the batch it belongs to
+ok 13 - a restore result shows only on the batch it belongs to
+  ---
+  duration_ms: 0.09975
+  type: 'test'
+  ...
+# Subtest: a restore result whose batch is no longer listed still shows above the list
+ok 14 - a restore result whose batch is no longer listed still shows above the list
+  ---
+  duration_ms: 0.089208
+  type: 'test'
+  ...
+# Subtest: 票 127: a batch whose checkpoint was cleared offers no restore and says why if asked
+ok 15 - 票 127: a batch whose checkpoint was cleared offers no restore and says why if asked
+  ---
+  duration_ms: 0.0535
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 14
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 125.535083

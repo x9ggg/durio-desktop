@@ -1,0 +1,37 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/approvalView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger/Ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup/TraceCleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+KILLED    apps/desktop/src/approvalView.ts:41 false -> true
+KILLED    apps/desktop/src/approvalView.ts:62 === -> !==
+KILLED    apps/desktop/src/approvalView.ts:65 || -> &&
+Function         Namespace     Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------
+accessFact       approvalView       0         0          0      2    n/a
+answerLine       approvalView       0         0          0      0    n/a
+approvalStatus   approvalView       0         0          0      0    n/a
+approvedStatus   approvalView       0         0          0      5    n/a
+canRevoke        approvalView       0         0          0      5    n/a
+decision         approvalView       0         0          0      1    n/a
+endedText        approvalView       0         0          0      0    n/a
+refusedText      approvalView       0         0          0      0    n/a
+restartNote      approvalView       0         0          0      9    n/a
+revokeLine       approvalView       0         0          0      0    n/a
+rulesView        approvalView       0         0          0      6    n/a
+scopeText        approvalView       0         0          0      0    n/a
+sourceText       approvalView       0         0          0      0    n/a
+unrevoked        approvalView       0         0          0      2    n/a
+describeApproval approvalView       3         0          0      7 100.0%
+-------------------------------------------------------------------------
+Total                               3         0          0     37  100.0%

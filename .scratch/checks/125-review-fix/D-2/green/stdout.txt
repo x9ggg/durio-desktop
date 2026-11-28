@@ -1,0 +1,8 @@
+
+running 3 tests
+test trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result ... ok
+test trace_cleanup::tests::content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones ... ok
+test run_manager::tests::content_cleanup::cleaning_a_runs_content_deletes_what_was_said_and_keeps_the_skeleton_usage_and_cost ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1289 filtered out; finished in 13.11s
+

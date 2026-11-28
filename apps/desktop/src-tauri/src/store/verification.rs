@@ -18,6 +18,42 @@ use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
 use crate::workspace_files::RegisteredRoot;
 
+/// 需求来源里第 `position` 个（从 0 起）Turn 的说明。
+pub fn turn_label(position: usize) -> String {
+    format!("Turn {} 输入", position + 1)
+}
+
+/// 按此刻的 Turn 重述草稿的需求来源（见 [`CoreStore::save_drafted_plan`]）：前 `basis.len()` 条依次来自
+/// `basis`，之后是这次的输入。去掉来源后按位置重新编号，与此刻起草的结果一致。
+fn restated(
+    conn: &Connection,
+    task_id: &str,
+    items: &[PlanItem],
+    basis: &[String],
+) -> rusqlite::Result<Vec<PlanItem>> {
+    let now: std::collections::HashMap<String, bool> = conn
+        .prepare(
+            "SELECT r.turn_id, r.content_cleared_at IS NOT NULL FROM run r WHERE r.task_id = ?1",
+        )?
+        .query_map([task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut items = items.to_vec();
+    for item in items.iter_mut().filter(|i| i.key == "requirement") {
+        let mut sources = vec![];
+        for (i, mut source) in std::mem::take(&mut item.sources).into_iter().enumerate() {
+            match basis.get(i).map(|turn| now.get(turn)) {
+                Some(None) => continue,
+                Some(Some(true)) => source.excerpt = super::CLEARED_INPUT.to_owned(),
+                _ => {}
+            }
+            source.label = turn_label(sources.len());
+            sources.push(source);
+        }
+        item.sources = sources;
+    }
+    Ok(items)
+}
+
 /// 一份检查证据的写入形式。
 pub struct NewCheck<'a> {
     pub tool_call_id: &'a str,
@@ -49,6 +85,20 @@ impl CoreStore {
             })
             .optional()?;
         task.map_or(Ok(None), |task| latest(&self.conn, &task))
+    }
+
+    /// 受理 `turn_id` 前起草的条目：`basis` 是起草时读到的此前各 Turn（按受理顺序，需求来源的前几条依次来自
+    /// 它们）。在写入的事务里按此刻核对：已彻底清除的 Turn 去掉它的来源，内容已清理的换成占位，避免起草之后
+    /// 才提交的清理被旧草稿写回（评审修复 P-1 存疑⑤）。其余同 [`Self::save_discovered_plan`]。
+    pub fn save_drafted_plan(
+        &mut self,
+        task_id: &str,
+        turn_id: &str,
+        items: &[PlanItem],
+        basis: &[String],
+    ) -> rusqlite::Result<VerificationPlan> {
+        let items = restated(&self.conn, task_id, items, basis)?;
+        self.save_discovered_plan(task_id, turn_id, &items)
     }
 
     /// 受理 `turn_id` 时发现的条目：与最近的版本相同时沿用它，否则追加新版本。返回此后最近的版本。
@@ -94,9 +144,23 @@ impl CoreStore {
     }
 
     /// 记下一份检查证据（被测输入清单的 Blob 一并登记）。
+    /// 所属 Run 的内容已在 ToolCall 结束之后清理时，问题说明不写回（评审修复 P-3）。
     pub fn record_check(&mut self, check: &NewCheck<'_>) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
         insert_blob(&tx, check.inputs_blob, now_millis())?;
+        let cleaned: bool = tx
+            .query_row(
+                "SELECT r.content_cleared_at IS NOT NULL FROM tool_call t JOIN run r ON r.id = t.run_id
+                 WHERE t.id = ?1",
+                [check.tool_call_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or(false);
+        let mut result = check.result.clone();
+        if cleaned {
+            super::cleanup::without_problem_text(&mut result);
+        }
         tx.execute(
             "INSERT INTO verification_check (tool_call_id, plan_id, item_key, necessity, cwd, environment,
                  inputs_blob, inputs, unsaved, started_at, ended_at, result)
@@ -113,7 +177,7 @@ impl CoreStore {
                 json(check.unsaved),
                 check.started_at,
                 check.ended_at,
-                json(check.result),
+                json(&result),
             ],
         )?;
         tx.commit()

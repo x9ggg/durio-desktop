@@ -1,7 +1,15 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { ContentCleanup, RunSummary, ToolCallView, TraceErasure } from '@durio/protocol';
-import { cleanupOutcome, confirmContentCleanup, confirmTraceErasure, erasureOutcome } from './contentCleanupView.ts';
+import {
+  cleanupOutcome,
+  confirmContentCleanup,
+  confirmTraceErasure,
+  copyChoice,
+  erasureOutcome,
+  skippedRuns,
+  shownCommand,
+} from './contentCleanupView.ts';
 import { describeToolCall, runRow, traceState } from './runView.ts';
 import { turnContextView } from './turnContextView.ts';
 
@@ -36,6 +44,8 @@ const plan = (over: Partial<ContentCleanup> = {}): ContentCleanup => ({
   alreadyCleared: [],
   skipped: [],
   sharedAttachments: [],
+  copies: [],
+  copiesUnverified: null,
   ...over,
 });
 
@@ -128,7 +138,7 @@ test('票 129: a running or paused run cannot be cleaned; choosing by date skips
   });
   const picked = confirmContentCleanup(skipped, 'runs');
   assert.equal(picked.canConfirm, false);
-  assert.ok(picked.lines.includes('3 个 Run 不能清理：2 个尚未结束、1 个已暂停；请先结束它们'));
+  assert.ok(picked.lines.includes('3 个 Run 不能清理：2 个尚未结束、1 个已暂停；本次未清理任何 Run'));
   const byDate = confirmContentCleanup(skipped, 'before');
   assert.equal(byDate.canConfirm, true);
   assert.equal(byDate.title, '清理 1 个 Run 的内容');
@@ -151,7 +161,7 @@ const erasure = (over: Partial<TraceErasure> = {}): TraceErasure => ({
   skipped: [],
   sharedAttachments: [],
   copies: [],
-  copiesDeleted: false,
+  copiesUnverified: null,
   ...over,
 });
 
@@ -160,9 +170,9 @@ test('票 130: the erasure confirmation says the totals become incomplete, the c
     erasure({
       sharedAttachments: [{ runId: 'r1', path: 'notes.md' }],
       copies: [
-        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: 5 },
-        { kind: 'failedSnapshot', path: '/data/backups/core-v41-b.db.partial', savedAt: 6 },
-        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: 7 },
+        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: 5, outcome: null },
+        { kind: 'failedSnapshot', path: '/data/backups/core-v41-b.db.partial', savedAt: 6, outcome: null },
+        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: 7, outcome: null },
       ],
     }),
     'runs',
@@ -176,7 +186,7 @@ test('票 130: the erasure confirmation says the totals become incomplete, the c
   assert.ok(view.lines.includes('这些附件仍被其他记录引用，因此仍在本机：notes.md'));
   assert.ok(
     view.lines.includes(
-      '这些应用内副本仍含这些记录：迁移前快照 /data/backups/core-v40-a.db、保存失败的快照材料 /data/backups/core-v41-b.db.partial、被替换的库 /data/replaced/core-7；勾选「一并删除这些副本」才删除，否则保留',
+      '这些应用内副本仍含这些记录：迁移前快照 /data/backups/core-v40-a.db、保存失败的快照材料 /data/backups/core-v41-b.db.partial、被替换的库 /data/replaced/core-7；默认保留；勾选哪一份就删除整份副本',
     ),
   );
   assert.ok(view.lines.includes('已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除'));
@@ -208,14 +218,119 @@ test('票 130: a run that cannot be erased blocks a pick with its reason and is 
   assert.equal(confirmTraceErasure(erasure({ erased: [] }), 'before').canConfirm, false);
 });
 
-test('票 130: the erasure outcome says the totals now read as incomplete and whether the copies went too', () => {
-  const copies = [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1 }] as TraceErasure['copies'];
+test('票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy', () => {
+  const copy = (path: string, outcome: TraceErasure['copies'][number]['outcome']) =>
+    ({ kind: 'snapshot', path, savedAt: 1, outcome }) as TraceErasure['copies'][number];
   assert.equal(
-    erasureOutcome(erasure({ copies, copiesDeleted: true })),
-    '已彻底清除 2 个 Run，合计显示「历史不完整」；已一并删除 1 份应用内副本',
+    erasureOutcome(
+      erasure({
+        copies: [
+          copy('/b/x.db', { kind: 'deleted' }),
+          copy('/b/y.db', { kind: 'kept' }),
+          copy('/b/z.db', { kind: 'notConfirmed' }),
+          copy('/r/core-1', { kind: 'failed', reason: 'Permission denied' }),
+        ],
+      }),
+    ),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；已删除应用内副本 /b/x.db；保留 /b/y.db（未勾选）；保留 /b/z.db（确认之后才出现，未经确认）；未能删除 /r/core-1（Permission denied）',
   );
   assert.equal(
-    erasureOutcome(erasure({ copies, skipped: [{ runId: 'r9', reason: 'running' }] })),
-    '已彻底清除 2 个 Run，合计显示「历史不完整」；跳过 1 个：1 个尚未结束；1 份应用内副本保留',
+    erasureOutcome(
+      erasure({ skipped: [{ runId: 'r9', reason: 'running' }], copiesUnverified: '未能核实副本：无法读取 /r' }),
+    ),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；跳过 1 个：1 个尚未结束；未能核实副本：无法读取 /r',
+  );
+});
+
+test('评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked', () => {
+  const plan = erasure({
+    copies: [
+      { kind: 'snapshot', path: '/b/x.db', savedAt: 1, outcome: null },
+      { kind: 'replaced', path: '/r/core-2', savedAt: 2, outcome: null },
+    ],
+  });
+  assert.deepEqual(copyChoice(plan, []), { shown: ['/b/x.db', '/r/core-2'], delete: [] });
+  assert.deepEqual(copyChoice(plan, ['/r/core-2', '/elsewhere']), {
+    shown: ['/b/x.db', '/r/core-2'],
+    delete: ['/r/core-2'],
+  });
+});
+
+test('a command cleared by content cleanup reads as cleared where the command was', () => {
+  assert.equal(shownCommand(''), '命令内容已清理');
+  assert.equal(shownCommand('pnpm dev'), 'pnpm dev');
+});
+
+test('评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out', () => {
+  const skipped = [
+    { runId: 'r1', reason: 'running' },
+    { runId: 'r2', reason: 'processesUnconfirmed' },
+    { runId: 'r3', reason: 'processesRunning' },
+  ] as ContentCleanup['skipped'];
+  const each = [
+    'r1：尚未结束，请先结束它',
+    'r2：进程是否已停止尚未确认，请先处理进程恢复',
+    'r3：请先停止该 Run 启动的命令、开发服务器或后台作业',
+  ];
+  const picked = confirmContentCleanup(plan({ cleared: ['r4'], skipped }), 'runs');
+  assert.deepEqual(picked.skipped, each);
+  assert.ok(picked.lines.some((l) => l.includes('本次未清理任何 Run')));
+  assert.ok(
+    !picked.skipped.slice(1).some((l) => l.includes('请先结束')),
+    'a pending process is not told to end the run',
+  );
+  assert.deepEqual(confirmContentCleanup(plan({ cleared: ['r4'], skipped }), 'before').skipped, each);
+  assert.deepEqual(confirmTraceErasure(erasure({ skipped }), 'before').skipped, each);
+  assert.deepEqual(skippedRuns(skipped), each, 'the result after committing lists them the same way');
+  assert.deepEqual(confirmContentCleanup(plan(), 'before').skipped, []);
+});
+
+test('评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked', () => {
+  const view = confirmContentCleanup(
+    plan({
+      copies: [
+        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: Date.UTC(2026, 10, 1), outcome: null },
+        {
+          kind: 'failedSnapshot',
+          path: '/data/backups/core-v41-b.db.partial',
+          savedAt: Date.UTC(2026, 10, 2),
+          outcome: null,
+        },
+        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: Date.UTC(2026, 10, 3), outcome: null },
+      ],
+    }),
+    'runs',
+  );
+  for (const words of [
+    '迁移前快照 /data/backups/core-v40-a.db（2026-11-01T00:00:00.000Z）',
+    '保存失败的快照材料 /data/backups/core-v41-b.db.partial',
+    '被替换的库 /data/replaced/core-7',
+    '默认保留；勾选哪一份就删除整份副本',
+    '撤销与清除账本保证从快照恢复后被清理的内容不会回来',
+    '已导出的外部副本与 Time Machine 备份由你自己管理',
+  ])
+    assert.ok(
+      view.lines.some((l) => l.includes(words)),
+      `${words}\n${view.lines.join('\n')}`,
+    );
+  assert.ok(!confirmContentCleanup(plan(), 'runs').lines.some((l) => l.includes('应用内副本仍可能含')));
+  assert.equal(
+    cleanupOutcome(plan({ copies: [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1, outcome: { kind: 'deleted' } }] })),
+    '已清理 2 个 Run 的内容；已删除应用内副本 /b/x.db',
+  );
+});
+
+test('评审修复 变异补测: a single copy is listed, and a copy with no outcome reads as kept', () => {
+  const one = confirmContentCleanup(
+    plan({ copies: [{ kind: 'replaced', path: '/data/replaced/core-9', savedAt: 0, outcome: null }] }),
+    'runs',
+  );
+  assert.ok(
+    one.lines.some((l) => l.includes('被替换的库 /data/replaced/core-9')),
+    one.lines.join('\n'),
+  );
+  assert.equal(
+    erasureOutcome(erasure({ copies: [{ kind: 'snapshot', path: '/b/y.db', savedAt: 1, outcome: null }] })),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；保留 /b/y.db',
   );
 });

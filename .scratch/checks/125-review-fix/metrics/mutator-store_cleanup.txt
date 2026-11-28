@@ -1,0 +1,52 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:73 delete !
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:79 true -> false
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:80 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:92 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:149 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:149 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:156 true -> false
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:157 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:157 true -> false
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:158 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:158 true -> false
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:158 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:159 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:159 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:159 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:233 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:268 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:268 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:285 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:285 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:358 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:358 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:385 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:385 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:398 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:399 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:399 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:400 true -> false
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:401 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:401 true -> false
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:402 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:402 false -> true
+KILLED    apps/desktop/src-tauri/src/store/cleanup.rs:405 0 -> 1
+Function             Namespace                                 Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------------
+clean_in             durio_desktop::store::cleanup                  0         0          0      0    n/a
+referenced           durio_desktop::store::cleanup                  0         0          0      1    n/a
+sent_attachments     durio_desktop::store::cleanup                  0         0          0      2    n/a
+without_names        durio_desktop::store::cleanup                  0         0          0      0    n/a
+without_problem_text durio_desktop::store::cleanup                  0         0          0      0    n/a
+clean_run_content    durio_desktop::store::cleanup::CoreStore       3         0          0      5 100.0%
+clear                durio_desktop::store::cleanup                  1         0          0      1 100.0%
+clear_commands       durio_desktop::store::cleanup                 11         0          0     11 100.0%
+clear_free_text      durio_desktop::store::cleanup                  4         0          0      4 100.0%
+earliest_accepted    durio_desktop::store::cleanup::CoreStore       1         0          0      1 100.0%
+scrub_check_problems durio_desktop::store::cleanup                  2         0          0      2 100.0%
+standing             durio_desktop::store::cleanup                 11         0          0     11 100.0%
+---------------------------------------------------------------------------------------------------------
+Total                                                              33         0          0     38  100.0%
+exit=0
