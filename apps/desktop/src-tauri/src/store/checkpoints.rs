@@ -69,12 +69,15 @@ impl CoreStore {
     pub fn clear_batch_checkpoints(&mut self, batch_id: &str, at: i64) -> rusqlite::Result<bool> {
         let tx = self.conn.transaction()?;
         let marked = tx.execute(
-            "UPDATE change_batch SET checkpoint_cleared_at = ?2
+            &format!(
+                "UPDATE change_batch SET checkpoint_cleared_at = ?2
              WHERE id = ?1 AND checkpoint_cleared_at IS NULL AND pinned_at IS NULL AND ended_at IS NOT NULL
                AND NOT EXISTS (SELECT 1 FROM run r WHERE r.id = change_batch.run_id
                                AND r.status IN ('accepted', 'running'))
                AND NOT EXISTS (SELECT 1 FROM checkpoint_restore c
-                               WHERE c.batch_id = change_batch.id AND c.ended_at IS NULL)",
+                               WHERE c.batch_id = change_batch.id AND {})",
+                super::restore::restoring("c")
+            ),
             params![batch_id, at],
         )?;
         if marked == 1 {

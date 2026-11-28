@@ -1,0 +1,31 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "red",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts",
+  "restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write",
+  "restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out"
+ ],
+ "expectedTests": [
+  "checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts",
+  "restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write",
+  "restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out"
+ ]
+}

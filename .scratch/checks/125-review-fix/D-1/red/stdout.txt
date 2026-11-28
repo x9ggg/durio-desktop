@@ -1,0 +1,34 @@
+
+running 3 tests
+test restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out ... FAILED
+test checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts ... FAILED
+test restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write ... FAILED
+
+failures:
+
+---- restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out stdout ----
+
+thread 'restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out' (51151672) panicked at apps/desktop/src-tauri/src/restore/tests.rs:2140:5:
+RestoreRecord { id: "01a221ad-00bf-72d0-9874-0d5ab81b5dc4", batch_id: "01a221ad-00a3-75d1-8dfb-b9cf61bb8d02", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a221ad-00b7-7293-af89-6ee2ee4250c6", requested_at: 1795861315776, ended_at: None, settled_at: None, state: Interrupted, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: None }] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts stdout ----
+
+thread 'checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts' (51151670) panicked at apps/desktop/src-tauri/src/checkpoint_retention/tests.rs:412:37:
+settled at the next start
+
+---- restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write stdout ----
+
+thread 'restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write' (51151671) panicked at apps/desktop/src-tauri/src/restore/tests.rs:2109:5:
+assertion `left == right` failed
+  left: Done { restore: RestoreRecord { id: "01a221ad-00c6-7272-b3d8-554e1e927b2f", batch_id: "01a221ad-00a3-75d1-8dfb-b9d0767f8f37", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a221ad-00b7-7293-af89-6ee3360fbd02", requested_at: 1795861315782, ended_at: Some(1795861315782), settled_at: None, state: Held, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Conflict { conflict: MaterialMissing { detail: "基线中没有 a.txt" } }) }] } }
+ right: Refused { reason: CheckpointCleared }
+
+
+failures:
+    checkpoint_retention::tests::an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts
+    restore::tests::a_checkpoint_cleared_while_the_restore_waits_for_the_editor_refuses_before_any_write
+    restore::tests::a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1273 filtered out; finished in 0.41s
+

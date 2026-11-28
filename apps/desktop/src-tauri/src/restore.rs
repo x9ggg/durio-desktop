@@ -235,7 +235,12 @@ impl Restore {
             .await?;
         let record = self.carry_out(&row, request, plan, &kept)?;
         drop(editor);
-        Ok(RestoreOutcome::Done { restore: record })
+        Ok(match record {
+            Some(record) => RestoreOutcome::Done { restore: record },
+            None => RestoreOutcome::Refused {
+                reason: RestoreRefusal::CheckpointCleared,
+            },
+        })
     }
 
     /// 开始恢复的条件：请求形状、写入者已收束、此刻能取得写入归属、选定的改动属于本批次。
@@ -424,17 +429,40 @@ impl Restore {
         })
     }
 
-    /// 记下恢复，按选择暂缓或逐项写入，记下结束并读回记录。范围外的改动排在最后，记为保留，不写入。
+    /// 记下恢复，按选择暂缓或逐项写入，记下结束并读回记录。范围外的改动排在最后，记为保留，不写入。登记时检查点
+    /// 已清理则为 None，什么都不写。登记之后从错误路径退出时当场了结这次恢复（评审修复 D-1）；了结也记不下时由下次
+    /// 启动了结。
     fn carry_out(
         &self,
         row: &ReviewBatch,
         request: &RestoreChanges,
         mut plan: Vec<Planned>,
         kept: &[Change],
-    ) -> Result<RestoreRecord, String> {
+    ) -> Result<Option<RestoreRecord>, String> {
         let held = held(&plan, request.on_conflict);
         plan.sort_by(write_order);
-        let id = self.begin(row, request, &plan, kept)?;
+        let Some(id) = self.begin(row, request, &plan, kept)? else {
+            return Ok(None);
+        };
+        let done = self.write_all(row, &id, &plan, kept, held);
+        if done.is_err()
+            && let Ok(mut store) = CoreStore::lock(&self.store)
+        {
+            let _ = store.settle_restore(&id);
+        }
+        done.map(Some)
+    }
+
+    /// 逐项写入并记下结局，最后记下结束并读回记录。
+    fn write_all(
+        &self,
+        row: &ReviewBatch,
+        id: &str,
+        plan: &[Planned],
+        kept: &[Change],
+        held: bool,
+    ) -> Result<RestoreRecord, String> {
+        let id = id.to_owned();
         for seq in plan.len()..plan.len() + kept.len() {
             CoreStore::lock(&self.store)?
                 .end_restore_item(&id, seq, &RestoreItemOutcome::OutsideAgentReach)
@@ -476,7 +504,7 @@ impl Restore {
         request: &RestoreChanges,
         plan: &[Planned],
         kept: &[Change],
-    ) -> Result<String, String> {
+    ) -> Result<Option<String>, String> {
         let root = row.root.open();
         let items: Vec<NewRestoreItem> = plan
             .iter()

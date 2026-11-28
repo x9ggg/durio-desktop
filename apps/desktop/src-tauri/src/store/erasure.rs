@@ -219,12 +219,15 @@ fn identity(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Doome
 /// 事务里能核对的拒绝原因：未结束、暂停、进程未收束，以及固定与恢复中的批次。
 fn standing(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<CleanupRefusal>> {
     let (ended, paused, pinned, restoring): (bool, bool, bool, bool) = tx.query_row(
-        "SELECT r.ended_at IS NOT NULL,
-           EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
-           EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
-           EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
-             WHERE b.run_id = r.id AND cr.ended_at IS NULL)
-         FROM run r WHERE r.id = ?1",
+        &format!(
+            "SELECT r.ended_at IS NOT NULL,
+               EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
+               EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
+               EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
+                 WHERE b.run_id = r.id AND {})
+             FROM run r WHERE r.id = ?1",
+            super::restore::restoring("cr")
+        ),
         [run_id],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
     )?;

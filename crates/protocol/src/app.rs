@@ -2935,6 +2935,10 @@ pub struct RestoreRecord {
     pub requested_at: i64,
     #[ts(type = "number | null")]
     pub ended_at: Option<i64>,
+    /// 中断的恢复被了结的时刻（评审修复 D-1）：这次执行已停止，或下次启动确认旧宿主已终止。了结只解除「恢复中」，
+    /// 不补写结局：整体状态仍是中断，未记下结局的项效果未知。
+    #[ts(type = "number | null")]
+    pub settled_at: Option<i64>,
     pub state: RestoreState,
     pub items: Vec<RestoreItem>,
 }

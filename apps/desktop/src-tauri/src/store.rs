@@ -1185,6 +1185,10 @@ pub(crate) const MIGRATIONS: &[&str] = &["
         CHECK (from_at <= to_at)
     ) STRICT;
     CREATE INDEX history_gap_workspace ON history_gap(workspace_id);
+", "
+    -- 评审修复 D-1（票 127／130）：中断的恢复被了结的时刻。这次执行从错误路径退出时当场了结，硬退出的在下次启动
+    -- 核对时了结；了结只解除「恢复中」，结束时间与未记下的结局都不补。旧记录升级后为 NULL，下次启动照样了结。
+    ALTER TABLE checkpoint_restore ADD COLUMN settled_at INTEGER;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1341,10 +1345,13 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 130 的迁移：历史缺口表、门控决定的清除标记，规则与计划回到原结构（只用于没有清除过的库）。
+    /// 撤去票 130 的迁移（连同其后评审修复 D-1 的列）：历史缺口表、门控决定的清除标记，规则与计划回到原结构（只用于
+    /// 没有清除过的库）。
     #[cfg(test)]
     pub(crate) fn revert_trace_erasure_for_test(&self) {
         assert_eq!(self.row_count_for_test("history_gap"), 0);
+        // 评审修复 D-1 的列排在票 130 之后。
+        self.inject_failure_for_test("ALTER TABLE checkpoint_restore DROP COLUMN settled_at;");
         self.inject_failure_for_test(
             "DROP TABLE history_gap;
              ALTER TABLE buffer_decision DROP COLUMN turn_erased_at;

@@ -1002,7 +1002,7 @@ mod tests {
                 Some("SYNTHETIC_REPLY"),
             )
             .unwrap();
-        // 票 127、130 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
+        // 票 127、130 与评审修复 D-1 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
         store.revert_trace_erasure_for_test();
         drop(store);
         let conn = rusqlite::Connection::open(area.core_db()).unwrap();
@@ -1012,7 +1012,7 @@ mod tests {
              ALTER TABLE run DROP COLUMN content_cleared_at;",
         )
         .unwrap();
-        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 3)
+        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 4)
             .unwrap();
         area.exit_cleanly().unwrap();
         (workspace_id, run.id)

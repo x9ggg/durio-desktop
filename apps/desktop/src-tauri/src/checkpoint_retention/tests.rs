@@ -365,3 +365,69 @@ async fn a_batch_restored_to_its_baseline_is_no_longer_pending() {
     retention.sweep(&|| later, i64::MAX);
     assert_eq!(fx.batch_view(&batch).checkpoint_cleared_at, Some(later));
 }
+
+/// 评审修复 D-1：硬退出留下没有结束的恢复；下次启动核对时了结它（只解除「恢复中」，不填结束、不补结局），
+/// 之后批次只按固定、待审阅、冲突等其他事实保留。重复启动不改了结时间。
+#[tokio::test]
+async fn an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only_by_its_other_facts()
+ {
+    for (accepted, after) in [(true, None), (false, Some(Hold::PendingReview))] {
+        let fx = fx().await;
+        fx.write("a.txt", "before\n");
+        let batch = fx.open_batch();
+        fx.write("a.txt", "after\n");
+        fx.settle(&batch);
+        if accepted {
+            let files = fx.reviews()[0].files.clone();
+            fx.accept(
+                &batch,
+                AcceptScope::Batch,
+                files.iter().map(shown_file).collect(),
+            );
+        }
+        fx.end_run();
+        let result = fx.reviews()[0].result.clone().unwrap().checkpoint_id;
+        fx.store
+            .lock()
+            .unwrap()
+            .begin_restore(
+                &batch,
+                (
+                    AcceptScope::Batch,
+                    durio_protocol::app::ConflictChoice::HoldBatch,
+                ),
+                &result,
+                &[],
+            )
+            .unwrap();
+        let retention = fx.retention(LIMITS);
+        assert_eq!(retention.hold(&batch).unwrap(), Some(Hold::Restoring));
+
+        fx.store
+            .lock()
+            .unwrap()
+            .reconcile_last_run("synthetic lost")
+            .unwrap();
+        let settled = fx.store.lock().unwrap().restores(&batch).unwrap().remove(0);
+        assert_eq!(
+            (settled.ended_at, settled.state),
+            (None, durio_protocol::app::RestoreState::Interrupted),
+            "settling does not make it a finished restore"
+        );
+        let at = settled.settled_at.expect("settled at the next start");
+        assert_eq!(
+            retention.hold(&batch).unwrap(),
+            after,
+            "accepted = {accepted}"
+        );
+        fx.store
+            .lock()
+            .unwrap()
+            .reconcile_last_run("synthetic lost")
+            .unwrap();
+        assert_eq!(
+            fx.store.lock().unwrap().restores(&batch).unwrap()[0].settled_at,
+            Some(at)
+        );
+    }
+}

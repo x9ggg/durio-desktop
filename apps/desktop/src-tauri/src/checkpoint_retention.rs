@@ -192,7 +192,12 @@ fn judge(candidate: &RetentionCandidate, review: Option<&BatchReview>) -> Option
         return Some(Hold::RunInFlight);
     }
     let review = review?;
-    if review.restores.iter().any(|r| r.ended_at.is_none()) {
+    // 与核心库的「恢复中」同义（store::restore::restoring）：没有结束、也没有了结。
+    if review
+        .restores
+        .iter()
+        .any(|r| r.ended_at.is_none() && r.settled_at.is_none())
+    {
         return Some(Hold::Restoring);
     }
     if !review.files.iter().any(pending) {

@@ -42,6 +42,7 @@ const record = (over: Partial<RestoreRecord>): RestoreRecord => ({
   basisCheckpoint: 'cp-result',
   requestedAt: Date.UTC(2026, 10, 4, 8, 0, 0),
   endedAt: Date.UTC(2026, 10, 4, 8, 0, 1),
+  settledAt: null,
   state: 'restored',
   items: [],
   ...over,
@@ -277,6 +278,21 @@ test('nothing restored and an interrupted restore are reported as such', () => {
     REQUESTED,
   );
   assert.match(cut.text, /中断/);
+});
+
+test('评审修复 D-1: a settled interrupted restore says the unrecorded items are unknown, when it was settled, and to review again', () => {
+  const settled = record({
+    state: 'interrupted',
+    endedAt: null,
+    settledAt: Date.UTC(2026, 10, 5, 9, 0, 0),
+    items: [item('a.txt', null)],
+  });
+  assert.deepEqual(restoreHistory(batch({ restores: [settled] })), [
+    [
+      '恢复 · 2026-11-04T08:00:00.000Z',
+      '恢复中断，未记下结局的项效果未知，请重新审阅 · 了结于 2026-11-05T09:00:00.000Z · 0 / 1 项已恢复',
+    ],
+  ]);
 });
 
 test('a refused restore says why nothing started', () => {

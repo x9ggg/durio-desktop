@@ -32,6 +32,26 @@ pub struct RestoredWrite {
     pub ended_at: i64,
 }
 
+/// 「恢复中」：恢复开始后既没有记下结束，也没有了结（评审修复 D-1）。`alias` 是 `checkpoint_restore` 的别名。
+/// 检查点清理、彻底清除与固定都以它为准。
+pub(super) fn restoring(alias: &str) -> String {
+    format!("{alias}.ended_at IS NULL AND {alias}.settled_at IS NULL")
+}
+
+/// 了结中断的恢复：`restore_id` 为 None 时是全部（启动核对时，上次的宿主已终止）。可以重复执行。
+pub(super) fn settle_restores(
+    conn: &rusqlite::Connection,
+    restore_id: Option<&str>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE checkpoint_restore SET settled_at = ?2
+         WHERE ended_at IS NULL AND settled_at IS NULL AND (?1 IS NULL OR id = ?1)",
+        params![restore_id, now],
+    )?;
+    Ok(())
+}
+
 fn json<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_string(value).expect("恢复记录可序列化")
 }
@@ -61,16 +81,25 @@ impl CoreStore {
         self.conn.query_row(sql, [key], |r| r.get(0)).optional()
     }
 
-    /// 第一段：在一个事务里登记恢复与全部项，返回恢复身份。
+    /// 第一段：在一个事务里登记恢复与全部项，返回恢复身份。批次的检查点此刻已按保留规则清理时什么都不登记，返回
+    /// None（评审修复 P-14：预检与等编辑器答复都在登记之前，期间清理可能先提交）；登记之后清理会看到这次恢复。
     pub fn begin_restore(
         &mut self,
         batch_id: &str,
         (scope, on_conflict): (AcceptScope, ConflictChoice),
         basis_checkpoint: &str,
         items: &[NewRestoreItem],
-    ) -> rusqlite::Result<String> {
+    ) -> rusqlite::Result<Option<String>> {
         let id = uuid::Uuid::now_v7().to_string();
         let tx = self.conn.transaction()?;
+        let cleared: bool = tx.query_row(
+            "SELECT checkpoint_cleared_at IS NOT NULL FROM change_batch WHERE id = ?1",
+            [batch_id],
+            |r| r.get(0),
+        )?;
+        if cleared {
+            return Ok(None);
+        }
         tx.execute(
             "INSERT INTO checkpoint_restore
                  (id, batch_id, scope, on_conflict, basis_checkpoint, requested_at)
@@ -99,7 +128,12 @@ impl CoreStore {
             )?;
         }
         tx.commit()?;
-        Ok(id)
+        Ok(Some(id))
+    }
+
+    /// 这次执行没能走完一次恢复（记不下结局或结束）：当场了结（评审修复 D-1）。
+    pub fn settle_restore(&mut self, restore_id: &str) -> rusqlite::Result<()> {
+        settle_restores(&self.conn, Some(restore_id), now_millis())
     }
 
     /// 第二段：记下一项（按登记顺序的序号）的实际结局。
@@ -135,7 +169,7 @@ impl CoreStore {
         let heads: Vec<RestoreRecord> = self
             .conn
             .prepare(
-                "SELECT id, batch_id, scope, on_conflict, basis_checkpoint, requested_at, ended_at
+                "SELECT id, batch_id, scope, on_conflict, basis_checkpoint, requested_at, ended_at, settled_at
                  FROM checkpoint_restore WHERE batch_id = ?1 ORDER BY requested_at, rowid",
             )?
             .query_map([batch_id], restore_head)?
@@ -213,6 +247,7 @@ fn restore_head(r: &rusqlite::Row<'_>) -> rusqlite::Result<RestoreRecord> {
         basis_checkpoint: r.get(4)?,
         requested_at: r.get(5)?,
         ended_at: r.get(6)?,
+        settled_at: r.get(7)?,
         state: RestoreState::Interrupted,
         items: Vec::new(),
     })

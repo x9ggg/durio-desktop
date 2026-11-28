@@ -2252,7 +2252,12 @@ export type RestoreRecord = { id: string, batchId: string, scope: AcceptScope, o
 /**
  * 恢复前依据所在的检查点（批次结果）。
  */
-basisCheckpoint: string, requestedAt: number, endedAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
+basisCheckpoint: string, requestedAt: number, endedAt: number | null, 
+/**
+ * 中断的恢复被了结的时刻（评审修复 D-1）：这次执行已停止，或下次启动确认旧宿主已终止。了结只解除「恢复中」，
+ * 不补写结局：整体状态仍是中断，未记下结局的项效果未知。
+ */
+settledAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
 
 export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
 
