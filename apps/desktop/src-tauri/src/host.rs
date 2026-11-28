@@ -1148,7 +1148,7 @@ mod tests {
                 &durio_protocol::app::RunSelection::Runs {
                     run_ids: vec![run_id.clone()],
                 },
-                false,
+                &Default::default(),
             )
             .unwrap();
         assert_eq!(erased.erased, vec![run_id.clone()]);

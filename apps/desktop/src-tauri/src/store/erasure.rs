@@ -160,7 +160,7 @@ fn erase_in(
         skipped: vec![],
         shared_attachments: vec![],
         copies: vec![],
-        copies_deleted: false,
+        copies_unverified: None,
     };
     let mut doomed = vec![];
     for run_id in run_ids {

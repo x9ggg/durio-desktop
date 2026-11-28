@@ -1,0 +1,51 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling libz-sys v1.1.33
+   Compiling libsqlite3-sys v0.35.0
+   Compiling ring v0.17.14
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/crates/protocol)
+   Compiling objc2 v0.6.5
+   Compiling libgit2-sys v0.18.8+1.9.7
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling rcgen v0.14.10
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling notify v8.2.1
+   Compiling rusqlite v0.37.0
+   Compiling git2 v0.21.0
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling rfd v0.17.2
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/crates/supervisor)
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src-tauri)
+error[E0308]: mismatched types
+    --> apps/desktop/src-tauri/src/host.rs:1151:17
+     |
+1146 |             .erase(
+     |              ----- arguments to this method are incorrect
+...
+1151 |                 false,
+     |                 ^^^^^ expected `&[String]`, found `bool`
+     |
+     = note: expected reference `&[std::string::String]`
+                     found type `bool`
+note: method defined here
+    --> apps/desktop/src-tauri/src/trace_cleanup.rs:98:12
+     |
+  98 |     pub fn erase(
+     |            ^^^^^
+...
+ 102 |         confirmed: &[String],
+     |         --------------------
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

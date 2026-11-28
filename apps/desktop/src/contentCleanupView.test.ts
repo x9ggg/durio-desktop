@@ -5,6 +5,7 @@ import {
   cleanupOutcome,
   confirmContentCleanup,
   confirmTraceErasure,
+  copyChoice,
   erasureOutcome,
   shownCommand,
 } from './contentCleanupView.ts';
@@ -157,7 +158,7 @@ const erasure = (over: Partial<TraceErasure> = {}): TraceErasure => ({
   skipped: [],
   sharedAttachments: [],
   copies: [],
-  copiesDeleted: false,
+  copiesUnverified: null,
   ...over,
 });
 
@@ -166,9 +167,9 @@ test('票 130: the erasure confirmation says the totals become incomplete, the c
     erasure({
       sharedAttachments: [{ runId: 'r1', path: 'notes.md' }],
       copies: [
-        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: 5 },
-        { kind: 'failedSnapshot', path: '/data/backups/core-v41-b.db.partial', savedAt: 6 },
-        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: 7 },
+        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: 5, outcome: null },
+        { kind: 'failedSnapshot', path: '/data/backups/core-v41-b.db.partial', savedAt: 6, outcome: null },
+        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: 7, outcome: null },
       ],
     }),
     'runs',
@@ -214,16 +215,39 @@ test('票 130: a run that cannot be erased blocks a pick with its reason and is 
   assert.equal(confirmTraceErasure(erasure({ erased: [] }), 'before').canConfirm, false);
 });
 
-test('票 130: the erasure outcome says the totals now read as incomplete and whether the copies went too', () => {
-  const copies = [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1 }] as TraceErasure['copies'];
+test('票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy', () => {
+  const copy = (path: string, outcome: TraceErasure['copies'][number]['outcome']) =>
+    ({ kind: 'snapshot', path, savedAt: 1, outcome }) as TraceErasure['copies'][number];
   assert.equal(
-    erasureOutcome(erasure({ copies, copiesDeleted: true })),
-    '已彻底清除 2 个 Run，合计显示「历史不完整」；已一并删除 1 份应用内副本',
+    erasureOutcome(
+      erasure({
+        copies: [
+          copy('/b/x.db', { kind: 'deleted' }),
+          copy('/b/y.db', { kind: 'kept' }),
+          copy('/b/z.db', { kind: 'notConfirmed' }),
+          copy('/r/core-1', { kind: 'failed', reason: 'Permission denied' }),
+        ],
+      }),
+    ),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；已删除应用内副本 /b/x.db；保留 /b/y.db（未勾选）；保留 /b/z.db（确认之后才出现，未经确认）；未能删除 /r/core-1（Permission denied）',
   );
   assert.equal(
-    erasureOutcome(erasure({ copies, skipped: [{ runId: 'r9', reason: 'running' }] })),
-    '已彻底清除 2 个 Run，合计显示「历史不完整」；跳过 1 个：1 个尚未结束；1 份应用内副本保留',
+    erasureOutcome(
+      erasure({ skipped: [{ runId: 'r9', reason: 'running' }], copiesUnverified: '未能核实副本：无法读取 /r' }),
+    ),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；跳过 1 个：1 个尚未结束；未能核实副本：无法读取 /r',
   );
+});
+
+test('评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked', () => {
+  const plan = erasure({
+    copies: [
+      { kind: 'snapshot', path: '/b/x.db', savedAt: 1, outcome: null },
+      { kind: 'replaced', path: '/r/core-2', savedAt: 2, outcome: null },
+    ],
+  });
+  assert.deepEqual(copyChoice(plan, false), { shown: ['/b/x.db', '/r/core-2'], delete: [] });
+  assert.deepEqual(copyChoice(plan, true), { shown: ['/b/x.db', '/r/core-2'], delete: ['/b/x.db', '/r/core-2'] });
 });
 
 test('a command cleared by content cleanup reads as cleared where the command was', () => {

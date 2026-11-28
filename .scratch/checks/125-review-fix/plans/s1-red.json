@@ -1,0 +1,31 @@
+{
+ "parser": "cargo",
+ "inputs": [
+  "apps/desktop/src-tauri/src",
+  "crates",
+  "Cargo.toml",
+  "Cargo.lock"
+ ],
+ "timeoutMs": 1800000,
+ "environment": "macOS arm64；临时数据区与合成核心库",
+ "phase": "red",
+ "argv": [
+  "scripts/agent-checks/heavy.sh",
+  "cargo",
+  "test",
+  "-p",
+  "durio-desktop",
+  "--",
+  "--color",
+  "never",
+  "--exact",
+  "trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result",
+  "trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did",
+  "trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked"
+ ],
+ "expectedTests": [
+  "trace_cleanup::tests::after_the_erasure_commits_each_copy_has_its_own_outcome_and_a_failure_does_not_lose_the_result",
+  "trace_cleanup::tests::copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_still_reports_what_it_did",
+  "trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked"
+ ]
+}

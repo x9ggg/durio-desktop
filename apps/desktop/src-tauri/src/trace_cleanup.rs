@@ -8,7 +8,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::{
-    CleanupRefusal, ContentCleanup, InAppCopy, InAppCopyKind, RunSelection, TraceErasure,
+    CleanupRefusal, ContentCleanup, CopyChoice, CopyOutcome, InAppCopy, InAppCopyKind,
+    RunSelection, TraceErasure,
 };
 
 use crate::blob_store::{BlobRef, BlobStore};
@@ -90,23 +91,23 @@ impl TraceCleanup {
         workspace_id: &str,
         selection: &RunSelection,
     ) -> Result<TraceErasure, String> {
-        self.erasure(workspace_id, selection, Erasing::Preview, false)
+        self.erasure(workspace_id, selection, Erasing::Preview, None)
     }
 
-    /// 彻底清除选择里的 Run。逐个选中时有不能清除的就整次不做；按日期选时跳过它们。`delete_copies` 为真时，提交
-    /// 之后一并删除仍含这些记录的应用内副本。
+    /// 彻底清除选择里的 Run。逐个选中时有不能清除的就整次不做；按日期选时跳过它们。提交之后按 `choice` 处理仍含
+    /// 这些记录的应用内副本，逐份记下结局；提交之后的问题不再让整次报错（评审修复 S-1）。
     pub fn erase(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
-        delete_copies: bool,
+        choice: &CopyChoice,
     ) -> Result<TraceErasure, String> {
         let whole = matches!(selection, RunSelection::Runs { .. });
         self.erasure(
             workspace_id,
             selection,
             Erasing::Erase { whole },
-            delete_copies,
+            Some(choice),
         )
     }
 
@@ -115,7 +116,7 @@ impl TraceCleanup {
         workspace_id: &str,
         selection: &RunSelection,
         erasing: Erasing,
-        delete_copies: bool,
+        choice: Option<&CopyChoice>,
     ) -> Result<TraceErasure, String> {
         let (run_ids, batches) = {
             let store = crate::shared::unpoisoned(&self.store);
@@ -153,11 +154,12 @@ impl TraceCleanup {
         )?;
         let mut done = erased.done;
         if let Some(earliest) = erased.earliest {
-            done.copies = in_app_copies(&self.area, earliest)?;
+            (done.copies, done.copies_unverified) = in_app_copies(&self.area, earliest);
         }
-        if delete_copies && !done.copies.is_empty() {
-            delete(&done.copies)?;
-            done.copies_deleted = true;
+        if let Some(choice) = choice {
+            for copy in &mut done.copies {
+                copy.outcome = Some(settle(copy, choice));
+            }
         }
         Ok(done)
     }
@@ -173,9 +175,11 @@ fn refusal(hold: Hold) -> CleanupRefusal {
     }
 }
 
-/// 仍可能含 `earliest` 之后受理的记录的应用内副本：此后保存的迁移前快照与失败材料，以及此后被替换的库。
-pub fn in_app_copies(area: &AppDataArea, earliest: i64) -> Result<Vec<InAppCopy>, String> {
+/// 仍可能含 `earliest` 之后受理的记录的应用内副本：此后保存的迁移前快照与失败材料，以及此后被替换的库。读不出的
+/// 目录不让整次失败，另记「未能核实副本」与原因（评审修复 S-1）。
+pub fn in_app_copies(area: &AppDataArea, earliest: i64) -> (Vec<InAppCopy>, Option<String>) {
     let mut copies = vec![];
+    let mut unverified = vec![];
     for (dir, kind) in [
         (area.backups_dir(), None),
         (area.root().join("replaced"), Some(InAppCopyKind::Replaced)),
@@ -183,12 +187,19 @@ pub fn in_app_copies(area: &AppDataArea, earliest: i64) -> Result<Vec<InAppCopy>
         let entries = match std::fs::read_dir(&dir) {
             Ok(entries) => entries,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(e) => return Err(format!("无法读取 {}：{e}", dir.display())),
+            Err(e) => {
+                unverified.push(format!("无法读取 {}：{e}", dir.display()));
+                continue;
+            }
         };
         for entry in entries {
-            let path = entry
-                .map_err(|e| format!("无法读取 {}：{e}", dir.display()))?
-                .path();
+            let path = match entry {
+                Ok(entry) => entry.path(),
+                Err(e) => {
+                    unverified.push(format!("无法读取 {}：{e}", dir.display()));
+                    continue;
+                }
+            };
             let found = match kind {
                 Some(kind) => replaced_at(&path).map(|at| (kind, at)),
                 None => snapshot_at(&path),
@@ -200,12 +211,15 @@ pub fn in_app_copies(area: &AppDataArea, earliest: i64) -> Result<Vec<InAppCopy>
                     kind,
                     path: path.display().to_string(),
                     saved_at,
+                    outcome: None,
                 });
             }
         }
     }
     copies.sort_by_key(|c| c.saved_at);
-    Ok(copies)
+    let unverified =
+        (!unverified.is_empty()).then(|| format!("未能核实副本：{}", unverified.join("；")));
+    (copies, unverified)
 }
 
 /// `backups/core-v<版本>-<UUIDv7>.db` 是快照，`.db.partial` 是保存失败留下的材料；时刻取自 UUIDv7。
@@ -229,21 +243,25 @@ fn replaced_at(path: &Path) -> Option<i64> {
         .ok()
 }
 
-fn delete(copies: &[InAppCopy]) -> Result<(), String> {
-    for copy in copies {
-        let path = Path::new(&copy.path);
-        match copy.kind {
-            InAppCopyKind::Replaced => std::fs::remove_dir_all(path),
-            _ => std::fs::remove_file(path),
-        }
-        .map_err(|e| {
-            format!(
-                "彻底清除已完成，但应用内副本 {} 未能删除：{e}",
-                path.display()
-            )
-        })?;
+/// 一份副本按用户的选择处理：确认框里没有的不删；勾选的删除，删不掉的记下原因。
+fn settle(copy: &InAppCopy, choice: &CopyChoice) -> CopyOutcome {
+    if !choice.shown.contains(&copy.path) {
+        return CopyOutcome::NotConfirmed;
     }
-    Ok(())
+    if !choice.delete.contains(&copy.path) {
+        return CopyOutcome::Kept;
+    }
+    let path = Path::new(&copy.path);
+    let deleted = match copy.kind {
+        InAppCopyKind::Replaced => std::fs::remove_dir_all(path),
+        _ => std::fs::remove_file(path),
+    };
+    match deleted {
+        Ok(()) => CopyOutcome::Deleted,
+        Err(e) => CopyOutcome::Failed {
+            reason: e.to_string(),
+        },
+    }
 }
 
 #[cfg(test)]

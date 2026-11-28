@@ -2,7 +2,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useState } from 'react';
 import type { ContentCleanup, RunSelection, TraceErasure } from '@durio/protocol';
-import { cleanupOutcome, confirmContentCleanup, confirmTraceErasure, erasureOutcome } from './contentCleanupView.ts';
+import {
+  cleanupOutcome,
+  confirmContentCleanup,
+  confirmTraceErasure,
+  copyChoice,
+  erasureOutcome,
+} from './contentCleanupView.ts';
 import { selectionOf, type RunPick } from './runListView.ts';
 
 type Asked =
@@ -47,7 +53,7 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
         const done = await invoke<TraceErasure>('erase_runs', {
           workspaceId,
           selection: asked.selection,
-          deleteCopies,
+          copies: copyChoice(asked.plan, deleteCopies),
         });
         setNotice({ error: false, text: erasureOutcome(done) });
       }

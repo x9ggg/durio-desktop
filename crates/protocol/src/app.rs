@@ -1657,6 +1657,35 @@ pub struct InAppCopy {
     /// 副本建立的时刻（毫秒）。
     #[ts(type = "number")]
     pub saved_at: i64,
+    /// 执行之后这份副本的结局；预演时为 None（评审修复 S-1）。
+    pub outcome: Option<CopyOutcome>,
+}
+
+/// 用户在确认框里对应用内副本的选择（评审修复 S-1）：看见了哪些、勾选删除哪些（路径）。不在 `shown` 里的副本
+/// 没有经过确认，执行时不删除。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyChoice {
+    pub shown: Vec<String>,
+    pub delete: Vec<String>,
+}
+
+/// 彻底清除提交之后一份应用内副本的结局（评审修复 S-1）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum CopyOutcome {
+    /// 用户勾选，已删除。
+    Deleted,
+    /// 用户没有勾选，保留。
+    Kept,
+    /// 确认框里没有它（之后才出现），没有经过用户确认，保留。
+    NotConfirmed,
+    /// 用户勾选，但没能删除；其余副本照常处理。
+    Failed { reason: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1682,8 +1711,8 @@ pub struct TraceErasure {
     pub shared_attachments: Vec<SharedAttachment>,
     /// 仍含这些记录的应用内副本：晚于其中最早一个 Run 的迁移前快照与失败材料，以及被替换库。
     pub copies: Vec<InAppCopy>,
-    /// 这些副本已一并删除（只在确认时勾选「一并删除这些副本」后为真）。
-    pub copies_deleted: bool,
+    /// 未能核实哪些副本仍含这些记录（读取副本目录失败）时的原因；列出的副本可能不全（评审修复 S-1）。
+    pub copies_unverified: Option<String>,
 }
 
 /// 彻底清除留下的「历史缺口」（票 130）：只含范围与时间，不含金额与内容。

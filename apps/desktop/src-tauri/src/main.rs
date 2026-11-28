@@ -698,16 +698,16 @@ async fn preview_trace_erasure(
     off_main(move || cleanup.preview_erasure(&workspace_id, &selection)).await?
 }
 
-/// 追踪彻底清除（票 130）；`delete_copies` 为真时一并删除仍含这些记录的应用内副本。
+/// 追踪彻底清除（票 130）；`copies` 是用户在确认框里对应用内副本的选择。
 #[tauri::command]
 async fn erase_runs(
     host: State<'_, Host>,
     workspace_id: String,
     selection: RunSelection,
-    delete_copies: bool,
+    copies: durio_protocol::app::CopyChoice,
 ) -> Result<TraceErasure, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.erase(&workspace_id, &selection, delete_copies)).await?
+    off_main(move || cleanup.erase(&workspace_id, &selection, &copies)).await?
 }
 
 /// 一个 Task 涉及的历史缺口（票 130）。

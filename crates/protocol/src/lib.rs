@@ -235,6 +235,8 @@ pub fn typescript() -> String {
         decl::<app::ContentCleanup>(&cfg),
         decl::<app::InAppCopy>(&cfg),
         decl::<app::InAppCopyKind>(&cfg),
+        decl::<app::CopyChoice>(&cfg),
+        decl::<app::CopyOutcome>(&cfg),
         decl::<app::TraceErasure>(&cfg),
         decl::<app::HistoryGap>(&cfg),
         decl::<app::RunStopRequest>(&cfg),

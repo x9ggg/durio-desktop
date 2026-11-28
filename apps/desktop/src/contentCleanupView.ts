@@ -1,5 +1,5 @@
 // 追踪内容清理（票 129）与彻底清除（票 130）：确认框与结果的文案，以及已清理的 Run 在原内容处的显示。
-import type { CleanupRefusal, ContentCleanup, SkippedRun, TraceErasure } from '@durio/protocol';
+import type { CleanupRefusal, ContentCleanup, CopyChoice, SkippedRun, TraceErasure } from '@durio/protocol';
 
 /** 已清理的 Run 在原内容处显示的文字。 */
 export const CLEARED = '内容已清理';
@@ -100,16 +100,35 @@ export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before')
   return { title: `彻底清除 ${erased.length} 个 Run`, lines, canConfirm: !refused && erased.length > 0 };
 }
 
-/** 彻底清除之后的一行结果。 */
-export function erasureOutcome({ erased, skipped, copies, copiesDeleted }: TraceErasure): string {
+/** 执行彻底清除时交给宿主的副本选择：只含确认框里列出的副本；勾选时删除它们（评审修复 S-1）。 */
+export function copyChoice(plan: TraceErasure, deleteShown: boolean): CopyChoice {
+  const shown = plan.copies.map((c) => c.path);
+  return { shown, delete: deleteShown ? shown : [] };
+}
+
+/** 一份副本执行之后的结局。 */
+function copyOutcome({ path, outcome }: TraceErasure['copies'][number]): string {
+  switch (outcome?.kind) {
+    case 'deleted':
+      return `已删除应用内副本 ${path}`;
+    case 'kept':
+      return `保留 ${path}（未勾选）`;
+    case 'notConfirmed':
+      return `保留 ${path}（确认之后才出现，未经确认）`;
+    case 'failed':
+      return `未能删除 ${path}（${outcome.reason}）`;
+    default:
+      return `保留 ${path}`;
+  }
+}
+
+/** 彻底清除之后的一行结果：每份应用内副本的结局，以及未能核实副本时的原因。 */
+export function erasureOutcome({ erased, skipped, copies, copiesUnverified }: TraceErasure): string {
   return [
     `已彻底清除 ${erased.length} 个 Run，合计显示「历史不完整」`,
     skipped.length > 0 ? `跳过 ${skipped.length} 个：${skipReasons(skipped)}` : '',
-    copies.length === 0
-      ? ''
-      : copiesDeleted
-        ? `已一并删除 ${copies.length} 份应用内副本`
-        : `${copies.length} 份应用内副本保留`,
+    ...copies.map(copyOutcome),
+    copiesUnverified ?? '',
   ]
     .filter(Boolean)
     .join('；');
