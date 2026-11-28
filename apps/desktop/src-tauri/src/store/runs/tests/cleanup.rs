@@ -376,3 +376,38 @@ fn cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states() {
         assert!(kept.contains(skeleton), "{skeleton} in {kept}");
     }
 }
+
+/// 已定 T3：账本已落盘、核心库提交却失败时，提示当前清理未完成、意图已记账、恢复后会补做；账本没写成时不这样说。
+#[test]
+fn a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded() {
+    let mut fx = fx();
+    accept(&mut fx, "r");
+    fx.store
+        .finish_run("r", &RunStatus::Completed, None)
+        .unwrap();
+    // 提交时才检查的外键：清理改写 Run 时插入一行指向不存在的 Run，让提交失败。
+    fx.store.inject_failure_for_test(
+        "CREATE TABLE synthetic_late_fk (run_id TEXT REFERENCES run(id) DEFERRABLE INITIALLY DEFERRED);
+         CREATE TRIGGER synthetic_commit_fails AFTER UPDATE OF content_cleared_at ON run
+         BEGIN INSERT INTO synthetic_late_fk VALUES ('no-such-run'); END;",
+    );
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    let ids = ["r".to_owned()];
+
+    let recorded = fx
+        .store
+        .clean_run_content(&ids, &empty, 7, Cleaning::Clean { whole: true }, |_| Ok(()))
+        .unwrap_err();
+    assert!(
+        recorded.contains("当前清理未完成，意图已记账，恢复后会补做"),
+        "{recorded}"
+    );
+    let unrecorded = fx
+        .store
+        .clean_run_content(&ids, &empty, 7, Cleaning::Clean { whole: true }, |_| {
+            Err("无法写入撤销与清除账本".into())
+        })
+        .unwrap_err();
+    assert!(!unrecorded.contains("意图已记账"), "{unrecorded}");
+    assert_eq!(input_of(&fx, "r"), "say hi");
+}

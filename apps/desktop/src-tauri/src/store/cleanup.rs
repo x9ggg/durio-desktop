@@ -63,10 +63,15 @@ impl CoreStore {
             }
             _ => {}
         }
-        if !done.cleared.is_empty() {
+        let ledgered = !done.cleared.is_empty();
+        if ledgered {
             before_commit(&done)?;
         }
-        tx.commit().map_err(|e| e.to_string())?;
+        // 已定 T3：账本已落盘而核心库提交失败时，账本里的意图在快照恢复（或下次重放）时补做。
+        tx.commit().map_err(|e| match ledgered {
+            true => format!("当前清理未完成，意图已记账，恢复后会补做（{e}）"),
+            false => e.to_string(),
+        })?;
         Ok(done)
     }
 }

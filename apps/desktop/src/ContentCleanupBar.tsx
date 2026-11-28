@@ -59,8 +59,9 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
       }
       props.onCleaned();
     } catch (error) {
-      const what = asked.kind === 'content' ? '内容清理' : '彻底清除';
-      setNotice({ error: true, text: `${what}未完成：${String(error)}` });
+      // 内容清理的宿主说明自成一句（含「当前清理未完成，意图已记账，恢复后会补做」，已定 T3），原样显示。
+      const text = asked.kind === 'content' ? String(error) : `彻底清除未完成：${String(error)}`;
+      setNotice({ error: true, text });
     }
     setBusy(false);
     setAsked(undefined);
