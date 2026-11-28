@@ -83,6 +83,17 @@ impl CoreStore {
     }
 }
 
+impl CoreStore {
+    /// 这些 Run 中最早的受理时刻；没有时为 None（列出应用内副本用，评审修复 D-2）。
+    pub fn earliest_accepted(&self, run_ids: &[String]) -> rusqlite::Result<Option<i64>> {
+        self.conn.query_row(
+            "SELECT min(accepted_at) FROM run WHERE id IN (SELECT value FROM json_each(?1))",
+            [serde_json::to_string(run_ids).expect("Run 身份可以序列化")],
+            |r| r.get(0),
+        )
+    }
+}
+
 /// 在事务里逐个归类并清理，最后核对清理后仍被引用的附件。
 fn clean_in(
     tx: &rusqlite::Transaction<'_>,
@@ -97,6 +108,8 @@ fn clean_in(
         already_cleared: vec![],
         skipped: vec![],
         shared_attachments: vec![],
+        copies: vec![],
+        copies_unverified: None,
     };
     let mut attachments = vec![];
     insert_blob(tx, empty, now)?;

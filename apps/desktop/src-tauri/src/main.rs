@@ -676,15 +676,16 @@ async fn preview_content_cleanup(
     off_main(move || cleanup.preview(&workspace_id, &selection)).await?
 }
 
-/// 追踪内容清理（票 129）。
+/// 追踪内容清理（票 129）；`copies` 是用户在确认框里对应用内副本的选择（评审修复 D-2）。
 #[tauri::command]
 async fn clean_run_content(
     host: State<'_, Host>,
     workspace_id: String,
     selection: RunSelection,
+    copies: durio_protocol::app::CopyChoice,
 ) -> Result<ContentCleanup, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.clean(&workspace_id, &selection)).await?
+    off_main(move || cleanup.clean(&workspace_id, &selection, &copies)).await?
 }
 
 /// 追踪彻底清除的预演（票 130）：确认框据此写明范围、跳过的 Run 与原因、仍在本机的附件与应用内副本。

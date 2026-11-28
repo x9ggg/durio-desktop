@@ -52,17 +52,24 @@ impl TraceCleanup {
         workspace_id: &str,
         selection: &RunSelection,
     ) -> Result<ContentCleanup, String> {
-        self.run(workspace_id, selection, Cleaning::Preview)
+        self.run(workspace_id, selection, Cleaning::Preview, None)
     }
 
     /// 清理选择里的 Run。逐个选中时有不能清理的就整次不做，提示先结束；按日期选时跳过它们。
+    /// 提交之后按 `choice` 处理仍含原文的应用内副本（评审修复 D-2）。
     pub fn clean(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
+        choice: &CopyChoice,
     ) -> Result<ContentCleanup, String> {
         let whole = matches!(selection, RunSelection::Runs { .. });
-        self.run(workspace_id, selection, Cleaning::Clean { whole })
+        self.run(
+            workspace_id,
+            selection,
+            Cleaning::Clean { whole },
+            Some(choice),
+        )
     }
 
     fn run(
@@ -70,6 +77,7 @@ impl TraceCleanup {
         workspace_id: &str,
         selection: &RunSelection,
         cleaning: Cleaning,
+        choice: Option<&CopyChoice>,
     ) -> Result<ContentCleanup, String> {
         let failed = |e: String| match cleaning {
             Cleaning::Clean { .. } => format!("内容清理未完成：{e}"),
@@ -81,12 +89,27 @@ impl TraceCleanup {
             .selected_runs(workspace_id, selection)
             .map_err(|e| failed(format!("读取所选 Run 失败：{e}")))?;
         let at = crate::shared::now_millis();
-        store.clean_run_content(&run_ids, &empty, at, cleaning, |done| {
+        let mut done = store.clean_run_content(&run_ids, &empty, at, cleaning, |done| {
             self.ledger.append(&Entry::ContentCleanup {
                 at,
                 run_ids: done.cleared.clone(),
             })
-        })
+        })?;
+        // 迁移前快照与被替换库里同样有被清理的原文（评审修复 D-2）：列出，默认保留，只删用户勾选的。提交之后的问题
+        // 不让整次报错。
+        match store.earliest_accepted(&done.cleared) {
+            Ok(Some(earliest)) => {
+                (done.copies, done.copies_unverified) = in_app_copies(&self.area, earliest);
+            }
+            Ok(None) => {}
+            Err(e) => done.copies_unverified = Some(format!("未能核实副本：{e}")),
+        }
+        if let Some(choice) = choice {
+            for copy in &mut done.copies {
+                copy.outcome = Some(settle(copy, choice));
+            }
+        }
+        Ok(done)
     }
 
     /// 彻底清除的预演：确认框据此写明范围、跳过的 Run 与原因、仍在本机的附件与应用内副本；什么都不改。

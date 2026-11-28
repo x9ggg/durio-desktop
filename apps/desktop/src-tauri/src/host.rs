@@ -1039,6 +1039,7 @@ mod tests {
                 &durio_protocol::app::RunSelection::Runs {
                     run_ids: vec![run_id.clone()],
                 },
+                &Default::default(),
             )
             .unwrap();
         assert_eq!(cleaned.cleared, vec![run_id.clone()]);
@@ -1208,7 +1209,9 @@ mod tests {
         let picked = durio_protocol::app::RunSelection::Runs {
             run_ids: vec![run_id.clone()],
         };
-        host.cleanup.clean(&workspace_id, &picked).unwrap();
+        host.cleanup
+            .clean(&workspace_id, &picked, &Default::default())
+            .unwrap();
         let path = data.path().join("ledger/erasures.jsonl");
         std::fs::OpenOptions::new()
             .append(true)

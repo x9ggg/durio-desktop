@@ -1646,6 +1646,11 @@ pub struct ContentCleanup {
     /// 不能清理而跳过的 Run 及原因。
     pub skipped: Vec<SkippedRun>,
     pub shared_attachments: Vec<SharedAttachment>,
+    /// 仍可能含被清理原文的应用内副本（评审修复 D-2）：晚于其中最早一个 Run 的迁移前快照、失败材料与被替换库。
+    /// 执行之后各自带结局；默认保留。
+    pub copies: Vec<InAppCopy>,
+    /// 未能核实副本时的原因（评审修复 D-2，同 [`TraceErasure::copies_unverified`]）。
+    pub copies_unverified: Option<String>,
 }
 
 /// 仍含所选 Run 记录的一份应用内副本（票 130）。

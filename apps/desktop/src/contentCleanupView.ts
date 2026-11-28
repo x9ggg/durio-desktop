@@ -1,5 +1,5 @@
 // 追踪内容清理（票 129）与彻底清除（票 130）：确认框与结果的文案，以及已清理的 Run 在原内容处的显示。
-import type { CleanupRefusal, ContentCleanup, CopyChoice, SkippedRun, TraceErasure } from '@durio/protocol';
+import type { CleanupRefusal, ContentCleanup, CopyChoice, InAppCopy, SkippedRun, TraceErasure } from '@durio/protocol';
 
 /** 已清理的 Run 在原内容处显示的文字。 */
 export const CLEARED = '内容已清理';
@@ -64,6 +64,16 @@ export function confirmContentCleanup(plan: ContentCleanup, pick: 'runs' | 'befo
     const paths = sharedAttachments.map((a) => a.path ?? '（无路径的附件）').join('、');
     lines.push(`这些附件仍被其他记录引用，因此仍在本机：${paths}`);
   }
+  if (plan.copies.length > 0) {
+    const named = plan.copies
+      .map((c) => `${COPY[c.kind]} ${c.path}（${new Date(c.savedAt).toISOString()}）`)
+      .join('、');
+    lines.push(
+      `这些应用内副本仍可能含被清理的原文：${named}；默认保留；勾选哪一份就删除整份副本`,
+      '撤销与清除账本保证从快照恢复后被清理的内容不会回来；已导出的外部副本与 Time Machine 备份由你自己管理',
+    );
+  }
+  if (plan.copiesUnverified) lines.push(plan.copiesUnverified);
   if (alreadyCleared.length > 0) lines.push(`${alreadyCleared.length} 个 Run 已清理过，再清理没有额外效果`);
   const refused = pick === 'runs' && skipped.length > 0;
   if (refused) lines.push(`${skipped.length} 个 Run 不能清理：${skipReasons(skipped)}；本次未清理任何 Run`);
@@ -77,11 +87,13 @@ export function confirmContentCleanup(plan: ContentCleanup, pick: 'runs' | 'befo
 }
 
 /** 清理之后的一行结果。 */
-export function cleanupOutcome({ cleared, alreadyCleared, skipped }: ContentCleanup): string {
+export function cleanupOutcome({ cleared, alreadyCleared, skipped, copies, copiesUnverified }: ContentCleanup): string {
   return [
     `已清理 ${cleared.length} 个 Run 的内容`,
     alreadyCleared.length > 0 ? `${alreadyCleared.length} 个此前已清理` : '',
     skipped.length > 0 ? `跳过 ${skipped.length} 个：${skipReasons(skipped)}` : '',
+    ...copies.map(copyOutcome),
+    copiesUnverified ?? '',
   ]
     .filter(Boolean)
     .join('；');
@@ -111,7 +123,7 @@ export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before')
   }
   if (copies.length > 0) {
     const named = copies.map((c) => `${COPY[c.kind]} ${c.path}`).join('、');
-    lines.push(`这些应用内副本仍含这些记录：${named}；勾选「一并删除这些副本」才删除，否则保留`);
+    lines.push(`这些应用内副本仍含这些记录：${named}；默认保留；勾选哪一份就删除整份副本`);
   } else {
     lines.push('没有其他应用内副本含这些记录');
   }
@@ -127,14 +139,14 @@ export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before')
   };
 }
 
-/** 执行彻底清除时交给宿主的副本选择：只含确认框里列出的副本；勾选时删除它们（评审修复 S-1）。 */
-export function copyChoice(plan: TraceErasure, deleteShown: boolean): CopyChoice {
+/** 执行时交给宿主的副本选择：只含确认框里列出的副本，删除其中逐份勾选的（评审修复 S-1／D-2）。 */
+export function copyChoice(plan: { copies: InAppCopy[] }, ticked: string[]): CopyChoice {
   const shown = plan.copies.map((c) => c.path);
-  return { shown, delete: deleteShown ? shown : [] };
+  return { shown, delete: shown.filter((path) => ticked.includes(path)) };
 }
 
 /** 一份副本执行之后的结局。 */
-function copyOutcome({ path, outcome }: TraceErasure['copies'][number]): string {
+function copyOutcome({ path, outcome }: InAppCopy): string {
   switch (outcome?.kind) {
     case 'deleted':
       return `已删除应用内副本 ${path}`;

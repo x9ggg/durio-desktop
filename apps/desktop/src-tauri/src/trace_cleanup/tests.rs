@@ -484,3 +484,55 @@ async fn copies_that_cannot_be_listed_are_reported_unverified_and_the_erasure_st
     assert_eq!(done.erased, std::slice::from_ref(&fx.run_id));
     assert!(done.copies_unverified.is_some(), "{done:?}");
 }
+
+/// 评审修复 D-2：内容清理的预演同样列出仍可能含原文的应用内副本（晚于最早一个所选 Run 的快照、失败材料与被替换库），
+/// 默认保留；执行时只删除勾选的那几份，逐份记下结局。
+#[tokio::test]
+async fn content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_ones() {
+    use crate::test_support::snapshot_saved_at;
+    use durio_protocol::app::{CopyChoice, CopyOutcome};
+    let fx = fx().await;
+    fx.finish();
+    let accepted = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_detail(&fx.run_id)
+        .unwrap()
+        .unwrap()
+        .run
+        .accepted_at;
+    let second = (accepted / 1000) as u64;
+    let backups = fx.area.backups_dir();
+    let older = backups.join(snapshot_saved_at(&backups, 1, second - 86_400));
+    let kept = backups.join(snapshot_saved_at(&backups, 1, second + 1));
+    let ticked = backups.join(snapshot_saved_at(&backups, 1, second + 2));
+    let picked = RunSelection::Runs {
+        run_ids: vec![fx.run_id.clone()],
+    };
+
+    let preview = fx.cleanup().preview(&fx.workspace_id, &picked).unwrap();
+    let listed: Vec<String> = preview.copies.iter().map(|c| c.path.clone()).collect();
+    assert_eq!(
+        listed,
+        [kept.display().to_string(), ticked.display().to_string()],
+        "the older snapshot predates the run"
+    );
+    assert!(preview.copies.iter().all(|c| c.outcome.is_none()));
+
+    let choice = CopyChoice {
+        shown: listed.clone(),
+        delete: vec![ticked.display().to_string()],
+    };
+    let done = fx
+        .cleanup()
+        .clean(&fx.workspace_id, &picked, &choice)
+        .unwrap();
+    let outcomes: Vec<Option<CopyOutcome>> =
+        done.copies.iter().map(|c| c.outcome.clone()).collect();
+    assert_eq!(
+        outcomes,
+        [Some(CopyOutcome::Kept), Some(CopyOutcome::Deleted)]
+    );
+    assert!(kept.exists() && !ticked.exists() && older.exists());
+}

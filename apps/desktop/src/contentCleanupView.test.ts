@@ -44,6 +44,8 @@ const plan = (over: Partial<ContentCleanup> = {}): ContentCleanup => ({
   alreadyCleared: [],
   skipped: [],
   sharedAttachments: [],
+  copies: [],
+  copiesUnverified: null,
   ...over,
 });
 
@@ -184,7 +186,7 @@ test('票 130: the erasure confirmation says the totals become incomplete, the c
   assert.ok(view.lines.includes('这些附件仍被其他记录引用，因此仍在本机：notes.md'));
   assert.ok(
     view.lines.includes(
-      '这些应用内副本仍含这些记录：迁移前快照 /data/backups/core-v40-a.db、保存失败的快照材料 /data/backups/core-v41-b.db.partial、被替换的库 /data/replaced/core-7；勾选「一并删除这些副本」才删除，否则保留',
+      '这些应用内副本仍含这些记录：迁移前快照 /data/backups/core-v40-a.db、保存失败的快照材料 /data/backups/core-v41-b.db.partial、被替换的库 /data/replaced/core-7；默认保留；勾选哪一份就删除整份副本',
     ),
   );
   assert.ok(view.lines.includes('已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除'));
@@ -247,8 +249,11 @@ test('评审修复 S-1: only the copies the confirmation showed are sent, and de
       { kind: 'replaced', path: '/r/core-2', savedAt: 2, outcome: null },
     ],
   });
-  assert.deepEqual(copyChoice(plan, false), { shown: ['/b/x.db', '/r/core-2'], delete: [] });
-  assert.deepEqual(copyChoice(plan, true), { shown: ['/b/x.db', '/r/core-2'], delete: ['/b/x.db', '/r/core-2'] });
+  assert.deepEqual(copyChoice(plan, []), { shown: ['/b/x.db', '/r/core-2'], delete: [] });
+  assert.deepEqual(copyChoice(plan, ['/r/core-2', '/elsewhere']), {
+    shown: ['/b/x.db', '/r/core-2'],
+    delete: ['/r/core-2'],
+  });
 });
 
 test('a command cleared by content cleanup reads as cleared where the command was', () => {
@@ -278,4 +283,39 @@ test('评审修复 S-2／D-3: every refused or skipped run is listed with its ow
   assert.deepEqual(confirmTraceErasure(erasure({ skipped }), 'before').skipped, each);
   assert.deepEqual(skippedRuns(skipped), each, 'the result after committing lists them the same way');
   assert.deepEqual(confirmContentCleanup(plan(), 'before').skipped, []);
+});
+
+test('评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked', () => {
+  const view = confirmContentCleanup(
+    plan({
+      copies: [
+        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: Date.UTC(2026, 10, 1), outcome: null },
+        {
+          kind: 'failedSnapshot',
+          path: '/data/backups/core-v41-b.db.partial',
+          savedAt: Date.UTC(2026, 10, 2),
+          outcome: null,
+        },
+        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: Date.UTC(2026, 10, 3), outcome: null },
+      ],
+    }),
+    'runs',
+  );
+  for (const words of [
+    '迁移前快照 /data/backups/core-v40-a.db（2026-11-01T00:00:00.000Z）',
+    '保存失败的快照材料 /data/backups/core-v41-b.db.partial',
+    '被替换的库 /data/replaced/core-7',
+    '默认保留；勾选哪一份就删除整份副本',
+    '撤销与清除账本保证从快照恢复后被清理的内容不会回来',
+    '已导出的外部副本与 Time Machine 备份由你自己管理',
+  ])
+    assert.ok(
+      view.lines.some((l) => l.includes(words)),
+      `${words}\n${view.lines.join('\n')}`,
+    );
+  assert.ok(!confirmContentCleanup(plan(), 'runs').lines.some((l) => l.includes('应用内副本仍可能含')));
+  assert.equal(
+    cleanupOutcome(plan({ copies: [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1, outcome: { kind: 'deleted' } }] })),
+    '已清理 2 个 Run 的内容；已删除应用内副本 /b/x.db',
+  );
 });
