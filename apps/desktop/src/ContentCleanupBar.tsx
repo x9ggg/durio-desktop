@@ -59,7 +59,8 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
       }
       props.onCleaned();
     } catch (error) {
-      // 内容清理的宿主说明自成一句（含「当前清理未完成，意图已记账，恢复后会补做」，已定 T3），原样显示。
+      // 内容清理的宿主说明自成一句：普通失败写「内容清理未完成：原因」，账本已落盘而提交失败写「当前清理未完成，意图已记账，
+      // 恢复后会补做」（裁定 T3／T3b），界面原样显示。
       const text = asked.kind === 'content' ? String(error) : `彻底清除未完成：${String(error)}`;
       setNotice({ error: true, text });
     }

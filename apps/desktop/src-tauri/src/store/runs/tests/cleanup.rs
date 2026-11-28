@@ -409,5 +409,29 @@ fn a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded()
         })
         .unwrap_err();
     assert!(!unrecorded.contains("意图已记账"), "{unrecorded}");
+    // 裁定 T3b：其余执行失败保留「内容清理未完成」与具体原因。
+    assert_eq!(unrecorded, "内容清理未完成：无法写入撤销与清除账本");
+    assert!(!recorded.starts_with("内容清理未完成"), "{recorded}");
     assert_eq!(input_of(&fx, "r"), "say hi");
+}
+
+/// 裁定 T3b：逐个选中整次被拒、写账本前核心库出错，都写明「内容清理未完成」与原因；预演不这样说。
+#[test]
+fn an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why() {
+    let mut fx = fx();
+    three_runs(&mut fx);
+    let picked = clean(&mut fx, Cleaning::Clean { whole: true }).unwrap_err();
+    assert!(
+        picked.starts_with("内容清理未完成：有 2 个 Run 不能清理"),
+        "{picked}"
+    );
+    fx.store
+        .inject_failure_for_test("ALTER TABLE run_pause RENAME TO run_pause_gone;");
+    let broken = clean(&mut fx, Cleaning::Clean { whole: false }).unwrap_err();
+    assert!(
+        broken.starts_with("内容清理未完成：") && broken.contains("run_pause"),
+        "{broken}"
+    );
+    let preview = clean(&mut fx, Cleaning::Preview).unwrap_err();
+    assert!(!preview.contains("内容清理未完成"), "{preview}");
 }

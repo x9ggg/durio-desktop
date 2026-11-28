@@ -44,14 +44,21 @@ impl CoreStore {
         cleaning: Cleaning,
         before_commit: impl FnOnce(&ContentCleanup) -> Result<(), String>,
     ) -> Result<ContentCleanup, String> {
-        let columns = self.blob_reference_columns().map_err(|e| e.to_string())?;
-        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
-        let done =
-            clean_in(&tx, &columns, run_ids, empty, now, cleaning).map_err(|e| e.to_string())?;
+        // 裁定 T3b：执行（不是预演或重放）没有完成时写明「内容清理未完成」与原因；只有账本已落盘而提交失败另有说法。
+        let failed = |e: String| match cleaning {
+            Cleaning::Clean { .. } => format!("内容清理未完成：{e}"),
+            _ => e,
+        };
+        let columns = self
+            .blob_reference_columns()
+            .map_err(|e| failed(e.to_string()))?;
+        let tx = self.conn.transaction().map_err(|e| failed(e.to_string()))?;
+        let done = clean_in(&tx, &columns, run_ids, empty, now, cleaning)
+            .map_err(|e| failed(e.to_string()))?;
         match cleaning {
             Cleaning::Preview => return Ok(done),
             Cleaning::Clean { whole: true } if !done.skipped.is_empty() => {
-                return Err(format!(
+                return Err(failed(format!(
                     "有 {} 个 Run 不能清理：{}",
                     done.skipped.len(),
                     done.skipped
@@ -59,18 +66,18 @@ impl CoreStore {
                         .map(|s| format!("{}（{}）", s.run_id, refusal_text(s.reason)))
                         .collect::<Vec<_>>()
                         .join("、")
-                ));
+                )));
             }
             _ => {}
         }
         let ledgered = !done.cleared.is_empty();
         if ledgered {
-            before_commit(&done)?;
+            before_commit(&done).map_err(failed)?;
         }
         // 已定 T3：账本已落盘而核心库提交失败时，账本里的意图在快照恢复（或下次重放）时补做。
         tx.commit().map_err(|e| match ledgered {
             true => format!("当前清理未完成，意图已记账，恢复后会补做（{e}）"),
-            false => e.to_string(),
+            false => failed(e.to_string()),
         })?;
         Ok(done)
     }

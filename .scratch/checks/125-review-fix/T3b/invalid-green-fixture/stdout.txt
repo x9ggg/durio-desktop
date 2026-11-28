@@ -1,0 +1,21 @@
+
+running 4 tests
+test store::runs::tests::cleanup::an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why ... FAILED
+test store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded ... ok
+test store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why ... ok
+test store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle ... ok
+
+failures:
+
+---- store::runs::tests::cleanup::an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why stdout ----
+
+thread 'store::runs::tests::cleanup::an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why' (54890695) panicked at apps/desktop/src-tauri/src/store.rs:1310:38:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: ConstraintViolation, extended_code: 787 }, Some("FOREIGN KEY constraint failed"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::cleanup::an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 1286 filtered out; finished in 0.86s
+

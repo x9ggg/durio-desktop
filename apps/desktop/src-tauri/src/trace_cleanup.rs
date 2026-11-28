@@ -71,11 +71,15 @@ impl TraceCleanup {
         selection: &RunSelection,
         cleaning: Cleaning,
     ) -> Result<ContentCleanup, String> {
-        let empty = empty_blob(&self.blobs)?;
+        let failed = |e: String| match cleaning {
+            Cleaning::Clean { .. } => format!("内容清理未完成：{e}"),
+            _ => e,
+        };
+        let empty = empty_blob(&self.blobs).map_err(failed)?;
         let mut store = crate::shared::unpoisoned(&self.store);
         let run_ids = store
             .selected_runs(workspace_id, selection)
-            .map_err(|e| format!("读取所选 Run 失败：{e}"))?;
+            .map_err(|e| failed(format!("读取所选 Run 失败：{e}")))?;
         let at = crate::shared::now_millis();
         store.clean_run_content(&run_ids, &empty, at, cleaning, |done| {
             self.ledger.append(&Entry::ContentCleanup {

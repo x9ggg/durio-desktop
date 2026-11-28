@@ -1,0 +1,33 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "green",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded",
+    "store::runs::tests::cleanup::an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle"
+  ],
+  "expectedTests": [
+    "store::runs::tests::cleanup::a_commit_that_fails_after_the_ledger_is_written_says_the_intent_is_recorded",
+    "store::runs::tests::cleanup::an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why",
+    "store::runs::tests::cleanup::a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why",
+    "store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle"
+  ]
+}
