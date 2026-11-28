@@ -1,0 +1,36 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/approvalView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger/Ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/checkpoints.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/checkpoints/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup/TraceCleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/restoreView.edn
+KILLED    apps/desktop/src-tauri/src/store/checkpoints.rs:117 0 -> 1
+Function                 Namespace                                     Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------------------------
+candidate                durio_desktop::store::checkpoints                  0         0          0      2    n/a
+checkpoint_bytes         durio_desktop::store::checkpoints::CoreStore       0         0          0      1    n/a
+clear_batch_checkpoints  durio_desktop::store::checkpoints::CoreStore       0         0          0      4    n/a
+earliest_restorable_at   durio_desktop::store::checkpoints::CoreStore       0         0          0      1    n/a
+retention_candidate      durio_desktop::store::checkpoints::CoreStore       0         0          0      0    n/a
+retention_candidates     durio_desktop::store::checkpoints::CoreStore       0         0          0      0    n/a
+set_batch_pinned         durio_desktop::store::checkpoints::CoreStore       0         0          0      2    n/a
+batch_checkpoint_cleared durio_desktop::store::checkpoints::CoreStore       1         0          0      1 100.0%
+-----------------------------------------------------------------------------------------------------------------
+Total                                                                       1         0          0     11  100.0%
+exit=0

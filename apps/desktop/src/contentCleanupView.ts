@@ -93,7 +93,7 @@ export function cleanupOutcome({ cleared, alreadyCleared, skipped, copies, copie
     alreadyCleared.length > 0 ? `${alreadyCleared.length} 个此前已清理` : '',
     skipped.length > 0 ? `跳过 ${skipped.length} 个：${skipReasons(skipped)}` : '',
     ...copies.map(copyOutcome),
-    copiesUnverified ?? '',
+    copiesUnverified,
   ]
     .filter(Boolean)
     .join('；');
@@ -167,7 +167,7 @@ export function erasureOutcome({ erased, skipped, copies, copiesUnverified }: Tr
     `已彻底清除 ${erased.length} 个 Run，合计显示「历史不完整」`,
     skipped.length > 0 ? `跳过 ${skipped.length} 个：${skipReasons(skipped)}` : '',
     ...copies.map(copyOutcome),
-    copiesUnverified ?? '',
+    copiesUnverified,
   ]
     .filter(Boolean)
     .join('；');

@@ -1,0 +1,56 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/approvalView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/contentCleanupView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/ledger/Ledger.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/checkpoints.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/checkpoints/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/erasure.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/erasure/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/restore/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_cleanup/TraceCleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/restoreView.edn
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:232 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:232 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:261 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:261 1 -> 0
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:264 true -> false
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:265 false -> true
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:265 true -> false
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:266 false -> true
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:266 false -> true
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:461 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/erasure.rs:461 1 -> 0
+Function               Namespace                                 Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------------------
+erase                  durio_desktop::store::erasure                  0         0          0      6    n/a
+erase_in               durio_desktop::store::erasure                  0         0          0      0    n/a
+erase_runs             durio_desktop::store::erasure::CoreStore       0         0          0      3    n/a
+erase_task             durio_desktop::store::erasure                  0         0          0      0    n/a
+gaps                   durio_desktop::store::erasure                  0         0          0      2    n/a
+identity               durio_desktop::store::erasure                  0         0          0      2    n/a
+parse                  durio_desktop::store::erasure                  0         0          0      1    n/a
+record_gaps            durio_desktop::store::erasure                  0         0          0      1    n/a
+refusal_text           durio_desktop::store::erasure                  0         0          0      0    n/a
+run_batches            durio_desktop::store::erasure::CoreStore       0         0          0      2    n/a
+scrub_gap_evidence     durio_desktop::store::erasure                  0         0          0      5    n/a
+task_history_gaps      durio_desktop::store::erasure::CoreStore       0         0          0      0    n/a
+workspace_history_gaps durio_desktop::store::erasure::CoreStore       0         0          0      0    n/a
+process_refusal        durio_desktop::store::erasure                  7         0          0      7 100.0%
+scrub_requirement      durio_desktop::store::erasure                  2         0          0      7 100.0%
+standing               durio_desktop::store::erasure                  2         0          0      3 100.0%
+-----------------------------------------------------------------------------------------------------------
+Total                                                                11         0          0     39  100.0%
+exit=0

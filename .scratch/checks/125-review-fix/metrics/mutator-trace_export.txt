@@ -1,0 +1,68 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Pass.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/checkpoint_retention/Retention.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/store/cleanup/CoreStore.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Failed.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Found.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/.metrics/mutate/durio_desktop/trace_export/Tally.edn
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:56 delete !
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:56 && -> ||
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:70 || -> &&
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:192 && -> ||
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:200 false -> true
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:201 true -> false
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:215 < -> <=
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:215 < -> <=
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:216 true -> false
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:221 false -> true
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:221 true -> false
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:225 false -> true
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:225 false -> true
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:545 && -> ||
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:547 true -> false
+KILLED    apps/desktop/src-tauri/src/trace_export.rs:548 false -> true
+Function         Namespace                            Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------
+add              durio_desktop::trace_export::Tally        0         0          0      5    n/a
+attempt_cost     durio_desktop::trace_export               0         0          0     18    n/a
+blob_gap         durio_desktop::trace_export               0         0          0      0    n/a
+copy_tree        durio_desktop::trace_export               0         0          0      0    n/a
+cost_columns     durio_desktop::trace_export               0         0          0      0    n/a
+could_apply      durio_desktop::trace_export               0         0          0      8    n/a
+count_notes      durio_desktop::trace_export               0         0          0      1    n/a
+counts           durio_desktop::trace_export               0         0          0      0    n/a
+currency_rows    durio_desktop::trace_export::Tally        0         0          0      0    n/a
+from             durio_desktop::trace_export::Failed       0         0          0      0    n/a
+gap_of           durio_desktop::trace_export               0         0          0      1    n/a
+measurement_rows durio_desktop::trace_export               0         0          0      0    n/a
+merge            durio_desktop::trace_export::Tally        0         0          0      2    n/a
+money            durio_desktop::trace_export               0         0          0      0    n/a
+none_note        durio_desktop::trace_export               0         0          0      0    n/a
+publish          durio_desktop::trace_export               0         0          0      0    n/a
+publish_new      durio_desktop::trace_export               0         0          0      0    n/a
+publish_with     durio_desktop::trace_export               0         0          0      0    n/a
+record           durio_desktop::trace_export               0         0          0      1    n/a
+refer            durio_desktop::trace_export::Found        0         0          0      3    n/a
+renamed_new      durio_desktop::trace_export               0         0          0      0    n/a
+run_cost         durio_desktop::trace_export::Tally        0         0          0      4    n/a
+run_row          durio_desktop::trace_export::Tally        0         0          0     11    n/a
+save_attachment  durio_desktop::trace_export               0         0          0      0    n/a
+save_attachments durio_desktop::trace_export               0         0          0      0    n/a
+scan             durio_desktop::trace_export               0         0          0      1    n/a
+state_text       durio_desktop::trace_export               0         0          0      0    n/a
+unknown_suffix   durio_desktop::trace_export::Tally        0         0          0      2    n/a
+write_entity     durio_desktop::trace_export               0         0          0      2    n/a
+write_package    durio_desktop::trace_export               0         0          0      0    n/a
+write_row        durio_desktop::trace_export               0         0          0      0    n/a
+write_run_usage  durio_desktop::trace_export               0         0          0      0    n/a
+write_usage      durio_desktop::trace_export               0         0          0      0    n/a
+clear_staging    durio_desktop::trace_export               2         0          0      2 100.0%
+copy_published   durio_desktop::trace_export               1         0          0      1 100.0%
+csv_field        durio_desktop::trace_export               3         0          0      3 100.0%
+export           durio_desktop::trace_export               3         0          0      4 100.0%
+gap_in_range     durio_desktop::trace_export               7         0          0      7 100.0%
+------------------------------------------------------------------------------------------------
+Total                                                     16         0          0     76  100.0%
+exit=0

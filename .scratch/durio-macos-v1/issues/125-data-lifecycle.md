@@ -309,3 +309,6 @@ P2 只验两点：
     4. 导出入口与 CSV 形状按第 7 节。
   - 协调者按票内默认值定下、未单独提问的：维护作业的节奏与日志；应用内确认框；清理后追加 Turn 记为不适用；Run 列表每页 100 条；验收方式同规格 114，原生在 cmux 补做。本节新增的协调者默认：导出时脱敏扫描命中则导出失败、不留半成品目录；「一并删除副本」默认不勾选。
 - 2026-11-27：用户确认拆票方案，新建子票 126–132，`Parent: 125`，`ready-for-agent`，未批准实施。本票以 `ready-for-agent` 发布到本地跟踪器；未实现产品、未运行产品测试或真实模型、未推送、未写 GitHub。
+- 2026-11-28，评审修复（`impl/125-review-fix`）：修复范围见 `~/Durio-artifacts/p2-125-int/review/fix-scope.md`（裁定人 gpt-6.2-astra，用户授权），评审报告 `review/code-review.md`。证据在 `.scratch/checks/125-review-fix/<条目>/`，CRAP 与变异见 `.scratch/checks/125-review-fix/metrics/README.md`。每个提交的 pre-commit 都跑过完整 `pnpm check` 并通过；未推送，未写 GitHub；State、Status、验收框未改。
+  - 跨票的几条：P-4（129／130，`0b0182122`）账本追加前截去残尾；D-1／P-10＋P-14（127／130，`475e88aa8`）新增迁移列 `checkpoint_restore.settled_at`，中断的恢复在错误路径上或下次启动时了结，只解除「恢复中」，`begin_restore` 在同一事务里核对检查点；S-2＋D-3（129／130，`7a926db08`）逐个列出被拒或跳过的 Run 及其原因和出路，被拒时写明「本次未清理任何 Run」；T5（130／131，`08a802cc7`）manifest 的历史缺口按所选范围列出。
+  - 不在本轮：P-6、P-7、S-4、S-5、S-6 留待跟进票；D-6、P-16、P-17、P-18、存疑①–④ 记为现状；存疑⑥由协调者做原生验收。P-3 与 D-1 修改处已共用进程与恢复的谓词（S-6 的局部）。

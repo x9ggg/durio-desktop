@@ -325,7 +325,7 @@ fn cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states() {
         .unwrap();
     fx.store.inject_failure_for_test(&format!(
         r#"UPDATE tool_call SET state = 'unknown', detail = 'SYNTHETIC_TOOL_DETAIL', ended_at = 5,
-             git_effects = '{{"state":"changed","effects":[{{"kind":"branchCreated","name":"SYNTHETIC_BRANCH","sha":"abc123"}},{{"kind":"newCommit","sha":"def456"}}],"attributionUncertain":false,"startedAt":1,"endedAt":2}}'
+             git_effects = '{{"state":"changed","effects":[{{"kind":"branchCreated","name":"SYNTHETIC_BRANCH","sha":"abc123"}},{{"kind":"newCommit","sha":"def456"}},{{"kind":"branchSwitched","from":{{"kind":"branch","name":"SYNTHETIC_FROM"}},"to":{{"kind":"detached","sha":"fff999"}}}},{{"kind":"branchDeleted","name":"SYNTHETIC_GONE","sha":"aaa111"}},{{"kind":"historyRewritten","branch":"SYNTHETIC_REWRITTEN","before":"bbb222","after":"ccc333"}},{{"kind":"branchAdvanced","branch":"SYNTHETIC_ADVANCED","before":"ddd444","after":"eee555"}},{{"kind":"operationStarted","operation":"rebase"}}],"attributionUncertain":false,"startedAt":1,"endedAt":2}}'
            WHERE id = '{call}';
          INSERT INTO tool_step (tool_call_id, step, op, target, state, detail, requested_at, ended_at)
            VALUES ('{call}', 0, 'read', 'SYNTHETIC_TARGET', 'unknown', 'SYNTHETIC_STEP_DETAIL', 1, 2);

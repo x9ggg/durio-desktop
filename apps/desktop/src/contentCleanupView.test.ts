@@ -319,3 +319,18 @@ test('评审修复 D-2: the content cleanup confirmation names the in-app copies
     '已清理 2 个 Run 的内容；已删除应用内副本 /b/x.db',
   );
 });
+
+test('评审修复 变异补测: a single copy is listed, and a copy with no outcome reads as kept', () => {
+  const one = confirmContentCleanup(
+    plan({ copies: [{ kind: 'replaced', path: '/data/replaced/core-9', savedAt: 0, outcome: null }] }),
+    'runs',
+  );
+  assert.ok(
+    one.lines.some((l) => l.includes('被替换的库 /data/replaced/core-9')),
+    one.lines.join('\n'),
+  );
+  assert.equal(
+    erasureOutcome(erasure({ copies: [{ kind: 'snapshot', path: '/b/y.db', savedAt: 1, outcome: null }] })),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；保留 /b/y.db',
+  );
+});

@@ -384,3 +384,10 @@ test('票 127: a batch whose checkpoint was cleared offers no restore and says w
   );
   assert.match(refused.text, /检查点已按保留规则清理/);
 });
+
+test('评审修复 变异补测: an interrupted restore not yet settled still reads as interrupted, without a settle time', () => {
+  const open = record({ state: 'interrupted', endedAt: null, settledAt: null, items: [item('a.txt', null)] });
+  const text = restoreHistory(batch({ restores: [open] }))[0]?.[1] ?? '';
+  assert.match(text, /^中断（没有记下结束/);
+  assert.doesNotMatch(text, /了结于/);
+});
