@@ -322,7 +322,11 @@ async fn making_room_clears_what_it_safely_can_and_refuses_when_nothing_can_go()
 
     assert!(fx.batch_view(&old).checkpoint_cleared_at.is_some());
     assert_eq!(fx.batch_view(&pinned).checkpoint_cleared_at, None);
-    for words in ["5 GB", "没有可以安全清理", "取消固定", "待审阅"] {
+    for words in [
+        "超过 0 字节",
+        "没有可以安全清理",
+        &format!("批次 {pinned}：已固定，可以取消固定"),
+    ] {
         assert!(refused.contains(words), "{refused}");
     }
     assert_eq!(
@@ -430,4 +434,139 @@ async fn an_interrupted_restore_is_settled_at_the_next_start_and_then_holds_only
             Some(at)
         );
     }
+}
+
+// —— 评审修复 P-5／S-3：腾出容量时并发与单个候选的问题不挡住写入；仍超限时按实际原因给出路 ——
+
+/// 维护作业在写入闸读出候选之后先清掉了最早的批次：它算作跳过，重读去重占用后已在上限内就放行。
+#[tokio::test]
+async fn making_room_skips_a_batch_the_maintenance_job_already_cleared_and_lets_the_write_in() {
+    let fx = fx().await;
+    let [a, b, c] = ["a", "b", "c"].map(|x| format!("{}\n", x.repeat(99)));
+    let first = fx.settled_batch("f.txt", &a, &b);
+    let second = fx.settled_batch("f.txt", &b, &c);
+    let retention = fx.retention(Limits {
+        max_bytes: 250,
+        ..LIMITS
+    });
+    let store = fx.store.clone();
+    let raced = first.clone();
+    let _ = retention.before_clear.set(Box::new(move |batch| {
+        if batch == raced {
+            store
+                .lock()
+                .unwrap()
+                .clear_batch_checkpoints(batch, 5)
+                .unwrap();
+        }
+        Ok(())
+    }));
+
+    assert_eq!(retention.make_room(), Ok(()));
+    assert_eq!(fx.batch_view(&first).checkpoint_cleared_at, Some(5));
+    assert_eq!(fx.batch_view(&second).checkpoint_cleared_at, None);
+}
+
+/// 一个候选读不出（无法核实）时保留它、继续清理其他候选；清够了就放行。
+#[tokio::test]
+async fn making_room_keeps_a_batch_it_cannot_verify_and_clears_the_next_one() {
+    let fx = fx().await;
+    let [a, b, c] = ["a", "b", "c"].map(|x| format!("{}\n", x.repeat(99)));
+    let unreadable = fx.settled_batch("f.txt", &a, &b);
+    let next = fx.settled_batch("f.txt", &b, &c);
+    let retention = fx.retention(Limits {
+        max_bytes: 250,
+        ..LIMITS
+    });
+    let broken = unreadable.clone();
+    let _ = retention
+        .before_clear
+        .set(Box::new(move |batch| match batch == broken {
+            true => Err("synthetic unreadable review".into()),
+            false => Ok(()),
+        }));
+
+    assert_eq!(retention.make_room(), Ok(()));
+    assert_eq!(fx.batch_view(&unreadable).checkpoint_cleared_at, None);
+    assert!(fx.batch_view(&next).checkpoint_cleared_at.is_some());
+}
+
+/// 仍超限时：上限取生效的 Limits；逐个列出挡住的批次与实际原因、对应的出路；核实失败的写明原因与重试。
+#[tokio::test]
+async fn a_refusal_names_each_blocking_batch_with_its_reason_and_way_out() {
+    let fx = fx().await;
+    let pinned = fx.settled_batch("a.txt", "a\n", "aa\n");
+    fx.store
+        .lock()
+        .unwrap()
+        .set_batch_pinned(&pinned, true, 1)
+        .unwrap();
+    let broken = fx.settled_batch("b.txt", "b\n", "bb\n");
+    let retention = fx.retention(Limits {
+        max_bytes: 7,
+        ..LIMITS
+    });
+    let failing = broken.clone();
+    let _ = retention
+        .before_clear
+        .set(Box::new(move |batch| match batch == failing {
+            true => Err("synthetic unreadable review".into()),
+            false => Ok(()),
+        }));
+
+    let refused = retention.make_room().unwrap_err();
+    for words in [
+        "超过 7 字节",
+        &format!("批次 {pinned}：已固定，可以取消固定"),
+        &format!("批次 {broken}：无法核实（synthetic unreadable review），可以稍后重试"),
+        "未开始写入",
+    ] {
+        assert!(refused.contains(words), "{words} in {refused}");
+    }
+    assert!(!refused.contains("5 GB"), "{refused}");
+}
+
+/// 读不出总占用时明确报告核对失败，不放行。
+#[tokio::test]
+async fn making_room_reports_when_the_total_cannot_be_read() {
+    let fx = fx().await;
+    fx.settled_batch("a.txt", "a\n", "aa\n");
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("ALTER TABLE checkpoint_entry RENAME TO checkpoint_entry_gone;");
+    let refused = fx.retention(LIMITS).make_room().unwrap_err();
+    assert!(refused.contains("检查点占用核对失败"), "{refused}");
+}
+
+/// 维护日志记下保留的批次身份与理由（不记文件内容）。
+#[tokio::test]
+async fn the_maintenance_log_names_the_batches_it_kept_and_why() {
+    let fx = fx().await;
+    let batch = fx.settled_batch("a.txt", "before\n", "SYNTHETIC_FILE_TEXT\n");
+    fx.store
+        .lock()
+        .unwrap()
+        .set_batch_pinned(&batch, true, 1)
+        .unwrap();
+    let later = fx.batch_view(&batch).ended_at.unwrap() + 31 * DAY_MS;
+    crate::maintenance::Maintenance::new(
+        fx.store.clone(),
+        fx.blobs.clone(),
+        fx.area.clone(),
+        Arc::new(move || later),
+    )
+    .run_once();
+    let log = std::fs::read_to_string(fx.area.logs().host.path()).unwrap();
+    let record: serde_json::Value = log
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .rfind(|record| record["event"] == "maintenance")
+        .unwrap();
+    assert_eq!(
+        record["checkpoints"]["holds"],
+        serde_json::json!([{ "batchId": batch, "hold": "pinned" }]),
+        "{record}"
+    );
+    assert!(!log.contains("SYNTHETIC_FILE_TEXT"));
 }

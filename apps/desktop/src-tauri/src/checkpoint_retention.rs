@@ -39,7 +39,7 @@ pub enum Hold {
     RunInFlight,
 }
 
-/// 维护作业里一个时间片的检查点清理的范围与结果。
+/// 维护作业里一个时间片的检查点清理的范围与结果。保留的批次逐个记下身份与理由，不记文件内容（评审修复 S-3）。
 #[derive(Debug, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pass {
@@ -49,18 +49,48 @@ pub struct Pass {
     pub complete: bool,
     pub cleared: u64,
     pub held: u64,
+    pub holds: Vec<Held>,
+    /// 判断之后已被别处清理或改为受保护，这次跳过。
+    pub skipped: u64,
     pub failed: Vec<String>,
 }
 
+/// 保留下来的一个批次与理由。
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Held {
+    pub batch_id: String,
+    pub hold: Hold,
+}
+
+/// 一个候选这次的结果（评审修复 P-5）：清理、保留、已被别处改变（跳过）或无法核实（保留，继续其他候选）。
+enum Verdict {
+    Cleared,
+    Held(Hold),
+    Changed,
+    Unverified(String),
+}
+
 impl Pass {
-    fn count(&mut self, batch_id: &str, verdict: Result<Option<Hold>, String>) {
+    fn count(&mut self, batch_id: &str, verdict: Verdict) {
         match verdict {
-            Ok(None) => self.cleared += 1,
-            Ok(Some(_)) => self.held += 1,
-            Err(e) => self.failed.push(format!("批次 {batch_id}：{e}")),
+            Verdict::Cleared => self.cleared += 1,
+            Verdict::Held(hold) => {
+                self.held += 1;
+                self.holds.push(Held {
+                    batch_id: batch_id.to_owned(),
+                    hold,
+                });
+            }
+            Verdict::Changed => self.skipped += 1,
+            Verdict::Unverified(e) => self.failed.push(format!("批次 {batch_id}：{e}")),
         }
     }
 }
+
+/// 测试接缝的形状：以批次调用，返回错误时这个候选按读不出处理。
+#[cfg(test)]
+pub type ClearProbe = Box<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
 
 /// 检查点保留的宿主入口。
 pub struct Retention {
@@ -69,6 +99,9 @@ pub struct Retention {
     limits: Limits,
     /// 清理的断点：上次处理到的批次；None 为从头开始。
     cursor: Option<(i64, String)>,
+    /// 测试接缝：判断一个候选之前以它的批次调用；返回错误时这个候选按读不出处理。
+    #[cfg(test)]
+    pub before_clear: std::sync::OnceLock<ClearProbe>,
 }
 
 impl Retention {
@@ -86,6 +119,8 @@ impl Retention {
             store,
             limits,
             cursor: None,
+            #[cfg(test)]
+            before_clear: Default::default(),
         }
     }
 
@@ -142,46 +177,102 @@ impl Retention {
         pass
     }
 
-    /// 写入批次开始前：检查点占用超过上限时，从最早收束的开始清理可以安全清理的；仍超过上限时返回拒绝的说明。
+    /// 写入批次开始前：检查点占用超过上限时，从最早收束的开始清理可以安全清理的；每处理一个候选都重读去重后的占用，
+    /// 回到上限内就放行。已被别处清理或改为受保护的跳过，无法核实的保留并继续（评审修复 P-5）。仍超过上限时返回拒绝
+    /// 的说明：逐个列出挡住的批次、实际原因与出路（评审修复 S-3）。
     pub fn make_room(&self) -> Result<(), String> {
         if !self.over_capacity()? {
             return Ok(());
         }
         let candidates = CoreStore::lock(&self.store)?
             .retention_candidates(None)
-            .map_err(unread)?;
+            .map_err(unchecked)?;
+        let mut blocked = vec![];
         for candidate in candidates {
-            self.clear(&candidate, crate::shared::now_millis())?;
+            match self.clear(&candidate, crate::shared::now_millis()) {
+                Verdict::Cleared | Verdict::Changed => {}
+                Verdict::Held(hold) => blocked.push((candidate.batch_id, way_out(hold))),
+                Verdict::Unverified(e) => {
+                    blocked.push((candidate.batch_id, format!("无法核实（{e}），可以稍后重试")))
+                }
+            }
             if !self.over_capacity()? {
                 return Ok(());
             }
         }
-        Err(FULL.into())
+        Err(full(self.limits.max_bytes, &blocked))
     }
 
     fn over_capacity(&self) -> Result<bool, String> {
         let bytes = CoreStore::lock(&self.store)?
             .checkpoint_bytes()
-            .map_err(unread)?;
+            .map_err(unchecked)?;
         Ok(bytes > self.limits.max_bytes)
     }
 
     /// 删除前按此刻的事实（重新读取批次）判断；核心库的清理事务里再核对一次固定、Run 与恢复。
-    fn clear(&self, candidate: &RetentionCandidate, now: i64) -> Result<Option<Hold>, String> {
-        if let Some(hold) = self.hold(&candidate.batch_id)? {
-            return Ok(Some(hold));
+    fn clear(&self, candidate: &RetentionCandidate, now: i64) -> Verdict {
+        #[cfg(test)]
+        if let Some(seam) = self.before_clear.get()
+            && let Err(e) = seam(&candidate.batch_id)
+        {
+            return Verdict::Unverified(e);
         }
-        let cleared = CoreStore::lock(&self.store)?
-            .clear_batch_checkpoints(&candidate.batch_id, now)
-            .map_err(|e| format!("检查点没能清理：{e}"))?;
-        cleared
-            .then_some(None)
-            .ok_or_else(|| "批次在判断之后变了（已清理、已固定或开始恢复），这次没有清理".into())
+        match self.hold(&candidate.batch_id) {
+            Err(e) => return Verdict::Unverified(e),
+            Ok(Some(hold)) => return Verdict::Held(hold),
+            Ok(None) => {}
+        }
+        let cleared = CoreStore::lock(&self.store).and_then(|mut store| {
+            store
+                .clear_batch_checkpoints(&candidate.batch_id, now)
+                .map_err(|e| format!("检查点没能清理：{e}"))
+        });
+        match cleared {
+            Ok(true) => Verdict::Cleared,
+            Ok(false) => Verdict::Changed,
+            Err(e) => Verdict::Unverified(e),
+        }
     }
 }
 
-const FULL: &str = "检查点占用已超过 5 GB，且没有可以安全清理的检查点（其余都已固定、待审阅、冲突处理中、恢复中，\
-或仍被在途 Run 引用），未开始写入，命令未执行。可以取消固定一些批次，或处理待审阅、冲突中的批次后再试";
+/// 保留理由对应的出路。
+fn way_out(hold: Hold) -> String {
+    match hold {
+        Hold::Pinned => "已固定，可以取消固定",
+        Hold::PendingReview => "有待审阅的改动，可以审阅（接受或恢复）",
+        Hold::Conflict => "恢复有冲突，可以处理冲突",
+        Hold::Restoring => "恢复中，可以等待恢复结束",
+        Hold::RunInFlight => "所属 Run 尚未结束，可以等它结束",
+    }
+    .to_owned()
+}
+
+/// 仍超过上限时的拒绝说明：生效的上限，以及挡住的每个批次。
+fn full(max_bytes: i64, blocked: &[(String, String)]) -> String {
+    let each = blocked
+        .iter()
+        .map(|(batch, why)| format!("批次 {batch}：{why}"))
+        .collect::<Vec<_>>()
+        .join("；");
+    format!(
+        "检查点占用已超过 {}，且没有可以安全清理的检查点，未开始写入，命令未执行。{each}",
+        bytes_text(max_bytes)
+    )
+}
+
+/// 容量上限的读法。
+fn bytes_text(bytes: i64) -> String {
+    match bytes {
+        b if b > 0 && b % 1_000_000_000 == 0 => format!("{} GB", b / 1_000_000_000),
+        b if b > 0 && b % 1_000_000 == 0 => format!("{} MB", b / 1_000_000),
+        b => format!("{b} 字节"),
+    }
+}
+
+fn unchecked(e: rusqlite::Error) -> String {
+    format!("检查点占用核对失败，未开始写入：{e}")
+}
 
 /// 保留理由，按核心库事实与批次此刻的审阅（不可审阅的批次没有审阅）。
 fn judge(candidate: &RetentionCandidate, review: Option<&BatchReview>) -> Option<Hold> {
