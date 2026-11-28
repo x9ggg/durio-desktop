@@ -1,0 +1,27 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "red",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "trace_export::tests::an_erasure_s_history_gaps_are_listed_as_far_as_the_selection_reaches"
+  ],
+  "expectedTests": [
+    "trace_export::tests::an_erasure_s_history_gaps_are_listed_as_far_as_the_selection_reaches"
+  ]
+}

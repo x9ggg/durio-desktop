@@ -576,51 +576,81 @@ fn a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared()
 }
 
 /// 票 130：彻底清除写下的历史缺口行出现在导出的缺口清单里，只有范围与时间。
+/// 已定 T5（票 130／131）：manifest 的历史缺口按所选范围。逐个勾选现存 Run 时不列；按日期导出时，用受理时间对照
+/// 截止点：完整落入的照列，完全在外的不列，跨界的只写一句「所选日期范围内有 Run 已彻底清除，历史不完整」，不附 Task
+/// 或截止点之后的受理时间。
 #[test]
-fn an_erasure_s_history_gap_is_listed_among_the_export_gaps() {
+fn an_erasure_s_history_gaps_are_listed_as_far_as_the_selection_reaches() {
     let mut fx = fx();
-    recorded(&mut fx);
-    fx.store
-        .finish_run("run-a", &durio_protocol::app::RunStatus::Completed, None)
-        .unwrap();
-    let task = fx.store.run_detail("run-a").unwrap().unwrap().run.task_id;
-    let erased = fx
-        .store
-        .erase_runs(
-            &["run-a".to_string()],
-            &std::collections::HashMap::new(),
-            9,
-            crate::store::Erasing::Erase { whole: true },
-            |_| Ok(()),
-        )
-        .unwrap();
-    assert_eq!(erased.done.erased, vec!["run-a".to_string()]);
-    let [gap] = &fx.store.workspace_history_gaps(&fx.workspace_id).unwrap()[..] else {
-        panic!("one history gap");
+    for (run, at) in [
+        ("run-e", 50),
+        ("run-a", 100),
+        ("run-b", 200),
+        ("run-c", 300),
+        ("run-d", 400),
+    ] {
+        accept(&mut fx, run, "SYNTHETIC_ASK");
+        fx.store
+            .finish_run(run, &durio_protocol::app::RunStatus::Completed, None)
+            .unwrap();
+        fx.store.inject_failure_for_test(&format!(
+            "UPDATE run SET accepted_at = {at} WHERE id = '{run}';
+             UPDATE turn SET accepted_at = {at} WHERE id = (SELECT turn_id FROM run WHERE id = '{run}');"
+        ));
+    }
+    let task_of = |fx: &Fx, run: &str| fx.store.run_detail(run).unwrap().unwrap().run.task_id;
+    let task_a = task_of(&fx, "run-a");
+    for erased in [&["run-a"][..], &["run-c", "run-d"]] {
+        fx.store
+            .erase_runs(
+                &erased.iter().map(|r| r.to_string()).collect::<Vec<_>>(),
+                &std::collections::HashMap::new(),
+                9,
+                crate::store::Erasing::Erase { whole: true },
+                |_| Ok(()),
+            )
+            .unwrap();
+    }
+    let history = |selection: &RunSelection| -> Vec<Value> {
+        let done = run_export(&fx, selection, &Redactor::default()).unwrap();
+        let listed = manifest(Path::new(&done.directory))["gaps"].clone();
+        assert_eq!(done.gaps, listed.as_array().unwrap().len());
+        listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|g| g["kind"] == "historyGap")
+            .cloned()
+            .collect()
     };
-    let gap = gap.clone();
+    let whole_a = json!({
+        "kind": "historyGap",
+        "workspaceId": fx.workspace_id,
+        "taskIds": [task_a],
+        "from": 100,
+        "to": 100,
+        "erasedAt": 9,
+    });
+    let straddling = json!({
+        "kind": "historyGap",
+        "detail": "所选日期范围内有 Run 已彻底清除，历史不完整",
+    });
 
-    let done = run_export(&fx, &picked(&["run-b"]), &Redactor::default()).unwrap();
-    let listed = manifest(Path::new(&done.directory))["gaps"].clone();
-    let history: Vec<&Value> = listed
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|g| g["kind"] == "historyGap")
-        .collect();
     assert_eq!(
-        history,
-        [&json!({
-            "kind": "historyGap",
-            "workspaceId": fx.workspace_id,
-            "taskIds": [task],
-            "from": gap.from,
-            "to": gap.to,
-            "erasedAt": 9,
-        })],
-        "{listed}"
+        history(&picked(&["run-b"])),
+        Vec::<Value>::new(),
+        "a pick of existing runs"
     );
-    assert_eq!(done.gaps, listed.as_array().unwrap().len());
+    assert_eq!(
+        history(&RunSelection::Before { before: 350 }),
+        [whole_a.clone(), straddling],
+        "the first gap falls inside, the second straddles the cut"
+    );
+    assert_eq!(history(&RunSelection::Before { before: 150 }), [whole_a]);
+    assert_eq!(
+        history(&RunSelection::Before { before: 99 }),
+        Vec::<Value>::new()
+    );
 }
 
 #[test]

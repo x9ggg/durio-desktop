@@ -188,6 +188,26 @@ pub fn export(
     }
 }
 
+/// 按日期导出时一条历史缺口的写法：受理时间完整落在截止点之前的照列，完全在之后的不列；跨过截止点的只写一句，
+/// 不附无法归入范围的 Task 或截止点之后的受理时间。逐个勾选的是现存 Run，不列历史缺口。
+fn gap_in_range(
+    gap: &durio_protocol::app::HistoryGap,
+    before: i64,
+) -> Result<Option<Value>, Failed> {
+    Ok(match (gap.to < before, gap.from < before) {
+        (true, _) => {
+            let mut value = serde_json::to_value(gap)?;
+            value["kind"] = "historyGap".into();
+            Some(value)
+        }
+        (false, true) => Some(json!({
+            "kind": "historyGap",
+            "detail": "所选日期范围内有 Run 已彻底清除，历史不完整",
+        })),
+        (false, false) => None,
+    })
+}
+
 /// 写出导出包的全部文件，返回缺口条数。
 fn write_package(
     dir: &Path,
@@ -207,11 +227,13 @@ fn write_package(
     }
     let mut gaps = save_attachments(dir, snapshot, blobs, found.attachments)?;
     gaps.extend(found.gaps);
-    // 彻底清除留下的历史缺口（票 130）：合计因此不完整，只有范围与时间。
-    for gap in snapshot.history_gaps(request.workspace_id)? {
-        let mut value = serde_json::to_value(&gap)?;
-        value["kind"] = "historyGap".into();
-        gaps.push(value);
+    // 彻底清除留下的历史缺口（票 130）：合计因此不完整，只有范围与时间；按所选范围列出（已定 T5）。
+    if let RunSelection::Before { before } = request.selection {
+        for gap in snapshot.history_gaps(request.workspace_id)? {
+            if let Some(value) = gap_in_range(&gap, *before)? {
+                gaps.push(value);
+            }
+        }
     }
     write_usage(dir, snapshot, runs)?;
     let manifest = json!({
