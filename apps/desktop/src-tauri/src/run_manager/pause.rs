@@ -88,6 +88,20 @@ impl RunManager {
             key: idempotency_key,
             content_sha256: &content,
         };
+        // 原暂停连同它的 Run 已彻底清除（票 130）：回执仍去重，告知而不再执行。
+        let erased = {
+            let store = self.store()?;
+            match store.receipted(&receipt).map_err(read_failed)? {
+                Some(Receipted::Same(pause_id)) => store
+                    .pause_record(&pause_id)
+                    .map_err(read_failed)?
+                    .is_none(),
+                _ => false,
+            }
+        };
+        if erased {
+            return Err("原操作已彻底清除，未再执行".into());
+        }
         let (outcome, pause_id) = self.gate.locked(|| self.try_pause(run_id, &receipt))?;
         match (&outcome, &pause_id) {
             (RunControlOutcome::Applied, Some(pause_id)) => {

@@ -55,7 +55,8 @@ pub struct SavedRule {
     pub path: String,
     pub action: AccessAction,
     pub purpose: String,
-    pub approval_id: String,
+    /// 来源审批已彻底清除时为 None（票 130）。
+    pub approval_id: Option<String>,
     pub saved_at: i64,
     /// 停用时为原因（票 116）。
     pub disabled: Option<RuleDisabled>,

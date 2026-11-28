@@ -1,0 +1,22 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src-tauri)
+warning: field `workspace_id` is never read
+   --> apps/desktop/src-tauri/src/store/erasure.rs:144:5
+    |
+142 | struct Doomed {
+    |        ------ field in this struct
+143 |     run_id: String,
+144 |     workspace_id: String,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `record_gaps` is never used
+   --> apps/desktop/src-tauri/src/store/erasure.rs:501:4
+    |
+501 | fn record_gaps(tx: &Transaction<'_>, doomed: &[Doomed], now: i64) -> rusqlite::Result<()> {
+    |    ^^^^^^^^^^^
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.40s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

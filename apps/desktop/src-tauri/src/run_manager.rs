@@ -963,9 +963,13 @@ impl RunManager {
             .map_err(|e| format!("读取提交记录失败：{e}"))?;
         Ok(match found {
             None => None,
-            Some(Receipted::Same(run_id)) => Some(RunAcceptance::Accepted {
-                run: self.summary(&run_id)?,
-                replayed: true,
+            // 原 Run 已彻底清除（票 130）：告知，不重新派发。
+            Some(Receipted::Same(run_id)) => Some(match self.run_detail(&run_id)? {
+                Some(detail) => RunAcceptance::Accepted {
+                    run: detail.run,
+                    replayed: true,
+                },
+                None => RunAcceptance::Erased { run_id },
             }),
             Some(Receipted::Conflict(run_id)) => Some(RunAcceptance::Conflict { run_id }),
         })
@@ -1550,6 +1554,16 @@ impl RunManager {
             .task_runs(task_id)
             .map_err(|e| format!("读取 Run 失败：{e}"))?;
         Ok(runs.into_iter().map(|run| self.with_gap(run)).collect())
+    }
+
+    /// 一个 Task 涉及的历史缺口（票 130）：有的话它的用量合计不完整。
+    pub fn task_history_gaps(
+        &self,
+        task_id: &str,
+    ) -> Result<Vec<durio_protocol::app::HistoryGap>, String> {
+        self.store()?
+            .task_history_gaps(task_id)
+            .map_err(|e| format!("读取历史缺口失败：{e}"))
     }
 
     pub fn run_detail(&self, run_id: &str) -> Result<Option<RunDetail>, String> {

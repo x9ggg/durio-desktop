@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与真实核心库；带缺口结束的证据不改写（桩）"
+}

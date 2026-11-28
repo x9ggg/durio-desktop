@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-cleanup/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/m06-unconfirmed-read-as-running/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/erasure.rs"
+ ],
+ "failureContains": [
+  "ProcessesUnconfirmed"
+ ]
+}

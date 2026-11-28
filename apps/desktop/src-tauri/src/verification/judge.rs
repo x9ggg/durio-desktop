@@ -91,6 +91,9 @@ pub fn confirmation_stale(
     let mut reasons = Vec::new();
     if requirement(&confirmation.item.sources) != requirement(&item.sources) {
         reasons.push("需求已变：当前需求来源与确认时不同".into());
+    } else if (confirmation.item.sources.iter()).any(|s| s.excerpt == crate::store::ERASED_INPUT) {
+        // 两边都是占位时也不能核实（票 130）。
+        reasons.push("需求来源的输入已彻底清除，无法核实确认时的需求".into());
     }
     reasons.extend(changes(confirmation.tested.as_ref(), now, &relevant));
     reasons.extend(restored(now, confirmation.confirmed_at, &relevant));

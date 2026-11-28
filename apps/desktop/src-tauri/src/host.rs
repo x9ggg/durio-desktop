@@ -1002,16 +1002,17 @@ mod tests {
                 Some("SYNTHETIC_REPLY"),
             )
             .unwrap();
+        // 票 127、130 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
+        store.revert_trace_erasure_for_test();
         drop(store);
         let conn = rusqlite::Connection::open(area.core_db()).unwrap();
-        // 票 127 的迁移排在 129 之后：一并撤去，回到 129 之前的版本。
         conn.execute_batch(
             "ALTER TABLE change_batch DROP COLUMN pinned_at;
              ALTER TABLE change_batch DROP COLUMN checkpoint_cleared_at;
              ALTER TABLE run DROP COLUMN content_cleared_at;",
         )
         .unwrap();
-        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 2)
+        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 3)
             .unwrap();
         area.exit_cleanly().unwrap();
         (workspace_id, run.id)
@@ -1127,6 +1128,68 @@ mod tests {
             host.runs.run_detail(&run_id).unwrap().unwrap(),
             after_cleanup
         );
+        host.shutdown().await;
+    }
+
+    /// 票 130：彻底清除写一条账本；从清除前存下的快照恢复后，账本重放，Run 仍不存在，合计仍显示历史不完整。
+    #[tokio::test]
+    async fn a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back() {
+        let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (workspace_id, run_id) =
+            a_finished_run_before_the_cleanup_column(data.path(), project.path());
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the store upgrades and opens");
+        };
+        let task_id = host.runs.run_detail(&run_id).unwrap().unwrap().run.task_id;
+        let erased = host
+            .cleanup
+            .erase(
+                &workspace_id,
+                &durio_protocol::app::RunSelection::Runs {
+                    run_ids: vec![run_id.clone()],
+                },
+                false,
+            )
+            .unwrap();
+        assert_eq!(erased.erased, vec![run_id.clone()]);
+        assert_eq!(
+            erased.copies.len(),
+            1,
+            "the upgrade snapshot holds the run: {erased:?}"
+        );
+        let gaps = host.runs.task_history_gaps(&task_id).unwrap();
+        assert_eq!(gaps.len(), 1);
+        let ledger = std::fs::read_to_string(data.path().join("ledger/erasures.jsonl")).unwrap();
+        let [entry] = &ledger.lines().collect::<Vec<_>>()[..] else {
+            panic!("one entry: {ledger}");
+        };
+        let entry: serde_json::Value = serde_json::from_str(entry).unwrap();
+        assert_eq!(entry["kind"], "erasure");
+        assert_eq!(entry["runIds"], serde_json::json!([run_id]));
+        host.shutdown().await;
+        drop(host);
+
+        rusqlite::Connection::open(data.path().join("core.db"))
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+        restore_the_only_snapshot(data.path()).await;
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("the restored store opens");
+        };
+        assert_eq!(host.startup.ledger_replay, Some(1));
+        assert_eq!(
+            host.runs.run_detail(&run_id).unwrap(),
+            None,
+            "the run stays erased"
+        );
+        assert_eq!(
+            host.runs.task_history_gaps(&task_id).unwrap(),
+            gaps,
+            "the totals still read as incomplete"
+        );
+        let listed = host.runs.task_runs(&task_id).unwrap();
+        assert!(listed.is_empty(), "{listed:?}");
         host.shutdown().await;
     }
 

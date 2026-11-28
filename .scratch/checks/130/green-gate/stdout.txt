@@ -1,0 +1,6 @@
+
+running 1 test
+test store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1257 filtered out; finished in 0.10s
+

@@ -109,6 +109,12 @@ fn write_package(
     }
     let mut gaps = save_attachments(dir, snapshot, blobs, found.attachments)?;
     gaps.extend(found.gaps);
+    // 彻底清除留下的历史缺口（票 130）：合计因此不完整，只有范围与时间。
+    for gap in snapshot.history_gaps(request.workspace_id)? {
+        let mut value = serde_json::to_value(&gap)?;
+        value["kind"] = "historyGap".into();
+        gaps.push(value);
+    }
     write_usage(dir, snapshot, runs)?;
     let manifest = json!({
         "formatVersion": FORMAT_VERSION,

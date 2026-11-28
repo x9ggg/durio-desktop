@@ -1,0 +1,8 @@
+
+running 3 tests
+test trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased ... ok
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... ok
+test trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1258 filtered out; finished in 1.45s
+

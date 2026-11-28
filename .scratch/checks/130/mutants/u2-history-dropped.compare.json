@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-ui/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/u2-history-dropped/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src/usageView.ts"
+ ],
+ "failureContains": [
+  "历史不完整"
+ ]
+}

@@ -85,8 +85,8 @@ pub struct PlanItem {
     rename_all_fields = "camelCase"
 )]
 pub enum PlanOrigin {
-    /// 受理该 Turn 时由宿主发现。
-    Discovered { turn_id: String },
+    /// 受理该 Turn 时由宿主发现；来源 Turn 已彻底清除时为 None（票 130）。
+    Discovered { turn_id: Option<String> },
     /// 用户调整了一个条目。
     Adjusted { item_key: String, reason: String },
 }

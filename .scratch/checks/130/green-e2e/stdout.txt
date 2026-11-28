@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1251 filtered out; finished in 2.43s
+

@@ -1,0 +1,9 @@
+confirmTraceErasure    contentCleanupView.ts  CC   8  cov 100.0%  CRAP    8.0
+erasureOutcome         contentCleanupView.ts  CC   4  cov 100.0%  CRAP    4.0
+skipReasons            contentCleanupView.ts  CC   1  cov 100.0%  CRAP    1.0
+incomplete             usageView.ts           CC   2  cov 100.0%  CRAP    2.0
+taskUsage              usageView.ts           CC   1  cov 100.0%  CRAP    1.0
+readTaskUsage          usageView.ts           CC   2  cov 100.0%  CRAP    2.0
+planHeading            verificationView.ts    CC   5  cov 100.0%  CRAP    5.0
+reportView             verificationView.ts    CC   7  cov 100.0%  CRAP    7.0
+acceptanceOutcome      runView.ts             CC   3  cov 100.0%  CRAP    3.0

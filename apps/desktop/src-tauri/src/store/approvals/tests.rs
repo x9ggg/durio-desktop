@@ -277,7 +277,7 @@ fn saving_a_rule_is_part_of_the_approval_and_bumps_the_workspace_rule_version() 
                 r.path.as_str(),
                 r.action,
                 r.purpose.as_str(),
-                r.approval_id.as_str(),
+                r.approval_id.as_deref().unwrap(),
             )
         })
         .collect();

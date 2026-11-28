@@ -11,6 +11,7 @@ export function UsageCard({ summary }: { summary: UsageSummary }) {
     <div className="rounded-md border border-line p-3 text-xs">
       <p className="text-primary">usage 汇总 · {summary.scope}</p>
       <p className="mt-1 text-muted">{summary.coverage}</p>
+      {summary.history && <p className="mt-1 text-err">{summary.history}</p>}
       <Facts facts={summary.rows} />
       <p className="mt-1 text-muted empty:hidden">{summary.late}</p>
       {summary.cost.map((line) => (

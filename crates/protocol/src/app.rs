@@ -1509,6 +1509,8 @@ pub enum RunAcceptance {
     Accepted { run: RunSummary, replayed: bool },
     /// 同一幂等键此前受理的是另一内容：不受理，指出原 Run。
     Conflict { run_id: String },
+    /// 同一幂等键此前受理的 Run 已彻底清除（票 130）：不再创建或派发。
+    Erased { run_id: String },
 }
 
 /// 从核心库读回的 Run。
@@ -1603,6 +1605,18 @@ pub enum CleanupRefusal {
     Running,
     /// 暂停中。
     Paused,
+    /// 以下只挡彻底清除（票 130）：有已固定的批次。
+    Pinned,
+    /// 有待审阅的批次。
+    PendingReview,
+    /// 有冲突处理中的批次。
+    Conflict,
+    /// 有恢复中的批次。
+    Restoring,
+    /// 它启动的命令、开发服务器或后台作业仍在运行。
+    ProcessesRunning,
+    /// 已有结束时间，但进程组是否已收束尚未确认，也没有适用的用户解除。
+    ProcessesUnconfirmed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1632,6 +1646,60 @@ pub struct ContentCleanup {
     /// 不能清理而跳过的 Run 及原因。
     pub skipped: Vec<SkippedRun>,
     pub shared_attachments: Vec<SharedAttachment>,
+}
+
+/// 仍含所选 Run 记录的一份应用内副本（票 130）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InAppCopy {
+    pub kind: InAppCopyKind,
+    pub path: String,
+    /// 副本建立的时刻（毫秒）。
+    #[ts(type = "number")]
+    pub saved_at: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum InAppCopyKind {
+    /// `backups/` 下的迁移前快照。
+    Snapshot,
+    /// `backups/` 下保存快照失败留下的整库材料（`.db.partial`）。
+    FailedSnapshot,
+    /// `replaced/` 下快照恢复保留的被替换库。
+    Replaced,
+}
+
+/// 一次追踪彻底清除的结果，或它的预演（票 130）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TraceErasure {
+    /// 本次清除（预演时为将要清除）的 Run。
+    pub erased: Vec<String>,
+    /// 不能清除而跳过的 Run 及原因。
+    pub skipped: Vec<SkippedRun>,
+    /// 清除后仍被其他记录引用、因此仍在本机的附件。
+    pub shared_attachments: Vec<SharedAttachment>,
+    /// 仍含这些记录的应用内副本：晚于其中最早一个 Run 的迁移前快照与失败材料，以及被替换库。
+    pub copies: Vec<InAppCopy>,
+    /// 这些副本已一并删除（只在确认时勾选「一并删除这些副本」后为真）。
+    pub copies_deleted: bool,
+}
+
+/// 彻底清除留下的「历史缺口」（票 130）：只含范围与时间，不含金额与内容。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryGap {
+    pub workspace_id: String,
+    /// 被清除的 Run 所属的 Task（其中一些可能已随之删除）。
+    pub task_ids: Vec<String>,
+    /// 被清除的 Run 中最早与最晚的受理时刻。
+    #[ts(type = "number")]
+    pub from: i64,
+    #[ts(type = "number")]
+    pub to: i64,
+    #[ts(type = "number")]
+    pub erased_at: i64,
 }
 
 /// 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
@@ -2187,8 +2255,8 @@ pub struct WorkspaceRuleView {
     pub path: String,
     pub action: AccessAction,
     pub purpose: String,
-    /// 来自哪次批准。
-    pub approval_id: String,
+    /// 来自哪次批准；来源审批已彻底清除时为 None（票 130）。
+    pub approval_id: Option<String>,
     #[ts(type = "number")]
     pub saved_at: i64,
     /// 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。

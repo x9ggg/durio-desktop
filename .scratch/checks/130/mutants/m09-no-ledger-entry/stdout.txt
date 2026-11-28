@@ -1,0 +1,20 @@
+
+running 1 test
+test host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back ... FAILED
+
+failures:
+
+---- host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a22157-c37f-7584-87b1-541afc88c390", pid: 82437, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back' (49576517) panicked at apps/desktop/src-tauri/src/host.rs:1162:89:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1260 filtered out; finished in 1.20s
+

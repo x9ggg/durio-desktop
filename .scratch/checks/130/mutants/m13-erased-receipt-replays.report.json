@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/baseline-e2e/receipt.json",
+    "sha256": "3fe03f75473d71da8c7d0cb2787a118f33a208d87dcf7bbfb5da12cee56e26ff"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/mutants/m13-erased-receipt-replays/receipt.json",
+    "sha256": "0d25291c4d57b71d0bc9788c2aa973073f4f35366d6449963bd896a25000cef7"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "Run 不存在"
+  ],
+  "killedBy": [
+    "run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told"
+  ]
+}

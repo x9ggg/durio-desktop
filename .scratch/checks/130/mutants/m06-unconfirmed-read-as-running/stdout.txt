@@ -1,0 +1,22 @@
+
+running 3 tests
+test trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased ... ok
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... ok
+test trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason ... FAILED
+
+failures:
+
+---- trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason stdout ----
+
+thread 'trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason' (49536628) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:187:9:
+assertion `left == right` failed: ProcessesUnconfirmed
+  left: ([], [SkippedRun { run_id: "r1", reason: ProcessesRunning }])
+ right: ([], [SkippedRun { run_id: "r1", reason: ProcessesUnconfirmed }])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 1258 filtered out; finished in 1.50s
+

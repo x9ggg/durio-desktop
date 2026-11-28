@@ -635,3 +635,44 @@ fn a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_t
     assert_eq!(listed.iter().find(|r| r.id == "r2"), Some(&stopped));
     assert_eq!(listed.iter().find(|r| r.id == "r1").unwrap().turn_seq, 1);
 }
+
+/// 票 130（裁定第 4 条）：放行过一个 Turn 的门控决定在那个 Turn 彻底清除后仍是已使用的，不能再放行另一个 Turn。
+#[test]
+fn a_send_gate_decision_whose_turn_was_erased_stays_used() {
+    let mut fx = fx();
+    let save = decision(&mut fx, Occasion::SendTask, Some(GateChoice::Save));
+    submit(&mut fx, "r1", "go", &gated(&save)).unwrap();
+    fx.store
+        .finish_run("r1", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    let erased = fx
+        .store
+        .erase_runs(
+            &["r1".to_string()],
+            &std::collections::HashMap::new(),
+            9,
+            crate::store::Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(erased.done.erased, vec!["r1".to_string()]);
+    let kept: (Option<String>, Option<String>, Option<i64>) = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT choice, turn_id, turn_erased_at FROM buffer_decision WHERE id = ?1",
+            [&save],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        kept,
+        (Some("save".into()), None, Some(9)),
+        "the decision stays"
+    );
+    assert_eq!(
+        submit(&mut fx, "r2", "go", &gated(&save)),
+        Err(AcceptError::GateDecision),
+        "an erased turn does not hand its decision to another"
+    );
+}

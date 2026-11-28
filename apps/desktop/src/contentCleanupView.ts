@@ -1,16 +1,25 @@
-// 追踪内容清理（票 129）：确认框与结果的文案，以及已清理的 Run 在原内容处的显示。
-import type { CleanupRefusal, ContentCleanup, SkippedRun } from '@durio/protocol';
+// 追踪内容清理（票 129）与彻底清除（票 130）：确认框与结果的文案，以及已清理的 Run 在原内容处的显示。
+import type { CleanupRefusal, ContentCleanup, SkippedRun, TraceErasure } from '@durio/protocol';
 
 /** 已清理的 Run 在原内容处显示的文字。 */
 export const CLEARED = '内容已清理';
 
 export type CleanupConfirm = { title: string; lines: string[]; canConfirm: boolean };
 
-const REFUSAL: Record<CleanupRefusal, string> = { running: '尚未结束', paused: '已暂停' };
+const REFUSAL: Record<CleanupRefusal, string> = {
+  running: '尚未结束',
+  paused: '已暂停',
+  pinned: '有已固定的批次',
+  pendingReview: '有待审阅的批次',
+  conflict: '有冲突处理中的批次',
+  restoring: '有恢复中的批次',
+  processesRunning: '启动的命令、开发服务器或后台作业仍在运行',
+  processesUnconfirmed: '进程是否已停止尚未确认',
+};
 
 /** 跳过的原因按个数列出，例如「2 个尚未结束、1 个已暂停」。 */
 function skipReasons(skipped: SkippedRun[]): string {
-  return (['running', 'paused'] as const)
+  return (Object.keys(REFUSAL) as CleanupRefusal[])
     .map((reason) => [reason, skipped.filter((s) => s.reason === reason).length] as const)
     .filter(([, n]) => n > 0)
     .map(([reason, n]) => `${n} 个${REFUSAL[reason]}`)
@@ -46,6 +55,56 @@ export function cleanupOutcome({ cleared, alreadyCleared, skipped }: ContentClea
     `已清理 ${cleared.length} 个 Run 的内容`,
     alreadyCleared.length > 0 ? `${alreadyCleared.length} 个此前已清理` : '',
     skipped.length > 0 ? `跳过 ${skipped.length} 个：${skipReasons(skipped)}` : '',
+  ]
+    .filter(Boolean)
+    .join('；');
+}
+
+const COPY: Record<TraceErasure['copies'][number]['kind'], string> = {
+  snapshot: '迁移前快照',
+  failedSnapshot: '保存失败的快照材料',
+  replaced: '被替换的库',
+};
+
+/**
+ * 彻底清除的确认框（宿主预演的结果，票 130）：合计将变为历史不完整、改动不能再恢复、哪些附件仍在本机、哪些应用内
+ * 副本仍含这些记录，以及应用控制不了的副本。逐个选中时有不能清除的 Run 就不能确认；按日期选时跳过它们并写明原因。
+ */
+export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before'): CleanupConfirm {
+  const { erased, skipped, sharedAttachments, copies } = plan;
+  const lines = [
+    '将删除：这些 Run 的模型请求、Attempt 与用量、工具调用、Run 事件、审批记录，以及只属于它们的 Turn／Session／Task',
+    '用量与费用合计将显示「历史不完整」：只留一条只含范围与时间的历史缺口，不含金额与内容',
+    '这些 Run 的改动批次与检查点一并删除，这些改动将不能再恢复',
+    '保存的 Workspace 规则、工具链登记、模型服务配置与价格版本、磁盘上的项目文件都不变',
+  ];
+  if (sharedAttachments.length > 0) {
+    const paths = sharedAttachments.map((a) => a.path ?? '（无路径的附件）').join('、');
+    lines.push(`这些附件仍被其他记录引用，因此仍在本机：${paths}`);
+  }
+  if (copies.length > 0) {
+    const named = copies.map((c) => `${COPY[c.kind]} ${c.path}`).join('、');
+    lines.push(`这些应用内副本仍含这些记录：${named}；勾选「一并删除这些副本」才删除，否则保留`);
+  } else {
+    lines.push('没有其他应用内副本含这些记录');
+  }
+  lines.push('已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除', '删除是普通的文件删除，不是安全擦除');
+  const refused = pick === 'runs' && skipped.length > 0;
+  if (refused) lines.push(`${skipped.length} 个 Run 不能彻底清除：${skipReasons(skipped)}`);
+  else if (skipped.length > 0) lines.push(`将跳过 ${skipped.length} 个 Run：${skipReasons(skipped)}`);
+  return { title: `彻底清除 ${erased.length} 个 Run`, lines, canConfirm: !refused && erased.length > 0 };
+}
+
+/** 彻底清除之后的一行结果。 */
+export function erasureOutcome({ erased, skipped, copies, copiesDeleted }: TraceErasure): string {
+  return [
+    `已彻底清除 ${erased.length} 个 Run，合计显示「历史不完整」`,
+    skipped.length > 0 ? `跳过 ${skipped.length} 个：${skipReasons(skipped)}` : '',
+    copies.length === 0
+      ? ''
+      : copiesDeleted
+        ? `已一并删除 ${copies.length} 份应用内副本`
+        : `${copies.length} 份应用内副本保留`,
   ]
     .filter(Boolean)
     .join('；');

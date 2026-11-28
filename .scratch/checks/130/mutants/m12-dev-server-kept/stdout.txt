@@ -1,0 +1,26 @@
+
+running 3 tests
+test trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased ... FAILED
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... ok
+test trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason ... FAILED
+
+failures:
+
+---- trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased stdout ----
+
+thread 'trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased' (49606634) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:244:10:
+called `Result::unwrap()` on an `Err` value: "FOREIGN KEY constraint failed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason stdout ----
+
+thread 'trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason' (49606635) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:215:86:
+called `Result::unwrap()` on an `Err` value: "FOREIGN KEY constraint failed"
+
+
+failures:
+    trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased
+    trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1258 filtered out; finished in 1.33s
+

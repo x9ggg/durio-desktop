@@ -29,6 +29,7 @@ mod blobs;
 mod buffers;
 mod checkpoints;
 mod cleanup;
+mod erasure;
 mod events;
 mod export;
 mod file_ops;
@@ -56,6 +57,9 @@ pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
 pub use checkpoints::RetentionCandidate;
 pub use cleanup::Cleaning;
+#[cfg(test)]
+pub use erasure::ERASED_EVIDENCE;
+pub use erasure::{ERASED_INPUT, Erasing};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
@@ -1121,6 +1125,66 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     -- 基线与结果检查点的条目（文件内容引用），批次、检查点身份与恢复记录保留。旧批次升级后未固定、完好。
     ALTER TABLE change_batch ADD COLUMN pinned_at INTEGER;
     ALTER TABLE change_batch ADD COLUMN checkpoint_cleared_at INTEGER;
+", "
+    -- 票 130：追踪彻底清除。删除所选 Run 的记录之后，仍属于存活对象的记录只断开指向被删对象的引用，并记下断开的
+    -- 时刻：保存的规则保留，来源审批已清除时 approval_id 为空；Task 保留时它的发现计划仍在，来源 Turn 已清除时
+    -- turn_id 为空（新发现的计划仍须绑定实际 Turn，调整的仍须为空）；未保存门控的决定绑定过的 Turn 被清除后记为已
+    -- 使用，不能再次放行。历史缺口行只含范围（Workspace、所涉 Task）与时间，不含金额与内容。旧数据不变。
+    -- verification_plan 被检查、确认与带缺口结束引用：照票 08 的做法延迟外键检查，复制、删除、按新结构重建并写回。
+    PRAGMA defer_foreign_keys = ON;
+    CREATE TABLE workspace_rule_v130 (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        path TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('read', 'write', 'listen')),
+        purpose TEXT NOT NULL,
+        approval_id TEXT REFERENCES approval(id),
+        saved_at INTEGER NOT NULL,
+        removed_at INTEGER,
+        disabled TEXT CHECK (disabled IN ('snapshotRestore')),
+        approval_erased_at INTEGER,
+        CHECK ((approval_id IS NULL) = (approval_erased_at IS NOT NULL))
+    ) STRICT;
+    INSERT INTO workspace_rule_v130 (id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at, disabled)
+        SELECT id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at, disabled FROM workspace_rule;
+    DROP TABLE workspace_rule;
+    ALTER TABLE workspace_rule_v130 RENAME TO workspace_rule;
+    CREATE TABLE verification_plan_v130 AS
+        SELECT rowid AS old_rowid, id, task_id, version, origin, turn_id, item_key, reason, items, created_at
+        FROM verification_plan;
+    DROP TABLE verification_plan;
+    CREATE TABLE verification_plan (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES task(id),
+        version INTEGER NOT NULL CHECK (version > 0),
+        origin TEXT NOT NULL CHECK (origin IN ('discovered', 'adjusted')),
+        turn_id TEXT REFERENCES turn(id),
+        item_key TEXT,
+        reason TEXT,
+        items TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        turn_erased_at INTEGER,
+        UNIQUE (task_id, version),
+        CHECK (origin = 'discovered' OR (turn_id IS NULL AND turn_erased_at IS NULL)),
+        CHECK (origin = 'adjusted' OR (turn_id IS NULL) = (turn_erased_at IS NOT NULL)),
+        CHECK ((origin = 'adjusted') = (item_key IS NOT NULL)),
+        CHECK ((item_key IS NULL) = (reason IS NULL))
+    ) STRICT;
+    INSERT INTO verification_plan (rowid, id, task_id, version, origin, turn_id, item_key, reason, items, created_at)
+        SELECT old_rowid, id, task_id, version, origin, turn_id, item_key, reason, items, created_at
+        FROM verification_plan_v130 ORDER BY old_rowid;
+    DROP TABLE verification_plan_v130;
+    ALTER TABLE buffer_decision ADD COLUMN turn_erased_at INTEGER;
+    CREATE TABLE history_gap (
+        id INTEGER PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        task_ids TEXT NOT NULL CHECK (json_valid(task_ids)),
+        from_at INTEGER NOT NULL,
+        to_at INTEGER NOT NULL,
+        erased_at INTEGER NOT NULL,
+        CHECK (from_at <= to_at)
+    ) STRICT;
+    CREATE INDEX history_gap_workspace ON history_gap(workspace_id);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1259,9 +1323,10 @@ impl CoreStore {
         self.inject_failure_for_test(old);
     }
 
-    /// 旧库夹具往回拆表与列之前，先撤去票 127 的批次列、票 129 的清理时刻与票 126 的引用列索引。
+    /// 旧库夹具往回拆表与列之前，先撤去票 130 的列与表、票 127 的批次列、票 129 的清理时刻与票 126 的引用列索引。
     #[cfg(test)]
     pub(in crate::store) fn revert_blob_reference_indexes_for_test(&self) {
+        self.revert_trace_erasure_for_test();
         self.inject_failure_for_test("ALTER TABLE run DROP COLUMN content_cleared_at;");
         self.inject_failure_for_test(
             "ALTER TABLE change_batch DROP COLUMN pinned_at;
@@ -1273,6 +1338,54 @@ impl CoreStore {
              DROP INDEX tool_call_output_blob; DROP INDEX tool_step_output_blob; DROP INDEX turn_prompt_blob;
              DROP INDEX turn_context_snapshot_blob; DROP INDEX verification_check_inputs_blob;
              DROP INDEX verification_confirmation_inputs_blob;",
+        );
+    }
+
+    /// 撤去票 130 的迁移：历史缺口表、门控决定的清除标记，规则与计划回到原结构（只用于没有清除过的库）。
+    #[cfg(test)]
+    pub(crate) fn revert_trace_erasure_for_test(&self) {
+        assert_eq!(self.row_count_for_test("history_gap"), 0);
+        self.inject_failure_for_test(
+            "DROP TABLE history_gap;
+             ALTER TABLE buffer_decision DROP COLUMN turn_erased_at;
+             PRAGMA defer_foreign_keys = ON;
+             CREATE TABLE workspace_rule_old AS SELECT id, workspace_id, path, action, purpose, approval_id,
+                 saved_at, removed_at, disabled FROM workspace_rule;
+             DROP TABLE workspace_rule;
+             CREATE TABLE workspace_rule (
+                 id INTEGER PRIMARY KEY,
+                 workspace_id TEXT NOT NULL REFERENCES workspace(id),
+                 path TEXT NOT NULL,
+                 action TEXT NOT NULL CHECK (action IN ('read', 'write', 'listen')),
+                 purpose TEXT NOT NULL,
+                 approval_id TEXT NOT NULL REFERENCES approval(id),
+                 saved_at INTEGER NOT NULL,
+                 removed_at INTEGER,
+                 disabled TEXT CHECK (disabled IN ('snapshotRestore'))
+             ) STRICT;
+             INSERT INTO workspace_rule SELECT * FROM workspace_rule_old;
+             DROP TABLE workspace_rule_old;
+             CREATE TABLE verification_plan_old AS SELECT rowid AS old_rowid, id, task_id, version, origin, turn_id,
+                 item_key, reason, items, created_at FROM verification_plan;
+             DROP TABLE verification_plan;
+             CREATE TABLE verification_plan (
+                 id TEXT PRIMARY KEY,
+                 task_id TEXT NOT NULL REFERENCES task(id),
+                 version INTEGER NOT NULL CHECK (version > 0),
+                 origin TEXT NOT NULL CHECK (origin IN ('discovered', 'adjusted')),
+                 turn_id TEXT REFERENCES turn(id),
+                 item_key TEXT,
+                 reason TEXT,
+                 items TEXT NOT NULL,
+                 created_at INTEGER NOT NULL,
+                 UNIQUE (task_id, version),
+                 CHECK ((origin = 'discovered') = (turn_id IS NOT NULL)),
+                 CHECK ((origin = 'adjusted') = (item_key IS NOT NULL)),
+                 CHECK ((item_key IS NULL) = (reason IS NULL))
+             ) STRICT;
+             INSERT INTO verification_plan (rowid, id, task_id, version, origin, turn_id, item_key, reason, items,
+                 created_at) SELECT * FROM verification_plan_old ORDER BY old_rowid;
+             DROP TABLE verification_plan_old;",
         );
     }
 
@@ -1302,6 +1415,77 @@ impl CoreStore {
             assert_eq!(self.row_count_for_test("process_recovery"), 0);
         }
         self.inject_failure_for_test("DROP VIEW IF EXISTS recovery_process_release_fact; DROP VIEW IF EXISTS recovery_process_release; DROP VIEW IF EXISTS recovery_process_current; DROP VIEW IF EXISTS recovery_process_source; DROP TABLE IF EXISTS process_recovery;");
+    }
+
+    /// 测试用：核心库里仍有哪些表的哪一列存着 `value`（逐表逐列精确比较）。
+    #[cfg(test)]
+    pub fn rows_holding_for_test(&self, value: &str) -> Vec<(String, String)> {
+        let tables: Vec<String> = self
+            .conn
+            .prepare(
+                "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            )
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let mut found = vec![];
+        for table in tables {
+            let columns: Vec<String> = self
+                .conn
+                .prepare(&format!("SELECT name FROM pragma_table_info('{table}')"))
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap();
+            for column in columns {
+                let held: bool = self
+                    .conn
+                    .query_row(
+                        &format!(
+                            "SELECT EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)"
+                        ),
+                        [value],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                if held {
+                    found.push((table.clone(), column));
+                }
+            }
+        }
+        found
+    }
+
+    /// 测试用：一张表的全部行（JSON，按 rowid）。
+    #[cfg(test)]
+    pub fn table_dump_for_test(&self, table: &str) -> String {
+        let pairs = self
+            .conn
+            .prepare(&format!("SELECT name FROM pragma_table_info('{table}')"))
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .map(|c| {
+                let c = c.unwrap();
+                format!(
+                    "'{c}', CASE typeof(\"{c}\") WHEN 'blob' THEN hex(\"{c}\") ELSE \"{c}\" END"
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        self.conn
+            .query_row(
+                &format!(
+                    "SELECT coalesce(json_group_array(json(r)), '[]') FROM
+                     (SELECT json_object({pairs}) AS r FROM \"{table}\" ORDER BY rowid)"
+                ),
+                [],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|e| panic!("{table}: {e}"))
     }
 
     /// 测试用：某张表现有的行数。

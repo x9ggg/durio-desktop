@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-e2e/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/m01-rule-source-kept/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/erasure.rs"
+ ],
+ "failureContains": [
+  "FOREIGN KEY"
+ ]
+}

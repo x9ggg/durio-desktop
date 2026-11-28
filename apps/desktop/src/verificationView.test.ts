@@ -157,6 +157,8 @@ test('the heading names the task and the plan version with where it came from', 
     plan: { ...view().plan!, version: 1, origin: { kind: 'discovered', turnId: 't1' } },
   });
   assert.equal(planHeading(discovered), 'Task task-123 · 计划 v1（受理 Turn 时由宿主发现）');
+  const erased = view({ plan: { ...view().plan!, version: 1, origin: { kind: 'discovered', turnId: null } } });
+  assert.equal(planHeading(erased), 'Task task-123 · 计划 v1（自动发现（来源 Turn 已彻底清除））', '票 130');
   assert.match(planHeading(view({ plan: null })), /没有 Verification Plan/);
   assert.match(VERIFICATION_NOTE, /不需要审批/);
   assert.match(VERIFICATION_NOTE, /不能改变权限或验收规则/);
@@ -650,6 +652,22 @@ test('ending with gaps keeps the gaps and says it is neither a pass nor a stage 
     '用户带缺口结束（计划 v2，当时结论：未验证；理由：ship the demo）。缺口：requirement、script:test。这不是 Verification 通过，也不豁免 durio 的阶段门槛。',
   ]);
   assert.equal(ended.heading, 'VerifyReport（计划 v2）：有必需条件未验证，未完成', 'the verdict is not rewritten');
+  const evidenceGone = reportView(
+    view({
+      report: stale,
+      acceptances: [
+        {
+          taskId: 'task-12345678',
+          planVersion: 2,
+          reason: 'ship the demo',
+          conclusion: 'unverified',
+          gaps: [{ ...stale.items[1]!, evidence: null, stale: ['证据已彻底清除'] }],
+          acceptedAt: 6_000,
+        },
+      ],
+    }),
+  );
+  assert.match(evidenceGone.acceptances[0]!, /缺口：script:test。证据已彻底清除：script:test。/, '票 130');
   assert.equal(ended.canEnd, true);
   assert.equal(reportView(view({ report: report() })).canEnd, false, 'nothing to accept when all passed');
   assert.equal(ended.canConfirm, true);

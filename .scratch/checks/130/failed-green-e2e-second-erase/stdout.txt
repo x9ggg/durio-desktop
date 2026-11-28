@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap ... FAILED
+
+failures:
+
+---- run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15206 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a22130-b3e7-74da-8bf3-c4c2ff9f922d", pid: 15204, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15342 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 15354 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 15373 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap' (48733670) panicked at apps/desktop/src-tauri/src/run_manager/tests/erasure.rs:274:10:
+called `Result::unwrap()` on an `Err` value: "有 1 个 Run 不能彻底清除：01a22130-b7ec-75f3-9d67-5866dc0c8562（有待审阅的批次）"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1251 filtered out; finished in 1.94s
+

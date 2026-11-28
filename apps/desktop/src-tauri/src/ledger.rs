@@ -1,6 +1,7 @@
 //! 撤销与清除账本（票 129、票 125 第 6 节）：应用数据区里追加式的 `ledger/`，不属于核心库，快照与被替换的库里
-//! 都没有它。每次清除写一条；快照恢复后按它重放，删掉的内容不随旧核心库回来。票 130 在 [`Entry`] 里加彻底清除。
+//! 都没有它。每次清除写一条；快照恢复后按它重放，删掉的内容不随旧核心库回来。彻底清除（票 130）也写在这里。
 
+use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
@@ -9,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
-use crate::store::{Cleaning, CoreStore};
+use crate::store::{Cleaning, CoreStore, Erasing};
 
 const FILE: &str = "erasures.jsonl";
 
@@ -21,7 +22,15 @@ const FILE: &str = "erasures.jsonl";
     rename_all_fields = "camelCase"
 )]
 pub enum Entry {
-    ContentCleanup { at: i64, run_ids: Vec<String> },
+    ContentCleanup {
+        at: i64,
+        run_ids: Vec<String>,
+    },
+    /// 追踪彻底清除（票 130）。
+    Erasure {
+        at: i64,
+        run_ids: Vec<String>,
+    },
 }
 
 pub struct Ledger {
@@ -81,9 +90,18 @@ pub fn replay(ledger: &Ledger, store: &mut CoreStore, blobs: &BlobStore) -> Resu
     let empty = crate::trace_cleanup::empty_blob(blobs)?;
     let mut replayed = 0;
     for entry in ledger.entries()? {
-        let Entry::ContentCleanup { at, run_ids } = entry;
-        let done = store.clean_run_content(&run_ids, &empty, at, Cleaning::Replay, |_| Ok(()))?;
-        if !done.cleared.is_empty() {
+        let applied = match entry {
+            Entry::ContentCleanup { at, run_ids } => !store
+                .clean_run_content(&run_ids, &empty, at, Cleaning::Replay, |_| Ok(()))?
+                .cleared
+                .is_empty(),
+            Entry::Erasure { at, run_ids } => !store
+                .erase_runs(&run_ids, &HashMap::new(), at, Erasing::Replay, |_| Ok(()))?
+                .done
+                .erased
+                .is_empty(),
+        };
+        if applied {
             replayed += 1;
         }
     }

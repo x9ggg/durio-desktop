@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/contentCleanupView.test.ts",
+    "apps/desktop/src/usageView.test.ts",
+    "apps/desktop/src/verificationView.test.ts",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays",
+    "票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date",
+    "票 130: the erasure outcome says the totals now read as incomplete and whether the copies went too",
+    "票 130: a task some of whose runs were erased reads its totals as incomplete, with no amounts for what is gone",
+    "票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task",
+    "the heading names the task and the plan version with where it came from",
+    "ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver",
+    "the host’s reply to a submission: the received run, the original run of a repeat, or a conflict"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；随包 Node；视图函数为桩或未实现"
+}

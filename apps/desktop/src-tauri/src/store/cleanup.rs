@@ -120,7 +120,7 @@ fn standing(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<Op
 }
 
 /// 这个 Run 交给模型的附件：路径与内容的 Blob。
-fn sent_attachments(
+pub(super) fn sent_attachments(
     tx: &rusqlite::Transaction<'_>,
     run_id: &str,
 ) -> rusqlite::Result<Vec<(String, Option<String>, String)>> {
@@ -132,7 +132,7 @@ fn sent_attachments(
     .collect()
 }
 
-fn referenced(
+pub(super) fn referenced(
     tx: &rusqlite::Transaction<'_>,
     columns: &[(String, String)],
     blob: &str,

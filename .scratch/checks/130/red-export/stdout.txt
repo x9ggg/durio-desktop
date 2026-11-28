@@ -1,0 +1,20 @@
+
+running 1 test
+test trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps ... FAILED
+
+failures:
+
+---- trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps stdout ----
+
+thread 'trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps' (48970972) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:607:5:
+assertion `left == right` failed: []
+  left: []
+ right: [Object {"erasedAt": Number(9), "from": Number(1795853967604), "kind": String("historyGap"), "taskIds": Array [String("01a2213c-e0f4-7443-8c49-b1f2fc7ef10f")], "to": Number(1795853967604), "workspaceId": String("01a2213c-e0f2-7058-a8f5-df6ecc76d470")}]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1256 filtered out; finished in 0.15s
+

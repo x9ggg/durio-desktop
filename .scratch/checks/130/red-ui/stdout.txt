@@ -1,0 +1,641 @@
+TAP version 13
+# Subtest: 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+ok 1 - 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+  ---
+  duration_ms: 0.690375
+  type: 'test'
+  ...
+# Subtest: 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+ok 2 - 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+  ---
+  duration_ms: 0.31725
+  type: 'test'
+  ...
+# Subtest: 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+ok 3 - 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+  ---
+  duration_ms: 0.186583
+  type: 'test'
+  ...
+# Subtest: 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+ok 4 - 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+  ---
+  duration_ms: 0.146083
+  type: 'test'
+  ...
+# Subtest: 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+ok 5 - 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+  ---
+  duration_ms: 0.091541
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+not ok 6 - 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+  ---
+  duration_ms: 0.599542
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/contentCleanupView.test.ts:158:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '' !== '彻底清除 2 个 Run'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '彻底清除 2 个 Run'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/contentCleanupView.test.ts:170:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+not ok 7 - 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+  ---
+  duration_ms: 0.110792
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/contentCleanupView.test.ts:185:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/contentCleanupView.test.ts:196:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 130: the erasure outcome says the totals now read as incomplete and whether the copies went too
+not ok 8 - 票 130: the erasure outcome says the totals now read as incomplete and whether the copies went too
+  ---
+  duration_ms: 0.162666
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/contentCleanupView.test.ts:211:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + ''
+    - '已彻底清除 2 个 Run，合计显示「历史不完整」；已一并删除 1 份应用内副本'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '已彻底清除 2 个 Run，合计显示「历史不完整」；已一并删除 1 份应用内副本'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/contentCleanupView.test.ts:213:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: Trace presents the credential observation of the individual Attempt and reports older gaps
+ok 9 - Trace presents the credential observation of the individual Attempt and reports older gaps
+  ---
+  duration_ms: 0.704458
+  type: 'test'
+  ...
+# Subtest: run status names the stage and detail that the host recorded
+ok 10 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 0.811791
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 11 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.263458
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 12 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.122959
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 13 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.088125
+  type: 'test'
+  ...
+# Subtest: 票 71: late reports are listed apart as not adopted and change none of the values
+ok 14 - 票 71: late reports are listed apart as not adopted and change none of the values
+  ---
+  duration_ms: 0.087834
+  type: 'test'
+  ...
+# Subtest: 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+ok 15 - 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+  ---
+  duration_ms: 0.160125
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 16 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.138125
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 17 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 2.915542
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 18 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.19475
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 19 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.077875
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 20 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.151666
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 21 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.075375
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+not ok 22 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.752417
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/runView.test.ts:262:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '这次提交的幂等键已用于另一内容（Run r5），未受理'
+    - '这次提交的幂等键对应的原 Run r5 已彻底清除，未再执行'
+               ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '这次提交的幂等键对应的原 Run r5 已彻底清除，未再执行'
+  actual: '这次提交的幂等键已用于另一内容（Run r5），未受理'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/runView.test.ts:272:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 23 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.662
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 24 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.144333
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 25 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.068708
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 26 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.062166
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 27 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 0.165625
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 28 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.07425
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 29 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.062084
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 30 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.211875
+  type: 'test'
+  ...
+# Subtest: a run that failed because the model service could not be reached says so in plain words
+ok 31 - a run that failed because the model service could not be reached says so in plain words
+  ---
+  duration_ms: 0.083458
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 32 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.612625
+  type: 'test'
+  ...
+# Subtest: 票 71: a record whose content is gone, one still to come and one never saved read apart
+ok 33 - 票 71: a record whose content is gone, one still to come and one never saved read apart
+  ---
+  duration_ms: 0.233209
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 34 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.069583
+  type: 'test'
+  ...
+# Subtest: Git effects in the timeline describe an observation window and its limits
+ok 35 - Git effects in the timeline describe an observation window and its limits
+  ---
+  duration_ms: 0.457792
+  type: 'test'
+  ...
+# Subtest: Git effects distinguish unchanged and uncollected facts in the timeline
+ok 36 - Git effects distinguish unchanged and uncollected facts in the timeline
+  ---
+  duration_ms: 0.160458
+  type: 'test'
+  ...
+# Subtest: Git effects name deleted branches and operation boundaries without claiming an author
+ok 37 - Git effects name deleted branches and operation boundaries without claiming an author
+  ---
+  duration_ms: 0.164875
+  type: 'test'
+  ...
+# Subtest: a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+ok 38 - a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains
+  ---
+  duration_ms: 0.153167
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 39 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.105209
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 40 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.159459
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 41 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.103666
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 42 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.085709
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 43 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 0.129666
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 44 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.070667
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 45 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.084334
+  type: 'test'
+  ...
+# Subtest: 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+ok 46 - 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+  ---
+  duration_ms: 0.054125
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 47 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 2.095667
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 48 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.138541
+  type: 'test'
+  ...
+# Subtest: a capturing batch has no baseline and an ended batch claims no process collection or lease release
+ok 49 - a capturing batch has no baseline and an ended batch claims no process collection or lease release
+  ---
+  duration_ms: 0.076333
+  type: 'test'
+  ...
+# Subtest: 票 127: a pinned batch offers to unpin and a cleared one says its checkpoint is gone and cannot be pinned
+ok 50 - 票 127: a pinned batch offers to unpin and a cleared one says its checkpoint is gone and cannot be pinned
+  ---
+  duration_ms: 0.111583
+  type: 'test'
+  ...
+# Subtest: 票 127: the batch area says how far back the Workspace can still be restored
+ok 51 - 票 127: the batch area says how far back the Workspace can still be restored
+  ---
+  duration_ms: 0.063083
+  type: 'test'
+  ...
+# Subtest: 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+ok 52 - 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+  ---
+  duration_ms: 1.118667
+  type: 'test'
+  ...
+# Subtest: 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+ok 53 - 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+  ---
+  duration_ms: 0.197334
+  type: 'test'
+  ...
+# Subtest: 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+ok 54 - 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+  ---
+  duration_ms: 1.779708
+  type: 'test'
+  ...
+# Subtest: 票 75: late reports and partial snapshots are not added on top of the final values
+ok 55 - 票 75: late reports and partial snapshots are not added on top of the final values
+  ---
+  duration_ms: 0.191459
+  type: 'test'
+  ...
+# Subtest: 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+ok 56 - 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+  ---
+  duration_ms: 0.103
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+ok 57 - 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+  ---
+  duration_ms: 0.876791
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope without any model call says so instead of showing zero usage
+ok 58 - 票 75: a scope without any model call says so instead of showing zero usage
+  ---
+  duration_ms: 0.158291
+  type: 'test'
+  ...
+# Subtest: 票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task
+not ok 59 - 票 75、132: the task scope is read from every run of the selected run’s task, asked of the host by the task
+  ---
+  duration_ms: 0.924125
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/usageView.test.ts:202:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'task_runs t1',
+    -   'task_history_gaps t1',
+        'run_detail r1',
+        'run_detail r3'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'task_runs t1'
+    1: 'task_history_gaps t1'
+    2: 'run_detail r1'
+    3: 'run_detail r3'
+  actual:
+    0: 'task_runs t1'
+    1: 'run_detail r1'
+    2: 'run_detail r3'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/usageView.test.ts:218:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 130: a task some of whose runs were erased reads its totals as incomplete, with no amounts for what is gone
+not ok 60 - 票 130: a task some of whose runs were erased reads its totals as incomplete, with no amounts for what is gone
+  ---
+  duration_ms: 0.337792
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/usageView.test.ts:226:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '历史不完整：这个 Task 有 Run 已彻底清除（2 次），合计不含它们'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '历史不完整：这个 Task 有 Run 已彻底清除（2 次），合计不含它们'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/usageView.test.ts:235:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the heading names the task and the plan version with where it came from
+not ok 61 - the heading names the task and the plan version with where it came from
+  ---
+  duration_ms: 1.694417
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/verificationView.test.ts:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    票 130
+    + actual - expected
+    
+    + 'Task task-123 · 计划 v1（受理 Turn 时由宿主发现）'
+    - 'Task task-123 · 计划 v1（自动发现（来源 Turn 已彻底清除））'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Task task-123 · 计划 v1（自动发现（来源 Turn 已彻底清除））'
+  actual: 'Task task-123 · 计划 v1（受理 Turn 时由宿主发现）'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/verificationView.test.ts:161:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: each item shows its sources, necessity, selection, adjustment and latest evidence
+ok 62 - each item shows its sources, necessity, selection, adjustment and latest evidence
+  ---
+  duration_ms: 3.50775
+  type: 'test'
+  ...
+# Subtest: outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass
+ok 63 - outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass
+  ---
+  duration_ms: 0.381291
+  type: 'test'
+  ...
+# Subtest: unsaved buffers and inputs that changed during the check are spelled out
+ok 64 - unsaved buffers and inputs that changed during the check are spelled out
+  ---
+  duration_ms: 0.114041
+  type: 'test'
+  ...
+# Subtest: problems name their command and tested version, and only current ones count in the badge
+ok 65 - problems name their command and tested version, and only current ones count in the badge
+  ---
+  duration_ms: 0.218208
+  type: 'test'
+  ...
+# Subtest: an adjustment preserves exact command bytes, uses the version shown and needs a reason
+ok 66 - an adjustment preserves exact command bytes, uses the version shown and needs a reason
+  ---
+  duration_ms: 0.129166
+  type: 'test'
+  ...
+# Subtest: submitting an adjustment shows why it was not made and nothing once the host adjusted
+ok 67 - submitting an adjustment shows why it was not made and nothing once the host adjusted
+  ---
+  duration_ms: 0.136125
+  type: 'test'
+  ...
+# Subtest: requirement plan rows follow the current confirmation judgment and its invalidation reasons
+ok 68 - requirement plan rows follow the current confirmation judgment and its invalidation reasons
+  ---
+  duration_ms: 0.2395
+  type: 'test'
+  ...
+# Subtest: requirement plan rows without a current judgment do not infer confirmation from a passing command
+ok 69 - requirement plan rows without a current judgment do not infer confirmation from a passing command
+  ---
+  duration_ms: 0.126166
+  type: 'test'
+  ...
+# Subtest: a command plan row whose passing evidence is stale under the current plan shows the current verdict, not 通过
+ok 70 - a command plan row whose passing evidence is stale under the current plan shows the current verdict, not 通过
+  ---
+  duration_ms: 0.236792
+  type: 'test'
+  ...
+# Subtest: the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done
+ok 71 - the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done
+  ---
+  duration_ms: 0.18525
+  type: 'test'
+  ...
+# Subtest: each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held
+ok 72 - each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held
+  ---
+  duration_ms: 0.123083
+  type: 'test'
+  ...
+# Subtest: the repair budget shows use against the limit, why it stopped and what can be done next
+ok 73 - the repair budget shows use against the limit, why it stopped and what can be done next
+  ---
+  duration_ms: 0.128833
+  type: 'test'
+  ...
+# Subtest: ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver
+not ok 74 - ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver
+  ---
+  duration_ms: 0.178334
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/verificationView.test.ts:635:1'
+  failureType: 'testCodeFailure'
+  error: '票 130'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '用户带缺口结束（计划 v2，当时结论：未验证；理由：ship the demo）。缺口：script:test。这不是 Verification 通过，也不豁免 durio 的阶段门槛。'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/apps/desktop/src/verificationView.test.ts:670:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: only the decisions that hold are offered
+ok 75 - only the decisions that hold are offered
+  ---
+  duration_ms: 0.328
+  type: 'test'
+  ...
+# Subtest: decisions are based on the plan version shown and need text; the host refusal is shown
+ok 76 - decisions are based on the plan version shown and need text; the host refusal is shown
+  ---
+  duration_ms: 0.212625
+  type: 'test'
+  ...
+# Subtest: 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps
+ok 77 - 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps
+  ---
+  duration_ms: 1.613417
+  type: 'test'
+  ...
+# Subtest: 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%
+ok 78 - 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%
+  ---
+  duration_ms: 0.154209
+  type: 'test'
+  ...
+1..78
+# tests 78
+# suites 0
+# pass 70
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124.988834

@@ -1,0 +1,20 @@
+
+running 1 test
+test store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased ... FAILED
+
+failures:
+
+---- store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased stdout ----
+
+thread 'store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased' (49190405) panicked at apps/desktop/src-tauri/src/store/verification/tests.rs:701:5:
+assertion `left == right` failed
+  left: [GapAcceptance { task_id: "01a22147-aae3-702e-9f48-7bc85a0e2773", plan_version: 1, reason: "ship the demo; tests later", conclusion: Failed, gaps: [ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Failed, basis: "尚未检查", evidence: Some("01a22147-aaec-74aa-952a-a4838bccc3fa"), stale: [], held: None }], accepted_at: 7 }]
+ right: [GapAcceptance { task_id: "01a22147-aae3-702e-9f48-7bc85a0e2773", plan_version: 1, reason: "ship the demo; tests later", conclusion: Failed, gaps: [ItemJudgment { item_key: "script:test", kind: Test, necessity: Required, conclusion: Failed, basis: "尚未检查", evidence: None, stale: ["证据已彻底清除"], held: None }], accepted_at: 7 }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1260 filtered out; finished in 0.11s
+

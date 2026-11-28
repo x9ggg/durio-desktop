@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-gapacc/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/m11-gap-evidence-after-delete/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/erasure.rs"
+ ],
+ "failureContains": [
+  "证据已彻底清除"
+ ]
+}
