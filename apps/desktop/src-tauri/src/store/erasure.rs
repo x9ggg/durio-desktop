@@ -360,7 +360,7 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
         |r| r.get(0),
     )?;
     if shared_task {
-        scrub_requirement(tx, run)?;
+        scrub_requirement(tx, &run.task_id, id, ERASED_INPUT)?;
     }
     tx.execute(
         "UPDATE verification_plan SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
@@ -406,13 +406,19 @@ fn erase_task(tx: &Transaction<'_>, task_id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// 共享 Task 里，计划版本与用户确认的需求来源中来自这个 Turn 的输入摘录换成 [`ERASED_INPUT`]（裁定第 5 条）。
-/// 需求来源按受理顺序列出当时 Task 的每个 Turn；之前清除的 Turn 留下占位、更早清除的不在其中，所以第 k 个
-/// 不是占位的来源就是此刻仍在的第 k 个 Turn。
-fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()> {
+/// 计划版本与用户确认的需求来源中来自 `run_id` 这个 Turn 的输入摘录换成 `placeholder`：彻底清除换成
+/// [`ERASED_INPUT`]（裁定第 5 条），内容清理换成 [`super::cleanup::CLEARED_INPUT`]（评审修复 P-1）。
+/// 需求来源按受理顺序列出当时 Task 的每个 Turn；之前清除的 Turn 留下占位、更早清除的不在其中，内容已清理的
+/// Turn 仍在，所以第 k 个不是清除占位的来源就是此刻仍在的第 k 个 Turn。
+pub(super) fn scrub_requirement(
+    tx: &Transaction<'_>,
+    task_id: &str,
+    run_id: &str,
+    placeholder: &str,
+) -> rusqlite::Result<()> {
     let k: usize = tx.query_row(
         "SELECT count(*) FROM run WHERE task_id = ?1 AND turn_seq < (SELECT turn_seq FROM run WHERE id = ?2)",
-        [&run.task_id, &run.run_id],
+        [task_id, run_id],
         |r| r.get(0),
     )?;
     let scrub = |sources: &mut Vec<PlanSource>| {
@@ -421,7 +427,7 @@ fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()>
             .filter(|s| s.path.is_none() && s.excerpt != ERASED_INPUT)
             .nth(k);
         if let Some(source) = target {
-            source.excerpt = ERASED_INPUT.to_owned();
+            source.excerpt = placeholder.to_owned();
         }
     };
     for (table, column) in [
@@ -432,7 +438,7 @@ fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()>
             .prepare(&format!(
                 "SELECT rowid, {column} FROM {table} WHERE task_id = ?1"
             ))?
-            .query_map([&run.task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map([task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?;
         for (rowid, text) in rows {
             let rewritten = match table {
@@ -492,7 +498,7 @@ fn scrub_gap_evidence(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()
     Ok(())
 }
 
-fn parse<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
+pub(super) fn parse<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
     serde_json::from_str(text).map_err(|e| {
         rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
     })

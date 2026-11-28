@@ -54,7 +54,7 @@ use durio_protocol::control::{
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
 use durio_protocol::terminal::TerminalView;
-use durio_protocol::verification::{CheckEnvironment, CheckExecution, PlanItem};
+use durio_protocol::verification::{CheckEnvironment, CheckExecution};
 use tokio::net::UnixStream;
 use tokio::sync::{OnceCell, mpsc, watch};
 
@@ -1097,7 +1097,7 @@ impl RunManager {
         root: &str,
         submission: &TurnSubmission,
         input: &str,
-    ) -> Result<(turn_context::Prepared, Vec<PlanItem>), String> {
+    ) -> Result<(turn_context::Prepared, verification::Draft), String> {
         let root = std::path::Path::new(root);
         let task = submission.task_id.as_deref();
         // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
@@ -1111,7 +1111,7 @@ impl RunManager {
             &submission.attachments,
             &redactor,
             &self.blobs,
-            Some(&verification::brief(&plan)),
+            Some(&verification::brief(&plan.items)),
         )?;
         Ok((prepared, plan))
     }

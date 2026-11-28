@@ -56,7 +56,7 @@ pub use batches::{BaselineEntry, BaselineObject};
 pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
 pub use checkpoints::RetentionCandidate;
-pub use cleanup::Cleaning;
+pub use cleanup::{CLEARED_INPUT, Cleaning};
 #[cfg(test)]
 pub use erasure::ERASED_EVIDENCE;
 pub use erasure::{ERASED_INPUT, Erasing};
@@ -80,7 +80,7 @@ pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
-pub use verification::NewCheck;
+pub use verification::{NewCheck, turn_label};
 
 /// 按顺序执行的 schema 迁移；`PRAGMA user_version` 记录已执行到第几条。启动时的执行方式见 [`startup`]。
 pub(crate) const MIGRATIONS: &[&str] = &["

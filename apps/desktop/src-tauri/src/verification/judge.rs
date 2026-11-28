@@ -94,6 +94,9 @@ pub fn confirmation_stale(
     } else if (confirmation.item.sources.iter()).any(|s| s.excerpt == crate::store::ERASED_INPUT) {
         // 两边都是占位时也不能核实（票 130）。
         reasons.push("需求来源的输入已彻底清除，无法核实确认时的需求".into());
+    } else if (confirmation.item.sources.iter()).any(|s| s.excerpt == crate::store::CLEARED_INPUT) {
+        // 内容清理同理（评审修复 P-1）。
+        reasons.push("需求来源的输入内容已清理，无法核实确认时的需求".into());
     }
     reasons.extend(changes(confirmation.tested.as_ref(), now, &relevant));
     reasons.extend(restored(now, confirmation.confirmed_at, &relevant));

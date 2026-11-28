@@ -1,0 +1,20 @@
+
+running 1 test
+test store::verification::tests::a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input ... FAILED
+
+failures:
+
+---- store::verification::tests::a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input stdout ----
+
+thread 'store::verification::tests::a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input' (50200487) panicked at apps/desktop/src-tauri/src/store/verification/tests.rs:981:5:
+assertion `left == right` failed
+  left: [("Turn 1 输入", "say hi"), ("Turn 2 输入", "SYNTHETIC_SECOND_ASK"), ("Turn 3 输入", "SYNTHETIC_THIRD_ASK")]
+ right: [("Turn 1 输入", "say hi"), ("Turn 2 输入", "内容已清理"), ("Turn 3 输入", "SYNTHETIC_THIRD_ASK")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::verification::tests::a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_removed_input
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1264 filtered out; finished in 0.10s
+

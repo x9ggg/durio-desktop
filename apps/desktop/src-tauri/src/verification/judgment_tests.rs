@@ -904,3 +904,27 @@ fn a_check_is_not_rerun_on_unchanged_inputs_after_a_known_result_or_while_its_la
         "a passing item is not a recheck"
     );
 }
+
+/// 评审修复 P-1（票 129）：需求来源的输入内容已清理，两边都是同一句占位也不能认定确认仍适用。
+#[test]
+fn a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified() {
+    let cleaned = requirement(&[crate::store::CLEARED_INPUT, "Also sort by date"]);
+    let confirmation = Confirmation {
+        id: "c1".into(),
+        item: cleaned.clone(),
+        note: "tried it in the browser".into(),
+        tested: Some(project()),
+        confirmed_at: 10,
+    };
+    let tools = tools();
+    let now = project();
+    let current = Current {
+        manifest: &now,
+        tools: Ok(&tools),
+        restored: &[],
+    };
+    assert!(has(
+        &confirmation_stale(&cleaned, &confirmation, &current),
+        &["内容已清理", "无法核实"]
+    ));
+}

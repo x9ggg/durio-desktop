@@ -399,7 +399,7 @@ impl Fx {
             &self.manager.redactor(),
         )
         .unwrap();
-        for text in [input.to_owned(), crate::verification::brief(&plan)] {
+        for text in [input.to_owned(), crate::verification::brief(&plan.items)] {
             self.manager
                 .blobs
                 .put(text.as_bytes(), "text/plain; charset=utf-8")

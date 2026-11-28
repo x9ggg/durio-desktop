@@ -3,9 +3,15 @@
 use durio_protocol::app::{CleanupRefusal, ContentCleanup, SharedAttachment, SkippedRun};
 use rusqlite::{OptionalExtension, params};
 
+use durio_protocol::verification::CheckResult;
+
 use super::CoreStore;
+use super::erasure::{parse, scrub_requirement};
 use super::runs::insert_blob;
 use crate::blob_store::BlobRef;
+
+/// 原内容的位置换上的说明：复制进验证记录的输入摘录与工具输出摘出的问题（评审修复 P-1）。界面另有同一句。
+pub const CLEARED_INPUT: &str = "内容已清理";
 
 /// 清理的方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,9 +189,39 @@ fn clear(
         "UPDATE approval SET purpose = '' WHERE run_id = ?1",
         [run_id],
     )?;
+    let task: String = tx.query_row("SELECT task_id FROM run WHERE id = ?1", [run_id], |r| {
+        r.get(0)
+    })?;
+    scrub_requirement(tx, &task, run_id, CLEARED_INPUT)?;
+    scrub_check_problems(tx, run_id)?;
     tx.execute(
         "UPDATE run SET output = NULL, content_cleared_at = ?2 WHERE id = ?1",
         params![run_id, now],
     )?;
+    Ok(())
+}
+
+/// 这个 Run 的检查从工具输出里摘出的问题：说明换成 [`CLEARED_INPUT`]，文件与行号保留。
+fn scrub_check_problems(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
+    let rows: Vec<(String, String)> = tx
+        .prepare(
+            "SELECT c.tool_call_id, c.result FROM verification_check c
+             JOIN tool_call t ON t.id = c.tool_call_id WHERE t.run_id = ?1",
+        )?
+        .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (call, text) in rows {
+        let mut result: CheckResult = parse(&text)?;
+        for problem in &mut result.problems {
+            problem.message = CLEARED_INPUT.to_owned();
+        }
+        tx.execute(
+            "UPDATE verification_check SET result = ?2 WHERE tool_call_id = ?1",
+            params![
+                call,
+                serde_json::to_string(&result).expect("检查结果可以序列化")
+            ],
+        )?;
+    }
     Ok(())
 }

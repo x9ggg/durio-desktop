@@ -1,0 +1,19 @@
+
+running 1 test
+test verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified ... FAILED
+
+failures:
+
+---- verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified stdout ----
+
+thread 'verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified' (50189426) panicked at apps/desktop/src-tauri/src/verification/judgment_tests.rs:926:5:
+assertion failed: has(&confirmation_stale(&cleaned, &confirmation, &current),
+    &["内容已清理", "无法核实"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verification::judgment_tests::a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1263 filtered out; finished in 0.00s
+

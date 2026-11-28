@@ -55,6 +55,13 @@ use crate::store::{CoreStore, NewCheck};
 use crate::toolchain::Toolchain;
 use crate::workspace_files::{Directory, RegisteredRoot};
 
+/// 受理一个 Turn 前起草的计划：条目，以及起草时读到的此前各 Turn（写入时据此核对，见
+/// [`CoreStore::save_drafted_plan`]）。
+pub struct Draft {
+    pub items: Vec<PlanItem>,
+    basis: Vec<String>,
+}
+
 /// 受理一个 Turn 前的计划条目：该 Task 的需求（此前各 Turn 的输入与这次的输入）与上一版本（沿用用户调整）。
 pub fn draft(
     store: &Mutex<CoreStore>,
@@ -62,32 +69,36 @@ pub fn draft(
     task_id: Option<&str>,
     input: &str,
     redactor: &Redactor,
-) -> Result<Vec<PlanItem>, String> {
-    let (inputs, previous) = match task_id {
+) -> Result<Draft, String> {
+    let (turns, previous) = match task_id {
         None => (Vec::new(), None),
         Some(task) => {
             let store = CoreStore::lock(store)?;
             let read = || -> rusqlite::Result<_> {
                 Ok((store.task_turns(task)?, store.latest_plan(task)?))
             };
-            let (turns, plan) = read().map_err(|e| format!("读取 Verification Plan 失败：{e}"))?;
-            (turns.into_iter().map(|t| t.input).collect(), plan)
+            read().map_err(|e| format!("读取 Verification Plan 失败：{e}"))?
         }
     };
-    let requirement: Vec<plan::Requirement> = inputs
+    let basis = turns.iter().map(|t| t.turn_id.clone()).collect();
+    let requirement: Vec<plan::Requirement> = turns
         .into_iter()
+        .map(|t| t.input)
         .chain(std::iter::once(input.to_owned()))
         .enumerate()
-        .map(|(i, text)| (format!("Turn {} 输入", i + 1), text))
+        .map(|(i, text)| (crate::store::turn_label(i), text))
         .collect();
     let previous = previous.map(|p| p.items);
-    Ok(discover(root, &requirement, previous.as_deref(), redactor))
+    Ok(Draft {
+        items: discover(root, &requirement, previous.as_deref(), redactor),
+        basis,
+    })
 }
 
 /// 记下受理 `turn_id` 时发现的计划；记不下来时只报告（该 Turn 没有计划版本，界面显示为没有计划）。
-pub fn save(store: &Mutex<CoreStore>, task_id: &str, turn_id: &str, items: &[PlanItem]) {
+pub fn save(store: &Mutex<CoreStore>, task_id: &str, turn_id: &str, draft: &Draft) {
     let saved = CoreStore::lock(store).and_then(|mut s| {
-        s.save_discovered_plan(task_id, turn_id, items)
+        s.save_drafted_plan(task_id, turn_id, &draft.items, &draft.basis)
             .map_err(|e| e.to_string())
     });
     if let Err(e) = saved {
