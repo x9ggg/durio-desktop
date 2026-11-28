@@ -1531,6 +1531,8 @@ impl RunManager {
         destination: &std::path::Path,
         application: &crate::trace_export::Application,
     ) -> Result<durio_protocol::app::TraceExport, String> {
+        // 快照之前取得：导出读完附件之前，回收不删除快照里还引用的 Blob（评审修复 P-11）。
+        let _hold = self.blobs.export_hold();
         let snapshot = self
             .store()?
             .trace_snapshot()

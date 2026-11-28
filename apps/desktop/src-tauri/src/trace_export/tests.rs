@@ -918,3 +918,70 @@ fn usage_csv_writes_untrusted_text_as_literal_text_and_keeps_numbers_numeric() {
         "{attempts:?}"
     );
 }
+
+/// 评审修复 P-11：导出取快照之后，某个 Run 被彻底清除、维护作业随即回收它的 Blob：导出在途时回收这一轮不删，附件照样
+/// 读出，不会被误记为缺失；导出结束后才回收。
+#[test]
+fn an_attachment_erased_during_an_export_is_read_before_the_collector_removes_it() {
+    let mut fx = fx();
+    let ids = recorded(&mut fx);
+    for run in ["run-a", "run-b"] {
+        fx.store
+            .finish_run(run, &durio_protocol::app::RunStatus::Completed, None)
+            .unwrap();
+    }
+    let hold = fx.blobs.export_hold();
+    let snapshot = fx.store.trace_snapshot().unwrap();
+    fx.store
+        .erase_runs(
+            &["run-a".to_string()],
+            &std::collections::HashMap::new(),
+            9,
+            crate::store::Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    let columns = fx.store.blob_reference_columns().unwrap();
+    let response = ids.completed_response.clone();
+    let store = &mut fx.store;
+    let verdict = fx
+        .blobs
+        .collect(&response, i64::MAX, || {
+            store
+                .release_blob(&response, &columns, i64::MAX)
+                .map_err(|e| e.to_string())
+        })
+        .unwrap();
+    assert_eq!(verdict, crate::blob_store::Collect::Exporting);
+
+    let done = export(
+        &snapshot,
+        &fx.blobs,
+        &Redactor::default(),
+        ExportRequest {
+            area: &fx.area,
+            workspace_id: &fx.workspace_id,
+            selection: &picked(&["run-a"]),
+            destination: fx.out.path(),
+            application: &app(),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        done.gaps,
+        0,
+        "{:?}",
+        manifest(Path::new(&done.directory))["gaps"]
+    );
+    drop(hold);
+    let store = &mut fx.store;
+    let verdict = fx
+        .blobs
+        .collect(&response, i64::MAX, || {
+            store
+                .release_blob(&response, &columns, i64::MAX)
+                .map_err(|e| e.to_string())
+        })
+        .unwrap();
+    assert_eq!(verdict, crate::blob_store::Collect::Removed);
+}
