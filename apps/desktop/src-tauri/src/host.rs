@@ -1196,6 +1196,23 @@ mod tests {
         host.shutdown().await;
     }
 
+    /// 评审修复 P-9：上次导出中断留在私有暂存里的材料，下次启动时清掉；暂存目录里不是本应用命名的不动。
+    #[tokio::test]
+    async fn the_start_clears_export_staging_left_by_an_interrupted_export() {
+        let data = tempfile::tempdir().unwrap();
+        let staging = data.path().join("export-staging");
+        let ours = staging.join("durio-trace-export-1795800000000.partial");
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join("runs.jsonl"), b"SYNTHETIC_UNSCANNED").unwrap();
+        let other = staging.join("keep-me");
+        std::fs::create_dir_all(&other).unwrap();
+        let Launched::Ready(host) = start_on(data.path()).await else {
+            panic!("a fresh data area starts");
+        };
+        assert!(!ours.exists() && other.exists());
+        host.shutdown().await;
+    }
+
     /// 评审修复 P-4：写账本时中断留下没有换行的半条；下一次清除成功后两条意图都还在，从旧快照恢复后照样重放、启动。
     #[tokio::test]
     async fn a_half_written_ledger_line_does_not_swallow_the_next_entry_or_block_a_later_restore() {

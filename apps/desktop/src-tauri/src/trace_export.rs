@@ -97,15 +97,31 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), Failed> {
 
 /// 把 `from` 改名为尚不存在的 `target`。
 fn publish_new(from: &Path, target: &Path) -> Result<(), Failed> {
+    renamed_new(from, target, |from, to| std::fs::rename(from, to))
+}
+
+fn renamed_new(
+    from: &Path,
+    target: &Path,
+    rename: impl Fn(&Path, &Path) -> std::io::Result<()>,
+) -> Result<(), Failed> {
     if target.symlink_metadata().is_ok() {
         return Err(Failed(format!("{} 已存在，没有覆盖", target.display())));
     }
-    Ok(std::fs::rename(from, target)?)
+    Ok(rename(from, target)?)
 }
 
-/// 发布扫描过的暂存：同卷直接改名，跨卷复制已扫描的字节。
+/// 发布扫描过的暂存：同卷直接改名，跨卷（改名失败、目标仍不存在）复制已扫描的字节。
 fn publish(staging: &Path, target: &Path) -> Result<(), Failed> {
-    match publish_new(staging, target) {
+    publish_with(staging, target, |from, to| std::fs::rename(from, to))
+}
+
+fn publish_with(
+    staging: &Path,
+    target: &Path,
+    rename: impl Fn(&Path, &Path) -> std::io::Result<()>,
+) -> Result<(), Failed> {
+    match renamed_new(staging, target, rename) {
         Err(Failed(_)) if target.symlink_metadata().is_err() => copy_published(staging, target),
         done => done,
     }

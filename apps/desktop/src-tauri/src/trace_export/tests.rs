@@ -10,7 +10,9 @@ use durio_protocol::app::{
 };
 use serde_json::{Value, json};
 
-use super::{Application, BEFORE_SCAN, ExportRequest, clear_staging, copy_published, export};
+use super::{
+    Application, BEFORE_SCAN, ExportRequest, clear_staging, copy_published, export, publish_with,
+};
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
 use crate::redact::Redactor;
@@ -988,4 +990,29 @@ fn an_attachment_erased_during_an_export_is_read_before_the_collector_removes_it
         })
         .unwrap();
     assert_eq!(verdict, crate::blob_store::Collect::Removed);
+}
+
+/// P-9 的跨卷分支：改名报 EXDEV（跨设备）时改为复制已扫描的字节，复制完整才出现正式目录，暂存仍在由调用方删除。
+#[test]
+fn publishing_across_volumes_falls_back_to_copying_the_scanned_package() {
+    let fx = fx();
+    let staging = fx
+        .area
+        .export_staging_dir()
+        .join("durio-trace-export-8.partial");
+    std::fs::create_dir_all(&staging).unwrap();
+    std::fs::write(staging.join("manifest.json"), b"{\"scanned\":true}").unwrap();
+    let target = fx.out.path().join("durio-trace-export-8");
+    let cross_device = |_: &Path, _: &Path| Err(std::io::Error::from_raw_os_error(libc::EXDEV));
+
+    publish_with(&staging, &target, cross_device).unwrap();
+    assert_eq!(
+        std::fs::read(target.join("manifest.json")).unwrap(),
+        b"{\"scanned\":true}"
+    );
+    assert_eq!(entries(fx.out.path()), std::slice::from_ref(&target));
+    assert!(
+        staging.exists(),
+        "the copy leaves the staging for the caller to remove"
+    );
 }
