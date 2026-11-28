@@ -111,3 +111,6 @@ Updated: 2026-11-27（新建）
       3. 过期：退出应用，把该批次的 `change_batch.ended_at` 改到 31 天前（`sqlite3`），取消固定并接受改动后启动，进入主界面后看 `logs/host.log` 的 `"event":"maintenance"` 记录 `checkpoints.cleared = 1`，批次区显示「检查点已按保留规则清理」「基线内容已清理」，改动面板拒绝按钮禁用；
       4. 容量满：需要可注入阈值的构建，或在测试数据区放入超过 5 GB 的检查点内容并固定其批次；再发起写入 Run，命令被拦下并显示原因与出路。
     - 未推送，未写 GitHub；State、Status、验收框未改。
+- 2026-11-28，合并（durio-merge-127）：`impl/127` 的 `87e0b9298`（含合并提交 `7f7735082`）以 `git merge --no-ff` 并入 `int/data-lifecycle-125`，合并提交 `b033ae8d0`；无冲突（`impl/127` 已包含集成分支此前的 HEAD `969f954ac`），合并结果的产品文件与 `impl/127` HEAD 完全相同。
+  - 检查：重跑，不复用。`7f7735082` 那次 hook 的 `pnpm check` 日志没有留下，且合并时改了票 129 的账本重放夹具，故经 `scripts/agent-checks/heavy.sh pnpm check` 在合并结果上重跑：exit 0。日志 `.scratch/checks/127/merged/pnpm-check.log`（原件 `~/Durio-artifacts/p2-125-int/127-merged-pnpm-check.log`）。全仓 Rust 合计（23 行 `test result` 相加）1361 通过／0 失败／26 ignored，其中 desktop 1229 通过。
+  - 被改的票 129 夹具：`apps/desktop/src-tauri/src/host.rs:968` `a_finished_run_before_the_cleanup_column`（`a_snapshot_restore_replays_the_ledger_so_cleaned_content_does_not_come_back`，`:1021`，使用它）。原来只撤去 `run.content_cleared_at`、`user_version` 降到 `SCHEMA_VERSION - 1`；现在同时撤去本票的 `change_batch.pinned_at`、`change_batch.checkpoint_cleared_at`，降到 `SCHEMA_VERSION - 2`（`:1007`–`:1014`），因为本票迁移排在 129 之后。
