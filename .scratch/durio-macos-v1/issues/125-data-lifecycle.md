@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射）
 Implementation baseline: 7ceb3dc24
-Updated: 2026-11-27（发布规格并拆为子票 126–132）
+Updated: 2026-11-29（子票 126–132 与票 123 实现并入 `int/data-lifecycle-125`，待用户接受；新开跟进票 133–137）
 
 地图：[durio macOS 初版](../map.md)。本票是 P2 清单「Trace 管理」一行，加上「持久化 P2」与「Git 能力与恢复」两行中清除与保留部分的实施规格，使用实现票分诊角色。范围与依据来自 [P2 缺口盘点](../p2-gap-audit-2026-11-26.md)、规格 114 原生验收的新观察，以及 2026-11-27 的设计访谈（见 Comments）。直接来源是[票 11](11-trace-and-usage.md#answer)、[票 19](19-storage.md#answer)、[票 09](09-file-git-recovery.md#answer)。前置决策票均已解决，本票无阻塞。
 
@@ -313,3 +313,29 @@ P2 只验两点：
   - 跨票的几条：P-4（129／130，`0b0182122`）账本追加前截去残尾；D-1／P-10＋P-14（127／130，`475e88aa8`）新增迁移列 `checkpoint_restore.settled_at`，中断的恢复在错误路径上或下次启动时了结，只解除「恢复中」，`begin_restore` 在同一事务里核对检查点；S-2＋D-3（129／130，`7a926db08`）逐个列出被拒或跳过的 Run 及其原因和出路，被拒时写明「本次未清理任何 Run」；T5（130／131，`08a802cc7`）manifest 的历史缺口按所选范围列出。
   - 不在本轮：P-6、P-7、S-4、S-5、S-6 留待跟进票；D-6、P-16、P-17、P-18、存疑①–④ 记为现状；存疑⑥由协调者做原生验收。P-3 与 D-1 修改处已共用进程与恢复的谓词（S-6 的局部）。
 - 2026-11-29，合并（merger）：以 `--no-ff` 将 `impl/125-review-fix`（`1ec642532..44e12dcf0`，27 个提交）并入 `int/data-lifecycle-125`，合并提交 `24f4c18aa`，无冲突。合并结果与 `44e12dcf0` 的整棵树完全相同（`git diff` 为空），`44e12dcf0` 相对产品提交 `555191086` 只改了 `.scratch/`，所以复用实现者在分支内的最终完整 `pnpm check` 日志 `.scratch/checks/125-review-fix/commit/pnpm-check.log`，未重跑：exit=0，Rust 全工作区 23 个 test result 行合计 1408 passed／0 failed／26 ignored。未推送，未写 GitHub；State、Status、验收框未改；worktree 未删，由协调者清理。
+- 2026-11-29，协调者记录（实施）：用户调用 `implement-spec`，要求执行 agent 用 Opus 5.5 medium、评审 agent 用 Fable 5.2 high，每个子 agent 都用 patmat 新开会话，并把票 123 并入这一轮。2026-11-28 用户又要求：实施中需要裁定的事项交给 GPT 6.2 Astra（high）决定，不再逐条问用户。
+  - 集成分支 `int/data-lifecycle-125`，起点 `main` 的 `dd21ea0ef`。实现者各在自己的 worktree 与分支上做，按依赖分批：先 123、126、132，再 128、131、129、127，最后 130。merger 每次只派一名，按交回顺序并入，合并提交依次是：123 `7766cdd74`、132 `f26e3538a`、126 `8d3118e43`、128 `d1d42fa3a`、131 `f1f1bb7e5`、129 `1f06d7813`、127 `b033ae8d0`、130 `62e5c704c`、评审修复 `24f4c18aa`。检查是重跑还是复用及依据，见各票的合并记录。产品、脚本与文档相对 `main` 改了 99 个文件，+12493／−202。
+  - 与「每次新开会话」不符的地方：131、127、129 的实现者和评审修复者都曾因额度用尽中途交回，额度恢复后在原会话里接着做，没有另开会话。
+  - 用户裁定（2026-11-28，提问框，两项都选了推荐）：①内容清理也清掉自由文本，哈希、大小与 digest 保留；②导出目录选在应用数据区内时拒绝。
+  - Astra 代用户裁定，共五批，全文在 `~/Durio-artifacts/p2-125-int/decisions.md`：
+    1. 实现口径与现状（第 1 批）：协调者定下的实现口径都维持；彻底清除的确认框要把可能含所选 Run 的 `.db.partial` 列为应用内副本；账本已落盘而提交失败时要说明「当前清理未完成，意图已记账，恢复后会补做」。
+    2. 票 130 的外键与约束冲突（第 2 批，7 条）：见票 130 的 Comments。
+    3. 票 130 交回的三点（第 3 批）：导出 manifest 的历史缺口按所选范围列出；另两点维持现状。
+    4. 评审修复的范围（第 4 批）：见 `~/Durio-artifacts/p2-125-int/review/fix-scope.md`。
+    5. 评审修复里的两处实现取舍（第 5 批）：审批资源只清路径、保留动作类型；只有「账本已记、提交失败」原样显示宿主整句。
+  - 评审：新开一个 Fable 5.2 high 会话，对 `main...1ec642532` 跑 `mattpocock-skills:code-review`，报告 `~/Durio-artifacts/p2-125-int/review/code-review.md`（sha256 `fabd3b2652678453154d4e95dd3e81482a99d2e39b086159eb8cbe0334a98e76`）。必须修 4 条（P-1、P-2、P-3、S-1），应修 P-4 至 P-10 与 S-2 至 S-6，产品取舍 6 条（D-1 至 D-6），可选 P-11 至 P-18 等，存疑 6 条。
+  - 评审修复：一名实现者在 `impl/125-review-fix` 上完成，共 27 个提交（`1ec642532..44e12dcf0`），修复记录见上一条与票 127、129、130、131 的 Comments。最终完整 `pnpm check` exit 0：Rust 全工作区 1408 通过／0 失败／26 ignored，Node 145 通过。改动行的变异：Rust 99/99 被杀；前端存活 5 个，3 个补用例后被杀，2 个是等价变异，对应的多余代码已删。
+  - 跟进票：评审里没有在本轮修的 5 条各开一张，未批准实施。[133](133-cleanup-preview-lock-time.md)（P-6，预演占锁，`needs-triage`，先实测）、[134](134-count-selected-runs-without-materializing.md)（P-7）、[135](135-erased-evidence-conclusion-from-host.md)（S-4）、[136](136-snapshot-name-parsing-in-one-place.md)（S-5）、[137](137-one-predicate-for-unfinished-pinned-restoring.md)（S-6）。
+  - 原生验收：还没有做。本会话在 herdr 里，没有界面驱动，要在 cmux 里做。「原生验收」一节的四项全部未验证；票 123 与票 132 在 da-E 夹具（100 万条 Run）上的原生复验也未验证，Astra 裁定这两项本轮必须验。给执行者的说明在 `~/Durio-artifacts/p2-125-int/native/BRIEF.md`。
+  - 123、126–132 的 State 记为「已实现，待用户接受」，Assignee 清空。P2 结果表尚未登记，要等用户接受之后才登记。实现用的 worktree 都已删除，分支保留；`int/data-lifecycle-125` 的 worktree `.claude/worktrees/int-125` 保留，等待接受。未推送、未写 GitHub。
+  - 待用户接受时一并确认的现状（都没有改；括号里是票号）：
+    1. Astra 裁定维持现状的：单个 Task 有 100 万条 Run 时 `task_runs` 仍读回全部，Task 用量逐个读（132）；退出时仍读全部 Run（132）；`backups/*.db.partial` 这类失败材料不随快照保留清理（128）；10 条用例里 8 条首跑即绿、没有单独的 RED，按流程偏差登记（126）；变异 h7 存活、h7b 被启动前隔离自检杀死（131）；「历史不完整」只在 Task 用量卡上显示（130）；规则来源「来源审批已彻底清除」的文案目前没有显示的地方（130）；导出以取快照的时点为准，之后发生的清除只约束以后的导出（131，D-6）。
+    2. 评审列出、裁定记为现状的：账本重放在异步工作线程上同步执行，不发布进度（129，P-16）；`sweep` 每处理一个候选都重算一次全库检查点占用（127，P-17）；票 123 的新用例没有经过 Tauri 派发 `startup_report`（123，P-18）；存疑①–④：未确认的改动可能让批次一直算待审阅（127），版本高于本构建或读不出版本的快照也计入 3 份（128），不走外键又不叫 `*_blob` 的新引用列回收器看不到（126，目前没有这样的列），退出时停不住正在阻塞线程上跑的那个时间片（126）。
+    3. 协调者定下、Astra 维持的实现口径：新增迁移 `run.turn_seq`，100 万条 Run 回填约 17 秒，计入启动迁移（132）；宽限期按文件修改时间与登记时间两者计，断点只在内存，重启从头扫（126）；计价口径在宿主移植一份，两边共读同一份用例；多币种按 Run 小计不出金额，CSV 不做汇率换算（131）；「待审阅」按批次自身版本判断（127）；快照恢复后重放全部账本条目，不按快照时间筛选（129）。
+    4. 评审修复带来的、范围内但值得知道的变化：两个确认框都改为逐份勾选应用内副本（129、130）；manifest 新增 `redactionCoverage`，如实写明扫描覆盖了哪些凭证（131）；新增迁移列 `checkpoint_restore.settled_at`（127、130）；维护日志新增 `deferred` 计数（126、131）。
+  - 已知限制：
+    1. `export_runs` 的 Tauri 命令层没有自动用例，用例直接调用 `RunManager::export_runs`（131）。
+    2. 命中已清除操作的暂停回执分支没有自动用例（130）。
+    3. 评审修复改动的函数里有 21 个 CRAP ≥ 10，最高 20（`clear_free_text`），除 `export_runs` 外覆盖率都在 88% 以上。没有拆分：范围不含顺手重构，这一条是协调者定的，没有另请裁定。
+    4. 改动写在 SQL 文本里的条目没有变异点，由各自的 RED 作反向证明（见 `.scratch/checks/125-review-fix/metrics/README.md`）。
+  - 两条偶发失败，单独重跑都通过，没有修：`run_manager::tests::jobs::revoking_the_approval_of_a_keep_retry_collects_its_job`（票 129 第一次提交 hook，日志显示端口 60667 已被占用、服务未启动）；`run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers`（评审修复 P-13 第一次提交 hook，规格 114 那一轮也出现过）。

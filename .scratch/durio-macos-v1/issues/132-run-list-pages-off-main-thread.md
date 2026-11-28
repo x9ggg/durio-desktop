@@ -3,15 +3,15 @@
 ID: 132
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-132（2026-11-27 认领，分支 `impl/132`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: none
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -71,3 +71,4 @@ Updated: 2026-11-27（新建）
   - 并入 `impl/132` 的 `cf5c54e78`（产品提交 `431060ea3`，实现者合并提交 `23a887085`）；`git merge --no-ff` 无冲突，合并提交 `f26e3538a`，起点为 `e6291b787`（已是 `impl/132` 的祖先）。
   - 检查：复用实现者合并后的完整 `pnpm check`。依据：合并结果与 `impl/132` HEAD 的全部文件完全相同（`git diff impl/132 f26e3538a` 为空），`23a887085` 到 `cf5c54e78` 之间只改了 `.scratch/`；日志 `.scratch/checks/132/merged/pnpm-check.log` 已随 `impl/132` 跟踪，与 impl-132 worktree 中的文件逐字节一致。日志中无失败：Rust 工作区合计 1325 通过／0 失败／26 ignored（durio-desktop 套件 1193／0／22），前端 `fail 0`（602＋48＋145 通过），无 `✖`。
   - `impl-132` worktree 已删除，分支保留。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。

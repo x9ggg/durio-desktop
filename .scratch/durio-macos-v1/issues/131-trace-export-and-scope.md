@@ -3,15 +3,15 @@
 ID: 131
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-131（2026-11-27 认领，分支 `impl/131`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: 132
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -76,3 +76,4 @@ Updated: 2026-11-27（新建）
   - P-12（`10baeb368`）：usage.csv 中以 = + - @ 开头的非数值文本前加 `'`；JSONL 保留原文。
   - P-11（`fea58b756`）：导出在取快照前持有 ExportHold，期间 Blob 回收不删除任何 Blob（计为 deferred），不占核心库写锁。
   - D-4（`07500875c`）：导出前按此刻的来源再选用一次：启用且获准读取的来源读取凭证并纳入扫描集，停用或撤权的来源不读；适用来源读不出凭证时停止导出；manifest 用 `redactionCoverage` 写明扫描覆盖了哪些凭证。「读不出即停止」和「停用／撤权不读」两个分支的用例在 D-4 补测提交里（`an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing`、`an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential`，证据见 `.scratch/checks/125-review-fix/D-4-coverage/`；RED 是临时改坏分支取得的）。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。

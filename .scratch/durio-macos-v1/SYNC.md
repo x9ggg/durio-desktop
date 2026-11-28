@@ -1369,3 +1369,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-27：规格票 125（数据生命周期）与子票 126–132
 
 两轮设计访谈后，本地新建[票 125](issues/125-data-lifecycle.md)（数据生命周期的实施规格），`GitHub: none`，`ready-for-agent`。用户确认拆票方案，本地新建子票 126–132，`GitHub: none`，`Parent: 125`，`ready-for-agent`，未批准实施。阻塞关系：127、128 ← 126；129 ← 126、132；130 ← 127、129；131 ← 132。规格第 6 节记录了一处对票 19 Q16 的偏离：两类清除都写账本。待同步：125 的创建、正文与 Comments；七张子票的创建、正文、父子关系（Parent 125）与阻塞关系。当前未推送、未写 GitHub。
+
+## 2026-11-29：规格 125 的子票 126–132 与票 123 本地实现并并入集成分支；新开 133–137
+
+用户调用 `implement-spec`，并把票 123 并入这一轮。123、126–132 在 `int/data-lifecycle-125`（起点 `main` `dd21ea0ef`）上实现并逐一并入，再按 Fable 5.2 high 评审修复；实施中的裁定按用户 2026-11-28 的要求交给 GPT 6.2 Astra，评审报告、裁定与待确认的现状记在[票 125](issues/125-data-lifecycle.md#comments)。八张票的 State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。本地新建跟进票 [133](issues/133-cleanup-preview-lock-time.md)、[134](issues/134-count-selected-runs-without-materializing.md)、[135](issues/135-erased-evidence-conclusion-from-host.md)、[136](issues/136-snapshot-name-parsing-in-one-place.md)、[137](issues/137-one-predicate-for-unfinished-pinned-restoring.md)，`GitHub: none`，`Parent: 125`，未批准实施。尚未并入 `main`，P2 结果表未登记。待同步：八张票的认领、实现、合并、评审修复与协调者 Comments；125 的 Comments；133–137 的创建、正文与父子关系。当前未推送、未写 GitHub。

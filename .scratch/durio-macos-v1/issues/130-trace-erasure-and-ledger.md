@@ -3,15 +3,15 @@
 ID: 130
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-130（2026-11-27 认领，分支 `impl/130`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: 127, 129
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -166,3 +166,4 @@ Updated: 2026-11-27（新建）
   - `.claude/worktrees/impl-130` 按协调者更正保留（裁定人 durio-judge-125c 在用），分支 `impl/130` 保留。未推送，未写 GitHub；State、Status、验收框未改。
 - 2026-11-28，评审修复（`impl/125-review-fix`）：修复范围见 `~/Durio-artifacts/p2-125-int/review/fix-scope.md`（裁定人 gpt-6.2-astra，用户授权），评审报告 `review/code-review.md`。证据在 `.scratch/checks/125-review-fix/<条目>/`，CRAP 与变异见 `.scratch/checks/125-review-fix/metrics/README.md`。每个提交的 pre-commit 都跑过完整 `pnpm check` 并通过；未推送，未写 GitHub；State、Status、验收框未改。
   - S-1（`22d7a97b3`）：彻底清除一旦提交，就总是返回结果并刷新列表；每份副本各有结局（已删、保留、未经确认、失败及原因），读不出副本目录时报「未能核实副本」；命令改为接收 CopyChoice。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。

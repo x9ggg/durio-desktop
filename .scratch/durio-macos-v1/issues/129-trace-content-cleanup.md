@@ -3,15 +3,15 @@
 ID: 129
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-129（2026-11-27 认领，分支 `impl/129`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: 126, 132
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -105,3 +105,4 @@ Updated: 2026-11-27（新建）
   - T4（`15de40a03`）：本票记录中首次 hook 失败的原因改为「端口 60667 已占用，服务未启动，与本票无关」。
   - P-15（`b033c61f2`）：已清理 Run 的审批卡片，用途、命令和资源处显示「内容已清理」。
   - D-2（`25e7e08a4`）：内容清理的确认框列出可能仍含原文的应用内副本及其时间，默认保留；逐份勾选的才删除整份；写明账本防止恢复后内容复活，外部导出与 Time Machine 由用户自行管理。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。

@@ -3,15 +3,15 @@
 ID: 128
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-128（2026-11-27 认领，分支 `impl/128`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: 126
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -78,3 +78,4 @@ Updated: 2026-11-27（新建）
   - 并入：`impl/128` 的 `908b52ffa`（feat(128): keep only the three latest pre-migration snapshots），合并提交 `d1d42fa3a`（`--no-ff`，父提交 `b07979ec4`）；无冲突，实现者起点即 `b07979ec4`，其间集成分支没有新提交。
   - 检查：复用实现者提交 hook 的 `pnpm check`，未重跑。依据：`git diff d1d42fa3a impl/128` 排除 `.scratch/` 与 `docs` 后为空，产品文件与 `908b52ffa` 完全相同；impl-128 worktree 除 `.scratch/checks/128/commit/` 外无未提交改动。日志 `.scratch/checks/128/commit/pre-commit-pnpm-check.log`（原样复制自 impl-128 worktree，与 `~/Durio-artifacts/p2-125-int/128-commit.log` 逐字节相同）末行 `"status":"PASS"`、`"exitCode":0`；全仓 Rust 合计 1338 通过／0 失败／26 忽略。
   - 未改 State、Status、验收框；未推送，未写 GitHub。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。

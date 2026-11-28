@@ -3,15 +3,15 @@
 ID: 126
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-126（2026-11-27 认领，分支 `impl/126`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: none
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -112,3 +112,4 @@ Updated: 2026-11-27（新建）
   - 日志 `~/Durio-artifacts/p2-125-int/126-merged-pnpm-check.log`，副本 `.scratch/checks/126/merged/pnpm-check.log`。
   - 全仓 Rust（23 行 test result 相加）：1334 通过／0 失败／26 ignored。
   - State、Status、验收框未改；未推送，未写 GitHub。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。

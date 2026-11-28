@@ -3,15 +3,15 @@
 ID: 123
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: durio-impl-123（2026-11-27 认领，分支 `impl/123`）
+State: 已实现，待用户接受
+Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票修复[票 117：迁移进度](117-migration-progress.md)原生验收 A-5 的失败。117 保持 closed，Resolution 不改。
 
@@ -60,3 +60,4 @@ Updated: 2026-11-27（新建）
   - 备注：①`after_publish` 是 `Boot` 上只在测试里编译的钩子，与既有的 `published` 记录器同类，正式构建没有新增接缝。②`start_in_account` 里打开核心库之后的其他同步步骤（如 `disable_rules_after_restore`）仍在工作线程上执行。它们很短，而且不发布进度，没有改。
   - 未验证：原生复验（验收条①③）。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-27，合并（durio-merge-123）：以 `--no-ff` 把 `impl/123`（`8fb579ca0`，含 `48564b31e`）并入 `int/data-lifecycle-125`，合并提交 `7766cdd74`，无冲突（`impl/123` 基于集成分支当时的 HEAD `dd21ea0ef`）。检查：复用，未重跑。依据：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/123` HEAD 完全相同，且 `48564b31e` 与 `impl/123` HEAD 的产品文件也相同；`.scratch/checks/123/commit-hook.log` 是 `48564b31e` 提交 hook 跑的 `pnpm check`，末行 `"status":"PASS"`、`"exitCode":0`，各 `test result` 均为 0 failed。State、Status、验收框未改；未推送、未写 GitHub。
+- 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
