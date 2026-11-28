@@ -806,3 +806,36 @@ fn publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites(
         "not overwritten"
     );
 }
+
+/// 已定 T2（票 131）：所选目录在应用数据区内（含经别名指向）时拒绝并说明，什么都不写。
+#[test]
+fn an_export_into_the_app_data_area_is_refused_and_says_why() {
+    let mut fx = fx();
+    recorded(&mut fx);
+    let inside = fx.area.root().join("blobs");
+    let alias = fx.out.path().join("alias");
+    std::os::unix::fs::symlink(fx.area.root(), &alias).unwrap();
+    for destination in [fx.area.root().to_path_buf(), inside.clone(), alias] {
+        let snapshot = fx.store.trace_snapshot().unwrap();
+        let refused = export(
+            &snapshot,
+            &fx.blobs,
+            &Redactor::default(),
+            ExportRequest {
+                area: &fx.area,
+                workspace_id: &fx.workspace_id,
+                selection: &picked(&["run-a"]),
+                destination: &destination,
+                application: &app(),
+            },
+        )
+        .unwrap_err();
+        assert!(refused.contains("请选择应用数据区以外的位置"), "{refused}");
+    }
+    assert!(!std::fs::read_dir(&inside).unwrap().any(|e| {
+        e.unwrap()
+            .file_name()
+            .to_string_lossy()
+            .contains("trace-export")
+    }));
+}

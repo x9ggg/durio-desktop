@@ -149,6 +149,11 @@ pub fn export(
     if runs.is_empty() {
         return Err("所选范围内没有 Run".into());
     }
+    // 已定 T2：导出包不放进应用数据区（含经别名指向的位置）。只解析目录名，不打开其中的文件。
+    let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    if real(request.destination).starts_with(real(request.area.root())) {
+        return Err("所选目录在应用数据区内，导出不能放在这里；请选择应用数据区以外的位置".into());
+    }
     let at = now_millis();
     let name = format!("durio-trace-export-{at}");
     let target = request.destination.join(&name);
