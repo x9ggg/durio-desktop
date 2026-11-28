@@ -142,7 +142,7 @@ Updated: 2026-11-27（新建）
       - `scrub_requirement` 17.6、`standing` 16.0、`erase_in` 15.4、`scrub_gap_evidence` 15.0、`TraceCleanup::erasure` 13.0、`erase_runs` 10.0、`in_app_copies` 10.0、`snapshot_at` 10.0、`ledger::replay` 9.5，其余不超过 9。
       - `pause_run` 显示 0%：本票只在它开头加了已清除回执的判断，这次度量的用例没有走到它，见未验证 2。
     - TS：`confirmTraceErasure` 8.0、`reportView` 7.0、`planHeading` 5.0、`erasureOutcome` 4.0，其余不超过 3，均 100%。
-  - 检查：提交前 `pnpm check`（经 `heavy.sh`）通过，desktop `cargo test` 1239 通过／0 失败／22 ignored。
+  - 检查：产品提交 `7a60b7170` 经 `heavy.sh` 通过提交 hook 的 `pnpm check`（`commit/pre-commit.log`，`exitCode` 0），desktop `cargo test` 1239 通过／0 失败／22 ignored。
   - 备注（需要协调者知晓或裁定）：
     1. 「用量合计显示历史不完整」只落在 Task 用量卡上：界面没有 Workspace 范围的合计。整个 Task 都被清除时，缺口只能从导出的缺口清单看到。要不要加 Workspace 级提示，请裁定。
     2. 导出把该 Workspace 的全部历史缺口写进清单，不按所选范围筛选：缺口只有时间与 Task，判断不了与所选 Run 的关系。
