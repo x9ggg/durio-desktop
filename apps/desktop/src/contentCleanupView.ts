@@ -9,7 +9,8 @@ export function shownCommand(command: string): string {
   return command === '' ? '命令内容已清理' : command;
 }
 
-export type CleanupConfirm = { title: string; lines: string[]; canConfirm: boolean };
+/** `skipped`：不能清理（清除）的每个 Run 与它的原因、出路（评审修复 S-2／D-3），量大时折叠显示。 */
+export type CleanupConfirm = { title: string; lines: string[]; skipped: string[]; canConfirm: boolean };
 
 const REFUSAL: Record<CleanupRefusal, string> = {
   running: '尚未结束',
@@ -20,6 +21,22 @@ const REFUSAL: Record<CleanupRefusal, string> = {
   restoring: '有恢复中的批次',
   processesRunning: '启动的命令、开发服务器或后台作业仍在运行',
   processesUnconfirmed: '进程是否已停止尚未确认',
+};
+
+/** 不能清理（清除）的每个 Run：身份、原因与出路（评审修复 S-2／D-3）。 */
+export function skippedRuns(skipped: SkippedRun[]): string[] {
+  return skipped.map((s) => `${s.runId}：${WAY_OUT[s.reason]}`);
+}
+
+const WAY_OUT: Record<CleanupRefusal, string> = {
+  running: '尚未结束，请先结束它',
+  paused: '已暂停，请先结束它',
+  pinned: '有已固定的批次，可以取消固定',
+  pendingReview: '有待审阅的批次，请先审阅',
+  conflict: '有冲突处理中的批次，请先处理冲突',
+  restoring: '有恢复中的批次，请等待恢复结束',
+  processesRunning: '请先停止该 Run 启动的命令、开发服务器或后台作业',
+  processesUnconfirmed: '进程是否已停止尚未确认，请先处理进程恢复',
 };
 
 /** 跳过的原因按个数列出，例如「2 个尚未结束、1 个已暂停」。 */
@@ -49,9 +66,14 @@ export function confirmContentCleanup(plan: ContentCleanup, pick: 'runs' | 'befo
   }
   if (alreadyCleared.length > 0) lines.push(`${alreadyCleared.length} 个 Run 已清理过，再清理没有额外效果`);
   const refused = pick === 'runs' && skipped.length > 0;
-  if (refused) lines.push(`${skipped.length} 个 Run 不能清理：${skipReasons(skipped)}；请先结束它们`);
+  if (refused) lines.push(`${skipped.length} 个 Run 不能清理：${skipReasons(skipped)}；本次未清理任何 Run`);
   else if (skipped.length > 0) lines.push(`将跳过 ${skipped.length} 个 Run：${skipReasons(skipped)}`);
-  return { title: `清理 ${cleared.length} 个 Run 的内容`, lines, canConfirm: !refused && cleared.length > 0 };
+  return {
+    title: `清理 ${cleared.length} 个 Run 的内容`,
+    lines,
+    skipped: skippedRuns(skipped),
+    canConfirm: !refused && cleared.length > 0,
+  };
 }
 
 /** 清理之后的一行结果。 */
@@ -97,7 +119,12 @@ export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before')
   const refused = pick === 'runs' && skipped.length > 0;
   if (refused) lines.push(`${skipped.length} 个 Run 不能彻底清除：${skipReasons(skipped)}`);
   else if (skipped.length > 0) lines.push(`将跳过 ${skipped.length} 个 Run：${skipReasons(skipped)}`);
-  return { title: `彻底清除 ${erased.length} 个 Run`, lines, canConfirm: !refused && erased.length > 0 };
+  return {
+    title: `彻底清除 ${erased.length} 个 Run`,
+    lines,
+    skipped: skippedRuns(skipped),
+    canConfirm: !refused && erased.length > 0,
+  };
 }
 
 /** 执行彻底清除时交给宿主的副本选择：只含确认框里列出的副本；勾选时删除它们（评审修复 S-1）。 */

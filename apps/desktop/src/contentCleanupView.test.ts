@@ -7,6 +7,7 @@ import {
   confirmTraceErasure,
   copyChoice,
   erasureOutcome,
+  skippedRuns,
   shownCommand,
 } from './contentCleanupView.ts';
 import { describeToolCall, runRow, traceState } from './runView.ts';
@@ -135,7 +136,7 @@ test('票 129: a running or paused run cannot be cleaned; choosing by date skips
   });
   const picked = confirmContentCleanup(skipped, 'runs');
   assert.equal(picked.canConfirm, false);
-  assert.ok(picked.lines.includes('3 个 Run 不能清理：2 个尚未结束、1 个已暂停；请先结束它们'));
+  assert.ok(picked.lines.includes('3 个 Run 不能清理：2 个尚未结束、1 个已暂停；本次未清理任何 Run'));
   const byDate = confirmContentCleanup(skipped, 'before');
   assert.equal(byDate.canConfirm, true);
   assert.equal(byDate.title, '清理 1 个 Run 的内容');
@@ -253,4 +254,28 @@ test('评审修复 S-1: only the copies the confirmation showed are sent, and de
 test('a command cleared by content cleanup reads as cleared where the command was', () => {
   assert.equal(shownCommand(''), '命令内容已清理');
   assert.equal(shownCommand('pnpm dev'), 'pnpm dev');
+});
+
+test('评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out', () => {
+  const skipped = [
+    { runId: 'r1', reason: 'running' },
+    { runId: 'r2', reason: 'processesUnconfirmed' },
+    { runId: 'r3', reason: 'processesRunning' },
+  ] as ContentCleanup['skipped'];
+  const each = [
+    'r1：尚未结束，请先结束它',
+    'r2：进程是否已停止尚未确认，请先处理进程恢复',
+    'r3：请先停止该 Run 启动的命令、开发服务器或后台作业',
+  ];
+  const picked = confirmContentCleanup(plan({ cleared: ['r4'], skipped }), 'runs');
+  assert.deepEqual(picked.skipped, each);
+  assert.ok(picked.lines.some((l) => l.includes('本次未清理任何 Run')));
+  assert.ok(
+    !picked.skipped.slice(1).some((l) => l.includes('请先结束')),
+    'a pending process is not told to end the run',
+  );
+  assert.deepEqual(confirmContentCleanup(plan({ cleared: ['r4'], skipped }), 'before').skipped, each);
+  assert.deepEqual(confirmTraceErasure(erasure({ skipped }), 'before').skipped, each);
+  assert.deepEqual(skippedRuns(skipped), each, 'the result after committing lists them the same way');
+  assert.deepEqual(confirmContentCleanup(plan(), 'before').skipped, []);
 });

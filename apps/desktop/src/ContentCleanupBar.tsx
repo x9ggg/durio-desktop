@@ -8,6 +8,7 @@ import {
   confirmTraceErasure,
   copyChoice,
   erasureOutcome,
+  skippedRuns,
 } from './contentCleanupView.ts';
 import { selectionOf, type RunPick } from './runListView.ts';
 
@@ -22,7 +23,7 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
   // 「一并删除这些副本」默认不勾选。
   const [deleteCopies, setDeleteCopies] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ error: boolean; text: string }>();
+  const [notice, setNotice] = useState<{ error: boolean; text: string; skipped?: string[] }>();
   const selection = selectionOf(pick);
   if (workspaceId === undefined) return null;
 
@@ -48,14 +49,14 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
     try {
       if (asked.kind === 'content') {
         const done = await invoke<ContentCleanup>('clean_run_content', { workspaceId, selection: asked.selection });
-        setNotice({ error: false, text: cleanupOutcome(done) });
+        setNotice({ error: false, text: cleanupOutcome(done), skipped: skippedRuns(done.skipped) });
       } else {
         const done = await invoke<TraceErasure>('erase_runs', {
           workspaceId,
           selection: asked.selection,
           copies: copyChoice(asked.plan, deleteCopies),
         });
-        setNotice({ error: false, text: erasureOutcome(done) });
+        setNotice({ error: false, text: erasureOutcome(done), skipped: skippedRuns(done.skipped) });
       }
       props.onCleaned();
     } catch (error) {
@@ -122,6 +123,7 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
               <li key={line}>{line}</li>
             ))}
           </ul>
+          <SkippedList skipped={confirm.skipped} />
           {hasCopies && (
             <label className="mt-2 flex items-center gap-1">
               <input type="checkbox" checked={deleteCopies} onChange={(e) => setDeleteCopies(e.target.checked)} />
@@ -148,6 +150,26 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
         </div>
       )}
       {notice && <p className={notice.error ? 'text-err' : 'text-muted'}>{notice.text}</p>}
+      {notice?.skipped && <SkippedList skipped={notice.skipped} />}
     </div>
+  );
+}
+
+/** 跳过（或整次拒绝）的每个 Run 与原因、出路（评审修复 S-2／D-3）：多于 5 个时折叠，展开可看全部。 */
+function SkippedList({ skipped }: { skipped: string[] }) {
+  if (skipped.length === 0) return null;
+  const items = (
+    <ul className="mt-1 list-disc pl-4">
+      {skipped.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+  if (skipped.length <= 5) return items;
+  return (
+    <details className="mt-1">
+      <summary>跳过 {skipped.length} 个 Run（展开查看每个的原因）</summary>
+      {items}
+    </details>
   );
 }
