@@ -144,9 +144,23 @@ impl CoreStore {
     }
 
     /// 记下一份检查证据（被测输入清单的 Blob 一并登记）。
+    /// 所属 Run 的内容已在 ToolCall 结束之后清理时，问题说明不写回（评审修复 P-3）。
     pub fn record_check(&mut self, check: &NewCheck<'_>) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
         insert_blob(&tx, check.inputs_blob, now_millis())?;
+        let cleaned: bool = tx
+            .query_row(
+                "SELECT r.content_cleared_at IS NOT NULL FROM tool_call t JOIN run r ON r.id = t.run_id
+                 WHERE t.id = ?1",
+                [check.tool_call_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or(false);
+        let mut result = check.result.clone();
+        if cleaned {
+            super::cleanup::without_problem_text(&mut result);
+        }
         tx.execute(
             "INSERT INTO verification_check (tool_call_id, plan_id, item_key, necessity, cwd, environment,
                  inputs_blob, inputs, unsaved, started_at, ended_at, result)
@@ -163,7 +177,7 @@ impl CoreStore {
                 json(check.unsaved),
                 check.started_at,
                 check.ended_at,
-                json(check.result),
+                json(&result),
             ],
         )?;
         tx.commit()

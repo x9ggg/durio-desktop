@@ -119,3 +119,165 @@ fn upgrading_leaves_every_existing_run_uncleaned_with_its_content() {
     );
     fx.store = store;
 }
+
+// —— 评审修复 P-3：已结束但命令还没有收束的 Run 不清理；清理之后迟到的内容不写回 ——
+
+/// 在已受理的 Run 上登记一个已提出、尚未交出的 ToolCall（状态 running）。
+fn registered_call(fx: &mut Fx, run_id: &str) -> String {
+    fx.store.inject_failure_for_test(&format!(
+        "INSERT INTO model_request VALUES ('q-{run_id}', '{run_id}', 1, 'agent', 1);
+         INSERT INTO tool_call_proposal VALUES ('{run_id}', 'c', 'q-{run_id}');"
+    ));
+    fx.store
+        .register_tool_call(&crate::store::NewToolCall {
+            run_id,
+            provider_call_id: "c|fc",
+            model_call_id: "c",
+            tool: "bash",
+            command: "SYNTHETIC_SLOW_COMMAND",
+            workspace_root: "/ws",
+            executor: "executionSupervisor",
+            proposed_by: &format!("q-{run_id}"),
+        })
+        .unwrap()
+}
+
+fn clean_one(
+    fx: &mut Fx,
+    run: &str,
+    cleaning: Cleaning,
+) -> Result<durio_protocol::app::ContentCleanup, String> {
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    fx.store
+        .clean_run_content(&[run.to_owned()], &empty, 7, cleaning, |_| Ok(()))
+}
+
+#[test]
+fn an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle()
+ {
+    // 停止先记下 Run 的终态，在途命令随后才有结局：登记了、还没交出的也算仍在运行。
+    let mut fx = fx();
+    accept(&mut fx, "stopped");
+    registered_call(&mut fx, "stopped");
+    fx.store
+        .finish_run(
+            "stopped",
+            &RunStatus::Aborted {
+                detail: "用户请求停止".into(),
+            },
+            None,
+        )
+        .unwrap();
+    let running = vec![SkippedRun {
+        run_id: "stopped".into(),
+        reason: CleanupRefusal::ProcessesRunning,
+    }];
+    let preview = clean_one(&mut fx, "stopped", Cleaning::Preview).unwrap();
+    assert_eq!((preview.cleared.len(), &preview.skipped), (0, &running));
+    let picked = clean_one(&mut fx, "stopped", Cleaning::Clean { whole: true }).unwrap_err();
+    assert!(
+        picked.contains("请先停止该 Run 启动的命令、开发服务器或后台作业"),
+        "{picked}"
+    );
+    let by_date = clean_one(&mut fx, "stopped", Cleaning::Clean { whole: false }).unwrap();
+    assert_eq!(by_date.skipped, running);
+    assert_eq!(input_of(&fx, "stopped"), "say hi");
+
+    // 交出后宿主重启：结局未知、进程收束待核对。
+    let mut fx = super::fx();
+    accept(&mut fx, "left");
+    let call = registered_call(&mut fx, "left");
+    fx.store.mark_tool_handed_over(&call, true).unwrap();
+    fx.store.reconcile_last_run("synthetic lost").unwrap();
+    let preview = clean_one(&mut fx, "left", Cleaning::Preview).unwrap();
+    assert_eq!(
+        preview.skipped,
+        [SkippedRun {
+            run_id: "left".into(),
+            reason: CleanupRefusal::ProcessesUnconfirmed,
+        }]
+    );
+    let picked = clean_one(&mut fx, "left", Cleaning::Clean { whole: true }).unwrap_err();
+    assert!(
+        picked.contains("进程是否已停止尚未确认，请先处理进程恢复"),
+        "{picked}"
+    );
+    // 快照恢复后的重放不看此刻状态。
+    let replayed = clean_one(&mut fx, "left", Cleaning::Replay).unwrap();
+    assert_eq!(replayed.cleared, ["left"]);
+}
+
+#[test]
+fn an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response()
+{
+    use crate::store::AttemptEnd;
+    use durio_protocol::app::{AttemptState, AttemptUsage};
+    let mut fx = fx();
+    accept(&mut fx, "r");
+    let request = fx
+        .blobs
+        .put(b"SYNTHETIC_REQUEST", "application/json")
+        .unwrap();
+    let ids = fx
+        .store
+        .begin_attempt("r", "POST", "/responses", &request, &[])
+        .unwrap();
+    fx.store
+        .finish_run(
+            "r",
+            &RunStatus::Aborted {
+                detail: "用户请求停止".into(),
+            },
+            None,
+        )
+        .unwrap();
+    clean_one(&mut fx, "r", Cleaning::Clean { whole: true }).unwrap();
+
+    let response = fx
+        .blobs
+        .put(b"SYNTHETIC_LATE_RESPONSE", "application/json")
+        .unwrap();
+    let usage = AttemptUsage {
+        final_report: Some(durio_protocol::app::ReportedUsage {
+            raw: r#"{"output_tokens":3}"#.into(),
+            source: "response.completed".into(),
+            input_tokens: Some(5),
+            cached_input_tokens: None,
+            output_tokens: Some(3),
+            reasoning_tokens: None,
+            total_tokens: Some(8),
+        }),
+        snapshot: None,
+        late: None,
+    };
+    fx.store
+        .finish_attempt(
+            &ids.attempt_id,
+            &AttemptEnd {
+                state: AttemptState::Completed,
+                http_status: Some(200),
+                usage: &usage,
+                error: None,
+                response: Some(&response),
+                proposed_calls: &[],
+            },
+        )
+        .unwrap();
+    let detail = fx.store.run_detail("r").unwrap().unwrap();
+    let attempt = &detail.model_requests[0].attempts[0];
+    assert_eq!(
+        (attempt.state, &attempt.usage),
+        (AttemptState::Completed, &usage)
+    );
+    let (request_blob, response_blob) = fx.store.attempt_blobs(&ids.attempt_id).unwrap().unwrap();
+    assert_ne!(
+        request_blob,
+        request.id(),
+        "cleaned before the attempt ended"
+    );
+    assert_eq!(
+        response_blob.as_deref(),
+        Some(request_blob.as_str()),
+        "the response is recorded as present but empty, like the rest of the cleaned run"
+    );
+}

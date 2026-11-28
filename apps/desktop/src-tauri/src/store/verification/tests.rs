@@ -1042,3 +1042,51 @@ fn a_plan_drafted_before_a_cleanup_or_erasure_commits_is_saved_without_the_remov
         .unwrap();
     assert!(!all.contains("say hi"), "{all}");
 }
+
+/// 评审修复 P-3：工具结局先落库、检查证据随后才写（run_manager 的 finish_dispatched）；其间清理了 Run 时，
+/// 证据保留结论与位置，不写回工具输出摘出的问题。
+#[test]
+fn a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems() {
+    let mut fx = fx();
+    let run = accept(&mut fx, "r1");
+    let plan = fx
+        .store
+        .save_discovered_plan(&run.task_id, &run.turn_id, &items("npm test"))
+        .unwrap();
+    let (call, _) = finished_call(&mut fx, "r1", "npm test");
+    fx.store
+        .finish_run("r1", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    clean(&mut fx, "r1", crate::store::Cleaning::Clean { whole: true });
+
+    let manifest = fx.blobs.put(b"{\"files\":{}}", "application/json").unwrap();
+    let mut found = result();
+    found.problems[0].message = "SYNTHETIC_TOOL_PROBLEM".into();
+    fx.store
+        .record_check(&NewCheck {
+            tool_call_id: &call,
+            plan_id: &plan.plan_id,
+            item_key: "script:test",
+            necessity: Necessity::Required,
+            cwd: "/ws",
+            environment: &CheckEnvironment {
+                variables: vec![],
+                tools: vec![],
+            },
+            inputs_blob: &manifest,
+            inputs: &InputManifest {
+                blob_id: manifest.id().to_owned(),
+                files: 0,
+                unreadable: vec![],
+            },
+            unsaved: &[],
+            started_at: 10,
+            ended_at: 20,
+            result: &found,
+        })
+        .unwrap();
+    let evidence = fx.store.checks(&run.task_id).unwrap().remove(0);
+    let mut expected = found.clone();
+    expected.problems[0].message = crate::store::CLEARED_INPUT.into();
+    assert_eq!(evidence.result, expected);
+}

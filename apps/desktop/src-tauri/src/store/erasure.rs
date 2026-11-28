@@ -125,7 +125,7 @@ pub(super) fn gaps(
 }
 
 /// 拒绝原因的说明（宿主报错用；界面另有文案）。
-fn refusal_text(reason: CleanupRefusal) -> &'static str {
+pub(super) fn refusal_text(reason: CleanupRefusal) -> &'static str {
     match reason {
         CleanupRefusal::Running => "尚未结束，请先结束",
         CleanupRefusal::Paused => "已暂停，请先结束",
@@ -218,32 +218,49 @@ fn identity(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Doome
 
 /// 事务里能核对的拒绝原因：未结束、暂停、进程未收束，以及固定与恢复中的批次。
 fn standing(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<CleanupRefusal>> {
-    let (ended, paused, unsettled, running, pinned, restoring): (bool, bool, bool, bool, bool, bool) =
-        tx.query_row(
-            &format!(
-                "WITH unsettled(run_id) AS ({UNSETTLED_WRITERS})
-                 SELECT r.ended_at IS NOT NULL,
-                   EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
-                   EXISTS (SELECT 1 FROM unsettled u WHERE u.run_id = r.id),
-                   EXISTS (SELECT 1 FROM tool_call c WHERE c.run_id = r.id AND c.state = 'running')
-                     OR EXISTS (SELECT 1 FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
-                       WHERE coalesce(j.source_run_id, i.run_id) = r.id AND i.ended_at IS NULL),
-                   EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
-                   EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
-                     WHERE b.run_id = r.id AND cr.ended_at IS NULL)
-                 FROM run r WHERE r.id = ?1"
-            ),
-            [run_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
-        )?;
+    let (ended, paused, pinned, restoring): (bool, bool, bool, bool) = tx.query_row(
+        "SELECT r.ended_at IS NOT NULL,
+           EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
+           EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
+           EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
+             WHERE b.run_id = r.id AND cr.ended_at IS NULL)
+         FROM run r WHERE r.id = ?1",
+        [run_id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?;
     Ok(match () {
         () if paused => Some(CleanupRefusal::Paused),
         () if !ended => Some(CleanupRefusal::Running),
-        () if unsettled && running => Some(CleanupRefusal::ProcessesRunning),
-        () if unsettled => Some(CleanupRefusal::ProcessesUnconfirmed),
-        () if pinned => Some(CleanupRefusal::Pinned),
-        () if restoring => Some(CleanupRefusal::Restoring),
-        () => None,
+        () => match process_refusal(tx, run_id)? {
+            Some(reason) => Some(reason),
+            None if pinned => Some(CleanupRefusal::Pinned),
+            None if restoring => Some(CleanupRefusal::Restoring),
+            None => None,
+        },
+    })
+}
+
+/// 已结束的 Run 仍有写入者（评审修复 P-3，清理与彻底清除共用）：它的 ToolCall 还在执行（含已登记、尚未交出的）
+/// 或它启动、接管的实例还在运行时，请先停止；都已结束、但进程收束未确认且没有适用的用户解除时，请先处理进程恢复。
+pub(super) fn process_refusal(
+    tx: &Transaction<'_>,
+    run_id: &str,
+) -> rusqlite::Result<Option<CleanupRefusal>> {
+    let (unsettled, running): (bool, bool) = tx.query_row(
+        &format!(
+            "WITH unsettled(run_id) AS ({UNSETTLED_WRITERS})
+             SELECT EXISTS (SELECT 1 FROM unsettled u WHERE u.run_id = ?1),
+               EXISTS (SELECT 1 FROM tool_call c WHERE c.run_id = ?1 AND c.state = 'running')
+                 OR EXISTS (SELECT 1 FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+                   WHERE coalesce(j.source_run_id, i.run_id) = ?1 AND i.ended_at IS NULL)"
+        ),
+        [run_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(match (running, unsettled) {
+        (true, _) => Some(CleanupRefusal::ProcessesRunning),
+        (false, true) => Some(CleanupRefusal::ProcessesUnconfirmed),
+        (false, false) => None,
     })
 }
 

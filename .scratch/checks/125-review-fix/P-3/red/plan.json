@@ -1,0 +1,31 @@
+{
+  "parser": "cargo",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时数据区与合成核心库",
+  "phase": "red",
+  "argv": [
+    "scripts/agent-checks/heavy.sh",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--exact",
+    "store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle",
+    "store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response",
+    "store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems"
+  ],
+  "expectedTests": [
+    "store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle",
+    "store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response",
+    "store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems"
+  ]
+}

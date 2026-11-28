@@ -6,7 +6,7 @@ use rusqlite::{OptionalExtension, params};
 use durio_protocol::verification::CheckResult;
 
 use super::CoreStore;
-use super::erasure::{parse, scrub_requirement};
+use super::erasure::{parse, process_refusal, refusal_text, scrub_requirement};
 use super::runs::insert_blob;
 use crate::blob_store::BlobRef;
 
@@ -50,8 +50,13 @@ impl CoreStore {
             Cleaning::Preview => return Ok(done),
             Cleaning::Clean { whole: true } if !done.skipped.is_empty() => {
                 return Err(format!(
-                    "有 {} 个 Run 尚未结束或已暂停，不能清理；请先结束它们",
-                    done.skipped.len()
+                    "有 {} 个 Run 不能清理：{}",
+                    done.skipped.len(),
+                    done.skipped
+                        .iter()
+                        .map(|s| format!("{}（{}）", s.run_id, refusal_text(s.reason)))
+                        .collect::<Vec<_>>()
+                        .join("、")
                 ));
             }
             _ => {}
@@ -108,21 +113,27 @@ fn clean_in(
 }
 
 fn standing(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Standing>> {
-    tx.query_row(
-        "SELECT r.content_cleared_at IS NOT NULL, r.ended_at IS NULL,
-            EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL)
-         FROM run r WHERE r.id = ?1",
-        [run_id],
-        |r| {
-            Ok(match (r.get(0)?, r.get(1)?, r.get(2)?) {
-                (true, _, _) => Standing::Cleared,
-                (false, _, true) => Standing::Refused(CleanupRefusal::Paused),
-                (false, true, false) => Standing::Refused(CleanupRefusal::Running),
-                (false, false, false) => Standing::Cleanable,
-            })
+    let found: Option<(bool, bool, bool)> = tx
+        .query_row(
+            "SELECT r.content_cleared_at IS NOT NULL, r.ended_at IS NULL,
+                EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL)
+             FROM run r WHERE r.id = ?1",
+            [run_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let Some(found) = found else {
+        return Ok(None);
+    };
+    Ok(Some(match found {
+        (true, _, _) => Standing::Cleared,
+        (false, _, true) => Standing::Refused(CleanupRefusal::Paused),
+        (false, true, false) => Standing::Refused(CleanupRefusal::Running),
+        (false, false, false) => match process_refusal(tx, run_id)? {
+            Some(reason) => Standing::Refused(reason),
+            None => Standing::Cleanable,
         },
-    )
-    .optional()
+    }))
 }
 
 /// 这个 Run 交给模型的附件：路径与内容的 Blob。
@@ -213,9 +224,7 @@ fn scrub_check_problems(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlit
         .collect::<rusqlite::Result<_>>()?;
     for (call, text) in rows {
         let mut result: CheckResult = parse(&text)?;
-        for problem in &mut result.problems {
-            problem.message = CLEARED_INPUT.to_owned();
-        }
+        without_problem_text(&mut result);
         tx.execute(
             "UPDATE verification_check SET result = ?2 WHERE tool_call_id = ?1",
             params![
@@ -267,4 +276,11 @@ fn clear_commands(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Res
         )?;
     }
     Ok(())
+}
+
+/// 检查结果里从工具输出摘出的问题说明换成 [`CLEARED_INPUT`]（文件与行号保留）。
+pub(super) fn without_problem_text(result: &mut CheckResult) {
+    for problem in &mut result.problems {
+        problem.message = CLEARED_INPUT.to_owned();
+    }
 }

@@ -1,0 +1,38 @@
+
+running 3 tests
+test store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle ... FAILED
+test store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response ... FAILED
+test store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems ... FAILED
+
+failures:
+
+---- store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle stdout ----
+
+thread 'store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle' (50584468) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:166:5:
+assertion `left == right` failed
+  left: (1, [])
+ right: (0, [SkippedRun { run_id: "stopped", reason: ProcessesRunning }])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response stdout ----
+
+thread 'store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response' (50584467) panicked at apps/desktop/src-tauri/src/store/runs/tests/cleanup.rs:246:5:
+assertion `left == right` failed: the response is recorded as present but empty, like the rest of the cleaned run
+  left: Some("29c021461a5e1aa2f47e877aa86ee5d021f6975a0a91a57fbdcbdc7eec22387e")
+ right: Some("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+
+---- store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems stdout ----
+
+thread 'store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems' (50584469) panicked at apps/desktop/src-tauri/src/store/verification/tests.rs:1091:5:
+assertion `left == right` failed
+  left: CheckResult { outcome: AssertionFailed { detail: "1 个用例失败" }, conclusion: Failed, changed_during: [], created_during: ["coverage/out.json"], problems: [LocatedProblem { path: "src/a.ts", line: 3, column: Some(7), message: "SYNTHETIC_TOOL_PROBLEM" }] }
+ right: CheckResult { outcome: AssertionFailed { detail: "1 个用例失败" }, conclusion: Failed, changed_during: [], created_during: ["coverage/out.json"], problems: [LocatedProblem { path: "src/a.ts", line: 3, column: Some(7), message: "内容已清理" }] }
+
+
+failures:
+    store::runs::tests::cleanup::an_attempt_that_ends_after_its_run_was_cleaned_keeps_its_outcome_and_usage_but_not_the_response
+    store::runs::tests::cleanup::an_ended_run_whose_command_is_still_running_or_unconfirmed_is_not_cleaned_and_says_what_to_handle
+    store::verification::tests::a_check_recorded_after_its_run_was_cleaned_keeps_its_conclusion_without_the_tool_problems
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1267 filtered out; finished in 0.40s
+
