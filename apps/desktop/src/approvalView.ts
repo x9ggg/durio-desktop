@@ -1,4 +1,5 @@
 // 越界审批、补充授权与 Workspace 规则的展示规则（纯函数，票 57）。全部来自宿主记录；界面不形成或推断授权。
+import { CLEARED } from './contentCleanupView.ts';
 import type {
   AccessAction,
   AccessSource,
@@ -36,7 +37,8 @@ export type ToneText = { tone: Tone; text: string };
 export const TEXT: Record<Tone, string> = { ok: 'text-body', err: 'text-err', active: 'text-active' };
 
 /** 一次审批的展示：等待中可答复；其余按真实结局，批准还要看原操作是否已交出。 */
-export function describeApproval(approval: ApprovalView, tools: ToolCallView[]): ApprovalShown {
+/** `cleared`：所属 Run 的内容已清理（评审修复 P-15），原内容处显示「内容已清理」。 */
+export function describeApproval(approval: ApprovalView, tools: ToolCallView[], cleared = false): ApprovalShown {
   const keeps = approval.resources.some((r) => r.action === 'keep');
   const status = approvalStatus(
     approval.state,
@@ -49,16 +51,18 @@ export function describeApproval(approval: ApprovalView, tools: ToolCallView[]):
     savable: !keeps,
     facts: [
       ['Run', approval.runId],
-      ['命令', approval.command],
+      ['命令', cleared ? CLEARED : approval.command],
       ['请求于', new Date(approval.requestedAt).toISOString()],
       ['期限', `${new Date(approval.expiresAt).toISOString()}（到时没有答复即超时，原操作不执行）`],
       ['规则版本', `Workspace 规则 v${approval.ruleVersion}`],
     ],
-    resources: approval.resources.map((r) => {
-      const declared = r.requested === r.resolved ? '' : `（声明为 ${r.requested}）`;
-      return `${ACTION[r.action]} · ${r.resolved}${declared}`;
-    }),
-    purpose: `模型给出的用途（只作说明，不构成授权）：${approval.purpose || '未说明'}`,
+    resources: cleared
+      ? [CLEARED]
+      : approval.resources.map((r) => {
+          const declared = r.requested === r.resolved ? '' : `（声明为 ${r.requested}）`;
+          return `${ACTION[r.action]} · ${r.resolved}${declared}`;
+        }),
+    purpose: `模型给出的用途（只作说明，不构成授权）：${cleared ? CLEARED : approval.purpose || '未说明'}`,
   };
 }
 

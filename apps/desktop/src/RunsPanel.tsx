@@ -852,7 +852,7 @@ function PathList({ title, lines }: { title: string; lines: string[] }) {
  * Workspace 规则。答复由宿主核对它仍对应等待中的操作后才生效。
  */
 function ApprovalCard({ approval, tools, run }: { approval: ApprovalView; tools: ToolCallView[]; run: RunSummary }) {
-  const shown = describeApproval(approval, tools);
+  const shown = describeApproval(approval, tools, run.contentClearedAt !== null);
   const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
   const answer = (kind: 'approve' | 'deny', save: boolean) => void sendAnswer(approval.id, kind, save).then(setReply);
   const revoke = () =>
