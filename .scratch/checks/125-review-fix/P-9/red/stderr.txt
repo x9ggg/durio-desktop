@@ -1,0 +1,25 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src-tauri)
+warning: unused doc comment
+  --> apps/desktop/src-tauri/src/trace_export.rs:53:1
+   |
+53 | /// 测试接缝：导出包写完、扫描之前调用。
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ rustdoc does not generate documentation for macro invocations
+   |
+   = help: to document an item produced by a macro, the macro must produce the documentation as part of its expansion
+   = note: `#[warn(unused_doc_comments)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `area` is never read
+  --> apps/desktop/src-tauri/src/trace_export.rs:33:9
+   |
+31 | pub struct ExportRequest<'a> {
+   |            ------------- field in this struct
+32 |     /// 应用数据区：导出包先在它的私有暂存里生成并扫描。
+33 |     pub area: &'a crate::data_area::AppDataArea,
+   |         ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.89s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

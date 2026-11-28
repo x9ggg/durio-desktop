@@ -1,0 +1,66 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling libz-sys v1.1.33
+   Compiling libsqlite3-sys v0.35.0
+   Compiling ring v0.17.14
+   Compiling objc2 v0.6.5
+   Compiling libgit2-sys v0.18.8+1.9.7
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling rcgen v0.14.10
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling notify v8.2.1
+   Compiling rusqlite v0.37.0
+   Compiling git2 v0.21.0
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling rfd v0.17.2
+   Compiling wry v0.57.1
+   Compiling tauri-runtime v2.12.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src-tauri)
+error[E0425]: cannot find type `AppDataArea` in this scope
+    --> apps/desktop/src-tauri/src/run_manager.rs:1528:16
+     |
+1528 |         area: &AppDataArea,
+     |                ^^^^^^^^^^^ not found in this scope
+     |
+help: consider importing this struct through its public re-export
+     |
+  39 + use crate::AppDataArea;
+     |
+
+warning: unused doc comment
+  --> apps/desktop/src-tauri/src/trace_export.rs:53:1
+   |
+53 | /// 测试接缝：导出包写完、扫描之前调用。
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ rustdoc does not generate documentation for macro invocations
+   |
+   = help: to document an item produced by a macro, the macro must produce the documentation as part of its expansion
+   = note: `#[warn(unused_doc_comments)]` (part of `#[warn(unused)]`) on by default
+
+error[E0277]: `trace_export::Failed` doesn't implement `std::fmt::Debug`
+   --> apps/desktop/src-tauri/src/trace_export/tests.rs:785:39
+    |
+785 |     copy_published(&staging, &target).unwrap();
+    |                                       ^^^^^^ the trait `std::fmt::Debug` is not implemented for `trace_export::Failed`
+    |
+note: required by a bound in `Result::<T, E>::unwrap`
+   --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/result.rs:1226:4
+help: consider annotating `trace_export::Failed` with `#[derive(Debug)]`
+   --> apps/desktop/src-tauri/src/trace_export.rs:60:1
+    |
+ 60 + #[derive(Debug)]
+ 61 | struct Failed(String);
+    |
+
+Some errors have detailed explanations: E0277, E0425.
+For more information about an error, try `rustc --explain E0277`.
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 2 previous errors; 1 warning emitted

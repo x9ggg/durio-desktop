@@ -1525,6 +1525,7 @@ impl RunManager {
     /// 票 129 接上「已清理」状态前，没有内容已清理的 Run。
     pub fn export_runs(
         &self,
+        area: &crate::data_area::AppDataArea,
         workspace_id: &str,
         selection: &RunSelection,
         destination: &std::path::Path,
@@ -1539,6 +1540,7 @@ impl RunManager {
             &self.blobs,
             &self.redactor(),
             crate::trace_export::ExportRequest {
+                area,
                 workspace_id,
                 selection,
                 destination,

@@ -325,6 +325,8 @@ impl Host {
             })));
         };
         let blobs = Arc::new(BlobStore::new(area.clone()));
+        // 上次中断的导出留在私有暂存里的材料（评审修复 P-9）：数据区由本进程独占，上次的宿主已终止。
+        crate::trace_export::clear_staging(&area);
         // 票 129：快照恢复后的第一次启动，在受理命令之前按撤销与清除账本重放晚于快照的清除；票 116 的标记随后才清除。
         startup.ledger_replay =
             crate::snapshot_restore::replay_ledger_after_restore(&area, &mut store, &blobs)?;

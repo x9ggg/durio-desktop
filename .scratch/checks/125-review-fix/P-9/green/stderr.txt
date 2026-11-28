@@ -1,0 +1,13 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-125-fix/apps/desktop/src-tauri)
+warning: unused doc comment
+   --> apps/desktop/src-tauri/src/trace_export.rs:109:1
+    |
+109 | /// 测试接缝：导出包写完、扫描之前调用。
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ rustdoc does not generate documentation for macro invocations
+    |
+    = help: to document an item produced by a macro, the macro must produce the documentation as part of its expansion
+    = note: `#[warn(unused_doc_comments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.51s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)

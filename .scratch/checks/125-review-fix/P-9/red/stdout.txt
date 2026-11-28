@@ -1,0 +1,34 @@
+
+running 3 tests
+test trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else ... FAILED
+test trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites ... FAILED
+test trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned ... FAILED
+
+failures:
+
+---- trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else stdout ----
+
+thread 'trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else' (51682033) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:771:5:
+assertion failed: !ours.exists()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites stdout ----
+
+thread 'trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites' (51682032) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:785:39:
+called `Result::unwrap()` on an `Err` value: Failed("未实现")
+
+---- trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned stdout ----
+
+thread 'trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned' (51682031) panicked at apps/desktop/src-tauri/src/trace_export/tests.rs:752:5:
+assertion `left == right` failed: before the scan
+  left: Some(["/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmppmEw74/.durio-trace-export-1795862996470.partial"])
+ right: Some([])
+
+
+failures:
+    trace_export::tests::nothing_appears_in_the_chosen_directory_before_the_package_is_scanned
+    trace_export::tests::publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites
+    trace_export::tests::the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1281 filtered out; finished in 0.42s
+

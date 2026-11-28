@@ -10,7 +10,7 @@ use durio_protocol::app::{
 };
 use serde_json::{Value, json};
 
-use super::{Application, ExportRequest, export};
+use super::{Application, BEFORE_SCAN, ExportRequest, clear_staging, copy_published, export};
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
 use crate::redact::Redactor;
@@ -19,6 +19,7 @@ use crate::store::{AttemptEnd, CoreStore, NewRun};
 struct Fx {
     _data: tempfile::TempDir,
     _project: tempfile::TempDir,
+    area: Arc<AppDataArea>,
     store: CoreStore,
     blobs: BlobStore,
     workspace_id: String,
@@ -67,6 +68,7 @@ fn fx() -> Fx {
     Fx {
         _data: data,
         _project: project,
+        area: area.clone(),
         store,
         blobs: BlobStore::new(area),
         workspace_id,
@@ -249,6 +251,7 @@ fn run_export(
         &fx.blobs,
         redactor,
         ExportRequest {
+            area: &fx.area,
             workspace_id: &fx.workspace_id,
             selection,
             destination: fx.out.path(),
@@ -448,6 +451,7 @@ fn the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began() {
         &fx.blobs,
         &Redactor::default(),
         ExportRequest {
+            area: &fx.area,
             workspace_id: &fx.workspace_id,
             selection: &RunSelection::Before { before: i64::MAX },
             destination: fx.out.path(),
@@ -723,4 +727,82 @@ fn the_reference_cost_follows_the_case_table_shared_with_the_interface() {
         }
     }
     assert_eq!(differing, Vec::<String>::new());
+}
+
+// —— 评审修复 P-9／D-5：在应用私有位置生成并扫完，才在用户选择的位置出现 ——
+
+/// 扫描之前用户选择的位置里什么都没有（同步目录不会先看到未扫描的原文）；扫描失败也不在那里留下任何东西。
+#[test]
+fn nothing_appears_in_the_chosen_directory_before_the_package_is_scanned() {
+    let mut fx = fx();
+    recorded(&mut fx);
+    let out = fx.out.path().to_path_buf();
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let saw = seen.clone();
+    BEFORE_SCAN.with(|seam| {
+        *seam.borrow_mut() = Some(Box::new(move || {
+            *saw.borrow_mut() = Some(entries(&out));
+        }))
+    });
+    let done = run_export(&fx, &picked(&["run-a"]), &Redactor::default());
+    BEFORE_SCAN.with(|seam| *seam.borrow_mut() = None);
+    let done = done.unwrap();
+    assert_eq!(seen.borrow().as_deref(), Some(&[][..]), "before the scan");
+    assert_eq!(entries(fx.out.path()), [PathBuf::from(&done.directory)]);
+    assert!(manifest(Path::new(&done.directory)).is_object());
+    assert_eq!(
+        entries(&fx.area.export_staging_dir()),
+        Vec::<PathBuf>::new()
+    );
+}
+
+/// 下次启动清掉本应用中断留下的暂存，只认自己的命名；暂存目录里别的东西不动。
+#[test]
+fn the_next_start_clears_staging_left_by_an_interrupted_export_and_nothing_else() {
+    let fx = fx();
+    let staging = fx.area.export_staging_dir();
+    let ours = staging.join("durio-trace-export-1795800000000.partial");
+    std::fs::create_dir_all(ours.join("attachments")).unwrap();
+    std::fs::write(ours.join("runs.jsonl"), b"SYNTHETIC_UNSCANNED").unwrap();
+    let other = staging.join("notes.partial");
+    std::fs::create_dir_all(&other).unwrap();
+
+    clear_staging(&fx.area);
+
+    assert!(!ours.exists());
+    assert!(other.exists(), "not a name this app gives");
+}
+
+/// 跨卷发布：只复制已扫描的字节，复制完整之后才出现正式目录；不覆盖已有目标。
+#[test]
+fn publishing_by_copy_shows_the_package_only_once_complete_and_never_overwrites() {
+    let fx = fx();
+    let staging = fx
+        .area
+        .export_staging_dir()
+        .join("durio-trace-export-7.partial");
+    std::fs::create_dir_all(staging.join("attachments")).unwrap();
+    std::fs::write(staging.join("manifest.json"), b"{}").unwrap();
+    std::fs::write(staging.join("attachments").join("ab"), b"scanned").unwrap();
+    let target = fx.out.path().join("durio-trace-export-7");
+
+    copy_published(&staging, &target).unwrap();
+    assert_eq!(
+        std::fs::read(target.join("attachments").join("ab")).unwrap(),
+        b"scanned"
+    );
+    assert_eq!(std::fs::read(target.join("manifest.json")).unwrap(), b"{}");
+    assert_eq!(
+        entries(fx.out.path()),
+        std::slice::from_ref(&target),
+        "no partial copy is left beside it"
+    );
+
+    std::fs::write(staging.join("manifest.json"), b"{\"again\":1}").unwrap();
+    assert!(copy_published(&staging, &target).is_err());
+    assert_eq!(
+        std::fs::read(target.join("manifest.json")).unwrap(),
+        b"{}",
+        "not overwritten"
+    );
 }

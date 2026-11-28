@@ -725,6 +725,7 @@ async fn task_history_gaps(
 async fn export_runs(
     app: AppHandle,
     host: State<'_, Host>,
+    area: State<'_, Arc<AppDataArea>>,
     workspace_id: String,
     selection: RunSelection,
 ) -> Result<Option<TraceExport>, String> {
@@ -741,9 +742,9 @@ async fn export_runs(
         identifier: app.config().identifier.clone(),
         version: app.package_info().version.to_string(),
     };
-    let runs = host.runs.clone();
+    let (runs, area) = (host.runs.clone(), area.inner().clone());
     off_main(move || {
-        runs.export_runs(&workspace_id, &selection, &destination, &application)
+        runs.export_runs(&area, &workspace_id, &selection, &destination, &application)
             .map(Some)
     })
     .await?

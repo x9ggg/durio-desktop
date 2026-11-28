@@ -44,6 +44,7 @@ async fn a_real_run_exports_its_trace_tool_output_and_attachment_without_the_ups
     let done = fx
         .manager
         .export_runs(
+            &fx.area,
             &fx.workspace_id,
             &RunSelection::Runs {
                 run_ids: vec![run.id.clone()],

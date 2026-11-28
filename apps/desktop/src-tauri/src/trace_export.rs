@@ -1,6 +1,7 @@
 //! 票 131：Trace 导出。用户选中的 Run 从核心库的一个读事务快照导出成一个应用外可读的目录：`manifest.json`、
 //! 按实体的 JSONL、`attachments/`（按内容标识命名）与映射 `attachments.jsonl`、`usage.csv`。
-//! 先写到同一目录下的临时目录，扫描通过后才改名为导出包；任何失败都删除临时目录。
+//! 先在应用数据区的私有暂存里写完并扫描，通过后才发布到用户选择的位置（同卷改名，跨卷复制已扫描的字节、复制完整
+//! 再改名为正式目录）；任何失败都删除暂存，上次中断留下的暂存在下次启动时清掉（评审修复 P-9／D-5）。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
@@ -29,6 +30,8 @@ pub struct Application {
 }
 
 pub struct ExportRequest<'a> {
+    /// 应用数据区：导出包先在它的私有暂存里生成并扫描。
+    pub area: &'a crate::data_area::AppDataArea,
     pub workspace_id: &'a str,
     pub selection: &'a RunSelection,
     /// 用户这次选择的目录；导出包是其中新建的一个子目录。
@@ -36,7 +39,84 @@ pub struct ExportRequest<'a> {
     pub application: &'a Application,
 }
 
+/// 清掉上次中断留下的导出暂存（评审修复 P-9）：只处理暂存目录里本应用命名的 `durio-trace-export-<毫秒>.partial`。
+/// 在启动时、上次的宿主已终止之后调用。
+pub fn clear_staging(area: &crate::data_area::AppDataArea) {
+    let Ok(entries) = std::fs::read_dir(area.export_staging_dir()) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let ours = name
+            .to_str()
+            .and_then(|n| n.strip_prefix("durio-trace-export-"))
+            .and_then(|n| n.strip_suffix(".partial"))
+            .is_some_and(|at| !at.is_empty() && at.bytes().all(|b| b.is_ascii_digit()));
+        if ours {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// 跨卷发布：把暂存里已扫描的文件复制到 `target` 旁的临时名下，复制完整后改名为 `target`；`target` 已存在时不发布。
+fn copy_published(staging: &Path, target: &Path) -> Result<(), Failed> {
+    let name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("durio-trace-export");
+    let partial = target.with_file_name(format!(".{name}.partial"));
+    if target.symlink_metadata().is_ok() || partial.symlink_metadata().is_ok() {
+        return Err(Failed(format!("{} 已存在，没有覆盖", target.display())));
+    }
+    let copied = copy_tree(staging, &partial).and_then(|()| publish_new(&partial, target));
+    if copied.is_err() {
+        let _ = std::fs::remove_dir_all(&partial);
+    }
+    copied
+}
+
+/// 把 `from` 下的目录与文件原样复制到新建的 `to`。
+fn copy_tree(from: &Path, to: &Path) -> Result<(), Failed> {
+    std::fs::create_dir(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let path = entry.path();
+        let dest = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&path, &dest)?;
+        } else {
+            std::fs::copy(&path, &dest)?;
+            File::open(&dest)?.sync_all()?;
+        }
+    }
+    File::open(to)?.sync_all()?;
+    Ok(())
+}
+
+/// 把 `from` 改名为尚不存在的 `target`。
+fn publish_new(from: &Path, target: &Path) -> Result<(), Failed> {
+    if target.symlink_metadata().is_ok() {
+        return Err(Failed(format!("{} 已存在，没有覆盖", target.display())));
+    }
+    Ok(std::fs::rename(from, target)?)
+}
+
+/// 发布扫描过的暂存：同卷直接改名，跨卷复制已扫描的字节。
+fn publish(staging: &Path, target: &Path) -> Result<(), Failed> {
+    match publish_new(staging, target) {
+        Err(Failed(_)) if target.symlink_metadata().is_err() => copy_published(staging, target),
+        done => done,
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// 测试接缝：导出包写完、扫描之前调用。
+    pub static BEFORE_SCAN: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+}
+
 /// 导出失败的原因（交给用户）。
+#[derive(Debug)]
 struct Failed(String);
 
 impl From<std::io::Error> for Failed {
@@ -72,21 +152,34 @@ pub fn export(
     let at = now_millis();
     let name = format!("durio-trace-export-{at}");
     let target = request.destination.join(&name);
-    let staging = request.destination.join(format!(".{name}.partial"));
-    std::fs::create_dir(&staging).map_err(|e| Failed::from(e).0)?;
+    let staging = request
+        .area
+        .export_staging_dir()
+        .join(format!("{name}.partial"));
+    std::fs::create_dir_all(request.area.export_staging_dir())
+        .and_then(|()| std::fs::create_dir(&staging))
+        .map_err(|e| format!("无法在应用数据区准备导出：{e}"))?;
     let written = write_package(&staging, snapshot, blobs, &runs, &request, at)
-        .and_then(|gaps| scan(&staging, redactor).map(|()| gaps))
-        .and_then(|gaps| Ok(std::fs::rename(&staging, &target).map(|()| gaps)?));
+        .and_then(|gaps| {
+            #[cfg(test)]
+            BEFORE_SCAN.with(|seam| seam.borrow().as_ref().map(|f| f()));
+            scan(&staging, redactor).map(|()| gaps)
+        })
+        .and_then(|gaps| publish(&staging, &target).map(|()| gaps));
+    let left = std::fs::remove_dir_all(&staging).is_err() && staging.exists();
     match written {
         Ok(gaps) => Ok(TraceExport {
             directory: target.display().to_string(),
             runs: runs.len(),
             gaps,
         }),
-        Err(Failed(reason)) => {
-            let _ = std::fs::remove_dir_all(&staging);
-            Err(reason)
-        }
+        Err(Failed(reason)) => Err(match left {
+            false => format!("{reason}；所选位置没有留下任何文件"),
+            true => format!(
+                "{reason}；所选位置没有留下任何文件，未扫描的材料暂留在应用数据区 {}，下次启动时清理",
+                staging.display()
+            ),
+        }),
     }
 }
 
@@ -288,9 +381,7 @@ fn scan(dir: &Path, redactor: &Redactor) -> Result<(), Failed> {
             let bytes = std::fs::read(&path)?;
             if redactor.redact_bytes(&bytes) != bytes {
                 let file = path.strip_prefix(dir).unwrap_or(&path).display();
-                return Err(Failed(format!(
-                    "导出内容含已知凭证（{file}），已取消导出，没有留下导出目录"
-                )));
+                return Err(Failed(format!("导出内容含已知凭证（{file}），已取消导出")));
             }
         }
     }
