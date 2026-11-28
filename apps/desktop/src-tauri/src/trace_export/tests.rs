@@ -571,6 +571,54 @@ fn a_run_whose_content_was_cleared_exports_only_its_skeleton_marked_as_cleared()
     );
 }
 
+/// 票 130：彻底清除写下的历史缺口行出现在导出的缺口清单里，只有范围与时间。
+#[test]
+fn an_erasure_s_history_gap_is_listed_among_the_export_gaps() {
+    let mut fx = fx();
+    recorded(&mut fx);
+    fx.store
+        .finish_run("run-a", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    let task = fx.store.run_detail("run-a").unwrap().unwrap().run.task_id;
+    let erased = fx
+        .store
+        .erase_runs(
+            &["run-a".to_string()],
+            &std::collections::HashMap::new(),
+            9,
+            crate::store::Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(erased.done.erased, vec!["run-a".to_string()]);
+    let [gap] = &fx.store.workspace_history_gaps(&fx.workspace_id).unwrap()[..] else {
+        panic!("one history gap");
+    };
+    let gap = gap.clone();
+
+    let done = run_export(&fx, &picked(&["run-b"]), &Redactor::default()).unwrap();
+    let listed = manifest(Path::new(&done.directory))["gaps"].clone();
+    let history: Vec<&Value> = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|g| g["kind"] == "historyGap")
+        .collect();
+    assert_eq!(
+        history,
+        [&json!({
+            "kind": "historyGap",
+            "workspaceId": fx.workspace_id,
+            "taskIds": [task],
+            "from": gap.from,
+            "to": gap.to,
+            "erasedAt": 9,
+        })],
+        "{listed}"
+    );
+    assert_eq!(done.gaps, listed.as_array().unwrap().len());
+}
+
 #[test]
 fn a_known_credential_in_the_export_fails_it_and_leaves_no_directory_behind() {
     let mut fx = fx();

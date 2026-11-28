@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { ContentCleanup, RunSummary, ToolCallView } from '@durio/protocol';
-import { cleanupOutcome, confirmContentCleanup } from './contentCleanupView.ts';
+import type { ContentCleanup, RunSummary, ToolCallView, TraceErasure } from '@durio/protocol';
+import { cleanupOutcome, confirmContentCleanup, confirmTraceErasure, erasureOutcome } from './contentCleanupView.ts';
 import { describeToolCall, runRow, traceState } from './runView.ts';
 import { turnContextView } from './turnContextView.ts';
 
@@ -144,4 +144,78 @@ test('票 129: the outcome line counts the cleaned, the already cleaned and the 
     '已清理 2 个 Run 的内容；1 个此前已清理；跳过 1 个：1 个已暂停',
   );
   assert.equal(cleanupOutcome(plan()), '已清理 2 个 Run 的内容');
+});
+
+const erasure = (over: Partial<TraceErasure> = {}): TraceErasure => ({
+  erased: ['r1', 'r2'],
+  skipped: [],
+  sharedAttachments: [],
+  copies: [],
+  copiesDeleted: false,
+  ...over,
+});
+
+test('票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays', () => {
+  const view = confirmTraceErasure(
+    erasure({
+      sharedAttachments: [{ runId: 'r1', path: 'notes.md' }],
+      copies: [
+        { kind: 'snapshot', path: '/data/backups/core-v40-a.db', savedAt: 5 },
+        { kind: 'failedSnapshot', path: '/data/backups/core-v41-b.db.partial', savedAt: 6 },
+        { kind: 'replaced', path: '/data/replaced/core-7', savedAt: 7 },
+      ],
+    }),
+    'runs',
+  );
+  assert.equal(view.title, '彻底清除 2 个 Run');
+  assert.equal(view.canConfirm, true);
+  assert.ok(
+    view.lines.includes('用量与费用合计将显示「历史不完整」：只留一条只含范围与时间的历史缺口，不含金额与内容'),
+  );
+  assert.ok(view.lines.includes('这些 Run 的改动批次与检查点一并删除，这些改动将不能再恢复'));
+  assert.ok(view.lines.includes('这些附件仍被其他记录引用，因此仍在本机：notes.md'));
+  assert.ok(
+    view.lines.includes(
+      '这些应用内副本仍含这些记录：迁移前快照 /data/backups/core-v40-a.db、保存失败的快照材料 /data/backups/core-v41-b.db.partial、被替换的库 /data/replaced/core-7；勾选「一并删除这些副本」才删除，否则保留',
+    ),
+  );
+  assert.ok(view.lines.includes('已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除'));
+  assert.ok(view.lines.some((l) => l.includes('Workspace 规则') && l.includes('项目文件') && l.includes('不变')));
+  assert.ok(confirmTraceErasure(erasure(), 'runs').lines.includes('没有其他应用内副本含这些记录'));
+});
+
+test('票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date', () => {
+  const plan = erasure({
+    erased: ['r3'],
+    skipped: [
+      { runId: 'r1', reason: 'pinned' },
+      { runId: 'r2', reason: 'pendingReview' },
+      { runId: 'r4', reason: 'processesUnconfirmed' },
+    ],
+  });
+  const picked = confirmTraceErasure(plan, 'runs');
+  assert.equal(picked.canConfirm, false);
+  assert.ok(
+    picked.lines.includes('3 个 Run 不能彻底清除：1 个有已固定的批次、1 个有待审阅的批次、1 个进程是否已停止尚未确认'),
+    picked.lines.join('\n'),
+  );
+  const byDate = confirmTraceErasure(plan, 'before');
+  assert.equal(byDate.canConfirm, true);
+  assert.equal(byDate.title, '彻底清除 1 个 Run');
+  assert.ok(
+    byDate.lines.includes('将跳过 3 个 Run：1 个有已固定的批次、1 个有待审阅的批次、1 个进程是否已停止尚未确认'),
+  );
+  assert.equal(confirmTraceErasure(erasure({ erased: [] }), 'before').canConfirm, false);
+});
+
+test('票 130: the erasure outcome says the totals now read as incomplete and whether the copies went too', () => {
+  const copies = [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1 }] as TraceErasure['copies'];
+  assert.equal(
+    erasureOutcome(erasure({ copies, copiesDeleted: true })),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；已一并删除 1 份应用内副本',
+  );
+  assert.equal(
+    erasureOutcome(erasure({ copies, skipped: [{ runId: 'r9', reason: 'running' }] })),
+    '已彻底清除 2 个 Run，合计显示「历史不完整」；跳过 1 个：1 个尚未结束；1 份应用内副本保留',
+  );
 });

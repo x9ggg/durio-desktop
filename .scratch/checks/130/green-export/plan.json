@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与真实核心库"
+}

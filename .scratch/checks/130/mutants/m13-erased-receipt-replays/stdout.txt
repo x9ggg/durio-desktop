@@ -1,0 +1,22 @@
+
+running 2 tests
+test run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told ... FAILED
+test run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap ... ok
+
+failures:
+
+---- run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99125 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a22159-ea27-71e6-a912-25852c32c488", pid: 99123, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told' (49619609) panicked at apps/desktop/src-tauri/src/run_manager/tests/erasure.rs:385:49:
+called `Result::unwrap()` on an `Err` value: "Run 不存在"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1259 filtered out; finished in 2.00s
+

@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::erasure::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证；store/erasure.rs 的删除与缺口写入为桩"
+}

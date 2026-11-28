@@ -1,0 +1,6 @@
+
+running 1 test
+test trace_export::tests::an_erasure_s_history_gap_is_listed_among_the_export_gaps ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1256 filtered out; finished in 0.15s
+

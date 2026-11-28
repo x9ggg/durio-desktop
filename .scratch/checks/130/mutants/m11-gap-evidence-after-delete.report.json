@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/baseline-gapacc/receipt.json",
+    "sha256": "1654333bfc6db59da6965b04b79ddb6e2d6ff4dcec94da7e2d20e612deb523ec"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/mutants/m11-gap-evidence-after-delete/receipt.json",
+    "sha256": "b16c77492d01d2eea4f200747007f36d38c068de482e7b9ab050be662e8f3d3b"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/erasure.rs"
+  ],
+  "failureContains": [
+    "证据已彻底清除"
+  ],
+  "killedBy": [
+    "store::verification::tests::a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased"
+  ]
+}

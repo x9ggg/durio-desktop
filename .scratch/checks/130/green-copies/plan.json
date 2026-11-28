@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与真实核心库"
+}

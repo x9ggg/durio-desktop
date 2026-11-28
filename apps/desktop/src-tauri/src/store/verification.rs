@@ -64,7 +64,7 @@ impl CoreStore {
             return Ok(plan);
         }
         let origin = PlanOrigin::Discovered {
-            turn_id: turn_id.to_owned(),
+            turn_id: Some(turn_id.to_owned()),
         };
         let plan = insert(&tx, task_id, origin, items)?;
         tx.commit()?;
@@ -208,7 +208,7 @@ fn insert(
         items: items.to_vec(),
     };
     let (kind, turn, key, reason) = match &plan.origin {
-        PlanOrigin::Discovered { turn_id } => ("discovered", Some(turn_id), None, None),
+        PlanOrigin::Discovered { turn_id } => ("discovered", turn_id.as_ref(), None, None),
         PlanOrigin::Adjusted { item_key, reason } => {
             ("adjusted", None, Some(item_key), Some(reason))
         }
@@ -251,7 +251,8 @@ fn origin(row: &rusqlite::Row<'_>) -> rusqlite::Result<PlanOrigin> {
         Option<String>,
     ) = (row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?);
     Ok(match (kind.as_str(), turn_id, item_key, reason) {
-        ("discovered", Some(turn_id), ..) => PlanOrigin::Discovered { turn_id },
+        // 来源 Turn 已彻底清除时 turn_id 为空，仍是自动发现（票 130）。
+        ("discovered", turn_id, ..) => PlanOrigin::Discovered { turn_id },
         // schema 的 CHECK 保证调整的条目与理由成对存在。
         (_, _, item_key, reason) => PlanOrigin::Adjusted {
             item_key: item_key.unwrap_or_default(),

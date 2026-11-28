@@ -184,6 +184,7 @@ export function turnSubmission(
 /** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */
 export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; taskId?: string; error?: string } {
   if (reply.kind === 'accepted') return { runId: reply.run.id, taskId: reply.run.taskId };
+  if (reply.kind === 'erased') return { error: `这次提交的幂等键对应的原 Run ${reply.runId} 已彻底清除，未再执行` };
   return { error: `这次提交的幂等键已用于另一内容（Run ${reply.runId}），未受理` };
 }
 

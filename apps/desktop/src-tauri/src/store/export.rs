@@ -240,6 +240,14 @@ impl TraceSnapshot {
     pub fn price_book(&self) -> rusqlite::Result<PriceBook> {
         super::prices::price_book(&self.conn)
     }
+
+    /// 这个 Workspace 的历史缺口（票 130）：彻底清除过的范围与时间。
+    pub fn history_gaps(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Vec<durio_protocol::app::HistoryGap>> {
+        super::erasure::gaps(&self.conn, "WHERE workspace_id = ?1", workspace_id)
+    }
 }
 
 fn json_value(value: ValueRef<'_>) -> Value {

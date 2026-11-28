@@ -97,7 +97,7 @@ fn discovered_plans_are_versioned_per_task_and_an_unchanged_discovery_keeps_the_
     assert_eq!(
         first.origin,
         PlanOrigin::Discovered {
-            turn_id: run.turn_id.clone()
+            turn_id: Some(run.turn_id.clone())
         }
     );
     let same = fx
@@ -633,4 +633,73 @@ fn upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions(
         .record_repair_grant(&run.task_id, &grant(1))
         .unwrap();
     assert_eq!(fx.store.repair_grants(&run.task_id).unwrap(), [grant(1)]);
+}
+
+/// 票 130（裁定第 5 条）：共享 Task 里清除一个 Run，带缺口结束保留当时的决定；它采用的证据是这个 Run 的 ToolCall
+/// 时，证据改为空，并在该缺口的失效原因里写明证据已彻底清除。
+#[test]
+fn a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased() {
+    use crate::store::{Continuation, Erasing, TurnInput};
+    let mut fx = fx();
+    let first = accept(&mut fx, "r1");
+    let workspace_id = fx.workspace_id.clone();
+    fx.store
+        .finish_run("r1", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    let second = fx
+        .store
+        .accept_run_once(
+            crate::store::NewRun {
+                run_id: "r2",
+                workspace_id: &workspace_id,
+                input: "say hi again",
+                binding: &crate::store::runs::tests::binding("r2"),
+            },
+            &TurnInput {
+                task: Some(Continuation {
+                    task_id: &first.task_id,
+                    last_turn: &first.turn_id,
+                }),
+                ..TurnInput::default()
+            },
+            &crate::store::CommandReceipt {
+                scope: "startRun",
+                key: "r2",
+                content_sha256: "r2",
+            },
+        )
+        .unwrap();
+    assert_eq!(second.task_id, first.task_id);
+    let plan = fx
+        .store
+        .save_discovered_plan(&first.task_id, &first.turn_id, &items("npm test"))
+        .unwrap();
+    let (call, _) = finished_call(&mut fx, "r2", "npm test");
+    fx.store
+        .finish_run("r2", &durio_protocol::app::RunStatus::Completed, None)
+        .unwrap();
+    let mut ended = acceptance(&first.task_id, 7);
+    ended.gaps[0].evidence = Some(call.clone());
+    ended.gaps[0].conclusion = Conclusion::Failed;
+    ended.conclusion = Conclusion::Failed;
+    fx.store
+        .record_gap_acceptance(&plan.plan_id, &ended)
+        .unwrap();
+
+    fx.store
+        .erase_runs(
+            &["r2".to_string()],
+            &std::collections::HashMap::new(),
+            9,
+            Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    let mut expected = ended.clone();
+    expected.gaps[0].evidence = None;
+    expected.gaps[0].stale = vec![crate::store::ERASED_EVIDENCE.to_owned()];
+    assert_eq!(
+        fx.store.gap_acceptances(&first.task_id).unwrap(),
+        [expected]
+    );
 }

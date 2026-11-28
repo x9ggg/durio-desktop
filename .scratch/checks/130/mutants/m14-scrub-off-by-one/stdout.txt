@@ -1,0 +1,24 @@
+
+running 2 tests
+test run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told ... FAILED
+test run_manager::tests::erasure::erasing_runs_deletes_their_records_and_batches_keeps_what_others_share_and_leaves_a_gap ... ok
+
+failures:
+
+---- run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 2782 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a2215a-7413-7637-ad21-e60e89b28f25", pid: 2780, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told' (49627736) panicked at apps/desktop/src-tauri/src/run_manager/tests/erasure.rs:371:5:
+assertion `left == right` failed
+  left: ["SYNTHETIC_FIRST_ASK durio-fake:reply-only", "SYNTHETIC_SECOND_ASK durio-fake:reply-only"]
+ right: ["SYNTHETIC_FIRST_ASK durio-fake:reply-only", "来源输入已彻底清除"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::erasure::erasing_a_turn_of_a_shared_task_keeps_its_plans_without_that_input_and_a_retried_start_is_told
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1259 filtered out; finished in 1.56s
+

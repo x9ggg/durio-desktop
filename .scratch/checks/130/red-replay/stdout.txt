@@ -1,0 +1,26 @@
+
+running 1 test
+test host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back ... FAILED
+
+failures:
+
+---- host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a2213a-6f5e-751d-9ca1-f881457068dc", pid: 91013, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 91013 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a2213a-74df-71f8-b4b1-be5877aa314a", pid: 91116, protocol_version: 12, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+
+thread 'host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back' (48945408) panicked at apps/desktop/src-tauri/src/host.rs:1176:9:
+assertion `left == right` failed
+  left: Some(0)
+ right: Some(1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1255 filtered out; finished in 2.55s
+

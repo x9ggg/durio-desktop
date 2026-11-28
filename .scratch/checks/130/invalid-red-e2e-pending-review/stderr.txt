@@ -1,0 +1,7 @@
+apps/desktop/src-tauri/src/store/erasure.rs:152:5: warning: unused variable: `now`: help: if this is intentional, prefix it with an underscore: `_now`
+apps/desktop/src-tauri/src/store/erasure.rs:21:5: warning: variant `Preview` is never constructed
+apps/desktop/src-tauri/src/trace_cleanup.rs:88:12: warning: method `preview_erasure` is never used
+warning: `durio-desktop` (bin "durio-desktop" test) generated 3 warnings (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

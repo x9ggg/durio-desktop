@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-ui/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/u1-refused-pick-confirmable/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src/contentCleanupView.ts"
+ ],
+ "failureContains": [
+  "true !== false"
+ ]
+}

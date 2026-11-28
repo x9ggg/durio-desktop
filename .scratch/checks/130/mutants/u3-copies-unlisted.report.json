@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/baseline-ui/receipt.json",
+    "sha256": "b07577e4ae28836edf0edd6470356d65da76bed7d83e13f19b515c433cb2341b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/mutants/u3-copies-unlisted/receipt.json",
+    "sha256": "d2475c89a7b63cf18e3556bb8159feddce375c06dfa2253ee06d09a6197ba78f"
+  },
+  "actualChanges": [
+    "apps/desktop/src/contentCleanupView.ts"
+  ],
+  "failureContains": [
+    "ok"
+  ],
+  "killedBy": [
+    "票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays"
+  ]
+}

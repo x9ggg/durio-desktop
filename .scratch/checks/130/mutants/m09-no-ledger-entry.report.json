@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/baseline-replay/receipt.json",
+    "sha256": "8a4c1fc0136ebff952287c21da5ff8da7fa8d75464e69e11504861a6c376c8d7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/mutants/m09-no-ledger-entry/receipt.json",
+    "sha256": "bc4d89eaa2bf8f2e5607dc01f2bb0072c4427b450765481d01ede41d5e2288e9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/trace_cleanup.rs"
+  ],
+  "failureContains": [
+    "No such file"
+  ],
+  "killedBy": [
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back"
+  ]
+}

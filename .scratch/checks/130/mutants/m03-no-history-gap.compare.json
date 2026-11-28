@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-e2e/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/m03-no-history-gap/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/store/erasure.rs"
+ ],
+ "failureContains": [
+  "one gap"
+ ]
+}

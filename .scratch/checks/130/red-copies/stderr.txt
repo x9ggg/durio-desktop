@@ -1,0 +1,5 @@
+apps/desktop/src-tauri/src/trace_cleanup.rs:23:5: warning: field `area` is never read
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-8eead79457041ff8)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

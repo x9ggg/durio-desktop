@@ -1,0 +1,22 @@
+
+running 3 tests
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... FAILED
+test trace_cleanup::tests::a_finished_run_with_accepted_changes_is_erased ... ok
+test trace_cleanup::tests::a_run_that_cannot_be_erased_is_refused_when_picked_and_skipped_by_date_with_its_reason ... ok
+
+failures:
+
+---- trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked stdout ----
+
+thread 'trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked' (49553462) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:321:9:
+assertion `left == right` failed
+  left: [InAppCopy { kind: Snapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/backups/core-v1-01a21c30-4458-7bf3-b2cd-4b7b258888fa.db", saved_at: 1795769255000 }, InAppCopy { kind: Replaced, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/replaced/core-1795769255810", saved_at: 1795769255810 }, InAppCopy { kind: Snapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/backups/core-v1-01a22156-a440-789d-8f5a-46bcbf85d0ef.db", saved_at: 1795855656000 }, InAppCopy { kind: FailedSnapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/backups/core-v1-01a22156-a828-7b71-8f6f-95a0c0a6843e.db.partial", saved_at: 1795855657000 }, InAppCopy { kind: Replaced, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/replaced/core-1795855658000", saved_at: 1795855658000 }]
+ right: [InAppCopy { kind: Snapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/backups/core-v1-01a22156-a440-789d-8f5a-46bcbf85d0ef.db", saved_at: 1795855656000 }, InAppCopy { kind: FailedSnapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/backups/core-v1-01a22156-a828-7b71-8f6f-95a0c0a6843e.db.partial", saved_at: 1795855657000 }, InAppCopy { kind: Replaced, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY5YXIi/apps/durio-data/replaced/core-1795855658000", saved_at: 1795855658000 }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 1258 filtered out; finished in 1.38s
+

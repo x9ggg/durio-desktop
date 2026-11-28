@@ -1,0 +1,525 @@
+//! 追踪彻底清除（票 130）：删除所选 Run 的原始记录与统计贡献、只属于它们的 Turn／Session／Task、改动批次与检查点，
+//! 写一条历史缺口。仍属于存活对象的记录只断开指向被删对象的引用（裁定 durio-judge-125b 第 1–7 条）。
+
+use std::collections::{BTreeSet, HashMap};
+
+use durio_protocol::app::{CleanupRefusal, HistoryGap, SharedAttachment, SkippedRun, TraceErasure};
+use durio_protocol::verification::{ItemJudgment, PlanItem, PlanSource};
+use rusqlite::{OptionalExtension, Transaction, params};
+
+use super::CoreStore;
+use super::cleanup::{referenced, sent_attachments};
+use super::recovery::UNSETTLED_WRITERS;
+
+/// 需求来源里来自已清除 Turn 的摘录换成这句（裁定第 5 条）。
+pub const ERASED_INPUT: &str = "来源输入已彻底清除";
+/// 带缺口结束采用的证据（ToolCall）已彻底清除时，在该缺口的失效原因里记下这句（裁定第 5 条）。
+pub const ERASED_EVIDENCE: &str = "证据已彻底清除";
+
+/// 彻底清除的方式。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Erasing {
+    /// 只求出结果，不改动（确认框用）。
+    Preview,
+    /// 清除可以清除的 Run；`whole` 为真时，有任何一个不能清除就整次不做。
+    Erase { whole: bool },
+    /// 快照恢复后按账本重放：账本里已获准的 Run 不论此刻状态都清除。
+    Replay,
+}
+
+/// 一次彻底清除的结果，以及被清除的 Run 中最早的受理时刻（列出应用内副本用；没有清除时为 None）。
+pub struct Erased {
+    pub done: TraceErasure,
+    pub earliest: Option<i64>,
+}
+
+impl CoreStore {
+    /// 这些 Run 的改动批次（Run、批次），供调用方在事务之外判断批次的保留理由。
+    pub fn run_batches(&self, run_ids: &[String]) -> rusqlite::Result<Vec<(String, String)>> {
+        let mut found = vec![];
+        let mut statement = self
+            .conn
+            .prepare("SELECT run_id, id FROM change_batch WHERE run_id = ?1 ORDER BY seq")?;
+        for run_id in run_ids {
+            for row in statement.query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?)))? {
+                found.push(row?);
+            }
+        }
+        Ok(found)
+    }
+
+    /// 彻底清除 `run_ids` 里能清除的 Run（核心库里没有的忽略），在一个事务里完成。`held` 是事务之外判断出的批次
+    /// 保留理由（按 Run）；固定与恢复中在事务里再核对一次。`before_commit` 在提交之前拿到结果（写账本），失败则
+    /// 整次不做。
+    pub fn erase_runs(
+        &mut self,
+        run_ids: &[String],
+        held: &HashMap<String, CleanupRefusal>,
+        now: i64,
+        erasing: Erasing,
+        before_commit: impl FnOnce(&TraceErasure) -> Result<(), String>,
+    ) -> Result<Erased, String> {
+        let columns = self.blob_reference_columns().map_err(|e| e.to_string())?;
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        let erased =
+            erase_in(&tx, &columns, run_ids, held, now, erasing).map_err(|e| e.to_string())?;
+        match erasing {
+            Erasing::Preview => return Ok(erased),
+            Erasing::Erase { whole: true } if !erased.done.skipped.is_empty() => {
+                return Err(format!(
+                    "有 {} 个 Run 不能彻底清除：{}",
+                    erased.done.skipped.len(),
+                    erased
+                        .done
+                        .skipped
+                        .iter()
+                        .map(|s| format!("{}（{}）", s.run_id, refusal_text(s.reason)))
+                        .collect::<Vec<_>>()
+                        .join("、")
+                ));
+            }
+            _ => {}
+        }
+        if !erased.done.erased.is_empty() {
+            before_commit(&erased.done)?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(erased)
+    }
+
+    /// 一个 Task 涉及的历史缺口：它的部分 Run 已被彻底清除，合计不再完整。
+    pub fn task_history_gaps(&self, task_id: &str) -> rusqlite::Result<Vec<HistoryGap>> {
+        gaps(
+            &self.conn,
+            "WHERE EXISTS (SELECT 1 FROM json_each(task_ids) WHERE value = ?1)",
+            task_id,
+        )
+    }
+
+    /// 一个 Workspace 的全部历史缺口，按写入顺序（导出经 [`super::TraceSnapshot`] 读同一份）。
+    #[cfg(test)]
+    pub fn workspace_history_gaps(&self, workspace_id: &str) -> rusqlite::Result<Vec<HistoryGap>> {
+        gaps(&self.conn, "WHERE workspace_id = ?1", workspace_id)
+    }
+}
+
+pub(super) fn gaps(
+    conn: &rusqlite::Connection,
+    condition: &str,
+    value: &str,
+) -> rusqlite::Result<Vec<HistoryGap>> {
+    conn.prepare(&format!(
+        "SELECT workspace_id, task_ids, from_at, to_at, erased_at FROM history_gap {condition} ORDER BY id"
+    ))?
+    .query_map([value], |r| {
+        let tasks: String = r.get(1)?;
+        Ok(HistoryGap {
+            workspace_id: r.get(0)?,
+            task_ids: serde_json::from_str(&tasks).unwrap_or_default(),
+            from: r.get(2)?,
+            to: r.get(3)?,
+            erased_at: r.get(4)?,
+        })
+    })?
+    .collect()
+}
+
+/// 拒绝原因的说明（宿主报错用；界面另有文案）。
+fn refusal_text(reason: CleanupRefusal) -> &'static str {
+    match reason {
+        CleanupRefusal::Running => "尚未结束，请先结束",
+        CleanupRefusal::Paused => "已暂停，请先结束",
+        CleanupRefusal::Pinned => "有已固定的批次",
+        CleanupRefusal::PendingReview => "有待审阅的批次",
+        CleanupRefusal::Conflict => "有冲突处理中的批次",
+        CleanupRefusal::Restoring => "有恢复中的批次",
+        CleanupRefusal::ProcessesRunning => "请先停止该 Run 启动的命令、开发服务器或后台作业",
+        CleanupRefusal::ProcessesUnconfirmed => "进程是否已停止尚未确认，请先处理进程恢复",
+    }
+}
+
+/// 被清除的一个 Run 的身份与关系。
+struct Doomed {
+    run_id: String,
+    workspace_id: String,
+    task_id: String,
+    turn_id: String,
+    accepted_at: i64,
+}
+
+fn erase_in(
+    tx: &Transaction<'_>,
+    columns: &[(String, String)],
+    run_ids: &[String],
+    held: &HashMap<String, CleanupRefusal>,
+    now: i64,
+    erasing: Erasing,
+) -> rusqlite::Result<Erased> {
+    let mut done = TraceErasure {
+        erased: vec![],
+        skipped: vec![],
+        shared_attachments: vec![],
+        copies: vec![],
+        copies_deleted: false,
+    };
+    let mut doomed = vec![];
+    for run_id in run_ids {
+        let Some(run) = identity(tx, run_id)? else {
+            continue;
+        };
+        let refusal = match erasing {
+            Erasing::Replay => None,
+            _ => standing(tx, run_id)?.or_else(|| held.get(run_id).copied()),
+        };
+        match refusal {
+            Some(reason) => done.skipped.push(SkippedRun {
+                run_id: run_id.clone(),
+                reason,
+            }),
+            None => doomed.push(run),
+        }
+    }
+    let mut attachments = vec![];
+    for run in &doomed {
+        attachments.extend(sent_attachments(tx, &run.run_id)?);
+        erase(tx, run, now)?;
+        done.erased.push(run.run_id.clone());
+    }
+    for (run_id, path, blob) in attachments {
+        if referenced(tx, columns, &blob)? {
+            done.shared_attachments
+                .push(SharedAttachment { run_id, path });
+        }
+    }
+    record_gaps(tx, &doomed, now)?;
+    Ok(Erased {
+        done,
+        earliest: doomed.iter().map(|d| d.accepted_at).min(),
+    })
+}
+
+fn identity(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Doomed>> {
+    tx.query_row(
+        "SELECT r.id, r.workspace_id, r.task_id, r.turn_id, t.accepted_at FROM run r
+         JOIN turn t ON t.id = r.turn_id WHERE r.id = ?1",
+        [run_id],
+        |r| {
+            Ok(Doomed {
+                run_id: r.get(0)?,
+                workspace_id: r.get(1)?,
+                task_id: r.get(2)?,
+                turn_id: r.get(3)?,
+                accepted_at: r.get(4)?,
+            })
+        },
+    )
+    .optional()
+}
+
+/// 事务里能核对的拒绝原因：未结束、暂停、进程未收束，以及固定与恢复中的批次。
+fn standing(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<CleanupRefusal>> {
+    let (ended, paused, unsettled, running, pinned, restoring): (bool, bool, bool, bool, bool, bool) =
+        tx.query_row(
+            &format!(
+                "WITH unsettled(run_id) AS ({UNSETTLED_WRITERS})
+                 SELECT r.ended_at IS NOT NULL,
+                   EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL),
+                   EXISTS (SELECT 1 FROM unsettled u WHERE u.run_id = r.id),
+                   EXISTS (SELECT 1 FROM tool_call c WHERE c.run_id = r.id AND c.state = 'running')
+                     OR EXISTS (SELECT 1 FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+                       WHERE coalesce(j.source_run_id, i.run_id) = r.id AND i.ended_at IS NULL),
+                   EXISTS (SELECT 1 FROM change_batch b WHERE b.run_id = r.id AND b.pinned_at IS NOT NULL),
+                   EXISTS (SELECT 1 FROM checkpoint_restore cr JOIN change_batch b ON b.id = cr.batch_id
+                     WHERE b.run_id = r.id AND cr.ended_at IS NULL)
+                 FROM run r WHERE r.id = ?1"
+            ),
+            [run_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+        )?;
+    Ok(match () {
+        () if paused => Some(CleanupRefusal::Paused),
+        () if !ended => Some(CleanupRefusal::Running),
+        () if unsettled && running => Some(CleanupRefusal::ProcessesRunning),
+        () if unsettled => Some(CleanupRefusal::ProcessesUnconfirmed),
+        () if pinned => Some(CleanupRefusal::Pinned),
+        () if restoring => Some(CleanupRefusal::Restoring),
+        () => None,
+    })
+}
+
+/// 删除一个 Run 的全部记录；子记录在前。
+fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
+    let id = run.run_id.as_str();
+    let calls = "(SELECT id FROM tool_call WHERE run_id = ?1)";
+    let batches = "(SELECT id FROM change_batch WHERE run_id = ?1)";
+    let instances =
+        "(SELECT i.id FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+                      WHERE coalesce(j.source_run_id, i.run_id) = ?1)";
+    let shared_task: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM run WHERE task_id = ?1 AND id <> ?2)",
+        [&run.task_id, &run.run_id],
+        |r| r.get(0),
+    )?;
+    // 带缺口结束采用的证据在 ToolCall 删除之前改写。
+    if shared_task {
+        scrub_gap_evidence(tx, run)?;
+    }
+    // 保存的规则保留，只断开指向被删审批的来源（裁定第 1 条）。
+    tx.execute(
+        "UPDATE workspace_rule SET approval_id = NULL, approval_erased_at = ?2
+         WHERE approval_id IN (SELECT id FROM approval WHERE run_id = ?1)",
+        params![id, now],
+    )?;
+    // 它启动的开发服务器与接管出的后台作业（已确认收束，裁定第 2 条）。
+    let sessions: Vec<String> = tx
+        .prepare(&format!(
+            "SELECT DISTINCT session_id FROM terminal_instance WHERE id IN {instances}"
+        ))?
+        .query_map([id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for sql in [
+        format!(
+            "DELETE FROM process_recovery WHERE kind = 'instance' AND holder_id IN {instances}"
+        ),
+        format!("DELETE FROM process_recovery WHERE kind = 'toolCall' AND holder_id IN {calls}"),
+        "DELETE FROM background_job WHERE source_run_id = ?1".to_owned(),
+        "DELETE FROM terminal_instance WHERE run_id = ?1".to_owned(),
+    ] {
+        tx.execute(&sql, [id])?;
+    }
+    for session in sessions {
+        tx.execute(
+            "DELETE FROM terminal_session WHERE id = ?1
+             AND NOT EXISTS (SELECT 1 FROM terminal_instance WHERE session_id = ?1)",
+            [session],
+        )?;
+    }
+    // 改动批次与它们的检查点、恢复与接受。
+    let checkpoints: Vec<String> = tx
+        .prepare(&format!(
+            "SELECT baseline_id FROM change_batch WHERE run_id = ?1 AND baseline_id IS NOT NULL
+             UNION SELECT checkpoint_id FROM change_batch_result WHERE batch_id IN {batches}"
+        ))?
+        .query_map([id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for sql in [
+        format!(
+            "DELETE FROM restore_item WHERE restore_id IN
+             (SELECT id FROM checkpoint_restore WHERE batch_id IN {batches})"
+        ),
+        format!("DELETE FROM checkpoint_restore WHERE batch_id IN {batches}"),
+        format!("DELETE FROM change_acceptance WHERE batch_id IN {batches}"),
+        format!("DELETE FROM change_batch_result WHERE batch_id IN {batches}"),
+        "DELETE FROM change_batch WHERE run_id = ?1".to_owned(),
+    ] {
+        tx.execute(&sql, [id])?;
+    }
+    for checkpoint in checkpoints {
+        for table in ["checkpoint_entry", "checkpoint_exclusion", "checkpoint_gap"] {
+            tx.execute(
+                &format!("DELETE FROM {table} WHERE checkpoint_id = ?1"),
+                [&checkpoint],
+            )?;
+        }
+        tx.execute("DELETE FROM code_checkpoint WHERE id = ?1", [&checkpoint])?;
+    }
+    // 审批、工具调用、模型请求与 Attempt（含用量测量）、事件、暂停与控制。
+    for sql in [
+        "DELETE FROM approval WHERE run_id = ?1".to_owned(),
+        format!("DELETE FROM verification_check WHERE tool_call_id IN {calls}"),
+        format!("DELETE FROM tool_step WHERE tool_call_id IN {calls}"),
+        "DELETE FROM tool_call WHERE run_id = ?1".to_owned(),
+        "DELETE FROM tool_call_proposal WHERE run_id = ?1".to_owned(),
+        "DELETE FROM attempt WHERE model_request_id IN (SELECT id FROM model_request WHERE run_id = ?1)"
+            .to_owned(),
+        "DELETE FROM model_request WHERE run_id = ?1".to_owned(),
+        "DELETE FROM run_event WHERE run_id = ?1".to_owned(),
+        "DELETE FROM run_event_gap WHERE run_id = ?1".to_owned(),
+        "DELETE FROM run_control WHERE run_id = ?1".to_owned(),
+        "DELETE FROM run_pause WHERE run_id = ?1".to_owned(),
+    ] {
+        tx.execute(&sql, [id])?;
+    }
+    // 门控决定保留，只断开被删的 Run 与 Turn；绑定过 Turn 的记为已使用（裁定第 4 条）。
+    tx.execute(
+        "UPDATE buffer_decision SET run_id = NULL WHERE run_id = ?1",
+        [id],
+    )?;
+    tx.execute(
+        "UPDATE buffer_decision SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
+        params![run.turn_id, now],
+    )?;
+    let session: String = tx.query_row(
+        "SELECT session_id FROM turn WHERE id = ?1",
+        [&run.turn_id],
+        |r| r.get(0),
+    )?;
+    let agent: String = tx.query_row(
+        "SELECT agent_instance_id FROM run WHERE id = ?1",
+        [id],
+        |r| r.get(0),
+    )?;
+    if shared_task {
+        scrub_requirement(tx, run)?;
+    }
+    tx.execute(
+        "UPDATE verification_plan SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
+        params![run.turn_id, now],
+    )?;
+    tx.execute(
+        "DELETE FROM turn_context WHERE turn_id = ?1",
+        [&run.turn_id],
+    )?;
+    tx.execute("DELETE FROM run WHERE id = ?1", [id])?;
+    tx.execute("DELETE FROM turn WHERE id = ?1", [&run.turn_id])?;
+    // 共享的 AgentInstance 保留；最后才清理没有剩余引用的 Task／Session（裁定第 6 条）。
+    tx.execute(
+        "DELETE FROM agent_instance WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM run WHERE agent_instance_id = ?1)",
+        [&agent],
+    )?;
+    if !shared_task {
+        erase_task(tx, &run.task_id)?;
+    }
+    tx.execute(
+        "DELETE FROM session WHERE id = ?1
+         AND NOT EXISTS (SELECT 1 FROM task WHERE session_id = ?1)
+         AND NOT EXISTS (SELECT 1 FROM turn WHERE session_id = ?1)",
+        [session],
+    )?;
+    Ok(())
+}
+
+/// 最后一个 Run 清除后，Task 的计划、检查、确认、带缺口结束与修复延长随 Task 删除。
+fn erase_task(tx: &Transaction<'_>, task_id: &str) -> rusqlite::Result<()> {
+    let plans = "(SELECT id FROM verification_plan WHERE task_id = ?1)";
+    for sql in [
+        format!("DELETE FROM verification_check WHERE plan_id IN {plans}"),
+        "DELETE FROM verification_confirmation WHERE task_id = ?1".to_owned(),
+        "DELETE FROM verification_gap_acceptance WHERE task_id = ?1".to_owned(),
+        "DELETE FROM verification_plan WHERE task_id = ?1".to_owned(),
+        "DELETE FROM repair_grant WHERE task_id = ?1".to_owned(),
+        "DELETE FROM agent_instance WHERE task_id = ?1".to_owned(),
+        "DELETE FROM task WHERE id = ?1".to_owned(),
+    ] {
+        tx.execute(&sql, [task_id])?;
+    }
+    Ok(())
+}
+
+/// 共享 Task 里，计划版本与用户确认的需求来源中来自这个 Turn 的输入摘录换成 [`ERASED_INPUT`]（裁定第 5 条）。
+/// 需求来源按受理顺序列出当时 Task 的每个 Turn；之前清除的 Turn 留下占位、更早清除的不在其中，所以第 k 个
+/// 不是占位的来源就是此刻仍在的第 k 个 Turn。
+fn scrub_requirement(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()> {
+    let k: usize = tx.query_row(
+        "SELECT count(*) FROM run WHERE task_id = ?1 AND turn_seq < (SELECT turn_seq FROM run WHERE id = ?2)",
+        [&run.task_id, &run.run_id],
+        |r| r.get(0),
+    )?;
+    let scrub = |sources: &mut Vec<PlanSource>| {
+        let target = sources
+            .iter_mut()
+            .filter(|s| s.path.is_none() && s.excerpt != ERASED_INPUT)
+            .nth(k);
+        if let Some(source) = target {
+            source.excerpt = ERASED_INPUT.to_owned();
+        }
+    };
+    for (table, column) in [
+        ("verification_plan", "items"),
+        ("verification_confirmation", "item"),
+    ] {
+        let rows: Vec<(i64, String)> = tx
+            .prepare(&format!(
+                "SELECT rowid, {column} FROM {table} WHERE task_id = ?1"
+            ))?
+            .query_map([&run.task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (rowid, text) in rows {
+            let rewritten = match table {
+                "verification_plan" => {
+                    let mut items: Vec<PlanItem> = parse(&text)?;
+                    items
+                        .iter_mut()
+                        .filter(|i| i.key == "requirement")
+                        .for_each(|i| scrub(&mut i.sources));
+                    serde_json::to_string(&items)
+                }
+                _ => {
+                    let mut item: PlanItem = parse(&text)?;
+                    if item.key == "requirement" {
+                        scrub(&mut item.sources);
+                    }
+                    serde_json::to_string(&item)
+                }
+            }
+            .expect("计划条目可以序列化");
+            tx.execute(
+                &format!("UPDATE {table} SET {column} = ?2 WHERE rowid = ?1"),
+                params![rowid, rewritten],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// 共享 Task 的带缺口结束保留当时的决定；采用的证据是这个 Run 的 ToolCall 时，证据改为空并记下已彻底清除。
+fn scrub_gap_evidence(tx: &Transaction<'_>, run: &Doomed) -> rusqlite::Result<()> {
+    let calls: Vec<String> = tx
+        .prepare("SELECT id FROM tool_call WHERE run_id = ?1")?
+        .query_map([&run.run_id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let rows: Vec<(String, String)> = tx
+        .prepare("SELECT id, gaps FROM verification_gap_acceptance WHERE task_id = ?1")?
+        .query_map([&run.task_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (id, text) in rows {
+        let mut gaps: Vec<ItemJudgment> = parse(&text)?;
+        let mut changed = false;
+        for gap in &mut gaps {
+            if gap.evidence.as_ref().is_some_and(|e| calls.contains(e)) {
+                gap.evidence = None;
+                gap.stale.push(ERASED_EVIDENCE.to_owned());
+                changed = true;
+            }
+        }
+        if changed {
+            tx.execute(
+                "UPDATE verification_gap_acceptance SET gaps = ?2 WHERE id = ?1",
+                params![id, serde_json::to_string(&gaps).expect("缺口可以序列化")],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn parse<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Result<T> {
+    serde_json::from_str(text).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e))
+    })
+}
+
+/// 每个 Workspace 一行历史缺口：所涉 Task 与受理时间范围。
+fn record_gaps(tx: &Transaction<'_>, doomed: &[Doomed], now: i64) -> rusqlite::Result<()> {
+    let workspaces: BTreeSet<&str> = doomed.iter().map(|d| d.workspace_id.as_str()).collect();
+    for workspace in workspaces {
+        let runs: Vec<&Doomed> = doomed
+            .iter()
+            .filter(|d| d.workspace_id == workspace)
+            .collect();
+        let tasks: BTreeSet<&str> = runs.iter().map(|d| d.task_id.as_str()).collect();
+        let from = runs.iter().map(|d| d.accepted_at).min().unwrap_or(now);
+        let to = runs.iter().map(|d| d.accepted_at).max().unwrap_or(now);
+        tx.execute(
+            "INSERT INTO history_gap (workspace_id, task_ids, from_at, to_at, erased_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                workspace,
+                serde_json::to_string(&tasks).expect("Task 身份可以序列化"),
+                from,
+                to,
+                now
+            ],
+        )?;
+    }
+    Ok(())
+}

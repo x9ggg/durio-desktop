@@ -55,14 +55,14 @@ use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
     BufferDraft, CheckFile, ContentCleanup, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
     FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
-    ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
+    HistoryGap, ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
     RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
     SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
     SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceExport, TurnSubmission,
-    WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport,
+    TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -685,6 +685,39 @@ async fn clean_run_content(
 ) -> Result<ContentCleanup, String> {
     let cleanup = host.cleanup.clone();
     off_main(move || cleanup.clean(&workspace_id, &selection)).await?
+}
+
+/// 追踪彻底清除的预演（票 130）：确认框据此写明范围、跳过的 Run 与原因、仍在本机的附件与应用内副本。
+#[tauri::command]
+async fn preview_trace_erasure(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+) -> Result<TraceErasure, String> {
+    let cleanup = host.cleanup.clone();
+    off_main(move || cleanup.preview_erasure(&workspace_id, &selection)).await?
+}
+
+/// 追踪彻底清除（票 130）；`delete_copies` 为真时一并删除仍含这些记录的应用内副本。
+#[tauri::command]
+async fn erase_runs(
+    host: State<'_, Host>,
+    workspace_id: String,
+    selection: RunSelection,
+    delete_copies: bool,
+) -> Result<TraceErasure, String> {
+    let cleanup = host.cleanup.clone();
+    off_main(move || cleanup.erase(&workspace_id, &selection, delete_copies)).await?
+}
+
+/// 一个 Task 涉及的历史缺口（票 130）。
+#[tauri::command]
+async fn task_history_gaps(
+    host: State<'_, Host>,
+    task_id: String,
+) -> Result<Vec<HistoryGap>, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.task_history_gaps(&task_id)).await?
 }
 
 /// 「导出…」（票 131）：每次由用户选择目标目录，取消时为 None；导出在阻塞线程上进行。
@@ -1356,6 +1389,9 @@ fn main() {
             count_selected_runs,
             preview_content_cleanup,
             clean_run_content,
+            preview_trace_erasure,
+            erase_runs,
+            task_history_gaps,
             export_runs,
             task_runs,
             run_detail,

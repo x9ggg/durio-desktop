@@ -110,7 +110,7 @@ async fn a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_env
     assert_eq!(
         plan.origin,
         PlanOrigin::Discovered {
-            turn_id: run.turn_id.clone()
+            turn_id: Some(run.turn_id.clone())
         }
     );
     let test = plan.items.iter().find(|i| i.key == "script:test").unwrap();

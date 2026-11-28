@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/baseline-ui/receipt.json",
+    "sha256": "b07577e4ae28836edf0edd6470356d65da76bed7d83e13f19b515c433cb2341b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130/.scratch/checks/130/mutants/u1-refused-pick-confirmable/receipt.json",
+    "sha256": "77e47f76d578fdadcf152414d79e89863b3a453f052eae349603b2e609482a96"
+  },
+  "actualChanges": [
+    "apps/desktop/src/contentCleanupView.ts"
+  ],
+  "failureContains": [
+    "true !== false"
+  ],
+  "killedBy": [
+    "票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date"
+  ]
+}

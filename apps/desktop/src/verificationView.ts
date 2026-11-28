@@ -80,7 +80,9 @@ export function planHeading(view: VerificationView | null): string {
   if (!plan) return `${task}：没有 Verification Plan（早于票 67 的任务，或计划没能保存）。`;
   const origin =
     plan.origin.kind === 'discovered'
-      ? '受理 Turn 时由宿主发现'
+      ? plan.origin.turnId === null
+        ? '自动发现（来源 Turn 已彻底清除）'
+        : '受理 Turn 时由宿主发现'
       : `用户调整 ${plan.origin.itemKey}：${plan.origin.reason}`;
   return `${task} · 计划 v${plan.version}（${origin}）`;
 }
@@ -364,11 +366,16 @@ export function reportView(view: VerificationView | null): ReportCell {
     gaps: report.gaps.length ? `未通过的必需条件：${report.gaps.join('、')}` : '',
     unsaved: report.unsaved.length ? `有未保存缓冲：${report.unsaved.join('、')}；结论只覆盖磁盘版本` : '',
     rows: report.items.map(judgmentRow),
-    acceptances: view.acceptances.map(
-      (a) =>
+    acceptances: view.acceptances.map((a) => {
+      // 票 130：当时采用的证据（ToolCall）已彻底清除，决定保留。
+      const gone = a.gaps.filter((g) => g.stale.includes('证据已彻底清除')).map((g) => g.itemKey);
+      return (
         `用户带缺口结束（计划 v${a.planVersion}，当时结论：${CONCLUSION[a.conclusion][0]}；理由：${a.reason}）。` +
-        `缺口：${a.gaps.map((g) => g.itemKey).join('、')}。这不是 Verification 通过，也不豁免 durio 的阶段门槛。`,
-    ),
+        `缺口：${a.gaps.map((g) => g.itemKey).join('、')}。` +
+        (gone.length > 0 ? `证据已彻底清除：${gone.join('、')}。` : '') +
+        '这不是 Verification 通过，也不豁免 durio 的阶段门槛。'
+      );
+    }),
     canEnd: report.conclusion !== 'passed',
     canConfirm: requirement !== undefined && requirement.conclusion !== 'passed',
   };

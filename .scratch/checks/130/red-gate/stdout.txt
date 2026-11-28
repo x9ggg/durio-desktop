@@ -1,0 +1,20 @@
+
+running 1 test
+test store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used ... FAILED
+
+failures:
+
+---- store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used stdout ----
+
+thread 'store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used' (48996303) panicked at apps/desktop/src-tauri/src/store/turns/tests.rs:669:5:
+assertion `left == right` failed: an erased turn does not hand its decision to another
+  left: Ok(RunSummary { id: "r2", task_id: "01a2213e-e6eb-72f2-9d5c-9cfb18736b96", session_id: "01a2213e-e6eb-72f2-9d5c-9cfa979a31bf", turn_id: "01a2213e-e6eb-72f2-9d5c-9cfd54e4b7d4", turn_seq: 1, workspace_id: "01a2213e-e6e1-7506-8c3d-5f4852f23ecd", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpY0ntyx", input: "go", status: Accepted, output: None, trace_gap: None, accepted_at: 1795854100203, ended_at: None, model_request_count: 0, stop_request: None, unsettled_processes: 0, pause: None, reconciled_at: None, last_attempt_unreachable: false, content_cleared_at: None })
+ right: Err(GateDecision)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1257 filtered out; finished in 0.10s
+

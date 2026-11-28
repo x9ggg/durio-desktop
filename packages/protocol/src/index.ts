@@ -970,7 +970,7 @@ export type AttachmentRequest = { "kind": "gitConflicts" } | { "kind": "file", p
  * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
  * 重试；宿主在核心库提交事务之后才返回受理。
  */
-export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "conflict", runId: string, };
+export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "conflict", runId: string, } | { "kind": "erased", runId: string, };
 
 /**
  * 从核心库读回的 Run。
@@ -1043,7 +1043,7 @@ export type RunSelection = { "kind": "runs", runIds: Array<string>, } | { "kind"
 /**
  * 追踪内容清理不处理的 Run 的原因（票 129）：先结束它。
  */
-export type CleanupRefusal = "running" | "paused";
+export type CleanupRefusal = "running" | "paused" | "pinned" | "pendingReview" | "conflict" | "restoring" | "processesRunning" | "processesUnconfirmed";
 
 export type SkippedRun = { runId: string, reason: CleanupRefusal, };
 
@@ -1072,6 +1072,55 @@ alreadyCleared: Array<string>,
  * 不能清理而跳过的 Run 及原因。
  */
 skipped: Array<SkippedRun>, sharedAttachments: Array<SharedAttachment>, };
+
+/**
+ * 仍含所选 Run 记录的一份应用内副本（票 130）。
+ */
+export type InAppCopy = { kind: InAppCopyKind, path: string, 
+/**
+ * 副本建立的时刻（毫秒）。
+ */
+savedAt: number, };
+
+export type InAppCopyKind = "snapshot" | "failedSnapshot" | "replaced";
+
+/**
+ * 一次追踪彻底清除的结果，或它的预演（票 130）。
+ */
+export type TraceErasure = { 
+/**
+ * 本次清除（预演时为将要清除）的 Run。
+ */
+erased: Array<string>, 
+/**
+ * 不能清除而跳过的 Run 及原因。
+ */
+skipped: Array<SkippedRun>, 
+/**
+ * 清除后仍被其他记录引用、因此仍在本机的附件。
+ */
+sharedAttachments: Array<SharedAttachment>, 
+/**
+ * 仍含这些记录的应用内副本：晚于其中最早一个 Run 的迁移前快照与失败材料，以及被替换库。
+ */
+copies: Array<InAppCopy>, 
+/**
+ * 这些副本已一并删除（只在确认时勾选「一并删除这些副本」后为真）。
+ */
+copiesDeleted: boolean, };
+
+/**
+ * 彻底清除留下的「历史缺口」（票 130）：只含范围与时间，不含金额与内容。
+ */
+export type HistoryGap = { workspaceId: string, 
+/**
+ * 被清除的 Run 所属的 Task（其中一些可能已随之删除）。
+ */
+taskIds: Array<string>, 
+/**
+ * 被清除的 Run 中最早与最晚的受理时刻。
+ */
+from: number, to: number, erasedAt: number, };
 
 /**
  * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。
@@ -1568,7 +1617,7 @@ reason: string, sources: Array<PlanSource>, adjustment: PlanAdjustment | null, }
 /**
  * 计划版本从何而来。
  */
-export type PlanOrigin = { "kind": "discovered", turnId: string, } | { "kind": "adjusted", itemKey: string, reason: string, };
+export type PlanOrigin = { "kind": "discovered", turnId: string | null, } | { "kind": "adjusted", itemKey: string, reason: string, };
 
 /**
  * Verification Plan 的一个版本。
@@ -1908,9 +1957,9 @@ export type WorkspaceRuleView = { id: number,
  */
 path: string, action: AccessAction, purpose: string, 
 /**
- * 来自哪次批准。
+ * 来自哪次批准；来源审批已彻底清除时为 None（票 130）。
  */
-approvalId: string, savedAt: number, 
+approvalId: string | null, savedAt: number, 
 /**
  * 此刻按实际资源重验的结果：不通过时为原因（规则不生效）。
  */

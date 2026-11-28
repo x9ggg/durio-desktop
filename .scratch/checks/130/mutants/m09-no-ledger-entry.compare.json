@@ -1,0 +1,10 @@
+{
+ "baseline": ".scratch/checks/130/baseline-replay/receipt.json",
+ "mutant": ".scratch/checks/130/mutants/m09-no-ledger-entry/receipt.json",
+ "changedInputs": [
+  "apps/desktop/src-tauri/src/trace_cleanup.rs"
+ ],
+ "failureContains": [
+  "No such file"
+ ]
+}

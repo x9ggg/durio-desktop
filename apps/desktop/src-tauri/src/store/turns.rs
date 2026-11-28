@@ -218,7 +218,7 @@ pub(super) fn record_turn(
             .execute(
                 "UPDATE buffer_decision SET turn_id = ?1
                  WHERE id = ?2 AND workspace_id = ?3 AND occasion = 'sendTask'
-                   AND choice IN ('save', 'diskOnly') AND turn_id IS NULL",
+                   AND choice IN ('save', 'diskOnly') AND turn_id IS NULL AND turn_erased_at IS NULL",
                 params![turn_id, decision, workspace_id],
             )
             .map_err(store_error)?;

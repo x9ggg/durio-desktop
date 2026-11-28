@@ -461,6 +461,30 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     ));
 }
 
+/// 票 130（裁定第 5 条）：确认时与此刻的需求来源都换成了占位，两者相同也无法核实，确认不再适用。
+#[test]
+fn a_requirement_confirmation_whose_source_input_was_erased_cannot_be_verified() {
+    let erased = requirement(&[crate::store::ERASED_INPUT, "Also sort by date"]);
+    let confirmation = Confirmation {
+        id: "c1".into(),
+        item: erased.clone(),
+        note: "tried it in the browser".into(),
+        tested: Some(project()),
+        confirmed_at: 10,
+    };
+    let tools = tools();
+    let now = project();
+    let current = Current {
+        manifest: &now,
+        tools: Ok(&tools),
+        restored: &[],
+    };
+    assert!(has(
+        &confirmation_stale(&erased, &confirmation, &current),
+        &["彻底清除", "无法核实"]
+    ));
+}
+
 // —— 完成判断 ——
 
 fn plan(items: Vec<PlanItem>) -> VerificationPlan {
@@ -469,7 +493,7 @@ fn plan(items: Vec<PlanItem>) -> VerificationPlan {
         task_id: "t".into(),
         version: 3,
         origin: PlanOrigin::Discovered {
-            turn_id: "turn".into(),
+            turn_id: Some("turn".into()),
         },
         created_at: 1,
         items,

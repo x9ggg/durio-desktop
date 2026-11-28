@@ -209,14 +209,29 @@ test('票 75、132: the task scope is read from every run of the selected run’
         { id: 'r3', taskId: 't1' },
       ] as T;
     }
+    if (command === 'task_history_gaps') return [] as T;
     const usage = { finalReport: full(2, 1), snapshot: null, late: null };
     const binding = SCOPE;
     return (args?.runId === 'r1' ? { binding, modelRequests: [request([attempt({ usage })])] } : null) as T;
   };
   const summary = await readTaskUsage('t1', call, { rules: [usdRule()], rates: [] });
-  assert.deepEqual(calls, ['task_runs t1', 'run_detail r1', 'run_detail r3']);
+  assert.deepEqual(calls, ['task_runs t1', 'task_history_gaps t1', 'run_detail r1', 'run_detail r3']);
+  assert.equal(summary.history, null, 'no erasure touched this task');
   // r3 读不到 Trace：仍计为一个 Run，但没有可汇总的请求。
   assert.equal(summary.scope, 'Task 范围 · 2 个 Run · 1 次请求 · 1 次 Attempt');
   assert.equal(row(summary, '合计'), '3');
   assert.deepEqual(summary.cost, ['参考费用（估算，非实际扣款）：USD 0.003']);
+});
+
+test('票 130: a task some of whose runs were erased reads its totals as incomplete, with no amounts for what is gone', async () => {
+  const gap = { workspaceId: 'w1', taskIds: ['t1'], from: 1, to: 2, erasedAt: 3 };
+  const call = async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
+    if (command === 'task_runs') return [{ id: 'r1', taskId: 't1' }] as T;
+    if (command === 'task_history_gaps') return (args?.taskId === 't1' ? [gap, gap] : []) as T;
+    const usage = { finalReport: full(2, 1), snapshot: null, late: null };
+    return { binding: SCOPE, modelRequests: [request([attempt({ usage })])] } as T;
+  };
+  const summary = await readTaskUsage('t1', call, NO_BOOK);
+  assert.equal(summary.history, '历史不完整：这个 Task 有 Run 已彻底清除（2 次），合计不含它们');
+  assert.equal(row(summary, '合计'), '3', 'what remains is still summed');
 });

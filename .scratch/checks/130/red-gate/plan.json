@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::turns::tests::a_send_gate_decision_whose_turn_was_erased_stays_used"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；临时数据区与真实核心库；store/turns.rs 的绑定条件未看清除标记（桩）"
+}

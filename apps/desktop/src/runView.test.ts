@@ -267,6 +267,9 @@ test('the host’s reply to a submission: the received run, the original run of 
   const conflict = acceptanceOutcome({ kind: 'conflict', runId: 'r7' });
   assert.equal(conflict.runId, undefined, 'nothing new was received');
   assert.match(conflict.error ?? '', /r7/);
+  const erased = acceptanceOutcome({ kind: 'erased', runId: 'r5' });
+  assert.equal(erased.runId, undefined, '票 130: nothing is dispatched again');
+  assert.equal(erased.error, '这次提交的幂等键对应的原 Run r5 已彻底清除，未再执行');
 });
 
 test('request bodies are shown as formatted JSON when they are JSON', () => {

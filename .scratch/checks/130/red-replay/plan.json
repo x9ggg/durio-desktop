@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "host::tests::a_snapshot_restore_replays_the_ledger_so_an_erased_run_does_not_come_back"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；真实 Host::start 与快照恢复启动流程；ledger.rs 不重放彻底清除（桩）"
+}

@@ -1,4 +1,4 @@
-import type { AttemptView, ModelRequestView, PriceBook, RunDetail, RunSummary } from '@durio/protocol';
+import type { AttemptView, HistoryGap, ModelRequestView, PriceBook, RunDetail, RunSummary } from '@durio/protocol';
 import { attemptCost, costSummaryLines, type CostScope } from './costView.ts';
 import { COUNTS, type Count } from './runView.ts';
 
@@ -10,6 +10,8 @@ export interface UsageSummary {
   late: string | null;
   /** 参考费用与换算（costView）。 */
   cost: string[];
+  /** 范围里有 Run 已彻底清除时，合计不完整（票 130）；否则为 null。 */
+  history: string | null;
 }
 
 /** 一个 Run 的模型请求，及计价用的作用范围（该 Run 的 Binding）。 */
@@ -25,13 +27,17 @@ export function requestUsage(request: ModelRequestView, scope: CostScope, book: 
   return summarize(`请求 #${request.seq} · ${n} 次 Attempt（重试计入同一请求）`, request.attempts, cost);
 }
 
+function incomplete(gaps: HistoryGap[]): string | null {
+  return gaps.length === 0 ? null : `历史不完整：这个 Task 有 Run 已彻底清除（${gaps.length} 次），合计不含它们`;
+}
+
 /** Task 的全部 Run：每个 Attempt 只计一次，按所属 Run 的 Binding 计价。 */
-export function taskUsage(runs: RunRequests[], book: PriceBook): UsageSummary {
+export function taskUsage(runs: RunRequests[], book: PriceBook, gaps: HistoryGap[] = []): UsageSummary {
   const requests = runs.flatMap((r) => r.requests);
   const attempts = requests.flatMap((r) => r.attempts);
   const scope = `Task 范围 · ${runs.length} 个 Run · ${requests.length} 次请求 · ${attempts.length} 次 Attempt`;
   const costs = runs.flatMap((r) => r.requests.flatMap((q) => q.attempts.map((a) => attemptCost(a, r.scope, book))));
-  return summarize(scope, attempts, costSummaryLines(costs));
+  return { ...summarize(scope, attempts, costSummaryLines(costs)), history: incomplete(gaps) };
 }
 
 /**
@@ -46,6 +52,7 @@ function summarize(scope: string, attempts: AttemptView[], cost: string[]): Usag
       rows: COUNTS.map(([label]) => [label, '无记录']),
       late: null,
       cost,
+      history: null,
     };
   }
   const finals = attempts.flatMap((a) => (a.usage.finalReport ? [a.usage.finalReport] : []));
@@ -63,6 +70,7 @@ function summarize(scope: string, attempts: AttemptView[], cost: string[]): Usag
     rows: COUNTS.map(([label, field]) => [label, value(field)]),
     late: lateCount === 0 ? null : `${lateCount} 次 Attempt 有迟到报告（未采用，不计入上面的值）`,
     cost,
+    history: null,
   };
 }
 
@@ -89,11 +97,13 @@ export type Call = <T>(command: string, args?: Record<string, unknown>) => Promi
 /** 按 Task 向宿主读取它的全部 Run（票 132）及各自的 Trace 后汇总；读不到 Trace 的 Run 仍计入 Run 数，但没有可汇总的请求。 */
 export async function readTaskUsage(taskId: string, call: Call, book: PriceBook): Promise<UsageSummary> {
   const ids = (await call<RunSummary[]>('task_runs', { taskId })).map((r) => r.id);
+  const gaps = await call<HistoryGap[]>('task_history_gaps', { taskId });
   const details = await Promise.all(ids.map((runId) => call<RunDetail | null>('run_detail', { runId })));
   // 读不到 Trace 的 Run 没有 Binding：作用范围为空，不会匹配任何价格规则。
   const none: CostScope = { serviceId: null, modelService: '', modelId: '', protocol: '' };
   return taskUsage(
     details.map((d) => (d ? { scope: d.binding, requests: d.modelRequests } : { scope: none, requests: [] })),
     book,
+    gaps,
   );
 }

@@ -1,0 +1,20 @@
+
+running 1 test
+test trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked ... FAILED
+
+failures:
+
+---- trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked stdout ----
+
+thread 'trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked' (48894653) panicked at apps/desktop/src-tauri/src/trace_cleanup/tests.rs:274:9:
+assertion `left == right` failed
+  left: []
+ right: [InAppCopy { kind: Snapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp4XX60Y/apps/durio-data/backups/core-v1-01a22137-ae78-78ef-89a9-7c8e898d5597.db", saved_at: 1795853627000 }, InAppCopy { kind: FailedSnapshot, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp4XX60Y/apps/durio-data/backups/core-v1-01a22137-b260-7583-bf11-92ada6bc0fce.db.partial", saved_at: 1795853628000 }, InAppCopy { kind: Replaced, path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp4XX60Y/apps/durio-data/replaced/core-1795853629000", saved_at: 1795853629000 }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    trace_cleanup::tests::the_in_app_copies_holding_the_runs_are_listed_and_deleted_only_when_asked
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1254 filtered out; finished in 0.14s
+
