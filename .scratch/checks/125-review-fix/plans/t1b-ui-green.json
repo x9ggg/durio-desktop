@@ -1,0 +1,20 @@
+{
+ "parser": "tap",
+ "inputs": [
+  "apps/desktop/src",
+  "packages/protocol"
+ ],
+ "timeoutMs": 300000,
+ "environment": "macOS arm64；随包 Node",
+ "phase": "green",
+ "argv": [
+  "apps/desktop/sidecars/node/bin/node",
+  "--test",
+  "--test-reporter=tap",
+  "apps/desktop/src/approvalView.test.ts"
+ ],
+ "expectedTests": [
+  "裁定 T1b: a cleaned approval keeps what kind of access it was, so a kept job still reads as the job's authority",
+  "评审修复 P-15: an approval of a cleaned run reads as cleaned where its content was, not as unexplained"
+ ]
+}

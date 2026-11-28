@@ -57,7 +57,7 @@ export function describeApproval(approval: ApprovalView, tools: ToolCallView[], 
       ['规则版本', `Workspace 规则 v${approval.ruleVersion}`],
     ],
     resources: cleared
-      ? [CLEARED]
+      ? approval.resources.map((r) => `${ACTION[r.action]} · ${CLEARED}`)
       : approval.resources.map((r) => {
           const declared = r.requested === r.resolved ? '' : `（声明为 ${r.requested}）`;
           return `${ACTION[r.action]} · ${r.resolved}${declared}`;

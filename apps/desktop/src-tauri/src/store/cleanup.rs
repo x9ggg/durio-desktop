@@ -229,11 +229,12 @@ fn clear(
 }
 
 /// 已定 T1：导出视为内容的自由文本同样清掉（与导出一致）。必填的说明换成 [`CLEARED_INPUT`]，状态、哈希、大小
-/// 与时间保留；审批的资源清单置空；Git 效果保留状态与 SHA，只换掉分支名与未采集的说明。
+/// 与时间保留；审批资源只清路径、保留 action；Git 效果保留状态与 SHA，只换掉分支名与未采集的说明。
 fn clear_free_text(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
     let calls = "(SELECT id FROM tool_call WHERE run_id = ?1)";
     for sql in [
-        "UPDATE run SET status_detail = iif(status_detail IS NULL, NULL, ?2) WHERE id = ?1".to_owned(),
+        "UPDATE run SET status_detail = iif(status_detail IS NULL, NULL, ?2) WHERE id = ?1"
+            .to_owned(),
         "UPDATE turn_context SET detail = iif(detail IS NULL, NULL, ?2)
          WHERE turn_id = (SELECT turn_id FROM run WHERE id = ?1)"
             .to_owned(),
@@ -241,11 +242,28 @@ fn clear_free_text(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Re
          WHERE model_request_id IN (SELECT id FROM model_request WHERE run_id = ?1)"
             .to_owned(),
         "UPDATE tool_call SET detail = iif(detail IS NULL, NULL, ?2) WHERE run_id = ?1".to_owned(),
-        format!("UPDATE tool_step SET detail = iif(detail IS NULL, NULL, ?2) WHERE tool_call_id IN {calls}"),
-        "UPDATE approval SET resources = '[]', detail = iif(detail IS NULL, NULL, ?2) WHERE run_id = ?1"
-            .to_owned(),
+        format!(
+            "UPDATE tool_step SET detail = iif(detail IS NULL, NULL, ?2) WHERE tool_call_id IN {calls}"
+        ),
+        "UPDATE approval SET detail = iif(detail IS NULL, NULL, ?2) WHERE run_id = ?1".to_owned(),
     ] {
         tx.execute(&sql, [run_id, CLEARED_INPUT])?;
+    }
+    // 裁定 T1b：资源只清掉路径，action 留作历史（保留作业的授权仍读作保留）；已清理 Run 的批准不参与授权匹配。
+    let approvals: Vec<(String, String)> = tx
+        .prepare("SELECT id, resources FROM approval WHERE run_id = ?1")?
+        .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (id, text) in approvals {
+        let mut resources: Vec<crate::approvals::Resource> = parse(&text)?;
+        for resource in &mut resources {
+            resource.requested.clear();
+            resource.resolved.clear();
+        }
+        tx.execute(
+            "UPDATE approval SET resources = ?2 WHERE id = ?1",
+            params![id, serde_json::to_string(&resources).expect("资源可序列化")],
+        )?;
     }
     let effects: Vec<(String, String)> = tx
         .prepare(

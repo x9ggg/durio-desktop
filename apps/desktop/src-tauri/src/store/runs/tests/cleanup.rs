@@ -331,7 +331,7 @@ fn cleaning_also_clears_the_free_text_and_keeps_hashes_sizes_and_states() {
            VALUES ('{call}', 0, 'read', 'SYNTHETIC_TARGET', 'unknown', 'SYNTHETIC_STEP_DETAIL', 1, 2);
          INSERT INTO approval (id, run_id, tool_call_id, resources, purpose, rule_version, requested_at, expires_at,
              state, detail, ended_at)
-           VALUES ('ap', 'r', '{call}', '[{{"path":"SYNTHETIC_RESOURCE"}}]', 'SYNTHETIC_PURPOSE', 0, 1, 2, 'stale',
+           VALUES ('ap', 'r', '{call}', '[{{"requested":"SYNTHETIC_RESOURCE","resolved":"/SYNTHETIC_RESOURCE","action":"read","identity":"v:1"}}]', 'SYNTHETIC_PURPOSE', 0, 1, 2, 'stale',
              'SYNTHETIC_STALE', 3);
          INSERT INTO turn_context (turn_id, ordinal, role, path, sha256, size, state, detail)
            VALUES ((SELECT turn_id FROM run WHERE id = 'r'), 1, 'instructionFile', 'AGENTS.md', 'aa11', 3, 'missing',
@@ -434,4 +434,52 @@ fn an_ordinary_cleanup_failure_says_the_cleanup_did_not_happen_and_why() {
     );
     let preview = clean(&mut fx, Cleaning::Preview).unwrap_err();
     assert!(!preview.contains("内容清理未完成"), "{preview}");
+}
+
+/// 裁定 T1b：审批资源只清掉路径（requested、resolved），保留 action：已批准的保留作业授权在清理后仍读作保留
+/// （approval_target 的 keeps），已清理的资源不再参与授权匹配。
+#[test]
+fn cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_longer_matches() {
+    let mut fx = fx();
+    accept(&mut fx, "r");
+    let call = registered_call(&mut fx, "r");
+    fx.store.inject_failure_for_test(&format!(
+        r#"UPDATE tool_call SET state = 'unknown', detail = 'x', ended_at = 5 WHERE id = '{call}';
+         INSERT INTO approval (id, run_id, tool_call_id, resources, purpose, rule_version, requested_at, expires_at,
+             state, ended_at)
+           VALUES ('ap', 'r', '{call}',
+             '[{{"requested":"SYNTHETIC_REQ","resolved":"/SYNTHETIC_RESOLVED","action":"keep","identity":"vol:1"}}]',
+             'p', 0, 1, 2, 'approved', 3);"#
+    ));
+    fx.store
+        .finish_run("r", &RunStatus::Completed, None)
+        .unwrap();
+    assert_eq!(fx.store.approved_resources("r").unwrap().len(), 1);
+
+    clean_one(&mut fx, "r", Cleaning::Clean { whole: true }).unwrap();
+    assert!(
+        fx.store.approval_target("ap").unwrap().unwrap().keeps,
+        "still a kept job's approval"
+    );
+    let view = fx.store.approval("ap").unwrap().unwrap();
+    assert_eq!(
+        view.resources,
+        [durio_protocol::app::ApprovalResource {
+            requested: String::new(),
+            resolved: String::new(),
+            action: durio_protocol::control::AccessAction::Keep,
+        }]
+    );
+    assert!(
+        fx.store.approved_resources("r").unwrap().is_empty(),
+        "cleared resources match nothing"
+    );
+    let stored: String = fx
+        .store
+        .conn
+        .query_row("SELECT resources FROM approval WHERE id = 'ap'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert!(!stored.contains("SYNTHETIC_"), "{stored}");
 }
