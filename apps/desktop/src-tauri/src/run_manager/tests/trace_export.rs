@@ -146,3 +146,25 @@ async fn a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger(
     assert!(!output.contains("SYNTHETIC_LEDGER_ENTRY"), "{output}");
     fx.shutdown().await;
 }
+
+/// 评审修复 D-4：启动后还没跑过 Run、也没打开设置时，宿主还不知道当前凭证；导出的扫描集要自己纳入此刻启用、获准读取的
+/// 来源（这里是开发接缝的环境变量）的凭证。
+#[tokio::test]
+async fn the_export_scan_includes_the_credential_of_the_source_enabled_now() {
+    let fx = fx().await;
+    assert!(
+        fx.manager
+            .redactor()
+            .redact(SYNTHETIC_UPSTREAM_KEY)
+            .contains(SYNTHETIC_UPSTREAM_KEY),
+        "nothing has read the credential yet"
+    );
+    let (scan, coverage) = fx.manager.export_scan().unwrap();
+    assert!(
+        !scan
+            .redact(SYNTHETIC_UPSTREAM_KEY)
+            .contains(SYNTHETIC_UPSTREAM_KEY)
+    );
+    assert!(coverage.contains("当前启用的模型服务"), "{coverage}");
+    fx.shutdown().await;
+}

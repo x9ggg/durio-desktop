@@ -252,6 +252,7 @@ fn run_export(
         redactor,
         ExportRequest {
             area: &fx.area,
+            scanned: "测试：合成凭证",
             workspace_id: &fx.workspace_id,
             selection,
             destination: fx.out.path(),
@@ -452,6 +453,7 @@ fn the_export_reads_one_snapshot_and_misses_what_is_written_after_it_began() {
         &Redactor::default(),
         ExportRequest {
             area: &fx.area,
+            scanned: "测试：合成凭证",
             workspace_id: &fx.workspace_id,
             selection: &RunSelection::Before { before: i64::MAX },
             destination: fx.out.path(),
@@ -853,6 +855,7 @@ fn an_export_into_the_app_data_area_is_refused_and_says_why() {
             &Redactor::default(),
             ExportRequest {
                 area: &fx.area,
+                scanned: "测试：合成凭证",
                 workspace_id: &fx.workspace_id,
                 selection: &picked(&["run-a"]),
                 destination: &destination,
@@ -960,6 +963,7 @@ fn an_attachment_erased_during_an_export_is_read_before_the_collector_removes_it
         &Redactor::default(),
         ExportRequest {
             area: &fx.area,
+            scanned: "测试：合成凭证",
             workspace_id: &fx.workspace_id,
             selection: &picked(&["run-a"]),
             destination: fx.out.path(),

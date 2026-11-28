@@ -20,7 +20,7 @@ use crate::shared::now_millis;
 use crate::store::{ENTITIES, Entity, ExportRow, TraceSnapshot};
 
 const FORMAT_VERSION: u32 = 1;
-const REDACTION: &str = "已知凭证在写入核心库与 Blob 库之前已替换为 [REDACTED]；导出前按宿主此刻已知的全部凭证值扫描导出的每个文件，\
+const REDACTION: &str = "已知凭证在写入核心库与 Blob 库之前已替换为 [REDACTED]；导出前按 redactionCoverage 所说的凭证值扫描导出的每个文件（不含已停用、撤权来源的凭证与已轮换掉的旧凭证），\
 命中即导出失败、不留目录。导出不含凭证库、Provider 私有状态（providers/）、索引与代码检查点内容。";
 const ESTIMATE: &str = "估算（参考费用，非实际扣款）";
 
@@ -32,6 +32,8 @@ pub struct Application {
 pub struct ExportRequest<'a> {
     /// 应用数据区：导出包先在它的私有暂存里生成并扫描。
     pub area: &'a crate::data_area::AppDataArea,
+    /// 这次扫描覆盖了哪些凭证（评审修复 D-4），如实写进 manifest。
+    pub scanned: &'a str,
     pub workspace_id: &'a str,
     pub selection: &'a RunSelection,
     /// 用户这次选择的目录；导出包是其中新建的一个子目录。
@@ -242,6 +244,7 @@ fn write_package(
         "application": { "identifier": request.application.identifier, "version": request.application.version },
         "scope": { "workspaceId": request.workspace_id, "selection": request.selection, "runs": runs },
         "redaction": REDACTION,
+        "redactionCoverage": request.scanned,
         "contentCleared": cleared,
         "gaps": gaps,
         "files": files,
