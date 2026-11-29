@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
 import type { PriceBook, RunSummary } from '@durio/protocol';
 import { Facts } from './RunsPanel.tsx';
-import { latestOnly } from './runView.ts';
+import { followTaskUsage, type TaskUsageState } from './runsPanelView.ts';
 import { readTaskUsage, type UsageSummary } from './usageView.ts';
 
 export function UsageCard({ summary }: { summary: UsageSummary }) {
@@ -25,12 +25,18 @@ export function UsageCard({ summary }: { summary: UsageSummary }) {
 
 /** 选中 Run 所属 Task 的全部 Run：逐个从宿主读取 Trace 后汇总。 */
 export function TaskUsageCard({ run, revision, book }: { run: RunSummary; revision: number; book: PriceBook }) {
-  const [summary, setSummary] = useState<UsageSummary>();
-  const read = useMemo(() => latestOnly<UsageSummary>(), []);
+  const [state, setState] = useState<TaskUsageState>({ taskId: undefined, summary: undefined, error: undefined });
+  const reader = useMemo(
+    () => followTaskUsage((taskId, currentBook) => readTaskUsage(taskId, invoke, currentBook), setState),
+    [],
+  );
 
   useEffect(() => {
-    void read(() => readTaskUsage(run.taskId, invoke, book), setSummary);
-  }, [run.taskId, revision, read, book]);
+    void reader.load(run.taskId, book);
+    return () => reader.cancel();
+  }, [run.taskId, revision, reader, book]);
 
-  return summary ? <UsageCard summary={summary} /> : null;
+  if (state.taskId !== run.taskId) return null;
+  if (state.error) return <p className="text-xs text-err">{state.error}</p>;
+  return state.summary ? <UsageCard summary={state.summary} /> : null;
 }

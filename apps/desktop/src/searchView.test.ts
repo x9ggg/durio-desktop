@@ -357,3 +357,127 @@ test('quick open and search start closed and idle, and show loading or running o
   assert.deepEqual(search.states[0], { running: false });
   assert.deepEqual(search.last(), { running: false, workspaceId: 'w1' });
 });
+
+// —— F-H4: Workspace epoch 与搜索／快速打开请求保序 ——
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+test('F-H4: slow search from Workspace A never overwrites Workspace B or stamps Workspace B id onto Workspace A matches', async () => {
+  const slowResolve = deferred<SearchOutcome>();
+  const slowReject = deferred<SearchOutcome>();
+  let call = 0;
+  const b = searchBench(() => {
+    call += 1;
+    return call === 1 ? slowResolve.promise : slowReject.promise;
+  });
+
+  const runA = b.search.run(form({ text: 'secret-in-a' }));
+  b.search.attach('w2');
+  slowResolve.resolve(found);
+  await runA;
+  assert.deepEqual(b.last(), { running: false, workspaceId: 'w2' });
+  assert.deepEqual(searchView(b.last()), { summary: [], groups: [] });
+
+  const runB = b.search.run(form({ text: 'fail-in-b' }));
+  b.search.attach('w3');
+  slowReject.reject(new Error('w2 search failed'));
+  await runB;
+  assert.deepEqual(b.last(), { running: false, workspaceId: 'w3' });
+  assert.equal(searchView(b.last()).problem, undefined);
+});
+
+test('F-H4: overlapping searches in the same workspace keep only the newest query result', async () => {
+  const first = deferred<SearchOutcome>();
+  const second = deferred<SearchOutcome>();
+  let call = 0;
+  const b = searchBench(() => {
+    call += 1;
+    return call === 1 ? first.promise : second.promise;
+  });
+
+  const newer: SearchOutcome = {
+    outcome: 'searched',
+    files: [
+      {
+        path: 'src/newer.ts',
+        version: { sha256: 'bbb', size: 4 },
+        matches: [{ line: 1, column: 1, length: 3, before: '', text: 'new', after: '' }],
+      },
+    ],
+    stats: stats({ matches: 1 }),
+  };
+
+  const p1 = b.search.run(form({ text: 'old' }));
+  const p2 = b.search.run(form({ text: 'new' }));
+  second.resolve(newer);
+  await p2;
+  assert.equal(searchView(b.last()).groups[0]?.path, 'src/newer.ts');
+
+  first.resolve(found);
+  await p1;
+  assert.equal(searchView(b.last()).groups[0]?.path, 'src/newer.ts', 'stale first search must not overwrite newer one');
+});
+
+test('F-H4: quick open drops slow list responses after workspace switch, newer show(), or hide()', async () => {
+  const slowA = deferred<ListFiles>();
+  const slowShow1 = deferred<ListFiles>();
+  const fastShow2 = deferred<ListFiles>();
+  const slowHidden = deferred<ListFiles>();
+  let call = 0;
+  const b = quickBench(() => {
+    call += 1;
+    if (call === 1) return slowA.promise;
+    if (call === 2) return slowShow1.promise;
+    if (call === 3) return fastShow2.promise;
+    return slowHidden.promise;
+  });
+
+  // 1. Workspace switch while show() is in flight drops Workspace A files.
+  const showA = b.quick.show();
+  b.quick.attach('w2');
+  slowA.resolve({
+    outcome: 'listed',
+    files: ['a-only.ts'],
+    truncated: true,
+    unreadable: [{ path: 'locked', problem: { kind: 'permissionDenied', detail: 'EACCES' } }],
+  });
+  await showA;
+  assert.equal(b.last().workspaceId, 'w2');
+  assert.equal(b.last().shown, false);
+  assert.equal(b.last().files, undefined);
+
+  // 2. Overlapping show() keeps only latest response, and switching workspace afterwards clears truncated/unreadable.
+  const p1 = b.quick.show();
+  const p2 = b.quick.show();
+  fastShow2.resolve({
+    outcome: 'listed',
+    files: ['b-new.ts'],
+    truncated: true,
+    unreadable: [{ path: 'u', problem: { kind: 'permissionDenied', detail: 'EACCES' } }],
+  });
+  await p2;
+  slowShow1.resolve({ outcome: 'listed', files: ['b-old.ts'], truncated: false, unreadable: [] });
+  await p1;
+  assert.deepEqual(b.last().files, ['b-new.ts']);
+
+  b.quick.attach('w3');
+  assert.equal(b.last().truncated, undefined, 'attach clears prior workspace truncation flag');
+  assert.equal(b.last().unreadable, undefined, 'attach clears prior workspace unreadable list');
+
+  // 3. Hiding while list() is in flight cancels applying late response.
+  const p3 = b.quick.show();
+  b.quick.hide();
+  assert.equal(b.last().shown, false);
+  assert.equal(b.last().loading, false);
+  slowHidden.resolve({ outcome: 'listed', files: ['late.ts'], truncated: false, unreadable: [] });
+  await p3;
+  assert.equal(b.last().files, undefined);
+});

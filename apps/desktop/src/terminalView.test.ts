@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type {
   ServiceState,
@@ -13,6 +14,8 @@ import {
   OutputFeed,
   RESTART_NOTE,
   answerNotice,
+  createChunkRenderer,
+  droppedNotice,
   followScreen,
   followTerminals,
   jobStatus,
@@ -193,13 +196,16 @@ test('reopening reads back the kept output and then follows only newer chunks of
   assert.equal(feed.accept(chunk(2, 'c')), false);
 
   const late = new OutputFeed('i1');
-  assert.equal(late.accept(chunk(3, 'd')), true, 'a live chunk before the replay is kept');
+  assert.equal(late.accept(chunk(3, 'd')), false, 'live chunks before replay are buffered instead of written early');
+  assert.equal(late.accept(chunk(4, 'e')), false);
   assert.deepEqual(
     late.replay({ instanceId: 'i1', chunks: [chunk(2, 'c'), chunk(3, 'd')], droppedBytes: 5 }),
-    [chunk(2, 'c')],
-    'the replay fills in what came before it',
+    [chunk(2, 'c'), chunk(3, 'd'), chunk(4, 'e')],
+    'replay emits kept output first and appends only newer buffered chunks in order',
   );
   assert.equal(late.dropped, 5);
+  assert.equal(late.accept(chunk(4, 'e')), false, 'buffered chunk already flushed is not repeated');
+  assert.equal(late.accept(chunk(5, 'f')), true);
 
   const fresh = new OutputFeed('i1');
   assert.deepEqual(fresh.replay({ instanceId: 'i1', chunks: [], droppedBytes: 0 }), []);
@@ -579,4 +585,206 @@ test('票 66: keeping a server goes to the host for that instance and the list i
   await late.keep('i1');
   assert.deepEqual(errors, ['Run run-7 已结束或正在停止']);
   assert.deepEqual(refused.calls, [], 'nothing else is read or changed');
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+test('F-H3: live chunks arriving before terminal_output resolves are buffered so output is never appended out of order', async () => {
+  const outputGate = deferred<TerminalOutput>();
+  const s = screenDeps({ instanceId: 'i1', chunks: [], droppedBytes: 0 });
+  const droppedSeen: number[] = [];
+  const view = followScreen('i1', true, {
+    ...s.screen,
+    output: () => outputGate.promise,
+    onDropped: (bytes) => droppedSeen.push(bytes),
+  });
+  await settle();
+  // Live chunks arrive before replay resolves.
+  s.chunk(chunk(3, 'd'));
+  s.chunk(chunk(4, 'e'));
+  assert.deepEqual(s.written, [], 'nothing written before replay completes');
+
+  outputGate.resolve({ instanceId: 'i1', chunks: [chunk(2, 'c'), chunk(3, 'd')], droppedBytes: 128 });
+  await settle();
+  assert.deepEqual(s.written, ['c', 'd', 'e']);
+  assert.deepEqual(droppedSeen, [128]);
+  assert.equal(droppedNotice(0), '');
+  assert.match(droppedNotice(128), /128/);
+
+  s.chunk(chunk(5, 'f'));
+  assert.deepEqual(s.written, ['c', 'd', 'e', 'f']);
+  view.dispose();
+});
+
+test('F-H3: followScreen guards writes and notices after dispose and handles listen/output rejections cleanly', async () => {
+  // 1. Dispose before listen resolves: unsubscribes on resolve, never calls output() or write().
+  const listenGate = deferred<() => void>();
+  let outputCalled = 0;
+  let unsubscribed = 0;
+  const s1 = screenDeps({ instanceId: 'i1', chunks: [chunk(0, 'late')], droppedBytes: 10 });
+  const dropped1: number[] = [];
+  const view1 = followScreen('i1', true, {
+    ...s1.screen,
+    listen: () => listenGate.promise,
+    output: async () => {
+      outputCalled += 1;
+      return { instanceId: 'i1', chunks: [chunk(0, 'late')], droppedBytes: 10 };
+    },
+    onDropped: (b) => dropped1.push(b),
+  });
+  view1.dispose();
+  view1.dispose();
+  view1.resize({ rows: 40, cols: 120 });
+  listenGate.resolve(() => {
+    unsubscribed += 1;
+  });
+  await settle();
+  assert.equal(unsubscribed, 1, 'late subscription is immediately torn down');
+  assert.equal(outputCalled, 0, 'output is not fetched after dispose');
+  assert.deepEqual(s1.written, []);
+  assert.deepEqual(s1.fitted, [], 'fit is not called on disposed xterm');
+  assert.deepEqual(dropped1, []);
+
+  // 2. Dispose while output() is in flight: late replay does not write or call onDropped.
+  const outputGate = deferred<TerminalOutput>();
+  const s2 = screenDeps({ instanceId: 'i1', chunks: [], droppedBytes: 0 });
+  const dropped2: number[] = [];
+  const view2 = followScreen('i1', true, {
+    ...s2.screen,
+    output: () => outputGate.promise,
+    onDropped: (b) => dropped2.push(b),
+  });
+  await settle();
+  view2.dispose();
+  outputGate.resolve({ instanceId: 'i1', chunks: [chunk(0, 'after-dispose')], droppedBytes: 9 });
+  await settle();
+  assert.deepEqual(s2.written, [], 'must not write to disposed xterm');
+  assert.deepEqual(dropped2, []);
+
+  // 3. output() rejection surfaces notice AND flushes buffered live chunks without unhandled rejection.
+  const failGate = deferred<TerminalOutput>();
+  const s3 = screenDeps({ instanceId: 'i1', chunks: [], droppedBytes: 0 });
+  const view3 = followScreen('i1', true, {
+    ...s3.screen,
+    output: () => failGate.promise,
+  });
+  await settle();
+  s3.chunk(chunk(1, 'live-after-fail'));
+  failGate.reject(new Error('replay failed'));
+  await settle();
+  assert.deepEqual(s3.written, ['live-after-fail']);
+  assert.match(s3.notices[0] ?? '', /replay failed/);
+  view3.dispose();
+
+  // 4. listen() rejection surfaces notice without unhandled rejection.
+  const s4 = screenDeps({ instanceId: 'i1', chunks: [], droppedBytes: 0 });
+  const view4 = followScreen('i1', true, {
+    ...s4.screen,
+    listen: () => Promise.reject(new Error('listen failed')),
+  });
+  await settle();
+  assert.match(s4.notices[0] ?? '', /listen failed/);
+  view4.dispose();
+});
+
+test('F-H3: pipe mode decodes multi-byte UTF-8/CJK per stream with stream:true across split interleaved chunks', async () => {
+  const bytesChunk = (index: number, stream: 'stdout' | 'stderr', bytes: number[]): TerminalChunk => ({
+    instanceId: 'i1',
+    index,
+    stream,
+    data: Buffer.from(bytes).toString('base64'),
+  });
+  const okBytes = [...Buffer.from('你好\n')];
+  const errBytes = [...Buffer.from('错误\n')];
+
+  const render = createChunkRenderer();
+  assert.deepEqual(
+    [...render(bytesChunk(0, 'stdout', okBytes.slice(0, 2)))],
+    [],
+    'partial stdout char buffers cleanly',
+  );
+  assert.deepEqual(
+    [...render(bytesChunk(1, 'stderr', errBytes.slice(0, 2)))],
+    [],
+    'partial stderr char does not emit empty ANSI color codes',
+  );
+  assert.equal(Buffer.from(render(bytesChunk(2, 'stdout', okBytes.slice(2)))).toString(), '你好\r\n');
+  assert.equal(
+    Buffer.from(render(bytesChunk(3, 'stderr', errBytes.slice(2)))).toString(),
+    '\u001b[31m错误\r\n\u001b[0m',
+  );
+
+  // Also verify end-to-end through followScreen.
+  const s = screenDeps({
+    instanceId: 'i1',
+    chunks: [bytesChunk(0, 'stdout', okBytes.slice(0, 2)), bytesChunk(1, 'stderr', errBytes.slice(0, 2))],
+    droppedBytes: 0,
+  });
+  const view = followScreen('i1', false, s.screen);
+  await settle();
+  s.chunk(bytesChunk(2, 'stdout', okBytes.slice(2)));
+  s.chunk(bytesChunk(3, 'stderr', errBytes.slice(2)));
+  assert.deepEqual(s.written, ['你好\r\n', '\u001b[31m错误\r\n\u001b[0m']);
+  view.dispose();
+});
+
+test('F-H3: followTerminals.refresh ignores out-of-order list() resolutions and stale rejections', async () => {
+  const slowOld = deferred<TerminalView[]>();
+  const fastNew = deferred<TerminalView[]>();
+  const staleReject = deferred<TerminalView[]>();
+  const newestOk = deferred<TerminalView[]>();
+  let call = 0;
+  const states: TerminalsState[] = [];
+  const errors: unknown[] = [];
+
+  const panel = followTerminals(
+    deps({
+      list: () => {
+        call += 1;
+        if (call === 1) return slowOld.promise;
+        if (call === 2) return fastNew.promise;
+        if (call === 3) return staleReject.promise;
+        return newestOk.promise;
+      },
+    }),
+    (s) => states.push(s),
+    (e) => errors.push(e),
+  );
+
+  const p1 = panel.refresh();
+  const p2 = panel.refresh();
+  fastNew.resolve([terminal({ instanceId: 'new-instance' })]);
+  await p2;
+  assert.equal(states.at(-1)?.terminals[0]?.instance.instanceId, 'new-instance');
+
+  slowOld.resolve([terminal({ instanceId: 'old-instance' })]);
+  await p1;
+  assert.equal(
+    states.at(-1)?.terminals[0]?.instance.instanceId,
+    'new-instance',
+    'older list() must not overwrite newer terminals list',
+  );
+
+  const p3 = panel.refresh();
+  const p4 = panel.refresh();
+  newestOk.resolve([terminal({ instanceId: 'latest-instance' })]);
+  await p4;
+  staleReject.reject(new Error('stale list error'));
+  await p3;
+  assert.deepEqual(errors, [], 'stale list() rejection must not surface after a newer refresh succeeded');
+  assert.equal(states.at(-1)?.terminals[0]?.instance.instanceId, 'latest-instance');
+});
+
+test('F-H3: TerminalPanel surfaces droppedBytes via droppedNotice and onDropped', () => {
+  const source = readFileSync(new URL('./TerminalPanel.tsx', import.meta.url), 'utf8');
+  assert.match(source, /droppedNotice/, 'TerminalPanel must format droppedBytes via droppedNotice');
+  assert.match(source, /onDropped:/, 'TerminalPanel must pass onDropped to followScreen');
 });

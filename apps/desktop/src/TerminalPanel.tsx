@@ -25,6 +25,7 @@ import { shownCommand } from './contentCleanupView.ts';
 import { codeFont } from './font.ts';
 import { LITERAL } from './literalInput.ts';
 import {
+  droppedNotice,
   followScreen,
   followTerminals,
   jobStatus,
@@ -70,9 +71,24 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
     [],
   );
   useEffect(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
     void panel.refresh();
-    const changed = listen(EVENT_TERMINAL_CHANGED, () => void panel.refresh());
-    return () => void changed.then((unlisten) => unlisten());
+    void listen(EVENT_TERMINAL_CHANGED, () => {
+      if (active) void panel.refresh();
+    }).then(
+      (unlisten) => {
+        if (active) stop = unlisten;
+        else unlisten();
+      },
+      (e: unknown) => {
+        if (active) setError(String(e));
+      },
+    );
+    return () => {
+      active = false;
+      stop?.();
+    };
   }, [panel, workspace?.workspace.id]);
 
   return (
@@ -279,10 +295,15 @@ function TerminalScreen({
   onNotice: (text: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const view = useScreen(host, terminal, size, onNotice);
+  const [dropped, setDropped] = useState(0);
+  const view = useScreen(host, terminal, size, onNotice, setDropped);
+  const truncated = droppedNotice(dropped);
   return (
     <div className="mt-3 flex flex-col gap-2">
       <p className="text-xs text-muted">{screenCaption(terminal)}</p>
+      <p role="status" className="text-xs text-active empty:hidden">
+        {truncated}
+      </p>
       <div ref={host} aria-label="终端输出" className="overflow-auto rounded-md bg-black p-1" />
       <PipesInput lines={view?.lines} />
     </div>
@@ -295,6 +316,7 @@ function useScreen(
   terminal: TerminalView,
   size: TermSize,
   onNotice: (text: string) => void,
+  onDropped: (droppedBytes: number) => void,
 ): ScreenView | undefined {
   const [view, setView] = useState<ScreenView>();
   const instanceId = terminal.instance.instanceId;
@@ -315,6 +337,7 @@ function useScreen(
       resize: (next) => invoke<TerminalAnswer>('resize_terminal', { instanceId, size: next }),
       notice: onNotice,
       fit: (next) => term.resize(next.cols, next.rows),
+      onDropped,
     });
     setView(next);
     return () => {

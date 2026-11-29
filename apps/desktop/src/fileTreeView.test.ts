@@ -598,3 +598,185 @@ test('a busy list that cannot be read or answers for another workspace leaves th
     'a note row never carries the busy mark',
   );
 });
+
+// —— F-H4: Workspace epoch 与列出请求保序 ——
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+test('F-H4: slow list and busy responses from Workspace A never overwrite Workspace B', async () => {
+  const w1List = deferred<ListDirectory>();
+  const w2List = deferred<ListDirectory>();
+  const busyCalls: string[] = [];
+  const states: TreeState[] = [];
+  let listCount = 0;
+
+  const tree = followTree(
+    {
+      list: () => {
+        listCount += 1;
+        return listCount === 1 ? w1List.promise : w2List.promise;
+      },
+      perform: async (op) => done(op),
+      busy: async (workspaceId) => {
+        busyCalls.push(workspaceId);
+        return { workspaceId, paths: ['from-busy.ts'] };
+      },
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (s) => states.push(s),
+  );
+
+  const attach1 = tree.attach('w1', '/ws1');
+  const attach2 = tree.attach('w2', '/ws2');
+  w2List.resolve(listed('', [entry('b-only.ts')]));
+  await attach2;
+  assert.deepEqual(
+    treeRows(states.at(-1)!).map((r) => r.text),
+    ['b-only.ts'],
+  );
+
+  w1List.resolve(listed('', [entry('a-stale.ts')]));
+  await attach1;
+  assert.equal(states.at(-1)!.workspaceId, 'w2');
+  assert.deepEqual(
+    treeRows(states.at(-1)!).map((r) => r.text),
+    ['b-only.ts'],
+    'Workspace A listing must not overwrite Workspace B',
+  );
+  assert.deepEqual(busyCalls, ['w2'], 'stale attach for w1 must not even fetch busy after switching to w2');
+});
+
+test('F-H4: slow file operations from Workspace A never mutate Workspace B dialog, notice, tree or editor', async () => {
+  const opDone = deferred<FileOperationOutcome>();
+  const opFail = deferred<FileOperationOutcome>();
+  let opTurn = 0;
+  const opened: string[] = [];
+  const listedPaths: string[] = [];
+  const states: TreeState[] = [];
+
+  const tree = followTree(
+    {
+      list: async (path) => {
+        listedPaths.push(path);
+        return listed(path, [entry('file.txt')]);
+      },
+      perform: () => {
+        opTurn += 1;
+        return opTurn === 1 ? opDone.promise : opFail.promise;
+      },
+      busy: async (workspaceId) => ({ workspaceId, paths: [] }),
+    },
+    {
+      open: async (path) => void opened.push(path),
+      moved: async () => {},
+      removed: async () => {},
+      unsaved: () => [],
+    },
+    (s) => states.push(s),
+  );
+
+  // 1. Successful create in w1 finishes after switching to w2 (where another dialog is open).
+  await tree.attach('w1', '/ws1');
+  tree.startCreate('createFile');
+  const submit1 = tree.submit('created-in-a.ts');
+  await tree.attach('w2', '/ws2');
+  tree.startCreate('createDirectory');
+  const listsAfterW2 = listedPaths.length;
+
+  opDone.resolve({ outcome: 'done', path: 'created-in-a.ts', absolute: '/ws1/created-in-a.ts', previous: null });
+  await submit1;
+  assert.equal(states.at(-1)!.dialog?.kind, 'createDirectory', 'w2 dialog must stay intact');
+  assert.equal(states.at(-1)!.notice, undefined, 'w1 notice must not appear in w2');
+  assert.deepEqual(opened, [], 'must not open w1 path in w2 editor');
+  assert.equal(listedPaths.length, listsAfterW2, 'must not re-list w1 folder in w2');
+
+  // 2. Failed operation in w2 finishes after switching to w3 (where a new dialog is open).
+  const submit2 = tree.submit('dir-in-b');
+  await tree.attach('w3', '/ws3');
+  tree.startCreate('createFile');
+  opFail.resolve({ outcome: 'exists', path: 'dir-in-b' });
+  await submit2;
+  assert.equal(states.at(-1)!.dialog?.kind, 'createFile');
+  assert.equal(states.at(-1)!.dialog?.problem, undefined, 'w2 error must not stamp onto w3 dialog');
+});
+
+test('F-H4: overlapping list() calls for the same folder keep only the newest response', async () => {
+  const firstSrc = deferred<ListDirectory>();
+  const secondSrc = deferred<ListDirectory>();
+  let srcCalls = 0;
+  const states: TreeState[] = [];
+
+  const tree = followTree(
+    {
+      list: async (path) => {
+        if (path === '') return listed('', [entry('src', 'directory')]);
+        srcCalls += 1;
+        return srcCalls === 1 ? firstSrc.promise : secondSrc.promise;
+      },
+      perform: async (op) => done(op),
+      busy: async (workspaceId) => ({ workspaceId, paths: [] }),
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (s) => states.push(s),
+  );
+
+  await tree.attach('w1', '/ws1');
+  const expand = tree.toggle('src');
+  const refresh = tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/ws1/src/new.ts'] });
+
+  secondSrc.resolve(listed('src', [entry('src/new.ts')]));
+  await refresh;
+  assert.deepEqual(
+    treeRows(states.at(-1)!).map((r) => r.text),
+    ['src', 'new.ts'],
+  );
+
+  firstSrc.resolve(listed('src', [entry('src/old.ts')]));
+  await expand;
+  assert.deepEqual(
+    treeRows(states.at(-1)!).map((r) => r.text),
+    ['src', 'new.ts'],
+    'older list() must not overwrite newer listing for the same folder',
+  );
+});
+
+test('F-H4: resync fileEvent stops listing remaining directories once workspace switches', async () => {
+  const rootResync = deferred<ListDirectory>();
+  const listedPaths: string[] = [];
+  let resyncing = false;
+  const states: TreeState[] = [];
+
+  const tree = followTree(
+    {
+      list: async (path) => {
+        listedPaths.push(path);
+        if (resyncing && path === '') return rootResync.promise;
+        return path === '' ? listed('', [entry('src', 'directory')]) : listed('src', [entry('src/a.ts')]);
+      },
+      perform: async (op) => done(op),
+      busy: async (workspaceId) => ({ workspaceId, paths: [] }),
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (s) => states.push(s),
+  );
+
+  await tree.attach('w1', '/ws1');
+  await tree.toggle('src');
+  listedPaths.length = 0;
+  resyncing = true;
+  const resync = tree.fileEvent({ kind: 'resync', workspaceId: 'w1', cause: { kind: 'started' } });
+  resyncing = false;
+  await tree.attach('w2', '/ws2');
+  rootResync.resolve(listed('', [entry('w1-only.ts')]));
+  await resync;
+  assert.deepEqual(listedPaths, ['', ''], 'must not continue listing w1 subdirs after attach(w2)');
+  assert.equal(states.at(-1)!.workspaceId, 'w2');
+});

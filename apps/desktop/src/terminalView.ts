@@ -14,7 +14,7 @@ import type {
 } from '@durio/protocol';
 import { sourceText } from './approvalView.ts';
 import { userReleaseLine } from './recoveryReleaseView.ts';
-import type { Tone } from './runView.ts';
+import { latestOnly, type Tone } from './runView.ts';
 
 export const RESTART_NOTE = '授权在此实例启动后扩大：它仍按启动时的边界运行，新授权待重启生效';
 
@@ -167,45 +167,92 @@ export function terminalControls(view: TerminalView) {
 
 /**
  * 一个实例的输出接续：重新打开视图时先读回宿主保留的段，再只接受更新的段；别的实例的段不接受。
- * 读回之前就到了的段先显示，读回只补上它之前的部分。
+ * 读回完成前先到达的实时段暂存于缓冲，待读回完成后按段号顺序拼接并去重，不把旧段追加到新段后面。
  */
 export class OutputFeed {
   readonly instanceId: string;
   dropped = 0;
+  private replayed = false;
+  private pending: TerminalChunk[] = [];
   private next = 0;
-  private first: number | undefined;
 
   constructor(instanceId: string) {
     this.instanceId = instanceId;
   }
 
   replay(output: TerminalOutput): TerminalChunk[] {
+    this.replayed = true;
     this.dropped = output.droppedBytes;
-    const first = this.first;
-    if (first === undefined) {
-      this.next = (output.chunks.at(-1)?.index ?? -1) + 1;
-      return output.chunks;
+    const out: TerminalChunk[] = [];
+    for (const chunk of output.chunks) {
+      if (chunk.instanceId !== this.instanceId || chunk.index < this.next) continue;
+      this.next = chunk.index + 1;
+      out.push(chunk);
     }
-    return output.chunks.filter((c) => c.index < first);
+    return this.drainPending(out);
+  }
+
+  /** 读回失败时切到实时模式，并按段号顺序冲出期间暂存的实时段，避免后续输出永远卡在缓冲。 */
+  failReplay(): TerminalChunk[] {
+    this.replayed = true;
+    return this.drainPending([]);
   }
 
   accept(chunk: TerminalChunk): boolean {
-    if (chunk.instanceId !== this.instanceId || chunk.index < this.next) return false;
-    this.first ??= chunk.index;
+    if (chunk.instanceId !== this.instanceId) return false;
+    if (!this.replayed) {
+      this.pending.push(chunk);
+      return false;
+    }
+    if (chunk.index < this.next) return false;
     this.next = chunk.index + 1;
     return true;
+  }
+
+  private drainPending(out: TerminalChunk[]): TerminalChunk[] {
+    const buffered = this.pending.splice(0).sort((a, b) => a.index - b.index);
+    for (const chunk of buffered) {
+      if (chunk.index < this.next) continue;
+      this.next = chunk.index + 1;
+      out.push(chunk);
+    }
+    return out;
   }
 }
 
 const RED = '\u001b[31m';
 const RESET = '\u001b[0m';
 
-/** 交给 xterm 的字节：伪终端的字节流原样；经管道的输出换行补回车，stderr 用红色标出（两路不合并成一路）。 */
+/**
+ * 为单个终端视图创建有状态的解码器：伪终端的字节流原样；管道模式按 stdout／stderr 各自持有独立的
+ * `TextDecoder('utf-8')` 并启用 `{ stream: true }`，避免跨块拆分的 UTF-8／多字节字符乱码。
+ */
+export function createChunkRenderer(): (chunk: TerminalChunk) => Uint8Array {
+  const decoders = {
+    stdout: new TextDecoder('utf-8'),
+    stderr: new TextDecoder('utf-8'),
+  };
+  const encoder = new TextEncoder();
+  return (chunk: TerminalChunk): Uint8Array => {
+    const bytes = Uint8Array.from(atob(chunk.data), (c) => c.charCodeAt(0));
+    if (chunk.stream === 'terminal') return bytes;
+    const text = decoders[chunk.stream].decode(bytes, { stream: true }).replaceAll('\n', '\r\n');
+    if (text === '') return new Uint8Array(0);
+    return encoder.encode(chunk.stream === 'stderr' ? `${RED}${text}${RESET}` : text);
+  };
+}
+
+/** 交给 xterm 的单块字节：伪终端的字节流原样；经管道的输出换行补回车，stderr 用红色标出（两路不合并成一路）。 */
 export function rendered(chunk: TerminalChunk): Uint8Array {
   const bytes = Uint8Array.from(atob(chunk.data), (c) => c.charCodeAt(0));
   if (chunk.stream === 'terminal') return bytes;
-  const text = new TextDecoder().decode(bytes).replaceAll('\n', '\r\n');
+  const text = new TextDecoder('utf-8').decode(bytes).replaceAll('\n', '\r\n');
   return new TextEncoder().encode(chunk.stream === 'stderr' ? `${RED}${text}${RESET}` : text);
+}
+
+/** 较早的输出超出宿主保留上限被丢弃时的截断提示；未丢弃时为空。 */
+export function droppedNotice(droppedBytes: number): string {
+  return droppedBytes > 0 ? `较早的 ${droppedBytes} 字节输出已超出保留上限，未显示` : '';
 }
 
 /** 输入、尺寸或停止的答复：被拒绝时显示宿主给的原因。 */
@@ -235,7 +282,16 @@ export function followTerminals(
     state = { ...state, ...next };
     onState(state);
   };
-  const refresh = async () => set({ terminals: await deps.list() });
+  const readList = latestOnly<TerminalView[]>();
+  let listSeq = 0;
+  const refresh = async () => {
+    const mine = ++listSeq;
+    try {
+      await readList(deps.list, (terminals) => set({ terminals }));
+    } catch (e) {
+      if (mine === listSeq) throw e;
+    }
+  };
   const guarded = (work: () => Promise<void>) => work().catch(onError);
   const start = (request: StartTerminal) =>
     guarded(async () => {
@@ -304,35 +360,88 @@ export type ScreenDeps = {
   notice: (text: string) => void;
   /** 调整 xterm 自身的行列。 */
   fit: (size: TermSize) => void;
+  /** 读回历史输出时，报告宿主已截断丢弃的字节数。 */
+  onDropped?: (droppedBytes: number) => void;
 };
 
 /**
- * 一个实例的视图：先订阅之后的输出再读回宿主保留的输出（两者按段号接续），键入的内容交给这个实例；
- * 伪终端另可调整尺寸，管道方式按行发送或关闭输入。`dispose` 只是不再显示，不停止进程。
+ * 一个实例的视图：先订阅之后的输出（读回完成前先暂存）再读回宿主保留的输出（两者按段号顺序接续），
+ * 键入的内容交给这个实例；伪终端另可调整尺寸，管道方式按行发送或关闭输入。`dispose` 只是不再显示，不停止进程。
  */
 export function followScreen(instanceId: string, pty: boolean, deps: ScreenDeps) {
   const feed = new OutputFeed(instanceId);
-  const write = (chunk: TerminalChunk) => deps.write(rendered(chunk));
-  const unlisten = deps.listen((chunk) => feed.accept(chunk) && write(chunk));
-  // 订阅生效之后才读回：读回之后到达的段都不会漏掉，重复的由段号去掉。
-  void unlisten.then(() => deps.output()).then((output) => feed.replay(output).forEach(write));
+  const render = createChunkRenderer();
+  let disposed = false;
+  let stopListening: (() => void) | undefined;
+  const write = (chunk: TerminalChunk) => {
+    if (disposed) return;
+    const bytes = render(chunk);
+    if (bytes.length > 0) deps.write(bytes);
+  };
+  const listening = deps
+    .listen((chunk) => {
+      if (!disposed && feed.accept(chunk)) write(chunk);
+    })
+    .then(
+      (stop) => {
+        if (disposed) {
+          stop();
+          return false;
+        }
+        stopListening = stop;
+        return true;
+      },
+      (e: unknown) => {
+        if (!disposed) deps.notice(String(e));
+        return false;
+      },
+    );
+  // 订阅生效之后才读回：读回前到达的段暂存在 OutputFeed，待读回完成后按段号顺序输出并去重。
+  void listening.then((ready) => {
+    if (!ready || disposed) return;
+    return deps.output().then(
+      (output) => {
+        if (disposed) return;
+        feed.replay(output).forEach(write);
+        deps.onDropped?.(output.droppedBytes);
+      },
+      (e: unknown) => {
+        if (disposed) return;
+        feed.failReplay().forEach(write);
+        deps.notice(String(e));
+      },
+    );
+  });
   const answered = (answer: Promise<TerminalAnswer>) =>
     void answer.then(
-      (a) => deps.notice(answerNotice(a)),
-      (e: unknown) => deps.notice(String(e)),
+      (a) => {
+        if (!disposed) deps.notice(answerNotice(a));
+      },
+      (e: unknown) => {
+        if (!disposed) deps.notice(String(e));
+      },
     );
-  const send = (data: string, close: boolean) => answered(deps.send(data, close));
+  const send = (data: string, close: boolean) => {
+    if (!disposed) answered(deps.send(data, close));
+  };
   const typed = deps.onData((data) => send(data, false));
   return {
     resize: (size: TermSize) => {
+      if (disposed) return;
       deps.fit(size);
       if (pty) answered(deps.resize(size));
     },
     /** 管道方式才有：按行发送与关闭标准输入。伪终端的输入是键入本身。 */
     lines: pty ? undefined : { line: (line: string) => send(`${line}\n`, false), endInput: () => send('', true) },
     dispose: () => {
+      if (disposed) return;
+      disposed = true;
       typed.dispose();
-      void unlisten.then((stop) => stop());
+      if (stopListening) {
+        const stop = stopListening;
+        stopListening = undefined;
+        stop();
+      }
     },
   };
 }

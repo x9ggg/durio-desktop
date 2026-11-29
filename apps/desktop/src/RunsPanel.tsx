@@ -51,7 +51,6 @@ import {
   credentialVersionLine,
   describeChangeBatch,
   DOT,
-  earliestRestorableLine,
   describeToolCall,
   isolationLine,
   latestOnly,
@@ -103,6 +102,19 @@ import {
   type RunList,
   type RunPick,
 } from './runListView.ts';
+import {
+  EMPTY_PRICE_BOOK,
+  followClearableContent,
+  followEarliestRestorable,
+  followPriceBook,
+  followSelectedRunCount,
+  followWorkspaceRules,
+  type ClearableContentState,
+  type EarliestRestorableState,
+  type PriceBookState,
+  type SelectedRunCountState,
+  type WorkspaceRulesState,
+} from './runsPanelView.ts';
 import { requestUsage } from './usageView.ts';
 import {
   attachmentLabel,
@@ -241,8 +253,18 @@ export function RunsPanel({
       ),
     [],
   );
-  const [pick, setPick] = useState<RunPick>(NO_PICK);
-  useEffect(() => setPick(NO_PICK), [workspaceId]);
+  // 将选法绑定到 workspaceId：切 Workspace 的同一帧立即归零，避免旧日期短暂落到新 Workspace 上。
+  const [pickState, setPickState] = useState<{ workspaceId?: string; pick: RunPick }>({ workspaceId, pick: NO_PICK });
+  const pick = pickState.workspaceId === workspaceId ? pickState.pick : NO_PICK;
+  const setPick = useCallback(
+    (next: RunPick | ((current: RunPick) => RunPick)) => {
+      setPickState((prev) => {
+        const current = prev.workspaceId === workspaceId ? prev.pick : NO_PICK;
+        return { workspaceId, pick: typeof next === 'function' ? next(current) : next };
+      });
+    },
+    [workspaceId],
+  );
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -258,8 +280,9 @@ export function RunsPanel({
       />
       <ErrorLine error={error} />
       <RulesList workspaceId={workspaceId} revision={revision} />
-      <RunPickBar workspaceId={workspaceId} pick={pick} onPick={setPick} revision={revision} />
+      <RunPickBar workspaceId={workspaceId} pick={pick} onPick={setPick} />
       <ContentCleanupBar
+        key={workspaceId ?? ''}
         workspaceId={workspaceId}
         pick={pick}
         onCleaned={() => {
@@ -464,29 +487,34 @@ export function SendGate({
   );
 }
 
-/** Run 列表的选法（票 132）：逐个勾选，或某日期之前的全部；后者的个数由宿主求出。清除与导出的入口由后续票加。 */
-function RunPickBar(props: {
-  workspaceId: string | undefined;
-  pick: RunPick;
-  onPick: (pick: RunPick) => void;
-  revision: number;
-}) {
+/**
+ * Run 列表的选法（票 132／134）：逐个勾选，或某日期之前的全部；后者的个数只在选择条件变化时由宿主求出，
+ * 不随每次 `EVENT_RUN_CHANGED`（`revision`）或翻页重算。翻页期间有新 Run 写入时的行为见 `followSelectedRunCount`。
+ */
+function RunPickBar(props: { workspaceId: string | undefined; pick: RunPick; onPick: (pick: RunPick) => void }) {
   const { workspaceId, pick } = props;
-  const [count, setCount] = useState<{ date: string; count: number }>();
+  const [countState, setCountState] = useState<SelectedRunCountState>({
+    workspaceId: undefined,
+    date: undefined,
+    count: undefined,
+    error: undefined,
+  });
+  const counter = useMemo(
+    () =>
+      followSelectedRunCount(
+        (ws, selection) => invoke<number>('count_selected_runs', { workspaceId: ws, selection }),
+        setCountState,
+      ),
+    [],
+  );
   const date = pick.kind === 'before' ? pick.date : '';
   useEffect(() => {
-    const selection = selectionOf(pick);
-    if (workspaceId === undefined || selection?.kind !== 'before') return;
-    let current = true;
-    void invoke<number>('count_selected_runs', { workspaceId, selection }).then(
-      (n) => current && setCount({ date, count: n }),
-      () => undefined,
-    );
-    return () => {
-      current = false;
-    };
-  }, [workspaceId, pick, date, props.revision]);
-  const line = pickLine(pick, count?.date === date ? count.count : undefined);
+    void counter.sync(workspaceId, pickBefore(date));
+  }, [counter, workspaceId, date]);
+  useEffect(() => () => counter.cancel(), [counter]);
+  const sameSelection = countState.workspaceId === workspaceId && countState.date === date;
+  const line = pickLine(pick, sameSelection ? countState.count : undefined);
+  const countError = sameSelection ? countState.error : undefined;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-body">
       <label className="flex items-center gap-1">
@@ -501,6 +529,7 @@ function RunPickBar(props: {
         />
       </label>
       <span>{line}</span>
+      {countError && <span className="text-err">{countError}</span>}
       {line && (
         <button
           type="button"
@@ -583,34 +612,65 @@ function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
 /** 选中 Run 的 Provider Binding 与逐次模型调用；Run 有变化时重新从宿主读取。 */
 function RunTrace({ runId, revision, focus }: { runId?: string; revision: number; focus?: string }) {
   const [detail, setDetail] = useState<RunDetail | null>();
+  const [detailError, setDetailError] = useState<string>();
   const read = useMemo(() => latestOnly<RunDetail | null>(), []);
 
-  useEffect(() => void readDetail(runId, read, setDetail), [runId, revision, read]);
-  const book = usePriceBook(revision);
+  useEffect(() => {
+    let active = true;
+    setDetailError(undefined);
+    if (!runId) return;
+    void read(
+      () => invoke<RunDetail | null>('run_detail', { runId }),
+      (next) => {
+        if (active) setDetail(next);
+      },
+    ).catch((e: unknown) => {
+      if (active) setDetailError(String(e));
+    });
+    return () => {
+      active = false;
+    };
+  }, [runId, revision, read]);
+  const { book, error: bookError } = usePriceBook();
 
   const shown = traceFor(detail, runId);
-  return shown ? <TraceDetail detail={shown} revision={revision} book={book} focus={focus} /> : null;
+  return (
+    <>
+      <ErrorLine error={detailError ?? bookError} />
+      {shown ? <TraceDetail detail={shown} revision={revision} book={book} focus={focus} /> : null}
+    </>
+  );
 }
 
-/** 票 75：参考价格规则与汇率；Run 变化或模型服务面板保存了新版本时重新读取。 */
-function usePriceBook(revision: number): PriceBook {
-  const [book, setBook] = useState<PriceBook>({ rules: [], rates: [] });
-  const [saved, setSaved] = useState(0);
+/** 票 75：参考价格规则与汇率；只在挂载与模型服务面板保存新版本时重新读取，不随 `revision` 重复读取。 */
+function usePriceBook(): PriceBookState {
+  const [state, setState] = useState<PriceBookState>({ book: EMPTY_PRICE_BOOK, error: undefined });
   useEffect(() => {
-    const changed = () => setSaved((n) => n + 1);
+    const controller = followPriceBook(() => invoke<PriceBook>('price_book'), setState);
+    void controller.refresh();
+    const changed = () => void controller.refresh();
     window.addEventListener(PRICE_BOOK_CHANGED, changed);
-    return () => window.removeEventListener(PRICE_BOOK_CHANGED, changed);
+    return () => {
+      controller.cancel();
+      window.removeEventListener(PRICE_BOOK_CHANGED, changed);
+    };
   }, []);
-  useEffect(() => void invoke<PriceBook>('price_book').then(setBook), [revision, saved]);
-  return book;
+  return state;
 }
 
-function readDetail(
-  runId: string | undefined,
-  read: ReturnType<typeof latestOnly<RunDetail | null>>,
-  apply: (detail: RunDetail | null) => void,
-) {
-  if (runId) void read(() => invoke<RunDetail | null>('run_detail', { runId }), apply);
+/** 按需展开且会在内容清理后失效的原文／记录状态；`cleared` 为 true 时立即清掉并丢弃在途读取。 */
+function useClearableContent<T>(cleared: boolean) {
+  const [state, setState] = useState<ClearableContentState<T>>({ value: undefined, error: undefined });
+  const controller = useMemo(() => followClearableContent<T>(setState), []);
+  useEffect(() => {
+    controller.setCleared(cleared);
+  }, [controller, cleared]);
+  useEffect(() => () => controller.cancel(), [controller]);
+  return {
+    value: cleared ? undefined : state.value,
+    error: cleared ? undefined : state.error,
+    load: (read: () => Promise<T>) => void controller.load(read),
+  };
 }
 
 function TraceDetail({
@@ -630,7 +690,7 @@ function TraceDetail({
   const cleared = detail.run.contentClearedAt !== null;
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
-      <RunControls run={detail.run} controls={detail.controls} />
+      <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} />
       <RecoveryPanel runId={detail.run.id} revision={revision} />
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts facts={bindingFacts(detail.binding)} />
@@ -688,20 +748,18 @@ function TurnContextCard({ runId, turn, cleared }: { runId: string; turn: TurnVi
       ))}
       <ul className="mt-1 flex flex-col gap-2">
         {view.rows.map((row) => (
-          <ContextRowView key={row.ordinal} runId={runId} row={row} />
+          <ContextRowView key={`${runId}:${row.ordinal}`} runId={runId} row={row} cleared={cleared} />
         ))}
       </ul>
     </div>
   );
 }
 
-function ContextRowView({ runId, row }: { runId: string; row: ContextRow }) {
-  const [content, setContent] = useState<string>();
-  const [error, setError] = useState<string>();
+function ContextRowView({ runId, row, cleared }: { runId: string; row: ContextRow; cleared: boolean }) {
+  const content = useClearableContent<string>(cleared);
   const open = () =>
-    invoke<string | null>('turn_context_content', { runId, ordinal: row.ordinal }).then(
-      (text) => setContent(contentText(text)),
-      (e: unknown) => setError(String(e)),
+    content.load(() =>
+      invoke<string | null>('turn_context_content', { runId, ordinal: row.ordinal }).then(contentText),
     );
   return (
     <li className="flex flex-col gap-1">
@@ -710,20 +768,15 @@ function ContextRowView({ runId, row }: { runId: string; row: ContextRow }) {
         <span className="font-mono break-all text-primary">{row.title}</span>
       </p>
       <p className="break-all text-muted">{row.detail}</p>
-      <button
-        hidden={!row.viewable}
-        type="button"
-        onClick={() => void open()}
-        className="self-start text-brand underline"
-      >
+      <button hidden={!row.viewable} type="button" onClick={open} className="self-start text-brand underline">
         查看交给模型的内容
       </button>
-      <ErrorLine error={error} />
+      <ErrorLine error={content.error} />
       <pre
-        hidden={content === undefined}
+        hidden={content.value === undefined}
         className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body"
       >
-        {content}
+        {content.value}
       </pre>
     </li>
   );
@@ -732,7 +785,17 @@ function ContextRowView({ runId, row }: { runId: string; row: ContextRow }) {
 /** 选中 Run 的暂停与继续（票 58）：宿主记录的暂停两态、可用的控制、本次答复与全部控制请求。 */
 function RunControls({ run, controls }: { run: RunSummary; controls: RunControlView[] }) {
   const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
-  const press = (button: ControlButton) => void sendControl(run.id, button).then(setReply);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  const press = (button: ControlButton) =>
+    void sendControl(run.id, button).then((next) => {
+      if (active.current) setReply(next);
+    });
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <PauseState run={run} />
@@ -785,14 +848,18 @@ function PauseState({ run }: { run: RunSummary }) {
 
 /** 批次区顶部的「最早可恢复到」（票 127）：Workspace 此刻的事实，按身份向宿主读取，不随 Run 记录保存。 */
 function EarliestRestorable({ workspaceId, revision }: { workspaceId: string; revision: number }) {
-  const [line, setLine] = useState('');
+  const [state, setState] = useState<EarliestRestorableState>({ workspaceId, line: '', error: undefined });
+  const reader = useMemo(
+    () => followEarliestRestorable((ws) => invoke<number | null>('earliest_restorable', { workspaceId: ws }), setState),
+    [],
+  );
   useEffect(() => {
-    void invoke<number | null>('earliest_restorable', { workspaceId }).then(
-      (at) => setLine(earliestRestorableLine(at)),
-      (e: unknown) => setLine(String(e)),
-    );
-  }, [workspaceId, revision]);
-  return <p className="text-xs text-muted empty:hidden">{line}</p>;
+    void reader.sync(workspaceId);
+    return () => reader.cancel();
+  }, [reader, workspaceId, revision]);
+  const same = state.workspaceId === workspaceId;
+  if (same && state.error) return <p className="text-xs text-err">{state.error}</p>;
+  return <p className="text-xs text-muted empty:hidden">{same ? state.line : ''}</p>;
 }
 
 /** 一个 Change Batch：批次身份、写入前基线版本与保护状态，以及排除项与没能保护的路径（票 53）。 */
@@ -928,42 +995,40 @@ function SaveAsRule(props: { shown: boolean; save: boolean; onSave: (save: boole
 
 /** 当前 Workspace 保存的权限规则与此刻的重验结果；Run 有变化时重新读取。 */
 function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: number }) {
-  const [rules, setRules] = useState<WorkspaceRules>();
-  const [error, setError] = useState<string>();
-  useEffect(() => readRules(workspaceId, setRules), [workspaceId, revision]);
-  const shown = rulesView(rules);
-  // 票 59：删除即收窄授权，宿主使规则集版本加一并停止依赖它的在途命令；列表以宿主答复为准。
-  const remove = (ruleId: number) =>
-    void invoke<WorkspaceRules>('remove_workspace_rule', { ruleId }).then(
-      (after) => {
-        setError(undefined);
-        setRules(after);
-      },
-      (e: unknown) => setError(String(e)),
-    );
-  // 票 116：快照恢复后停用的规则由用户逐条重新启用；宿主使规则集版本加一，列表以宿主答复为准。
-  const enable = (ruleId: number) =>
-    void invoke<WorkspaceRules>('enable_workspace_rule', { ruleId }).then(
-      (after) => {
-        setError(undefined);
-        setRules(after);
-      },
-      (e: unknown) => setError(String(e)),
-    );
+  const [state, setState] = useState<WorkspaceRulesState>({ workspaceId, rules: undefined, error: undefined });
+  const controller = useMemo(
+    () =>
+      followWorkspaceRules(
+        {
+          read: (ws) => invoke<WorkspaceRules>('workspace_rules', { workspaceId: ws }),
+          remove: (ruleId) => invoke<WorkspaceRules>('remove_workspace_rule', { ruleId }),
+          enable: (ruleId) => invoke<WorkspaceRules>('enable_workspace_rule', { ruleId }),
+        },
+        setState,
+      ),
+    [],
+  );
+  useEffect(() => {
+    void controller.sync(workspaceId);
+  }, [controller, workspaceId, revision]);
+  useEffect(() => () => controller.cancel(), [controller]);
+  const same = state.workspaceId === workspaceId;
+  const shown = rulesView(same ? state.rules : undefined);
+  const error = same ? state.error : undefined;
   return (
     <div className="mt-3 text-xs empty:hidden">
       <p className="font-medium text-primary">{shown.title}</p>
       <ul className="font-mono text-[11px] break-all">
         {shown.lines.map(({ text, tone, ruleId, reEnable }) => (
-          <li key={text} className={`flex items-center gap-2 ${TEXT[tone]}`}>
+          <li key={ruleId ?? text} className={`flex items-center gap-2 ${TEXT[tone]}`}>
             <span>{text}</span>
             {ruleId !== null && reEnable ? (
-              <button type="button" onClick={() => enable(ruleId)} className="text-primary underline">
+              <button type="button" onClick={() => void controller.enable(ruleId)} className="text-primary underline">
                 重新启用
               </button>
             ) : null}
             {ruleId === null ? null : (
-              <button type="button" onClick={() => remove(ruleId)} className="text-err underline">
+              <button type="button" onClick={() => void controller.remove(ruleId)} className="text-err underline">
                 删除
               </button>
             )}
@@ -973,10 +1038,6 @@ function RulesList({ workspaceId, revision }: { workspaceId?: string; revision: 
       <ErrorLine error={error} />
     </div>
   );
-}
-
-function readRules(workspaceId: string | undefined, apply: (rules: WorkspaceRules) => void) {
-  if (workspaceId) void invoke<WorkspaceRules>('workspace_rules', { workspaceId }).then(apply, () => {});
 }
 
 /** 一次 ToolCall：宿主记录的执行事实；完整输出与交给模型的结果视图从宿主分别读取。 */
@@ -995,11 +1056,9 @@ function ToolCallCard({
 }) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => revealFocused(focused, card.current), [focused]);
-  const [records, setRecords] = useState<ToolCallRecords>();
-  const [error, setError] = useState<string>();
+  const records = useClearableContent<ToolCallRecords>(cleared);
   const shown = describeToolCall(tool, requests, cleared);
-  const open = () =>
-    invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }).then(setRecords, (e) => setError(String(e)));
+  const open = () => records.load(() => invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }));
 
   return (
     <div
@@ -1014,11 +1073,11 @@ function ToolCallCard({
       <ErrorLine error={shown.detail} />
       <p className="mt-1 text-active empty:hidden">{restart}</p>
       <Facts facts={shown.facts} />
-      <button hidden={cleared} type="button" onClick={() => void open()} className="mt-2 text-brand underline">
+      <button hidden={cleared} type="button" onClick={open} className="mt-2 text-brand underline">
         查看完整输出与交给模型的结果
       </button>
-      <ErrorLine error={error} />
-      <ToolRecordsView records={records} tool={tool} requests={requests} />
+      <ErrorLine error={records.error} />
+      <ToolRecordsView records={records.value} tool={tool} requests={requests} />
     </div>
   );
 }
@@ -1058,11 +1117,9 @@ export function Facts({ facts }: { facts: [string, string][] }) {
 }
 
 function AttemptCard({ attempt, cost, cleared }: { attempt: AttemptView; cost: string[]; cleared: boolean }) {
-  const [records, setRecords] = useState<AttemptRecords>();
-  const [error, setError] = useState<string>();
+  const records = useClearableContent<AttemptRecords>(cleared);
   const usage = usageRows(attempt.usage, attempt.state);
-  const open = () =>
-    invoke<AttemptRecords>('attempt_records', { attemptId: attempt.id }).then(setRecords, (e) => setError(String(e)));
+  const open = () => records.load(() => invoke<AttemptRecords>('attempt_records', { attemptId: attempt.id }));
 
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
@@ -1082,11 +1139,11 @@ function AttemptCard({ attempt, cost, cleared }: { attempt: AttemptView; cost: s
       <p hidden={!cleared} className="mt-2 text-muted">
         请求与响应：{CLEARED}
       </p>
-      <button hidden={cleared} type="button" onClick={() => void open()} className="mt-2 text-brand underline">
+      <button hidden={cleared} type="button" onClick={open} className="mt-2 text-brand underline">
         查看已保存的请求原文与响应流
       </button>
-      <ErrorLine error={error} />
-      <RecordsView records={records} attempt={attempt} />
+      <ErrorLine error={records.error} />
+      <RecordsView records={records.value} attempt={attempt} />
     </div>
   );
 }
