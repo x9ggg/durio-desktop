@@ -168,3 +168,15 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - S-1（`22d7a97b3`）：彻底清除一旦提交，就总是返回结果并刷新列表；每份副本各有结局（已删、保留、未经确认、失败及原因），读不出副本目录时报「未能核实副本」；命令改为接收 CopyChoice。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
 - 2026-11-29，协调者（原生验收）：原生有一条经裁定算失败，其余通过。失败的是：逐个选中做彻底清除、整次被拒时，确认框没有「本次未清理任何 Run」这句（评审修复 S-2＋D-3 要求两类拒绝框都显示）。Astra 裁定接受本票之前要改，字面就是这句；修复在 `impl/130-refusal-line` 上做。通过的有：确认框、Run 消失与「历史不完整」、副本逐份的结局、拒绝与跳过的逐个原因、快照恢复后不回来、共享附件仍能打开。100 万条合成 Run 上按日期全选的预演约 7 分钟后报「FOREIGN KEY constraint failed」，作为夹具诊断项记进[票 133](133-cleanup-preview-lock-time.md)；Astra 裁定不单凭它拦住本票，但如果受支持的真实或迁移数据也会失败，就要在接受本票前修。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。
+- 2026-11-29，拒绝文案修复（`impl/130-refusal-line`）：
+  - 来源：[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)（上一条）判失败的一项，裁定人 GPT 6.2 Astra 裁定接受本票前要改，字面就是「本次未清理任何 Run」。
+  - 产品提交 `df3f5c1c3`：`apps/desktop/src/contentCleanupView.ts` 一行，逐个选中、整次被拒时的确认框在拒绝原因后补上「；本次未清理任何 Run」；按日期选的跳过行不变。测试 `contentCleanupView.test.ts` 同步更新，并断言按日期选时没有这句。
+  - 用例：「票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date」。
+  - 证据 `.scratch/checks/130-refusal-line/{red,green}/`：RED 为 TEST_FAILED（12 过 1 败），GREEN 13/13。
+  - 变异两个都被杀：去掉这句；按日期分支也加这句（后者手动跑，没存证据）。
+  - 检查：`.scratch/checks/130-refusal-line/commit/pnpm-check.log`（提交 hook 的完整 `pnpm check`），Rust 全工作区 1408 通过／0 失败／26 ignored；Node 842（apps/desktop 649、gateway 48、fixtures 145），0 失败。
+  - 未验证：原生的定向核对（逐个选中被拒时确认框出现这句）还没做。
+- 2026-11-29，合并（merger）：
+  - `git merge --no-ff impl/130-refusal-line` 并入 `int/data-lifecycle-125`，合并提交 `f304ab36e`；并入 `df3f5c1c3`（产品）与 `7118c98c1`（把集成分支 tip `950309368` 并回 impl 的合并），无冲突。
+  - 检查：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/130-refusal-line` HEAD `7118c98c1` 无差异（`git diff impl/130-refusal-line HEAD` 为空），复用 `df3f5c1c3` 提交 hook 的 `pnpm check`（日志同上）；日志本身不记 exit code，以提交已生成（hook 非 0 会阻止提交）、日志无 `ELIFECYCLE`、各套件 0 失败为依据。未重跑。
+  - worktree 与分支 `impl/130-refusal-line` 保留，由协调者清理。未推送，未写 GitHub；State、Status、验收框未改。
