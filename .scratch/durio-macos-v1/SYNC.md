@@ -1377,3 +1377,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-29：规格 125 原生验收；133 改为 ready-for-agent；新开 138
 
 在 cmux 里做了规格 125 的原生界面验收（被测 `int/data-lifecycle-125` `13de23360`），记录见 [125 原生验收](deliveries/125-data-lifecycle/native-20261129/README.md)。观察交给 GPT 6.2 Astra 裁定：票 130 的逐选拒绝文案要在接受前改；票 132「2 秒内可以操作」要补做原生复验；[票 133](issues/133-cleanup-preview-lock-time.md)写入实测并改为 `ready-for-agent`；本地新建[票 138](issues/138-quit-with-a-million-ended-runs.md)（100 万条已结束的 Run 时能正常退出），`GitHub: none`，`Parent: 125`，未批准实施。123、126–132 的 State 仍是「已实现，待用户接受」。待同步：各票的原生验收评论；133 的状态与评论；138 的创建与父子关系；125 的 Comments。当前未推送、未写 GitHub。
+
+## 2026-11-29：票 130 拒绝文案修复并入；票 132、130 原生补做通过
+
+`impl/130-refusal-line`（`df3f5c1c3`）以 `--no-ff` 并入 `int/data-lifecycle-125`（合并 `f304ab36e`，集成分支 `32cae9aca`），完整 `pnpm check` 通过。同日在 cmux 里补做原生复验：票 132「进入主界面后 2 秒内可以操作」与票 130 的逐选拒绝文案都通过，记录见 [125 原生验收的补做一节](deliveries/125-data-lifecycle/native-20261129/README.md)。123、126–132 的 State 仍是「已实现，待用户接受」，等用户接受后并入 `main` 并登记 P2 结果表。待同步：130、132、125 的新评论。当前未推送、未写 GitHub。
