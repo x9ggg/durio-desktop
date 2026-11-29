@@ -2161,3 +2161,71 @@ async fn a_restore_that_stops_on_an_unrecorded_outcome_is_settled_on_the_way_out
     assert!(record.settled_at.is_some(), "{record:?}");
     assert!(record.items.iter().all(|i| i.outcome.is_none()));
 }
+
+/// R-H2: 并发清理在 baseline_entry 与内容读取之间删掉条目时，不得因 `.expect(...)` panic；
+/// 缺失材料时按 RestoreConflict::MaterialMissing 报告。
+#[tokio::test]
+async fn a_baseline_entry_removed_between_reads_does_not_panic_and_reports_missing_material() {
+    // 场景 A：条目与对应 Blob 一并被并发清理删掉 -> MaterialMissing，不 panic，工作区不动。
+    {
+        let fx = fx().await;
+        fx.r.write("a.txt", "a1\n");
+        let batch = fx.r.open_batch();
+        fx.r.write("a.txt", "a2\n");
+        fx.r.settle(&batch);
+        let baseline_id = fx.r.reviews()[0].baseline_id.clone();
+        let blob_id = match fx.r.file("a.txt").baseline {
+            ObjectVersion::File { sha256, .. } => sha256,
+            other => panic!("expected baseline file version: {other:?}"),
+        };
+        let store = fx.r.store.clone();
+        let blob_path = fx.r.blobs.path_for_test(&blob_id);
+        let _ = fx
+            .restore
+            .after_baseline_entry
+            .set(Box::new(move |cp, path| {
+                if cp == baseline_id && path == "a.txt" {
+                    store.lock().unwrap().inject_failure_for_test(&format!(
+                    "DELETE FROM checkpoint_entry WHERE checkpoint_id = '{cp}' AND path = '{path}';"
+                ));
+                    let _ = std::fs::remove_file(&blob_path);
+                }
+            }));
+
+        let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+        assert_eq!(record.state, RestoreState::Held);
+        assert!(
+            matches!(
+                conflict_of(&record, "a.txt"),
+                RestoreConflict::MaterialMissing { .. }
+            ),
+            "concurrently removed baseline entry & blob must become MaterialMissing: {record:?}"
+        );
+        assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a2\n"[..]));
+    }
+
+    // 场景 B：仅 checkpoint_entry 在两次锁之间被删掉（Blob 仍在）-> 不得 panic，使用已读出的 blob_id 校验。
+    {
+        let fx = fx().await;
+        fx.r.write("a.txt", "a1\n");
+        let batch = fx.r.open_batch();
+        fx.r.write("a.txt", "a2\n");
+        fx.r.settle(&batch);
+        let baseline_id = fx.r.reviews()[0].baseline_id.clone();
+        let store = fx.r.store.clone();
+        let _ = fx
+            .restore
+            .after_baseline_entry
+            .set(Box::new(move |cp, path| {
+                if cp == baseline_id && path == "a.txt" {
+                    store.lock().unwrap().inject_failure_for_test(&format!(
+                    "DELETE FROM checkpoint_entry WHERE checkpoint_id = '{cp}' AND path = '{path}';"
+                ));
+                }
+            }));
+
+        let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+        assert_eq!(record.state, RestoreState::Restored);
+        assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+    }
+}

@@ -2789,7 +2789,12 @@ impl RunManager {
             })
         })
         .await
-        .expect("捕获基线的任务不会 panic")
+        .unwrap_or_else(|_| {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Interrupted,
+                "写入前基线捕获未完成",
+            ))
+        })
     }
 
     fn batch_owner(
@@ -3407,7 +3412,12 @@ impl RunManager {
         let read = self
             .blocking_work("工具输出 Blob 读取", move || blobs.get_verified(&id))
             .await
-            .expect("读取 Blob 的阻塞任务不会 panic");
+            .unwrap_or_else(|_| {
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::Interrupted,
+                    "工具输出读取未完成",
+                ))
+            });
         match read {
             Ok(bytes) => answer_tool_read(stream, Ok((blob_id, bytes))).await,
             Err(e) => {

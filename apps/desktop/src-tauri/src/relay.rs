@@ -45,7 +45,7 @@ use tokio::task::{JoinError, JoinHandle};
 
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::model_service::{
-    CREDENTIAL_PURPOSE_CHANGED, CredentialRef, Endpoint, ModelSources, ObservedCredential,
+    CREDENTIAL_PURPOSE_CHANGED, CredentialRef, ModelSources, ObservedCredential,
     PreparedCredential, Upstream,
 };
 use crate::redact::{REDACTED, Redactor};
@@ -534,6 +534,16 @@ impl Shared {
                 return error_response(StatusCode::UNAUTHORIZED, "durio relay: Run token 无效");
             }
         };
+        let url = match upstream.endpoint.target(&path) {
+            Ok(url) => url,
+            Err(reason) => {
+                return self.reply(
+                    &run_id,
+                    StatusCode::BAD_REQUEST,
+                    &format!("durio relay: 请求路径无效：{reason}"),
+                );
+            }
+        };
         // 原请求在第一次异步读取前取得身份；退出后取消只开放新请求，不替旧请求换 ticket。
         let admission = match self.deps.lifecycle.enter() {
             Ok(admission) => admission,
@@ -559,6 +569,7 @@ impl Shared {
             method: parts.method,
             headers: parts.headers,
             path,
+            url,
             body,
         };
         self.dispatch(run_id, permit, outgoing).await
@@ -710,10 +721,7 @@ impl Shared {
     ) -> Response<Body> {
         let mut retries = 0;
         let response = loop {
-            let (response, connected) = self
-                .clone()
-                .forward(attempt, &call.upstream.endpoint, &outgoing)
-                .await;
+            let (response, connected) = self.clone().forward(attempt, &outgoing).await;
             let Some(wait) = (!connected)
                 .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
                 .flatten()
@@ -864,13 +872,11 @@ impl Shared {
     async fn forward(
         self: Arc<Self>,
         attempt: Attempt,
-        endpoint: &Endpoint,
         outgoing: &Outgoing,
     ) -> (Response<Body>, bool) {
-        let url = endpoint.target(&outgoing.path);
         let mut request = self
             .client
-            .post(url)
+            .post(outgoing.url.clone())
             .bearer_auth(attempt.credential.secret());
         for (name, value) in &outgoing.headers {
             if !is_credential(name.as_str()) && !HOP_HEADERS.contains(&name.as_str()) {
@@ -1109,11 +1115,12 @@ struct Call {
     exit_probe: Option<Arc<crate::test_support::ExitTaskState>>,
 }
 
-/// 发往上游的请求：Provider 发来的头、路径与正文（每次 Attempt 相同）。
+/// 发往上游的请求：Provider 发来的头、路径、已校验的目标地址与正文（每次 Attempt 相同）。
 struct Outgoing {
     method: hyper::Method,
     headers: HeaderMap,
     path: String,
+    url: reqwest::Url,
     body: Bytes,
 }
 
@@ -1129,6 +1136,7 @@ impl Outgoing {
 }
 
 /// `/runs/<run-id>/v1<rest>` → (run-id, rest＋查询串)。
+/// 拒绝路径穿越、反斜杠、编码分隔符或非法路径段。
 fn route(uri: &hyper::Uri) -> Option<(String, String)> {
     let rest = uri.path().strip_prefix("/runs/")?;
     let (run_id, rest) = rest.split_once('/')?;
@@ -1137,7 +1145,9 @@ fn route(uri: &hyper::Uri) -> Option<(String, String)> {
         return None;
     }
     let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
-    Some((run_id.to_owned(), format!("{rest}{query}")))
+    let relative = format!("{rest}{query}");
+    crate::model_service::validate_relative_path(&relative).ok()?;
+    Some((run_id.to_owned(), relative))
 }
 
 /// 传输错误连同其原因链（连接被拒、DNS、TLS 证书等）；reqwest 的顶层描述只说请求失败。

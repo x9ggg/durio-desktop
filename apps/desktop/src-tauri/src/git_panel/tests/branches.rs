@@ -587,3 +587,57 @@ async fn a_refused_switch_whose_blocking_files_cannot_be_read_says_so_and_keeps_
     assert_eq!(current_branch(&fx), "scratch");
     fx.close().await;
 }
+
+/// R-H6: switch_command / track_command / create_command 拒绝 `-` 开头的分支或远端名，
+/// 且 track_command 传递明确的全限定引用 `refs/remotes/<remote>` 防止选项注入。
+#[test]
+fn branch_commands_reject_dash_prefixed_names_and_qualify_remote_tracking_refs() {
+    let repo = GitFixture::new();
+    repo.write("file", "base\n");
+    repo.commit();
+    repo.git(&["update-ref", "refs/heads/-f", "HEAD"]);
+    repo.git(&[
+        "remote",
+        "add",
+        "--",
+        "-f",
+        "https://example.invalid/dash-remote.git",
+    ]);
+    repo.git(&["update-ref", "refs/remotes/-f/topic", "HEAD"]);
+    repo.git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://example.invalid/origin.git",
+    ]);
+    repo.git(&["update-ref", "refs/remotes/origin/topic", "HEAD"]);
+    repo.git(&["update-ref", "refs/remotes/origin/-evil", "HEAD"]);
+
+    let root = repo.root.canonicalize().unwrap();
+    let root = root.to_str().unwrap();
+
+    assert!(
+        create_command(root, "-f").is_err(),
+        "create_command must reject leading '-'"
+    );
+    assert!(
+        switch_command(root, "-f").is_err(),
+        "switch_command must reject leading '-' even if refs/heads/-f exists"
+    );
+    assert!(
+        track_command(root, "-f/topic").is_err(),
+        "track_command must reject dash-prefixed remote names"
+    );
+    assert!(
+        track_command(root, "origin/-evil").is_err(),
+        "track_command must reject dash-prefixed local branch derived from remote"
+    );
+
+    let tracked_args = track_command(root, "origin/topic").expect("valid remote tracking branch");
+    assert!(
+        tracked_args
+            .iter()
+            .any(|a| a == "refs/remotes/origin/topic"),
+        "track_command should pass unambiguous refs/remotes/<remote>: {tracked_args:?}"
+    );
+}

@@ -22,15 +22,16 @@ fn read(root: &Path) -> Result<GitBranches, Error> {
 }
 
 /// 本地与远端跟踪分支，按名称排序；远端的符号引用（如 `origin/HEAD`）不是可选的分支。
-fn choices(
+pub(super) fn choices(
     repo: &Repository,
     occupied: &BTreeMap<String, String>,
 ) -> Result<Vec<GitBranch>, Error> {
+    let workdir = repository_root(repo)?;
     let mut branches = Vec::new();
     for item in repo.branches(None)? {
         let (branch, kind) = item?;
         if branch.get().symbolic_target_bytes().is_none() {
-            branches.push(choice(repo, branch, kind, occupied)?);
+            branches.push(choice(repo, &workdir, branch, kind, occupied)?);
         }
     }
     branches.sort_by(|a, b| a.name.cmp(&b.name));
@@ -39,6 +40,7 @@ fn choices(
 
 fn choice(
     repo: &Repository,
+    workdir: &Path,
     branch: git2::Branch<'_>,
     kind: git2::BranchType,
     occupied: &BTreeMap<String, String>,
@@ -50,7 +52,7 @@ fn choice(
     let current = branch.is_head();
     let occupied_at = occupied
         .get(&name)
-        .filter(|path| Path::new(path) != repo.workdir().unwrap())
+        .filter(|path| Path::new(path) != workdir)
         .cloned();
     let (kind, unavailable) = if kind == git2::BranchType::Local {
         let unavailable = local_unavailable(&name, current, occupied_at.as_deref());
@@ -67,8 +69,17 @@ fn choice(
     })
 }
 
-/// 本地分支此刻不能切换的原因：已是当前分支，或被其他 worktree 占用（Git 本身的限制）。
+/// 本地分支名以 `-` 开头时会被 `git switch` 当成命令行选项解释，拒绝切换。
+fn unsafe_local_branch(name: &str) -> Option<String> {
+    name.starts_with('-')
+        .then(|| format!("分支名「{name}」以「-」开头，不能安全切换"))
+}
+
+/// 本地分支此刻不能切换的原因：名称以 `-` 开头、已是当前分支，或被其他 worktree 占用（Git 本身的限制）。
 fn local_unavailable(name: &str, current: bool, occupied_at: Option<&str>) -> Option<String> {
+    if let Some(reason) = unsafe_local_branch(name) {
+        return Some(reason);
+    }
     if current {
         return Some(format!("「{name}」已是当前分支"));
     }
@@ -77,17 +88,21 @@ fn local_unavailable(name: &str, current: bool, occupied_at: Option<&str>) -> Op
 
 fn occupation(repo: &Repository) -> Result<BTreeMap<String, String>, Error> {
     let mut occupied = BTreeMap::new();
-    let main = Repository::open(repo.commondir())?;
-    add_occupation(&main, &mut occupied)?;
+    if let Ok(main) = Repository::open(repo.commondir())
+        && !main.is_bare()
+    {
+        add_occupation(&main, &mut occupied)?;
+    }
     for name in repo.worktrees()?.iter() {
-        add_occupation(&linked_worktree(repo, name?)?, &mut occupied)?;
+        if let Ok(Some(name)) = name
+            && let Ok(worktree) = repo.find_worktree(name)
+            && worktree.validate().is_ok()
+            && let Ok(linked) = Repository::open(worktree.path())
+        {
+            let _ = add_occupation(&linked, &mut occupied);
+        }
     }
     Ok(occupied)
-}
-
-fn linked_worktree(repo: &Repository, name: Option<&str>) -> Result<Repository, Error> {
-    let name = name.ok_or_else(|| Error::from_str("worktree 名不是 UTF-8"))?;
-    Repository::open(repo.find_worktree(name)?.path())
 }
 
 fn add_occupation(repo: &Repository, occupied: &mut BTreeMap<String, String>) -> Result<(), Error> {
@@ -110,7 +125,9 @@ fn repository(root: &Path) -> Result<Repository, String> {
 }
 
 fn new_local(repo: &Repository, name: &str) -> Result<(), String> {
-    if !git2::Branch::name_is_valid(name).map_err(|error| error.to_string())? {
+    if name.starts_with('-')
+        || !git2::Branch::name_is_valid(name).map_err(|error| error.to_string())?
+    {
         return Err(format!("分支名「{name}」不合法"));
     }
     match repo.find_branch(name, git2::BranchType::Local) {
@@ -120,8 +137,11 @@ fn new_local(repo: &Repository, name: &str) -> Result<(), String> {
     }
 }
 
-/// 能否切换到本地分支 `name`：存在、且分支行没有不可选的原因（[`local_unavailable`]）；否则为给用户的说明。
+/// 能否切换到本地分支 `name`：名称安全、存在、且分支行没有不可选的原因（[`local_unavailable`]）；否则为给用户的说明。
 pub fn switch_target(root: &Path, name: &str) -> Result<(), String> {
+    if let Some(reason) = unsafe_local_branch(name) {
+        return Err(reason);
+    }
     let list = read(root).map_err(|error| error.to_string())?;
     let branch = list
         .branches
@@ -139,6 +159,9 @@ pub fn tracked_branch(root: &Path, remote: &str) -> Result<String, String> {
 
 /// 分支行与跟踪预检共用：远端跟踪分支对应的同名本地分支，或不能跟踪的原因。
 fn tracked_local(repo: &Repository, remote: &str) -> Result<String, String> {
+    if remote.starts_with('-') {
+        return Err(format!("远端跟踪分支「{remote}」以「-」开头，不能安全跟踪"));
+    }
     let reference = format!("refs/remotes/{remote}");
     if repo.find_reference(&reference).is_err() {
         return Err(format!("远端跟踪分支「{remote}」不存在"));
@@ -146,7 +169,13 @@ fn tracked_local(repo: &Repository, remote: &str) -> Result<String, String> {
     let owner = repo
         .branch_remote_name(&reference)
         .map_err(|_| format!("「{remote}」不属于已配置的远端"))?;
-    let prefix = format!("{}/", owner.as_str().unwrap_or_default());
+    let owner = owner
+        .as_str()
+        .map_err(|_| format!("「{remote}」的远端名不是 UTF-8"))?;
+    if owner.starts_with('-') {
+        return Err(format!("远端「{owner}」名称以「-」开头，不能安全跟踪"));
+    }
+    let prefix = format!("{owner}/");
     let local = remote.strip_prefix(&prefix).unwrap_or(remote);
     new_local(repo, local)?;
     Ok(local.to_owned())

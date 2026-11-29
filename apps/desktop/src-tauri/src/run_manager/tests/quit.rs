@@ -358,3 +358,224 @@ async fn quit_at_relay(seam: crate::relay::SendSeam) -> (RunDetail, usize) {
     shutdown_owned(fx, owned).await;
     (detail, sent)
 }
+
+/// 最小 RunManager（仅用于阻塞任务取消回归，不启动真实 Gateway 或 Seatbelt）。
+async fn minimal_manager() -> (
+    tempfile::TempDir,
+    tempfile::TempDir,
+    tempfile::TempDir,
+    tempfile::TempDir,
+    String,
+    Arc<Mutex<CoreStore>>,
+    Arc<BlobStore>,
+    Gateway,
+    Arc<RunManager>,
+) {
+    let data = tempfile::tempdir().unwrap();
+    let exec_area = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let tools = tempfile::tempdir().unwrap();
+    std::fs::write(project.path().join("a.txt"), "hello\n").unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let mut store = CoreStore::open(area.clone()).unwrap().0;
+    let workspace_id = store
+        .register_workspace(project.path().to_str().unwrap())
+        .unwrap()
+        .id;
+    let store = Arc::new(Mutex::new(store));
+    let home = data.path().join("synthetic-home");
+    std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
+    let supervisors = Arc::new(SupervisorHub::start(
+        area.clone(),
+        SupervisorLaunch {
+            program: PathBuf::from("/usr/bin/false"),
+            exec_area: exec_area.path().to_path_buf(),
+        },
+        home.clone(),
+    ));
+    let toolchain = crate::test_support::registered_toolchain_with_clt(
+        tools.path(),
+        &area,
+        exec_area.path(),
+        &store,
+        tools.path().join("CommandLineTools"),
+    )
+    .await;
+    let buffers = crate::buffers::Buffers::new(store.clone(), Arc::new(|_| {}));
+    let workbench = Arc::new(crate::workspace::Workbench::new(
+        store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, area.root()),
+    ));
+    let terminals = crate::terminal::Terminals::new(crate::terminal::TerminalDeps {
+        store: store.clone(),
+        supervisors: supervisors.clone(),
+        toolchain: toolchain.clone(),
+        workbench,
+        notify: Arc::new(|_| {}),
+        open_url: Arc::new(|_| Ok(())),
+    });
+    let blobs = Arc::new(BlobStore::new(area.clone()));
+    let gateway = Gateway::start(GatewayLaunch {
+        program: PathBuf::from("/usr/bin/false"),
+        ..GatewayLaunch::development(area)
+    });
+    let manager = RunManager::start(RunDeps {
+        store: store.clone(),
+        blobs: blobs.clone(),
+        supervisors,
+        toolchain,
+        buffers,
+        terminals,
+        model: Arc::new(crate::model_service::ModelSources::unconfigured()),
+        retry: TEST_RETRY,
+        gateway: gateway.link(),
+        frames: gateway.take_frames().unwrap(),
+        tool_reads: gateway.take_tool_reads().unwrap(),
+        notify: Box::new(|_| {}),
+    })
+    .await
+    .unwrap();
+    (
+        data,
+        exec_area,
+        project,
+        tools,
+        workspace_id,
+        store,
+        blobs,
+        gateway,
+        manager,
+    )
+}
+
+/// R-H3: 强退调用 completion.abandon_pending() 取消排队中的基线捕获阻塞任务时，
+/// capture_baseline 必须返回 Err 而不是在 oneshot::Receiver 上 panic。
+#[test]
+fn force_quit_abandoning_capture_baseline_returns_error_without_panicking() {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let (_data, _exec, _proj, _tools, workspace_id, store, _blobs, gateway, manager) =
+            minimal_manager().await;
+        let (path, identity) = store
+            .lock()
+            .unwrap()
+            .workspace_root(&workspace_id)
+            .unwrap()
+            .unwrap();
+        let scope = WriteScope::new(path, identity);
+        let scan = manager.writes.protect_baseline(&scope).await;
+
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            let _ = entered_tx.send(());
+            let _ = release_rx.recv();
+        });
+        entered_rx.recv().unwrap();
+
+        let mgr = manager.clone();
+        let capture_task = tokio::spawn(async move {
+            mgr.capture_baseline(&scope, &Redactor::default(), scan)
+                .await
+        });
+        tokio::task::yield_now().await;
+
+        let abandoned = manager.finish_background(true).await;
+        assert!(
+            abandoned.iter().any(|p| p.contains("写入前基线捕获")),
+            "abandon_pending must report the cancelled baseline capture: {abandoned:?}"
+        );
+        let _ = release_tx.send(());
+        blocker.await.unwrap();
+
+        let outcome = capture_task.await;
+        assert!(
+            outcome.is_ok(),
+            "capture_baseline must not panic when abandoned by force-quit: {outcome:?}"
+        );
+        assert!(
+            outcome.unwrap().is_err(),
+            "abandoned capture_baseline must return Err"
+        );
+
+        let _ = manager.relay_completion(true).await;
+        let _ = manager.wait_drive(true).await;
+        let _ = gateway.shutdown().await;
+        manager.close_supervisors();
+    });
+}
+
+/// R-H3: 强退调用 completion.abandon_pending() 取消排队中的工具输出读取阻塞任务时，
+/// deliver_output 必须平滑回复拒绝并记下缺口，不得在 oneshot::Receiver 上 panic。
+#[test]
+fn force_quit_abandoning_deliver_output_refuses_and_records_gap_without_panicking() {
+    use tokio::io::AsyncReadExt;
+
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let (_data, _exec, _proj, _tools, workspace_id, store, blobs, gateway, manager) =
+            minimal_manager().await;
+        let run_id = crate::review::tests::accept_run(&store, &workspace_id, "r-force-quit");
+        let blob = blobs.put(b"tool output bytes", "text/plain").unwrap();
+        let (host_stream, mut peer_stream) = tokio::net::UnixStream::pair().unwrap();
+
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            let _ = entered_tx.send(());
+            let _ = release_rx.recv();
+        });
+        entered_rx.recv().unwrap();
+
+        let delivery = tokio::spawn(manager.clone().deliver_output(
+            run_id.clone(),
+            blob.id().to_owned(),
+            host_stream,
+        ));
+        tokio::task::yield_now().await;
+
+        let abandoned = manager.finish_background(true).await;
+        assert!(
+            abandoned.iter().any(|p| p.contains("工具输出 Blob 读取")),
+            "abandon_pending must report the cancelled blob read: {abandoned:?}"
+        );
+        let _ = release_tx.send(());
+        blocker.await.unwrap();
+
+        let joined = delivery.await;
+        assert!(
+            joined.is_ok(),
+            "deliver_output must not panic when abandoned by force-quit: {joined:?}"
+        );
+
+        let mut reply = String::new();
+        peer_stream.read_to_string(&mut reply).await.unwrap();
+        let header: durio_protocol::control::ToolOutputHeader =
+            serde_json::from_str(reply.trim()).expect("valid ToolOutputHeader refusal");
+        assert!(
+            matches!(
+                header,
+                durio_protocol::control::ToolOutputHeader::Refused { .. }
+            ),
+            "abandoned delivery must refuse cleanly: {header:?}"
+        );
+        let detail = store.lock().unwrap().run_detail(&run_id).unwrap().unwrap();
+        assert!(
+            detail.run.trace_gap.is_some(),
+            "abandoned delivery must record a trace gap on the Run: {detail:?}"
+        );
+
+        let _ = manager.relay_completion(true).await;
+        let _ = manager.wait_drive(true).await;
+        let _ = gateway.shutdown().await;
+        manager.close_supervisors();
+    });
+}

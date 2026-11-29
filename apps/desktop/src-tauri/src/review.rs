@@ -80,10 +80,16 @@ fn pending_result_root(
     Ok(batch.result.is_none().then_some(batch.root))
 }
 
+#[cfg(test)]
+type DiffProbe = Box<dyn Fn(&str, &str) + Send + Sync>;
+
 /// 审阅的宿主入口。
 pub struct Review {
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
+    /// 测试接缝：读完基线／检查点元数据之后、读取文件内容之前调用（模拟并发清理删掉条目）。
+    #[cfg(test)]
+    before_saved_side: std::sync::OnceLock<DiffProbe>,
 }
 
 /// 一项改动：基线与结果比较得出（63 恢复据此预检）。
@@ -168,7 +174,12 @@ impl Settled {
 
 impl Review {
     pub fn new(store: Arc<Mutex<CoreStore>>, blobs: Arc<BlobStore>) -> Self {
-        Self { store, blobs }
+        Self {
+            store,
+            blobs,
+            #[cfg(test)]
+            before_saved_side: Default::default(),
+        }
     }
 
     /// Workspace 的可审阅批次，最近的在前。写入者仍持有归属的批次列出但没有改动。
@@ -265,18 +276,36 @@ impl Review {
         let entry = self
             .store()
             .and_then(|store| store.baseline_entry(checkpoint_id, path).map_err(unread));
+        #[cfg(test)]
+        if let Some(probe) = self.before_saved_side.get() {
+            probe(checkpoint_id, path);
+        }
         match entry {
-            Ok(entry) => {
-                let version = entry
-                    .map(|entry| version_of(entry.object))
-                    .unwrap_or(ObjectVersion::Absent);
-                self.saved_side(checkpoint_id, path, version)
-            }
+            Ok(Some(entry)) => match entry.object {
+                BaselineObject::File { blob_id, byte_len } => {
+                    let version = version_of(BaselineObject::File {
+                        blob_id: blob_id.clone(),
+                        byte_len,
+                    });
+                    match self.blobs.get_verified(&blob_id) {
+                        Ok(bytes) => text_side(version, bytes),
+                        Err(e) => DiffSide::Unreadable {
+                            detail: format!("基线内容不可用（{path}，Blob {blob_id}）：{e}"),
+                        },
+                    }
+                }
+                other => object_side(version_of(other)),
+            },
+            Ok(None) => object_side(ObjectVersion::Absent),
             Err(detail) => DiffSide::Unreadable { detail },
         }
     }
 
     fn baseline_side(&self, checkpoint_id: &str, change: &Change) -> DiffSide {
+        #[cfg(test)]
+        if let Some(probe) = self.before_saved_side.get() {
+            probe(checkpoint_id, &change.baseline_path);
+        }
         self.saved_side(
             checkpoint_id,
             &change.baseline_path,
@@ -290,7 +319,9 @@ impl Review {
         }
         match baseline::file_content(&self.store, &self.blobs, checkpoint_id, path) {
             Ok(Some(bytes)) => text_side(version, bytes),
-            Ok(None) => unreachable!("基线中登记为文件的路径有内容标识"),
+            Ok(None) => DiffSide::Unreadable {
+                detail: format!("基线中没有 {path}"),
+            },
             Err(detail) => DiffSide::Unreadable { detail },
         }
     }

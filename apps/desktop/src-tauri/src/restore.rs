@@ -36,7 +36,6 @@ use durio_protocol::app::{
 use futures_util::FutureExt;
 use rustix::fs::{self as at_fs, AtFlags, FileType, Mode, OFlags, RawMode, RenameFlags, Stat};
 
-use crate::baseline;
 use crate::blob_store::BlobStore;
 use crate::buffers::{Buffers, EditorWrite, OverwritePermit};
 use crate::review::{self, Change, Observed, Origin, disk, observe, observe_at};
@@ -50,6 +49,9 @@ mod git_precheck;
 
 #[cfg(test)]
 type WriteProbe = Box<dyn Fn(&str) + Send + Sync>;
+
+#[cfg(test)]
+type MaterialProbe = Box<dyn Fn(&str, &str) + Send + Sync>;
 
 /// 测试接缝：一项写入里可以注入失败的两步。
 #[cfg(test)]
@@ -91,6 +93,9 @@ pub struct Restore {
     /// 测试接缝：实际写入之后、读回判定结局之前以该项的路径调用。
     #[cfg(test)]
     after_write: std::sync::OnceLock<WriteProbe>,
+    /// 测试接缝：读取基线条目之后、读取文件内容之前调用（模拟并发清理删掉条目）。
+    #[cfg(test)]
+    after_baseline_entry: std::sync::OnceLock<MaterialProbe>,
 }
 
 /// 基线中要恢复出来的对象。
@@ -215,6 +220,8 @@ impl Restore {
             before_write: Default::default(),
             #[cfg(test)]
             after_write: Default::default(),
+            #[cfg(test)]
+            after_baseline_entry: Default::default(),
         }
     }
 
@@ -416,11 +423,15 @@ impl Restore {
             .baseline_entry(checkpoint, path)
             .map_err(|e| missing(format!("读取基线失败：{e}")))?
             .ok_or_else(|| missing(format!("基线中没有 {path}")))?;
+        #[cfg(test)]
+        if let Some(probe) = self.after_baseline_entry.get() {
+            probe(checkpoint, path);
+        }
         Ok(match entry.object {
-            BaselineObject::File { .. } => Material::File {
-                bytes: baseline::file_content(&self.store, &self.blobs, checkpoint, path)
-                    .map_err(missing)?
-                    .expect("登记为文件的基线条目有内容"),
+            BaselineObject::File { blob_id, .. } => Material::File {
+                bytes: self.blobs.get_verified(&blob_id).map_err(|e| {
+                    missing(format!("基线内容不可用（{path}，Blob {blob_id}）：{e}"))
+                })?,
                 mode: entry.mode,
                 modified_ns: entry.modified_ns,
             },
