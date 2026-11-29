@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+ok 1 - 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+  ---
+  duration_ms: 0.688625
+  type: 'test'
+  ...
+# Subtest: 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+ok 2 - 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+  ---
+  duration_ms: 0.281959
+  type: 'test'
+  ...
+# Subtest: 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+ok 3 - 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+  ---
+  duration_ms: 0.189167
+  type: 'test'
+  ...
+# Subtest: 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+ok 4 - 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+  ---
+  duration_ms: 0.142208
+  type: 'test'
+  ...
+# Subtest: 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+ok 5 - 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+  ---
+  duration_ms: 0.084084
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+ok 6 - 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+  ---
+  duration_ms: 0.151917
+  type: 'test'
+  ...
+# Subtest: 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+not ok 7 - 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+  ---
+  duration_ms: 0.466708
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-130-fix2/apps/desktop/src/contentCleanupView.test.ts:197:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    将删除：这些 Run 的模型请求、Attempt 与用量、工具调用、Run 事件、审批记录，以及只属于它们的 Turn／Session／Task
+    用量与费用合计将显示「历史不完整」：只留一条只含范围与时间的历史缺口，不含金额与内容
+    这些 Run 的改动批次与检查点一并删除，这些改动将不能再恢复
+    保存的 Workspace 规则、工具链登记、模型服务配置与价格版本、磁盘上的项目文件都不变
+    没有其他应用内副本含这些记录
+    已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除
+    删除是普通的文件删除，不是安全擦除
+    3 个 Run 不能彻底清除：1 个有已固定的批次、1 个有待审阅的批次、1 个进程是否已停止尚未确认
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-130-fix2/apps/desktop/src/contentCleanupView.test.ts:208:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+ok 8 - 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+  ---
+  duration_ms: 0.187458
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+ok 9 - 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+  ---
+  duration_ms: 0.450541
+  type: 'test'
+  ...
+# Subtest: a command cleared by content cleanup reads as cleared where the command was
+ok 10 - a command cleared by content cleanup reads as cleared where the command was
+  ---
+  duration_ms: 0.117125
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out
+ok 11 - 评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out
+  ---
+  duration_ms: 0.158542
+  type: 'test'
+  ...
+# Subtest: 评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked
+ok 12 - 评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked
+  ---
+  duration_ms: 1.65025
+  type: 'test'
+  ...
+# Subtest: 评审修复 变异补测: a single copy is listed, and a copy with no outcome reads as kept
+ok 13 - 评审修复 变异补测: a single copy is listed, and a copy with no outcome reads as kept
+  ---
+  duration_ms: 0.083291
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 12
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.319375

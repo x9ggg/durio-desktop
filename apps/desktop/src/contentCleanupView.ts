@@ -129,7 +129,7 @@ export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before')
   }
   lines.push('已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除', '删除是普通的文件删除，不是安全擦除');
   const refused = pick === 'runs' && skipped.length > 0;
-  if (refused) lines.push(`${skipped.length} 个 Run 不能彻底清除：${skipReasons(skipped)}`);
+  if (refused) lines.push(`${skipped.length} 个 Run 不能彻底清除：${skipReasons(skipped)}；本次未清理任何 Run`);
   else if (skipped.length > 0) lines.push(`将跳过 ${skipped.length} 个 Run：${skipReasons(skipped)}`);
   return {
     title: `彻底清除 ${erased.length} 个 Run`,
