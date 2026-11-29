@@ -19,6 +19,52 @@ const RULES_PENDING: &str = "snapshot-restore-rules-pending";
 /// 核心库及其伴随文件：一起移走，回滚时一起移回。
 const CORE_FILES: [&str; 4] = ["", "-wal", "-shm", "-journal"];
 
+/// 迁移前快照（`backups/core-v<版本>-<UUIDv7>.db`）或保存失败材料（`.db.partial`）的解析结果（票 136）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParsedSnapshot {
+    pub id: uuid::Uuid,
+    pub saved_at_ms: u64,
+    pub partial: bool,
+}
+
+/// 解析 `backups/` 中的迁移前快照文件名（含保存失败留下的 `.db.partial`）；保存时刻取自 UUIDv7。
+/// 快照恢复、快照保留（票 128）与追踪清理／彻底清除（票 129／130）共用这一处规则（票 136）。
+pub fn parse_snapshot_file(path: &Path) -> Option<ParsedSnapshot> {
+    let name = path.file_name()?.to_str()?.strip_prefix("core-v")?;
+    let (stem, partial) = match name.strip_suffix(".db.partial") {
+        Some(stem) => (stem, true),
+        None => (name.strip_suffix(".db")?, false),
+    };
+    let (_, id) = stem.split_once('-')?;
+    let id = uuid::Uuid::parse_str(id).ok()?;
+    let (seconds, nanos) = id.get_timestamp()?.to_unix();
+    let saved_at_ms = seconds * 1000 + u64::from(nanos / 1_000_000);
+    Some(ParsedSnapshot {
+        id,
+        saved_at_ms,
+        partial,
+    })
+}
+
+/// 快照恢复保留被替换核心库的目录（`<data_area>/replaced`）（票 136）。
+pub fn replaced_dir(area: &AppDataArea) -> PathBuf {
+    area.root().join("replaced")
+}
+
+/// 一次快照恢复保留被替换核心库的子目录（`<data_area>/replaced/core-<毫秒>`）（票 136）。
+pub fn replaced_store_dir(area: &AppDataArea, at_ms: i64) -> PathBuf {
+    replaced_dir(area).join(format!("core-{at_ms}"))
+}
+
+/// 解析 `replaced/core-<毫秒>` 目录名中的保存时刻（毫秒）（票 136）。
+pub fn parse_replaced_dir(path: &Path) -> Option<i64> {
+    path.file_name()?
+        .to_str()?
+        .strip_prefix("core-")?
+        .parse()
+        .ok()
+}
+
 /// 列出 `backups/` 里的全部迁移前快照。只读取文件头字节，不以 SQLite 打开，快照文件不会被改动。
 pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOptions, String> {
     let dir = area.backups_dir();
@@ -42,22 +88,20 @@ pub fn options(area: &AppDataArea, supported: u32) -> Result<SnapshotRestoreOpti
 }
 
 /// 名为 `core-v<版本>-<UUIDv7>.db` 的文件是一份快照（见 `store::startup::save_snapshot`）；
-/// 保存时间取自 UUIDv7，版本取自文件头。
+/// 保存时间取自 UUIDv7，版本取自文件头。保存失败留下的 `.db.partial` 不是可恢复的快照。
 fn choice(path: &Path, supported: u32) -> Option<(uuid::Uuid, SnapshotChoice)> {
+    let parsed = parse_snapshot_file(path)?;
+    if parsed.partial {
+        return None;
+    }
     let name = path.file_name()?.to_str()?;
-    let (_, id) = name
-        .strip_prefix("core-v")?
-        .strip_suffix(".db")?
-        .split_once('-')?;
-    let id = uuid::Uuid::parse_str(id).ok()?;
-    let (seconds, nanos) = id.get_timestamp()?.to_unix();
     let schema = header_version(path);
     Some((
-        id,
+        parsed.id,
         SnapshotChoice {
             name: name.to_owned(),
             path: path.display().to_string(),
-            saved_at: seconds * 1000 + u64::from(nanos / 1_000_000),
+            saved_at: parsed.saved_at_ms,
             refusal: refusal(&schema, supported),
             schema,
         },
@@ -113,10 +157,7 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
     // 先把快照完整复制到 core.db.partial 并落盘，当前核心库此时还在原处；之后的替换只剩几次改名。
     let snapshot = PathBuf::from(&chosen.path);
     let partial = copy_partial(area, &snapshot).map_err(|e| format!("快照恢复失败：{e}"))?;
-    let replaced = area
-        .root()
-        .join("replaced")
-        .join(format!("core-{}", crate::shared::now_millis()));
+    let replaced = replaced_store_dir(area, crate::shared::now_millis());
     let mut moved = vec![];
     // 标记先于替换落盘：之后任一时刻退出，下一次启动都会停用规则。恢复失败只撤掉本次写下的标记；
     // 上一次恢复留下、尚未被启动消费的标记保留。

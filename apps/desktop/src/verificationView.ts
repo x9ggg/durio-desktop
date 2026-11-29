@@ -367,8 +367,8 @@ export function reportView(view: VerificationView | null): ReportCell {
     unsaved: report.unsaved.length ? `有未保存缓冲：${report.unsaved.join('、')}；结论只覆盖磁盘版本` : '',
     rows: report.items.map(judgmentRow),
     acceptances: view.acceptances.map((a) => {
-      // 票 130：当时采用的证据（ToolCall）已彻底清除，决定保留。
-      const gone = a.gaps.filter((g) => g.stale.includes('证据已彻底清除')).map((g) => g.itemKey);
+      // 票 130、票 135：由宿主给出的结构化字段判断证据是否已彻底清除，不匹配自由文案。
+      const gone = a.gaps.filter((g) => g.evidenceErased).map((g) => g.itemKey);
       return (
         `用户带缺口结束（计划 v${a.planVersion}，当时结论：${CONCLUSION[a.conclusion][0]}；理由：${a.reason}）。` +
         `缺口：${a.gaps.map((g) => g.itemKey).join('、')}。` +

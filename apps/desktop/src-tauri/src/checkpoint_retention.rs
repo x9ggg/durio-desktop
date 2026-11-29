@@ -275,6 +275,7 @@ fn unchecked(e: rusqlite::Error) -> String {
 }
 
 /// 保留理由，按核心库事实与批次此刻的审阅（不可审阅的批次没有审阅）。
+/// 固定、未结束 Run 与恢复中均取自核心库单一谓词（票 137）。
 fn judge(candidate: &RetentionCandidate, review: Option<&BatchReview>) -> Option<Hold> {
     if candidate.pinned {
         return Some(Hold::Pinned);
@@ -282,15 +283,10 @@ fn judge(candidate: &RetentionCandidate, review: Option<&BatchReview>) -> Option
     if candidate.run_in_flight {
         return Some(Hold::RunInFlight);
     }
-    let review = review?;
-    // 与核心库的「恢复中」同义（store::restore::restoring）：没有结束、也没有了结。
-    if review
-        .restores
-        .iter()
-        .any(|r| r.ended_at.is_none() && r.settled_at.is_none())
-    {
+    if candidate.restoring {
         return Some(Hold::Restoring);
     }
+    let review = review?;
     if !review.files.iter().any(pending) {
         return None;
     }

@@ -536,3 +536,202 @@ async fn content_cleanup_lists_the_in_app_copies_and_deletes_only_the_ticked_one
     );
     assert!(kept.exists() && !ticked.exists() && older.exists());
 }
+
+/// M4：多个 Run 共用同一个 Turn 时，彻底清除其中一个不得因 `DELETE FROM turn` 触发
+/// `FOREIGN KEY constraint failed`，并保住存活 Run 的 Turn；全部清除后 Turn 随之删除。
+#[tokio::test]
+async fn erasing_runs_that_share_a_turn_avoids_foreign_key_failure_and_keeps_surviving_turn() {
+    let fx = fx().await;
+    fx.finish();
+    {
+        let store = fx.store.lock().unwrap();
+        store.inject_failure_for_test(&format!(
+            "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                 agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                 upstream_base_url, relay_endpoint, status, output, accepted_at, ended_at)
+             SELECT 'shared-run-2', task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                 agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+                 upstream_base_url, relay_endpoint, 'completed', 'second', accepted_at + 1, ended_at + 1
+             FROM run WHERE id = '{}';",
+            fx.run_id
+        ));
+    }
+
+    let first_pick = RunSelection::Runs {
+        run_ids: vec![fx.run_id.clone()],
+    };
+    let preview = fx
+        .cleanup()
+        .preview_erasure(&fx.workspace_id, &first_pick)
+        .unwrap();
+    assert_eq!(preview.erased, vec![fx.run_id.clone()]);
+
+    let done = fx
+        .cleanup()
+        .erase(&fx.workspace_id, &first_pick, &Default::default())
+        .unwrap();
+    assert_eq!(done.erased, vec![fx.run_id.clone()]);
+    assert!(!fx.exists());
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .run_detail("shared-run-2")
+            .unwrap()
+            .is_some(),
+        "the surviving run and its shared turn remain intact"
+    );
+    assert_eq!(fx.store.lock().unwrap().row_count_for_test("turn"), 1);
+
+    let second_pick = RunSelection::Runs {
+        run_ids: vec!["shared-run-2".into()],
+    };
+    let done2 = fx
+        .cleanup()
+        .erase(&fx.workspace_id, &second_pick, &Default::default())
+        .unwrap();
+    assert_eq!(done2.erased, vec!["shared-run-2".to_owned()]);
+    assert_eq!(fx.store.lock().unwrap().row_count_for_test("turn"), 0);
+}
+
+/// M4：账本重放包含重复 `run_ids` 时先去重，不因二次删除同一 Run 触发 `QueryReturnedNoRows`。
+#[tokio::test]
+async fn replaying_duplicate_run_ids_erases_once_without_error() {
+    let fx = fx().await;
+    fx.finish();
+    let duplicates = vec![fx.run_id.clone(), fx.run_id.clone()];
+    let erased = fx
+        .store
+        .lock()
+        .unwrap()
+        .erase_runs(
+            &duplicates,
+            &std::collections::HashMap::new(),
+            9,
+            crate::store::Erasing::Replay,
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(erased.done.erased, vec![fx.run_id.clone()]);
+    assert!(!fx.exists());
+}
+
+/// 票 136 / M4：`trace_cleanup` 经 `CoreStore::lock` 访问核心库，锁已损坏时拒绝操作而不是沿用损坏状态。
+#[tokio::test]
+async fn trace_cleanup_rejects_a_poisoned_store_lock() {
+    let fx = fx().await;
+    fx.finish();
+    let store = fx.store.clone();
+    let _ = std::thread::spawn(move || {
+        let _guard = store.lock().unwrap();
+        panic!("intentional poison for test");
+    })
+    .join();
+    let pick = RunSelection::Runs {
+        run_ids: vec![fx.run_id.clone()],
+    };
+    let cleanup = fx.cleanup();
+    for result in [
+        cleanup.preview(&fx.workspace_id, &pick).err(),
+        cleanup
+            .clean(&fx.workspace_id, &pick, &Default::default())
+            .err(),
+        cleanup.preview_erasure(&fx.workspace_id, &pick).err(),
+        cleanup
+            .erase(&fx.workspace_id, &pick, &Default::default())
+            .err(),
+    ] {
+        let err = result.expect("poisoned store must return Err");
+        assert!(err.contains("锁已损坏"), "{err}");
+    }
+}
+
+/// 票 133：彻底清除与内容清理的只读预演都不写 WAL，预演快照打开后不占 `Mutex<CoreStore>`，
+/// 且预演的共享附件结论（含检查点被连带删除与跨 Run 共享）与正式执行 100% 一致。
+#[tokio::test]
+async fn preview_uses_readonly_snapshot_without_growing_wal_or_holding_store_lock_and_matches_erasure()
+ {
+    let fx = fx().await;
+    // 在本 Run 上建一个改动批次（其检查点持有 a.txt）并在 Turn 上附带同一内容的附件：
+    // 内容清理保留检查点 -> 应报告共享；彻底清除连同检查点一起删除 -> 不应报告共享。
+    fx.batch(true);
+    let after_blob = fx.blobs.put(b"after\n", "text/plain").unwrap();
+    {
+        let store = fx.store.lock().unwrap();
+        store.inject_failure_for_test(&format!(
+            "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at)
+                 VALUES ('{}', 6, 'text/plain', 1);
+             INSERT INTO turn_context (turn_id, ordinal, role, path, sha256, size, state, snapshot_blob, truncated)
+                 VALUES ((SELECT turn_id FROM run WHERE id = '{}'), 1, 'attachment', 'a.txt', '{}', 6, 'sent', '{}', 0);",
+            after_blob.id(),
+            fx.run_id,
+            after_blob.id(),
+            after_blob.id()
+        ));
+    }
+    fx.finish();
+
+    let snapshot = fx.store.lock().unwrap().cleanup_snapshot().unwrap();
+    // 快照打开后，CoreStore 锁已释放，主线程同步查询与只读预演可同时进行。
+    let _concurrent_store_lock = fx.store.lock().unwrap();
+    let by_date = RunSelection::Before { before: i64::MAX };
+    let (clean_snap, _) = snapshot
+        .preview_content_cleanup(&fx.workspace_id, &by_date, "unused-empty-id")
+        .unwrap();
+    assert_eq!(
+        clean_snap.shared_attachments,
+        vec![durio_protocol::app::SharedAttachment {
+            run_id: fx.run_id.clone(),
+            path: Some("a.txt".into()),
+        }],
+        "content cleanup keeps the checkpoint, so a.txt stays referenced"
+    );
+    let erase_snap = snapshot
+        .preview_trace_erasure(
+            &fx.workspace_id,
+            &by_date,
+            &std::collections::HashMap::new(),
+        )
+        .unwrap();
+    assert_eq!(
+        erase_snap.done.shared_attachments,
+        vec![],
+        "erasure removes the run's own batch and checkpoint, so a.txt is no longer referenced"
+    );
+    drop(_concurrent_store_lock);
+    drop(snapshot);
+
+    // 经 TraceCleanup::preview / preview_erasure 走完整只读路径：零 WAL 增长。
+    let wal_path = fx.area.root().join("core.db-wal");
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("PRAGMA wal_checkpoint(TRUNCATE);");
+    let wal_before = std::fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    let cleanup_preview = fx.cleanup().preview(&fx.workspace_id, &by_date).unwrap();
+    let erasure_preview = fx
+        .cleanup()
+        .preview_erasure(&fx.workspace_id, &by_date)
+        .unwrap();
+    let wal_after = std::fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    assert_eq!(wal_after, wal_before, "previews must not mutate WAL");
+    assert_eq!(
+        cleanup_preview.shared_attachments,
+        clean_snap.shared_attachments
+    );
+    assert_eq!(
+        erasure_preview.shared_attachments,
+        erase_snap.done.shared_attachments
+    );
+
+    let executed = fx
+        .cleanup()
+        .erase(&fx.workspace_id, &by_date, &Default::default())
+        .unwrap();
+    assert_eq!(executed.erased, erasure_preview.erased);
+    assert_eq!(executed.skipped, erasure_preview.skipped);
+    assert_eq!(
+        executed.shared_attachments,
+        erasure_preview.shared_attachments
+    );
+}

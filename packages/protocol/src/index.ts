@@ -1763,6 +1763,11 @@ basis: string,
  */
 evidence: string | null, 
 /**
+ * 该缺口原先采用的证据（ToolCall）是否已随追踪彻底清除被删去（票 130、票 135）；
+ * 由宿主以结构化字段给出，界面不再匹配 `stale` 里的文案。
+ */
+evidenceErased: boolean, 
+/**
  * 最近的证据不再适用于当前对象的原因（相关文件、方法、依赖、配置、环境、需求变化或恢复）；仍适用时为空。
  */
 stale: Array<string>, 

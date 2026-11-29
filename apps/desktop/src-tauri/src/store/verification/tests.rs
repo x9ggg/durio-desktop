@@ -419,6 +419,7 @@ fn acceptance(task_id: &str, at: i64) -> durio_protocol::verification::GapAccept
             conclusion: Conclusion::Unverified,
             basis: "尚未检查".into(),
             evidence: None,
+            evidence_erased: false,
             stale: vec![],
             held: None,
         }],
@@ -697,10 +698,71 @@ fn a_gap_acceptance_keeps_its_decision_when_its_evidence_run_is_erased() {
         .unwrap();
     let mut expected = ended.clone();
     expected.gaps[0].evidence = None;
+    expected.gaps[0].evidence_erased = true;
     expected.gaps[0].stale = vec![crate::store::ERASED_EVIDENCE.to_owned()];
     assert_eq!(
         fx.store.gap_acceptances(&first.task_id).unwrap(),
         [expected]
+    );
+}
+
+/// 票 135：兼容旧库中仅含自由文本、缺少 `evidenceErased` 的带缺口结束记录；
+/// 同时结构化字段 `evidenceErased: true` 即使文案变化也保留已清除结论。
+#[test]
+fn gap_acceptances_normalize_legacy_erased_prose_and_preserve_structured_flag_across_prose_changes()
+{
+    let mut fx = fx();
+    let first = accept(&mut fx, "r1");
+    let plan = fx
+        .store
+        .save_discovered_plan(&first.task_id, &first.turn_id, &items("npm test"))
+        .unwrap();
+    let legacy_json = serde_json::json!([{
+        "itemKey": "script:test",
+        "kind": "test",
+        "necessity": "required",
+        "conclusion": "failed",
+        "basis": "ToolCall tc-1 失败",
+        "evidence": null,
+        "stale": ["证据已彻底清除"],
+        "held": null
+    }])
+    .to_string();
+    let changed_prose_json = serde_json::json!([{
+        "itemKey": "script:test",
+        "kind": "test",
+        "necessity": "required",
+        "conclusion": "failed",
+        "basis": "ToolCall tc-2 失败",
+        "evidence": null,
+        "evidenceErased": true,
+        "stale": ["宿主改写了这条说明文本"],
+        "held": null
+    }])
+    .to_string();
+    fx.store
+        .conn
+        .execute(
+            "INSERT INTO verification_gap_acceptance (id, task_id, plan_id, reason, conclusion, gaps, accepted_at)
+             VALUES ('legacy', ?1, ?2, 'old record', 'failed', ?3, 1),
+                    ('structured', ?1, ?2, 'new prose', 'failed', ?4, 2)",
+            rusqlite::params![&first.task_id, &plan.plan_id, legacy_json, changed_prose_json],
+        )
+        .unwrap();
+
+    let read = fx.store.gap_acceptances(&first.task_id).unwrap();
+    assert_eq!(read.len(), 2);
+    assert!(
+        read[0].gaps[0].evidence_erased,
+        "legacy persisted record without evidenceErased still resolves to true"
+    );
+    assert!(
+        read[1].gaps[0].evidence_erased,
+        "structured flag survives arbitrary stale prose changes"
+    );
+    assert_eq!(
+        read[1].gaps[0].stale,
+        vec!["宿主改写了这条说明文本".to_owned()]
     );
 }
 

@@ -654,7 +654,7 @@ async fn list_runs(
     off_main(move || runs.run_page(&workspace_id, after)).await?
 }
 
-/// 选择对应的 Run 个数（票 132）：「某日期之前的全部」由宿主求出，不靠界面翻完全部页。
+/// 选择对应的 Run 个数（票 132、票 134）：「某日期之前的全部」由宿主直接 `SELECT count(*)` 求出，不读出身份集合。
 #[tauri::command]
 async fn count_selected_runs(
     host: State<'_, Host>,
@@ -662,7 +662,7 @@ async fn count_selected_runs(
     selection: RunSelection,
 ) -> Result<usize, String> {
     let runs = host.runs.clone();
-    off_main(move || Ok(runs.selected_runs(&workspace_id, &selection)?.len())).await?
+    off_main(move || runs.count_selected_runs(&workspace_id, &selection)).await?
 }
 
 /// 追踪内容清理的预演（票 129）：确认框据此写明范围、跳过的 Run 与仍在本机的附件。

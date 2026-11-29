@@ -3,6 +3,21 @@
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
+use super::runs::run_unfinished;
+
+/// 「批次已固定」的唯一 SQL 谓词（票 137）：保留规则、检查点清理事务核对与彻底清除事务核对共用。
+pub(super) fn batch_pinned(alias: &str) -> String {
+    format!("{alias}.pinned_at IS NOT NULL")
+}
+
+/// 「批次恢复中」的唯一 SQL 谓词（票 137）：复用 [`super::restore::restoring`]，
+/// 保留规则、检查点清理事务核对与彻底清除事务核对共用。
+pub(super) fn batch_restoring(batch_alias: &str) -> String {
+    format!(
+        "EXISTS (SELECT 1 FROM checkpoint_restore cr WHERE cr.batch_id = {batch_alias}.id AND {})",
+        super::restore::restoring("cr")
+    )
+}
 
 /// 一个已收束、检查点仍完好的批次，连同保留判断所需的核心库事实。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,12 +28,20 @@ pub struct RetentionCandidate {
     pub pinned: bool,
     /// 所属 Run 尚未结束。
     pub run_in_flight: bool,
+    /// 该批次有尚未结束且尚未了结的恢复（票 137）。
+    pub restoring: bool,
 }
 
-const CANDIDATE: &str = "
-    SELECT b.id, b.ended_at, b.pinned_at IS NOT NULL, r.status IN ('accepted', 'running')
-    FROM change_batch b JOIN run r ON r.id = b.run_id
-    WHERE b.ended_at IS NOT NULL AND b.baseline_id IS NOT NULL AND b.checkpoint_cleared_at IS NULL";
+fn candidate_select() -> String {
+    format!(
+        "SELECT b.id, b.ended_at, {}, {}, {}
+         FROM change_batch b JOIN run r ON r.id = b.run_id
+         WHERE b.ended_at IS NOT NULL AND b.baseline_id IS NOT NULL AND b.checkpoint_cleared_at IS NULL",
+        batch_pinned("b"),
+        run_unfinished("r"),
+        batch_restoring("b")
+    )
+}
 
 fn candidate(r: &rusqlite::Row<'_>) -> rusqlite::Result<RetentionCandidate> {
     Ok(RetentionCandidate {
@@ -26,6 +49,7 @@ fn candidate(r: &rusqlite::Row<'_>) -> rusqlite::Result<RetentionCandidate> {
         ended_at: r.get(1)?,
         pinned: r.get(2)?,
         run_in_flight: r.get(3)?,
+        restoring: r.get(4)?,
     })
 }
 
@@ -38,7 +62,8 @@ impl CoreStore {
         let (at, id) = after.map_or((i64::MIN, ""), |(at, id)| (*at, id.as_str()));
         self.conn
             .prepare(&format!(
-                "{CANDIDATE} AND (b.ended_at, b.id) > (?1, ?2) ORDER BY b.ended_at, b.id"
+                "{} AND (b.ended_at, b.id) > (?1, ?2) ORDER BY b.ended_at, b.id",
+                candidate_select()
             ))?
             .query_map(params![at, id], candidate)?
             .collect()
@@ -50,7 +75,11 @@ impl CoreStore {
         batch_id: &str,
     ) -> rusqlite::Result<Option<RetentionCandidate>> {
         self.conn
-            .query_row(&format!("{CANDIDATE} AND b.id = ?1"), [batch_id], candidate)
+            .query_row(
+                &format!("{} AND b.id = ?1", candidate_select()),
+                [batch_id],
+                candidate,
+            )
             .optional()
     }
 
@@ -71,12 +100,12 @@ impl CoreStore {
         let marked = tx.execute(
             &format!(
                 "UPDATE change_batch SET checkpoint_cleared_at = ?2
-             WHERE id = ?1 AND checkpoint_cleared_at IS NULL AND pinned_at IS NULL AND ended_at IS NOT NULL
-               AND NOT EXISTS (SELECT 1 FROM run r WHERE r.id = change_batch.run_id
-                               AND r.status IN ('accepted', 'running'))
-               AND NOT EXISTS (SELECT 1 FROM checkpoint_restore c
-                               WHERE c.batch_id = change_batch.id AND {})",
-                super::restore::restoring("c")
+             WHERE id = ?1 AND checkpoint_cleared_at IS NULL AND NOT ({}) AND ended_at IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM run r WHERE r.id = change_batch.run_id AND {})
+               AND NOT {}",
+                batch_pinned("change_batch"),
+                run_unfinished("r"),
+                batch_restoring("change_batch")
             ),
             params![batch_id, at],
         )?;

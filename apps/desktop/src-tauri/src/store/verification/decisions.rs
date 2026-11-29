@@ -5,7 +5,7 @@ use durio_protocol::verification::{GapAcceptance, PlanItem, RepairBudget, Repair
 use rusqlite::{OptionalExtension, params};
 
 use super::super::CoreStore;
-use super::super::runs::{enum_text, insert_blob, parse_enum};
+use super::super::runs::{enum_text, insert_blob, parse_enum, run_unfinished};
 use super::super::terminals::{json, parsed};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
@@ -188,8 +188,11 @@ impl CoreStore {
     pub fn task_scope(&self, task_id: &str) -> rusqlite::Result<Option<(String, String, bool)>> {
         self.conn
             .query_row(
-                "SELECT workspace_id, workspace_root, status IN ('accepted', 'running') FROM run
-                 WHERE task_id = ?1 ORDER BY rowid DESC LIMIT 1",
+                &format!(
+                    "SELECT workspace_id, workspace_root, {} FROM run
+                     WHERE task_id = ?1 ORDER BY rowid DESC LIMIT 1",
+                    run_unfinished("")
+                ),
                 [task_id],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
@@ -199,12 +202,26 @@ impl CoreStore {
 
 fn acceptance(r: &rusqlite::Row<'_>) -> rusqlite::Result<GapAcceptance> {
     let (task_id, plan_version, reason, accepted_at) = (r.get(0)?, r.get(1)?, r.get(2)?, r.get(5)?);
+    let mut gaps: Vec<durio_protocol::verification::ItemJudgment> =
+        parsed(4, &r.get::<_, String>(4)?)?;
+    for gap in &mut gaps {
+        // 票 135：兼容此前已落库的旧记录（当时尚未写 `evidenceErased`，只写入了旧文案）。
+        if !gap.evidence_erased
+            && gap.evidence.is_none()
+            && gap
+                .stale
+                .iter()
+                .any(|entry| entry == super::super::erasure::LEGACY_ERASED_EVIDENCE)
+        {
+            gap.evidence_erased = true;
+        }
+    }
     Ok(GapAcceptance {
         task_id,
         plan_version,
         reason,
         conclusion: parse_enum(&r.get::<_, String>(3)?)?,
-        gaps: parsed(4, &r.get::<_, String>(4)?)?,
+        gaps,
         accepted_at,
     })
 }
