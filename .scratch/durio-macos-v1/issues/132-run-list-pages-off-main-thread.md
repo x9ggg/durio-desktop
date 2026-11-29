@@ -72,3 +72,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - 检查：复用实现者合并后的完整 `pnpm check`。依据：合并结果与 `impl/132` HEAD 的全部文件完全相同（`git diff impl/132 f26e3538a` 为空），`23a887085` 到 `cf5c54e78` 之间只改了 `.scratch/`；日志 `.scratch/checks/132/merged/pnpm-check.log` 已随 `impl/132` 跟踪，与 impl-132 worktree 中的文件逐字节一致。日志中无失败：Rust 工作区合计 1325 通过／0 失败／26 ignored（durio-desktop 套件 1193／0／22），前端 `fail 0`（602＋48＋145 通过），无 `✖`。
   - `impl-132` worktree 已删除，分支保留。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
+- 2026-11-29，协调者（原生验收）：原生 6 条通过，1 条未验证、要补做。通过的是首屏 100 行、滚到底加载下一页、多选、按日期计数（约 1.3 秒）、选日期后仍可操作；这几条来自执行者调整 Workspace 之后的第二次启动。未验证的是验收第 5 条里的「进入主界面后 2 秒内可以操作」：第一次点击在主界面出现 17.4 秒后才发出，受工具延迟限制。Astra 裁定这一条必须补做，补做办法见记录。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。

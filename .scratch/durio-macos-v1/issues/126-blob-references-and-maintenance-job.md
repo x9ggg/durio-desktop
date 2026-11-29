@@ -113,3 +113,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - 全仓 Rust（23 行 test result 相加）：1334 通过／0 失败／26 ignored。
   - State、Status、验收框未改；未推送，未写 GitHub。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
+- 2026-11-29，协调者（原生验收）：原生通过。宿主日志每次启动都有 `maintenance` 记录；过期的孤儿 Blob 被删，宽限期内的还在。孤儿是应用退出后手工放的。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。

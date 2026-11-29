@@ -79,3 +79,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - 检查：复用实现者提交 hook 的 `pnpm check`，未重跑。依据：`git diff d1d42fa3a impl/128` 排除 `.scratch/` 与 `docs` 后为空，产品文件与 `908b52ffa` 完全相同；impl-128 worktree 除 `.scratch/checks/128/commit/` 外无未提交改动。日志 `.scratch/checks/128/commit/pre-commit-pnpm-check.log`（原样复制自 impl-128 worktree，与 `~/Durio-artifacts/p2-125-int/128-commit.log` 逐字节相同）末行 `"status":"PASS"`、`"exitCode":0`；全仓 Rust 合计 1338 通过／0 失败／26 忽略。
   - 未改 State、Status、验收框；未推送，未写 GitHub。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
+- 2026-11-29，协调者（原生验收）：原生通过。5 份迁移前快照在启动后只留最近 3 份，`replaced/` 不动。快照是复制文件改名放进去的。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。

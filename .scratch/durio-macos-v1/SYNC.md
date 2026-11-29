@@ -1373,3 +1373,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-29：规格 125 的子票 126–132 与票 123 本地实现并并入集成分支；新开 133–137
 
 用户调用 `implement-spec`，并把票 123 并入这一轮。123、126–132 在 `int/data-lifecycle-125`（起点 `main` `dd21ea0ef`）上实现并逐一并入，再按 Fable 5.2 high 评审修复；实施中的裁定按用户 2026-11-28 的要求交给 GPT 6.2 Astra，评审报告、裁定与待确认的现状记在[票 125](issues/125-data-lifecycle.md#comments)。八张票的 State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。本地新建跟进票 [133](issues/133-cleanup-preview-lock-time.md)、[134](issues/134-count-selected-runs-without-materializing.md)、[135](issues/135-erased-evidence-conclusion-from-host.md)、[136](issues/136-snapshot-name-parsing-in-one-place.md)、[137](issues/137-one-predicate-for-unfinished-pinned-restoring.md)，`GitHub: none`，`Parent: 125`，未批准实施。尚未并入 `main`，P2 结果表未登记。待同步：八张票的认领、实现、合并、评审修复与协调者 Comments；125 的 Comments；133–137 的创建、正文与父子关系。当前未推送、未写 GitHub。
+
+## 2026-11-29：规格 125 原生验收；133 改为 ready-for-agent；新开 138
+
+在 cmux 里做了规格 125 的原生界面验收（被测 `int/data-lifecycle-125` `13de23360`），记录见 [125 原生验收](deliveries/125-data-lifecycle/native-20261129/README.md)。观察交给 GPT 6.2 Astra 裁定：票 130 的逐选拒绝文案要在接受前改；票 132「2 秒内可以操作」要补做原生复验；[票 133](issues/133-cleanup-preview-lock-time.md)写入实测并改为 `ready-for-agent`；本地新建[票 138](issues/138-quit-with-a-million-ended-runs.md)（100 万条已结束的 Run 时能正常退出），`GitHub: none`，`Parent: 125`，未批准实施。123、126–132 的 State 仍是「已实现，待用户接受」。待同步：各票的原生验收评论；133 的状态与评论；138 的创建与父子关系；125 的 Comments。当前未推送、未写 GitHub。
