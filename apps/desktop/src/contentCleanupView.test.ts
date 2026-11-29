@@ -206,10 +206,13 @@ test('票 130: a run that cannot be erased blocks a pick with its reason and is 
   const picked = confirmTraceErasure(plan, 'runs');
   assert.equal(picked.canConfirm, false);
   assert.ok(
-    picked.lines.includes('3 个 Run 不能彻底清除：1 个有已固定的批次、1 个有待审阅的批次、1 个进程是否已停止尚未确认'),
+    picked.lines.includes(
+      '3 个 Run 不能彻底清除：1 个有已固定的批次、1 个有待审阅的批次、1 个进程是否已停止尚未确认；本次未清理任何 Run',
+    ),
     picked.lines.join('\n'),
   );
   const byDate = confirmTraceErasure(plan, 'before');
+  assert.ok(!byDate.lines.some((l) => l.includes('本次未清理任何 Run')), byDate.lines.join('\n'));
   assert.equal(byDate.canConfirm, true);
   assert.equal(byDate.title, '彻底清除 1 个 Run');
   assert.ok(
