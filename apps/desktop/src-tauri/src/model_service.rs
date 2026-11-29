@@ -69,13 +69,123 @@ impl Endpoint {
     }
 
     /// 一次请求的实际目标；`path` 为 Provider 请求 `/v1` 之后的路径与查询串。
-    pub(crate) fn target(&self, path: &str) -> String {
-        format!("{}{path}", self.url.as_str().trim_end_matches('/'))
+    /// 拒绝路径穿越、反斜杠、编码分隔符或任何越出已配置端点协议／主机／端口／路径前缀的目标。
+    pub(crate) fn target(&self, path: &str) -> Result<reqwest::Url, String> {
+        validate_relative_path(path)?;
+        let candidate = format!("{}{path}", self.url.as_str().trim_end_matches('/'));
+        let resolved =
+            reqwest::Url::parse(&candidate).map_err(|e| format!("上游请求地址无效：{e}"))?;
+        if resolved.scheme() != self.url.scheme()
+            || resolved.username() != self.url.username()
+            || resolved.password() != self.url.password()
+            || resolved.host() != self.url.host()
+            || resolved.port_or_known_default() != self.url.port_or_known_default()
+            || resolved.fragment().is_some()
+        {
+            return Err("请求目标超出了已配置的上游端点".to_owned());
+        }
+        let base_path = self.url.path().trim_end_matches('/');
+        let resolved_path = resolved.path();
+        let within_prefix = resolved_path == base_path
+            || resolved_path
+                .strip_prefix(base_path)
+                .is_some_and(|tail| tail.starts_with('/'));
+        if !within_prefix {
+            return Err("请求路径越出了已配置的上游端点前缀".to_owned());
+        }
+        Ok(resolved)
     }
 
     /// 已存的地址原文（旧格式凭证所配的地址）是否与本端点同一认证用途；读不出地址时不是。
     pub(crate) fn same_purpose_as(&self, stored: &str) -> bool {
         Endpoint::parse(stored).is_ok_and(|other| other.purpose() == self.purpose())
+    }
+}
+
+/// 校验接在端点之后的相对路径与查询串：拒绝控制字符、片段、反斜杠、`.`/`..` 路径段及任意层百分号编码出的
+/// 点段、斜杠、反斜杠或控制字符。中继路由与 `Endpoint::target` 共用这一判定。
+pub(crate) fn validate_relative_path(path: &str) -> Result<(), String> {
+    if path.contains('#') || path.bytes().any(is_control_byte) {
+        return Err("请求路径不能包含片段或控制字符".to_owned());
+    }
+    let path_part = path.split_once('?').map_or(path, |(p, _)| p);
+    if path_part.is_empty() {
+        return Ok(());
+    }
+    if !path_part.starts_with('/') {
+        return Err("请求路径必须以「/」开头".to_owned());
+    }
+    if path_part.contains('\\') {
+        return Err("请求路径不能包含反斜杠".to_owned());
+    }
+    for segment in path_part.split('/').skip(1) {
+        validate_path_segment(segment)?;
+    }
+    Ok(())
+}
+
+fn is_control_byte(byte: u8) -> bool {
+    byte < 0x20 || byte == 0x7f
+}
+
+fn validate_path_segment(segment: &str) -> Result<(), String> {
+    if segment == "." || segment == ".." {
+        return Err("请求路径不能包含「.」或「..」路径段".to_owned());
+    }
+    let mut current = segment.as_bytes().to_vec();
+    for _ in 0..4 {
+        let Some(decoded) = percent_decode_once(&current)? else {
+            return Ok(());
+        };
+        if decoded == b"." || decoded == b".." {
+            return Err("请求路径不能包含编码后的「.」或「..」路径段".to_owned());
+        }
+        if decoded
+            .iter()
+            .any(|&b| matches!(b, b'/' | b'\\' | b'?' | b'#') || is_control_byte(b))
+        {
+            return Err("请求路径包含不允许的编码字符".to_owned());
+        }
+        current = decoded;
+    }
+    if percent_decode_once(&current)?.is_some() {
+        return Err("请求路径包含过深的重复百分号编码".to_owned());
+    }
+    Ok(())
+}
+
+/// 展开一层百分号编码；没有 `%` 时返回 `Ok(None)`，遇到残缺或非法 `%XX` 返回 `Err`。
+fn percent_decode_once(input: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    if !input.contains(&b'%') {
+        return Ok(None);
+    }
+    let mut out = Vec::with_capacity(input.len());
+    let mut i = 0;
+    while i < input.len() {
+        if input[i] == b'%' {
+            if i + 2 >= input.len() {
+                return Err("请求路径包含不完整的百分号编码".to_owned());
+            }
+            let hi = hex_nibble(input[i + 1])
+                .ok_or_else(|| "请求路径包含非法的百分号编码".to_owned())?;
+            let lo = hex_nibble(input[i + 2])
+                .ok_or_else(|| "请求路径包含非法的百分号编码".to_owned())?;
+            out.push((hi << 4) | lo);
+            i += 3;
+        } else {
+            out.push(input[i]);
+            i += 1;
+        }
+    }
+    Ok(Some(out))
+}
+
+fn hex_nibble(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
     }
 }
 
@@ -1149,6 +1259,79 @@ mod tests {
                 (CredentialFailure::NotText, CredentialProblem::NotText),
             ] {
                 assert_eq!(credential_problem(failure), problem);
+            }
+        }
+
+        #[test]
+        fn endpoint_target_enforces_origin_and_base_path_prefix_and_rejects_traversal() {
+            let prefixed = Endpoint::parse("https://api.example.test:8443/team-a/v1/").unwrap();
+            assert_eq!(
+                prefixed.target("").unwrap().as_str(),
+                "https://api.example.test:8443/team-a/v1"
+            );
+            assert_eq!(
+                prefixed.target("/responses").unwrap().as_str(),
+                "https://api.example.test:8443/team-a/v1/responses"
+            );
+            assert_eq!(
+                prefixed
+                    .target("/responses?stream=true&hint=../ok")
+                    .unwrap()
+                    .as_str(),
+                "https://api.example.test:8443/team-a/v1/responses?stream=true&hint=../ok"
+            );
+            assert_eq!(
+                prefixed.target("?api-version=2025").unwrap().as_str(),
+                "https://api.example.test:8443/team-a/v1?api-version=2025"
+            );
+
+            let root = Endpoint::parse("https://api.example.test").unwrap();
+            assert_eq!(
+                root.target("/responses").unwrap().as_str(),
+                "https://api.example.test/responses"
+            );
+            assert_eq!(
+                root.target("").unwrap().as_str(),
+                "https://api.example.test/"
+            );
+
+            for bad in [
+                "/..",
+                "/../admin",
+                "/../../admin",
+                "/responses/../../admin",
+                "/.",
+                "/./responses",
+                "/%2e%2e/admin",
+                "/%2E%2e/admin",
+                "/.%2e/admin",
+                "/%2e./admin",
+                "/%2e/responses",
+                "/%252e%252e/admin",
+                "/%2f..%2fadmin",
+                "/%5c..%5cadmin",
+                "/..\\admin",
+                "/responses\\..\\..\\admin",
+                "/responses%00",
+                "/responses\t/admin",
+                "/responses#frag",
+                "/responses?a=1#frag",
+                "/%2",
+                "/%ZZ",
+                "evil",
+                "@evil.test/v1",
+                ".evil.test/v1",
+            ] {
+                assert!(
+                    prefixed.target(bad).is_err(),
+                    "prefixed endpoint must reject {bad:?}: {:?}",
+                    prefixed.target(bad)
+                );
+                assert!(
+                    root.target(bad).is_err(),
+                    "root endpoint must reject {bad:?}: {:?}",
+                    root.target(bad)
+                );
             }
         }
     }

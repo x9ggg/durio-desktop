@@ -7,7 +7,7 @@ use durio_protocol::app::{AttemptView, ProviderBinding, ResponseRecord};
 
 use super::*;
 use crate::data_area::AppDataArea;
-use crate::model_service::CredentialRef;
+use crate::model_service::{CredentialRef, Endpoint};
 use crate::model_settings::ModelConfig;
 use crate::store::NewRun;
 use crate::test_support::{
@@ -994,6 +994,117 @@ fn routes_only_accept_a_run_scoped_v1_path() {
     ] {
         assert_eq!(route(bad), None, "{bad}");
     }
+}
+
+#[test]
+fn route_rejects_upstream_path_traversal_and_encoded_separators() {
+    let parse_route = |p: &str| p.parse::<hyper::Uri>().ok().and_then(|uri| route(&uri));
+    assert_eq!(
+        parse_route("/runs/r1/v1?api-version=2025"),
+        Some(("r1".into(), "?api-version=2025".into()))
+    );
+    assert_eq!(
+        parse_route("/runs/r1/v1/models/gpt-5.4?hint=../ok"),
+        Some(("r1".into(), "/models/gpt-5.4?hint=../ok".into()))
+    );
+    assert_eq!(
+        parse_route("/runs/r1/v1/models/foo%3Abar"),
+        Some(("r1".into(), "/models/foo%3Abar".into()))
+    );
+    for bad in [
+        "/runs/r1/v1/..",
+        "/runs/r1/v1/../admin",
+        "/runs/r1/v1/responses/../../admin",
+        "/runs/r1/v1/.",
+        "/runs/r1/v1/./responses",
+        "/runs/r1/v1/%2e%2e/admin",
+        "/runs/r1/v1/%2E%2e/admin",
+        "/runs/r1/v1/.%2e/admin",
+        "/runs/r1/v1/%2e./admin",
+        "/runs/r1/v1/%2e/responses",
+        "/runs/r1/v1/%252e%252e/admin",
+        "/runs/r1/v1/%2f..%2fadmin",
+        "/runs/r1/v1/%5c..%5cadmin",
+        "/runs/r1/v1/..%5cadmin",
+        "/runs/r1/v1/responses%00/admin",
+        "/runs/r1/v1/%2",
+    ] {
+        assert_eq!(parse_route(bad), None, "must reject traversal route {bad}");
+    }
+}
+
+#[tokio::test]
+async fn traversal_requests_are_refused_without_reading_keychain_or_forwarding_credentials() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let fx = fx_upstream(|u| {
+        format!(
+            "{}/team-a/v1",
+            u.base_url().strip_suffix("/v1").expect("fake upstream /v1")
+        )
+    })
+    .await;
+    let token = fx.run("run-1");
+    let port = fx.relay.port;
+
+    for target in [
+        "/runs/run-1/v1/../../admin",
+        "/runs/run-1/v1/%2e%2e/%2e%2e/admin",
+        "/runs/run-1/v1/%2E%2e/admin",
+        "/runs/run-1/v1/responses/../../../admin",
+        "/runs/run-1/v1/..\\..\\admin",
+        "/runs/run-1/v1/..%5c..%5cadmin",
+        "/runs/run-1/v1/%252e%252e/admin",
+    ] {
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        let body =
+            r#"{"model":"fake-model","stream":false,"input":[{"role":"user","content":"hi"}]}"#;
+        let raw = format!(
+            "POST {target} HTTP/1.1\r\n\
+             Host: 127.0.0.1:{port}\r\n\
+             Authorization: Bearer {token}\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {}\r\n\
+             Connection: close\r\n\r\n{body}",
+            body.len()
+        );
+        stream.write_all(raw.as_bytes()).await.unwrap();
+        let mut reply = String::new();
+        stream.read_to_string(&mut reply).await.unwrap();
+        let status_line = reply.lines().next().unwrap_or_default();
+        assert!(
+            status_line.starts_with("HTTP/1.1 404") || status_line.starts_with("HTTP/1.1 400"),
+            "traversal target {target} must be refused with 4xx, got: {status_line:?}"
+        );
+    }
+
+    assert!(
+        fx.upstream.captured().await.is_empty(),
+        "traversal requests must never reach upstream or carry Keychain credentials"
+    );
+    assert!(
+        fx.credentials.reads().is_empty(),
+        "traversal requests must be refused before reading Keychain credentials"
+    );
+    assert!(
+        fx.attempts("run-1").is_empty(),
+        "refused traversal requests must not record ModelRequest attempts"
+    );
+
+    // Valid relative path under `/team-a/v1` still succeeds and keeps the configured prefix.
+    let reply = fx
+        .exchange("run-1", &token, "/responses", "ok", false)
+        .await;
+    assert_eq!(reply.status, 200);
+    let captured = fx.upstream.captured().await;
+    assert_eq!(captured.len(), 1);
+    assert_eq!(captured[0]["url"], "/team-a/v1/responses");
+    assert_eq!(
+        captured[0]["headers"]["authorization"],
+        format!("Bearer {SYNTHETIC_UPSTREAM_KEY}")
+    );
 }
 
 #[test]

@@ -682,19 +682,39 @@ fn not_dispatched(detail: String) -> mpsc::UnboundedReceiver<Interactive> {
 }
 
 fn create_command(root: &str, name: &str) -> Result<Vec<String>, String> {
+    if name.starts_with('-') {
+        return Err(format!("分支名「{name}」不合法"));
+    }
     git_read::new_branch(Path::new(root), name)?;
     Ok(git_command(&["switch", "--no-guess", "-c", name], vec![]))
 }
 
 fn switch_command(root: &str, name: &str) -> Result<Vec<String>, String> {
+    if name.starts_with('-') {
+        return Err(format!("分支名「{name}」以「-」开头，不能安全切换"));
+    }
     git_read::switch_target(Path::new(root), name)?;
     Ok(git_command(&["switch", "--no-guess", name], vec![]))
 }
 
 fn track_command(root: &str, remote: &str) -> Result<Vec<String>, String> {
+    if remote.starts_with('-') {
+        return Err(format!("远端跟踪分支「{remote}」以「-」开头，不能安全跟踪"));
+    }
     let local = git_read::tracked_branch(Path::new(root), remote)?;
+    if local.starts_with('-') {
+        return Err(format!("分支名「{local}」不合法"));
+    }
+    let start_point = format!("refs/remotes/{remote}");
     Ok(git_command(
-        &["switch", "--no-guess", "-c", &local, "--track", remote],
+        &[
+            "switch",
+            "--no-guess",
+            "-c",
+            &local,
+            "--track",
+            &start_point,
+        ],
         vec![],
     ))
 }

@@ -579,13 +579,68 @@ while (my $c = $s->accept) {
 }
 "#;
 
-/// 此刻未被占用的 loopback 端口。
+/// 此刻未被占用、且在同一测试进程内不会重复分配的 loopback 端口。
+///
+/// 优先从非临时端口区间（`20000..=32000`，避开 macOS `49152..=65535` 与 Linux `32768..=60999`
+/// 的系统临时端口范围）按进程内全局分配表挑选并实际探测 IPv4/IPv6 loopback 可绑定，避免并行
+/// `cargo test` 期间因 bind-then-drop 导致多个测试或 `bind(":0")` 套接字抢到同一端口。
 pub fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    use std::collections::HashSet;
+    use std::io::ErrorKind;
+    use std::net::{Ipv4Addr, Ipv6Addr, TcpListener};
+    use std::sync::{Mutex, OnceLock};
+
+    const RANGE_START: u16 = 20_000;
+    const RANGE_END: u16 = 32_000;
+    const RANGE_LEN: usize = (RANGE_END - RANGE_START) as usize + 1;
+
+    struct PortPool {
+        next: usize,
+        allocated: HashSet<u16>,
+    }
+
+    fn port_bindable(port: u16) -> bool {
+        if TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_err() {
+            return false;
+        }
+        match TcpListener::bind((Ipv6Addr::LOCALHOST, port)) {
+            Ok(_) => true,
+            Err(error) if error.kind() == ErrorKind::AddrInUse => false,
+            Err(_) => true,
+        }
+    }
+
+    static POOL: OnceLock<Mutex<PortPool>> = OnceLock::new();
+    let pool = POOL.get_or_init(|| {
+        let seed = (std::process::id() as usize).wrapping_mul(997) % RANGE_LEN;
+        Mutex::new(PortPool {
+            next: seed,
+            allocated: HashSet::new(),
+        })
+    });
+    let mut guard = pool.lock().unwrap_or_else(|e| e.into_inner());
+    for _ in 0..RANGE_LEN {
+        let candidate = RANGE_START + guard.next as u16;
+        guard.next = (guard.next + 1) % RANGE_LEN;
+        if guard.allocated.contains(&candidate) {
+            continue;
+        }
+        if port_bindable(candidate) {
+            guard.allocated.insert(candidate);
+            return candidate;
+        }
+    }
+    for _ in 0..1024 {
+        let port = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        if guard.allocated.insert(port) {
+            return port;
+        }
+    }
+    panic!("无法在回环地址上分配未占用的测试端口");
 }
 
 /// 连上 `port` 并读回应答（无关服务仍在原样服务）。
@@ -652,4 +707,31 @@ pub fn snapshot_saved_at(backups: &Path, version: u32, saved: u64) -> String {
     conn.execute_batch("CREATE TABLE t(x)").unwrap();
     conn.pragma_update(None, "user_version", version).unwrap();
     name
+}
+
+#[cfg(test)]
+mod tests {
+    use super::free_port;
+    use std::collections::HashSet;
+
+    #[test]
+    fn free_port_returns_unique_non_ephemeral_ports_across_parallel_threads() {
+        let handles: Vec<_> = (0..16)
+            .map(|_| std::thread::spawn(|| (0..32).map(|_| free_port()).collect::<Vec<_>>()))
+            .collect();
+        let mut seen = HashSet::new();
+        for handle in handles {
+            for port in handle.join().unwrap() {
+                assert!(
+                    seen.insert(port),
+                    "parallel free_port() returned duplicate port {port}"
+                );
+                assert!(
+                    port < 49152,
+                    "free_port() returned macOS ephemeral port {port}, which can collide with bind(:0)"
+                );
+            }
+        }
+        assert_eq!(seen.len(), 16 * 32);
+    }
 }

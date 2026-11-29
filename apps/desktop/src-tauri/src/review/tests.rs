@@ -1385,3 +1385,63 @@ async fn batches_of_other_workspaces_and_blocked_batches_are_not_listed() {
     assert_eq!(listed, [first], "a blocked batch never wrote anything");
     assert_eq!(fx.review.batches("another-workspace").unwrap(), []);
 }
+
+/// R-H2: 并发清理在元数据读取与文件内容读取之间删掉 checkpoint_entry 时，diff 返回 Unreadable 而非 panic。
+#[tokio::test]
+async fn a_baseline_entry_removed_before_diff_content_read_returns_unreadable_without_panicking() {
+    let fx = fx().await;
+    fx.write("edit.txt", "before\n");
+    let batch = fx.open_batch();
+    fx.write("edit.txt", "after\n");
+    fx.settle(&batch);
+    let baseline_id = fx.reviews()[0].baseline_id.clone();
+    let store = fx.store.clone();
+    let _ = fx.review.before_saved_side.set(Box::new(move |cp, path| {
+        if cp == baseline_id && path == "edit.txt" {
+            store.lock().unwrap().inject_failure_for_test(&format!(
+                "DELETE FROM checkpoint_entry WHERE checkpoint_id = '{cp}' AND path = '{path}';"
+            ));
+        }
+    }));
+
+    let diff = fx.review.diff(&batch, "edit.txt").unwrap();
+    assert!(
+        matches!(diff.baseline, DiffSide::Unreadable { .. }),
+        "removed baseline entry during diff must yield DiffSide::Unreadable: {diff:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_result_entry_removed_during_checkpoint_diff_does_not_panic() {
+    let fx = fx().await;
+    fx.write("edit.txt", "before\n");
+    let batch = fx.open_batch();
+    fx.write("edit.txt", "after\n");
+    fx.settle(&batch);
+    let result_cp = fx.reviews()[0]
+        .result
+        .as_ref()
+        .unwrap()
+        .checkpoint_id
+        .clone();
+    let result_blob = match fx.file("edit.txt").result.unwrap() {
+        ObjectVersion::File { sha256, .. } => sha256,
+        other => panic!("expected result file version: {other:?}"),
+    };
+    let store = fx.store.clone();
+    let blob_path = fx.blobs.path_for_test(&result_blob);
+    let _ = fx.review.before_saved_side.set(Box::new(move |cp, path| {
+        if cp == result_cp && path == "edit.txt" {
+            store.lock().unwrap().inject_failure_for_test(&format!(
+                "DELETE FROM checkpoint_entry WHERE checkpoint_id = '{cp}' AND path = '{path}';"
+            ));
+            let _ = std::fs::remove_file(&blob_path);
+        }
+    }));
+
+    let diff = fx.review.checkpoint_diff(&batch, "edit.txt").unwrap();
+    assert!(
+        matches!(diff.baseline, DiffSide::Unreadable { .. }),
+        "removed result checkpoint entry & blob must yield DiffSide::Unreadable: {diff:?}"
+    );
+}
