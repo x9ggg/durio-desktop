@@ -1385,3 +1385,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-29：用户接受 123、126–132，本地合入 main；新开 139
 
 用户在提问框中选择「接受并快进 main」。123、126–132 本地 closed／completed；`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](deliveries/125-data-lifecycle/main-merge.json)。P2 结果表追加 2026-11-29 四行：Trace 管理通过；Git 能力与恢复补检查点保留与清理；迁移（开发构建内）重新登记通过；持久化 P2 仍未登记通过。本地新建[票 139](issues/139-erasure-title-when-the-whole-pick-is-refused.md)，`GitHub: none`，`Parent: 125`，未批准实施。125 保持 open。待同步：八张票的实现、评审修复、原生验收、接受与关闭；125 的 Comments；133–139 的创建与父子关系。当前未推送、未写 GitHub。
+
+## 2026-11-30：审计急修与跟进票 133–139 集成分支（待用户接受）
+
+从 `main`（`09e824e4a`）新建集成分支 `int/audit-fixes-20261130`，将五条经独立核验通过的分支以 `--no-ff` 无冲突并入：`swarm/rust-sec-fix`（`3fd7f380c`，合并 `6581802f5`，`verifier-rust` #34）、`swarm/gateway-fix`（`e12266c54`，合并 `60592a8de`，`verifier-ts` #25）、`swarm/frontend-cleanup`（`c19ee27a8`，合并 `3ddf5c682`，`verifier-ts` #23）、`swarm/p2-followups`（`4c7aa119b`，合并 `3bedece9b`，`verifier-rust` #35）与 `swarm/tooling-docs`（`55ac31d85`，合并 `3708b74b8`，`verifier-ts` #22）。跟进票 [133](issues/133-cleanup-preview-lock-time.md)–[139](issues/139-erasure-title-when-the-whole-pick-is-refused.md) 的 State 更新为「已实现，待用户接受」，各票追加来源提交、核验记录与待补项（133／134／138 的 da-E 百万 Run 计时／原生复验及 139 原生界面复核按需补做；137 写入 SQLite CHECK 等价证明）。诊断票 [124](issues/124-index-writer-and-git-panel-refresh-after-restore.md) 追加根因诊断与最小修复方案评论，保持 `State: open`、`Status: needs-triage` 待用户分诊。`main` 维持在 `09e824e4a` 未改动。待同步：124 的诊断评论；133–139 的实现与核验评论。当前未推送、未写 GitHub。

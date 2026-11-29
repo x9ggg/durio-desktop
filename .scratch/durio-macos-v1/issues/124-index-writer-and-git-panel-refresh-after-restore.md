@@ -10,8 +10,8 @@ Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-27（新建）
+Sync: pending（2026-11-27 本地新建；2026-11-30 写入根因诊断与修复方案，待分诊；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（写入根因诊断与最小修复方案，保持 needs-triage 待分诊）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)；编号为本地编号。这是一张诊断票，查清[票 121：既有 Git 项目里拒绝与恢复改动](121-existing-git-project-reject-and-restore.md)原生验收里的两处现象。121 保持 closed，Resolution 不改。
 
@@ -58,3 +58,8 @@ Updated: 2026-11-27（新建）
 ## Comments
 
 - 2026-11-27：2026-11-27 用户在提问框中选择推荐项「两项一起开一张诊断票 124」，据此新建。面板刷新一项超出票 121 验收条目，用户批准额外查。未认领；未推送、未写 GitHub。
+- 2026-11-30，只读根因诊断（基于 `main` `09e824e4a` 与 `114b` 原始证据，完整记录见 `/Users/nineofour/.gemini/antigravity-cli/brain/d02915f8-3f56-4f5a-a3d5-40c63e672320/scratch/ticket-124-diagnosis.md`）：
+  - **问题 1（不是 Durio 缺陷，外部探针／Apple Git 行为）：** 核对 Durio 全部碰 `.git`／`git2`／`git` CLI 的路径与随包 `libgit2-sys-0.18.8+1.9.7` C 源码（`git_index_write()` 全库仅 5 处，`git_diff_index_to_workdir` 严格要求 `GIT_DIFF_UPDATE_INDEX`），且 C-1 的 `core.db` 中 `git_panel_operation` 为 0 行，Durio 物理上无法写 `.git/index`。独立 `/tmp` 复现证实：`git version 2.54.0 (Apple Git-157)` 下，`GIT_OPTIONAL_LOCKS=0 git diff` 与 `git --no-optional-locks diff` 遇到原子恢复后新 inode／ctime 的干净跟踪文件（`CODING_STANDARDS.md`）**仍会刷新并原子重写 `.git/index`**（`GIT_OPTIONAL_LOCKS=0 git status --porcelain` 与 plumbing `git diff-files -p` 不会）。回溯 `114b` 证据：`c1` 中 `state-before` 至 `state-after-reject` 的 `.git/index` SHA 与 inode（`277867456`）完全一致，是 `state.sh` 哈希后执行的 `git diff` 触发重写；`c1b` 是在 `1795721981.661` 后验收侧执行 `git diff`／`state.sh` 于 `1795721983` 触发重写，此后对 `AGENTS.md` 重跑未变属假阴性（`CODING_STANDARDS.md` 已被刷新，`AGENTS.md` 仍为工作树脏文件）。建议：验收脚本改用 plumbing `git diff-files -p`，更正 `apps/desktop/src-tauri/src/run_manager/tests/existing_project.rs:25` 注释，并在 `apps/desktop/src-tauri/src/git_read/branches.rs:185` 显式补 `.update_index(false)` 作为防御。
+  - **问题 2（确认是 Durio 缺陷，三项叠加）：** ① `apps/desktop/src/ReviewPanel.tsx:121-130` 的 `performRestore` 恢复后只调 `refresh()`，未调用 `control.git.reread()`，且 `restore.rs` 不发 UI 事件，完全依赖 `EVENT_FILE_WATCH`；② `ReviewPanel.tsx:67`（`useReviews`）与 `VerificationPanel.tsx:51`（`useVerification`）未对 `EVENT_FILE_WATCH` 防抖／合流，多文件原子恢复引发并发 `review_batches`（持全局 `Mutex<CoreStore>` 比对 106,926 行 `checkpoint_entry`）与 `verification_view`（即便 `checks` 与 `confirmations` 均为空也无条件对 44,898 文件／2.164 GB 跑 `manifest(root)` SHA-256），造成锁与磁盘 I/O 风暴；③ `apps/desktop/src/gitTreeView.ts:156-183` 在 `s.flight` 阻塞期间每次收到后续事件都改写 `s.revision`，导致第 179 行 `if (s.revision === work.revision)` 将同一 Workspace 已完成的读取静默丢弃。
+  - **最小四步修复方案（待分诊与批准修复票后实施）：** ① `App.tsx` 向 `ReviewPanel` 传入 `rereadGit`，`performRestore` 含 `restored`／`unknown` 时触发 `rereadGit()`；② `gitTreeView.ts` 拆分仅在切 Workspace／detach 时递增的 `session` 与请求状态，不再丢弃同 Workspace 在途读取结果；③ `useReviews` 与 `useVerification` 增加 75ms 防抖＋单飞合流；④ `verification.rs:449` 在 `checks` 与 `confirmations` 均为空时跳过 `manifest(root)`，`review.rs:338-395` 读出 SQLite 数据后先释放 `Mutex<CoreStore>` 再做内存 BTreeMap diff，并在 `git_read/branches.rs:185` 补 `.update_index(false)`。
+  - 本次仅记录诊断结论，未改产品代码；保持 `State: open`、`Status: needs-triage`，等待用户分诊与批准。未推送、未写 GitHub。

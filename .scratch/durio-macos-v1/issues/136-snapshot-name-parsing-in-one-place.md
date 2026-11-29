@@ -3,15 +3,15 @@
 ID: 136
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-28 本地新建；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-28（新建）
+Sync: pending（2026-11-30 实现并并入 `int/audit-fixes-20261130`，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（实现并入 `int/audit-fixes-20261130`，待用户接受）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。来源是规格 125 集成分支的代码评审（`~/Durio-artifacts/p2-125-int/review/code-review.md`，评审对象 `int/data-lifecycle-125` `1ec642532`）的 S-5。评审修复轮没有修这一条，由 GPT 6.2 Astra 代用户裁定另开本票。未批准实施。
 
@@ -29,3 +29,6 @@ Updated: 2026-11-28（新建）
 ## Comments
 
 - 2026-11-28：按 Astra 对评审修复范围的裁定新建。未认领；未推送、未写 GitHub。
+- 2026-11-30，实现并入 `int/audit-fixes-20261130`（待用户接受）：来源分支 `swarm/p2-followups` 提交 `4c7aa119b`（合并 `3bedece9b`），经独立核验 `verifier-rust` 通过（board #35）。
+  - 改动：将迁移前快照文件名（`core-v<版本>-<UUIDv7>.db[.partial]`）解析与 `replaced/core-<毫秒>` 目录布局统一收口在 `apps/desktop/src-tauri/src/snapshot_restore.rs`，`trace_cleanup.rs` 直接复用同一实现并同步改用 `CoreStore::lock` 保持锁中毒安全，保留原有 `.db.partial` 与副本列举行为。
+  - 状态改为「已实现，待用户接受」；未并入 `main`，未推送、未写 GitHub。
