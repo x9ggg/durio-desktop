@@ -57,10 +57,40 @@ test('too many unacknowledged events make the stream lag and the run is told to 
   assert.equal(s.lags(), 0);
   s.events.emit({ type: 'output', delta: 'e' });
   assert.equal(s.lags(), 1, 'sending past the limit tells the run to stop');
+  s.events.emit({ type: 'output', delta: 'f' });
   assert.equal(s.events.lagging(), true);
-  assert.equal(s.lags(), 2, 'every check that finds the lag tells it again');
-  s.events.acked(6);
+  assert.equal(s.lags(), 1, 'subsequent deltas and checks while already lagging do not spam onLag');
+  s.events.acked(7);
   assert.equal(s.events.lagging(), false, 'a cumulative acknowledgement clears everything up to it');
+  s.events.emit({ type: 'output', delta: 'g' });
+  s.events.emit({ type: 'output', delta: 'h' });
+  s.events.emit({ type: 'output', delta: 'i' });
+  assert.equal(s.lags(), 2, 'entering lag again after catching up notifies onLag once more');
+});
+
+test('write backpressure marks the stream lagging once until writes flush or acks catch up', () => {
+  let writable = false;
+  let lags = 0;
+  const events = runStream(
+    'run-1',
+    () => writable,
+    () => lags++,
+    { events: 1000, ms: 5000 },
+  );
+  events.emit({ type: 'output', delta: 'a' });
+  assert.equal(events.lagging(), true);
+  assert.equal(lags, 1, 'backpressure triggers onLag once');
+  events.emit({ type: 'output', delta: 'b' });
+  assert.equal(lags, 1, 'continued backpressure does not spam onLag');
+  events.acked(2);
+  assert.equal(events.lagging(), false, 'catching up past the backpressured seq clears lag');
+
+  events.emit({ type: 'output', delta: 'c' });
+  assert.equal(events.lagging(), true);
+  assert.equal(lags, 2, 'a new backpressure episode notifies onLag again');
+  writable = true;
+  events.emit({ type: 'output', delta: 'd' });
+  assert.equal(events.lagging(), false, 'a subsequent flushed write clears backpressure');
 });
 
 test('an unacknowledged event older than the limit makes the stream lag', () => {

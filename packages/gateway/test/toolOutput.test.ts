@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { PROTOCOL_VERSION } from '@durio/protocol';
-import { readToolOutput } from '../src/toolOutput.ts';
+import { MAX_HEADER_BYTES, readToolOutput } from '../src/toolOutput.ts';
 import { OUTPUT_TOKEN, header, refOf, startOutputHost, type Answer } from './fakeOutputHost.ts';
 
 const OUTPUT = 'line 1\nline 2 — 完整输出\n';
@@ -80,6 +80,19 @@ test('anything short of the exact referenced bytes is a failure, never partial c
     ],
     ['a header of an unknown kind', (_r, s) => void s.end('{"kind":"maybe"}\n'), /既不是 ok 也不是 refused/],
     ['a header that is not an object', (_r, s) => void s.end('null\n'), /既不是 ok 也不是 refused/],
+    ['a header that is an array', (_r, s) => void s.end('[]\n'), /既不是 ok 也不是 refused/],
+    ['a refused header missing detail', (_r, s) => void s.end('{"kind":"refused"}\n'), /detail/],
+    [
+      'a refused header with non-string detail',
+      (_r, s) => void s.end('{"kind":"refused","detail":{"toString":null}}\n'),
+      /detail/,
+    ],
+    ['an ok header missing fields', (_r, s) => void s.end('{"kind":"ok"}\n'), /blobId|byteLen/],
+    [
+      'an ok header with negative byteLen',
+      (r, s) => void s.end(JSON.stringify({ kind: 'ok', blobId: r.blobId, byteLen: -1 }) + '\n'),
+      /blobId|byteLen/,
+    ],
     ['no header at all', (_r, s) => void s.end(), /回复头之前/],
     ['an empty header line', (_r, s) => void s.end('\n'), /回复头不是合法 JSON/],
     ['a header that is not JSON', (_r, s) => void s.end('not json\n'), /回复头/],
@@ -94,4 +107,84 @@ test('anything short of the exact referenced bytes is a failure, never partial c
 test('a host that cannot be reached is a failure', async () => {
   const source = { socketPath: '/nonexistent/durio.sock', instanceId: 'g', runId: 'r', readToken: 't' };
   await assert.rejects(readToolOutput(source, 'c', refOf(Buffer.from(''))), /读取连接失败/);
+});
+
+test('streaming output aborts immediately when body exceeds ref.byteLen even before EOF', async () => {
+  const bytes = Buffer.from(OUTPUT);
+  const openSockets: import('node:net').Socket[] = [];
+  const host = await startOutputHost((r, s) => {
+    openSockets.push(s);
+    header(s, { kind: 'ok', blobId: r.blobId, byteLen: bytes.length });
+    // Send more bytes than ref.byteLen and deliberately keep the socket open.
+    s.write(Buffer.concat([bytes, Buffer.alloc(64, 0x78)]));
+  });
+  try {
+    const ref = host.put(OUTPUT);
+    const source = { socketPath: host.socketPath, instanceId: 'gateway-1', runId: 'run-1', readToken: OUTPUT_TOKEN };
+    const deadline = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('readToolOutput waited for EOF instead of capping bytes')), 300),
+    );
+    await assert.rejects(Promise.race([readToolOutput(source, 'call_1|fc_1', ref), deadline]), /长度不符/);
+  } finally {
+    openSockets.forEach((s) => s.destroy());
+    await host.close();
+  }
+});
+
+test('negative or unsafe ref.byteLen is rejected before opening a socket', async () => {
+  const source = { socketPath: '/nonexistent/durio.sock', instanceId: 'g', runId: 'r', readToken: 't' };
+  for (const byteLen of [-1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(readToolOutput(source, 'c', { blobId: 'a'.repeat(64), byteLen }), /长度/);
+  }
+});
+
+test('a stalled output peer times out cleanly instead of hanging forever', async () => {
+  const openSockets: import('node:net').Socket[] = [];
+  const host = await startOutputHost((_r, s) => {
+    openSockets.push(s);
+    // Deliberately never write or close.
+  });
+  try {
+    const ref = host.put(OUTPUT);
+    const source = { socketPath: host.socketPath, instanceId: 'gateway-1', runId: 'run-1', readToken: OUTPUT_TOKEN };
+    await assert.rejects(readToolOutput(source, 'call_1|fc_1', ref, { timeoutMs: 50 }), /超时/);
+  } finally {
+    openSockets.forEach((s) => s.destroy());
+    await host.close();
+  }
+});
+
+test('an oversized header without newline is rejected immediately and chunked valid responses stream cleanly', async () => {
+  const openSockets: import('node:net').Socket[] = [];
+  const oversized = await startOutputHost((_r, s) => {
+    openSockets.push(s);
+    s.write(Buffer.alloc(MAX_HEADER_BYTES + 16, 0x61));
+  });
+  try {
+    const ref = oversized.put(OUTPUT);
+    const source = {
+      socketPath: oversized.socketPath,
+      instanceId: 'gateway-1',
+      runId: 'run-1',
+      readToken: OUTPUT_TOKEN,
+    };
+    const deadline = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('header cap hung')), 300));
+    await assert.rejects(Promise.race([readToolOutput(source, 'call_1|fc_1', ref), deadline]), /回复头超过长度上限/);
+  } finally {
+    openSockets.forEach((s) => s.destroy());
+    await oversized.close();
+  }
+
+  // Chunked header + chunked body across multiple writes verifies incremental hashing.
+  const bytes = Buffer.from(OUTPUT);
+  const { read } = await readWith((r, s) => {
+    const line = `${JSON.stringify({ kind: 'ok', blobId: r.blobId, byteLen: bytes.length })}\n`;
+    s.write(line.slice(0, 12));
+    setTimeout(() => {
+      s.write(line.slice(12));
+      s.write(bytes.subarray(0, 7));
+      setTimeout(() => s.end(bytes.subarray(7)), 10);
+    }, 10);
+  });
+  assert.deepEqual(read, { ok: true, text: OUTPUT });
 });

@@ -1,5 +1,5 @@
 import { connect } from 'node:net';
-import { createInterface } from 'node:readline';
+import { createInterface, type Interface } from 'node:readline';
 import {
   ENV_INSTANCE,
   ENV_SOCKET,
@@ -12,8 +12,12 @@ import {
 } from '@durio/protocol';
 import { parseHostFrame } from './hostFrame.ts';
 
+/** 单条控制帧的字节上限：足以承载含多轮上下文的 `startRun`，同时防止无换行畸形流撑爆内存。 */
+export const MAX_CONTROL_FRAME_BYTES = 16 * 1024 * 1024;
+
 /** 宿主拉起 Gateway 时经环境变量交付的控制通道参数。 */
 export type ControlConfig = { socketPath: string; token: string; instanceId: string };
+export type ControlOptions = { maxFrameBytes?: number };
 
 export type ControlOutcome =
   | { kind: 'rejected'; reason: RejectReason }
@@ -25,7 +29,8 @@ export type ControlOutcome =
 export type RunCommand = Extract<HostFrame, { type: 'startRun' | 'abortRun' | 'toolExecFinished' | 'runEventsAcked' }>;
 /** Gateway 在握手后经控制连接发给宿主的帧：Run 事件（hello 与 readToolOutput 只作连接首帧）。 */
 export type GatewayEvent = Exclude<GatewayFrame, { type: 'hello' | 'readToolOutput' }>;
-export type SendEvent = (event: GatewayEvent) => void;
+/** 发送一条控制事件；返回 `false` 表示底层的写缓冲触发背压或通道已不可写。 */
+export type SendEvent = (event: GatewayEvent) => unknown;
 
 export type ChannelHandlers = {
   onWelcome?: () => void;
@@ -43,27 +48,37 @@ export function readControlConfig(env: NodeJS.ProcessEnv): ControlConfig {
 
 /**
  * 连接宿主、发送 Hello，并在连接期间保持运行；握手后把宿主的 Run 命令交给 `onCommand`。
- * 被拒绝时返回原因；收到不合协议的帧返回 protocolError；宿主关闭连接（含宿主退出）时返回 hostGone。
- * 连接本身失败时 reject。
+ * 被拒绝时返回原因；收到不合协议的帧返回 protocolError；宿主关闭连接（含宿主退出或连接后断管）时返回 hostGone。
+ * 连接本身建立失败时 reject。
  */
 export function runControlChannel(
   config: ControlConfig,
   capabilities: Capabilities,
   handlers: ChannelHandlers,
+  { maxFrameBytes = MAX_CONTROL_FRAME_BYTES }: ControlOptions = {},
 ): Promise<ControlOutcome> {
   return new Promise((resolve, reject) => {
     const socket = connect(config.socketPath);
+    let connected = false;
     let welcomed = false;
     let ending: ControlOutcome | undefined;
+    let settled = false;
+    let lineBytes = 0;
+    let rl: Interface | undefined;
+
     const end = (outcome: ControlOutcome) => {
+      if (ending) return;
       ending = outcome;
+      rl?.close();
       socket.destroy();
     };
     const send: SendEvent = (event) => {
-      if (!ending && !socket.destroyed) socket.write(`${JSON.stringify(event)}\n`);
+      if (ending || socket.destroyed || !socket.writable) return false;
+      return socket.write(`${JSON.stringify(event)}\n`);
     };
 
     socket.once('connect', () => {
+      connected = true;
       const hello: GatewayFrame = {
         type: 'hello',
         protocolVersion: PROTOCOL_VERSION,
@@ -72,12 +87,54 @@ export function runControlChannel(
         nodeVersion: process.version,
         capabilities,
       };
-      socket.write(`${JSON.stringify(hello)}\n`);
+      if (!ending && !socket.destroyed) socket.write(`${JSON.stringify(hello)}\n`);
     });
-    socket.once('error', reject);
-    socket.once('close', () => resolve(ending ?? { kind: 'hostGone', afterWelcome: welcomed }));
+    socket.on('error', (error) => {
+      if (!connected) {
+        if (settled) return;
+        settled = true;
+        rl?.close();
+        socket.destroy();
+        reject(error);
+        return;
+      }
+      // 连接建立后的 EPIPE / ECONNRESET 视为宿主断开，干净退出而不让进程异常崩溃。
+      end({ kind: 'hostGone', afterWelcome: welcomed });
+    });
+    socket.once('close', () => {
+      rl?.close();
+      if (settled) return;
+      settled = true;
+      resolve(ending ?? { kind: 'hostGone', afterWelcome: welcomed });
+    });
 
-    createInterface({ input: socket }).on('line', (line) => {
+    // 在 readline 缓存之前按字节核对当前行长度，阻止无换行超大流占满内存。
+    socket.on('data', (chunk: Buffer | string) => {
+      if (ending) return;
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+      let offset = 0;
+      while (offset < buf.length) {
+        const nl = buf.indexOf(0x0a, offset);
+        if (nl < 0) {
+          lineBytes += buf.length - offset;
+          if (lineBytes > maxFrameBytes) {
+            end({ kind: 'protocolError', detail: `控制帧超过长度上限（${maxFrameBytes} 字节）` });
+          }
+          return;
+        }
+        lineBytes += nl - offset;
+        if (lineBytes > maxFrameBytes) {
+          end({ kind: 'protocolError', detail: `控制帧超过长度上限（${maxFrameBytes} 字节）` });
+          return;
+        }
+        lineBytes = 0;
+        offset = nl + 1;
+      }
+    });
+
+    rl = createInterface({ input: socket });
+    rl.on('error', () => {});
+    rl.on('line', (line) => {
       if (ending) return;
       const parsed = parseHostFrame(line, config.instanceId, welcomed ? 'connected' : 'handshake');
       if (!parsed.ok) return end({ kind: 'protocolError', detail: parsed.error });

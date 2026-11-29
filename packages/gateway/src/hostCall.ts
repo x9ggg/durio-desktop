@@ -4,9 +4,24 @@
 import type { RunEvent, ToolExecResult, ToolOutputRef } from '@durio/protocol';
 import type { RunStream } from './runEvents.ts';
 
+/** 等待宿主回复的单个 ToolCall：正常回复交由 `resolve`，覆盖或 Run 结束时经 `reject` 清理定时器与监听。 */
+export type ToolWaiter = {
+  runId: string;
+  resolve: (result: ToolExecResult) => void;
+  reject: (error: Error) => void;
+};
 /** 等待宿主回复的 ToolCall，按 `runId` 与 Pi 的 toolCallId。 */
-export type ToolWaiters = Map<string, (result: ToolExecResult) => void>;
+export type ToolWaiters = Map<string, ToolWaiter>;
 export const waiterKey = (runId: string, callId: string) => `${runId}\n${callId}`;
+
+/** 清理并拒绝属于指定 Run 的全部未决等待者，释放定时器与 AbortSignal 监听。 */
+export function clearRunWaiters(waiters: ToolWaiters, runId: string, detail: string) {
+  for (const [key, waiter] of [...waiters]) {
+    if (waiter.runId !== runId) continue;
+    waiters.delete(key);
+    waiter.reject(new Error(detail));
+  }
+}
 
 /** 取回宿主保存的完整输出；取不回时的处理（报告宿主并中止本 Run）。 */
 export type ToolOutputs = {
@@ -44,17 +59,35 @@ export function askHost(
     if (signal?.aborted) return reject(new Error('aborted'));
     if (link.events.lagging()) return reject(new Error(ACK_LAG));
     const key = waiterKey(link.runId, callId);
+    const existing = link.waiters.get(key);
+    if (existing) {
+      link.waiters.delete(key);
+      existing.reject(new Error(`duplicate tool call waiter replaced: ${callId}`));
+    }
     let stopped: string | undefined;
+    let settled = false;
     const unwatch = watchStop(signal, timeout, (reason) => {
       stopped ??= reason;
       link.events.emit({ type: 'toolExecCancelled', callId });
     });
-    link.waiters.set(key, (result) => {
-      link.waiters.delete(key);
+    const finish = (done: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (link.waiters.get(key) === waiter) link.waiters.delete(key);
       unwatch();
-      resolve({ result, stopped });
-    });
-    link.events.emit(request);
+      done();
+    };
+    const waiter: ToolWaiter = {
+      runId: link.runId,
+      resolve: (result) => finish(() => resolve({ result, stopped })),
+      reject: (error) => finish(() => reject(error)),
+    };
+    link.waiters.set(key, waiter);
+    try {
+      link.events.emit(request);
+    } catch (error) {
+      waiter.reject(error instanceof Error ? error : new Error(String(error)));
+    }
   });
 }
 

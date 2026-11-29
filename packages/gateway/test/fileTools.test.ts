@@ -9,7 +9,7 @@ import type { FileOp, GatewayFrame, RunEvent, ToolExecResult, ToolOutputRef } fr
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { createReadToolDefinition } from '@earendil-works/pi-coding-agent';
 import { hostFileTools, readView, resolveLikePi } from '../src/fileTools.ts';
-import { waiterKey } from '../src/hostCall.ts';
+import { waiterKey, type ToolWaiters } from '../src/hostCall.ts';
 import { createPiRuns } from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
 import { OUTPUT_TOKEN, refOf, startOutputHost } from './fakeOutputHost.ts';
@@ -246,7 +246,7 @@ test('aborting a run mid-step asks the host to stop that step and nothing follow
  * 直接调用宿主工具的定义：宿主替身按 `reply` 应答每一步（退出码与输出，或宿主没有执行）。返回各步与工具的结果文字。
  */
 async function callTool(name: string, params: object, reply: (op: FileOp) => [number, string] | string) {
-  const waiters = new Map<string, (result: ToolExecResult) => void>();
+  const waiters: ToolWaiters = new Map();
   const saved = new Map<string, Buffer>();
   const asked: FileOp[] = [];
   const events = runStream(
@@ -264,7 +264,7 @@ async function callTool(name: string, params: object, reply: (op: FileOp) => [nu
         saved.set(ref.blobId, bytes);
         result = { kind: 'exited', exitCode: answer[0], output: ref };
       }
-      setImmediate(() => waiters.get(waiterKey('run-1', callId))!(result));
+      setImmediate(() => waiters.get(waiterKey('run-1', callId))!.resolve(result));
     },
     () => {},
   );
@@ -318,7 +318,7 @@ test('grep and find say plainly when nothing matches, report host failures, and 
   const capped = (await callTool('grep', { pattern: 'z', limit: 200 }, () => [0, many])).outcome;
   assert.match(capped, /\n\n\[50\.0KB limit reached\]$/);
 
-  const edges = await callTool('grep', { pattern: 'x', path: '', glob: '', limit: 0 }, () => [1, '']);
+  const edges = await callTool('grep', { pattern: 'x', path: '', glob: '' }, () => [1, '']);
   assert.deepEqual(edges.asked[0], {
     kind: 'grep',
     pattern: 'x',
@@ -327,16 +327,49 @@ test('grep and find say plainly when nothing matches, report host failures, and 
     ignoreCase: false,
     literal: false,
     context: 0,
-    limit: 1,
+    limit: 100,
   });
-  const atLeastOne = await callTool('find', { pattern: '*', limit: 0 }, () => [0, '']);
-  assert.equal((atLeastOne.asked[0] as { limit: number }).limit, 1);
+  const maxU32 = 0xffff_ffff;
+  const maxBounds = await callTool('grep', { pattern: 'x', context: maxU32, limit: maxU32 }, () => [1, '']);
+  assert.deepEqual(maxBounds.asked[0], {
+    kind: 'grep',
+    pattern: 'x',
+    path: '/ws',
+    glob: null,
+    ignoreCase: false,
+    literal: false,
+    context: maxU32,
+    limit: maxU32,
+  });
+  const findMax = await callTool('find', { pattern: '*', limit: maxU32 }, () => [0, '']);
+  assert.equal((findMax.asked[0] as { limit: number }).limit, maxU32);
   const nothing = await callTool('find', { pattern: '*.md', path: 'docs' }, () => [0, '']);
   assert.equal(nothing.outcome, 'No files found matching pattern');
   assert.deepEqual(nothing.asked, [{ kind: 'find', pattern: '*.md', path: '/ws/docs', limit: 1000 }]);
   const found = await callTool('find', { pattern: '*.md', limit: 1 }, () => [0, 'a.md\n']);
   assert.equal(found.outcome, 'a.md\n\n[1 results limit reached. Use limit=2 for more]');
   assert.equal((await callTool('find', { pattern: '*' }, () => [66, 'no such dir\n'])).outcome, 'ERROR no such dir');
+});
+
+test('grep and find reject out-of-range, non-integer or non-finite numeric parameters before contacting the host', async () => {
+  const overU32 = 0x1_0000_0000;
+  const badContexts: unknown[] = [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, overU32, '2', null];
+  for (const context of badContexts) {
+    const res = await callTool('grep', { pattern: 'x', context }, () => assert.fail('must not send invalid grep'));
+    assert.deepEqual(res.asked, [], `grep context=${String(context)}`);
+    assert.match(res.outcome, /^ERROR .*context/, `grep context=${String(context)}`);
+  }
+
+  const badLimits: unknown[] = [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, overU32, '10', null];
+  for (const limit of badLimits) {
+    const g = await callTool('grep', { pattern: 'x', limit }, () => assert.fail('must not send invalid grep'));
+    assert.deepEqual(g.asked, [], `grep limit=${String(limit)}`);
+    assert.match(g.outcome, /^ERROR .*limit/, `grep limit=${String(limit)}`);
+
+    const f = await callTool('find', { pattern: '*', limit }, () => assert.fail('must not send invalid find'));
+    assert.deepEqual(f.asked, [], `find limit=${String(limit)}`);
+    assert.match(f.outcome, /^ERROR .*limit/, `find limit=${String(limit)}`);
+  }
 });
 
 test('ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error', async () => {

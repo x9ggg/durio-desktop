@@ -229,6 +229,11 @@ test('a tool result from the host is accepted only with its run, call and a comp
     [finished({ kind: 'exited', exitCode: 0, output: 'inline output' }), '工具结果缺少字段'],
     [finished({ kind: 'exited', exitCode: 0, output: { blobId: 7, byteLen: 0 } }), '工具结果缺少字段'],
     [finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0.5 } }), '工具结果缺少字段'],
+    [finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: -1 } }), '工具结果缺少字段'],
+    [
+      finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: Number.MAX_SAFE_INTEGER + 1 } }),
+      '工具结果缺少字段',
+    ],
     [finished({ kind: 'cancelled', output: '' }), '工具结果的类型未知'],
     [finished({ kind: 'failed', detail: 1 }), '工具结果缺少字段'],
   ];
@@ -246,4 +251,85 @@ test('a tool result from the host is accepted only with its run, call and a comp
       error: 'handshake 阶段不应收到 toolExecFinished',
     },
   );
+});
+
+test('pre-connect socket failure rejects, while post-connect EPIPE resolves cleanly as hostGone', async () => {
+  await assert.rejects(
+    runControlChannel(
+      { socketPath: '/nonexistent/durio-control.sock', token: 't', instanceId: 'i' },
+      { agentProviders: [] },
+      {},
+    ),
+    /ENOENT/,
+  );
+
+  // Trigger a real post-connect EPIPE: host welcomes, then abruptly destroys its socket while Gateway writes a burst.
+  let hostSocket: Socket | undefined;
+  const config = await fakeHost((_, socket) => {
+    hostSocket = socket;
+    sendRaw(socket, JSON.stringify(welcome));
+    sendRaw(socket, JSON.stringify(startRun));
+  });
+
+  const outcome = await runControlChannel(
+    config,
+    { agentProviders: [] },
+    {
+      onCommand: (command, sendEvent) => {
+        if (command.type !== 'startRun') return;
+        hostSocket!.destroy();
+        const payload = 'x'.repeat(64 * 1024);
+        for (let seq = 1; seq <= 8; seq++) {
+          sendEvent({
+            type: 'runEvent',
+            runId: command.runId,
+            seq,
+            event: { type: 'output', delta: payload },
+          });
+        }
+      },
+    },
+  );
+
+  assert.deepEqual(outcome, { kind: 'hostGone', afterWelcome: true });
+});
+
+test('control frames exceeding maxFrameBytes are rejected immediately, even without a trailing newline', async () => {
+  const openSockets: Socket[] = [];
+  const config = await fakeHost((_, socket) => {
+    openSockets.push(socket);
+    sendRaw(socket, JSON.stringify(welcome));
+    // Stream an unterminated line exceeding maxFrameBytes and keep socket open.
+    socket.write('{"type":"abortRun","runId":"r","reason":"' + 'a'.repeat(400));
+  });
+
+  try {
+    const deadline = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('oversized control frame hung waiting for newline')), 300),
+    );
+    const outcome = await Promise.race([
+      runControlChannel(config, { agentProviders: [] }, {}, { maxFrameBytes: 256 }),
+      deadline,
+    ]);
+    assert.equal(outcome.kind, 'protocolError');
+    if (outcome.kind === 'protocolError') assert.match(outcome.detail, /长度上限/);
+  } finally {
+    openSockets.forEach((s) => s.destroy());
+  }
+
+  // A valid frame within the limit still passes cleanly.
+  const validConfig = await fakeHost((_, socket) => {
+    sendRaw(socket, JSON.stringify(welcome));
+    sendRaw(socket, JSON.stringify({ type: 'abortRun', runId: 'r', reason: 'ok' }));
+    setTimeout(() => socket.end(), 20);
+  });
+  const commands: HostFrame[] = [];
+  const okOutcome = await runControlChannel(
+    validConfig,
+    { agentProviders: [] },
+    { onCommand: (c) => commands.push(c) },
+    { maxFrameBytes: 256 },
+  );
+  assert.deepEqual(okOutcome, { kind: 'hostGone', afterWelcome: true });
+  assert.deepEqual(commands, [{ type: 'abortRun', runId: 'r', reason: 'ok' }]);
 });

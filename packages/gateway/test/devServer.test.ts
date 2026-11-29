@@ -102,3 +102,23 @@ test('each action takes only its own arguments, and a call missing one is refuse
   assert.deepEqual(requestOf({ action: 'keep', instanceId: 'i1', port: 5173 }), { action: 'keep', instanceId: 'i1' });
   assert.equal(requestOf({ action: 'keep' }), 'keep needs `instanceId`');
 });
+
+test('start rejects invalid ports (non-integer, out-of-range, non-finite) at the boundary', () => {
+  assert.deepEqual(requestOf({ action: 'start', command: 'pnpm dev', port: 1 }), {
+    action: 'start',
+    command: 'pnpm dev',
+    port: 1,
+    purpose: '',
+  });
+  assert.deepEqual(requestOf({ action: 'start', command: 'pnpm dev', port: 65535 }), {
+    action: 'start',
+    command: 'pnpm dev',
+    port: 65535,
+    purpose: '',
+  });
+  for (const port of [0, -1, 1.5, 65536, Number.NaN, Number.POSITIVE_INFINITY, '3000' as unknown as number]) {
+    const res = requestOf({ action: 'start', command: 'pnpm dev', port });
+    assert.equal(typeof res, 'string', `port=${String(port)} must be refused`);
+    assert.match(res as string, /port/, `port=${String(port)}`);
+  }
+});

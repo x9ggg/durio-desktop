@@ -34,6 +34,8 @@ import { askHost, fetched, modelCallId, type HostLink } from './hostCall.ts';
 
 const GREP_LIMIT = 100;
 const FIND_LIMIT = 1000;
+/** 宿主协议里的 u32 上限；在边界校验，避免非法数值打断控制通道。 */
+const U32_MAX = 0xffff_ffff;
 /** 与 Pi 的 grep 相同的单行上限（字符）。 */
 const LINE_LIMIT = 500;
 
@@ -270,8 +272,19 @@ async function grep(steps: HostSteps, input: GrepInput, resolve: (path: string |
   return limited(output, op.limit, 'matches');
 }
 
-/** grep 的参数补上 Pi 的默认值：空 glob 即不过滤，`limit` 至少为 1（与 Pi 的 grep 相同）。 */
+/** 在边界校验协议里的 u32 参数（有限整数且落在闭区间 `[min, U32_MAX]`），非法值直接拒绝而不发往宿主。 */
+function parseU32(value: unknown, fallback: number, name: string, min: number): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > U32_MAX) {
+    throw new Error(`invalid ${name}: expected integer between ${min} and ${U32_MAX}`);
+  }
+  return value === 0 ? 0 : value;
+}
+
+/** grep 的参数在边界校验并补上 Pi 的默认值：空 glob 即不过滤，`context` 为 0..=u32::MAX，`limit` 为 1..=u32::MAX。 */
 function grepOp(input: GrepInput, path: string): Extract<FileOp, { kind: 'grep' }> {
+  if (typeof input.pattern !== 'string') throw new Error('invalid pattern: expected string');
+  if (input.glob !== undefined && typeof input.glob !== 'string') throw new Error('invalid glob: expected string');
   return {
     kind: 'grep',
     pattern: input.pattern,
@@ -279,14 +292,15 @@ function grepOp(input: GrepInput, path: string): Extract<FileOp, { kind: 'grep' 
     glob: input.glob || null,
     ignoreCase: input.ignoreCase === true,
     literal: input.literal === true,
-    context: input.context || 0,
-    limit: Math.max(1, input.limit ?? GREP_LIMIT),
+    context: parseU32(input.context, 0, 'context', 0),
+    limit: parseU32(input.limit, GREP_LIMIT, 'limit', 1),
   };
 }
 
 /** find 由宿主在边界内执行（不调用 fd）。 */
 async function find(steps: HostSteps, input: FindInput, resolve: (path: string | undefined) => string) {
-  const limit = Math.max(1, input.limit ?? FIND_LIMIT);
+  if (typeof input.pattern !== 'string') throw new Error('invalid pattern: expected string');
+  const limit = parseU32(input.limit, FIND_LIMIT, 'limit', 1);
   const found = (
     await steps.run({ kind: 'find', pattern: input.pattern, path: resolve(input.path), limit }, true)
   ).toString('utf8');
@@ -298,7 +312,10 @@ async function find(steps: HostSteps, input: FindInput, resolve: (path: string |
  * `link` 与 bash 共用本 Run 的事件流、等待表与输出取回。
  */
 export function hostFileTools(cwd: string, link: HostLink): AnyTool[] {
-  const resolve = (path: string | undefined) => resolveLikePi(path || '.', cwd);
+  const resolve = (path: string | undefined) => {
+    if (path !== undefined && typeof path !== 'string') throw new Error('invalid path: expected string');
+    return resolveLikePi(path || '.', cwd);
+  };
   const pi =
     <Ops>(
       create: (cwd: string, options?: { operations?: Ops }) => Pick<AnyTool, 'execute'>,
