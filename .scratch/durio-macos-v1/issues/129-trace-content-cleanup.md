@@ -3,15 +3,16 @@
 ID: 129
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-29 用户接受）
 Assignee: none
 Blocked by: 126, 132
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
+Sync: pending（2026-11-29 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／评审修复／原生验收／关闭并回读）
+Updated: 2026-11-29（用户接受，本地合入 main）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -107,3 +108,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - D-2（`25e7e08a4`）：内容清理的确认框列出可能仍含原文的应用内副本及其时间，默认保留；逐份勾选的才删除整份；写明账本防止恢复后内容复活，外部导出与 Time Machine 由用户自行管理。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
 - 2026-11-29，协调者（原生验收）：原生没有失败项。确认框、清理后的显示、用量与费用保留、命令原文不再显示、账本、逐个选中与按日期选的拒绝和跳过、快照恢复后不复活，都通过。未验证的一小项是审批资源路径与保留作业授权的显示（没有造出带审批的 Run），Astra 裁定按「原生未验证，自动证据通过」接受。100 万条 Run 上按日期全选的预演 20 分钟没有出确认框，记进[票 133](133-cleanup-preview-lock-time.md)，Astra 裁定不妨碍接受本票。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。
+- 2026-11-29 用户在提问框中选择「接受并快进 main」：接受本票；待确认的现状与已知限制按[规格 125 的 Comments](125-data-lifecycle.md#comments)所列一并接受。`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](../deliveries/125-data-lifecycle/main-merge.json)；原生验收见[记录](../deliveries/125-data-lifecycle/native-20261129/README.md)。未推送、未写 GitHub。

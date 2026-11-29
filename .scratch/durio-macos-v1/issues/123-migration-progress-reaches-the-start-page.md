@@ -3,15 +3,16 @@
 ID: 123
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-29 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
+Sync: pending（2026-11-29 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／评审修复／原生验收／关闭并回读）
+Updated: 2026-11-29（用户接受，本地合入 main）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票修复[票 117：迁移进度](117-migration-progress.md)原生验收 A-5 的失败。117 保持 closed，Resolution 不改。
 
@@ -62,3 +63,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 - 2026-11-27，合并（durio-merge-123）：以 `--no-ff` 把 `impl/123`（`8fb579ca0`，含 `48564b31e`）并入 `int/data-lifecycle-125`，合并提交 `7766cdd74`，无冲突（`impl/123` 基于集成分支当时的 HEAD `dd21ea0ef`）。检查：复用，未重跑。依据：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/123` HEAD 完全相同，且 `48564b31e` 与 `impl/123` HEAD 的产品文件也相同；`.scratch/checks/123/commit-hook.log` 是 `48564b31e` 提交 hook 跑的 `pnpm check`，末行 `"status":"PASS"`、`"exitCode":0`，各 `test result` 均为 0 failed。State、Status、验收框未改；未推送、未写 GitHub。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
 - 2026-11-29，协调者（原生验收）：在 100 万条 Run 的夹具上原生复验通过。迁移 v6 → v51 共 45 步，启动页显示「迁移 · 第 k 步／共 45 步」，步数会变，没有百分比；迁移结束前不进主界面。执行者后来在迁移后的库上改过夹具，Astra 裁定本票的结论不受影响（有效的两次运行都在改动之前）。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。
+- 2026-11-29 用户在提问框中选择「接受并快进 main」：接受本票；待确认的现状与已知限制按[规格 125 的 Comments](125-data-lifecycle.md#comments)所列一并接受。`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](../deliveries/125-data-lifecycle/main-merge.json)；原生验收见[记录](../deliveries/125-data-lifecycle/native-20261129/README.md)。未推送、未写 GitHub。

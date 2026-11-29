@@ -1381,3 +1381,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-29：票 130 拒绝文案修复并入；票 132、130 原生补做通过
 
 `impl/130-refusal-line`（`df3f5c1c3`）以 `--no-ff` 并入 `int/data-lifecycle-125`（合并 `f304ab36e`，集成分支 `32cae9aca`），完整 `pnpm check` 通过。同日在 cmux 里补做原生复验：票 132「进入主界面后 2 秒内可以操作」与票 130 的逐选拒绝文案都通过，记录见 [125 原生验收的补做一节](deliveries/125-data-lifecycle/native-20261129/README.md)。123、126–132 的 State 仍是「已实现，待用户接受」，等用户接受后并入 `main` 并登记 P2 结果表。待同步：130、132、125 的新评论。当前未推送、未写 GitHub。
+
+## 2026-11-29：用户接受 123、126–132，本地合入 main；新开 139
+
+用户在提问框中选择「接受并快进 main」。123、126–132 本地 closed／completed；`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](deliveries/125-data-lifecycle/main-merge.json)。P2 结果表追加 2026-11-29 四行：Trace 管理通过；Git 能力与恢复补检查点保留与清理；迁移（开发构建内）重新登记通过；持久化 P2 仍未登记通过。本地新建[票 139](issues/139-erasure-title-when-the-whole-pick-is-refused.md)，`GitHub: none`，`Parent: 125`，未批准实施。125 保持 open。待同步：八张票的实现、评审修复、原生验收、接受与关闭；125 的 Comments；133–139 的创建与父子关系。当前未推送、未写 GitHub。

@@ -3,15 +3,16 @@
 ID: 132
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-29 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
+Sync: pending（2026-11-29 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／评审修复／原生验收／关闭并回读）
+Updated: 2026-11-29（用户接受，本地合入 main）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -74,3 +75,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
 - 2026-11-29，协调者（原生验收）：原生 6 条通过，1 条未验证、要补做。通过的是首屏 100 行、滚到底加载下一页、多选、按日期计数（约 1.3 秒）、选日期后仍可操作；这几条来自执行者调整 Workspace 之后的第二次启动。未验证的是验收第 5 条里的「进入主界面后 2 秒内可以操作」：第一次点击在主界面出现 17.4 秒后才发出，受工具延迟限制。Astra 裁定这一条必须补做，补做办法见记录。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。
 - 2026-11-29，协调者（原生补做）：「进入主界面后 2 秒内可以操作」原生通过（被测 `32cae9aca`）。预先布置的 ⌘P 在主界面出现后不超过 0.72 秒发出，宿主的反馈在不超过 1.12 秒内看到；带迁移（v10 → v51，41 步）与不迁移各做了一次。夹具放在 v10 而不是 v6：当前 Workspace 那张表到第 8 条迁移才有，v6 的库里不可能有。受另一会话压测影响的一次启动不计入。验收第 5 条的三项现在都有原生证据。记录见[补做](../deliveries/125-data-lifecycle/native-20261129/README.md#补做票-132-的-2-秒计时与票-130-的拒绝文案)。
+- 2026-11-29 用户在提问框中选择「接受并快进 main」：接受本票；待确认的现状与已知限制按[规格 125 的 Comments](125-data-lifecycle.md#comments)所列一并接受。`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](../deliveries/125-data-lifecycle/main-merge.json)；原生验收见[记录](../deliveries/125-data-lifecycle/native-20261129/README.md)。未推送、未写 GitHub。

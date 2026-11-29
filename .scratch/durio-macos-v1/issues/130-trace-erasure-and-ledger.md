@@ -3,15 +3,16 @@
 ID: 130
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-29 用户接受）
 Assignee: none
 Blocked by: 127, 129
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
+Sync: pending（2026-11-29 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／评审修复／原生验收／关闭并回读）
+Updated: 2026-11-29（用户接受，本地合入 main）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -181,3 +182,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - 检查：合并结果的产品文件（除 `.scratch/` 与 `docs/`）与 `impl/130-refusal-line` HEAD `7118c98c1` 无差异（`git diff impl/130-refusal-line HEAD` 为空），复用 `df3f5c1c3` 提交 hook 的 `pnpm check`（日志同上）；日志本身不记 exit code，以提交已生成（hook 非 0 会阻止提交）、日志无 `ELIFECYCLE`、各套件 0 失败为依据。未重跑。
   - worktree 与分支 `impl/130-refusal-line` 保留，由协调者清理。未推送，未写 GitHub；State、Status、验收框未改。
 - 2026-11-29，协调者（原生补做）：拒绝文案的修复已原生核对通过（被测 `32cae9aca`）。逐个选中有已固定批次的、尚未结束的 Run：确认框有「本次未清理任何 Run」，确认按钮不可用，点了没有写入；按日期选时没有这句；内容清理的拒绝框仍有这句。没有造有待审阅批次的 Run。新观察：同时选中可清除与不可清除的 Run 时，标题写「彻底清除 1 个 Run」而整次被拒，记为现状，待用户接受时裁定。记录见[补做](../deliveries/125-data-lifecycle/native-20261129/README.md#补做票-132-的-2-秒计时与票-130-的拒绝文案)。
+- 2026-11-29 用户在提问框中选择「接受并快进 main」：接受本票；待确认的现状与已知限制按[规格 125 的 Comments](125-data-lifecycle.md#comments)所列一并接受。`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](../deliveries/125-data-lifecycle/main-merge.json)；原生验收见[记录](../deliveries/125-data-lifecycle/native-20261129/README.md)。未推送、未写 GitHub。

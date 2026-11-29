@@ -1,0 +1,22 @@
+{
+  "at": "2026-11-29",
+  "authorization": "用户在提问框中选择「接受并快进 main」",
+  "method": "git merge --ff-only",
+  "mainBefore": "dd21ea0ef",
+  "sourceBranch": "int/data-lifecycle-125 (tickets 123, 126-132, the review fixes and the 130 refusal line fix)",
+  "sourceHead": "87a9c2d44593545dadf56690fb4a84eb2e463f82",
+  "mainAfterFastForward": "87a9c2d44593545dadf56690fb4a84eb2e463f82",
+  "tree": "dec7662cc8fc351b2571423143eada1a686082c1",
+  "workingTreeCleanAfterFastForward": true,
+  "checkedCandidate": "df3f5c1c3",
+  "productFilesChangedSinceCheckedCandidate": 0,
+  "reusedFullCheck": {
+    "path": ".scratch/checks/130-refusal-line/commit/pnpm-check.log",
+    "sha256": "c1e16e6528dbfcc666a54d771e11e458e7a601166d7ceb6588e83adacff6de80",
+    "result": "Rust 1408 passed/0 failed/26 ignored (23 test result lines summed by the coordinator); Node 842 passed/0 failed (desktop 649, gateway 48, fixtures 145) as counted by the implementer; the log carries no exit line, the commit hook passing is the basis for exit 0"
+  },
+  "nativeUiAcceptance": "performed in cmux on 13de23360 and, for the 130 fix and the 2-second item of 132, on 32cae9aca; no failed item left, three items accepted as natively unverified with automated evidence (deliveries/125-data-lifecycle/native-20261129/README.md)",
+  "scenarioIndex": "not produced: two sessions were stopped by a safety classifier while writing it; the user agreed to use the conclusions in ticket 125's Comments instead",
+  "pushPerformed": false,
+  "notes": "A following documentation-only commit records this fast-forward; product bytes stay identical. productFilesChangedSinceCheckedCandidate counts changed files under apps, packages and scripts."
+}

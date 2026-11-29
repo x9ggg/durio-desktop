@@ -3,15 +3,16 @@
 ID: 131
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-29 用户接受）
 Assignee: none
 Blocked by: 132
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建，实现并并入 `int/data-lifecycle-125`；原生验收未做；未同步。远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
+Sync: pending（2026-11-29 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／评审修复／原生验收／关闭并回读）
+Updated: 2026-11-29（用户接受，本地合入 main）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -78,3 +79,4 @@ Updated: 2026-11-29（实现并入 `int/data-lifecycle-125`，待用户接受）
   - D-4（`07500875c`）：导出前按此刻的来源再选用一次：启用且获准读取的来源读取凭证并纳入扫描集，停用或撤权的来源不读；适用来源读不出凭证时停止导出；manifest 用 `redactionCoverage` 写明扫描覆盖了哪些凭证。「读不出即停止」和「停用／撤权不读」两个分支的用例在 D-4 补测提交里（`an_export_whose_enabled_credential_cannot_be_read_stops_and_writes_nothing`、`an_export_with_the_service_disabled_or_revoked_does_not_read_its_credential`，证据见 `.scratch/checks/125-review-fix/D-4-coverage/`；RED 是临时改坏分支取得的）。
 - 2026-11-29，协调者：已并入 `int/data-lifecycle-125`，评审修复也已并入。State 记为「已实现，待用户接受」。原生验收还没有做，要在 cmux 里做，记为未验证。待确认的现状、裁定与已知限制汇总在[规格 125 的 Comments](125-data-lifecycle.md#comments)。未推送、未写 GitHub。
 - 2026-11-29，协调者（原生验收）：原生 8 条通过，1 条未验证。通过的是导出包的内容与可读性、已清理 Run 只出骨架、CSV 空缺、包里没有凭证明文、导出目录在应用数据区内被拒、Run 里读核心库、Blob 与 `ledger/` 被拒。未验证的是「命中凭证即导出失败」：凭证在入库前就被替换，原生路径上造不出命中，Astra 裁定按「原生未验证，自动证据通过」接受。记录见[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)。
+- 2026-11-29 用户在提问框中选择「接受并快进 main」：接受本票；待确认的现状与已知限制按[规格 125 的 Comments](125-data-lifecycle.md#comments)所列一并接受。`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](../deliveries/125-data-lifecycle/main-merge.json)；原生验收见[记录](../deliveries/125-data-lifecycle/native-20261129/README.md)。未推送、未写 GitHub。

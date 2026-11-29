@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射）
 Implementation baseline: 7ceb3dc24
-Updated: 2026-11-29（子票 126–132 与票 123 实现并入 `int/data-lifecycle-125`，待用户接受；新开跟进票 133–137）
+Updated: 2026-11-29（用户接受 123、126–132，本地合入 main；跟进票 133–139）
 
 地图：[durio macOS 初版](../map.md)。本票是 P2 清单「Trace 管理」一行，加上「持久化 P2」与「Git 能力与恢复」两行中清除与保留部分的实施规格，使用实现票分诊角色。范围与依据来自 [P2 缺口盘点](../p2-gap-audit-2026-11-26.md)、规格 114 原生验收的新观察，以及 2026-11-27 的设计访谈（见 Comments）。直接来源是[票 11](11-trace-and-usage.md#answer)、[票 19](19-storage.md#answer)、[票 09](09-file-git-recovery.md#answer)。前置决策票均已解决，本票无阻塞。
 
@@ -359,3 +359,6 @@ P2 只验两点：
   - 遗留进程：票 126 实现者留下的孤儿测试进程（PID 78840）已由协调者结束。
 - 2026-11-29，协调者（原生补做）：Astra 第 6 批裁定的两项阻塞都已解决。票 130 的拒绝文案在 `impl/130-refusal-line` 上修复（`df3f5c1c3`），合并提交 `f304ab36e`，集成分支到 `32cae9aca`，完整 `pnpm check` 通过（Rust 全工作区 1408 通过／0 失败／26 ignored，Node 842：桌面端 649、gateway 48、fixtures 145）。此前记录里写的「Node 145」只是 fixtures 一个套件的数。同日在 cmux 里补做原生复验，票 132 的 2 秒计时与票 130 的文案都通过，记录见[补做](../deliveries/125-data-lifecycle/native-20261129/README.md#补做票-132-的-2-秒计时与票-130-的拒绝文案)。至此 123、126–132 的原生条目没有失败，剩三条「原生未验证，自动证据通过」。
   - 补做里的新观察，记为现状，待用户接受时裁定：同时选中可清除与不可清除的 Run 做彻底清除时，标题写「彻底清除 1 个 Run」而整次被拒（130）；主界面切换进来时约 570 毫秒不响应 AX 查询，与维护作业启动的时刻一致（126）；不迁移的启动里主界面首次出现时 Run 列表还没有行（132）。
+- 2026-11-29 用户在提问框中选择「接受并快进 main」：接受 123、126–132，八张票本地 closed／completed；待确认的现状与已知限制按上面各条记录所列一并接受。`main` 从 `dd21ea0ef` 以 `git merge --ff-only` 快进到 `int/data-lifecycle-125` 的 `87a9c2d44`，[合入回读](../deliveries/125-data-lifecycle/main-merge.json)。[P2 结果表](../../../docs/acceptance/stages/p2.md#结果)按「P2 结果登记」一节登记了四行。本票保持 open。未推送、未写 GitHub。
+  - 同一次提问里，用户对补做的新观察（混选时标题写「彻底清除 1 个 Run」而整次被拒）选择「开一张跟进票」，新建[票 139](139-erasure-title-when-the-whole-pick-is-refused.md)，未批准实施。补做里的另两条新观察（主界面切换时约 570 毫秒不响应 AX 查询；不迁移的启动里主界面首次出现时 Run 列表还没有行）记为现状。
+  - 仍开着的跟进票：133–139，都未批准实施。
