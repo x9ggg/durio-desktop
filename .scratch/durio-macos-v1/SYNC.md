@@ -1335,7 +1335,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 
 用户以 `/implement #113` 启动。实现在 `impl/113` 的 `95f78853a`（基于 `main` 的 `308b9e78a`），只改前端；提交 hook 的完整 `pnpm check` exit 0。记录在[票 113](issues/113-open-diff-follows-repository-state.md) 的 Comments，证据在 `.scratch/checks/113/`。State 仍为 open，待原生界面验收与用户接受。待同步：113 的创建、父子关系（Parent 86）与实现记录。当前未推送、未写 GitHub。
 
-## ## 2026-11-26：P2 缺口盘点与规格票 114
+## 2026-11-26：P2 缺口盘点与规格票 114
 
 本地新增 [P2 缺口盘点](p2-gap-audit-2026-11-26.md)（`8ebbb3a5b`），是协调记录，不对应远端票。本地新建[票 114](issues/114-p2-near-pass-rows.md)（P2 近通过行收尾的实施规格），`GitHub: none`，`ready-for-agent`，未拆票、未批准实施。`GLOSSARY.md` 增加「快照恢复」「暂缓」两条。待同步：114 的创建、正文与 Comments。当前未推送、未写 GitHub。
 

@@ -1,6 +1,6 @@
 # 模型服务接入：协议、能力与认证边界
 
-观察日期：2026-10-31（Asia/Shanghai）。供主树 [模型服务配置、路由和能力差异如何对用户保持一致？](/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/15-model-services.md) 讨论使用；不构成支持名单、协议选型或准入通过结论。
+观察日期：2026-10-31（Asia/Shanghai）。供主树 [模型服务配置、路由和能力差异如何对用户保持一致？](../../.scratch/durio-macos-v1/issues/15-model-services.md) 讨论使用；不构成支持名单、协议选型或准入通过结论。
 
 本次先查本地官方 OpenAI SDK `openai 7.19.0` 的公开源码，再核对官方滚动文档。Anthropic API 参考页当前选择 `2026-10-21`；Gemini 兼容页标注更新于 `2026-10-28 UTC`、兼容层仍为 beta。其他网页仅记录观察日期，不冒充固定版本实验。未读取凭证／认证文件正文，未登录、配置服务或发送模型请求。
 
@@ -12,7 +12,7 @@
 
 **事实：**官方迁移文档区分 Chat Completions 的 `messages`／`choices` 与 Responses 的类型化 `input`／`output` Items。函数调用和 Structured Outputs 参数结构不同；Responses 不提供 Chat Completions 的 `n`。Responses 可以手动重放 Items，也可使用 `previous_response_id` 或 Conversations 服务端状态；不能把它等同于必须托管会话。[OpenAI 迁移文档](https://developers.openai.com/api/docs/guides/migrate-to-responses)
 
-本地官方 SDK 分别实现 `/chat/completions` 与 Responses 资源，支持 `baseURL`；这些只是客户端路由／类型证据，不证明目标端点实现了全部语义。[本地 SDK 7.19.0](/Users/nineofour/Durio/node_modules/openai/package.json:3)、[Chat Completions](/Users/nineofour/Durio/node_modules/openai/src/resources/chat/completions/completions.ts:81)、[Responses](/Users/nineofour/Durio/node_modules/openai/src/resources/responses/responses.ts:75)、[baseURL](/Users/nineofour/Durio/node_modules/openai/src/client.ts:338)
+本地官方 SDK 分别实现 `/chat/completions` 与 Responses 资源，支持 `baseURL`；这些只是客户端路由／类型证据，不证明目标端点实现了全部语义。历史本机参考路径（外部仓库）：本地 SDK 7.19.0（`/Users/nineofour/Durio/node_modules/openai/package.json:3`）、Chat Completions（`/Users/nineofour/Durio/node_modules/openai/src/resources/chat/completions/completions.ts:81`）、Responses（`/Users/nineofour/Durio/node_modules/openai/src/resources/responses/responses.ts:75`）、baseURL（`/Users/nineofour/Durio/node_modules/openai/src/client.ts:338`）。
 
 **推论：**配置和 Trace 至少能辨认实际协议及状态模式；切换协议不应仅改 URL 后把历史 JSON 原样发送。**未知：**durio 初版是否两个协议都提供，仍由本票裁定。
 
@@ -62,7 +62,7 @@ Claude Code 官方文档也有订阅 OAuth、API key、Console profile 等来源
 
 ### 8. Usage 与费用沿用 Trace 决议；协议兼容不能抹掉计量差异
 
-**复用事实：**已有 [Trace、用量和费用研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-trace-usage/Durio-desktop/docs/research/trace-usage-reference.md) 第 5–7 节核查了各 API 的缓存／reasoning 包含关系、流式累计语义、缺失值以及参考费用与服务商金额边界。本次复用，不重复采集价表或宣称重新核验全部计价规则。
+**复用事实：**已有 [Trace、用量和费用研究](trace-usage-reference.md) 第 5–7 节核查了各 API 的缓存／reasoning 包含关系、流式累计语义、缺失值以及参考费用与服务商金额边界。本次复用，不重复采集价表或宣称重新核验全部计价规则。
 
 **推论：**模型服务需保存实际模型、协议、参数、认证模式的非秘密描述及价格依据版本；fallback／重试造成的服务、模型或参数变化不可隐藏，仍关联 ModelRequest／Attempt。模型目录返回和兼容 SDK 类型均不证明 usage 完整或费用已知。
 

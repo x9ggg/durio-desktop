@@ -6,25 +6,25 @@
 
 ## 基线与证据等级
 
-| 对象 | 本次固定基线 | 获取方式与限制 |
-| --- | --- | --- |
-| tree-sitter 核心 | tag `v0.27.1`，commit `10eb5ac119eec9cb4267a8e035066473983f5f3a`（2026-10-08）；crates.io `tree-sitter` 0.27.1、npm `web-tree-sitter` 0.27.1 | blobless 稀疏克隆 `docs/`、`lib/include`、`lib/binding_rust`、`lib/binding_web` |
-| tree-sitter-typescript | tag `v0.23.2`，commit `f975a621f4e7f532fe322e13c4f79495e0a7b2e7`（2024-11-10）；npm 最新同为 0.23.2 | 读 `Cargo.toml`、`package.json`、`tree-sitter.json`、`queries/`、`typescript/src/parser.c` 头部 |
-| tree-sitter-javascript | tag `v0.25.0`，commit `44c892e0be055ac465d5eeddae6d3e194424e7de`（2025-09-01）；crates.io／npm 最新 0.25.0 | 同上 |
-| TypeScript 6（JS 实现，“Strada”） | tag `v6.0.3`，commit `050880ce59e30b356b686bd3144efe24f875ebc8`（npm 发布 2026-04-16） | 读 `src/services/types.ts`、`src/server/protocol.ts`、`src/services/{services,preProcess}.ts` |
-| TypeScript 7（Go 原生，“Corsa”） | npm `typescript@7.0.2`（`latest`，2026-07-08），`gitHead` = microsoft/typescript-go tag `typescript/v7.0.2` commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`；另有 `7.1.0-beta`（2026-10-20） | 稀疏克隆 `cmd/tsgo`、`internal/{lsp,ls,api,project,fswatch}`、`CHANGES.md`、README；npm registry 元数据；官方博客 |
-| TypeScript wiki／tsconfig 参考 | wiki commit `66ff1e4cb40a8749dfaf07d6b22dc0c0da3771dd`（2026-10-06）；TypeScript-Website 分支 v2 commit `205122bb73dcbf6f3b373de5bdb0d9fa5434d015` | 读 Using-the-Language-Service-API、Standalone-Server-(tsserver)、Performance；tsconfig 选项页 |
-| typescript-language-server | tag `v6.0.2`，commit `7b28f104e741feba092045550738e8549e4ccb11`（2026-10-09） | 读 README、CHANGELOG、`docs/configuration.md`、`src/lsp-server.ts`、`src/tsServer/versionProvider.ts` |
-| notify（Rust） | tag `notify-8.2.1`，commit `7f6995de25f07bf28ab513c64375d94b4ccd08a1`；notify-debouncer-full 0.7.0 | 读 `notify/src/{lib,fsevent}.rs`、`notify-types/src/event.rs`、debouncer-full 文档注释 |
-| chokidar | tag `6.0.0`，commit `4130839be8ca2dd05692837cde3145276f58f8bf`（2026-10-19） | README |
-| @parcel/watcher | tag `v2.6.0`，commit `01c4add59ea39d45adda980bc952b524f87e2466`（2026-07-19） | README |
-| Apple FSEvents | File System Events Programming Guide（archive，页面标注 Updated 2012-12-13）；本机 `MacOSX27.2.sdk` 的 `FSEvents.h` | 归档文档较旧；头文件是本机 SDK 内容 |
-| Git | `v2.56.0` 的 `Documentation/technical/racy-git.adoc` | 仅作内容核对做法参考 |
-| Tauri | tauri-docs 分支 v2 commit `ec113a503f1c195e3ccfda705f3f5cfe608093bd`：`develop/sidecar.mdx`、`learn/sidecar-nodejs.mdx` | 宿主细节另见 [06 桌面宿主票](../../.scratch/durio-macos-v1/issues/06-desktop-host.md#answer) |
-| Claude Code | `code.claude.com/docs/en/*.md` 滚动版本，抓取 2026-10-31 10:55 UTC | tools-reference、plugins/code-intelligence、plugins-reference、how-claude-code-works、costs |
-| Codex CLI | `rust-v0.166.0`，commit `6ff1e1ca3b30fc8b914720681fcf5fe62e95f856` | 版本基线 **复用** [Provider 能力研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-provider-capabilities/Durio-desktop/docs/research/provider-capabilities.md)；本次另读 `codex-rs/core/src/tools/handlers/`、`file-search/`、prompt 文件与全量文件名树 |
-| OpenCode | `v2.2.5`，commit `9bbb8ce18c80f099e0e448775f59d965ead40a21`（2026-10-30）；对照 `v1.19.5`，commit `810c0eba1a7348036f8bdf61e6632d0c36c6876c` | 稀疏读工具与配置源码、仓库内文档；官网 `opencode.ai/docs/*`（v1）与 `opencode.ai/v2/docs/*` |
-| Cursor（语义级参考） | 文档 `cursor.com/docs/agent/tools/search.md`（`/docs/context/codebase-indexing` 现跳转至此）；工程博客 `cursor.com/blog/secure-codebase-indexing`（datePublished 2026-01-27） | 抓取 2026-10-31 |
+| 对象                              | 本次固定基线                                                                                                                                                                                   | 获取方式与限制                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tree-sitter 核心                  | tag `v0.27.1`，commit `10eb5ac119eec9cb4267a8e035066473983f5f3a`（2026-10-08）；crates.io `tree-sitter` 0.27.1、npm `web-tree-sitter` 0.27.1                                                   | blobless 稀疏克隆 `docs/`、`lib/include`、`lib/binding_rust`、`lib/binding_web`                                                                          |
+| tree-sitter-typescript            | tag `v0.23.2`，commit `f975a621f4e7f532fe322e13c4f79495e0a7b2e7`（2024-11-10）；npm 最新同为 0.23.2                                                                                            | 读 `Cargo.toml`、`package.json`、`tree-sitter.json`、`queries/`、`typescript/src/parser.c` 头部                                                          |
+| tree-sitter-javascript            | tag `v0.25.0`，commit `44c892e0be055ac465d5eeddae6d3e194424e7de`（2025-09-01）；crates.io／npm 最新 0.25.0                                                                                     | 同上                                                                                                                                                     |
+| TypeScript 6（JS 实现，“Strada”） | tag `v6.0.3`，commit `050880ce59e30b356b686bd3144efe24f875ebc8`（npm 发布 2026-04-16）                                                                                                         | 读 `src/services/types.ts`、`src/server/protocol.ts`、`src/services/{services,preProcess}.ts`                                                            |
+| TypeScript 7（Go 原生，“Corsa”）  | npm `typescript@7.0.2`（`latest`，2026-07-08），`gitHead` = microsoft/typescript-go tag `typescript/v7.0.2` commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`；另有 `7.1.0-beta`（2026-10-20） | 稀疏克隆 `cmd/tsgo`、`internal/{lsp,ls,api,project,fswatch}`、`CHANGES.md`、README；npm registry 元数据；官方博客                                        |
+| TypeScript wiki／tsconfig 参考    | wiki commit `66ff1e4cb40a8749dfaf07d6b22dc0c0da3771dd`（2026-10-06）；TypeScript-Website 分支 v2 commit `205122bb73dcbf6f3b373de5bdb0d9fa5434d015`                                             | 读 Using-the-Language-Service-API、Standalone-Server-(tsserver)、Performance；tsconfig 选项页                                                            |
+| typescript-language-server        | tag `v6.0.2`，commit `7b28f104e741feba092045550738e8549e4ccb11`（2026-10-09）                                                                                                                  | 读 README、CHANGELOG、`docs/configuration.md`、`src/lsp-server.ts`、`src/tsServer/versionProvider.ts`                                                    |
+| notify（Rust）                    | tag `notify-8.2.1`，commit `7f6995de25f07bf28ab513c64375d94b4ccd08a1`；notify-debouncer-full 0.7.0                                                                                             | 读 `notify/src/{lib,fsevent}.rs`、`notify-types/src/event.rs`、debouncer-full 文档注释                                                                   |
+| chokidar                          | tag `6.0.0`，commit `4130839be8ca2dd05692837cde3145276f58f8bf`（2026-10-19）                                                                                                                   | README                                                                                                                                                   |
+| @parcel/watcher                   | tag `v2.6.0`，commit `01c4add59ea39d45adda980bc952b524f87e2466`（2026-07-19）                                                                                                                  | README                                                                                                                                                   |
+| Apple FSEvents                    | File System Events Programming Guide（archive，页面标注 Updated 2012-12-13）；本机 `MacOSX27.2.sdk` 的 `FSEvents.h`                                                                            | 归档文档较旧；头文件是本机 SDK 内容                                                                                                                      |
+| Git                               | `v2.56.0` 的 `Documentation/technical/racy-git.adoc`                                                                                                                                           | 仅作内容核对做法参考                                                                                                                                     |
+| Tauri                             | tauri-docs 分支 v2 commit `ec113a503f1c195e3ccfda705f3f5cfe608093bd`：`develop/sidecar.mdx`、`learn/sidecar-nodejs.mdx`                                                                        | 宿主细节另见 [06 桌面宿主票](../../.scratch/durio-macos-v1/issues/06-desktop-host.md#answer)                                                             |
+| Claude Code                       | `code.claude.com/docs/en/*.md` 滚动版本，抓取 2026-10-31 10:55 UTC                                                                                                                             | tools-reference、plugins/code-intelligence、plugins-reference、how-claude-code-works、costs                                                              |
+| Codex CLI                         | `rust-v0.166.0`，commit `6ff1e1ca3b30fc8b914720681fcf5fe62e95f856`                                                                                                                             | 版本基线 **复用** [Provider 能力研究](provider-capabilities.md)；本次另读 `codex-rs/core/src/tools/handlers/`、`file-search/`、prompt 文件与全量文件名树 |
+| OpenCode                          | `v2.2.5`，commit `9bbb8ce18c80f099e0e448775f59d965ead40a21`（2026-10-30）；对照 `v1.19.5`，commit `810c0eba1a7348036f8bdf61e6632d0c36c6876c`                                                   | 稀疏读工具与配置源码、仓库内文档；官网 `opencode.ai/docs/*`（v1）与 `opencode.ai/v2/docs/*`                                                              |
+| Cursor（语义级参考）              | 文档 `cursor.com/docs/agent/tools/search.md`（`/docs/context/codebase-indexing` 现跳转至此）；工程博客 `cursor.com/blog/secure-codebase-indexing`（datePublished 2026-01-27）                  | 抓取 2026-10-31                                                                                                                                          |
 
 证据标记：**事实**＝本次读到的第一方正文或固定版本源码；**源**＝固定 commit 的实现观察（可能随版本变化，非稳定契约）；**复用**＝引用既有固定版本研究；**推论**＝由列明事实推出；**待核实**＝未读到原文或仅为 Grok／二手材料，不能当事实。
 
@@ -132,11 +132,11 @@
 
 ## 四、参考项目的代码导航与检索
 
-| 项目／版本 | 持久代码索引 | LSP | 给模型的搜索工具 |
-| --- | --- | --- | --- |
+| 项目／版本                          | 持久代码索引                                     | LSP                                                                    | 给模型的搜索工具                                                                    |
+| ----------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Claude Code（文档滚动，2026-10-31） | 文档未提及持久代码索引（**未见**，非“确认没有”） | 插件式：安装 code intelligence 插件并自装语言服务器后才激活 `LSP` 工具 | macOS 默认不提供 Glob／Grep 工具，经 Bash 运行内嵌 `bfs`／`ugrep` 的 `find`／`grep` |
-| Codex CLI rust-v0.166.0 | 文件名树中未见代码索引相关文件（**源**，非确认） | 文件名树中未见 LSP 相关文件 | shell／`exec_command`；系统提示要求优先 `rg`／`rg --files`；另有模糊文件名搜索 |
-| OpenCode v2.2.5 | 未见 | **v2 不运行语言服务器**；v1 有 | `grep`、`glob`、`read`（ripgrep 实现） |
+| Codex CLI rust-v0.166.0             | 文件名树中未见代码索引相关文件（**源**，非确认） | 文件名树中未见 LSP 相关文件                                            | shell／`exec_command`；系统提示要求优先 `rg`／`rg --files`；另有模糊文件名搜索      |
+| OpenCode v2.2.5                     | 未见                                             | **v2 不运行语言服务器**；v1 有                                         | `grep`、`glob`、`read`（ripgrep 实现）                                              |
 
 ### Claude Code（事实，滚动文档）
 
@@ -236,6 +236,7 @@ typescript-language-server（前缀 `https://github.com/typescript-language-serv
 [tsls-readme]: README.md
 [tsls-changelog]: CHANGELOG.md
 [tsls-config]: docs/configuration.md
+
 [tsls-server]: src/lsp-server.ts （及 `src/tsServer/versionProvider.ts`）
 
 文件监听与新鲜度：
@@ -248,6 +249,7 @@ typescript-language-server（前缀 `https://github.com/typescript-language-serv
 [pwatcher]: https://github.com/parcel-bundler/watcher/blob/01c4add59ea39d45adda980bc952b524f87e2466/README.md
 [apple-overview]: https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/FSEvents_ProgGuide/TechnologyOverview/TechnologyOverview.html
 [apple-using]: https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/FSEvents_ProgGuide/UsingtheFSEventsFramework/UsingtheFSEventsFramework.html
+
 [fsevents-h]: 本机 `/Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Headers/FSEvents.h`
 [git-racy]: https://github.com/git/git/blob/v2.56.0/Documentation/technical/racy-git.adoc
 
@@ -270,12 +272,14 @@ Codex（前缀 `https://github.com/openai/codex/blob/6ff1e1ca3b30fc8b914720681fc
 [codex-filesearch]: codex-rs/file-search/README.md
 [codex-fuzzy]: codex-rs/app-server-protocol/schema/json/FuzzyFileSearchParams.json
 [codex-cargo]: codex-rs/Cargo.toml
+
 [codex-tree]: `git ls-tree -r 6ff1e1ca3b30fc8b914720681fcf5fe62e95f856 --name-only`（9,732 个路径）
 
 OpenCode：
 
 [oc-v2-migrate]: https://opencode.ai/v2/docs/migrate-v1/
 [oc-v2-tools]: https://opencode.ai/v2/docs/tools/
+
 [oc-v2-src]: https://github.com/anomalyco/opencode/tree/9bbb8ce18c80f099e0e448775f59d965ead40a21 （`packages/schema/src/config/lsp.ts`、`packages/schema/src/lsp-event.ts`、`packages/core/src/tool/plugin/grep.ts`、`packages/core/src/ripgrep.ts`）
 [oc-v1-lsp]: https://opencode.ai/docs/lsp/ （仓库同文：`packages/web/src/content/docs/lsp.mdx`）
 [oc-v1-tools]: https://opencode.ai/docs/tools/
@@ -288,7 +292,7 @@ Cursor：
 
 复用：
 
-- [Provider 能力研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-provider-capabilities/Durio-desktop/docs/research/provider-capabilities.md)：Codex rust-v0.166.0 基线与 tag／commit 区分。
+- [Provider 能力研究](provider-capabilities.md)：Codex rust-v0.166.0 基线与 tag／commit 区分。
 - [扩展契约参考](extensions-reference.md)：Claude Code 文档基线与报告格式。
 
 ## Context pointer

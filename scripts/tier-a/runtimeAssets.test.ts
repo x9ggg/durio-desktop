@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { runtimeLock, verifyFile, verifyRuntimes } from './runtimeAssets.ts';
+import { packageLegalFiles, runtimeLock, verifyFile, verifyRuntimes } from './runtimeAssets.ts';
 import { copyFile } from './files.ts';
 const moduleFlags = process.execArgv.filter((flag) => flag.startsWith('--preserve-symlinks'));
 
@@ -52,6 +52,23 @@ test('runtime identity requires regular executable files and the complete licens
     }
     assert.throws(() => verifyRuntimes(work, 'codex'), /Codex LICENSE: missing asset/);
     assert.throws(() => verifyRuntimes(work), /Codex LICENSE: missing asset/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('packageLegalFiles collects root licenses, notices, CopyrightNotice.txt and nested LICENSES files', () => {
+  const work = mkdtempSync(join(tmpdir(), 'durio-legal-files-'));
+  try {
+    mkdirSync(join(work, 'LICENSES'), { recursive: true });
+    writeFileSync(join(work, 'LICENSE'), 'mit');
+    writeFileSync(join(work, 'ThirdPartyNotices.txt'), 'third party');
+    writeFileSync(join(work, 'CopyrightNotice.txt'), 'copyright');
+    writeFileSync(join(work, 'LICENSES/sdk.txt'), 'sdk');
+    writeFileSync(join(work, 'README.md'), 'ignore me');
+    const result = packageLegalFiles(work);
+    assert.deepEqual(result.primary, ['CopyrightNotice.txt', 'LICENSE']);
+    assert.deepEqual(result.all, ['CopyrightNotice.txt', 'LICENSE', 'LICENSES/sdk.txt', 'ThirdPartyNotices.txt']);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

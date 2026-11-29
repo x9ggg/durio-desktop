@@ -1,12 +1,12 @@
 # 项目 Verification：参考产品的证据与完成边界
 
-观察日期：**2026-10-31（Asia/Shanghai）**。范围仅限 Claude Code、Codex、OpenCode 的第一方公开文档；均为当日滚动文档，除下文注明的版本门槛外，未绑定本机二进制。本报告为 [Verification 决策票](/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/12-verification.md) 提供讨论输入，不是 durio 产品决议或验收。
+观察日期：**2026-10-31（Asia/Shanghai）**。范围仅限 Claude Code、Codex、OpenCode 的第一方公开文档；均为当日滚动文档，除下文注明的版本门槛外，未绑定本机二进制。本报告为 [Verification 决策票](../../.scratch/durio-macos-v1/issues/12-verification.md) 提供讨论输入，不是 durio 产品决议或验收。
 
 **OpenCode 世代限制：** 本报告引用的 `/docs/rules/` 与 `/docs/plugins/` 属于 **V1 文档树**；官方 [V2 插件页面](https://opencode.ai/v2/docs/plugins/) 的 `V1` 导航指向 [`/docs`](https://opencode.ai/docs)，后者明确区分 OpenCode 1 与 OpenCode 2，并另链 V2 文档。这里核对的是 2026-10-31 的 V1 滚动页面，**未固定具体 V1 发布版本，也未核实这些规则／事件 API 在 V2 的对应行为**；不能与其他报告的 `/v2/docs/` 结论合并为同一能力保证。
 
 **事实**表示文档明确说明；**推论**表示由事实导出的设计边界；**未建立**表示本次来源不能支持该保证，不代表产品没有相关功能。
 
-已读取主树 AGENTS.md、领域／研究约定、GLOSSARY.md 与分期、文件恢复、执行生命周期和 Trace 的相关决议；复用[生命周期参考报告](/Users/nineofour/.codex/worktrees/durio-wayfinder-lifecycle-reference/Durio-desktop/docs/research/execution-lifecycle-reference.md) 的来源线索，并重新打开本次引用的官方页面。沿用既有边界：测试针对实际磁盘内容；改动接受、Git Commit、Run 结束与 Verification 分开；旧版本结果保留历史含义；离线、真实 Provider 与 macOS 人工验收分层。
+已读取主树 AGENTS.md、领域／研究约定、GLOSSARY.md 与分期、文件恢复、执行生命周期和 Trace 的相关决议；复用[生命周期参考报告](execution-lifecycle-reference.md) 的来源线索，并重新打开本次引用的官方页面。沿用既有边界：测试针对实际磁盘内容；改动接受、Git Commit、Run 结束与 Verification 分开；旧版本结果保留历史含义；离线、真实 Provider 与 macOS 人工验收分层。
 
 ## 八个关键事实与限制
 

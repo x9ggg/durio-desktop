@@ -11,9 +11,10 @@
     "format": "cargo fmt --all && prettier --write .",
     "format:check": "cargo fmt --all --check && prettier --check .",
     "typecheck": "pnpm -r typecheck && tsc -p scripts/tier-a",
+    "build:check": "pnpm --filter @durio/desktop build && pnpm gateway:check",
     "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
     "test": "pnpm -r test && pnpm test:fixtures && cargo test --workspace",
-    "check": "pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+    "check": "pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm build:check && pnpm lint:rust && pnpm test",
     "test:fixtures": "apps/desktop/sidecars/node/bin/node --test scripts/",
     "docs:check": "node scripts/agent-checks/documents.mjs",
     "docs:format": "node scripts/agent-checks/documents.mjs --write",
@@ -21,6 +22,7 @@
     "check:evidence": "node scripts/agent-checks/evidence.mjs",
     "thread:summary": "node scripts/agent-checks/thread-summary.mjs",
     "gateway:build": "apps/desktop/sidecars/node/bin/node scripts/tier-a/gatewayBundle.ts",
+    "gateway:check": "apps/desktop/sidecars/node/bin/node scripts/tier-a/gatewayBundle.ts --check",
     "tier-a:stage": "apps/desktop/sidecars/node/bin/node scripts/tier-a/stage.ts"
   },
   "devDependencies": {

@@ -4,14 +4,14 @@
 
 ## 基线与证据
 
-| 对象 | 本次依据 | 限制 |
-| --- | --- | --- |
-| Codex | `rust-v0.166.0`，commit `6ff1e1ca3b30fc8b914720681fcf5fe62e95f856` 的协议、client 和 rollout-trace 源码；当日官方 OTel 文档 | 本机分发包为 `0.165.0`；未运行任一版本 |
-| Pi SDK／RPC | 复用前轮 `v1.4.0`、commit `4a080252f06caf63a525d7873c5d94d3c23887e0` 研究 | 本次未重新执行或逐路径复测 |
-| 基于 LangGraph 的 Provider | 复用前轮 `@langchain/langgraph 1.5.3` 研究及其官方 streaming 依据 | 图事件与底层模型传输的覆盖分别负责 |
-| Claude Code | 当日官方 Monitoring、Costs 文档 | 引擎未获得可审阅源码；正文保留功能最低版本，不能把滚动文档冒充固定版本实验 |
-| OpenCode | V2 commit `e8238bae9b807b72ecfc75afd3a9fe2e6b07b944`，`@opencode/core` 标记 `2.2.5`；当日 V2 官方插件与 Console 文档 | 固定源码事实与滚动文档分别标记，不套用 V1 接口 |
-| 模型服务商 | 当日 OpenAI、Anthropic、Gemini 官方 API 文档 | 字段依 API、模型、端点、SDK 版本及请求选项变化；不是用户账户或账单核验 |
+| 对象                       | 本次依据                                                                                                                    | 限制                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Codex                      | `rust-v0.166.0`，commit `6ff1e1ca3b30fc8b914720681fcf5fe62e95f856` 的协议、client 和 rollout-trace 源码；当日官方 OTel 文档 | 本机分发包为 `0.165.0`；未运行任一版本                                     |
+| Pi SDK／RPC                | 复用前轮 `v1.4.0`、commit `4a080252f06caf63a525d7873c5d94d3c23887e0` 研究                                                   | 本次未重新执行或逐路径复测                                                 |
+| 基于 LangGraph 的 Provider | 复用前轮 `@langchain/langgraph 1.5.3` 研究及其官方 streaming 依据                                                           | 图事件与底层模型传输的覆盖分别负责                                         |
+| Claude Code                | 当日官方 Monitoring、Costs 文档                                                                                             | 引擎未获得可审阅源码；正文保留功能最低版本，不能把滚动文档冒充固定版本实验 |
+| OpenCode                   | V2 commit `e8238bae9b807b72ecfc75afd3a9fe2e6b07b944`，`@opencode/core` 标记 `2.2.5`；当日 V2 官方插件与 Console 文档        | 固定源码事实与滚动文档分别标记，不套用 V1 接口                             |
+| 模型服务商                 | 当日 OpenAI、Anthropic、Gemini 官方 API 文档                                                                                | 字段依 API、模型、端点、SDK 版本及请求选项变化；不是用户账户或账单核验     |
 
 **事实**表示官方契约或已阅读的固定源码；**推论**表示由事实推出的 durio 设计约束；**未知**表示尚无覆盖证明。复用了上一份 Provider 能力报告的定位，并重新读取本文引用的 Codex 固定源码；未据旧报告声称当前产品已通过验收。
 
@@ -21,12 +21,12 @@
 
 **事实：**OpenCode V2 的 `context` 等 hooks 位于模型分发前，但 `options` 尚未包含解析后的默认配置，后续还有协议转换和 raw HTTP body overlays；压缩摘要提示词还会在 `compaction` hook 后追加。Codex App Server 的 thread／turn／item 及 token update 是对执行结果的投影。[O1] [C1]
 
-| 采集位置 | 能直接证明 | 仍不能推出 |
-| --- | --- | --- |
-| 宿主输入、组装 Prompt | 接受的输入及某次组装结果 | 后续变换后的最终 provider payload |
-| Agent 上下文／会话事件 | 引擎暴露的消息、工具与状态 | 所有辅助调用、重试、协议字段或发送内容 |
+| 采集位置               | 能直接证明                                           | 仍不能推出                                   |
+| ---------------------- | ---------------------------------------------------- | -------------------------------------------- |
+| 宿主输入、组装 Prompt  | 接受的输入及某次组装结果                             | 后续变换后的最终 provider payload            |
+| Agent 上下文／会话事件 | 引擎暴露的消息、工具与状态                           | 所有辅助调用、重试、协议字段或发送内容       |
 | 最终应用协议请求／响应 | 在该接缝观察到的 HTTP body、WS frame、流事件与元数据 | 请求必已到达服务端、服务端隐藏路由或内部推理 |
-| 归一化 final 与 usage | adapter 解析后的最终值 | 原始 delta 全部存在、每个 Attempt 都已被记录 |
+| 归一化 final 与 usage  | adapter 解析后的最终值                               | 原始 delta 全部存在、每个 Attempt 都已被记录 |
 
 **推论：**若要求实际 payload，应把采集点放在最终协议变换之后，保留其来源、版本和采集层级；“已组装”“发送开始”“观察到响应”不能互相替代。应用协议级完整性无需等同 TCP／TLS 抓包，但不能用最终文本逆向补造原始流。
 
@@ -66,11 +66,11 @@ OTel 可记录 API attempt、SSE／WS 活动、完成事件 token 数及工具�
 
 ### 5. reported usage 必须保留原口径；缓存、reasoning 和多模态不能盲目求和
 
-| API | 官方字段关系 | 容易重复计算的位置 |
-| --- | --- | --- |
-| OpenAI Responses | cache read、cache write 均属于 `input_tokens`；reasoning 属于 `output_tokens`。支持 `prompt_cache_options` 时，普通输入为 input 减 cached 减 cache_write；write 又可按 30m／12h 拆分。[U1] [U2] | input 再加 cache；output 再加 reasoning；write 总数再加 TTL 明细 |
-| Anthropic Messages | `input_tokens` 不含 cache read／creation；总输入须合并这三个互斥项。`output_tokens_details.thinking_tokens` 是 output 子集，流式时在最终 `message_delta` 给出。[U3] [U4] | 把其 input 解释成 OpenAI 的总输入；output 再加 thinking |
-| Gemini GenerateContent | `totalTokenCount` 包含 prompt、tool-use prompt、thoughts、candidates；`cachedContentTokenCount` 已包含在 prompt。modality details 是分解。[U5] | 总数再加 thoughts／cache／模态明细；遗漏 tool-use prompt |
+| API                    | 官方字段关系                                                                                                                                                                                    | 容易重复计算的位置                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| OpenAI Responses       | cache read、cache write 均属于 `input_tokens`；reasoning 属于 `output_tokens`。支持 `prompt_cache_options` 时，普通输入为 input 减 cached 减 cache_write；write 又可按 30m／12h 拆分。[U1] [U2] | input 再加 cache；output 再加 reasoning；write 总数再加 TTL 明细 |
+| Anthropic Messages     | `input_tokens` 不含 cache read／creation；总输入须合并这三个互斥项。`output_tokens_details.thinking_tokens` 是 output 子集，流式时在最终 `message_delta` 给出。[U3] [U4]                        | 把其 input 解释成 OpenAI 的总输入；output 再加 thinking          |
+| Gemini GenerateContent | `totalTokenCount` 包含 prompt、tool-use prompt、thoughts、candidates；`cachedContentTokenCount` 已包含在 prompt。modality details 是分解。[U5]                                                  | 总数再加 thoughts／cache／模态明细；遗漏 tool-use prompt         |
 
 **推论：**保留服务商原字段及 API／模型版本、字段可用性、归一化规则版本；汇总使用已证明互斥的桶。缺失、未支持、估算和 reported 是不同证据状态，不能都压成数值 0。
 
@@ -128,8 +128,8 @@ OpenCode Console 明确区分 `cost`、`list_cost`、`estimated`、`billing_sour
 [P1]: https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/ai/src/api/openai-codex-responses.ts#L279-L435
 [P2]: https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/coding-agent/src/core/compaction/compaction.ts#L619-L752
 [P3]: https://github.com/earendil-works/pi/blob/4a080252f06caf63a525d7873c5d94d3c23887e0/packages/coding-agent/docs/json.md
-[P4]: /Users/nineofour/.codex/worktrees/durio-wayfinder-provider-capabilities/Durio-desktop/docs/research/provider-capabilities.md
-[L1]: /Users/nineofour/.codex/worktrees/durio-wayfinder-langgraph-runtime/Durio-desktop/docs/research/langgraph-runtime.md
+[P4]: provider-capabilities.md
+[L1]: langgraph-runtime.md
 [L2]: https://docs.langchain.com/oss/javascript/langgraph/streaming
 [U1]: https://developers.openai.com/api/docs/guides/prompt-caching
 [U2]: https://developers.openai.com/api/docs/guides/agents-api/observability
@@ -143,7 +143,7 @@ OpenCode Console 明确区分 `cost`、`list_cost`、`estimated`、`billing_sour
 [U10]: https://platform.claude.com/docs/en/about-claude/pricing
 [U11]: https://ai.google.dev/gemini-api/docs/pricing
 [U12]: https://developers.openai.com/api/docs/guides/chatgpt-api-credits
-[D1]: /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/08-security-boundaries.md#凭证内容和审计
+[D1]: ../../.scratch/durio-macos-v1/issues/08-security-boundaries.md#凭证内容和审计
 
 ## 产物与未做的验证
 
