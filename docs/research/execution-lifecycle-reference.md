@@ -1,6 +1,6 @@
 # 执行生命周期参考研究
 
-观察日期：2026-10-31，Asia/Shanghai。用于 [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/10-execution-lifecycle.md) 的 Wayfinder 讨论；这是参考研究，不是 durio 决议、实现或验收。该票尚未进入本隔离研究工作树，故使用本机明确位置。
+观察日期：2026-10-31，Asia/Shanghai。用于 [会话、任务与终端进程的暂停、终止和崩溃恢复意味着什么？](../../.scratch/durio-macos-v1/issues/10-execution-lifecycle.md) 的 Wayfinder 讨论；这是参考研究，不是 durio 决议、实现或验收。该票尚未进入本隔离研究工作树，故使用本机明确位置。
 
 ## 适用范围与证据
 
@@ -11,18 +11,18 @@
 - Codex 使用当日 **CLI 与 App Server 分开的官方接口文档**；未核对特定安装二进制的实现，不能将文档能力直接记为 durio adapter 已支持。[X1]、[X2]
 - OpenCode 固定 **v1.19.5 / `810c0eba1a7348036f8bdf61e6632d0c36c6876c`** 与 **V2/dev / `e8238bae9b807b72ecfc75afd3a9fe2e6b07b944`**；后者是本次源码快照，不是 v1 已发布能力。[O0]、[O1]、[O3]
 
-沿用[统一 Gateway 决议](/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/07-agent-gateway.md#answer)、[权限与安全决议](/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/08-security-boundaries.md#answer)及[文件改动与恢复决议](/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/issues/09-file-git-recovery.md#answer)：Accepted 不等于控制已生效；旧 Run 临时授权不跨 Run／Provider 切换；未知副作用不盲目重发；后台 writer 未停止不释放 Workspace 写入归属；文件检查点不是运行 checkpoint；Task／Run／Turn 不做 1:1 映射。
+沿用[统一 Gateway 决议](../../.scratch/durio-macos-v1/issues/07-agent-gateway.md#answer)、[权限与安全决议](../../.scratch/durio-macos-v1/issues/08-security-boundaries.md#answer)及[文件改动与恢复决议](../../.scratch/durio-macos-v1/issues/09-file-git-recovery.md#answer)：Accepted 不等于控制已生效；旧 Run 临时授权不跨 Run／Provider 切换；未知副作用不盲目重发；后台 writer 未停止不释放 Workspace 写入归属；文件检查点不是运行 checkpoint；Task／Run／Turn 不做 1:1 映射。
 
 ## 对比矩阵
 
-| 接入／模式 | 中断与停止 | 继续与恢复的对象 | 进程与后台工作的边界 |
-| --- | --- | --- | --- |
-| Claude Code 普通交互 CLI | `Esc`／`Ctrl+C` 中断当前工作；`Ctrl+Z` 是 Unix 进程挂起；`Ctrl+B` 是后台化 | transcript resume 加载历史；在旧进程结束时未完成的工具不自动重跑 | 普通交互文档规定退出清理后台任务；不能用这条覆盖下列 supervisor 模式。[C1]、[C2] |
-| Claude Code agent-view／后台 session | stop session、detach、停止后台工具是不同操作 | 活跃 session 可 attach；进程退出后可从保存对话重启 | 关闭终端不停止受 supervisor 管理的 session；部分后台工作可跨 session 进程 handoff，范围见结论 3。[C3] |
-| Codex CLI | `/ps` 查看后台终端，`/stop` 清理它们 | `codex resume` 延续已存 chat；`fork` 创建新 chat | 当前 CLI 也有后台 server／remote 模式，不能仅凭 CLI 窗口退出推定 server 或工具终止。[X2] |
-| Codex App Server | `turn/interrupt` 请求取消；终结由 `turn/completed` 状态表达 | `thread/resume` 重新打开同一 thread，之后 `turn/start` 追加；不是“重放原工具”接口 | background terminals、`command/exec` 与实验性 `process/*` 分别控制；`process/*` 在 Codex sandbox 外。[X1] |
-| OpenCode v1.19.5 | session abort 进入取消 runner／相关后台 job 的路径 | session 历史、fork、异步 prompt 各有接口 | legacy PTY 的 socket detach 只移除订阅；service teardown 会清理其运行 PTY。[O1]、[O2]、[O8] |
-| OpenCode V2/dev 快照 | `interrupt` 返回中断已受理；`awaitIdle` 才等待本进程执行收束 | durable execution claim 可触发重启后继续；后台 shell 的恢复是结果通知 | execution recovery、后台 shell 与 persistent PTY handoff 是三条不同机制。[O3]、[O4]、[O5] |
+| 接入／模式                           | 中断与停止                                                                 | 继续与恢复的对象                                                                  | 进程与后台工作的边界                                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Claude Code 普通交互 CLI             | `Esc`／`Ctrl+C` 中断当前工作；`Ctrl+Z` 是 Unix 进程挂起；`Ctrl+B` 是后台化 | transcript resume 加载历史；在旧进程结束时未完成的工具不自动重跑                  | 普通交互文档规定退出清理后台任务；不能用这条覆盖下列 supervisor 模式。[C1]、[C2]                          |
+| Claude Code agent-view／后台 session | stop session、detach、停止后台工具是不同操作                               | 活跃 session 可 attach；进程退出后可从保存对话重启                                | 关闭终端不停止受 supervisor 管理的 session；部分后台工作可跨 session 进程 handoff，范围见结论 3。[C3]     |
+| Codex CLI                            | `/ps` 查看后台终端，`/stop` 清理它们                                       | `codex resume` 延续已存 chat；`fork` 创建新 chat                                  | 当前 CLI 也有后台 server／remote 模式，不能仅凭 CLI 窗口退出推定 server 或工具终止。[X2]                  |
+| Codex App Server                     | `turn/interrupt` 请求取消；终结由 `turn/completed` 状态表达                | `thread/resume` 重新打开同一 thread，之后 `turn/start` 追加；不是“重放原工具”接口 | background terminals、`command/exec` 与实验性 `process/*` 分别控制；`process/*` 在 Codex sandbox 外。[X1] |
+| OpenCode v1.19.5                     | session abort 进入取消 runner／相关后台 job 的路径                         | session 历史、fork、异步 prompt 各有接口                                          | legacy PTY 的 socket detach 只移除订阅；service teardown 会清理其运行 PTY。[O1]、[O2]、[O8]               |
+| OpenCode V2/dev 快照                 | `interrupt` 返回中断已受理；`awaitIdle` 才等待本进程执行收束               | durable execution claim 可触发重启后继续；后台 shell 的恢复是结果通知             | execution recovery、后台 shell 与 persistent PTY handoff 是三条不同机制。[O3]、[O4]、[O5]                 |
 
 ## 八个对决策有用的结论
 
@@ -82,15 +82,15 @@
 
 下表是研究时的讨论／后续验收输入，**没有在本次执行**；“已定约束”来自既有决议。后续用户已确认的选择以主工作树责任票为准，本报告不维护当前票的进度。
 
-| 场景 | 已定约束／需要观察的事实 | 本票仍需裁定 |
-| --- | --- | --- |
-| 暂停时 shell 正写文件，模型流也在返回 | 分别记录控制受理、模型中断、写入者收束；未停止不交接 | 暂停默认等待安全边界还是主动中断；超时如何升级 |
-| 取消后收到旧工具成功／旧批准 | 保留原操作来源；旧批准不得授权新动作 | 取消终态、停止未决、效果已发生如何同时展示 |
-| 关闭窗口、退出 App、宿主崩溃、系统休眠 | UI 消失不等于执行者退出；识别实际存活的 owner／工具 | 哪些动作允许后台继续、何时需要用户确认恢复 |
-| 外部操作已生效，但结果写盘前 crash | 副作用未知不得盲目重发；恢复记录不等于恢复执行 | 核对入口、人工接管和重新执行的身份与确认方式 |
-| Provider 崩溃但 dev server／后台 writer 存活 | 仍有写入者则不能释放 Workspace；旧授权不自动跨 Run | 停止、接管、保留服务的所有权与授权重验方式 |
-| 审批等待中重启，恢复出旧 prompt | 待审不能自动变批准；核对操作是否仍存在 | 有效请求继续等待还是失效重提，以及超时策略 |
-| 文件回退、队列待执行、磁盘满同时出现 | 阻止无可靠审计／恢复依据的新动作，重验磁盘与上下文 | Run 继续／新建、队列冻结范围及恢复优先级 |
+| 场景                                         | 已定约束／需要观察的事实                             | 本票仍需裁定                                   |
+| -------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| 暂停时 shell 正写文件，模型流也在返回        | 分别记录控制受理、模型中断、写入者收束；未停止不交接 | 暂停默认等待安全边界还是主动中断；超时如何升级 |
+| 取消后收到旧工具成功／旧批准                 | 保留原操作来源；旧批准不得授权新动作                 | 取消终态、停止未决、效果已发生如何同时展示     |
+| 关闭窗口、退出 App、宿主崩溃、系统休眠       | UI 消失不等于执行者退出；识别实际存活的 owner／工具  | 哪些动作允许后台继续、何时需要用户确认恢复     |
+| 外部操作已生效，但结果写盘前 crash           | 副作用未知不得盲目重发；恢复记录不等于恢复执行       | 核对入口、人工接管和重新执行的身份与确认方式   |
+| Provider 崩溃但 dev server／后台 writer 存活 | 仍有写入者则不能释放 Workspace；旧授权不自动跨 Run   | 停止、接管、保留服务的所有权与授权重验方式     |
+| 审批等待中重启，恢复出旧 prompt              | 待审不能自动变批准；核对操作是否仍存在               | 有效请求继续等待还是失效重提，以及超时策略     |
+| 文件回退、队列待执行、磁盘满同时出现         | 阻止无可靠审计／恢复依据的新动作，重验磁盘与上下文   | Run 继续／新建、队列冻结范围及恢复优先级       |
 
 ## Grok 调研记录与验证边界
 

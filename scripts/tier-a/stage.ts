@@ -4,7 +4,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   readlinkSync,
   realpathSync,
   renameSync,
@@ -14,7 +13,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { copyFile, discardTemporary, filesIn, inventory, writeJson, type Identity } from './files.ts';
-import { repository, runtimeLock, verifyFile, verifyFont, verifyRuntimes } from './runtimeAssets.ts';
+import { packageLegalFiles, repository, runtimeLock, verifyFile, verifyFont, verifyRuntimes } from './runtimeAssets.ts';
 
 export type StageInput = {
   target: string;
@@ -238,21 +237,88 @@ function verifyStagedRuntimes(output: string, checked: Map<string, string>): voi
     throw new Error('staged runtime provenance differs from runtime-lock.json');
 }
 
-function copyFrontendLicenses(contents: string): void {
-  const modules = join(repository, 'apps/desktop/node_modules');
-  const packages = ['monaco-editor', '@xterm/xterm', 'react', 'react-dom', '@tauri-apps/api'].map((name) =>
-    join(modules, name),
-  );
-  packages.push(join(dirname(realpathSync(join(modules, 'react-dom'))), 'scheduler'));
-  const notices = packages.map((root) => {
+function resolveDependency(fromDir: string, name: string): string | undefined {
+  let current = fromDir;
+  while (true) {
+    const candidate = join(current, 'node_modules', name, 'package.json');
+    if (existsSync(candidate)) return dirname(realpathSync(candidate));
+    const parent = dirname(current);
+    if (parent === current) return undefined;
+    current = parent;
+  }
+}
+
+export function frontendRuntimePackages(desktopRoot = join(repository, 'apps/desktop')): string[] {
+  const seen = new Map<string, string>();
+  const visitedWorkspaces = new Set<string>();
+  const visit = (packageDir: string, includeWorkspaceDeps: boolean): void => {
+    const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      optionalDependencies?: Record<string, string>;
+    };
+    for (const [name, spec] of Object.entries(manifest.dependencies ?? {})) {
+      if (spec.startsWith('workspace:')) {
+        if (includeWorkspaceDeps) {
+          const wsRoot = resolveDependency(packageDir, name);
+          if (!wsRoot) throw new Error(`frontend dependency missing: ${name}`);
+          if (visitedWorkspaces.has(wsRoot)) continue;
+          visitedWorkspaces.add(wsRoot);
+          visit(wsRoot, true);
+        }
+        continue;
+      }
+      const resolved = resolveDependency(packageDir, name);
+      if (!resolved) throw new Error(`frontend dependency missing: ${name} (from ${packageDir})`);
+      if (seen.has(resolved)) continue;
+      seen.set(resolved, name);
+      visit(resolved, false);
+    }
+    for (const name of Object.keys(manifest.optionalDependencies ?? {})) {
+      const resolved = resolveDependency(packageDir, name);
+      if (!resolved || seen.has(resolved)) continue;
+      seen.set(resolved, name);
+      visit(resolved, false);
+    }
+  };
+  const rootDir = realpathSync(desktopRoot);
+  visitedWorkspaces.add(rootDir);
+  visit(rootDir, true);
+  return [...seen.keys()].sort((a, b) => seen.get(a)!.localeCompare(seen.get(b)!));
+}
+
+export function copyFrontendLicenses(contents: string, desktopRoot = join(repository, 'apps/desktop')): void {
+  const notices = frontendRuntimePackages(desktopRoot).map((root) => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    const licenses = readdirSync(root).filter((name) => /^(licen[sc]e|notice|copying)(\.|$|-)/i.test(name));
-    if (!licenses.length) throw new Error(`frontend license text missing for ${pkg.name}`);
-    for (const name of licenses)
+    const { primary, all } = packageLegalFiles(root);
+    if (!primary.length && !all.some((name) => /^licen[sc]es?\//i.test(name)))
+      throw new Error(`frontend license text missing for ${pkg.name}`);
+    for (const name of all)
       copyFile(join(root, name), join(contents, 'Resources/durio/licenses/frontend', pkg.name, name));
-    return { name: pkg.name, version: pkg.version, license: pkg.license, files: licenses };
+    return { name: pkg.name, version: pkg.version, license: pkg.license, files: all };
   });
   writeJson(join(contents, 'Resources/durio/licenses/frontend/THIRD-PARTY-NOTICES.json'), notices);
+}
+
+function verifyFrontendLicenses(output: string, checked: Map<string, string>): void {
+  const indexPath = join(output, 'Contents/Resources/durio/licenses/frontend/THIRD-PARTY-NOTICES.json');
+  const notices = JSON.parse(readFileSync(indexPath, 'utf8')) as { name?: unknown; files?: unknown }[];
+  if (!Array.isArray(notices) || !notices.length)
+    throw new Error(`staged frontend notices missing entries: ${indexPath}`);
+  for (const entry of notices) {
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.name !== 'string' ||
+      !Array.isArray(entry.files) ||
+      !entry.files.length
+    )
+      throw new Error(`invalid frontend notice entry: ${JSON.stringify(entry)}`);
+    for (const file of entry.files) {
+      if (typeof file !== 'string') throw new Error(`invalid frontend notice file: ${JSON.stringify(entry)}`);
+      const stagedPath = `Contents/Resources/durio/licenses/frontend/${entry.name}/${file}`;
+      if (!checked.has(stagedPath)) throw new Error(`missing staged frontend license: ${join(output, stagedPath)}`);
+    }
+  }
 }
 
 function tauriConfig(output: string): unknown {
@@ -320,6 +386,7 @@ export function verifyStaged(output: string): void {
     codexManifestLink,
   );
   verifyStagedRuntimes(output, checked);
+  verifyFrontendLicenses(output, checked);
   // codesign seals the outer app only when Helpers holds nothing but code.
   for (const path of filesIn(join(output, 'Contents/Helpers'), relative('Contents/Helpers', codexManifestLink)))
     if (path !== join(output, codexManifestLink)) assertArm64Executable(path, 'Helpers code');

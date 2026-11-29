@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { checkDocuments } from './documents.mjs';
 import { installHook, preCommit } from './pre-commit.mjs';
@@ -191,4 +192,54 @@ test('a staged file over the size limit is refused by name before the product ch
   });
   assert.equal(result.status, 'FAIL');
   assert.deepEqual(result.oversized, [{ file: 'evidence/worker', bytes: 1025 }]);
+});
+
+test('default product pre-commit runs pnpm check through heavy.sh and works inside an outer heavy lock', async (t) => {
+  const { root, git, write } = await fixture(t);
+  await write('app.mjs', 'export const ok = true;\n');
+  git('add', 'app.mjs');
+  const binDir = await fs.mkdtemp(path.join(os.tmpdir(), 'durio-fake-pnpm-'));
+  const reportFile = path.join(binDir, 'report.json');
+  t.after(() => fs.rm(binDir, { recursive: true, force: true }));
+  const fakePnpm = path.join(binDir, 'pnpm');
+  await fs.writeFile(
+    fakePnpm,
+    `#!/bin/sh
+printf '%s' "{\\"args\\":\\"$*\\",\\"incremental\\":\\"\${CARGO_INCREMENTAL:-}\\",\\"target\\":\\"\${CARGO_TARGET_DIR:-}\\",\\"lock\\":\\"\${DURIO_HEAVY_LOCK:-}\\"}" > "${reportFile}"
+exit 0
+`,
+    { mode: 0o755 },
+  );
+  const previousPath = process.env.PATH ?? '';
+  const previousTarget = process.env.CARGO_TARGET_DIR;
+  const previousLock = process.env.DURIO_HEAVY_LOCK;
+  const expectedLock = path.join(await fs.realpath(root), '.git', 'durio-heavy.lock');
+  try {
+    process.env.PATH = `${binDir}:${previousPath}`;
+    process.env.CARGO_TARGET_DIR = '/shared/target';
+    delete process.env.DURIO_HEAVY_LOCK;
+    const result = await preCommit({ root });
+    assert.equal(result.status, 'PASS');
+    const recorded = JSON.parse(await fs.readFile(reportFile, 'utf8'));
+    assert.equal(recorded.args, 'check');
+    assert.equal(recorded.incremental, '0');
+    assert.equal(recorded.target, '');
+    assert.equal(recorded.lock, expectedLock);
+
+    // Re-entering pre-commit when the caller already holds this repository's heavy.sh lock must not deadlock.
+    const heavy = path.join(path.dirname(fileURLToPath(import.meta.url)), 'heavy.sh');
+    const preCommitScript = path.join(path.dirname(fileURLToPath(import.meta.url)), 'pre-commit.mjs');
+    const nested = execFileSync(heavy, [process.execPath, preCommitScript], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.equal(JSON.parse(nested).status, 'PASS');
+  } finally {
+    process.env.PATH = previousPath;
+    if (previousTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+    else process.env.CARGO_TARGET_DIR = previousTarget;
+    if (previousLock === undefined) delete process.env.DURIO_HEAVY_LOCK;
+    else process.env.DURIO_HEAVY_LOCK = previousLock;
+  }
 });

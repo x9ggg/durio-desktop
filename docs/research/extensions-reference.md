@@ -6,14 +6,14 @@
 
 ## 基线与证据等级
 
-| 对象 | 本次固定基线 | 获取方式与限制 |
-| --- | --- | --- |
-| MCP 规范 | 仓库 `modelcontextprotocol/modelcontextprotocol` 分支 main，commit `0aab7058fe6471f3d7b0301e13965f10ad9cb198`（2026-10-31T01:10:43-07:00）。当前最新发布修订 **2026-07-28**，另有 draft | blobless 稀疏克隆 `docs/specification/`、`schema/`，只读 |
-| Claude Code 文档 | `code.claude.com/docs/en/*.md`，滚动版本，抓取 2026-10-31 08:59 UTC | 已下载 mcp、skills、plugins、plugin-marketplaces、plugins-reference、permissions、settings、security、hooks、sandboxing、sub-agents、slash-commands、iam；本次细读 mcp 全文、skills 前 750 行、permissions 前 300 行、settings、security、plugins、plugin-marketplaces |
-| Agent Skills 规范 | `agentskills.io/specification.md`，抓取 2026-10-31 09:01 UTC | 仅规范页；集成／发现页未取得 |
-| Pi | v1.4.0（`4a080252f06caf63a525d7873c5d94d3c23887e0`） | **复用** [Provider 能力研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-provider-capabilities/Durio-desktop/docs/research/provider-capabilities.md) 与 [macOS 隔离研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-macos-isolation/Durio-desktop/docs/research/macos-execution-isolation.md) 的固定版本事实；本次未能重新抓取 docs |
-| Codex | rust-v0.166.0（`6ff1e1ca3b30fc8b914720681fcf5fe62e95f856`） | **复用** 上述 Provider 能力研究与 [多 Agent 研究](/Users/nineofour/.codex/worktrees/durio-wayfinder-multi-agent-reference/Durio-desktop/docs/research/multi-agent-reference.md)；官方站 `developers.openai.com/codex/<page>.md` 已确认返回 `text/markdown`（HTTP 200），HTML 版本已下载但本次未能解析 |
-| OpenCode | 无本次基线 | 仅复用多 Agent 研究对 v1.19.5 的零星事实；MCP／工具／Skills／权限页未取得 |
+| 对象              | 本次固定基线                                                                                                                                                                            | 获取方式与限制                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP 规范          | 仓库 `modelcontextprotocol/modelcontextprotocol` 分支 main，commit `0aab7058fe6471f3d7b0301e13965f10ad9cb198`（2026-10-31T01:10:43-07:00）。当前最新发布修订 **2026-07-28**，另有 draft | blobless 稀疏克隆 `docs/specification/`、`schema/`，只读                                                                                                                                                                                                               |
+| Claude Code 文档  | `code.claude.com/docs/en/*.md`，滚动版本，抓取 2026-10-31 08:59 UTC                                                                                                                     | 已下载 mcp、skills、plugins、plugin-marketplaces、plugins-reference、permissions、settings、security、hooks、sandboxing、sub-agents、slash-commands、iam；本次细读 mcp 全文、skills 前 750 行、permissions 前 300 行、settings、security、plugins、plugin-marketplaces |
+| Agent Skills 规范 | `agentskills.io/specification.md`，抓取 2026-10-31 09:01 UTC                                                                                                                            | 仅规范页；集成／发现页未取得                                                                                                                                                                                                                                           |
+| Pi                | v1.4.0（`4a080252f06caf63a525d7873c5d94d3c23887e0`）                                                                                                                                    | **复用** [Provider 能力研究](provider-capabilities.md) 与 [macOS 隔离研究](macos-execution-isolation.md) 的固定版本事实；本次未能重新抓取 docs                                                                                                                         |
+| Codex             | rust-v0.166.0（`6ff1e1ca3b30fc8b914720681fcf5fe62e95f856`）                                                                                                                             | **复用** 上述 Provider 能力研究与 [多 Agent 研究](multi-agent-reference.md)；官方站 `developers.openai.com/codex/<page>.md` 已确认返回 `text/markdown`（HTTP 200），HTML 版本已下载但本次未能解析                                                                      |
+| OpenCode          | 无本次基线                                                                                                                                                                              | 仅复用多 Agent 研究对 v1.19.5 的零星事实；MCP／工具／Skills／权限页未取得                                                                                                                                                                                              |
 
 证据标记：**事实**＝本次读到的第一方正文；**复用**＝引用既有固定版本研究；**待核实**＝来自记忆或二手印象，本次未读到原文，讨论中只能作为假设。
 
@@ -145,7 +145,7 @@ Agent Skills：
 [codex-thread]: https://github.com/openai/codex/blob/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/codex-rs/app-server-protocol/src/protocol/v2/thread.rs
 [codex-pretool]: https://github.com/openai/codex/blob/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/codex-rs/hooks/src/events/pre_tool_use.rs
 [codex-approval]: https://github.com/openai/codex/blob/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/codex-rs/app-server-protocol/src/protocol/common.rs#L1844-L1885
-[isolation-research]: /Users/nineofour/.codex/worktrees/durio-wayfinder-macos-isolation/Durio-desktop/docs/research/macos-execution-isolation.md
+[isolation-research]: macos-execution-isolation.md
 
 ## Context pointer
 

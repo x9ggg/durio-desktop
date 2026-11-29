@@ -19,7 +19,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { buildGateway } from './gatewayBundle.ts';
 import { copyFile, sha256 } from './files.ts';
-import { stageResources, verifyStaged, type StageInput } from './stage.ts';
+import { copyFrontendLicenses, stageResources, verifyStaged, type StageInput } from './stage.ts';
 
 const work = mkdtempSync('/private/tmp/durio-stage-');
 const candidates = join(work, 'candidates');
@@ -606,5 +606,77 @@ test('publication and cleanup permission failures retain the first rename failur
   } finally {
     chmodSync(parent, 0o755);
     rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('staging collects monaco-editor ThirdPartyNotices.txt and transitive frontend runtime licenses', () => {
+  const output = join(candidates, 'frontend legal notices');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const noticesPath = join(output, 'Contents/Resources/durio/licenses/frontend/THIRD-PARTY-NOTICES.json');
+  const notices = JSON.parse(readFileSync(noticesPath, 'utf8')) as { name: string; files: string[] }[];
+  const byName = new Map(notices.map((entry) => [entry.name, entry.files]));
+  assert.ok(byName.get('monaco-editor')?.includes('LICENSE'));
+  assert.ok(
+    byName.get('monaco-editor')?.includes('ThirdPartyNotices.txt'),
+    'monaco-editor ThirdPartyNotices.txt must be collected alongside LICENSE',
+  );
+  for (const pkg of ['marked', 'dompurify', 'scheduler', 'react', 'react-dom', '@xterm/xterm', '@tauri-apps/api']) {
+    assert.ok(byName.get(pkg)?.length, `transitive/direct frontend runtime package ${pkg} must have legal files`);
+  }
+  assert.ok(existsSync(join(output, 'Contents/Resources/durio/licenses/frontend/monaco-editor/ThirdPartyNotices.txt')));
+
+  // Removing a declared frontend notice must fail verifyStaged even when resource-manifest.json omits it.
+  const noticeRel = 'Contents/Resources/durio/licenses/frontend/monaco-editor/ThirdPartyNotices.txt';
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  rmSync(join(output, noticeRel));
+  manifest.files = manifest.files.filter((file: { path: string }) => file.path !== noticeRel);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  assert.throws(() => verifyStaged(output), /missing staged frontend license: .*ThirdPartyNotices\.txt/);
+});
+
+test('copyFrontendLicenses walks transitive runtime dependencies and fails when a dependency lacks license text', () => {
+  const sandbox = mkdtempSync('/private/tmp/durio-frontend-legal-');
+  try {
+    const appRoot = join(sandbox, 'app');
+    const depA = join(appRoot, 'node_modules/pkg-a');
+    const depB = join(appRoot, 'node_modules/pkg-b');
+    mkdirSync(join(depA, 'LICENSES'), { recursive: true });
+    mkdirSync(depB, { recursive: true });
+    writeFileSync(
+      join(appRoot, 'package.json'),
+      JSON.stringify({ name: 'fixture-app', dependencies: { 'pkg-a': '1.0.0' } }),
+    );
+    writeFileSync(
+      join(depA, 'package.json'),
+      JSON.stringify({ name: 'pkg-a', version: '1.0.0', license: 'MIT', dependencies: { 'pkg-b': '2.0.0' } }),
+    );
+    writeFileSync(join(depA, 'LICENSE'), 'pkg-a MIT\n');
+    writeFileSync(join(depA, 'ThirdPartyNotices.txt'), 'vendored notice\n');
+    writeFileSync(join(depA, 'LICENSES/sub.txt'), 'nested notice\n');
+    writeFileSync(join(depB, 'package.json'), JSON.stringify({ name: 'pkg-b', version: '2.0.0', license: '0BSD' }));
+    writeFileSync(join(depB, 'CopyrightNotice.txt'), 'pkg-b copyright\n');
+
+    const contents = join(sandbox, 'out/Contents');
+    copyFrontendLicenses(contents, appRoot);
+    const notices = JSON.parse(
+      readFileSync(join(contents, 'Resources/durio/licenses/frontend/THIRD-PARTY-NOTICES.json'), 'utf8'),
+    ) as { name: string; files: string[] }[];
+    assert.deepEqual(
+      notices.map((n) => [n.name, n.files]),
+      [
+        ['pkg-a', ['LICENSE', 'LICENSES/sub.txt', 'ThirdPartyNotices.txt']],
+        ['pkg-b', ['CopyrightNotice.txt']],
+      ],
+    );
+
+    rmSync(join(depB, 'CopyrightNotice.txt'));
+    assert.throws(
+      () => copyFrontendLicenses(join(sandbox, 'out2/Contents'), appRoot),
+      /frontend license text missing for pkg-b/,
+    );
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
   }
 });

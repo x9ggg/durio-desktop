@@ -6,6 +6,7 @@ import { changedFiles, checkDocuments, gitFiles } from './documents.mjs';
 
 // Larger files are build outputs or captured binaries: their bytes stay outside Git and the commit records a SHA-256.
 export const MAX_STAGED_BYTES = 10 * 1024 * 1024;
+const heavyScript = path.join(path.dirname(fileURLToPath(import.meta.url)), 'heavy.sh');
 
 function oversizedStaged(root, maxBytes) {
   const files = changedFiles(root, true);
@@ -29,7 +30,7 @@ export function affectsProductChecks(file) {
 
 export async function preCommit({
   root,
-  runCheck = () => spawnSync('pnpm', ['check'], { cwd: root, stdio: 'inherit' }).status,
+  runCheck = () => spawnSync(heavyScript, ['pnpm', 'check'], { cwd: root, stdio: 'inherit' }).status,
   maxBytes = MAX_STAGED_BYTES,
 }) {
   const staged = gitFiles(root, ['diff', '--cached', '--name-only', '-z']);

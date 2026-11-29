@@ -8,6 +8,7 @@ import {
   readFileSync,
   readdirSync,
   readlinkSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -177,20 +178,128 @@ test('an installation replacement failure is explicit, cleans incoming files and
   const sidecars = join(fixture.work, 'sidecars');
   const source = { catalog: fixture.catalog, transport: fixture.transport };
   const locked = join(sidecars, 'fixture/locked');
+  let backupLocked: string | undefined;
   try {
     fetchRuntimes(sidecars, undefined, source);
     writeFileSync(join(sidecars, 'fixture/bin/node'), 'replaced bytes');
     mkdirSync(join(locked, 'child'), { recursive: true });
     writeFileSync(join(locked, 'child/bytes'), 'old temporary bytes');
     chmodSync(locked, 0o000);
-    assert.throws(() => fetchRuntimes(sidecars, undefined, source), /ENOTEMPTY|EACCES|EPERM/);
+    assert.throws(
+      () => fetchRuntimes(sidecars, undefined, source),
+      /cleanup failed.*\.backup-.*(ENOTEMPTY|EACCES|EPERM)/,
+    );
     assert.ok(readdirSync(sidecars).every((path) => !path.startsWith('.download-')));
-    chmodSync(locked, 0o755);
-    fetchRuntimes(sidecars, undefined, source);
+    // Atomic swap published the verified runtime before old-backup removal failed.
     assert.deepEqual(readFileSync(join(sidecars, 'fixture/bin/node')), binary);
     assert.equal(existsSync(locked), false);
+    const residual = readdirSync(sidecars).find((path) => path.startsWith('.backup-'));
+    assert.ok(residual, 'failed backup cleanup must retain the identifiable residual backup directory');
+    backupLocked = join(sidecars, residual, 'fixture/locked');
+    chmodSync(backupLocked, 0o755);
+    rmSync(join(sidecars, residual), { recursive: true, force: true });
+    fetchRuntimes(sidecars, undefined, source);
+    assert.deepEqual(readFileSync(join(sidecars, 'fixture/bin/node')), binary);
+    assert.ok(readdirSync(sidecars).every((path) => !path.startsWith('.backup-')));
   } finally {
     if (existsSync(locked)) chmodSync(locked, 0o755);
+    if (backupLocked && existsSync(backupLocked)) chmodSync(backupLocked, 0o755);
+    await fixture.close();
+  }
+});
+
+test('a mid-swap rename failure rolls back the previous runtime intact without leaving temp directories', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  const source = { catalog: fixture.catalog, transport: fixture.transport };
+  try {
+    fetchRuntimes(sidecars, undefined, source);
+    writeFileSync(join(sidecars, 'fixture/bin/node'), 'previous bytes');
+    const target = join(sidecars, 'fixture');
+    assert.throws(
+      () =>
+        fetchRuntimes(sidecars, undefined, {
+          ...source,
+          rename(from, to) {
+            if (String(to) === target && String(from).includes('.download-')) {
+              throw new Error('simulated swap failure');
+            }
+            renameSync(from, to);
+          },
+        }),
+      /simulated swap failure/,
+    );
+    assert.equal(readFileSync(join(sidecars, 'fixture/bin/node'), 'utf8'), 'previous bytes');
+    assert.deepEqual(readFileSync(join(sidecars, 'fixture/LICENSE')), license);
+    assert.deepEqual(readFileSync(join(sidecars, 'fixture/NOTICE')), notice);
+    assert.deepEqual(readdirSync(sidecars).sort(), ['fixture', 'runtime-provenance.json']);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('--only merges runtime-provenance.json instead of wiping untouched runtimes', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  const secondArchive = structuredClone(fixture.catalog.archives[0]!);
+  secondArchive.id = 'secondary';
+  secondArchive.label = 'Secondary runtime';
+  secondArchive.version = '2.0.0';
+  const secondDoc = {
+    ...fixture.catalog.documents[0]!,
+    id: 'secondary',
+    label: 'Secondary NOTICE',
+  };
+  const catalog = {
+    ...fixture.catalog,
+    archives: [fixture.catalog.archives[0]!, secondArchive],
+    documents: [fixture.catalog.documents[0]!, secondDoc],
+  };
+  try {
+    // 1. Sequential --only fetches build up a merged provenance containing both runtimes.
+    fetchRuntimes(sidecars, 'fixture', { catalog, transport: fixture.transport });
+    let provenance = JSON.parse(readFileSync(join(sidecars, 'runtime-provenance.json'), 'utf8'));
+    assert.deepEqual(
+      provenance.archives.map((a: { id: string }) => a.id),
+      ['fixture'],
+    );
+    assert.deepEqual(
+      provenance.documents.map((d: { id: string }) => d.id),
+      ['fixture'],
+    );
+
+    fetchRuntimes(sidecars, 'secondary', { catalog, transport: fixture.transport });
+    provenance = JSON.parse(readFileSync(join(sidecars, 'runtime-provenance.json'), 'utf8'));
+    assert.deepEqual(
+      provenance.archives.map((a: { id: string; version: string }) => [a.id, a.version]),
+      [
+        ['fixture', '1.0.0'],
+        ['secondary', '2.0.0'],
+      ],
+    );
+    assert.deepEqual(
+      provenance.documents.map((d: { id: string }) => d.id),
+      ['fixture', 'secondary'],
+    );
+
+    // 2. Updating only 'fixture' preserves 'secondary' provenance untouched even when catalog changes 'secondary'.
+    const updatedCatalog = structuredClone(catalog);
+    updatedCatalog.archives[0]!.version = '1.1.0';
+    updatedCatalog.archives[1]!.version = '9.9.9';
+    fetchRuntimes(sidecars, 'fixture', { catalog: updatedCatalog, transport: fixture.transport });
+    provenance = JSON.parse(readFileSync(join(sidecars, 'runtime-provenance.json'), 'utf8'));
+    assert.deepEqual(
+      provenance.archives.map((a: { id: string; version: string }) => [a.id, a.version]),
+      [
+        ['fixture', '1.1.0'],
+        ['secondary', '2.0.0'],
+      ],
+    );
+    assert.deepEqual(
+      provenance.documents.map((d: { id: string }) => d.id),
+      ['fixture', 'secondary'],
+    );
+  } finally {
     await fixture.close();
   }
 });

@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import { buildGateway } from './gatewayBundle.ts';
@@ -120,10 +120,74 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
     assert.ok(
       manifest.files.some((file: { path: string }) => file.path === 'frameworks/durio/pi-tui/darwin-platform.node'),
     );
+    const notices = JSON.parse(readFileSync(join(out, 'gateway/THIRD-PARTY-NOTICES.json'), 'utf8')) as {
+      name: string;
+      files: string[];
+    }[];
+    const piMcp = notices.find((entry) => entry.name === '@earendil-works/pi-mcp');
+    assert.ok(piMcp, '@earendil-works/pi-mcp must be listed in THIRD-PARTY-NOTICES.json');
+    assert.ok(
+      piMcp.files.includes('pi-MIT.txt'),
+      '@earendil-works/pi-mcp must retain its supplemental pi-MIT.txt license',
+    );
+    assert.ok(
+      piMcp.files.includes('LICENSES/modelcontextprotocol-typescript-sdk.txt'),
+      '@earendil-works/pi-mcp must collect nested LICENSES/modelcontextprotocol-typescript-sdk.txt',
+    );
+    assert.ok(
+      existsSync(join(out, 'gateway/licenses/@earendil-works/pi-mcp/LICENSES/modelcontextprotocol-typescript-sdk.txt')),
+    );
+    assert.ok(existsSync(join(out, 'gateway/licenses/@earendil-works/pi-mcp/pi-MIT.txt')));
   } finally {
     child?.kill();
     server.close();
     await fake.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('Gateway bundling collects CopyrightNotice.txt, ThirdPartyNotices.txt and nested LICENSES/*.txt', async () => {
+  const work = mkdtempSync('/private/tmp/durio-gateway-legal-');
+  try {
+    const pkgDir = join(work, 'node_modules/fixture-legal-pkg');
+    mkdirSync(join(pkgDir, 'LICENSES'), { recursive: true });
+    writeFileSync(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({ name: 'fixture-legal-pkg', version: '1.2.3', license: '0BSD', main: 'index.js' }),
+    );
+    writeFileSync(join(pkgDir, 'index.js'), 'export const value = 42;\n');
+    writeFileSync(join(pkgDir, 'CopyrightNotice.txt'), 'Copyright fixture\n');
+    writeFileSync(join(pkgDir, 'ThirdPartyNotices.txt'), 'Third-party fixture\n');
+    writeFileSync(join(pkgDir, 'LICENSES/vendored-sdk.txt'), 'Vendored SDK MIT\n');
+    const entry = join(work, 'entry.ts');
+    writeFileSync(entry, "import { value } from 'fixture-legal-pkg'; console.log(value);\n");
+    const out = join(work, 'out');
+    await buildGateway(out, entry);
+    const notices = JSON.parse(readFileSync(join(out, 'gateway/THIRD-PARTY-NOTICES.json'), 'utf8')) as {
+      name: string;
+      files: string[];
+    }[];
+    const entryNotice = notices.find((item) => item.name === 'fixture-legal-pkg');
+    assert.deepEqual(entryNotice?.files, ['CopyrightNotice.txt', 'LICENSES/vendored-sdk.txt', 'ThirdPartyNotices.txt']);
+    for (const file of entryNotice!.files) {
+      assert.ok(existsSync(join(out, 'gateway/licenses/fixture-legal-pkg', file)));
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('gatewayBundle.ts --check verifies the production ESM bundle in a temporary directory and cleans up', () => {
+  const work = mkdtempSync('/private/tmp/durio-gateway-check-tmp-');
+  try {
+    const result = spawnSync(process.execPath, [resolve('scripts/tier-a/gatewayBundle.ts'), '--check'], {
+      encoding: 'utf8',
+      env: { ...process.env, TMPDIR: work },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Gateway production ESM bundle check passed/);
+    assert.deepEqual(readdirSync(work), [], '--check must clean up its temporary build directory');
+  } finally {
     rmSync(work, { recursive: true, force: true });
   }
 });

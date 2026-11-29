@@ -5,6 +5,8 @@ date: 2026-10-31
 
 # 单一核心库加内容寻址 Blob 库，宿主独占写入
 
+> 2026-11-01 范围修订（[票 38](../../.scratch/durio-macos-v1/issues/38-embedding-service-selection.md#answer)、[ADR 0005](0005-parse-level-engine-typescript6-language-service.md)）：Codebase Intelligence 模块整体移出 macOS 初版，下文所述「按 Workspace 独立的可丢弃代码索引库」随之移出初版，初版现行有效的文件集合为 3 个（SQLite 核心库、内容寻址 Blob 库、Agent Provider 私有目录）。原文保留作历史依据。
+
 durio 的应用事实（身份与关系、审批与授权、审计、Trace 元数据与用量、验证与评测记录、项目与全局记忆）全部保存在一个由 Rust 宿主进程独占打开与写入的 SQLite 核心库；大对象（附件快照、原始请求与响应记录、完整工具结果、代码检查点文件内容、评测快照）保存在按内容标识去重的 Blob 库，引用与计数记在核心库；代码索引按 Workspace 放独立的可丢弃索引库；Agent Provider 的私有状态放宿主分配的私有目录，不作为事实来源。命令受理（Accepted）以核心库事务提交为准。这样做是为了让“Rust 宿主是唯一写入权威”有单一事务边界，让跨项目查询、先无项目后绑定的 Session、Trace 清除与记忆的联动不跨库，并把 Provider 与 TS 进程完全挡在核心库文件之外。详细契约见决策票 [本地持久化的写入责任、恢复一致性与保留边界是什么？](../../.scratch/durio-macos-v1/issues/19-storage.md#answer)（GitHub：nineofoursyrup/durio-desktop#19）。
 
 ## Considered Options

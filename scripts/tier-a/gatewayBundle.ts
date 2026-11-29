@@ -1,10 +1,11 @@
-import { readFileSync, readdirSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, type Plugin, type Metafile } from 'esbuild';
 import { copyFile, discardTemporary, filesIn, inventory, writeJson } from './files.ts';
-import { repository, sha256, verifyFile } from './runtimeAssets.ts';
+import { packageLegalFiles, repository, sha256, verifyFile } from './runtimeAssets.ts';
 
 const gatewayRoot = join(repository, 'packages/gateway');
 const piRoot = realpathSync(join(gatewayRoot, 'node_modules/@earendil-works/pi-coding-agent'));
@@ -94,17 +95,21 @@ function packagesIn(meta: Metafile): Package[] {
 
 function copyMetadata(pkg: Package, output: string, legal: string): string[] {
   copyFile(join(pkg.root, 'package.json'), join(output, 'node_modules', pkg.name, 'package.json'));
-  const licenses = readdirSync(pkg.root).filter((name) => /^(licen[sc]e|notice|copying)(\.|$|-)/i.test(name));
+  const { primary, all } = packageLegalFiles(pkg.root);
+  const licenses = [...all];
   for (const name of licenses) copyFile(join(pkg.root, name), join(legal, pkg.name, name));
-  if (!licenses.length) {
+  if (!primary.length) {
     const supplement = licenseSources.find((item) => item.packages.includes(pkg.name));
-    if (!supplement) throw new Error(`license text missing for ${pkg.name}@${pkg.version}`);
-    const source = join(licenseRoot, supplement.file);
-    verifyFile(source, supplement.sha256, `${pkg.name} license`);
-    copyFile(source, join(legal, pkg.name, supplement.file));
-    licenses.push(supplement.file);
+    if (supplement) {
+      const source = join(licenseRoot, supplement.file);
+      verifyFile(source, supplement.sha256, `${pkg.name} license`);
+      copyFile(source, join(legal, pkg.name, supplement.file));
+      licenses.push(supplement.file);
+    } else if (!licenses.some((name) => /^licen[sc]es?\//i.test(name))) {
+      throw new Error(`license text missing for ${pkg.name}@${pkg.version}`);
+    }
   }
-  return licenses;
+  return licenses.sort();
 }
 
 function copyPiAssets(pi: Package, output: string): void {
@@ -195,9 +200,26 @@ export async function buildGateway(destination: string, entrypoint = join(gatewa
   }
 }
 
+export async function checkGatewayBuild(entrypoint = join(gatewayRoot, 'src/main.ts')): Promise<void> {
+  const work = mkdtempSync(join(tmpdir(), 'durio-gateway-check-'));
+  try {
+    await buildGateway(join(work, 'bundle'), entrypoint);
+  } catch (error) {
+    discardTemporary(work, error);
+    throw error;
+  }
+  discardTemporary(work);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const destination = process.argv[2];
-  if (!destination) throw new Error('usage: gatewayBundle.ts NEW_OUTPUT_DIRECTORY');
-  await buildGateway(resolve(destination));
-  console.log(`Gateway production ESM bundle: ${resolve(destination)}`);
+  if (!destination || process.argv.length > 3)
+    throw new Error('usage: gatewayBundle.ts [--check | NEW_OUTPUT_DIRECTORY]');
+  if (destination === '--check') {
+    await checkGatewayBuild();
+    console.log('Gateway production ESM bundle check passed');
+  } else {
+    await buildGateway(resolve(destination));
+    console.log(`Gateway production ESM bundle: ${resolve(destination)}`);
+  }
 }
