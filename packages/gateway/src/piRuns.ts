@@ -42,6 +42,7 @@ import { devServerTool } from './devServer.ts';
 import { hostFileTools } from './fileTools.ts';
 import {
   askHost,
+  clearRunWaiters,
   fetched,
   modelCallId,
   waiterKey,
@@ -312,13 +313,18 @@ export function outcomeOf(
 /** 宿主控制 socket 的地址与本 Gateway 实例身份：读取工具输出的短连接也连到这里。 */
 type HostAddress = { socketPath: string; instanceId: string };
 
-/** 进行中的 Run 共享的状态：每个 Run 的 Pi 会话、事件流与等待宿主回复的 ToolCall。 */
+/** 进行中的单个 Run 句柄：在 `createSession` 之前即登记，确保在途 `abortRun` 不丢失、重复 `startRun` 不覆盖。 */
+type ActiveRun = {
+  stream: RunStream;
+  abort: () => void;
+};
+
+/** 进行中的 Run 共享的状态：每个 Run 的活动句柄与等待宿主回复的 ToolCall。 */
 type PiRunsState = {
   home: string;
   host: HostAddress;
   ackLimits: typeof ACK_LIMITS;
-  sessions: Map<string, AgentSession>;
-  streams: Map<string, RunStream>;
+  runs: Map<string, ActiveRun>;
   waiters: ToolWaiters;
 };
 
@@ -327,58 +333,77 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
   const { runId } = command;
   let streamed = '';
   let session: AgentSession | undefined;
+  let aborted = false;
   const source = { ...state.host, runId, readToken: command.toolOutputToken };
-  const stop = () => void state.sessions.get(runId)?.abort();
-  const events = runStream(runId, send, stop, state.ackLimits);
-  state.streams.set(runId, events);
+  const abort = () => {
+    aborted = true;
+    void session?.abort().catch(() => {});
+  };
+  const events = runStream(runId, send, abort, state.ackLimits);
+  const active: ActiveRun = { stream: events, abort };
+  state.runs.set(runId, active);
   const outputs: ToolOutputs = {
     read: (callId, ref) => readToolOutput(source, callId, ref),
     unreadable: (callId, detail) => {
       events.emit({ type: 'toolOutputUnreadable', callId, detail });
-      stop();
+      abort();
     },
   };
   try {
     session = await createSession(command, state.home, { runId, waiters: state.waiters, events, outputs });
-    state.sessions.set(runId, session);
+    if (aborted) {
+      await session.abort().catch(() => {});
+      events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
+      return;
+    }
     session.subscribe((event) => {
       if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
       streamed += event.assistantMessageEvent.delta;
       events.emit({ type: 'output', delta: event.assistantMessageEvent.delta });
     });
     events.emit({ type: 'started' });
+    if (aborted) {
+      await session.abort().catch(() => {});
+      events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
+      return;
+    }
     await session.prompt(command.input);
     events.emit({ type: 'finished', outcome: outcomeOf(session, streamed) });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    events.emit({ type: 'finished', outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed } });
+    if (aborted) {
+      events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
+    } else {
+      const detail = error instanceof Error ? error.message : String(error);
+      events.emit({ type: 'finished', outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed } });
+    }
   } finally {
-    state.sessions.delete(runId);
-    state.streams.delete(runId);
+    if (state.runs.get(runId) === active) state.runs.delete(runId);
+    clearRunWaiters(state.waiters, runId, 'run ended before host replied');
     session?.dispose();
   }
 }
 
 /**
  * 每个 Run 一个 Pi AgentSession；`abortRun` 停止对应的 AgentSession，`toolExecFinished` 交给等待中的 bash 调用，
- * `runEventsAcked` 交给该 Run 的事件流。`ackLimits` 只供测试缩短确认滞后的上限。
+ * `runEventsAcked` 交给该 Run 的事件流。`ackLimits` 与 `waiters` 供测试控制确认滞后与观察等待者回收。
  */
 export function createPiRuns({
   home,
   host,
   ackLimits = ACK_LIMITS,
+  waiters = new Map(),
 }: {
   home: string;
   host: HostAddress;
   ackLimits?: typeof ACK_LIMITS;
+  waiters?: ToolWaiters;
 }) {
   const state: PiRunsState = {
     home,
     host,
     ackLimits,
-    sessions: new Map(),
-    streams: new Map(),
-    waiters: new Map(),
+    runs: new Map(),
+    waiters,
   };
   const pending = new Set<Promise<void>>();
 
@@ -386,12 +411,13 @@ export function createPiRuns({
     handle(command: RunCommand, send: SendEvent) {
       switch (command.type) {
         case 'abortRun':
-          return void state.sessions.get(command.runId)?.abort();
+          return state.runs.get(command.runId)?.abort();
         case 'toolExecFinished':
-          return state.waiters.get(waiterKey(command.runId, command.callId))?.(command.result);
+          return state.waiters.get(waiterKey(command.runId, command.callId))?.resolve(command.result);
         case 'runEventsAcked':
-          return state.streams.get(command.runId)?.acked(command.seq);
+          return state.runs.get(command.runId)?.stream.acked(command.seq);
         case 'startRun': {
+          if (state.runs.has(command.runId)) return;
           const job = runPi(state, command, send).finally(() => pending.delete(job));
           pending.add(job);
         }

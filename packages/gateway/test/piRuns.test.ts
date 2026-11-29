@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { GatewayFrame, ToolExecResult } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
+import { askHost, waiterKey, type ToolWaiters } from '../src/hostCall.ts';
 import {
   PI_SDK_PACKAGE,
   createPiRuns,
@@ -242,7 +243,7 @@ test('a non-zero exit and a host failure both reach Pi as failed tool results', 
  */
 function shellHarness({ unacked = 0, limit = 1000 } = {}) {
   const frames: GatewayFrame[] = [];
-  const waiters = new Map<string, (result: ToolExecResult) => void>();
+  const waiters: ToolWaiters = new Map();
   const saved = new Map<string, Buffer>();
   const unreadable: [string, string][] = [];
   let readFailure: string | undefined;
@@ -263,7 +264,7 @@ function shellHarness({ unacked = 0, limit = 1000 } = {}) {
   for (let i = 0; i < unacked; i++) events.emit({ type: 'output', delta: `unacknowledged ${i}` });
   const sent = frames.length;
   const ops = hostShell('run-1', 'call_9|fc_9', waiters, events, outputs);
-  const reply = (result: ToolExecResult) => waiters.get('run-1\ncall_9|fc_9')!(result);
+  const reply = (result: ToolExecResult) => waiters.get('run-1\ncall_9|fc_9')!.resolve(result);
   const output: string[] = [];
   const onData = (data: Buffer) => output.push(data.toString());
   const put = (text: string) => {
@@ -476,7 +477,57 @@ test('a run the host stops acknowledging is aborted instead of asking for its co
   );
   const last = unconfirmed.events.at(-1)!;
   assert.ok(last.type === 'finished' && last.outcome.kind !== 'completed', JSON.stringify(last));
-  assert.equal(unconfirmed.requests.length, 1, 'no further model request either');
+  assert.equal(unconfirmed.requests.length, 0, 'lagging on started aborts before sending a model request');
+
+  // Mid-run lag: `started` is within limit, then the ack deadline passes before the model returns a tool call.
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const frames: GatewayFrame[] = [];
+  const host = await startOutputHost();
+  const runs = createPiRuns({
+    home,
+    host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+    ackLimits: { events: 1, ms: 20 },
+  });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'runEvent' && frame.event.type === 'started') {
+      setTimeout(() => void fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' }), 40);
+    }
+  };
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-mid-lag',
+      provider: 'pi-sdk',
+      context: NO_CONTEXT,
+      workspaceRoot: home,
+      input: 'durio-fake:held-gated-write',
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+        relayToken: KEY,
+        limits: LIMITS,
+      },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    send,
+  );
+  await runs.idle();
+  await fake.close();
+  await host.close();
+
+  const midEvents = eventsOf(frames);
+  assert.deepEqual(
+    midEvents.filter((e) => e.type === 'fileOpRequested'),
+    [],
+    'no tool request reaches the host once acks lag mid-run',
+  );
+  const midLast = midEvents.at(-1)!;
+  assert.ok(midLast.type === 'finished' && midLast.outcome.kind !== 'completed', JSON.stringify(midLast));
+  assert.equal(fake.state.requests.length, 1, 'no further model request after mid-run lag');
 });
 
 test('an acknowledgement for a run that has already ended or never ran here is ignored', () => {
@@ -510,4 +561,186 @@ test('a run whose adapter fails while the host lags still reports its failure', 
 
   const last = eventsOf(frames).at(-1)!;
   assert.ok(last.type === 'finished' && last.outcome.kind === 'failed', JSON.stringify(last));
+});
+
+test('aborting a run while createSession is in flight aborts cleanly without starting a prompt', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const frames: GatewayFrame[] = [];
+  const host = await startOutputHost();
+  const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
+  const send = (frame: GatewayFrame) => frames.push(frame);
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-early-abort',
+      provider: 'pi-sdk',
+      context: NO_CONTEXT,
+      workspaceRoot: home,
+      input: 'hello pi',
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+        relayToken: KEY,
+        limits: LIMITS,
+      },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    send,
+  );
+  // Immediately abort while await createSession(...) is still in flight.
+  runs.handle({ type: 'abortRun', runId: 'run-early-abort', reason: 'cancelled before ready' }, send);
+  await runs.idle();
+  await fake.close();
+  await host.close();
+
+  const events = eventsOf(frames);
+  assert.equal(fake.state.requests.length, 0, 'aborted run must not send any model request');
+  assert.equal(
+    events.some((e) => e.type === 'started'),
+    false,
+    'aborted run must not emit started',
+  );
+  assert.deepEqual(events.at(-1), {
+    type: 'finished',
+    outcome: { kind: 'aborted', partialText: '' },
+  });
+});
+
+test('a duplicate startRun for an already-active runId is ignored without disturbing the active run', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const frames: GatewayFrame[] = [];
+  const host = await startOutputHost();
+  const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'runEvent') runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+  };
+  const start = (input: string) => ({
+    type: 'startRun' as const,
+    runId: 'run-dup',
+    provider: 'pi-sdk',
+    context: NO_CONTEXT,
+    workspaceRoot: home,
+    input,
+    model: {
+      id: 'fake-model',
+      api: 'openai-responses',
+      baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+      relayToken: KEY,
+      limits: LIMITS,
+    },
+    toolOutputToken: OUTPUT_TOKEN,
+  });
+  runs.handle(start('first prompt'), send);
+  runs.handle(start('duplicate prompt'), send);
+  await runs.idle();
+  await fake.close();
+  await host.close();
+
+  assert.equal(fake.state.requests.length, 1, 'duplicate startRun must not spawn a second prompt');
+  assert.match(fake.state.requests[0]!.body, /first prompt/);
+  const numbered = frames.map((f) => (f.type === 'runEvent' ? f.seq : -1));
+  assert.deepEqual(
+    numbered,
+    frames.map((_, i) => i + 1),
+    'event sequence stays strictly contiguous for the single active run',
+  );
+  const events = eventsOf(frames);
+  assert.equal(events.filter((e) => e.type === 'started').length, 1);
+  assert.equal(events.filter((e) => e.type === 'finished').length, 1);
+});
+
+test('overwriting an existing waiter rejects the superseded waiter and cleans up its timer and abort listener', async () => {
+  const h = shellHarness();
+  const c1 = new AbortController();
+  const first = h.ops.exec('sleep 10', '/gateway/cwd', { onData: h.onData, signal: c1.signal, timeout: 0.05 });
+  const second = h.ops.exec('echo ok', '/gateway/cwd', { onData: h.onData });
+
+  const waited = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('overwritten waiter never settled')), 200),
+  );
+  await assert.rejects(Promise.race([first, waited]), /replaced|superseded|duplicate/i);
+  // Aborting the old signal and letting the old timeout elapse must not emit toolExecCancelled.
+  c1.abort();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.deepEqual(
+    h.sent.filter((e) => e.type === 'toolExecCancelled'),
+    [],
+    'cleaned-up waiter must not fire stale abort or timeout cancellations',
+  );
+
+  h.reply({ kind: 'exited', exitCode: 0, output: h.put('ok\n') });
+  assert.deepEqual(await second, { exitCode: 0 });
+  assert.equal(h.waiters.size, 0);
+});
+
+test('when a run ends its finally block settles and deletes only that run’s waiters, cleaning up timers and signals', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
+  dirs.push(home);
+  const waiters: ToolWaiters = new Map();
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({ home, host: { socketPath: '/nonexistent', instanceId: 'gateway-1' }, waiters });
+  const events1 = runStream(
+    'run-1',
+    (f) => frames.push(f),
+    () => {},
+  );
+  const events2 = runStream(
+    'run-2',
+    (f) => frames.push(f),
+    () => {},
+  );
+  const dummyOutputs: ToolOutputs = { read: async () => Buffer.alloc(0), unreadable: () => {} };
+  const c1 = new AbortController();
+  const dangling1 = askHost(
+    { runId: 'run-1', waiters, events: events1, outputs: dummyOutputs },
+    'call_1|fc_1',
+    { type: 'toolExecRequested', callId: 'call_1|fc_1', modelCallId: 'call_1', command: 'x', access: [], purpose: '' },
+    { signal: c1.signal, timeout: 0.05 },
+  );
+  const other2 = askHost({ runId: 'run-2', waiters, events: events2, outputs: dummyOutputs }, 'call_2|fc_2', {
+    type: 'toolExecRequested',
+    callId: 'call_2|fc_2',
+    modelCallId: 'call_2',
+    command: 'y',
+    access: [],
+    purpose: '',
+  });
+
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-1',
+      provider: 'pi-sdk',
+      context: NO_CONTEXT,
+      workspaceRoot: home,
+      input: 'hi',
+      model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY, limits: LIMITS },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    (f) => frames.push(f),
+  );
+  await runs.idle();
+
+  await assert.rejects(dangling1, /run ended/);
+  assert.equal(waiters.has(waiterKey('run-1', 'call_1|fc_1')), false);
+  assert.equal(waiters.has(waiterKey('run-2', 'call_2|fc_2')), true, 'other runs’ waiters stay intact');
+
+  c1.abort();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.deepEqual(
+    eventsOf(frames).filter((e) => e.type === 'toolExecCancelled'),
+    [],
+    'settled waiter must not fire stale abort or timeout cancellations',
+  );
+
+  const okRef = refOf(Buffer.from(''));
+  waiters.get(waiterKey('run-2', 'call_2|fc_2'))!.resolve({ kind: 'exited', exitCode: 0, output: okRef });
+  assert.deepEqual((await other2).result, { kind: 'exited', exitCode: 0, output: okRef });
+  assert.equal(waiters.size, 0);
 });

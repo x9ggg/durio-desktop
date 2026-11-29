@@ -17,14 +17,15 @@ const rejectReasonValid = {
 } satisfies Record<RejectReason['kind'], (reason: Fields) => boolean>;
 
 const allStrings = (f: Fields, keys: string[]) => keys.every((k) => typeof f[k] === 'string');
+const isNonNegativeSafeInt = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 
 /** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */
 const toolResultValid = {
   exited: (r: Fields) =>
-    Number.isInteger(r.exitCode) &&
+    Number.isSafeInteger(r.exitCode) &&
     isFields(r.output) &&
     typeof r.output.blobId === 'string' &&
-    Number.isInteger(r.output.byteLen),
+    isNonNegativeSafeInt(r.output.byteLen),
   failed: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 
@@ -44,11 +45,10 @@ function contextValid(context: unknown): boolean {
 
 /** 宿主交给 Provider 的模型限制（票 70）：非负整数的上下文与输出上限、布尔的推理开关。 */
 function limitsValid(limits: unknown): boolean {
-  const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0;
   return (
     isFields(limits) &&
-    count(limits.contextWindow) &&
-    count(limits.maxOutputTokens) &&
+    isNonNegativeSafeInt(limits.contextWindow) &&
+    isNonNegativeSafeInt(limits.maxOutputTokens) &&
     typeof limits.reasoning === 'boolean'
   );
 }
@@ -83,9 +83,7 @@ const frameProblem = {
     return toolResultValid[result.kind](result) ? undefined : '工具结果缺少字段';
   },
   runEventsAcked: (f: Fields) =>
-    typeof f.runId === 'string' && Number.isSafeInteger(f.seq) && (f.seq as number) >= 0
-      ? undefined
-      : 'runEventsAcked 缺少字段',
+    typeof f.runId === 'string' && isNonNegativeSafeInt(f.seq) ? undefined : 'runEventsAcked 缺少字段',
 } satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
 
 /** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */

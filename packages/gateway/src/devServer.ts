@@ -18,12 +18,20 @@ const DESCRIPTION =
   'its own grant; if they approve it is no longer stopped when the run ends, otherwise it stays with this run. ' +
   'Do not use `bash` for servers: a bash command is stopped when it ends or times out.';
 
+const MIN_PORT = 1;
+const MAX_PORT = 65535;
+
 const PARAMETERS = {
   type: 'object',
   properties: {
     action: { type: 'string', enum: ['start', 'stop', 'status', 'keep'] },
     command: { type: 'string', description: 'start: the shell command that runs the server in the foreground.' },
-    port: { type: 'integer', minimum: 1, maximum: 65535, description: 'start: the loopback port it listens on.' },
+    port: {
+      type: 'integer',
+      minimum: MIN_PORT,
+      maximum: MAX_PORT,
+      description: 'start: the loopback port it listens on.',
+    },
     purpose: { type: 'string', description: 'start: why the server is needed; shown to the user.' },
     instanceId: { type: 'string', description: 'stop / status / keep: the instance id returned by start.' },
   },
@@ -32,14 +40,18 @@ const PARAMETERS = {
 
 export type Params = { action: string; command?: string; port?: number; purpose?: string; instanceId?: string };
 
-/** 模型给出的参数 → 宿主的请求；缺了必需的参数时为原因（不交给宿主）。 */
+/** 模型给出的参数 → 宿主的请求；缺了必需的参数或端口越界时为原因（不交给宿主）。 */
 export function requestOf({ action, command, port, purpose = '', instanceId }: Params): ServiceRequest | string {
   if (action === 'start') {
-    if (!command || !port) return 'start needs `command` and `port`';
+    if (typeof command !== 'string' || !command || port === undefined) return 'start needs `command` and `port`';
+    if (typeof port !== 'number' || !Number.isInteger(port) || port < MIN_PORT || port > MAX_PORT) {
+      return `start \`port\` must be an integer between ${MIN_PORT} and ${MAX_PORT}`;
+    }
+    if (typeof purpose !== 'string') return 'start `purpose` must be a string';
     return { action, command, port, purpose };
   }
   if (action === 'stop' || action === 'status' || action === 'keep') {
-    if (!instanceId) return `${action} needs \`instanceId\``;
+    if (typeof instanceId !== 'string' || !instanceId) return `${action} needs \`instanceId\``;
     return { action, instanceId };
   }
   return `unknown action ${action}`;
