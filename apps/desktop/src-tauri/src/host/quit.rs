@@ -139,38 +139,33 @@ fn terminal_status(instance: &TerminalInstanceView) -> Option<Observation> {
 
 fn work_targets(store: &CoreStore) -> Result<Vec<WorkTarget>, String> {
     let mut resources = Vec::new();
-    for run in store
-        .runs()
+    for candidate in store
+        .quit_work_runs()
         .map_err(|error| format!("无法读取退出Run：{error}"))?
     {
+        let run = candidate.run;
         if matches!(run.status, RunStatus::Accepted | RunStatus::Running) {
             resources.push(capture(&run, run_resource(&run)));
         }
-        let detail = store
-            .run_detail(&run.id)
-            .map_err(|error| format!("无法读取退出Run {} 的实际记录：{error}", run.id))?
-            .ok_or_else(|| format!("退出Run {} 的实际记录已不存在", run.id))?;
         resources.extend(
-            detail
+            candidate
                 .tool_calls
                 .into_iter()
                 .filter(needed_tool)
                 .map(|tool| capture(&run, tool_resource(&run, tool))),
         );
-        for request in detail.model_requests {
-            resources.extend(
-                request
-                    .attempts
-                    .into_iter()
-                    .filter(|attempt| {
-                        matches!(
-                            attempt.state,
-                            AttemptState::InFlight | AttemptState::Unrecorded
-                        )
-                    })
-                    .map(|attempt| capture(&run, attempt_resource(&run, request.seq, attempt))),
-            );
-        }
+        resources.extend(
+            candidate
+                .attempts
+                .into_iter()
+                .filter(|(_, attempt)| {
+                    matches!(
+                        attempt.state,
+                        AttemptState::InFlight | AttemptState::Unrecorded
+                    )
+                })
+                .map(|(seq, attempt)| capture(&run, attempt_resource(&run, seq, attempt))),
+        );
     }
     Ok(resources)
 }
@@ -385,5 +380,437 @@ fn current_state(run: &RunSummary) -> QuitResourceState {
         QuitResourceState::Stopping
     } else {
         QuitResourceState::Active
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use durio_protocol::app::{AttemptState, AttemptUsage, RunStatus};
+    use durio_protocol::lifecycle::{QuitResourceKind, QuitResourceState};
+    use durio_protocol::supervisor::{ExecutionGrant, ProcessCollection};
+
+    use super::*;
+    use crate::blob_store::BlobStore;
+    use crate::data_area::AppDataArea;
+    use crate::store::{
+        AttemptEnd, CoreStore, NewInstance, NewJob, NewRun, NewSession, NewToolCall, TerminalEnd,
+        ToolCallEnd, ToolEnd,
+    };
+
+    struct Fx {
+        _data: tempfile::TempDir,
+        _project: tempfile::TempDir,
+        store: CoreStore,
+        blobs: BlobStore,
+        workspace_id: String,
+        workspace_root: String,
+    }
+
+    fn fx() -> Fx {
+        let data = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let mut store = CoreStore::open(area.clone()).unwrap().0;
+        let ws = store
+            .register_workspace(project.path().to_str().unwrap())
+            .unwrap();
+        Fx {
+            _data: data,
+            _project: project,
+            store,
+            blobs: BlobStore::new(area),
+            workspace_id: ws.id,
+            workspace_root: ws.root_path,
+        }
+    }
+
+    fn binding(run_id: &str) -> durio_protocol::app::ProviderBinding {
+        durio_protocol::app::ProviderBinding {
+            agent_provider: "pi-sdk".into(),
+            sdk_package: "@earendil-works/pi-coding-agent".into(),
+            sdk_version: "1.4.0".into(),
+            adapter_version: "0.1.0".into(),
+            service_id: None,
+            model_service: "fake-upstream (test)".into(),
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            upstream_base_url: "http://127.0.0.1:1/v1".into(),
+            relay_endpoint: format!("http://127.0.0.1:2/runs/{run_id}/v1"),
+            credential_source: None,
+            model_source: None,
+            parameters: None,
+        }
+    }
+
+    fn accept(fx: &mut Fx, run_id: &str) {
+        let workspace_id = fx.workspace_id.clone();
+        fx.store
+            .accept_run(NewRun {
+                run_id,
+                workspace_id: &workspace_id,
+                input: "hello",
+                binding: &binding(run_id),
+            })
+            .unwrap();
+    }
+
+    fn register_call(fx: &mut Fx, run_id: &str, call_suffix: &str) -> String {
+        let req = fx.blobs.put(b"req", "application/json").unwrap();
+        let resp = fx.blobs.put(b"resp", "application/json").unwrap();
+        let ids = fx
+            .store
+            .begin_attempt(run_id, "POST", "/responses", &req, &[])
+            .unwrap();
+        let model_call_id = format!("call-{call_suffix}");
+        fx.store
+            .finish_attempt(
+                &ids.attempt_id,
+                &AttemptEnd {
+                    state: AttemptState::Completed,
+                    http_status: Some(200),
+                    usage: &AttemptUsage::default(),
+                    error: None,
+                    response: Some(&resp),
+                    proposed_calls: std::slice::from_ref(&model_call_id),
+                },
+            )
+            .unwrap();
+        fx.store
+            .register_tool_call(&NewToolCall {
+                run_id,
+                provider_call_id: &format!("prov-{call_suffix}"),
+                model_call_id: &model_call_id,
+                tool: "bash",
+                command: &format!("cmd-{call_suffix}"),
+                workspace_root: &fx.workspace_root,
+                executor: "executionSupervisor",
+                proposed_by: &ids.model_request_id,
+            })
+            .unwrap()
+    }
+
+    fn empty_grant(root: &str) -> ExecutionGrant {
+        ExecutionGrant {
+            read_write: vec![root.to_owned()],
+            read_only: vec![],
+            home: "/Users/synthetic".into(),
+            denied: vec![],
+            mach_services: vec![],
+            listen: vec![],
+        }
+    }
+
+    /// 票 138：已完全结束的 Run（含已完成工具与尝试）在退出扫描时不得逐个读取 `run_detail`；
+    /// 即使大量已结束 Run 的详情列（如 `model_parameters`）损坏，只要它们没有未了结工作，退出目标
+    /// 只会精准捕获真正活动或未了结的 Run、命令、模型尝试、开发服务器与后台作业。
+    #[test]
+    fn quit_targets_skips_ended_runs_without_scanning_their_details_and_keeps_all_active_work() {
+        let mut fx = fx();
+
+        // 1. 一批已完全结束的 Run（含已结束且已收束的 ToolCall 与已完成 Attempt），并破坏只有
+        //    `run_detail` 才会解析的 `model_parameters` JSON：逐个读详情会立刻报错。
+        for i in 0..200 {
+            let run_id = format!("ended-{i:03}");
+            accept(&mut fx, &run_id);
+            if i < 3 {
+                let call = register_call(&mut fx, &run_id, &format!("done-{i}"));
+                let out = fx.blobs.put(b"ok", "text/plain").unwrap();
+                fx.store
+                    .finish_tool_call(
+                        &call,
+                        &ToolCallEnd {
+                            git_effects: None,
+                            state: &ToolEnd::Exited {
+                                exit_code: 0,
+                                signal: None,
+                            },
+                            output: Some(&out),
+                            stop_requested: false,
+                            host_stop: None,
+                            process: Some((None, &ProcessCollection::Collected { forced: false })),
+                        },
+                    )
+                    .unwrap();
+            }
+            fx.store
+                .finish_run(&run_id, &RunStatus::Completed, Some("done"))
+                .unwrap();
+        }
+        fx.store.inject_failure_for_test(
+            "UPDATE run SET model_parameters = '{not-json' WHERE id LIKE 'ended-%';",
+        );
+
+        // 2. 已结束 Run + 已由用户确认解除占用的 pending ToolCall：不应进入退出目标，也不得扫详情。
+        accept(&mut fx, "ended-released");
+        let released_call = register_call(&mut fx, "ended-released", "released");
+        fx.store
+            .mark_tool_handed_over(&released_call, true)
+            .unwrap();
+        fx.store.reconcile_last_run("synthetic lost").unwrap();
+        let recovery = fx
+            .store
+            .process_recoveries("ended-released")
+            .unwrap()
+            .into_iter()
+            .find(|p| {
+                matches!(
+                    &p.target,
+                    durio_protocol::recovery::RecoveryTarget::ToolCall { tool_call_id }
+                        if tool_call_id == &released_call
+                )
+            })
+            .unwrap();
+        fx.store
+            .confirm_process_release(
+                &durio_protocol::recovery::ConfirmProcessRelease {
+                    recovery_id: recovery.id,
+                    run_id: recovery.run_id,
+                    target: recovery.target,
+                    processes_stopped: true,
+                    note: "verified stopped".into(),
+                },
+                |_| unreachable!("no open batch on ended-released"),
+            )
+            .unwrap();
+        fx.store.inject_failure_for_test(
+            "UPDATE run SET model_parameters = '{not-json' WHERE id = 'ended-released';",
+        );
+
+        // 3. 仍活动或未了结的各类工作对象（票 73 全部语义）：
+        // 3a. Accepted / Running（含已请求停止）
+        accept(&mut fx, "active-accepted");
+        accept(&mut fx, "active-stopping");
+        fx.store.mark_run_running("active-stopping").unwrap();
+        fx.store
+            .request_run_stop("active-stopping", "user stop")
+            .unwrap();
+
+        // 3b. 已结束 Run 上仍在执行的 ToolCall
+        accept(&mut fx, "ended-running-tool");
+        let running_tool = register_call(&mut fx, "ended-running-tool", "still-running");
+        fx.store
+            .finish_run(
+                "ended-running-tool",
+                &RunStatus::Aborted {
+                    detail: "stopped".into(),
+                },
+                None,
+            )
+            .unwrap();
+
+        // 3c. 已结束 Run 上收束未确认且未解除的 ToolCall
+        accept(&mut fx, "ended-pending-tool");
+        let pending_tool = register_call(&mut fx, "ended-pending-tool", "pending");
+        let out = fx.blobs.put(b"out", "text/plain").unwrap();
+        fx.store
+            .finish_tool_call(
+                &pending_tool,
+                &ToolCallEnd {
+                    git_effects: None,
+                    state: &ToolEnd::Exited {
+                        exit_code: 0,
+                        signal: None,
+                    },
+                    output: Some(&out),
+                    stop_requested: false,
+                    host_stop: None,
+                    process: Some((
+                        Some(42),
+                        &ProcessCollection::Pending {
+                            running: vec![42],
+                            detail: "still alive".into(),
+                        },
+                    )),
+                },
+            )
+            .unwrap();
+        fx.store
+            .finish_run("ended-pending-tool", &RunStatus::Completed, None)
+            .unwrap();
+
+        // 3d. 已结束 Run 上进行中的 Attempt，以及重启后遗留的 Unrecorded Attempt
+        accept(&mut fx, "ended-inflight-attempt");
+        let req = fx.blobs.put(b"req2", "application/json").unwrap();
+        let inflight = fx
+            .store
+            .begin_attempt("ended-inflight-attempt", "POST", "/responses", &req, &[])
+            .unwrap();
+        fx.store
+            .finish_run(
+                "ended-inflight-attempt",
+                &RunStatus::Aborted {
+                    detail: "stopped".into(),
+                },
+                None,
+            )
+            .unwrap();
+
+        accept(&mut fx, "ended-unrecorded-attempt");
+        let unrecorded = fx
+            .store
+            .begin_attempt("ended-unrecorded-attempt", "POST", "/responses", &req, &[])
+            .unwrap();
+        fx.store.abandon_attempts_left_by_last_run().unwrap();
+        fx.store
+            .finish_run("ended-unrecorded-attempt", &RunStatus::Completed, None)
+            .unwrap();
+
+        // 3e. 活动终端（dev server）与后台作业（BackgroundJob），以及已结束终端（不应出现）
+        let grant = empty_grant(&fx.workspace_root);
+        fx.store
+            .begin_terminal(
+                &NewSession {
+                    id: "sess-done",
+                    workspace_id: &fx.workspace_id,
+                    command: "echo done",
+                    pty: false,
+                    service_port: None,
+                },
+                &NewInstance {
+                    id: "inst-done",
+                    session_id: "sess-done",
+                    grant: &grant,
+                    access: &[],
+                    run_id: None,
+                },
+            )
+            .unwrap();
+        fx.store
+            .end_terminal_instance(
+                "inst-done",
+                &TerminalEnd::Exited(None),
+                Some(&ProcessCollection::Collected { forced: false }),
+            )
+            .unwrap();
+
+        fx.store
+            .begin_terminal(
+                &NewSession {
+                    id: "sess-srv",
+                    workspace_id: &fx.workspace_id,
+                    command: "npm run dev",
+                    pty: false,
+                    service_port: Some(5173),
+                },
+                &NewInstance {
+                    id: "inst-srv",
+                    session_id: "sess-srv",
+                    grant: &grant,
+                    access: &[],
+                    run_id: Some("ended-000"),
+                },
+            )
+            .unwrap();
+        fx.store
+            .begin_terminal(
+                &NewSession {
+                    id: "sess-job",
+                    workspace_id: &fx.workspace_id,
+                    command: "node worker.js",
+                    pty: false,
+                    service_port: Some(5174),
+                },
+                &NewInstance {
+                    id: "inst-job",
+                    session_id: "sess-job",
+                    grant: &grant,
+                    access: &[],
+                    run_id: Some("ended-000"),
+                },
+            )
+            .unwrap();
+        fx.store
+            .hand_over_instance(&NewJob {
+                id: "job-1",
+                instance_id: "inst-job",
+                source_run_id: "ended-000",
+                grant: &grant,
+                access: &[],
+            })
+            .unwrap();
+
+        let captured = targets(&fx.store).expect("ended runs must not be scanned via run_detail");
+        let work: Vec<(QuitResourceKind, String, QuitResourceState)> = captured
+            .work
+            .iter()
+            .map(|t| (t.resource.kind, t.resource.id.clone(), t.resource.state))
+            .collect();
+        let mut terminals: Vec<(QuitResourceKind, String, QuitResourceState)> = captured
+            .terminals
+            .iter()
+            .map(|t| (t.resource.kind, t.resource.id.clone(), t.resource.state))
+            .collect();
+        terminals.sort_by(|a, b| a.1.cmp(&b.1));
+
+        assert_eq!(
+            work,
+            vec![
+                (
+                    QuitResourceKind::ModelAttempt,
+                    unrecorded.attempt_id,
+                    QuitResourceState::Unresolved
+                ),
+                (
+                    QuitResourceKind::ModelAttempt,
+                    inflight.attempt_id,
+                    QuitResourceState::Unresolved
+                ),
+                (
+                    QuitResourceKind::ToolCall,
+                    pending_tool,
+                    QuitResourceState::Unresolved
+                ),
+                (
+                    QuitResourceKind::ToolCall,
+                    running_tool,
+                    QuitResourceState::Unresolved
+                ),
+                (
+                    QuitResourceKind::Run,
+                    "active-stopping".into(),
+                    QuitResourceState::Stopping
+                ),
+                (
+                    QuitResourceKind::Run,
+                    "active-accepted".into(),
+                    QuitResourceState::Active
+                ),
+            ]
+        );
+        assert_eq!(
+            terminals,
+            vec![
+                (
+                    QuitResourceKind::Terminal,
+                    "inst-srv".into(),
+                    QuitResourceState::Active
+                ),
+                (
+                    QuitResourceKind::BackgroundJob,
+                    "job-1".into(),
+                    QuitResourceState::Active
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn quit_targets_returns_empty_for_only_ended_runs_without_reading_their_details() {
+        let mut fx = fx();
+        for i in 0..500 {
+            let run_id = format!("done-{i:04}");
+            accept(&mut fx, &run_id);
+            fx.store
+                .finish_run(&run_id, &RunStatus::Completed, Some("ok"))
+                .unwrap();
+        }
+        fx.store.inject_failure_for_test(
+            "UPDATE run SET model_parameters = '{corrupt' WHERE id LIKE 'done-%';",
+        );
+
+        let captured = targets(&fx.store).expect("all-ended store skips run_detail completely");
+        assert!(captured.into_resources().is_empty());
     }
 }

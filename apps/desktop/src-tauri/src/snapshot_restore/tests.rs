@@ -363,3 +363,60 @@ fn a_pending_marker_the_failed_restore_cannot_remove_is_named_in_the_reason() {
         "{failed}"
     );
 }
+
+#[test]
+fn snapshot_and_replaced_layout_parsing_covers_snapshots_partials_replaced_dirs_and_rejects_noise()
+{
+    use super::{
+        ParsedSnapshot, parse_replaced_dir, parse_snapshot_file, replaced_dir, replaced_store_dir,
+    };
+
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+
+    let ts = uuid::Timestamp::from_unix(uuid::NoContext, 1_700_000_123, 456_000_000);
+    let id = uuid::Uuid::new_v7(ts);
+    let snapshot = area.backups_dir().join(format!("core-v12-{id}.db"));
+    let partial = area.backups_dir().join(format!("core-v12-{id}.db.partial"));
+    assert_eq!(
+        parse_snapshot_file(&snapshot),
+        Some(ParsedSnapshot {
+            id,
+            saved_at_ms: 1_700_000_123_456,
+            partial: false,
+        })
+    );
+    assert_eq!(
+        parse_snapshot_file(&partial),
+        Some(ParsedSnapshot {
+            id,
+            saved_at_ms: 1_700_000_123_456,
+            partial: true,
+        })
+    );
+    let v4 = uuid::Uuid::from_u128(0x0000_0000_0000_4000_8000_0000_0000_0001);
+    for invalid in [
+        format!("other-v12-{id}.db"),
+        format!("core-v12-{id}.txt"),
+        "core-v12-not-a-uuid.db".into(),
+        format!("core-v12-{v4}.db"),
+        "core-v12.db".into(),
+    ] {
+        assert_eq!(
+            parse_snapshot_file(&area.backups_dir().join(&invalid)),
+            None,
+            "{invalid}"
+        );
+    }
+
+    let replaced = replaced_store_dir(&area, 1_700_000_999_123);
+    assert_eq!(replaced.parent(), Some(replaced_dir(&area).as_path()));
+    assert_eq!(parse_replaced_dir(&replaced), Some(1_700_000_999_123));
+    for invalid in ["core-not-ms", "other-1700000000000", "core-"] {
+        assert_eq!(
+            parse_replaced_dir(&replaced_dir(&area).join(invalid)),
+            None,
+            "{invalid}"
+        );
+    }
+}

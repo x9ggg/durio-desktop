@@ -1510,14 +1510,14 @@ impl RunManager {
         })
     }
 
-    /// 选择对应的 Run 集合（票 132），供清除与导出共用。
-    pub fn selected_runs(
+    /// 选择对应的 Run 个数（票 132、票 134）：由数据库直接 `SELECT count(*)`，不读出身份集合。
+    pub fn count_selected_runs(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
-    ) -> Result<Vec<String>, String> {
+    ) -> Result<usize, String> {
         self.store()?
-            .selected_runs(workspace_id, selection)
+            .count_selected_runs(workspace_id, selection)
             .map_err(|e| format!("读取所选 Run 失败：{e}"))
     }
 

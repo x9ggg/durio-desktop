@@ -7,7 +7,7 @@
 use durio_protocol::app::{
     AttemptState, AttemptUsage, AttemptView, ModelParameters, ModelRequestView, ModelSource,
     ProviderBinding, ReportedUsage, RunDetail, RunFailureStage, RunPage, RunSelection, RunStatus,
-    RunStopRequest, RunSummary,
+    RunStopRequest, RunSummary, ToolCallView,
 };
 use rusqlite::{OptionalExtension, params};
 
@@ -17,6 +17,24 @@ use super::tools::{link_tool_results, record_proposals, source_tool_calls, tool_
 use super::turns::{self, Chain, TurnInput};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
+
+/// 退出时仍活动或仍有未了结工具调用／模型尝试的一个 Run（票 138、票 73）。
+/// 已完全结束的 Run 不会被逐个展开。
+pub struct QuitWorkRun {
+    pub run: RunSummary,
+    pub tool_calls: Vec<ToolCallView>,
+    pub attempts: Vec<(i64, AttemptView)>,
+}
+
+/// 「Run 未结束」的唯一 SQL 谓词（票 137）。
+/// `run` 表的 CHECK 约束 `((status IN ('completed', 'failed', 'aborted')) = (ended_at IS NOT NULL))`
+/// 保证 `status IN ('accepted', 'running')` 与 `ended_at IS NULL` 在所有合法记录中严格等价。
+pub(super) fn run_unfinished(alias: &str) -> String {
+    match alias {
+        "" => "status IN ('accepted', 'running')".to_owned(),
+        _ => format!("{alias}.status IN ('accepted', 'running')"),
+    }
+}
 
 /// 待接受的一次输入。`run_id` 由调用方铸造，因为中继端点（Binding 的一部分）包含它。
 pub struct NewRun<'a> {
@@ -127,9 +145,12 @@ impl CoreStore {
         output: Option<&str>,
     ) -> rusqlite::Result<()> {
         let (state, stage, detail) = status_columns(status);
+        let unfinished = run_unfinished("");
         self.conn.execute(
-            "UPDATE run SET status = ?2, failure_stage = ?3, status_detail = ?4, output = ?5, ended_at = ?6
-             WHERE id = ?1 AND status IN ('accepted', 'running')",
+            &format!(
+                "UPDATE run SET status = ?2, failure_stage = ?3, status_detail = ?4, output = ?5, ended_at = ?6
+                 WHERE id = ?1 AND {unfinished}"
+            ),
             params![run_id, state, stage, detail, output, now_millis()],
         )?;
         Ok(())
@@ -140,9 +161,12 @@ impl CoreStore {
     pub fn request_run_stop(&mut self, run_id: &str, reason: &str) -> rusqlite::Result<bool> {
         let tx = self.conn.transaction()?;
         let now = now_millis();
+        let unfinished = run_unfinished("");
         let changed = tx.execute(
-            "UPDATE run SET stop_requested_at = ?3, stop_reason = ?2
-             WHERE id = ?1 AND stop_requested_at IS NULL AND status IN ('accepted', 'running')",
+            &format!(
+                "UPDATE run SET stop_requested_at = ?3, stop_reason = ?2
+                 WHERE id = ?1 AND stop_requested_at IS NULL AND {unfinished}"
+            ),
             params![run_id, reason, now],
         )?;
         // 停止结束暂停（票 58）：同一事务，不留下「已请求停止、暂停仍未结束」的记录。
@@ -172,13 +196,16 @@ impl CoreStore {
         detail: &str,
     ) -> rusqlite::Result<Vec<String>> {
         let tx = self.conn.transaction()?;
+        let unfinished = run_unfinished("");
         let ids: Vec<String> = tx
-            .prepare("SELECT id FROM run WHERE status IN ('accepted', 'running')")?
+            .prepare(&format!("SELECT id FROM run WHERE {unfinished}"))?
             .query_map([], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         tx.execute(
-            "UPDATE run SET status = 'failed', failure_stage = ?1, status_detail = ?2, ended_at = ?3
-             WHERE status IN ('accepted', 'running')",
+            &format!(
+                "UPDATE run SET status = 'failed', failure_stage = ?1, status_detail = ?2, ended_at = ?3
+                 WHERE {unfinished}"
+            ),
             params![enum_text(&stage), detail, now_millis()],
         )?;
         tx.commit()?;
@@ -359,7 +386,8 @@ impl CoreStore {
         )
     }
 
-    /// 全部 Run，最近接受的在前。
+    /// 全部 Run，最近接受的在前（测试用：产品路径按页或按目标条件读取，见 [`Self::run_page`] 与 [`Self::quit_work_runs`]）。
+    #[cfg(test)]
     pub fn runs(&self) -> rusqlite::Result<Vec<RunSummary>> {
         self.conn
             .prepare(&format!("{SUMMARY_SELECT} ORDER BY r.rowid DESC"))?
@@ -397,6 +425,66 @@ impl CoreStore {
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<String>> {
         selected_runs(&self.conn, workspace_id, selection)
+    }
+
+    /// 选择对应的 Run 个数（票 134）：由数据库直接 `SELECT count(*)`，不读出身份集合，语义与
+    /// [`Self::selected_runs`] 完全一致。
+    pub fn count_selected_runs(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+    ) -> rusqlite::Result<usize> {
+        count_selected_runs(&self.conn, workspace_id, selection)
+    }
+
+    /// 退出时仍活动或仍有未了结工具调用／模型尝试的 Run（票 138），新的在前；已完全结束的 Run 不会被逐个展开。
+    pub fn quit_work_runs(&self) -> rusqlite::Result<Vec<QuitWorkRun>> {
+        let unfinished = run_unfinished("");
+        let candidate_ids: Vec<String> = self
+            .conn
+            .prepare(&format!(
+                "SELECT id FROM run WHERE id IN (
+                     SELECT id FROM run WHERE {unfinished}
+                     UNION
+                     SELECT c.run_id FROM tool_call c
+                     WHERE (c.state = 'running' OR (c.collection IS NOT NULL AND json_extract(c.collection, '$.state') = 'pending'))
+                       AND NOT EXISTS (
+                           SELECT 1 FROM recovery_process_release p
+                           WHERE p.kind = 'toolCall' AND p.holder_id = c.id
+                       )
+                     UNION
+                     SELECT m.run_id FROM attempt a
+                     JOIN model_request m ON m.id = a.model_request_id
+                     WHERE a.state = 'inFlight' OR a.abandoned_at IS NOT NULL
+                 )
+                 ORDER BY rowid DESC"
+            ))?
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        if candidate_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut pending_attempts = self.conn.prepare(&format!(
+            "SELECT {ATTEMPT_COLUMNS}, m.seq
+             FROM attempt a
+             JOIN model_request m ON m.id = a.model_request_id
+             WHERE m.run_id = ?1 AND (a.state = 'inFlight' OR a.abandoned_at IS NOT NULL)
+             ORDER BY m.seq, a.attempt_no"
+        ))?;
+        let mut runs = Vec::with_capacity(candidate_ids.len());
+        for run_id in candidate_ids {
+            let run = run_summary(&self.conn, &run_id)?;
+            let calls = tool_calls(&self.conn, &run_id)?;
+            let attempts = pending_attempts
+                .query_map([&run_id], |r| Ok((r.get::<_, i64>(29)?, attempt_row(r)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            runs.push(QuitWorkRun {
+                run,
+                tool_calls: calls,
+                attempts,
+            });
+        }
+        Ok(runs)
     }
 
     /// 一个 Task 的全部 Run，新的在前（票 132：取代界面在全量列表里按 Task 筛选）。
@@ -463,32 +551,74 @@ const SUMMARY_SELECT: &str =
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
-const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, recorded_at, sent_at, http_status,
-    ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
-    total_tokens, error, response_blob IS NOT NULL, snapshot_raw, snapshot_source, snapshot_input_tokens,
-    snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens,
-    late_usage, abandoned_at IS NOT NULL, credential_version, price_book_revision
-    FROM attempt";
+const ATTEMPT_COLUMNS: &str = "a.id, a.attempt_no, a.method, a.path, a.state, a.recorded_at, a.sent_at, a.http_status,
+    a.ended_at, a.usage_raw, a.usage_source, a.input_tokens, a.cached_input_tokens, a.output_tokens, a.reasoning_tokens,
+    a.total_tokens, a.error, a.response_blob IS NOT NULL, a.snapshot_raw, a.snapshot_source, a.snapshot_input_tokens,
+    a.snapshot_cached_input_tokens, a.snapshot_output_tokens, a.snapshot_reasoning_tokens, a.snapshot_total_tokens,
+    a.late_usage, a.abandoned_at IS NOT NULL, a.credential_version, a.price_book_revision";
+
+const ATTEMPT_SELECT: &str = "SELECT a.id, a.attempt_no, a.method, a.path, a.state, a.recorded_at, a.sent_at, a.http_status,
+    a.ended_at, a.usage_raw, a.usage_source, a.input_tokens, a.cached_input_tokens, a.output_tokens, a.reasoning_tokens,
+    a.total_tokens, a.error, a.response_blob IS NOT NULL, a.snapshot_raw, a.snapshot_source, a.snapshot_input_tokens,
+    a.snapshot_cached_input_tokens, a.snapshot_output_tokens, a.snapshot_reasoning_tokens, a.snapshot_total_tokens,
+    a.late_usage, a.abandoned_at IS NOT NULL, a.credential_version, a.price_book_revision
+    FROM attempt a";
+
+/// 选择条件的唯一 SQL 谓词（票 132、票 134）：集合读取、计数、改动批次查询与预演共用。
+pub(super) fn selection_where(alias: &str, selection: &RunSelection) -> String {
+    let col = |name: &str| match alias {
+        "" => name.to_owned(),
+        _ => format!("{alias}.{name}"),
+    };
+    match selection {
+        RunSelection::Runs { .. } => format!(
+            "{} = ?1 AND {} IN (SELECT value FROM json_each(?2))",
+            col("workspace_id"),
+            col("id")
+        ),
+        RunSelection::Before { .. } => {
+            format!(
+                "{} = ?1 AND {} < ?2",
+                col("workspace_id"),
+                col("accepted_at")
+            )
+        }
+    }
+}
 
 pub(super) fn selected_runs(
     conn: &rusqlite::Connection,
     workspace_id: &str,
     selection: &RunSelection,
 ) -> rusqlite::Result<Vec<String>> {
+    let where_clause = selection_where("", selection);
+    let sql = format!("SELECT id FROM run WHERE {where_clause} ORDER BY rowid DESC");
     match selection {
         RunSelection::Runs { run_ids } => conn
-            .prepare(
-                "SELECT id FROM run WHERE workspace_id = ?1
-                 AND id IN (SELECT value FROM json_each(?2)) ORDER BY rowid DESC",
-            )?
+            .prepare(&sql)?
             .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
             .collect(),
         RunSelection::Before { before } => conn
-            .prepare(
-                "SELECT id FROM run WHERE workspace_id = ?1 AND accepted_at < ?2 ORDER BY rowid DESC",
-            )?
+            .prepare(&sql)?
             .query_map(params![workspace_id, before], |r| r.get(0))?
             .collect(),
+    }
+}
+
+pub(super) fn count_selected_runs(
+    conn: &rusqlite::Connection,
+    workspace_id: &str,
+    selection: &RunSelection,
+) -> rusqlite::Result<usize> {
+    let where_clause = selection_where("", selection);
+    let sql = format!("SELECT count(*) FROM run WHERE {where_clause}");
+    match selection {
+        RunSelection::Runs { run_ids } => {
+            conn.query_row(&sql, params![workspace_id, json(run_ids)], |r| r.get(0))
+        }
+        RunSelection::Before { before } => {
+            conn.query_row(&sql, params![workspace_id, before], |r| r.get(0))
+        }
     }
 }
 

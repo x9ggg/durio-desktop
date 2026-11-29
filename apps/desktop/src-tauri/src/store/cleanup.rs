@@ -1,15 +1,23 @@
-//! 追踪内容清理（票 129）：就地清空 Run 的内容列，留下骨架、用量与费用。
+//! 追踪内容清理（票 129、票 133）：就地清空 Run 的内容列，留下骨架、用量与费用。
+//! 预演走独立只读连接或纯只读查询，不写 WAL、不长时间占住 `Mutex<CoreStore>`；
+//! 正式执行仍在单个写事务内复核保护条件，与账本写入一起提交。
 
-use durio_protocol::app::{CleanupRefusal, ContentCleanup, SharedAttachment, SkippedRun};
-use rusqlite::{OptionalExtension, params};
+use std::collections::{HashMap, HashSet};
+use std::time::Duration;
+
+use durio_protocol::app::{
+    CleanupRefusal, ContentCleanup, RunSelection, SharedAttachment, SkippedRun,
+};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 
 use durio_protocol::git::GitHead;
 use durio_protocol::git_effects::{GitEffect, ToolGitEffects};
 use durio_protocol::verification::CheckResult;
 
 use super::CoreStore;
-use super::erasure::{parse, process_refusal, refusal_text, scrub_requirement};
-use super::runs::insert_blob;
+use super::erasure::{Erased, parse, refusal_text, scrub_requirement};
+use super::recovery::UNSETTLED_WRITERS;
+use super::runs::{insert_blob, run_unfinished, selection_where};
 use crate::blob_store::BlobRef;
 
 /// 原内容的位置换上的说明：复制进验证记录的输入摘录与工具输出摘出的问题（评审修复 P-1）。界面另有同一句。
@@ -33,7 +41,43 @@ enum Standing {
     Refused(CleanupRefusal),
 }
 
+/// 预演与执行共用的目标范围：按已求出的一组 Run 身份，或直接按选择条件（避免为预演先读出 100 万个 ID）。
+pub(super) enum Target<'a> {
+    Ids(&'a [String]),
+    Selection {
+        workspace_id: &'a str,
+        selection: &'a RunSelection,
+    },
+}
+
+/// 准备清理的一条 Run 事实。
+struct CleanableRun {
+    run_id: String,
+    turn_id: String,
+    accepted_at: i64,
+}
+
+/// 追踪清理与彻底清除预演用的只读一致快照（票 133）：独立只读连接 + `busy_timeout` + WAL 读事务。
+/// 在短暂持锁内打开并固定快照后即可释放 `Mutex<CoreStore>`，预演期间不阻塞主线程与事件摄取，也不写 WAL。
+pub struct CleanupSnapshot {
+    conn: Connection,
+    blob_columns: Vec<(String, String)>,
+}
+
 impl CoreStore {
+    /// 打开一份用于清理／彻底清除预演的只读一致快照（票 133）。
+    pub fn cleanup_snapshot(&self) -> rusqlite::Result<CleanupSnapshot> {
+        let blob_columns = self.blob_reference_columns()?;
+        let path = self.conn.path().ok_or(rusqlite::Error::InvalidQuery)?;
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        conn.busy_timeout(Duration::from_secs(5))?;
+        conn.execute_batch("BEGIN")?;
+        // 轻量读取固定 WAL 读事务快照，不扫描 run 表。
+        conn.query_row("SELECT id FROM run LIMIT 1", [], |r| r.get::<_, String>(0))
+            .optional()?;
+        Ok(CleanupSnapshot { conn, blob_columns })
+    }
+
     /// 清理 `run_ids` 里能清理的 Run（核心库里没有的忽略），在一个事务里完成；`before_commit` 在提交之前
     /// 拿到结果（写账本），失败则整次不做。可空的内容列置空；必填的文本写空串，必填的 Blob 引用改指 `empty`。
     pub fn clean_run_content(
@@ -52,23 +96,40 @@ impl CoreStore {
         let columns = self
             .blob_reference_columns()
             .map_err(|e| failed(e.to_string()))?;
+        let deduped = dedup_ids(run_ids);
+        if cleaning == Cleaning::Preview {
+            let (done, _) =
+                preview_cleanup_on_conn(&self.conn, &columns, Target::Ids(&deduped), empty.id())
+                    .map_err(|e| failed(e.to_string()))?;
+            return Ok(done);
+        }
         let tx = self.conn.transaction().map_err(|e| failed(e.to_string()))?;
-        let done = clean_in(&tx, &columns, run_ids, empty, now, cleaning)
+        let (mut done, to_clear) = classify_cleanup(&tx, Target::Ids(&deduped), cleaning)
             .map_err(|e| failed(e.to_string()))?;
-        match cleaning {
-            Cleaning::Preview => return Ok(done),
-            Cleaning::Clean { whole: true } if !done.skipped.is_empty() => {
-                return Err(failed(format!(
-                    "有 {} 个 Run 不能清理：{}",
-                    done.skipped.len(),
-                    done.skipped
-                        .iter()
-                        .map(|s| format!("{}（{}）", s.run_id, refusal_text(s.reason)))
-                        .collect::<Vec<_>>()
-                        .join("、")
-                )));
+        if let Cleaning::Clean { whole: true } = cleaning
+            && !done.skipped.is_empty()
+        {
+            return Err(failed(format!(
+                "有 {} 个 Run 不能清理：{}",
+                done.skipped.len(),
+                done.skipped
+                    .iter()
+                    .map(|s| format!("{}（{}）", s.run_id, refusal_text(s.reason)))
+                    .collect::<Vec<_>>()
+                    .join("、")
+            )));
+        }
+        if !to_clear.is_empty() {
+            let attachments =
+                collect_attachments(&tx, &to_clear).map_err(|e| failed(e.to_string()))?;
+            insert_blob(&tx, empty, now).map_err(|e| failed(e.to_string()))?;
+            for run in &to_clear {
+                clear(&tx, &run.run_id, empty.id(), now).map_err(|e| failed(e.to_string()))?;
+                done.cleared.push(run.run_id.clone());
             }
-            _ => {}
+            done.shared_attachments =
+                shared_after_cleanup(&tx, &columns, attachments, empty.id(), &to_clear)
+                    .map_err(|e| failed(e.to_string()))?;
         }
         let ledgered = !done.cleared.is_empty();
         if ledgered {
@@ -81,11 +142,12 @@ impl CoreStore {
         })?;
         Ok(done)
     }
-}
 
-impl CoreStore {
     /// 这些 Run 中最早的受理时刻；没有时为 None（列出应用内副本用，评审修复 D-2）。
     pub fn earliest_accepted(&self, run_ids: &[String]) -> rusqlite::Result<Option<i64>> {
+        if run_ids.is_empty() {
+            return Ok(None);
+        }
         self.conn.query_row(
             "SELECT min(accepted_at) FROM run WHERE id IN (SELECT value FROM json_each(?1))",
             [serde_json::to_string(run_ids).expect("Run 身份可以序列化")],
@@ -94,15 +156,106 @@ impl CoreStore {
     }
 }
 
-/// 在事务里逐个归类并清理，最后核对清理后仍被引用的附件。
-fn clean_in(
-    tx: &rusqlite::Transaction<'_>,
+impl CleanupSnapshot {
+    /// 只读预演追踪内容清理，同时返回将被清理 Run 中最早的受理时刻（票 133）。
+    pub fn preview_content_cleanup(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+        empty_blob_id: &str,
+    ) -> rusqlite::Result<(ContentCleanup, Option<i64>)> {
+        preview_cleanup_on_conn(
+            &self.conn,
+            &self.blob_columns,
+            Target::Selection {
+                workspace_id,
+                selection,
+            },
+            empty_blob_id,
+        )
+    }
+
+    /// 只读查询选择对应的改动批次（票 133），避免按 Run 逐条循环查询。
+    pub fn selection_batches(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+    ) -> rusqlite::Result<Vec<(String, String)>> {
+        super::erasure::selection_batches(&self.conn, workspace_id, selection)
+    }
+
+    /// 只读预演追踪彻底清除（票 133）。
+    pub fn preview_trace_erasure(
+        &self,
+        workspace_id: &str,
+        selection: &RunSelection,
+        held: &HashMap<String, CleanupRefusal>,
+    ) -> rusqlite::Result<Erased> {
+        super::erasure::preview_erasure_on_conn(
+            &self.conn,
+            &self.blob_columns,
+            Target::Selection {
+                workspace_id,
+                selection,
+            },
+            held,
+        )
+    }
+}
+
+/// 保持首次出现顺序去重 `run_ids`（M4）。
+pub(super) fn dedup_ids(run_ids: &[String]) -> Vec<String> {
+    let mut seen = HashSet::with_capacity(run_ids.len());
+    run_ids
+        .iter()
+        .filter(|id| seen.insert(id.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// 进程占用与暂停的公共 CTE（票 133、票 137）：内容清理与彻底清除的预演、执行共用同一份判断。
+pub(super) fn process_ctes() -> String {
+    format!(
+        "paused(run_id) AS (
+             SELECT DISTINCT run_id FROM run_pause WHERE ended_at IS NULL
+         ),
+         running_proc(run_id) AS (
+             SELECT run_id FROM tool_call WHERE state = 'running'
+             UNION
+             SELECT coalesce(j.source_run_id, i.run_id)
+             FROM terminal_instance i
+             LEFT JOIN background_job j ON j.instance_id = i.id
+             WHERE i.ended_at IS NULL AND coalesce(j.source_run_id, i.run_id) IS NOT NULL
+         ),
+         unsettled(run_id) AS (
+             SELECT DISTINCT run_id FROM ({UNSETTLED_WRITERS}) WHERE run_id IS NOT NULL
+         )"
+    )
+}
+
+fn preview_cleanup_on_conn(
+    conn: &Connection,
     columns: &[(String, String)],
-    run_ids: &[String],
-    empty: &BlobRef,
-    now: i64,
+    target: Target<'_>,
+    empty_blob_id: &str,
+) -> rusqlite::Result<(ContentCleanup, Option<i64>)> {
+    let (mut done, to_clear) = classify_cleanup(conn, target, Cleaning::Preview)?;
+    let earliest = to_clear.iter().map(|r| r.accepted_at).min();
+    done.cleared = to_clear.iter().map(|r| r.run_id.clone()).collect();
+    if !to_clear.is_empty() {
+        let attachments = collect_attachments(conn, &to_clear)?;
+        done.shared_attachments =
+            shared_after_cleanup(conn, columns, attachments, empty_blob_id, &to_clear)?;
+    }
+    Ok((done, earliest))
+}
+
+/// 单条集合查询归类全部目标 Run（票 133、票 137），预演与执行事务内复核共用同一查询与优先级。
+fn classify_cleanup(
+    conn: &Connection,
+    target: Target<'_>,
     cleaning: Cleaning,
-) -> rusqlite::Result<ContentCleanup> {
+) -> rusqlite::Result<(ContentCleanup, Vec<CleanableRun>)> {
     let mut done = ContentCleanup {
         cleared: vec![],
         already_cleared: vec![],
@@ -111,73 +264,325 @@ fn clean_in(
         copies: vec![],
         copies_unverified: None,
     };
-    let mut attachments = vec![];
-    insert_blob(tx, empty, now)?;
-    for run_id in run_ids {
-        match (standing(tx, run_id)?, cleaning) {
-            (None, _) => {}
-            (Some(Standing::Cleared), _) => done.already_cleared.push(run_id.clone()),
-            (Some(Standing::Refused(reason)), Cleaning::Preview | Cleaning::Clean { .. }) => {
-                done.skipped.push(SkippedRun {
-                    run_id: run_id.clone(),
-                    reason,
-                })
-            }
-            _ => {
-                attachments.extend(sent_attachments(tx, run_id)?);
-                clear(tx, run_id, empty.id(), now)?;
-                done.cleared.push(run_id.clone());
-            }
-        }
-    }
-    for (run_id, path, blob) in attachments {
-        if referenced(tx, columns, &blob)? {
-            done.shared_attachments
-                .push(SharedAttachment { run_id, path });
-        }
-    }
-    Ok(done)
-}
+    let mut to_clear = vec![];
+    let ctes = process_ctes();
+    let unfinished = run_unfinished("r");
+    let select = format!(
+        "SELECT r.id, r.turn_id, r.accepted_at, r.content_cleared_at IS NOT NULL,
+                p.run_id IS NOT NULL, {unfinished}, rp.run_id IS NOT NULL, u.run_id IS NOT NULL"
+    );
+    let joins = "LEFT JOIN paused p ON p.run_id = r.id
+                 LEFT JOIN running_proc rp ON rp.run_id = r.id
+                 LEFT JOIN unsettled u ON u.run_id = r.id";
 
-fn standing(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<Option<Standing>> {
-    let found: Option<(bool, bool, bool)> = tx
-        .query_row(
-            "SELECT r.content_cleared_at IS NOT NULL, r.ended_at IS NULL,
-                EXISTS (SELECT 1 FROM run_pause p WHERE p.run_id = r.id AND p.ended_at IS NULL)
-             FROM run r WHERE r.id = ?1",
-            [run_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()?;
-    let Some(found) = found else {
-        return Ok(None);
+    let mut visit = |r: &rusqlite::Row<'_>| -> rusqlite::Result<()> {
+        let run_id: String = r.get(0)?;
+        let turn_id: String = r.get(1)?;
+        let accepted_at: i64 = r.get(2)?;
+        let already_cleared: bool = r.get(3)?;
+        let paused: bool = r.get(4)?;
+        let is_unfinished: bool = r.get(5)?;
+        let proc_running: bool = r.get(6)?;
+        let proc_unsettled: bool = r.get(7)?;
+        let standing = match (
+            already_cleared,
+            paused,
+            is_unfinished,
+            proc_running,
+            proc_unsettled,
+        ) {
+            (true, _, _, _, _) => Standing::Cleared,
+            (false, true, _, _, _) => Standing::Refused(CleanupRefusal::Paused),
+            (false, false, true, _, _) => Standing::Refused(CleanupRefusal::Running),
+            (false, false, false, true, _) => Standing::Refused(CleanupRefusal::ProcessesRunning),
+            (false, false, false, false, true) => {
+                Standing::Refused(CleanupRefusal::ProcessesUnconfirmed)
+            }
+            (false, false, false, false, false) => Standing::Cleanable,
+        };
+        match (standing, cleaning) {
+            (Standing::Cleared, _) => done.already_cleared.push(run_id),
+            (Standing::Refused(reason), Cleaning::Preview | Cleaning::Clean { .. }) => {
+                done.skipped.push(SkippedRun { run_id, reason });
+            }
+            _ => to_clear.push(CleanableRun {
+                run_id,
+                turn_id,
+                accepted_at,
+            }),
+        }
+        Ok(())
     };
-    Ok(Some(match found {
-        (true, _, _) => Standing::Cleared,
-        (false, _, true) => Standing::Refused(CleanupRefusal::Paused),
-        (false, true, false) => Standing::Refused(CleanupRefusal::Running),
-        (false, false, false) => match process_refusal(tx, run_id)? {
-            Some(reason) => Standing::Refused(reason),
-            None => Standing::Cleanable,
-        },
-    }))
+
+    match target {
+        Target::Ids(ids) => {
+            if ids.is_empty() {
+                return Ok((done, to_clear));
+            }
+            let sql = format!(
+                "WITH {ctes}
+                 {select}
+                 FROM json_each(?1) s
+                 JOIN run r ON r.id = s.value
+                 {joins}
+                 ORDER BY s.key"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let mut rows = stmt.query([serde_json::to_string(ids).expect("Run 身份可以序列化")])?;
+            while let Some(row) = rows.next()? {
+                visit(row)?;
+            }
+        }
+        Target::Selection {
+            workspace_id,
+            selection: selection @ RunSelection::Runs { run_ids },
+        } => {
+            if run_ids.is_empty() {
+                return Ok((done, to_clear));
+            }
+            let where_clause = selection_where("r", selection);
+            let sql = format!(
+                "WITH {ctes}
+                 {select}
+                 FROM run r
+                 {joins}
+                 WHERE {where_clause}
+                 ORDER BY r.rowid DESC"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let mut rows = stmt.query(params![
+                workspace_id,
+                serde_json::to_string(run_ids).expect("Run 身份可以序列化")
+            ])?;
+            while let Some(row) = rows.next()? {
+                visit(row)?;
+            }
+        }
+        Target::Selection {
+            workspace_id,
+            selection: selection @ RunSelection::Before { before },
+        } => {
+            let where_clause = selection_where("r", selection);
+            let sql = format!(
+                "WITH {ctes}
+                 {select}
+                 FROM run r
+                 {joins}
+                 WHERE {where_clause}
+                 ORDER BY r.rowid DESC"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let mut rows = stmt.query(params![workspace_id, before])?;
+            while let Some(row) = rows.next()? {
+                visit(row)?;
+            }
+        }
+    }
+    Ok((done, to_clear))
 }
 
-/// 这个 Run 交给模型的附件：路径与内容的 Blob。
-pub(super) fn sent_attachments(
-    tx: &rusqlite::Transaction<'_>,
-    run_id: &str,
+/// 一条已发送附件的路径与内容 Blob。
+pub(super) struct TurnAttachment {
+    pub path: Option<String>,
+    pub blob: String,
+}
+
+/// 一次读取全部已发送附件（按 turn_id 分组并保持 ordinal 顺序），避免按 Run 逐条查询。
+pub(super) fn all_attachments(
+    conn: &Connection,
+) -> rusqlite::Result<HashMap<String, Vec<TurnAttachment>>> {
+    let mut by_turn: HashMap<String, Vec<TurnAttachment>> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT turn_id, path, snapshot_blob FROM turn_context
+         WHERE role = 'attachment' AND snapshot_blob IS NOT NULL
+         ORDER BY turn_id, ordinal",
+    )?;
+    let mut rows = stmt.query([])?;
+    while let Some(r) = rows.next()? {
+        let turn_id: String = r.get(0)?;
+        by_turn.entry(turn_id).or_default().push(TurnAttachment {
+            path: r.get(1)?,
+            blob: r.get(2)?,
+        });
+    }
+    Ok(by_turn)
+}
+
+fn collect_attachments(
+    conn: &Connection,
+    runs: &[CleanableRun],
 ) -> rusqlite::Result<Vec<(String, Option<String>, String)>> {
-    tx.prepare(
-        "SELECT c.path, c.snapshot_blob FROM turn_context c JOIN run r ON r.turn_id = c.turn_id
-         WHERE r.id = ?1 AND c.role = 'attachment' AND c.snapshot_blob IS NOT NULL ORDER BY c.ordinal",
-    )?
-    .query_map([run_id], |r| Ok((run_id.to_owned(), r.get(0)?, r.get(1)?)))?
-    .collect()
+    let by_turn = all_attachments(conn)?;
+    if by_turn.is_empty() {
+        return Ok(vec![]);
+    }
+    let mut found = vec![];
+    for run in runs {
+        if let Some(items) = by_turn.get(&run.turn_id) {
+            for item in items {
+                found.push((run.run_id.clone(), item.path.clone(), item.blob.clone()));
+            }
+        }
+    }
+    Ok(found)
+}
+
+fn shared_after_cleanup(
+    conn: &Connection,
+    columns: &[(String, String)],
+    attachments: Vec<(String, Option<String>, String)>,
+    empty_id: &str,
+    to_clear: &[CleanableRun],
+) -> rusqlite::Result<Vec<SharedAttachment>> {
+    if attachments.is_empty() {
+        return Ok(vec![]);
+    }
+    let cleared_runs: HashSet<&str> = to_clear.iter().map(|r| r.run_id.as_str()).collect();
+    let cleared_turns: HashSet<&str> = to_clear.iter().map(|r| r.turn_id.as_str()).collect();
+    let mut cache: HashMap<String, bool> = HashMap::new();
+    let mut shared = vec![];
+    for (run_id, path, blob) in attachments {
+        let still_held = match cache.get(&blob) {
+            Some(&held) => held,
+            None => {
+                let held = referenced_after_cleanup(
+                    conn,
+                    columns,
+                    &blob,
+                    empty_id,
+                    &cleared_runs,
+                    &cleared_turns,
+                )?;
+                cache.insert(blob, held);
+                held
+            }
+        };
+        if still_held {
+            shared.push(SharedAttachment { run_id, path });
+        }
+    }
+    Ok(shared)
+}
+
+/// 判断附件 `blob` 在本次内容清理后是否仍被其他未清理记录引用（票 133、M4）。
+/// 清理会把所选 Run 的 6 个内容 Blob 列改为 `empty_id`；排除本次清理集合以及（当 `blob == empty_id`
+/// 时）已清理 Run 的占位引用，确保预演与执行 100% 一致且 0 字节附件不会误报为 `SharedAttachment`。
+fn referenced_after_cleanup(
+    conn: &Connection,
+    columns: &[(String, String)],
+    blob: &str,
+    empty_id: &str,
+    cleared_runs: &HashSet<&str>,
+    cleared_turns: &HashSet<&str>,
+) -> rusqlite::Result<bool> {
+    let ignore_cleared_placeholder = blob == empty_id;
+    let is_cleared_run = |run_id: &str, cleared_at: Option<i64>| {
+        cleared_runs.contains(run_id) || (ignore_cleared_placeholder && cleared_at.is_some())
+    };
+    for (table, column) in columns {
+        let held = match (table.as_str(), column.as_str()) {
+            ("attempt", "request_blob" | "response_blob") => {
+                let sql = format!(
+                    "SELECT r.id, r.content_cleared_at FROM attempt a
+                     JOIN model_request m ON m.id = a.model_request_id
+                     JOIN run r ON r.id = m.run_id
+                     WHERE a.\"{column}\" = ?1"
+                );
+                any_uncleaned_run(conn, &sql, blob, &is_cleared_run)?
+            }
+            ("tool_call", "output_blob") => any_uncleaned_run(
+                conn,
+                "SELECT r.id, r.content_cleared_at FROM tool_call c
+                 JOIN run r ON r.id = c.run_id
+                 WHERE c.output_blob = ?1",
+                blob,
+                &is_cleared_run,
+            )?,
+            ("tool_step", "output_blob") => any_uncleaned_run(
+                conn,
+                "SELECT r.id, r.content_cleared_at FROM tool_step s
+                 JOIN tool_call c ON c.id = s.tool_call_id
+                 JOIN run r ON r.id = c.run_id
+                 WHERE s.output_blob = ?1",
+                blob,
+                &is_cleared_run,
+            )?,
+            ("turn", "prompt_blob") => any_uncleaned_turn(
+                conn,
+                "SELECT id FROM turn WHERE prompt_blob = ?1",
+                blob,
+                ignore_cleared_placeholder,
+                cleared_turns,
+            )?,
+            ("turn_context", "snapshot_blob") => any_uncleaned_turn(
+                conn,
+                "SELECT DISTINCT turn_id FROM turn_context WHERE snapshot_blob = ?1",
+                blob,
+                ignore_cleared_placeholder,
+                cleared_turns,
+            )?,
+            _ => conn.query_row(
+                &format!("SELECT EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)"),
+                [blob],
+                |r| r.get(0),
+            )?,
+        };
+        if held {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn any_uncleaned_run(
+    conn: &Connection,
+    sql: &str,
+    blob: &str,
+    is_cleared: &impl Fn(&str, Option<i64>) -> bool,
+) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare(sql)?;
+    let mut rows = stmt.query([blob])?;
+    while let Some(r) = rows.next()? {
+        let run_id: String = r.get(0)?;
+        let cleared_at: Option<i64> = r.get(1)?;
+        if !is_cleared(&run_id, cleared_at) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn any_uncleaned_turn(
+    conn: &Connection,
+    sql: &str,
+    blob: &str,
+    ignore_cleared_placeholder: bool,
+    cleared_turns: &HashSet<&str>,
+) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare(sql)?;
+    let mut rows = stmt.query([blob])?;
+    while let Some(r) = rows.next()? {
+        let turn_id: String = r.get(0)?;
+        if cleared_turns.contains(turn_id.as_str()) {
+            continue;
+        }
+        if !ignore_cleared_placeholder {
+            return Ok(true);
+        }
+        let held_by_uncleaned: bool = conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1 AND content_cleared_at IS NULL)",
+            [&turn_id],
+            |row| row.get(0),
+        )?;
+        if held_by_uncleaned {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 pub(super) fn referenced(
-    tx: &rusqlite::Transaction<'_>,
+    conn: &Connection,
     columns: &[(String, String)],
     blob: &str,
 ) -> rusqlite::Result<bool> {
@@ -188,7 +593,7 @@ pub(super) fn referenced(
         })
         .collect::<Vec<_>>()
         .join(" OR ");
-    tx.query_row(&format!("SELECT {any}"), [blob], |r| r.get(0))
+    conn.query_row(&format!("SELECT {any}"), [blob], |r| r.get(0))
 }
 
 fn clear(

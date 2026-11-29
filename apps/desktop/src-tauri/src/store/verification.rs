@@ -11,7 +11,7 @@ use durio_protocol::verification::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
-use super::runs::{enum_text, insert_blob, parse_enum};
+use super::runs::{enum_text, insert_blob, parse_enum, run_unfinished};
 use super::terminals::{json, parsed};
 use super::{CoreStore, checkpoint_root};
 use crate::blob_store::BlobRef;
@@ -216,14 +216,15 @@ impl CoreStore {
 
     /// 票 75：Workspace 的全部 Task，按受理时间：各自的 Run 数、是否有 Run 仍在受理或执行中，以及 Workspace 根目录。
     pub fn workspace_tasks(&self, workspace_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
-        let mut stmt = self.conn.prepare(
+        let mut stmt = self.conn.prepare(&format!(
             "SELECT t.id, t.created_at, w.root_path, count(r.id),
-                    coalesce(max(r.status IN ('accepted', 'running')), 0),
+                    coalesce(max({}), 0),
                     w.root_volume, w.root_object
              FROM task t JOIN workspace w ON w.id = t.workspace_id
              LEFT JOIN run r ON r.task_id = t.id
              WHERE t.workspace_id = ?1 GROUP BY t.id ORDER BY t.created_at, t.rowid",
-        )?;
+            run_unfinished("r")
+        ))?;
         stmt.query_map([workspace_id], |r| {
             Ok(WorkspaceTask {
                 id: r.get(0)?,

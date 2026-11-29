@@ -386,6 +386,7 @@ const judgment = (over: Partial<ItemJudgment> = {}): ItemJudgment => ({
   conclusion: 'passed',
   basis: 'ToolCall tc-12345 的结果「通过」：被测输入、方法与工具链未变，仍适用',
   evidence: 'tc-1234567890',
+  evidenceErased: false,
   stale: [],
   held: null,
   ...over,
@@ -661,13 +662,36 @@ test('ending with gaps keeps the gaps and says it is neither a pass nor a stage 
           planVersion: 2,
           reason: 'ship the demo',
           conclusion: 'unverified',
-          gaps: [{ ...stale.items[1]!, evidence: null, stale: ['证据已彻底清除'] }],
+          gaps: [{ ...stale.items[1]!, evidence: null, evidenceErased: true, stale: ['证据已彻底清除'] }],
           acceptedAt: 6_000,
         },
       ],
     }),
   );
   assert.match(evidenceGone.acceptances[0]!, /缺口：script:test。证据已彻底清除：script:test。/, '票 130');
+  const proseChanged = reportView(
+    view({
+      report: stale,
+      acceptances: [
+        {
+          taskId: 'task-12345678',
+          planVersion: 2,
+          reason: 'ship the demo',
+          conclusion: 'unverified',
+          gaps: [
+            { ...stale.items[1]!, evidence: null, evidenceErased: true, stale: ['原检查记录已由用户移除（新文案）'] },
+            { ...stale.items[0]!, evidence: null, evidenceErased: false, stale: ['证据已彻底清除'] },
+          ],
+          acceptedAt: 6_000,
+        },
+      ],
+    }),
+  );
+  assert.match(
+    proseChanged.acceptances[0]!,
+    /缺口：script:test、requirement。证据已彻底清除：script:test。/,
+    '票 135: conclusion comes from evidenceErased, not from matching host prose',
+  );
   assert.equal(ended.canEnd, true);
   assert.equal(reportView(view({ report: report() })).canEnd, false, 'nothing to accept when all passed');
   assert.equal(ended.canConfirm, true);

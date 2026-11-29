@@ -483,3 +483,107 @@ fn cleaning_keeps_each_approval_resource_action_but_not_its_paths_and_it_no_long
         .unwrap();
     assert!(!stored.contains("SYNTHETIC_"), "{stored}");
 }
+
+/// M4：0 字节附件的哈希与清理占位 `empty` 相同；清理本 Run（或已有已清理 Run 的占位）不应误报为
+/// `SharedAttachment`，只有其他未清理记录确实引用该 0 字节 Blob 时才报告。
+#[test]
+fn cleaning_a_zero_byte_attachment_is_not_reported_as_shared_unless_another_record_holds_it() {
+    let mut fx = fx();
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    for run in ["r1", "r2"] {
+        accept(&mut fx, run);
+        let req = fx.blobs.put(b"req", "application/json").unwrap();
+        fx.store
+            .begin_attempt(run, "POST", "/responses", &req, &[])
+            .unwrap();
+        fx.store
+            .finish_run(run, &RunStatus::Completed, None)
+            .unwrap();
+        let turn_id: String = fx
+            .store
+            .conn
+            .query_row("SELECT turn_id FROM run WHERE id = ?1", [run], |r| r.get(0))
+            .unwrap();
+        fx.store
+            .conn
+            .execute(
+                "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at) VALUES (?1, 0, 'text/plain', 1)",
+                [empty.id()],
+            )
+            .unwrap();
+        fx.store
+            .conn
+            .execute(
+                "INSERT INTO turn_context (turn_id, ordinal, role, path, sha256, size, state, snapshot_blob, truncated)
+                 VALUES (?1, 1, 'attachment', 'empty.txt', ?2, 0, 'sent', ?2, 0)",
+                (&turn_id, empty.id()),
+            )
+            .unwrap();
+    }
+
+    // r2 未清理且也附带了 0 字节文件：只清理 r1 时应报告共享，预演与执行一致。
+    let preview_one = clean_one(&mut fx, "r1", Cleaning::Preview).unwrap();
+    assert_eq!(
+        preview_one.shared_attachments,
+        vec![durio_protocol::app::SharedAttachment {
+            run_id: "r1".into(),
+            path: Some("empty.txt".into()),
+        }]
+    );
+    // 两者一起清理：没有任何其他未清理记录引用该 0 字节附件，不得因清理占位误报共享。
+    let both = ["r1".to_owned(), "r2".to_owned()];
+    let preview_both = fx
+        .store
+        .clean_run_content(&both, &empty, 7, Cleaning::Preview, |_| Ok(()))
+        .unwrap();
+    assert_eq!(preview_both.shared_attachments, vec![]);
+
+    let cleaned_one = clean_one(&mut fx, "r1", Cleaning::Clean { whole: true }).unwrap();
+    assert_eq!(
+        cleaned_one.shared_attachments,
+        preview_one.shared_attachments
+    );
+
+    // 接着清理 r2：此时 r1 已清理（只剩占位引用），r2 的 0 字节附件不得再被误报为 SharedAttachment。
+    let preview_r2 = clean_one(&mut fx, "r2", Cleaning::Preview).unwrap();
+    assert_eq!(preview_r2.shared_attachments, vec![]);
+    let cleaned_r2 = clean_one(&mut fx, "r2", Cleaning::Clean { whole: true }).unwrap();
+    assert_eq!(cleaned_r2.shared_attachments, vec![]);
+}
+
+/// 票 133：内容清理预演走只读查询，不产生任何数据库写入，也不使 WAL 增长。
+#[test]
+fn content_cleanup_preview_performs_zero_writes_and_does_not_grow_wal() {
+    let mut fx = fx();
+    for i in 0..50 {
+        let run = format!("r-{i}");
+        accept(&mut fx, &run);
+        fx.store
+            .finish_run(&run, &RunStatus::Completed, Some("reply"))
+            .unwrap();
+    }
+    fx.store
+        .conn
+        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+        .unwrap();
+    let wal_path = fx._data.path().join("core.db-wal");
+    let wal_before = std::fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    let changes_before = fx.store.conn.total_changes();
+    let empty = fx.blobs.put(b"", "application/octet-stream").unwrap();
+    let ids: Vec<String> = (0..50).map(|i| format!("r-{i}")).collect();
+
+    let preview = fx
+        .store
+        .clean_run_content(&ids, &empty, 7, Cleaning::Preview, |_| {
+            panic!("preview must not call before_commit")
+        })
+        .unwrap();
+    assert_eq!(preview.cleared.len(), 50);
+    assert_eq!(
+        fx.store.conn.total_changes(),
+        changes_before,
+        "preview must not execute INSERT/UPDATE/DELETE"
+    );
+    let wal_after = std::fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    assert_eq!(wal_after, wal_before, "preview must not grow WAL");
+}

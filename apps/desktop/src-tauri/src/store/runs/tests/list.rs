@@ -96,13 +96,44 @@ fn choosing_every_run_before_a_date_is_resolved_by_the_host_and_a_picked_set_kee
         .selected_runs(&workspace, &RunSelection::Before { before: 2_000 })
         .unwrap();
     assert_eq!(before, ["old-2", "old-1"]);
+    assert_eq!(
+        fx.store
+            .count_selected_runs(&workspace, &RunSelection::Before { before: 2_000 })
+            .unwrap(),
+        before.len(),
+        "票 134: Before count matches selected_runs"
+    );
+    assert_eq!(
+        fx.store
+            .count_selected_runs(&workspace, &RunSelection::Before { before: 1_000 })
+            .unwrap(),
+        0,
+        "票 134: boundary accepted_at < before is strict"
+    );
 
     let picked = RunSelection::Runs {
-        run_ids: vec!["new-1".into(), "old-elsewhere".into(), "missing".into()],
+        run_ids: vec![
+            "new-1".into(),
+            "new-1".into(),
+            "old-elsewhere".into(),
+            "missing".into(),
+        ],
     };
     assert_eq!(
         fx.store.selected_runs(&workspace, &picked).unwrap(),
         ["new-1"]
+    );
+    assert_eq!(
+        fx.store.count_selected_runs(&workspace, &picked).unwrap(),
+        1,
+        "票 134: Runs count deduplicates and filters by workspace"
+    );
+    assert_eq!(
+        fx.store
+            .count_selected_runs(&workspace, &RunSelection::Runs { run_ids: vec![] })
+            .unwrap(),
+        0,
+        "票 134: empty selection counts zero"
     );
 }
 

@@ -257,6 +257,7 @@ fn judgment(item: &PlanItem, conclusion: Conclusion, basis: String) -> ItemJudgm
         conclusion,
         basis,
         evidence: None,
+        evidence_erased: false,
         stale: Vec::new(),
         held: None,
     }

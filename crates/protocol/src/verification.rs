@@ -307,6 +307,10 @@ pub struct ItemJudgment {
     pub basis: String,
     /// 采用的证据（检查证据为 ToolCall，用户确认为确认记录）；没有适用的证据时为 None。
     pub evidence: Option<String>,
+    /// 该缺口原先采用的证据（ToolCall）是否已随追踪彻底清除被删去（票 130、票 135）；
+    /// 由宿主以结构化字段给出，界面不再匹配 `stale` 里的文案。
+    #[serde(default)]
+    pub evidence_erased: bool,
     /// 最近的证据不再适用于当前对象的原因（相关文件、方法、依赖、配置、环境、需求变化或恢复）；仍适用时为空。
     pub stale: Vec<String>,
     /// 此刻重跑这一检查会被拒绝的原因与下一步（相同输入上的已知结果、结局未知、修复已停止）；可以运行时为 None。
