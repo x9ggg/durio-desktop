@@ -84,14 +84,18 @@ export function quickOpenMatches(
 /** 快速打开：每次显示都让宿主重新遍历；之后的磁盘事件只标出清单可能已过期。 */
 export function followQuickOpen(host: { list: () => Promise<ListFiles> }, render: (state: QuickOpenState) => void) {
   let state: QuickOpenState = { shown: false, loading: false, query: '' };
+  let epoch = 0;
+  let seq = 0;
   const update = (change: Partial<QuickOpenState>) => {
     state = { ...state, ...change };
     render(state);
   };
   render(state);
   return {
-    attach: (workspaceId: string | undefined) =>
-      update({
+    attach: (workspaceId: string | undefined) => {
+      epoch += 1;
+      seq += 1;
+      state = {
         shown: false,
         loading: false,
         query: '',
@@ -99,15 +103,27 @@ export function followQuickOpen(host: { list: () => Promise<ListFiles> }, render
         files: undefined,
         error: undefined,
         stale: undefined,
-      }),
-    show: async () => {
-      update({ shown: true, loading: true, query: '', stale: undefined, error: undefined });
-      update({ ...(await listed(host)), loading: false });
+      };
+      render(state);
     },
-    hide: () => update({ shown: false }),
+    show: async () => {
+      const myEpoch = epoch;
+      const mySeq = ++seq;
+      update({ shown: true, loading: true, query: '', stale: undefined, error: undefined });
+      const result = await listed(host);
+      if (myEpoch !== epoch || mySeq !== seq) return;
+      update({ ...result, loading: false });
+    },
+    hide: () => {
+      seq += 1;
+      update({ shown: false, loading: false });
+    },
     /** 对话中的按键：Esc 关闭。 */
     key: (key: string) => {
-      if (key === 'Escape') update({ shown: false });
+      if (key === 'Escape') {
+        seq += 1;
+        update({ shown: false, loading: false });
+      }
     },
     setQuery: (query: string) => update({ query }),
     fileEvent: (event: FileWatchEvent) => {
@@ -193,20 +209,32 @@ export function followSearch(
   render: (state: SearchState) => void,
 ) {
   let state: SearchState = { running: false };
+  let epoch = 0;
+  let seq = 0;
   const update = (next: SearchState) => {
     state = next;
     render(state);
   };
   render(state);
   return {
-    attach: (workspaceId: string | undefined) => update({ running: false, workspaceId }),
+    attach: (workspaceId: string | undefined) => {
+      epoch += 1;
+      seq += 1;
+      update({ running: false, workspaceId });
+    },
     run: async (form: SearchForm) => {
       if (!form.text) return;
+      const myEpoch = epoch;
+      const mySeq = ++seq;
+      const myWorkspaceId = state.workspaceId;
       update({ ...state, running: true, error: undefined });
       try {
-        update({ running: false, workspaceId: state.workspaceId, outcome: await host.search(toQuery(form)) });
+        const outcome = await host.search(toQuery(form));
+        if (myEpoch !== epoch || mySeq !== seq) return;
+        update({ running: false, workspaceId: myWorkspaceId, outcome });
       } catch (error) {
-        update({ running: false, workspaceId: state.workspaceId, error: `无法搜索：${String(error)}` });
+        if (myEpoch !== epoch || mySeq !== seq) return;
+        update({ running: false, workspaceId: myWorkspaceId, error: `无法搜索：${String(error)}` });
       }
     },
     fileEvent: (event: FileWatchEvent) => {

@@ -1,5 +1,13 @@
 // 追踪内容清理（票 129）与彻底清除（票 130）：确认框与结果的文案，以及已清理的 Run 在原内容处的显示。
-import type { CleanupRefusal, ContentCleanup, CopyChoice, InAppCopy, SkippedRun, TraceErasure } from '@durio/protocol';
+import type {
+  CleanupRefusal,
+  ContentCleanup,
+  CopyChoice,
+  InAppCopy,
+  RunSelection,
+  SkippedRun,
+  TraceErasure,
+} from '@durio/protocol';
 
 /** 已清理的 Run 在原内容处显示的文字。 */
 export const CLEARED = '内容已清理';
@@ -79,7 +87,7 @@ export function confirmContentCleanup(plan: ContentCleanup, pick: 'runs' | 'befo
   if (refused) lines.push(`${skipped.length} 个 Run 不能清理：${skipReasons(skipped)}；本次未清理任何 Run`);
   else if (skipped.length > 0) lines.push(`将跳过 ${skipped.length} 个 Run：${skipReasons(skipped)}`);
   return {
-    title: `清理 ${cleared.length} 个 Run 的内容`,
+    title: refused ? '不能清理所选 Run 的内容' : `清理 ${cleared.length} 个 Run 的内容`,
     lines,
     skipped: skippedRuns(skipped),
     canConfirm: !refused && cleared.length > 0,
@@ -124,15 +132,16 @@ export function confirmTraceErasure(plan: TraceErasure, pick: 'runs' | 'before')
   if (copies.length > 0) {
     const named = copies.map((c) => `${COPY[c.kind]} ${c.path}`).join('、');
     lines.push(`这些应用内副本仍含这些记录：${named}；默认保留；勾选哪一份就删除整份副本`);
-  } else {
+  } else if (!plan.copiesUnverified) {
     lines.push('没有其他应用内副本含这些记录');
   }
+  if (plan.copiesUnverified) lines.push(plan.copiesUnverified);
   lines.push('已导出的外部副本与 Time Machine 备份不受应用控制，不会被删除', '删除是普通的文件删除，不是安全擦除');
   const refused = pick === 'runs' && skipped.length > 0;
   if (refused) lines.push(`${skipped.length} 个 Run 不能彻底清除：${skipReasons(skipped)}；本次未清理任何 Run`);
   else if (skipped.length > 0) lines.push(`将跳过 ${skipped.length} 个 Run：${skipReasons(skipped)}`);
   return {
-    title: `彻底清除 ${erased.length} 个 Run`,
+    title: refused ? '不能彻底清除所选 Run' : `彻底清除 ${erased.length} 个 Run`,
     lines,
     skipped: skippedRuns(skipped),
     canConfirm: !refused && erased.length > 0,
@@ -171,4 +180,145 @@ export function erasureOutcome({ erased, skipped, copies, copiesUnverified }: Tr
   ]
     .filter(Boolean)
     .join('；');
+}
+
+export type CleanupKind = 'content' | 'erase';
+
+/** 预演得到的确认框：绑定发起预演时的 `workspaceId`，切换 Workspace 后不能再拿去执行。 */
+export type AskedCleanup =
+  | { kind: 'content'; workspaceId: string; selection: RunSelection; plan: ContentCleanup }
+  | { kind: 'erase'; workspaceId: string; selection: RunSelection; plan: TraceErasure };
+
+export type CleanupNotice = { error: boolean; text: string; skipped?: string[] };
+
+export type CleanupBarState = {
+  workspaceId: string | undefined;
+  choosing: boolean;
+  asked: AskedCleanup | undefined;
+  ticked: string[];
+  busy: boolean;
+  notice: CleanupNotice | undefined;
+};
+
+export type CleanupBarHost = {
+  previewContent: (workspaceId: string, selection: RunSelection) => Promise<ContentCleanup>;
+  previewErasure: (workspaceId: string, selection: RunSelection) => Promise<TraceErasure>;
+  cleanContent: (workspaceId: string, selection: RunSelection, copies: CopyChoice) => Promise<ContentCleanup>;
+  eraseRuns: (workspaceId: string, selection: RunSelection, copies: CopyChoice) => Promise<TraceErasure>;
+};
+
+const emptyBar = (workspaceId: string | undefined): CleanupBarState => ({
+  workspaceId,
+  choosing: false,
+  asked: undefined,
+  ticked: [],
+  busy: false,
+  notice: undefined,
+});
+
+/**
+ * 清除操作栏的控制器：按 Workspace 隔离状态与异步预演。切换 Workspace 会立刻清空确认框、勾选和提示并作废在途
+ * 预演；重叠预演只采纳最新一次；确认执行始终使用确认框绑定的 `workspaceId`，跨 Workspace 的旧确认框直接拒绝。
+ */
+export function followCleanupBar(
+  host: CleanupBarHost,
+  onState: (state: CleanupBarState) => void,
+  onCleaned: () => void,
+) {
+  let state: CleanupBarState = emptyBar(undefined);
+  let epoch = 0;
+  let askSeq = 0;
+  const set = (change: Partial<CleanupBarState>) => {
+    state = { ...state, ...change };
+    onState(state);
+  };
+  return {
+    attach(workspaceId: string | undefined) {
+      epoch += 1;
+      askSeq += 1;
+      state = emptyBar(workspaceId);
+      onState(state);
+    },
+    cancel() {
+      epoch += 1;
+      askSeq += 1;
+    },
+    openChoices() {
+      if (state.workspaceId !== undefined && !state.busy) set({ choosing: true });
+    },
+    closeChoices() {
+      askSeq += 1;
+      set({ choosing: false });
+    },
+    cancelAsked() {
+      if (state.busy) return;
+      askSeq += 1;
+      set({ asked: undefined, ticked: [] });
+    },
+    toggleCopy(path: string, checked: boolean) {
+      const ticked = checked
+        ? state.ticked.includes(path)
+          ? state.ticked
+          : [...state.ticked, path]
+        : state.ticked.filter((p) => p !== path);
+      set({ ticked });
+    },
+    async ask(kind: CleanupKind, selection: RunSelection) {
+      const workspaceId = state.workspaceId;
+      if (workspaceId === undefined || state.busy) return;
+      const myEpoch = epoch;
+      const mySeq = ++askSeq;
+      set({ notice: undefined, choosing: false, asked: undefined, ticked: [] });
+      try {
+        if (kind === 'content') {
+          const plan = await host.previewContent(workspaceId, selection);
+          if (myEpoch !== epoch || mySeq !== askSeq) return;
+          set({ asked: { kind, workspaceId, selection, plan } });
+        } else {
+          const plan = await host.previewErasure(workspaceId, selection);
+          if (myEpoch !== epoch || mySeq !== askSeq) return;
+          set({ asked: { kind, workspaceId, selection, plan } });
+        }
+      } catch (error) {
+        if (myEpoch !== epoch || mySeq !== askSeq) return;
+        set({ notice: { error: true, text: String(error) } });
+      }
+    },
+    async confirm(explicit?: AskedCleanup) {
+      const asked = explicit ?? state.asked;
+      if (!asked || state.busy || asked !== state.asked || asked.workspaceId !== state.workspaceId) return;
+      const myEpoch = epoch;
+      const targetWorkspace = asked.workspaceId;
+      const copies = copyChoice(asked.plan, state.ticked);
+      set({ busy: true });
+      try {
+        if (asked.kind === 'content') {
+          const done = await host.cleanContent(targetWorkspace, asked.selection, copies);
+          if (myEpoch !== epoch) return;
+          set({
+            busy: false,
+            asked: undefined,
+            ticked: [],
+            notice: { error: false, text: cleanupOutcome(done), skipped: skippedRuns(done.skipped) },
+          });
+        } else {
+          const done = await host.eraseRuns(targetWorkspace, asked.selection, copies);
+          if (myEpoch !== epoch) return;
+          set({
+            busy: false,
+            asked: undefined,
+            ticked: [],
+            notice: { error: false, text: erasureOutcome(done), skipped: skippedRuns(done.skipped) },
+          });
+        }
+        onCleaned();
+      } catch (error) {
+        if (myEpoch !== epoch) return;
+        // 内容清理的宿主说明自成一句：普通失败写「内容清理未完成：原因」，账本已落盘而提交失败写「当前清理未完成，意图已记账，
+        // 恢复后会补做」（裁定 T3／T3b），界面原样显示。
+        const text = asked.kind === 'content' ? String(error) : `彻底清除未完成：${String(error)}`;
+        set({ busy: false, asked: undefined, ticked: [], notice: { error: true, text } });
+      }
+    },
+  };
 }

@@ -73,7 +73,16 @@ type RowView = {
 export type Row =
   (RowView & { kind: 'entry'; path: string; name: string; entry: TreeEntry }) | (RowView & { kind: 'note' });
 
-type Session = { host: TreeHost; effects: TreeEffects; state: TreeState; render: (state: TreeState) => void };
+type Session = {
+  host: TreeHost;
+  effects: TreeEffects;
+  state: TreeState;
+  render: (state: TreeState) => void;
+  /** 每次切换 Workspace 递增；旧 Workspace 的迟到响应一律丢弃。 */
+  epoch: number;
+  /** 每个目录路径最近一次列出请求的序号；慢响应不覆盖较新的列出结果。 */
+  listSeq: Map<string, number>;
+};
 
 const EMPTY: TreeState = { listings: {}, expanded: [''], working: false, busy: [] };
 
@@ -82,7 +91,7 @@ const EMPTY: TreeState = { listings: {}, expanded: [''], working: false, busy: [
  * 并说明原因。不论结果如何，操作所在的目录都重新列出，树显示磁盘上的实际情况。
  */
 export function followTree(host: TreeHost, effects: TreeEffects, render: (state: TreeState) => void) {
-  const s: Session = { host, effects, render, state: EMPTY };
+  const s: Session = { host, effects, render, state: EMPTY, epoch: 0, listSeq: new Map() };
   render(s.state);
   return {
     /** 当前 Workspace 变化：从根目录重新开始。 */
@@ -125,14 +134,20 @@ export function followTree(host: TreeHost, effects: TreeEffects, render: (state:
 export type Tree = ReturnType<typeof followTree>;
 
 async function attach(s: Session, workspaceId: string | undefined, root: string | undefined) {
+  const epoch = ++s.epoch;
+  s.listSeq.clear();
   update(s, { ...EMPTY, selected: undefined, dialog: undefined, notice: undefined, workspaceId, root });
   if (!workspaceId) return;
-  await list(s, '');
+  await list(s, '', epoch);
+  if (s.epoch !== epoch) return;
   const busy = await s.host.busy(workspaceId).catch(() => undefined);
-  if (busy && busy.workspaceId === s.state.workspaceId) update(s, { busy: busy.paths });
+  if (s.epoch === epoch && busy && busy.workspaceId === s.state.workspaceId) update(s, { busy: busy.paths });
 }
 
-async function list(s: Session, path: string) {
+async function list(s: Session, path: string, epoch = s.epoch) {
+  if (s.epoch !== epoch) return;
+  const seq = (s.listSeq.get(path) ?? 0) + 1;
+  s.listSeq.set(path, seq);
   update(s, { listings: { ...s.state.listings, [path]: s.state.listings[path] ?? { kind: 'loading' } } });
   let listing: Listing;
   try {
@@ -144,14 +159,16 @@ async function list(s: Session, path: string) {
   } catch (error) {
     listing = { kind: 'failed', text: `无法列出：${String(error)}` };
   }
+  if (s.epoch !== epoch || s.listSeq.get(path) !== seq) return;
   update(s, { listings: { ...s.state.listings, [path]: listing } });
 }
 
-async function toggle(s: Session, path: string) {
+async function toggle(s: Session, path: string, epoch = s.epoch) {
+  if (s.epoch !== epoch) return;
   const expanded = s.state.expanded;
   if (expanded.includes(path)) return update(s, { expanded: expanded.filter((p) => p !== path) });
   update(s, { expanded: [...expanded, path] });
-  await list(s, path);
+  await list(s, path, epoch);
 }
 
 async function activate(s: Session, entry: TreeEntry) {
@@ -221,6 +238,8 @@ function warned(s: Session, paths: string[]): boolean {
 
 /** 交给宿主执行；之后重新列出所在目录，完成时更新标签与选择，否则在对话中说明。 */
 async function operate(s: Session, operation: FileOperation, folder: string) {
+  const epoch = s.epoch;
+  const dialog = s.state.dialog;
   update(s, { working: true });
   let outcome: FileOperationOutcome | string;
   try {
@@ -228,54 +247,60 @@ async function operate(s: Session, operation: FileOperation, folder: string) {
   } catch (error) {
     outcome = `没有操作：无法联系宿主（${String(error)}）。`;
   }
+  if (s.epoch !== epoch) return;
   update(s, { working: false });
   if (typeof outcome === 'string' || outcome.outcome !== 'done') {
     const problem = typeof outcome === 'string' ? outcome : outcomeText(outcome);
-    update(s, { dialog: s.state.dialog && { ...s.state.dialog, problem } });
-    return list(s, folder);
+    update(s, { dialog: s.state.dialog === dialog && dialog ? { ...dialog, problem } : s.state.dialog });
+    return list(s, folder, epoch);
   }
   update(s, { dialog: undefined });
-  await list(s, folder);
-  await DONE[operation.kind](s, operation, outcome);
+  await list(s, folder, epoch);
+  if (s.epoch !== epoch) return;
+  await DONE[operation.kind](s, operation, outcome, epoch);
 }
 
 type Done = Extract<FileOperationOutcome, { outcome: 'done' }>;
 
-const DONE: Record<FileOperation['kind'], (s: Session, op: FileOperation, done: Done) => Promise<void>> = {
-  createFile: async (s, _op, done) => {
-    update(s, { selected: done.path, notice: { tone: 'ok', text: `已新建 ${done.path}` } });
-    await s.effects.open(done.path);
-  },
-  createDirectory: async (s, _op, done) => {
-    update(s, { selected: done.path, notice: { tone: 'ok', text: `已新建文件夹 ${done.path}` } });
-    await toggle(s, done.path);
-  },
-  rename: async (s, op, done) => {
-    const from = (op as Extract<FileOperation, { kind: 'rename' }>).path;
-    const renamed = (p: string) =>
-      p === from ? done.path : p.startsWith(`${from}/`) ? done.path + p.slice(from.length) : p;
-    const listings = Object.fromEntries(Object.entries(s.state.listings).filter(([p]) => renamed(p) === p));
-    const expanded = s.state.expanded.map(renamed);
-    update(s, {
-      selected: done.path,
-      expanded,
-      listings,
-      notice: { tone: 'ok', text: `已将 ${from} 重命名为 ${done.path}` },
-    });
-    await s.effects.moved({ from: done.previous ?? '', to: done.absolute, fromPath: from, toPath: done.path });
-    for (const path of expanded.filter((p) => !listings[p])) await list(s, path);
-  },
-  delete: async (s, _op, done) => {
-    const gone = (p: string) => p === done.path || p.startsWith(`${done.path}/`);
-    update(s, {
-      selected: undefined,
-      expanded: s.state.expanded.filter((p) => !gone(p)),
-      listings: Object.fromEntries(Object.entries(s.state.listings).filter(([p]) => !gone(p))),
-      notice: { tone: 'ok', text: `已将 ${done.path} 移到废纸篓（可在访达中恢复）` },
-    });
-    await s.effects.removed(done.absolute);
-  },
-};
+const DONE: Record<FileOperation['kind'], (s: Session, op: FileOperation, done: Done, epoch: number) => Promise<void>> =
+  {
+    createFile: async (s, _op, done) => {
+      update(s, { selected: done.path, notice: { tone: 'ok', text: `已新建 ${done.path}` } });
+      await s.effects.open(done.path);
+    },
+    createDirectory: async (s, _op, done, epoch) => {
+      update(s, { selected: done.path, notice: { tone: 'ok', text: `已新建文件夹 ${done.path}` } });
+      await toggle(s, done.path, epoch);
+    },
+    rename: async (s, op, done, epoch) => {
+      const from = (op as Extract<FileOperation, { kind: 'rename' }>).path;
+      const renamed = (p: string) =>
+        p === from ? done.path : p.startsWith(`${from}/`) ? done.path + p.slice(from.length) : p;
+      const listings = Object.fromEntries(Object.entries(s.state.listings).filter(([p]) => renamed(p) === p));
+      const expanded = s.state.expanded.map(renamed);
+      update(s, {
+        selected: done.path,
+        expanded,
+        listings,
+        notice: { tone: 'ok', text: `已将 ${from} 重命名为 ${done.path}` },
+      });
+      await s.effects.moved({ from: done.previous ?? '', to: done.absolute, fromPath: from, toPath: done.path });
+      for (const path of expanded.filter((p) => !listings[p])) {
+        if (s.epoch !== epoch) return;
+        await list(s, path, epoch);
+      }
+    },
+    delete: async (s, _op, done) => {
+      const gone = (p: string) => p === done.path || p.startsWith(`${done.path}/`);
+      update(s, {
+        selected: undefined,
+        expanded: s.state.expanded.filter((p) => !gone(p)),
+        listings: Object.fromEntries(Object.entries(s.state.listings).filter(([p]) => !gone(p))),
+        notice: { tone: 'ok', text: `已将 ${done.path} 移到废纸篓（可在访达中恢复）` },
+      });
+      await s.effects.removed(done.absolute);
+    },
+  };
 
 /** 没有完成的操作怎么说。 */
 export function outcomeText(outcome: Exclude<FileOperationOutcome, Done>): string {
@@ -295,6 +320,7 @@ export function outcomeText(outcome: Exclude<FileOperationOutcome, Done>): strin
 
 /** 磁盘事件：重新列出受影响的、正在显示的目录；重新同步时全部重新列出。 */
 async function fileEvent(s: Session, event: FileWatchEvent) {
+  const epoch = s.epoch;
   const { workspaceId, root, listings } = s.state;
   if (event.workspaceId !== workspaceId || root === undefined) return;
   const shown = Object.keys(listings);
@@ -302,7 +328,10 @@ async function fileEvent(s: Session, event: FileWatchEvent) {
     event.kind === 'resync'
       ? shown
       : shown.filter((dir) => event.paths.some((p) => touches(p, absolute(s.state, dir))));
-  for (const dir of touched) await list(s, dir);
+  for (const dir of touched) {
+    if (s.epoch !== epoch) return;
+    await list(s, dir, epoch);
+  }
 }
 
 /** 路径 `changed` 是否影响目录 `dir` 的列出：就是这个目录，或是它的直接子项。 */

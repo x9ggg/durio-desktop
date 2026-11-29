@@ -1,14 +1,18 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { ContentCleanup, RunSummary, ToolCallView, TraceErasure } from '@durio/protocol';
+import type { ContentCleanup, CopyChoice, RunSelection, RunSummary, ToolCallView, TraceErasure } from '@durio/protocol';
 import {
   cleanupOutcome,
   confirmContentCleanup,
   confirmTraceErasure,
   copyChoice,
   erasureOutcome,
+  followCleanupBar,
   skippedRuns,
   shownCommand,
+  type CleanupBarHost,
+  type CleanupBarState,
 } from './contentCleanupView.ts';
 import { describeToolCall, runRow, traceState } from './runView.ts';
 import { turnContextView } from './turnContextView.ts';
@@ -335,5 +339,211 @@ test('评审修复 变异补测: a single copy is listed, and a copy with no out
   assert.equal(
     erasureOutcome(erasure({ copies: [{ kind: 'snapshot', path: '/b/y.db', savedAt: 1, outcome: null }] })),
     '已彻底清除 2 个 Run，合计显示「历史不完整」；保留 /b/y.db',
+  );
+});
+
+test('F-H1: confirmTraceErasure never claims no in-app copies when copiesUnverified is present', () => {
+  const unverifiedOnly = confirmTraceErasure(
+    erasure({ copies: [], copiesUnverified: '未能核实副本：无法读取 /r' }),
+    'runs',
+  );
+  assert.ok(
+    unverifiedOnly.lines.includes('未能核实副本：无法读取 /r'),
+    `expected unverified warning:\n${unverifiedOnly.lines.join('\n')}`,
+  );
+  assert.equal(
+    unverifiedOnly.lines.includes('没有其他应用内副本含这些记录'),
+    false,
+    'must not claim there are no other in-app copies when verification failed',
+  );
+
+  const mixed = confirmTraceErasure(
+    erasure({
+      copies: [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1, outcome: null }],
+      copiesUnverified: '未能核实副本：无法读取 /r',
+    }),
+    'runs',
+  );
+  assert.ok(mixed.lines.some((l) => l.includes('这些应用内副本仍含这些记录：迁移前快照 /b/x.db')));
+  assert.ok(mixed.lines.includes('未能核实副本：无法读取 /r'));
+  assert.equal(mixed.lines.includes('没有其他应用内副本含这些记录'), false);
+});
+
+test('票 139: when a manual pick is refused as a whole, neither erasure nor cleanup title claims N runs will be removed', () => {
+  const mixedErasure = erasure({
+    erased: ['r3'],
+    skipped: [{ runId: 'r1', reason: 'pinned' }],
+  });
+  const refusedErase = confirmTraceErasure(mixedErasure, 'runs');
+  assert.equal(refusedErase.title, '不能彻底清除所选 Run');
+  assert.equal(refusedErase.canConfirm, false);
+  assert.ok(refusedErase.lines.some((l) => l.includes('本次未清理任何 Run')));
+  assert.deepEqual(refusedErase.skipped, ['r1：有已固定的批次，可以取消固定']);
+
+  const allRefusedErase = confirmTraceErasure(
+    erasure({ erased: [], skipped: [{ runId: 'r1', reason: 'pinned' }] }),
+    'runs',
+  );
+  assert.equal(allRefusedErase.title, '不能彻底清除所选 Run');
+  assert.equal(allRefusedErase.canConfirm, false);
+
+  const byDateErase = confirmTraceErasure(mixedErasure, 'before');
+  assert.equal(byDateErase.title, '彻底清除 1 个 Run');
+  assert.equal(byDateErase.canConfirm, true);
+  assert.ok(byDateErase.lines.some((l) => l.includes('将跳过 1 个 Run')));
+
+  const mixedCleanup = plan({
+    cleared: ['r3'],
+    skipped: [{ runId: 'r1', reason: 'running' }],
+  });
+  const refusedClean = confirmContentCleanup(mixedCleanup, 'runs');
+  assert.equal(refusedClean.title, '不能清理所选 Run 的内容');
+  assert.equal(refusedClean.canConfirm, false);
+  assert.ok(refusedClean.lines.some((l) => l.includes('本次未清理任何 Run')));
+  assert.deepEqual(refusedClean.skipped, ['r1：尚未结束，请先结束它']);
+
+  const byDateClean = confirmContentCleanup(mixedCleanup, 'before');
+  assert.equal(byDateClean.title, '清理 1 个 Run 的内容');
+  assert.equal(byDateClean.canConfirm, true);
+  assert.ok(byDateClean.lines.some((l) => l.includes('将跳过 1 个 Run')));
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+test('C-1: switching workspace resets cleanup bar state, drops in-flight previews, and refuses stale confirmation dialogs', async () => {
+  const executed: Array<{
+    kind: 'content' | 'erase';
+    workspaceId: string;
+    selection: RunSelection;
+    copies: CopyChoice;
+  }> = [];
+  const previewA = deferred<TraceErasure>();
+  const previewAFail = deferred<ContentCleanup>();
+  const states: CleanupBarState[] = [];
+  let cleaned = 0;
+
+  const host: CleanupBarHost = {
+    previewContent: () => previewAFail.promise,
+    previewErasure: () => previewA.promise,
+    cleanContent: async (workspaceId, selection, copies) => {
+      executed.push({ kind: 'content', workspaceId, selection, copies });
+      return plan();
+    },
+    eraseRuns: async (workspaceId, selection, copies) => {
+      executed.push({ kind: 'erase', workspaceId, selection, copies });
+      return erasure();
+    },
+  };
+
+  const bar = followCleanupBar(
+    host,
+    (state) => states.push(state),
+    () => {
+      cleaned += 1;
+    },
+  );
+  const last = () => states.at(-1)!;
+  const selection: RunSelection = { kind: 'before', before: 100 };
+
+  // 1. Open dialog in w1, tick a copy, then switch to w2 -> all state resets and stale confirm is refused.
+  bar.attach('w1');
+  bar.openChoices();
+  assert.equal(last().choosing, true);
+  const eraseAsk = bar.ask('erase', selection);
+  previewA.resolve(erasure({ copies: [{ kind: 'snapshot', path: '/b/x.db', savedAt: 1, outcome: null }] }));
+  await eraseAsk;
+  const askedFromA = last().asked!;
+  assert.equal(askedFromA.workspaceId, 'w1');
+  bar.toggleCopy('/b/x.db', true);
+  assert.deepEqual(last().ticked, ['/b/x.db']);
+
+  bar.attach('w2');
+  assert.deepEqual(last(), {
+    workspaceId: 'w2',
+    choosing: false,
+    asked: undefined,
+    ticked: [],
+    busy: false,
+    notice: undefined,
+  });
+
+  // Even if a stale click handler invokes confirm with w1's asked snapshot after switching to w2, it must refuse.
+  await bar.confirm(askedFromA);
+  assert.deepEqual(executed, [], 'must never run Workspace A confirmation against Workspace B');
+  assert.equal(cleaned, 0);
+
+  // 2. Switching workspace while ask() is in flight discards both late resolve and late reject.
+  const inFlightFail = bar.ask('content', selection);
+  bar.attach('w3');
+  previewAFail.reject(new Error('w2 preview failed'));
+  await inFlightFail;
+  assert.equal(last().workspaceId, 'w3');
+  assert.equal(last().asked, undefined);
+  assert.equal(last().notice, undefined);
+});
+
+test('C-1: overlapping ask() previews keep only the latest response, and execution binds asked.workspaceId', async () => {
+  const firstPreview = deferred<ContentCleanup>();
+  const secondPreview = deferred<TraceErasure>();
+  const execErase = deferred<TraceErasure>();
+  const executed: Array<{ workspaceId: string; selection: RunSelection; copies: CopyChoice }> = [];
+  const states: CleanupBarState[] = [];
+  let cleaned = 0;
+
+  const bar = followCleanupBar(
+    {
+      previewContent: () => firstPreview.promise,
+      previewErasure: () => secondPreview.promise,
+      cleanContent: async () => plan(),
+      eraseRuns: (workspaceId, selection, copies) => {
+        executed.push({ workspaceId, selection, copies });
+        return execErase.promise;
+      },
+    },
+    (state) => states.push(state),
+    () => {
+      cleaned += 1;
+    },
+  );
+  const last = () => states.at(-1)!;
+  const selA: RunSelection = { kind: 'runs', runIds: ['r1'] };
+  const selB: RunSelection = { kind: 'runs', runIds: ['r2'] };
+
+  bar.attach('w1');
+  const p1 = bar.ask('content', selA);
+  const p2 = bar.ask('erase', selB);
+  secondPreview.resolve(erasure({ erased: ['r2'] }));
+  await p2;
+  assert.equal(last().asked?.kind, 'erase');
+  firstPreview.resolve(plan({ cleared: ['r1'] }));
+  await p1;
+  assert.equal(last().asked?.kind, 'erase', 'stale earlier preview must not overwrite the newer dialog');
+
+  // Confirm runs with w1; switching to w2 while in flight does not clobber w2 state or fire onCleaned in w2.
+  const running = bar.confirm();
+  assert.equal(last().busy, true);
+  assert.deepEqual(executed, [{ workspaceId: 'w1', selection: selB, copies: { shown: [], delete: [] } }]);
+  bar.attach('w2');
+  execErase.resolve(erasure({ erased: ['r2'] }));
+  await running;
+  assert.equal(last().workspaceId, 'w2');
+  assert.equal(last().notice, undefined, 'w1 completion must not write a notice into w2');
+  assert.equal(cleaned, 0, 'w1 completion must not reset w2 selection');
+});
+
+test('C-1: RunsPanel mounts ContentCleanupBar keyed by workspaceId', () => {
+  const source = readFileSync(new URL('./RunsPanel.tsx', import.meta.url), 'utf8');
+  assert.match(
+    source,
+    /<ContentCleanupBar\b[\s\S]*?\bkey=\{workspaceId\b/,
+    'ContentCleanupBar must be keyed by workspaceId',
   );
 });

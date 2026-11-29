@@ -18,7 +18,7 @@ export function GitCommitBox(
       <p className="text-muted">将提交的文件</p>
       <CommitFiles files={view.files} />
       <p className="text-muted">{view.note}</p>
-      <p role="status" className="text-warn empty:hidden">
+      <p role="status" className="text-active empty:hidden">
         {view.pending}
       </p>
       <p hidden={view.noUnsaved} className="text-muted">

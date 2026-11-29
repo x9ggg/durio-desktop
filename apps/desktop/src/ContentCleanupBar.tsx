@@ -1,77 +1,61 @@
 // Run 列表上的「清除…」：内容清理（票 129）与彻底清除（票 130）。宿主预演后在页面内确认，确认后执行。
 import { invoke } from '@tauri-apps/api/core';
-import { useState } from 'react';
-import type { ContentCleanup, RunSelection, TraceErasure } from '@durio/protocol';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ContentCleanup, TraceErasure } from '@durio/protocol';
 import {
-  cleanupOutcome,
   confirmContentCleanup,
   confirmTraceErasure,
-  copyChoice,
-  erasureOutcome,
-  skippedRuns,
+  followCleanupBar,
+  type CleanupBarState,
 } from './contentCleanupView.ts';
 import { selectionOf, type RunPick } from './runListView.ts';
 
-type Asked =
-  | { kind: 'content'; selection: RunSelection; plan: ContentCleanup }
-  | { kind: 'erase'; selection: RunSelection; plan: TraceErasure };
-
 export function ContentCleanupBar(props: { workspaceId: string | undefined; pick: RunPick; onCleaned: () => void }) {
-  const { workspaceId, pick } = props;
-  const [choosing, setChoosing] = useState(false);
-  const [asked, setAsked] = useState<Asked>();
-  // 应用内副本默认保留；逐份勾选的才删除（评审修复 D-2）。
-  const [ticked, setTicked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ error: boolean; text: string; skipped?: string[] }>();
+  const { workspaceId, pick, onCleaned } = props;
+  const onCleanedRef = useRef(onCleaned);
+  onCleanedRef.current = onCleaned;
+  const [state, setState] = useState<CleanupBarState>({
+    workspaceId,
+    choosing: false,
+    asked: undefined,
+    ticked: [],
+    busy: false,
+    notice: undefined,
+  });
+  const bar = useMemo(
+    () =>
+      followCleanupBar(
+        {
+          previewContent: (ws, selection) =>
+            invoke<ContentCleanup>('preview_content_cleanup', { workspaceId: ws, selection }),
+          previewErasure: (ws, selection) =>
+            invoke<TraceErasure>('preview_trace_erasure', { workspaceId: ws, selection }),
+          cleanContent: (ws, selection, copies) =>
+            invoke<ContentCleanup>('clean_run_content', { workspaceId: ws, selection, copies }),
+          eraseRuns: (ws, selection, copies) =>
+            invoke<TraceErasure>('erase_runs', { workspaceId: ws, selection, copies }),
+        },
+        setState,
+        () => onCleanedRef.current(),
+      ),
+    [],
+  );
+  useEffect(() => {
+    bar.attach(workspaceId);
+    return () => bar.cancel();
+  }, [bar, workspaceId]);
+
   const selection = selectionOf(pick);
   if (workspaceId === undefined) return null;
 
-  async function ask(kind: Asked['kind'], selection: RunSelection) {
-    setNotice(undefined);
-    setChoosing(false);
-    setTicked([]);
-    try {
-      if (kind === 'content') {
-        const plan = await invoke<ContentCleanup>('preview_content_cleanup', { workspaceId, selection });
-        setAsked({ kind, selection, plan });
-      } else {
-        const plan = await invoke<TraceErasure>('preview_trace_erasure', { workspaceId, selection });
-        setAsked({ kind, selection, plan });
-      }
-    } catch (error) {
-      setNotice({ error: true, text: String(error) });
-    }
-  }
-
-  async function run(asked: Asked) {
-    setBusy(true);
-    try {
-      if (asked.kind === 'content') {
-        const done = await invoke<ContentCleanup>('clean_run_content', {
-          workspaceId,
-          selection: asked.selection,
-          copies: copyChoice(asked.plan, ticked),
-        });
-        setNotice({ error: false, text: cleanupOutcome(done), skipped: skippedRuns(done.skipped) });
-      } else {
-        const done = await invoke<TraceErasure>('erase_runs', {
-          workspaceId,
-          selection: asked.selection,
-          copies: copyChoice(asked.plan, ticked),
-        });
-        setNotice({ error: false, text: erasureOutcome(done), skipped: skippedRuns(done.skipped) });
-      }
-      props.onCleaned();
-    } catch (error) {
-      // 内容清理的宿主说明自成一句：普通失败写「内容清理未完成：原因」，账本已落盘而提交失败写「当前清理未完成，意图已记账，
-      // 恢复后会补做」（裁定 T3／T3b），界面原样显示。
-      const text = asked.kind === 'content' ? String(error) : `彻底清除未完成：${String(error)}`;
-      setNotice({ error: true, text });
-    }
-    setBusy(false);
-    setAsked(undefined);
-  }
+  // 即使在 effect 重置之前，跨 Workspace 切帧时也绝不展示上一个 Workspace 的确认框或提示。
+  const sameWorkspace = state.workspaceId === workspaceId;
+  const choosing = sameWorkspace && state.choosing;
+  const asked = sameWorkspace && state.asked?.workspaceId === workspaceId ? state.asked : undefined;
+  // 应用内副本默认保留；逐份勾选的才删除（评审修复 D-2）。
+  const ticked = sameWorkspace ? state.ticked : [];
+  const busy = sameWorkspace && state.busy;
+  const notice = sameWorkspace ? state.notice : undefined;
 
   const confirm =
     asked &&
@@ -84,7 +68,7 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
       {selection && !asked && !choosing && (
         <button
           type="button"
-          onClick={() => setChoosing(true)}
+          onClick={() => bar.openChoices()}
           className="self-start rounded-md border border-line px-2 py-0.5"
         >
           清除…
@@ -94,21 +78,21 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => void ask('content', selection)}
+            onClick={() => void bar.ask('content', selection)}
             className="rounded-md border border-line px-2 py-0.5"
           >
             内容清理：删内容、留骨架和用量
           </button>
           <button
             type="button"
-            onClick={() => void ask('erase', selection)}
+            onClick={() => void bar.ask('erase', selection)}
             className="rounded-md border border-line px-2 py-0.5"
           >
             彻底清除：连同用量与改动批次一起删除
           </button>
           <button
             type="button"
-            onClick={() => setChoosing(false)}
+            onClick={() => bar.closeChoices()}
             className="rounded-md border border-line px-2 py-0.5"
           >
             取消
@@ -133,9 +117,7 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
               <input
                 type="checkbox"
                 checked={ticked.includes(copy.path)}
-                onChange={(e) =>
-                  setTicked(e.target.checked ? [...ticked, copy.path] : ticked.filter((p) => p !== copy.path))
-                }
+                onChange={(e) => bar.toggleCopy(copy.path, e.target.checked)}
               />
               删除整份副本 {copy.path}
             </label>
@@ -144,15 +126,16 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
             <button
               type="button"
               disabled={!confirm.canConfirm || busy}
-              onClick={() => void run(asked)}
+              onClick={() => void bar.confirm(asked)}
               className="rounded-md border border-line px-2 py-0.5 disabled:opacity-50"
             >
               {asked.kind === 'content' ? '确认清理' : '确认彻底清除'}
             </button>
             <button
               type="button"
-              onClick={() => setAsked(undefined)}
-              className="rounded-md border border-line px-2 py-0.5"
+              disabled={busy}
+              onClick={() => bar.cancelAsked()}
+              className="rounded-md border border-line px-2 py-0.5 disabled:opacity-50"
             >
               取消
             </button>
