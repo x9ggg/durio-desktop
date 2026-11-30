@@ -12,6 +12,7 @@ import {
   type SnapshotRestored,
   type SnapshotRestoreOptions,
   type StartupProgress,
+  type WatchState,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
@@ -19,6 +20,7 @@ import { EditorPanel, useEditor } from './EditorPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
+import { ProjectPage } from './ProjectPage.tsx';
 import { ProjectSidebar } from './ProjectSidebar.tsx';
 import {
   followProjects,
@@ -423,7 +425,37 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
     projectsState.error,
     currentProject?.project,
   );
-  const showProjectPage = viewMode === 'project' && !!renderProjectPage && !!currentProject;
+  const watchWorkspaceId = currentWorkspace?.workspace.id;
+  const sync = editor.state.sync;
+  const watchKind =
+    sync?.kind === 'unavailable' && watchWorkspaceId
+      ? 'unavailable'
+      : (sync?.kind === 'watching' || sync?.kind === 'resyncing') && watchWorkspaceId
+        ? 'watching'
+        : 'notWatching';
+  const watchDetail = sync?.kind === 'unavailable' ? sync.detail : undefined;
+  const projectWatchState = useMemo<WatchState>(() => {
+    if (watchKind === 'watching' && watchWorkspaceId) {
+      return { state: 'watching', workspaceId: watchWorkspaceId };
+    }
+    if (watchKind === 'unavailable' && watchWorkspaceId) {
+      return { state: 'unavailable', workspaceId: watchWorkspaceId, detail: watchDetail ?? '' };
+    }
+    return { state: 'notWatching' };
+  }, [watchKind, watchWorkspaceId, watchDetail]);
+
+  const projectPageRenderer =
+    renderProjectPage ??
+    ((project: ProjectView) => (
+      <ProjectPage
+        project={project}
+        watchState={projectWatchState}
+        editor={editor.editor}
+        onProjectRenamed={() => void projects.refresh()}
+        onOpenVerification={() => setViewMode('workbench')}
+      />
+    ));
+  const showProjectPage = viewMode === 'project' && !!currentProject;
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
@@ -451,7 +483,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
               >
                 切换项目（⌘P #）
               </button>
-              {renderProjectPage && currentProject && (
+              {currentProject && (
                 <div role="tablist" aria-label="工作台视图" className="flex items-center gap-1">
                   <button
                     type="button"
@@ -480,7 +512,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
           <CurrentWorkspace view={panel.current} />
         </Panel>
-        {showProjectPage && currentProject && renderProjectPage(currentProject)}
+        {showProjectPage && currentProject && projectPageRenderer(currentProject)}
         <div hidden={showProjectPage} className="flex min-w-0 flex-col gap-6">
           <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
           <EditorPanel workspace={currentWorkspace} {...editor} />
