@@ -154,27 +154,29 @@ impl BlockedStartup {
             });
         }
         let (area, model, corrupt_suffix) = self.backup_parts();
+        let recovered = self.recovered.clone();
         let backup_path = backup_dir.to_path_buf();
         let outcome = tokio::task::spawn_blocking(move || {
             let _guard = guard;
             let blobs = BlobStore::new(area.clone());
-            crate::full_backup::restore_backup(
+            let outcome = crate::full_backup::restore_backup(
                 &area,
                 &blobs,
                 &backup_path,
                 SCHEMA_VERSION,
                 &model,
                 corrupt_suffix,
-            )
+            )?;
+            if matches!(outcome, FullBackupRestoreOutcome::Restored { .. }) {
+                if let Err(error) = area.exit_cleanly() {
+                    eprintln!("[durio] {error}");
+                }
+                recovered.store(true, Ordering::SeqCst);
+            }
+            Ok::<_, String>(outcome)
         })
         .await
         .map_err(|e| format!("从完整备份恢复任务未完成：{e}"))??;
-        if matches!(outcome, FullBackupRestoreOutcome::Restored { .. }) {
-            if let Err(error) = self.area.exit_cleanly() {
-                eprintln!("[durio] {error}");
-            }
-            self.recovered.store(true, Ordering::SeqCst);
-        }
         Ok(outcome)
     }
 
@@ -251,9 +253,14 @@ impl BlockedStartup {
             return Err("恢复已完成，应用正在重启，请勿重复操作".into());
         }
         let area = self.area.clone();
+        let recovered = self.recovered.clone();
         let result = tokio::task::spawn_blocking(move || {
             let _guard = guard;
-            crate::snapshot_restore::sideline_for_fresh_store(&area)
+            let res = crate::snapshot_restore::sideline_for_fresh_store(&area);
+            if res.is_ok() {
+                recovered.store(true, Ordering::SeqCst);
+            }
+            res
         })
         .await
         .map_err(|e| format!("新建空库任务未完成：{e}"))?;
@@ -267,9 +274,6 @@ impl BlockedStartup {
         }
         if let Err(problem) = append_host_log(&self.area, record) {
             eprintln!("[durio] {problem}");
-        }
-        if result.is_ok() {
-            self.recovered.store(true, Ordering::SeqCst);
         }
         result
     }
@@ -933,6 +937,33 @@ impl Host {
         self.lifecycle.seal_for_recovery();
         self.shutdown().await;
         Ok(())
+    }
+
+    /// 核心库历史全文检索（票 153、票 19 Q19、D1；票 152 运行期损坏捕获）：
+    /// 在阻塞线程经独立只读 WAL 连接执行，不占主写锁；若命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB`
+    /// 立即触发运行中损坏停写闸门，防止独立只读连接绕过损坏检测。
+    pub async fn search_history(
+        &self,
+        query: &durio_protocol::app::HistorySearchQuery,
+    ) -> Result<durio_protocol::app::HistorySearchResult, String> {
+        let db_path = self.area.core_db();
+        let query = query.clone();
+        let result =
+            tokio::task::spawn_blocking(move || crate::store::search_history_at(&db_path, &query))
+                .await
+                .map_err(|e| format!("历史搜索任务未完成：{e}"))?;
+        match result {
+            Ok(found) => Ok(found),
+            Err(error) => {
+                if CoreStore::is_corruption_error(&error) {
+                    self.halt_on_corruption(
+                        vec![error.to_string()],
+                        StoreCorruptionSource::Runtime,
+                    );
+                }
+                Err(format!("历史搜索失败：{error}"))
+            }
+        }
     }
 
     /// 创建完整备份（票 151）：与 `restore_from_full_backup` 共用序列化锁，并核查退出／受理状态，
@@ -3782,5 +3813,114 @@ mod tests {
             assert!(restarted.workbench.current().unwrap().is_none());
             restarted.shutdown().await;
         }
+    }
+
+    /// 票 152：`Host::search_history` 使用独立只读 WAL 连接执行全文检索；若 `fts_document`
+    /// 页损坏命中 `SQLITE_CORRUPT`，同样立刻触发 `StoreCorruptionSource::Runtime` 停写闸门。
+    #[tokio::test]
+    async fn search_history_hitting_corrupt_fts_table_trips_runtime_write_halt() {
+        let data = tempfile::tempdir().unwrap();
+        let ws_dir = tempfile::tempdir().unwrap();
+        let other_ws = tempfile::tempdir().unwrap();
+
+        {
+            let Launched::Ready(host) = start_on(data.path()).await else {
+                panic!("fresh start must succeed");
+            };
+            {
+                let mut store = CoreStore::lock(host.workbench.store()).unwrap();
+                let ws = store
+                    .register_workspace(ws_dir.path().to_str().unwrap())
+                    .unwrap();
+                let binding = durio_protocol::app::ProviderBinding {
+                    agent_provider: "pi-sdk".into(),
+                    sdk_package: "pkg".into(),
+                    sdk_version: "1".into(),
+                    adapter_version: "1".into(),
+                    service_id: None,
+                    model_service: "svc".into(),
+                    model_id: "m".into(),
+                    protocol: "openai-responses".into(),
+                    upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                    relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                    credential_source: None,
+                    model_source: None,
+                    parameters: None,
+                };
+                store
+                    .accept_run(crate::store::NewRun {
+                        run_id: "r-fts",
+                        workspace_id: &ws.id,
+                        input: "unique_fts_corruption_probe_token",
+                        binding: &binding,
+                    })
+                    .unwrap();
+                store
+                    .finish_run(
+                        "r-fts",
+                        &durio_protocol::app::RunStatus::Completed,
+                        Some("probe reply"),
+                    )
+                    .unwrap();
+            }
+            host.shutdown().await;
+        }
+
+        // 干净退出后定点破坏 `fts_document` 根页（不动页 1 与 sqlite_schema）。
+        corrupt_table_root_page(&data.path().join("core.db"), "fts_document");
+
+        let (Launched::Ready(host), events) = start_on_capturing(data.path()).await else {
+            panic!("clean exit with intact header/schema enters Ready");
+        };
+        assert_eq!(host.store_corruption_status(), None);
+
+        let err = host
+            .search_history(&durio_protocol::app::HistorySearchQuery {
+                query: "unique_fts_corruption_probe_token".into(),
+                project_id: None,
+                entity_kinds: None,
+                limit: None,
+            })
+            .await
+            .unwrap_err();
+        assert!(
+            err.contains("malformed") || err.contains("corrupt"),
+            "expected SQLITE_CORRUPT from search_history: {err}"
+        );
+
+        let status = host
+            .store_corruption_status()
+            .expect("search_history SQLITE_CORRUPT must trip StoreCorruptionGate");
+        assert_eq!(status.source, StoreCorruptionSource::Runtime);
+        assert!(
+            events
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, UiEvent::StoreCorruption(c) if c.source == StoreCorruptionSource::Runtime)),
+            "UiEvent::StoreCorruption(Runtime) must be emitted"
+        );
+        assert!(
+            std::fs::read_to_string(data.path().join("exit.marker"))
+                .unwrap()
+                .starts_with("corrupt:")
+        );
+        let write_err = CoreStore::lock(host.workbench.store())
+            .unwrap()
+            .register_workspace(other_ws.path().to_str().unwrap())
+            .unwrap_err();
+        assert!(
+            write_err.to_string().contains("停写保护态")
+                || write_err.to_string().contains("readonly"),
+            "subsequent write must be refused after search_history halt: {write_err}"
+        );
+
+        host.shutdown().await;
+        drop(host);
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("next start must enter BlockedStartup after search_history corruption halt");
+        };
+        assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
+        blocked.shutdown();
     }
 }

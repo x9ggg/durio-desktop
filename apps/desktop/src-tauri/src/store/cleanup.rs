@@ -62,6 +62,18 @@ struct CleanableRun {
 pub struct CleanupSnapshot {
     conn: Connection,
     blob_columns: Vec<(String, String)>,
+    corruption: std::sync::Arc<super::StoreCorruptionGate>,
+}
+
+impl Drop for CleanupSnapshot {
+    fn drop(&mut self) {
+        if let Some(msg) = super::read_corruption_err(&self.conn) {
+            self.corruption.trip(
+                vec![msg],
+                durio_protocol::app::StoreCorruptionSource::Runtime,
+            );
+        }
+    }
 }
 
 impl CoreStore {
@@ -69,13 +81,29 @@ impl CoreStore {
     pub fn cleanup_snapshot(&self) -> rusqlite::Result<CleanupSnapshot> {
         let blob_columns = self.blob_reference_columns()?;
         let path = self.conn.path().ok_or(rusqlite::Error::InvalidQuery)?;
-        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        conn.busy_timeout(Duration::from_secs(5))?;
-        conn.execute_batch("BEGIN")?;
+        let observe = |err: rusqlite::Error| {
+            if CoreStore::is_corruption_error(&err) {
+                self.enter_read_only_halt();
+                self.corruption.trip(
+                    vec![err.to_string()],
+                    durio_protocol::app::StoreCorruptionSource::Runtime,
+                );
+            }
+            err
+        };
+        let conn =
+            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(observe)?;
+        conn.busy_timeout(Duration::from_secs(5)).map_err(observe)?;
+        conn.execute_batch("BEGIN").map_err(observe)?;
         // 轻量读取固定 WAL 读事务快照，不扫描 run 表。
         conn.query_row("SELECT id FROM run LIMIT 1", [], |r| r.get::<_, String>(0))
-            .optional()?;
-        Ok(CleanupSnapshot { conn, blob_columns })
+            .optional()
+            .map_err(observe)?;
+        Ok(CleanupSnapshot {
+            conn,
+            blob_columns,
+            corruption: self.corruption.clone(),
+        })
     }
 
     /// 清理 `run_ids` 里能清理的 Run（核心库里没有的忽略），在一个事务里完成；`before_commit` 在提交之前

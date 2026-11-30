@@ -670,21 +670,14 @@ async fn erase_project(
     off_main(move || erasure.erase_project(&project_id, &copies)).await?
 }
 
-/// 核心库历史全文检索（票 153、票 19 Q19、D1）：在阻塞线程经独立只读 WAL 连接执行，不占主写锁。
+/// 核心库历史全文检索（票 153、票 19 Q19、D1；票 152 运行期损坏捕获）：经 `Host::search_history`
+/// 在阻塞线程用独立只读 WAL 连接执行，命中 `SQLITE_CORRUPT`/`SQLITE_NOTADB` 时自动触发停写保护。
 #[tauri::command]
 async fn search_history(
     host: State<'_, Host>,
     query: HistorySearchQuery,
 ) -> Result<HistorySearchResult, String> {
-    let store = host.workbench.store().clone();
-    off_main(move || {
-        let db_path = {
-            let guard = store::CoreStore::lock(&store)?;
-            guard.area().core_db()
-        };
-        store::search_history_at(&db_path, &query).map_err(|error| format!("历史搜索失败：{error}"))
-    })
-    .await?
+    host.search_history(&query).await
 }
 
 #[tauri::command]

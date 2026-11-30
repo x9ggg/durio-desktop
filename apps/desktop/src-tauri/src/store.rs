@@ -1551,7 +1551,7 @@ impl StoreCorruptionGate {
 }
 
 /// 读取 SQLite 连接上最近一次错误码；仅当主错误码为 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB` 时返回错误描述。
-fn read_corruption_err(conn: &Connection) -> Option<String> {
+pub(in crate::store) fn read_corruption_err(conn: &Connection) -> Option<String> {
     // SAFETY: `conn.handle()` 返回当前 `rusqlite::Connection` 持有的有效 `sqlite3*` 句柄；
     // `sqlite3_errcode` / `sqlite3_errmsg` 在持锁连接上只读查询最近一次错误并立即拷贝为 `String`。
     unsafe {

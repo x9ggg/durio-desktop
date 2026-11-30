@@ -15,6 +15,8 @@ type Observer = Box<dyn Fn(&QuitView) + Send + Sync>;
 struct State {
     view: QuitView,
     accepting: bool,
+    /// 一旦由恢复或损坏重启永久封锁，即不可被 `cancel` 重新开放，也不可再推进 `begin_stop_with`／`begin_final`（票 152）。
+    sealed: bool,
     epoch: u64,
 }
 
@@ -32,6 +34,7 @@ impl Default for Lifecycle {
             observer: OnceLock::new(),
             state: Mutex::new(State {
                 accepting: true,
+                sealed: false,
                 epoch: 0,
                 view: QuitView {
                     revision: 0,
@@ -69,12 +72,16 @@ impl Lifecycle {
     /// 是否处于空闲且开放新受理的状态（既无进行中的退出确认，也未被恢复／重启永久封锁）。
     pub fn is_idle_accepting(&self) -> bool {
         let state = unpoisoned(&self.state);
-        state.accepting && state.view.phase == QuitPhase::Idle && state.view.id.is_none()
+        !state.sealed
+            && state.accepting
+            && state.view.phase == QuitPhase::Idle
+            && state.view.id.is_none()
     }
 
-    /// 运行中损坏停写后准备重启进入启动恢复门禁：封锁后续新受理并推进 epoch（票 152）。
+    /// 运行中损坏停写后准备重启进入启动恢复门禁：永久封锁后续新受理与既有退出确认并推进 epoch（票 152）。
     pub fn seal_for_recovery(&self) {
         let mut state = unpoisoned(&self.state);
+        state.sealed = true;
         state.accepting = false;
         state.epoch += 1;
         self.epochs.send_replace(state.epoch);
@@ -89,11 +96,16 @@ impl Lifecycle {
         check: impl FnOnce() -> Result<(), E>,
     ) -> Result<Result<(), E>, String> {
         let mut state = unpoisoned(&self.state);
-        if !state.accepting || state.view.phase != QuitPhase::Idle || state.view.id.is_some() {
+        if state.sealed
+            || !state.accepting
+            || state.view.phase != QuitPhase::Idle
+            || state.view.id.is_some()
+        {
             return Err("应用正在退出或重启，不能开始恢复".into());
         }
         match check() {
             Ok(()) => {
+                state.sealed = true;
                 state.accepting = false;
                 state.epoch += 1;
                 self.epochs.send_replace(state.epoch);
@@ -125,7 +137,7 @@ impl Lifecycle {
 
     pub fn request(&self, resources: Vec<QuitResource>) -> QuitView {
         let mut state = unpoisoned(&self.state);
-        if state.view.id.is_some() || !state.accepting {
+        if state.sealed || state.view.id.is_some() || !state.accepting {
             return state.view.clone();
         }
         state.view.revision += 1;
@@ -147,6 +159,9 @@ impl Lifecycle {
         work: impl FnOnce() -> Result<T, String>,
     ) -> Result<(QuitView, Option<T>), String> {
         let mut state = unpoisoned(&self.state);
+        if state.sealed {
+            return Err("应用正在恢复或重启，已停止受理退出确认".into());
+        }
         if state.view.id.as_deref() != Some(id) || state.view.phase != QuitPhase::Review {
             return Err("退出请求已变化，请读取当前状态".into());
         }
@@ -172,6 +187,9 @@ impl Lifecycle {
 
     pub fn cancel(&self, id: &str) -> Result<QuitView, String> {
         let mut state = unpoisoned(&self.state);
+        if state.sealed {
+            return Err("应用正在恢复或重启，不能取消并重新开放受理".into());
+        }
         if state.view.id.as_deref() != Some(id) {
             return Err("退出请求已变化".into());
         }
@@ -196,7 +214,10 @@ impl Lifecycle {
     ) -> QuitView {
         use durio_protocol::lifecycle::QuitResourceState;
         let mut state = unpoisoned(&self.state);
-        if state.view.id.as_deref() != Some(id) || state.view.phase != QuitPhase::Stopping {
+        if state.sealed
+            || state.view.id.as_deref() != Some(id)
+            || state.view.phase != QuitPhase::Stopping
+        {
             return state.view.clone();
         }
         let settled = problems.is_empty()
@@ -222,6 +243,9 @@ impl Lifecycle {
         start: impl FnOnce(QuitView) -> T,
     ) -> Result<(QuitView, Option<T>), String> {
         let mut state = unpoisoned(&self.state);
+        if state.sealed {
+            return Err("应用正在恢复或重启，不能提交退出确认".into());
+        }
         if state.view.id.as_deref() != Some(id) {
             return Err("退出请求已变化".into());
         }
@@ -285,4 +309,55 @@ impl Admission {
 
 fn refused() -> String {
     "应用正在退出或这次受理已失效，未启动新活动".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 票 152：退出确认弹窗打开期间若触发 `seal_for_recovery`，后续 `cancel`、`begin_stop` 与 `begin_final`
+    /// 均须被拒绝，绝不允许重新开放 `accepting` 或启动冲突的退出提交。
+    #[test]
+    fn seal_for_recovery_cannot_be_reopened_by_cancel_or_raced_by_begin_final() {
+        // 情形 1：处于 QuitPhase::Review（弹窗已打开）时触发 seal_for_recovery
+        let lc = Arc::new(Lifecycle::default());
+        let review = lc.request(Vec::new());
+        let id = review.id.expect("request opens a quit id");
+        assert_eq!(review.phase, QuitPhase::Review);
+
+        lc.seal_for_recovery();
+
+        assert!(!lc.is_idle_accepting());
+        assert!(lc.enter().is_err(), "admission must be refused after seal");
+        let cancel_err = lc.cancel(&id).unwrap_err();
+        assert!(cancel_err.contains("恢复或重启"), "{cancel_err}");
+        let stop_err = lc.begin_stop(&id).unwrap_err();
+        assert!(stop_err.contains("恢复或重启"), "{stop_err}");
+        assert!(
+            lc.enter().is_err(),
+            "failed cancel must never reopen admission"
+        );
+
+        // 情形 2：处于 QuitPhase::Ready 时触发 seal_for_recovery，begin_final 与 cancel 均拒绝
+        let lc2 = Arc::new(Lifecycle::default());
+        let id2 = lc2.request(Vec::new()).id.unwrap();
+        lc2.begin_stop(&id2).unwrap();
+        let ready = lc2.complete_stop(&id2, Vec::new(), Vec::new());
+        assert_eq!(ready.phase, QuitPhase::Ready);
+
+        lc2.seal_for_recovery();
+
+        let final_err = lc2.begin_final(&id2, false, |_| ()).unwrap_err();
+        assert!(final_err.contains("恢复或重启"), "{final_err}");
+        assert!(lc2.cancel(&id2).is_err());
+        assert!(lc2.enter().is_err());
+
+        // 情形 3：空闲态触发 seal_for_recovery 后，request() 不得再新建退出确认
+        let lc3 = Arc::new(Lifecycle::default());
+        lc3.seal_for_recovery();
+        let after = lc3.request(Vec::new());
+        assert_eq!(after.id, None);
+        assert_eq!(after.phase, QuitPhase::Idle);
+        assert!(lc3.enter().is_err());
+    }
 }
