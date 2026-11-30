@@ -1043,3 +1043,120 @@ test('ticket 146: duplicate relative paths across roots stay isolated for listin
   assert.deepEqual(b.calls.removed, ['/work/be/src/extra.ts']);
   assert.ok(b.last().expanded.includes(treeNodeKey('w1', 'src')), 'w1 stays expanded');
 });
+
+test('ticket 146: multi-root fileEvent coalesces gitStatus per workspace and cancels pending reads on project switch', async () => {
+  const gitCalls: string[] = [];
+  let inFlight = 0;
+  let maxConcurrent = 0;
+  let gate: ReturnType<typeof deferred<GitTreeStatus>> | undefined;
+  const states: TreeState[] = [];
+
+  const tree = followTree(
+    {
+      list: async (path) => listed(path, [entry('a.ts')]),
+      perform: async (op) => done(op),
+      busy: async (workspaceId) => ({ workspaceId, paths: [] }),
+      gitStatus: async (workspaceId) => {
+        gitCalls.push(workspaceId);
+        inFlight += 1;
+        maxConcurrent = Math.max(maxConcurrent, inFlight);
+        try {
+          if (gate && workspaceId === 'w1') return await gate.promise;
+          return readyGit(workspaceId === 'w1' ? '/work/fe' : '/work/be', `branch-${gitCalls.length}`);
+        } finally {
+          inFlight -= 1;
+        }
+      },
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (s) => states.push(s),
+    { gitCoalesceDelayMs: 10 },
+  );
+
+  await tree.attachProject(makeProjectView([makeWs('w1', '/work/fe'), makeWs('w2', '/work/be')]));
+  assert.deepEqual(gitCalls, ['w1', 'w2']);
+  gitCalls.length = 0;
+  maxConcurrent = 0;
+
+  // Rapid burst of 5 file events on w1 coalesces into 1 debounced single-flight scan (and never scans w2).
+  gate = deferred<GitTreeStatus>();
+  await Promise.all([
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/a.ts'] }),
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/a.ts'] }),
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/a.ts'] }),
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/a.ts'] }),
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/a.ts'] }),
+  ]);
+  await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(gitCalls, ['w1'], '5 burst events coalesce into 1 single-flight gitStatus call');
+  assert.equal(maxConcurrent, 1, 'burst must never run concurrent gitStatus scans for the same root');
+
+  // Another event arriving while w1 is in flight queues at most 1 follow-up; switching projects cancels it.
+  await tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/a.ts'] });
+  const staleGate = gate;
+  gate = undefined;
+  await tree.attachProject(makeProjectView([makeWs('w3', '/work/other')]));
+  staleGate.resolve(readyGit('/work/fe', 'stale-branch'));
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(states.at(-1)!.workspaceId, 'w3');
+  assert.equal(
+    states.at(-1)!.gitByWorkspace,
+    undefined,
+    'cancelled old-project gitStatus must never pollute new project',
+  );
+  assert.deepEqual(gitCalls, ['w1'], 'queued follow-up timer was cancelled on project switch');
+});
+
+test('ticket 146: single-root attachProject guards post-await metadata update with epoch', async () => {
+  const firstList = deferred<ListDirectory>();
+  let listCount = 0;
+  const states: TreeState[] = [];
+  const tree = followTree(
+    {
+      list: () => {
+        listCount += 1;
+        return listCount === 1 ? firstList.promise : Promise.resolve(listed('', [entry('new.ts')]));
+      },
+      perform: async (op) => done(op),
+      busy: async (workspaceId) => ({ workspaceId, paths: [] }),
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (s) => states.push(s),
+  );
+
+  const projOld: ProjectView = {
+    project: {
+      id: 'p-old',
+      name: 'Old',
+      createdAt: 1,
+      pinnedAt: null,
+      archivedAt: null,
+      lastOpenedAt: 1,
+      activeWorkspaceId: 'w1',
+    },
+    workspaces: [makeWs('w1', '/work/same')],
+    activeWorkspace: makeWs('w1', '/work/same'),
+  };
+  const projNew: ProjectView = {
+    project: {
+      id: 'p-new',
+      name: 'New',
+      createdAt: 2,
+      pinnedAt: null,
+      archivedAt: null,
+      lastOpenedAt: 2,
+      activeWorkspaceId: 'w1',
+    },
+    workspaces: [makeWs('w1', '/work/same')],
+    activeWorkspace: makeWs('w1', '/work/same'),
+  };
+
+  const pOld = tree.attachProject(projOld);
+  const pNew = tree.attachProject(projNew);
+  await pNew;
+  assert.equal(states.at(-1)!.projectId, 'p-new');
+
+  firstList.resolve(listed('', [entry('old.ts')]));
+  await pOld;
+  assert.equal(states.at(-1)!.projectId, 'p-new', 'stale single-root attachProject must not overwrite newer projectId');
+});

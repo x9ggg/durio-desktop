@@ -483,30 +483,49 @@ function FileHeader({
   const [adding, setAdding] = useState(false);
   const [addNotice, setAddNotice] = useState<WorkspaceNotice>();
   const [duplicateOwner, setDuplicateOwner] = useState<DuplicateProjectDisclosure>();
+  const mountedRef = useRef(true);
+  const activeTabKeyRef = useRef(tab.key);
+  const addTokenRef = useRef(0);
+  activeTabKeyRef.current = tab.key;
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      addTokenRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    addTokenRef.current += 1;
+    setAdding(false);
     setAddNotice(undefined);
     setDuplicateOwner(undefined);
   }, [tab.key]);
 
   const handleAddWorkspace = async () => {
     if (!onAddWorkspace || adding) return;
+    const requestedKey = tab.key;
+    const token = ++addTokenRef.current;
+    const isCurrent = () =>
+      mountedRef.current && addTokenRef.current === token && activeTabKeyRef.current === requestedKey;
     setAdding(true);
     setAddNotice(undefined);
     setDuplicateOwner(undefined);
     try {
       const outcome = await onAddWorkspace();
-      if (!outcome) return;
+      if (!isCurrent() || !outcome) return;
       const projected = describeAddWorkspaceOutcome(outcome);
       setAddNotice(projected.notice);
       setDuplicateOwner(projected.duplicateOwner);
       if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
-        await editor.reload(tab.key);
+        await editor.reload(requestedKey);
       }
     } catch (error) {
+      if (!isCurrent()) return;
       setAddNotice({ tone: 'err', text: `未能加入工作目录：${String(error)}` });
     } finally {
-      setAdding(false);
+      if (isCurrent()) setAdding(false);
     }
   };
 

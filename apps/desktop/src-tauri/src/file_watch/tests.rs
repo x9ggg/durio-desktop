@@ -922,6 +922,47 @@ fn refresh_git_metadata_for_and_set_external_git_for_only_update_target_workspac
         "sibling w-b must not be disturbed when refreshing w-a"
     );
 
+    // 未监听的 workspace_id 或 root 不匹配时必须返回 NotWatching，且绝不泄漏新监听器或发射事件。
+    let unwatched_dir = repo.area.path().join("unwatched");
+    std::fs::create_dir(&unwatched_dir).unwrap();
+    let unwatched_dir = unwatched_dir.canonicalize().unwrap();
+    seen.lock().unwrap().clear();
+    assert_eq!(
+        watch.refresh_git_metadata_for("w-unwatched", &unwatched_dir),
+        WatchState::NotWatching
+    );
+    assert_eq!(
+        watch.refresh_git_metadata_for("w-a", &plain_b),
+        WatchState::NotWatching
+    );
+    let probe = unwatched_dir.join("probe.txt");
+    std::fs::write(&probe, b"must not watch\n").unwrap();
+    std::thread::sleep(Duration::from_millis(120));
+    let leaked: Vec<_> = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| match e {
+            FileWatchEvent::Changed {
+                workspace_id,
+                paths,
+            } => {
+                workspace_id == "w-unwatched"
+                    || paths
+                        .iter()
+                        .any(|p| p.starts_with(unwatched_dir.to_str().unwrap()))
+            }
+            FileWatchEvent::Resync { workspace_id, .. } => {
+                workspace_id == "w-unwatched" || workspace_id == "w-a"
+            }
+        })
+        .cloned()
+        .collect();
+    assert!(
+        leaked.is_empty(),
+        "unwatched or mismatched refresh_git_metadata_for must not spawn a watcher or resync: {leaked:?}"
+    );
+
     // 用 set_external_git_for 清除 w-a 的外部监听；未监听的 w-unknown 返回 NotWatching；w-b 照常收到事件。
     assert_eq!(
         watch.set_external_git_for("w-unknown", None),

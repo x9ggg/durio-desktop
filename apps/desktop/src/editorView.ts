@@ -623,14 +623,20 @@ async function reloadTab(s: Session, key: string): Promise<Tab | undefined> {
     fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
     return undefined;
   }
+  const nextWorkspaceId = ownerWorkspaceOf(file, tab.workspaceId);
+  const ownershipChanged = nextWorkspaceId !== tab.workspaceId;
+  if (ownershipChanged && nextWorkspaceId !== undefined) {
+    s.projectWorkspaces.add(nextWorkspaceId);
+  }
   patch(s, key, {
-    ...fresh(s, file, ownerWorkspaceOf(file, tab.workspaceId)),
+    ...fresh(s, file, nextWorkspaceId),
     ...CLEARED,
     saved: undefined,
     current: undefined,
     problem: undefined,
   });
   update(s, { opening: false, comparing: s.state.comparing?.key === key ? undefined : s.state.comparing });
+  if (ownershipChanged) persistCurrentProjectTabs(s);
   const replacement = find(s, key)!;
   await forget(s, key);
   return currentTab(s, replacement);
@@ -1335,6 +1341,8 @@ async function projectChanged(
   update(s, {
     projectId: nextProjectId,
     workspaceId: target?.workspaceId,
+    sync: undefined,
+    syncByWorkspace: undefined,
     tabs: [],
     active: undefined,
     opening: false,

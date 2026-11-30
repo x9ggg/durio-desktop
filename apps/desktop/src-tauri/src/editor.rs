@@ -135,14 +135,26 @@ impl Editor {
                         });
                     (PathBuf::from(path), preferred, candidates)
                 } else {
-                    let root = match self.workbench.root()? {
-                        Ok(root) => root,
-                        Err(reason) => return Ok(OpenFile::NotOpened { path: None, reason }),
+                    let Some(active) = project.active_workspace.as_ref() else {
+                        return Ok(OpenFile::NotOpened {
+                            path: None,
+                            reason: FileRefusal::NoWorkspace,
+                        });
                     };
-                    let preferred = project
-                        .active_workspace
-                        .as_ref()
-                        .map(|w| (w.workspace.id.clone(), root.clone()));
+                    let root = match &active.directory {
+                        DirectoryState::Available { .. } => {
+                            PathBuf::from(&active.workspace.root_path)
+                        }
+                        DirectoryState::Unavailable { problem } => {
+                            return Ok(OpenFile::NotOpened {
+                                path: None,
+                                reason: FileRefusal::WorkspaceUnavailable {
+                                    problem: problem.clone(),
+                                },
+                            });
+                        }
+                    };
+                    let preferred = Some((active.workspace.id.clone(), root.clone()));
                     (root.join(path), preferred, candidates)
                 }
             }

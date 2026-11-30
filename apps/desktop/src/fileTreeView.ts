@@ -18,6 +18,7 @@ import { fileProblemText, refusalText, update, type Move } from './editorView.ts
 import { GIT_STATUS_LABEL, gitHeadText, gitMark, gitRows } from './gitTreeView.ts';
 import { primaryWorkspace, workspaceDirName } from './projectView.ts';
 import type { Tone } from './runView.ts';
+import { createWatchCoalescer, type WatchCoalescer } from './watchCoalesce.ts';
 import { describeDirectory } from './workspaceView.ts';
 
 export type Listing =
@@ -109,6 +110,12 @@ export type Row =
   | (RowView & { kind: 'entry'; workspaceId?: string; path: string; name: string; entry: TreeEntry })
   | (RowView & { kind: 'note'; workspaceId?: string });
 
+type RootGitRunner = {
+  coalescer: WatchCoalescer;
+  wait: () => Promise<void>;
+  cancel: () => void;
+};
+
 type Session = {
   host: TreeHost;
   effects: TreeEffects;
@@ -118,8 +125,9 @@ type Session = {
   epoch: number;
   /** 每个 `(workspaceId, relativePath)` 目录键最近一次列出请求的序号；慢响应不覆盖较新的列出结果。 */
   listSeq: Map<string, number>;
-  /** 每个 Workspace 最近一次 Git 读取序号。 */
-  gitSeq: Map<string, number>;
+  /** 每个 Workspace 独立的防抖＋单飞 Git 状态合流器（票 140／146）。 */
+  gitRunners: Map<string, RootGitRunner>;
+  gitCoalesceDelayMs?: number;
 };
 
 const EMPTY: TreeState = { listings: {}, expanded: [''], working: false, busy: [] };
@@ -207,12 +215,27 @@ function activeWorkspaceOf(state: TreeState): string | undefined {
  * 文件树：只列出展开的目录，每次展开重新列出。操作只在宿主报告 `done` 时更新标签与选择；其余结果保留对话
  * 并说明原因。不论结果如何，操作所在的目录都重新列出，树显示磁盘上的实际情况。
  */
-export function followTree(host: TreeHost, effects: TreeEffects, render: (state: TreeState) => void) {
-  const s: Session = { host, effects, render, state: EMPTY, epoch: 0, listSeq: new Map(), gitSeq: new Map() };
+export function followTree(
+  host: TreeHost,
+  effects: TreeEffects,
+  render: (state: TreeState) => void,
+  options?: { gitCoalesceDelayMs?: number },
+) {
+  const s: Session = {
+    host,
+    effects,
+    render,
+    state: EMPTY,
+    epoch: 0,
+    listSeq: new Map(),
+    gitRunners: new Map(),
+    ...(options?.gitCoalesceDelayMs !== undefined ? { gitCoalesceDelayMs: options.gitCoalesceDelayMs } : {}),
+  };
   render(s.state);
   return {
     /** 当前 Workspace 变化（单根兼容入口）：从根目录重新开始。 */
-    attach: (workspaceId: string | undefined, root: string | undefined) => attach(s, workspaceId, root),
+    attach: async (workspaceId: string | undefined, root: string | undefined) =>
+      void (await attach(s, workspaceId, root)),
     /** 当前项目变化（票 146 多根入口）：1 根保持扁平，≥ 2 根分层独立维护各根状态。 */
     attachProject: (project: ProjectView | null | undefined) => attachProject(s, project),
     toggle: (path: string, workspaceId?: string) => toggle(s, path, workspaceId ?? activeWorkspaceOf(s.state)),
@@ -222,7 +245,12 @@ export function followTree(host: TreeHost, effects: TreeEffects, render: (state:
     /** 文件与链接打开到编辑器，目录展开或折叠。 */
     activate: (entry: TreeEntry, workspaceId?: string) => activate(s, entry, workspaceId ?? activeWorkspaceOf(s.state)),
     fileEvent: (event: FileWatchEvent) => fileEvent(s, event),
+    /** 立即触发单飞合流的 Git 刷新（手动「刷新 Git」按钮使用）。 */
     refreshGit: (workspaceId?: string) => refreshGit(s, workspaceId),
+    /** 经防抖窗口单飞合流触发 Git 重读（Run 变化等事件驱动重读使用）。 */
+    scheduleGitRefresh: (workspaceId?: string) => scheduleGitRefresh(s, workspaceId),
+    /** 取消所有待触发或进行中的多根 Git 合流器（组件卸载时清理定时器）。 */
+    cancelGit: () => cancelAllGit(s),
     startCreate: (kind: 'createFile' | 'createDirectory', workspaceId?: string) => {
       const targetWs = workspaceId ?? activeWorkspaceOf(s.state);
       const multi = isMultiRootTree(s.state);
@@ -281,10 +309,61 @@ export function followTree(host: TreeHost, effects: TreeEffects, render: (state:
 
 export type Tree = ReturnType<typeof followTree>;
 
-async function attach(s: Session, workspaceId: string | undefined, root: string | undefined) {
+function cancelAllGit(s: Session) {
+  for (const runner of s.gitRunners.values()) runner.cancel();
+  s.gitRunners.clear();
+}
+
+function gitRunnerFor(s: Session, workspaceId: string, epoch: number): RootGitRunner | undefined {
+  const reader = s.host.gitStatus;
+  if (!reader || s.epoch !== epoch) return undefined;
+  const existing = s.gitRunners.get(workspaceId);
+  if (existing) return existing;
+  let pendingWait: PromiseWithResolvers<void> | undefined;
+  const finish = () => {
+    pendingWait?.resolve();
+    pendingWait = undefined;
+  };
+  const coalescer = createWatchCoalescer<GitTreeStatus>({
+    ...(s.gitCoalesceDelayMs !== undefined ? { delayMs: s.gitCoalesceDelayMs } : {}),
+    read: () => {
+      pendingWait ??= Promise.withResolvers<void>();
+      return reader(workspaceId);
+    },
+    onValue: (status) => {
+      if (s.epoch === epoch) {
+        update(s, { gitByWorkspace: { ...s.state.gitByWorkspace, [workspaceId]: status } });
+      }
+      finish();
+    },
+    onError: (error) => {
+      if (s.epoch === epoch) {
+        update(s, {
+          gitByWorkspace: {
+            ...s.state.gitByWorkspace,
+            [workspaceId]: { state: 'failed', detail: String(error) },
+          },
+        });
+      }
+      finish();
+    },
+  });
+  const runner: RootGitRunner = {
+    coalescer,
+    wait: () => pendingWait?.promise ?? Promise.resolve(),
+    cancel: () => {
+      coalescer.cancel();
+      finish();
+    },
+  };
+  s.gitRunners.set(workspaceId, runner);
+  return runner;
+}
+
+async function attach(s: Session, workspaceId: string | undefined, root: string | undefined): Promise<number> {
   const epoch = ++s.epoch;
   s.listSeq.clear();
-  s.gitSeq.clear();
+  cancelAllGit(s);
   update(s, {
     ...EMPTY,
     projectId: undefined,
@@ -298,15 +377,19 @@ async function attach(s: Session, workspaceId: string | undefined, root: string 
     workspaceId,
     root,
   });
-  if (!workspaceId) return;
+  if (!workspaceId) return epoch;
   await list(s, workspaceId, '', epoch);
-  if (s.epoch !== epoch) return;
+  if (s.epoch !== epoch) return epoch;
   const busy = await s.host.busy(workspaceId).catch(() => undefined);
   if (s.epoch === epoch && busy && busy.workspaceId === s.state.workspaceId) update(s, { busy: busy.paths });
+  return epoch;
 }
 
 async function attachProject(s: Session, project: ProjectView | null | undefined) {
-  if (!project) return attach(s, undefined, undefined);
+  if (!project) {
+    await attach(s, undefined, undefined);
+    return;
+  }
   const labels = workspaceRootLabels(
     project.workspaces.map((w) => ({ id: w.workspace.id, rootPath: w.workspace.rootPath })),
   );
@@ -323,8 +406,8 @@ async function attachProject(s: Session, project: ProjectView | null | undefined
   if (roots.length <= 1) {
     const single = project.workspaces[0];
     const target = workspaceTarget(single);
-    await attach(s, target.id, target.root);
-    if (s.state.workspaceId === target.id) {
+    const attachEpoch = await attach(s, target.id, target.root);
+    if (s.epoch === attachEpoch) {
       update(s, { projectId: project.project.id, roots });
     }
     return;
@@ -332,7 +415,7 @@ async function attachProject(s: Session, project: ProjectView | null | undefined
 
   const epoch = ++s.epoch;
   s.listSeq.clear();
-  s.gitSeq.clear();
+  cancelAllGit(s);
   const availableRoots = roots.filter((r) => r.available);
   const primary = primaryWorkspace(project);
   const primaryAvailable = availableRoots.find((r) => r.workspaceId === primary?.workspace.id) ?? availableRoots[0];
@@ -366,33 +449,43 @@ async function attachProject(s: Session, project: ProjectView | null | undefined
         });
       }
       if (s.epoch === epoch && s.host.gitStatus) {
-        await readRootGit(s, r.workspaceId, epoch);
+        const runner = gitRunnerFor(s, r.workspaceId, epoch);
+        if (runner) {
+          runner.coalescer.refresh();
+          await runner.wait();
+        }
       }
     }),
   );
 }
 
-async function refreshGit(s: Session, workspaceId?: string) {
-  if (!s.host.gitStatus) return;
-  const epoch = s.epoch;
-  const targets = workspaceId
-    ? [workspaceId]
-    : (s.state.roots?.filter((r) => r.available).map((r) => r.workspaceId) ??
-      (s.state.workspaceId ? [s.state.workspaceId] : []));
-  await Promise.all(targets.map((id) => readRootGit(s, id, epoch)));
+function gitTargetWorkspaces(state: TreeState, workspaceId?: string): string[] {
+  if (workspaceId) return [workspaceId];
+  return (
+    state.roots?.filter((r) => r.available).map((r) => r.workspaceId) ?? (state.workspaceId ? [state.workspaceId] : [])
+  );
 }
 
-async function readRootGit(s: Session, workspaceId: string, epoch: number) {
-  const reader = s.host.gitStatus;
-  if (!reader || s.epoch !== epoch) return;
-  const seq = (s.gitSeq.get(workspaceId) ?? 0) + 1;
-  s.gitSeq.set(workspaceId, seq);
-  const status = await reader(workspaceId).catch((error): GitTreeStatus => ({
-    state: 'failed',
-    detail: String(error),
-  }));
-  if (s.epoch !== epoch || s.gitSeq.get(workspaceId) !== seq) return;
-  update(s, { gitByWorkspace: { ...s.state.gitByWorkspace, [workspaceId]: status } });
+async function refreshGit(s: Session, workspaceId?: string) {
+  if (!s.host.gitStatus || !isMultiRootTree(s.state)) return;
+  const epoch = s.epoch;
+  const targets = gitTargetWorkspaces(s.state, workspaceId);
+  await Promise.all(
+    targets.map(async (id) => {
+      const runner = gitRunnerFor(s, id, epoch);
+      if (!runner) return;
+      runner.coalescer.refresh();
+      await runner.wait();
+    }),
+  );
+}
+
+function scheduleGitRefresh(s: Session, workspaceId?: string) {
+  if (!s.host.gitStatus || !isMultiRootTree(s.state)) return;
+  const epoch = s.epoch;
+  for (const id of gitTargetWorkspaces(s.state, workspaceId)) {
+    gitRunnerFor(s, id, epoch)?.coalescer.schedule();
+  }
 }
 
 async function list(s: Session, workspaceId: string | undefined, path: string, epoch = s.epoch) {
@@ -645,7 +738,7 @@ async function fileEvent(s: Session, event: FileWatchEvent) {
       await list(s, root.workspaceId, dir, epoch);
     }
     if (s.epoch === epoch && s.host.gitStatus) {
-      await readRootGit(s, root.workspaceId, epoch);
+      gitRunnerFor(s, root.workspaceId, epoch)?.coalescer.schedule();
     }
     return;
   }

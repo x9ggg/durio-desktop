@@ -1405,6 +1405,7 @@ test('ticket 146: ProjectWatchState partial failure and per-root resync stay iso
 
 test('ticket 146: outside-workspace file never persists drafts and becomes writable when reloaded after adding workspace', async () => {
   const putDrafts: BufferDraft[] = [];
+  const savedLayouts: SaveProjectTabs[] = [];
   const states: EditorState[] = [];
   let added = false;
 
@@ -1441,14 +1442,25 @@ test('ticket 146: outside-workspace file never persists drafts and becomes writa
       recordDecision: async () => 'd',
       answerProbe: async () => {},
       answerGate: async () => {},
+      saveProjectTabs: async (layout) => {
+        savedLayouts.push(layout);
+        return { ...layout, updatedAt: savedLayouts.length };
+      },
     },
     (s) => states.push(s),
   );
 
-  await editor.attach('w1');
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'w1', workspaceIds: ['w1'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [{ workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } }],
+    }),
+  );
   await editor.open('/external/notes.md');
   const outsideTab = states.at(-1)!.tabs[0]!;
   assert.equal(outsideTab.workspaceId, undefined, 'outside-workspace file must not attach a workspace owner');
+  assert.equal(savedLayouts.at(-1)?.tabs[0]?.workspaceId, null);
   const hv = headerView(outsideTab, LANGUAGES);
   assert.equal(hv.outside, true);
   assert.equal(hv.editable, false);
@@ -1464,11 +1476,84 @@ test('ticket 146: outside-workspace file never persists drafts and becomes writa
   });
   assert.deepEqual(putDrafts, [], 'outside-workspace file must never persist drafts');
 
-  // After adding /external as a Workspace of the Project, reloading turns the tab writable with its new owner.
+  // After adding /external as a Workspace of the Project, reloading turns the tab writable and persists updated ownership.
   added = true;
   await editor.reload(outsideTab.key);
   const reloadedTab = states.at(-1)!.tabs[0]!;
   assert.equal(reloadedTab.workspaceId, 'w-added');
   assert.equal(headerView(reloadedTab, LANGUAGES).editable, true);
   assert.equal(headerView(reloadedTab, LANGUAGES).outside, false);
+  assert.equal(
+    savedLayouts.at(-1)?.tabs[0]?.workspaceId,
+    'w-added',
+    'reloading an outside tab after adding its workspace must persist updated workspaceId in project tab layout',
+  );
+});
+
+test('ticket 146: switching projects clears syncByWorkspace immediately so stale events from previous project are ignored while restoring', async () => {
+  const checked: string[][] = [];
+  const states: EditorState[] = [];
+  const slowLoadLayout = Promise.withResolvers<ProjectTabLayout | null>();
+
+  const editor = followEditor(
+    {
+      open: async (path) => ({
+        outcome: 'opened',
+        file: {
+          workspaceId: path.startsWith('/p1') ? 'w1' : 'w2',
+          path,
+          target: path,
+          inWorkspace: 'a.ts',
+          version: v('v1'),
+          content: textContent('x\n'),
+        },
+      }),
+      save: async () => ({ outcome: 'saved', version: v('s') }),
+      check: async (files) => {
+        checked.push(files.map((f) => f.target));
+        return files.map(() => ({ state: 'present', version: v('v1') }));
+      },
+      saveAs: async () => ({ outcome: 'exists', path: '' }),
+      putDraft: async () => 1,
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd',
+      answerProbe: async () => {},
+      answerGate: async () => {},
+      loadProjectTabs: async (projectId) => (projectId === 'p2' ? slowLoadLayout.promise : null),
+    },
+    (s) => states.push(s),
+  );
+
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'w1', workspaceIds: ['w1', 'w1b'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [
+        { workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } },
+        { workspaceId: 'w1b', state: { state: 'watching', workspaceId: 'w1b' } },
+      ],
+    }),
+  );
+  assert.ok(states.at(-1)!.syncByWorkspace?.w1b);
+
+  // Switch to p2 while loadProjectTabs / watch_project is still in flight.
+  const switching = editor.projectChanged(
+    { projectId: 'p2', workspaceId: 'w2', workspaceIds: ['w2'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p2',
+      workspaces: [{ workspaceId: 'w2', state: { state: 'watching', workspaceId: 'w2' } }],
+    }),
+  );
+  assert.equal(states.at(-1)!.syncByWorkspace, undefined, 'syncByWorkspace must clear immediately on project switch');
+  assert.equal(states.at(-1)!.sync, undefined, 'sync must clear immediately on project switch');
+
+  // Stale FileWatchEvent from previous project workspace w1b must be ignored cleanly.
+  await editor.fileEvent({ kind: 'resync', workspaceId: 'w1b', cause: { kind: 'dropped', detail: 'stale' } });
+  assert.deepEqual(checked, []);
+  assert.equal(states.at(-1)!.sync, undefined, 'stale resync from old project must not mutate new project sync');
+
+  slowLoadLayout.resolve(null);
+  await switching;
+  assert.deepEqual(states.at(-1)!.syncByWorkspace, { w2: { kind: 'watching' } });
 });

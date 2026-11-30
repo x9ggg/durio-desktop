@@ -164,6 +164,7 @@ function useFollowProject(control: Files['control'], project: ProjectView | null
     control.quick.attachProject(current);
     void control.git.attach(primaryTarget.id);
     return () => {
+      control.tree.cancelGit();
       void control.git.attach(undefined);
     };
   }, [control, ready, projectId, activeId, workspacesKey, primaryTarget.id]);
@@ -180,7 +181,7 @@ function useFileEvents(control: Files['control']) {
     const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
     const runs = listen(EVENT_RUN_CHANGED, () => {
       void control.git.runChanged();
-      void control.tree.refreshGit();
+      control.tree.scheduleGitRefresh();
     });
     return () => {
       void subscription.then((unlisten) => unlisten());
@@ -273,6 +274,10 @@ function PageButton({
 
 type Attach = (attachment: AttachmentRequest) => void;
 
+type TreeMenuTarget =
+  | { kind: 'root'; workspaceId: string; rootPath: string; label: string }
+  | { kind: 'entry'; workspaceId?: string; path: string; absolute?: string };
+
 function FileTree({
   state,
   tree,
@@ -289,16 +294,31 @@ function FileTree({
   onAttach: Attach;
 }) {
   const multi = isMultiRootTree(state);
-  const [menu, setMenu] = useState<{ workspaceId?: string; path: string }>();
-  const openMenu = (row: Extract<Row, { kind: 'entry' }>) => {
+  const [menu, setMenu] = useState<TreeMenuTarget>();
+  const openMenu = (row: Extract<Row, { kind: 'entry' | 'root' }>) => {
+    if (row.kind === 'root') {
+      if (!row.available) return;
+      tree.selectRoot(row.workspaceId);
+      setMenu({ kind: 'root', workspaceId: row.workspaceId, rootPath: row.rootPath, label: row.label });
+      return;
+    }
     const workspaceId = row.workspaceId ?? state.workspaceId;
     tree.select(row.path, workspaceId);
-    setMenu({ workspaceId, path: row.path });
+    const rootPath = workspaceId
+      ? (state.roots?.find((r) => r.workspaceId === workspaceId)?.rootPath ?? state.root)
+      : state.root;
+    setMenu({
+      kind: 'entry',
+      workspaceId,
+      path: row.path,
+      ...(rootPath ? { absolute: `${rootPath}/${row.path}` } : {}),
+    });
   };
-  const menuGit: GitTreeView =
-    multi && menu?.workspaceId
-      ? { workspaceId: menu.workspaceId, status: state.gitByWorkspace?.[menu.workspaceId] }
-      : git;
+  // GitFileMenu 的 panel 绑定到当前主 Workspace（git.workspaceId），绝不能把其他根的 Git 状态喂给它，
+  // 否则右键非主根的暂存／放弃会误改主 Workspace 的同名路径（票 146）。
+  const menuEntry = menu?.kind === 'entry' ? menu : undefined;
+  const menuMatchesPrimaryGit =
+    !!menuEntry && !!git.workspaceId && (menuEntry.workspaceId ?? state.workspaceId) === git.workspaceId;
   return (
     <div className="flex flex-col gap-2">
       {multi ? (
@@ -319,11 +339,19 @@ function FileTree({
         <GitTreeHeader state={git} control={gitControl} />
       )}
       <TreeToolbar state={state} tree={tree} onAttach={onAttach} />
+      {menu && (
+        <TreeContextMenu
+          menu={menu}
+          tree={tree}
+          showNonPrimaryGitHint={multi && menu.kind === 'entry' && !menuMatchesPrimaryGit}
+          close={() => setMenu(undefined)}
+        />
+      )}
       <GitFileMenu
         panel={panel}
-        git={menuGit}
-        workspaceId={menu?.workspaceId ?? state.workspaceId}
-        path={menu?.path}
+        git={git}
+        workspaceId={git.workspaceId}
+        path={menuMatchesPrimaryGit ? menuEntry.path : undefined}
         close={() => setMenu(undefined)}
       />
       <p role="status" className="text-sm break-all text-ok empty:hidden">
@@ -418,6 +446,109 @@ const TONE: Record<Row['tone'], string> = {
   err: 'text-err',
 };
 
+/** 右键菜单：严格携带目标根节点／条目所属的 workspaceId，不跨根误触发主 Workspace 的 Git 写操作。 */
+function TreeContextMenu({
+  menu,
+  tree,
+  showNonPrimaryGitHint,
+  close,
+}: {
+  menu: TreeMenuTarget;
+  tree: Tree;
+  showNonPrimaryGitHint: boolean;
+  close: () => void;
+}) {
+  const absolute = menu.kind === 'root' ? menu.rootPath : menu.absolute;
+  const targetLabel = menu.kind === 'root' ? menu.label : menu.path;
+  return (
+    <div
+      role="menu"
+      aria-label={`${targetLabel} 文件操作`}
+      className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-subtle px-2.5 py-1.5 text-xs"
+    >
+      <span className="font-mono text-muted">{targetLabel}</span>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          tree.startCreate('createFile', menu.workspaceId);
+          close();
+        }}
+        className={BUTTON}
+      >
+        新建文件
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          tree.startCreate('createDirectory', menu.workspaceId);
+          close();
+        }}
+        className={BUTTON}
+      >
+        新建文件夹
+      </button>
+      {menu.kind === 'entry' && (
+        <>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              tree.startRename();
+              close();
+            }}
+            className={BUTTON}
+          >
+            重命名
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              tree.startDelete();
+              close();
+            }}
+            className={BUTTON}
+          >
+            删除
+          </button>
+        </>
+      )}
+      {absolute && (
+        <>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              void reveal(absolute);
+              close();
+            }}
+            className={BUTTON}
+          >
+            在访达中显示
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              void navigator.clipboard.writeText(absolute);
+              close();
+            }}
+            className={BUTTON}
+          >
+            复制路径
+          </button>
+        </>
+      )}
+      {showNonPrimaryGitHint && <span className="text-muted">（非当前工作目录的 Git 操作请先切换活动目录）</span>}
+      <button type="button" onClick={close} className={BUTTON}>
+        关闭
+      </button>
+    </div>
+  );
+}
+
 /** 一行：根节点展示目录名与分支／不可用状态，条目可点击（打开文件或展开目录），说明行只显示文字。 */
 function TreeRow({
   row,
@@ -426,7 +557,7 @@ function TreeRow({
 }: {
   row: Row & { git: string };
   tree: Tree;
-  onMenu: (row: Extract<Row, { kind: 'entry' }>) => void;
+  onMenu: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
 }) {
   const title = row.kind === 'root' ? row.rootPath : row.kind === 'entry' ? row.path : row.text;
   return (
@@ -437,7 +568,8 @@ function TreeRow({
         title={title}
         onClick={() => void tree.activateRow(row)}
         onContextMenu={(event) => {
-          if (row.kind !== 'entry') return;
+          if (row.kind === 'note') return;
+          if (row.kind === 'root' && !row.available) return;
           event.preventDefault();
           onMenu(row);
         }}
