@@ -70,7 +70,10 @@ function commitUnavailable(input: CommitInput & { message: string }, status: Rea
 
 /** 提交确认成功后清空输入框（回到未动过，合并中仍预填 git 准备的信息）；失败、未启动或结局未确认时保留用户写的信息。
  * 成功与否与面板结局文字同一判定（`gitPanelSucceeded`）。 */
-export function messageAfterCommit(record: GitPanelRecord | void, message: string | undefined): string | undefined {
+export function messageAfterCommit(
+  record: GitPanelRecord | undefined,
+  message: string | undefined,
+): string | undefined {
   return gitPanelSucceeded(record?.result?.execution) ? undefined : message;
 }
 
@@ -78,6 +81,6 @@ export function messageAfterCommit(record: GitPanelRecord | void, message: strin
 export type SetMessage = (next: string | undefined | ((current: string | undefined) => string | undefined)) => void;
 
 /** 提交请求结束后按结局更新输入框：按此刻的输入判定，不回写点击时的旧值——结果呈现后输入框即可编辑。 */
-export function afterCommit(request: Promise<GitPanelRecord | void>, setMessage: SetMessage): Promise<void> {
+export function afterCommit(request: Promise<GitPanelRecord | undefined>, setMessage: SetMessage): Promise<void> {
   return request.then((record) => setMessage((current) => messageAfterCommit(record, current)));
 }

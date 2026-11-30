@@ -249,7 +249,7 @@ function CompareBody({
   const { key, text } = comparing;
   useEffect(() => binding.compare(container.current!, key, text), [binding, key, text]);
   return (
-    <div className="flex flex-col gap-2" aria-label="比较">
+    <section className="flex flex-col gap-2" aria-label="比较">
       <p className="text-sm text-primary">左：磁盘上的版本（只读）　右：你的缓冲（未保存，可继续编辑）</p>
       <div ref={container} className="h-[320px] rounded-md border border-line" />
       <div className="flex gap-2">
@@ -260,7 +260,7 @@ function CompareBody({
           关闭比较（保留我的修改）
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -362,8 +362,8 @@ function Tabs({ state, editor }: { state: EditorState; editor: Editor }) {
       {tabsView(state).map((tab) => (
         <span
           key={tab.key}
-          className="flex items-center rounded-md aria-selected:bg-subtle"
-          aria-selected={tab.selected}
+          className="flex items-center rounded-md data-[selected=true]:bg-subtle"
+          data-selected={tab.selected}
         >
           <button
             type="button"
@@ -373,7 +373,7 @@ function Tabs({ state, editor }: { state: EditorState; editor: Editor }) {
             onClick={() => editor.activate(tab.key)}
             className="px-2 py-1 text-sm text-primary"
           >
-            <span aria-label="未保存" hidden={!tab.dirty} className="mr-1 text-active">
+            <span role="img" aria-label="未保存" hidden={!tab.dirty} className="mr-1 text-active">
               ●
             </span>
             {tab.name}

@@ -67,6 +67,7 @@ const FILE_SCENARIOS = {
   },
   'files-project': step(
     'write',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: fixture emits literal JS template source
     { path: 'app/greet.js', content: 'export const greet = (name) => `Hello, ${name}!`;\n' },
     has('Successfully wrote'),
     'files-edit',
@@ -77,6 +78,7 @@ const FILE_SCENARIOS = {
     has('Successfully replaced 1 block'),
     'files-read',
   ),
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: fixture checks literal JS template source
   'files-read': step('read', { path: 'app/greet.js' }, has('Hi, ${name}!'), 'files-ls'),
   'files-ls': step('ls', { path: 'app' }, (output) => output.trim() === 'greet.js', 'files-grep'),
   'files-grep': step('grep', { pattern: 'Hi', path: 'app' }, has('greet.js:1:'), 'files-find'),

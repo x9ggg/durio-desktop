@@ -12,7 +12,9 @@ export const KEY = 'relay-token-standing-in-for-the-host';
 /** 宿主交给 Provider 的模型限制（票 70）。 */
 export const LIMITS = { contextWindow: 128000, maxOutputTokens: 16384, reasoning: false };
 export const dirs: string[] = [];
-afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
 
 /** 交给宿主执行的工具请求：shell 命令、文件工具的一步（票 61）或开发服务器请求（票 65）。 */
 export type ToolRequest = Extract<RunEvent, { type: 'toolExecRequested' | 'fileOpRequested' | 'serviceRequested' }>;

@@ -237,7 +237,7 @@ function ensureDocument(sidecars: string, doc: Document, transport: AssetTranspo
 
 function readExistingProvenance(path: string, catalog: RuntimeCatalog): Provenance | undefined {
   const stat = lstatSync(path, { throwIfNoEntry: false });
-  if (!stat || !stat.isFile()) return undefined;
+  if (!stat?.isFile()) return undefined;
   const parsed = JSON.parse(readFileSync(path, 'utf8')) as Partial<Provenance>;
   if (
     typeof parsed !== 'object' ||

@@ -259,11 +259,11 @@ function FileTree({
         {noticeText(state)}
       </p>
       <TreeDialogForm state={state} tree={tree} />
-      <ul role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
+      <div role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
         {gitRows(treeRows(state), git.status).map((row) => (
           <TreeRow key={row.key} row={row} tree={tree} onMenu={openMenu} />
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
@@ -339,7 +339,7 @@ const TONE: Record<Row['tone'], string> = {
 /** 一行：条目可点击（打开文件或展开目录），说明行只显示文字。 */
 function TreeRow({ row, tree, onMenu }: { row: Row & { git: string }; tree: Tree; onMenu: (path: string) => void }) {
   return (
-    <li role="treeitem" aria-selected={row.selected} aria-expanded={row.expanded}>
+    <div role="treeitem" tabIndex={-1} aria-selected={row.selected} aria-expanded={row.expanded}>
       <button
         type="button"
         style={{ paddingLeft: `${row.depth * 16}px` }}
@@ -359,7 +359,7 @@ function TreeRow({ row, tree, onMenu }: { row: Row & { git: string }; tree: Tree
           </span>
         )}
       </button>
-    </li>
+    </div>
   );
 }
 
@@ -546,7 +546,8 @@ function QuickOpenBody({ state, files, editor }: { state: QuickOpenState; files:
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          view.items.slice(0, 1).forEach((item) => open(item.path));
+          const first = view.items[0];
+          if (first) open(first.path);
         }}
         className="flex w-[520px] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
       >
@@ -563,9 +564,9 @@ function QuickOpenBody({ state, files, editor }: { state: QuickOpenState; files:
         <p role="alert" className="text-xs text-err empty:hidden">
           {view.error}
         </p>
-        <ul role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
+        <div role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
           {view.items.map((item) => (
-            <li key={item.path} role="option" aria-selected={false}>
+            <div key={item.path} role="option" tabIndex={-1} aria-selected={false}>
               <button
                 type="button"
                 onClick={() => open(item.path)}
@@ -573,9 +574,9 @@ function QuickOpenBody({ state, files, editor }: { state: QuickOpenState; files:
               >
                 <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
               </button>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       </form>
     </div>
   );

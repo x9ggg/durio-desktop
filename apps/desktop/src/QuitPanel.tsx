@@ -126,8 +126,8 @@ function QuitDialog({
       <div role="alert" className="mt-3 text-sm text-err">
         <p>{problem}</p>
         <p>{state.problem}</p>
-        {state.view.problems.map((error, index) => (
-          <p key={index}>{error}</p>
+        {state.view.problems.map((error) => (
+          <p key={error}>{error}</p>
         ))}
       </div>
       <QuitActions phase={phase} busy={state.busy} client={client} />

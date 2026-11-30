@@ -68,11 +68,14 @@ function gitIdentity(root) {
   return { head: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current') };
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strip ANSI SGR color escapes from test output
+const ANSI_ESCAPE = /\x1b\[[0-9;]*m/g;
+
 export function observedTests(output, parser) {
   const tests = new Map();
   const observe = (name, state) => tests.set(name, tests.has(name) ? 'ambiguous' : state);
   for (const raw of output.split(/\r?\n/)) {
-    const line = raw.replace(/\x1b\[[0-9;]*m/g, '');
+    const line = raw.replace(ANSI_ESCAPE, '');
     const cargo = parser === 'cargo' && line.match(/^test (.+) \.\.\. (ok|FAILED|ignored.*)$/);
     const tap = parser === 'tap' && line.match(/^\s*(ok|not ok) \d+(?: -)? (.+)$/);
     if (cargo) observe(cargo[1], cargo[2] === 'ok' ? 'passed' : cargo[2] === 'FAILED' ? 'failed' : 'skipped');
@@ -85,7 +88,7 @@ export function observedTests(output, parser) {
 }
 
 export function failureDiagnostics(output, parser) {
-  const lines = output.replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/);
+  const lines = output.replace(ANSI_ESCAPE, '').split(/\r?\n/);
   const diagnostics = {};
   const observe = (name, text) => {
     diagnostics[name] = Object.hasOwn(diagnostics, name) ? null : text;

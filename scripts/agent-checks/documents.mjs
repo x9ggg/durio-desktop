@@ -4,8 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
 
+// Node defaults execFileSync maxBuffer to 1 MiB, which overflows on large multi-file commits.
+export const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+
 export function gitFiles(root, args) {
-  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER })
+    .split('\0')
+    .filter(Boolean);
 }
 
 export function maintainedMarkdown(file) {
@@ -69,6 +74,7 @@ async function formattingOptions(root, file, staged) {
       indexed = execFileSync('git', ['show', `:${relative}`], {
         cwd: root,
         encoding: 'utf8',
+        maxBuffer: GIT_MAX_BUFFER,
         stdio: ['ignore', 'pipe', 'ignore'],
       });
     } catch {
@@ -104,7 +110,7 @@ export async function checkDocuments({ root, files, staged = false, write = fals
       throw new Error('document escapes repository');
     if (!staged && (await fs.realpath(absolute)) !== absolute) throw new Error(`document traverses a symlink: ${file}`);
     const source = staged
-      ? execFileSync('git', ['show', `:${file}`], { cwd: root, encoding: 'utf8' })
+      ? execFileSync('git', ['show', `:${file}`], { cwd: root, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER })
       : await fs.readFile(absolute, 'utf8');
     const options = await formattingOptions(root, file, staged);
     // The API checks this explicit maintained file; .prettierignore still protects original archives.

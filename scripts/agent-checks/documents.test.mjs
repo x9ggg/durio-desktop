@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { checkDocuments } from './documents.mjs';
+import { GIT_MAX_BUFFER, checkDocuments, gitFiles } from './documents.mjs';
 import { installHook, preCommit } from './pre-commit.mjs';
 
 // Each test file runs in its own Node worker. A real pre-commit may export routing variables;
@@ -242,4 +242,17 @@ exit 0
     if (previousLock === undefined) delete process.env.DURIO_HEAVY_LOCK;
     else process.env.DURIO_HEAVY_LOCK = previousLock;
   }
+});
+
+test('gitFiles handles git output larger than Node default 1 MiB maxBuffer without ENOBUFS', async (t) => {
+  assert.equal(GIT_MAX_BUFFER, 64 * 1024 * 1024);
+  const { root, git, write } = await fixture(t);
+  const entry = 'a'.repeat(120);
+  const count = 12_000; // ~1.45 MiB > Node's default 1 MiB maxBuffer
+  await write('paths.bin', `${entry}\0`.repeat(count));
+  git('add', 'paths.bin');
+  const entries = gitFiles(root, ['show', ':paths.bin']);
+  assert.equal(entries.length, count);
+  assert.equal(entries[0], entry);
+  assert.equal(entries.at(-1), entry);
 });

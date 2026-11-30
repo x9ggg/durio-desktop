@@ -150,7 +150,7 @@ export function GitPanelBox({
 }) {
   const view = gitPanelView(git, workspaceId);
   return (
-    <div className="mt-3 flex flex-col gap-2" aria-label="Git 操作">
+    <section className="mt-3 flex flex-col gap-2" aria-label="Git 操作">
       <button
         type="button"
         hidden={view.hidden}
@@ -165,7 +165,7 @@ export function GitPanelBox({
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
         {gitPanelNotice(panel.state, 'panel')}
       </pre>
-    </div>
+    </section>
   );
 }
 

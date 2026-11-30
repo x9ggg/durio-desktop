@@ -29,7 +29,8 @@ export function historyFlow(
     first = shownFirstPage(first, next, request);
   }
   async function load(request: GitHistoryRequest, previous: Omit<HistoryView, 'busy'>) {
-    const mine = (revision = Symbol());
+    const mine = Symbol();
+    revision = mine;
     emit({ ...previous, busy: true });
     const next = await settle(read, request, previous);
     if (mine === revision) show(next, request);
@@ -44,7 +45,8 @@ export function historyFlow(
    */
   async function reread() {
     if (!first) return refresh();
-    const mine = (rereading = Symbol());
+    const mine = Symbol();
+    rereading = mine;
     const next = await settle(read, FIRST_PAGE, emptyHistory());
     if (mine !== rereading || unchanged(next, first)) return;
     revision = Symbol();

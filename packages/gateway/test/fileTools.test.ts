@@ -13,7 +13,7 @@ import { waiterKey, type ToolWaiters } from '../src/hostCall.ts';
 import { createPiRuns } from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
 import { OUTPUT_TOKEN, refOf, startOutputHost } from './fakeOutputHost.ts';
-import { KEY, LIMITS, NO_CONTEXT, dirs, eventsOf, runOnce, type HostReply, type ToolRequest } from './piHarness.ts';
+import { KEY, LIMITS, NO_CONTEXT, dirs, eventsOf, runOnce, type HostReply } from './piHarness.ts';
 
 type FileStep = Extract<RunEvent, { type: 'fileOpRequested' }>;
 
@@ -117,6 +117,7 @@ test('Pi builds and changes a small project one host step at a time and goes on 
     path: home,
     limit: 1000,
   });
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: asserts literal JS template source written to fixture file
   assert.equal(files.get('app/greet.js'), 'export const greet = (name) => `Hi, ${name}!`;\n', 'edit wrote Pi’s result');
   assert.ok(
     events.some((e) => e.type === 'toolExecRequested'),

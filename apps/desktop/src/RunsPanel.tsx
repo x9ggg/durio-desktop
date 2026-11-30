@@ -357,7 +357,8 @@ function Composer(props: {
 
   const send = async (decision: string | undefined) => {
     const content = { input, taskId: task.id, attachments: next.attachments };
-    const attempt = (pending.current = submission(pending.current, content, () => crypto.randomUUID()));
+    const attempt = submission(pending.current, content, () => crypto.randomUUID());
+    pending.current = attempt;
     const result = await submitRun(turnSubmission(target.id, attempt, decision));
     setError(result.error);
     if (result.runId) {
@@ -555,6 +556,12 @@ function RunRow(props: {
   return (
     <li
       onClick={props.onSelect}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          props.onSelect();
+        }
+      }}
       data-selected={row.selected}
       className="cursor-pointer rounded-md bg-subtle px-3 py-2 data-[selected=true]:ring-1 data-[selected=true]:ring-brand"
     >
@@ -813,11 +820,15 @@ function RunControls({ run, controls }: { run: RunSummary; controls: RunControlV
       </div>
       <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
       <ul className="mt-1 text-[11px]">
-        {controlHistory(controls).map((line, i) => (
-          <li key={i} className={TEXT[line.tone]}>
-            {line.text}
-          </li>
-        ))}
+        {controlHistory(controls).map((line, i) => {
+          const item = controls[i];
+          const key = item ? `${item.requestedAt}:${item.kind}:${item.pauseId ?? ''}:${line.text}` : line.text;
+          return (
+            <li key={key} className={TEXT[line.tone]}>
+              {line.text}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
