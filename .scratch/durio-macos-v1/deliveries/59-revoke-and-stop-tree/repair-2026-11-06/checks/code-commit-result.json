@@ -1,9 +1,0 @@
-{
-  "commit": "8187b0ac692c7c18e59d65b032d7d50c5d5fffec",
-  "tree": "a98de4fc7edec6eb530d1489d3b2e342bc108e07",
-  "matchesStagedInput": true,
-  "hook": "pre-commit-2.txt",
-  "hookSha256": "751bacf15ff8f44dd86d802e9a9d1241382000a75fad90dcda0f8e7b6240a191",
-  "check": "pnpm check",
-  "result": "PASS"
-}

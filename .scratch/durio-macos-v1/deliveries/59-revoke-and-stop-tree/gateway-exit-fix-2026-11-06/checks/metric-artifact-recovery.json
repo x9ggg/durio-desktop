@@ -1,9 +1,0 @@
-{
-  "originalStagedTree": "320c9fa9d8e432959072bd5d2265542d0915e76d",
-  "originalPath": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/crapper-final.txt",
-  "recoveredPath": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/crapper-initial-recovered.txt",
-  "originalBlob": "8766a040723eed44bf28839debbb939754018fbf",
-  "recoveredBlob": "8766a040723eed44bf28839debbb939754018fbf",
-  "sha256": "c6d15b6b82fc033bced9c29107afdd6dc98edde306e27de27f2647a64d8a3774",
-  "reason": "early CRAP output reused a filename; original raw bytes recovered losslessly from the first failed commit staging tree"
-}

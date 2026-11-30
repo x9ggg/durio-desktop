@@ -1,4 +1,0 @@
-clamp-baseline-1: PASS
-clamp-mutant-1: TEST_FAILED
-clamp-restored-1: PASS
-mutator-new-guard-1: PASS

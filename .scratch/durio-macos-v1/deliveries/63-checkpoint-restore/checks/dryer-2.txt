@@ -1,9 +1,0 @@
-+ dryer --threshold 0.8 --changed
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t63/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/main.rs:224-227
-  apps/desktop/src-tauri/src/main.rs:249-252
-
-DUPLICATE score=1.00
-  apps/desktop/src/reviewView.ts:57-70
-  apps/desktop/src/reviewView.ts:150-163

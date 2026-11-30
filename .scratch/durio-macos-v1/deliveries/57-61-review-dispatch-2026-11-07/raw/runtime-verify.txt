@@ -1,3 +1,0 @@
-verified pinned runtimes at /Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/apps/desktop/sidecars
-v26.13.0
-@earendil-works/pi-coding-agent 1.4.0

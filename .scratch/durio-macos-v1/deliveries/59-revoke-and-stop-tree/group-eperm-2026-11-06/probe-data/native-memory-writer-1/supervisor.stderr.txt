@@ -1,7 +1,0 @@
-[DEBUG-59-EPERM] killpg group=31496 signal=0 rc=-1 errno=Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
-[DEBUG-59-EPERM] exited_info pid=31506 group=31496 status=2 start=1793953840.485046
-[DEBUG-59-EPERM] stop_group leader=31496 collection=Unconfirmed { kind: PermissionDenied, detail: "无法查看进程组成员：Operation not permitted (os error 1)", forced: true }
-[DEBUG-59-EPERM] killpg group=31496 signal=0 rc=-1 errno=Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
-[DEBUG-59-EPERM] exited_info pid=31506 group=31496 status=2 start=1793953840.485046
-[DEBUG-59-EPERM] confirm_owned_group leader=31496 collection=Unconfirmed { kind: PermissionDenied, detail: "无法查看进程组成员：Operation not permitted (os error 1)", forced: true }
-[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令

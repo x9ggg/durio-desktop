@@ -1,6 +1,0 @@
-released_utc=2026-11-07T14:06:50Z
-free_bytes=3933814784
-cargo_and_rustc_pids:
-target_lsof_exit=1
-hook_temp_lsof_exit=1
-52948	/private/tmp/d57h.3GO2ID

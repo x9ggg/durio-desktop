@@ -1,2 +1,0 @@
-{"type": "hello", "protocolVersion": 11, "runId": "run-1", "token": "synthetic-supervisor-token"}
-{"type": "started", "execId": 10, "leader": 19920, "startedMicros": 1793953277642892}

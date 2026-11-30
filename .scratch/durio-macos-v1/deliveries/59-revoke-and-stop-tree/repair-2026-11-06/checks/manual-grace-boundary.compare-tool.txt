@@ -1,3 +1,0 @@
-{"verdict":"INVALID","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary.report.json","reason":"mutant run is INCOMPLETE, not a test assertion failure"}
-$ node scripts/agent-checks/evidence.mjs compare .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary.compare.json .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary.report.json
-[ELIFECYCLE] Command failed with exit code 1.

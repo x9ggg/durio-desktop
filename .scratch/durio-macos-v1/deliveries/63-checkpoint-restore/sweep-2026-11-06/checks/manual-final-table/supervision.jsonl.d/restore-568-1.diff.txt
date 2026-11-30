@@ -1,9 +1,0 @@
---- apps/desktop/src-tauri/src/restore.rs
-+++ apps/desktop/src-tauri/src/restore.rs
-@@ -566,5 +566,5 @@
-     match &item.change.kind {
-         ChangeKind::Renamed { from } => {
--            disk(root, path) == absent() && disk(root, from) == read(item.target())
-+            disk(root, path) == absent() || disk(root, from) == read(item.target())
-         }
-         _ => disk(root, path) == read(item.target()),

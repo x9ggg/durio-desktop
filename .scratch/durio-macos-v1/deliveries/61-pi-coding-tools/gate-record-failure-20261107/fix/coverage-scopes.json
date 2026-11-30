@@ -1,4 +1,0 @@
-{
-  "gate": "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written",
-  "double": "run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure"
-}

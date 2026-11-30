@@ -1,9 +1,0 @@
-{
-  "binaryPath": "target/debug/durio-supervisor",
-  "binarySha256": "c2abb5b2073d7ee79ad305c65ec46cacce6888cefeca151306696954d914e741",
-  "baselineReceipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-writer-1/receipt.json",
-  "baselineCommand": "(trap '' TERM; SECONDS=0; for ((i=0; i<500 && SECONDS<8; i++)); do echo x >> writer.log; sleep 0.02; done) & echo $! > writer.pid; echo $$ > shell.pid; wait",
-  "allocationBytes": 600000000,
-  "graceMs": 1500,
-  "testName": "a_finite_memory_writer_is_collected_after_the_real_stop"
-}

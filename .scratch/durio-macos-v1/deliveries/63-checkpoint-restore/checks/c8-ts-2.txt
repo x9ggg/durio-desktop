@@ -1,9 +1,0 @@
-+ (apps/desktop) npx --yes c8 --reporter=lcov --reports-dir ../../target/coverage/typescript/apps__desktop npm test
-ℹ tests 254
-ℹ suites 0
-ℹ pass 254
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 665.136209

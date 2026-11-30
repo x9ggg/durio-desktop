@@ -1,7 +1,0 @@
-{
-  "exit": 2,
-  "phase": "preparatory archive payload whitespace check, not commit hook/test",
-  "meaning": "raw unified-diff context blanks and original stderr EOF are preserved; maintained Markdown is checked separately",
-  "reproducedForRawCapture": true,
-  "noCommitStarted": true
-}

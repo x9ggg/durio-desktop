@@ -1,1 +1,0 @@
-{"argv": ["git", "diff", "--check", "codex/p1-remaining", "--", "crates/platform", "crates/supervisor", "apps/desktop/src-tauri/src"], "exitCode": 0}

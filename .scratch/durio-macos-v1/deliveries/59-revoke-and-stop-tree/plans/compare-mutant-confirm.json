@@ -1,6 +1,0 @@
-{
-  "baseline": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/mutant-confirm-base/receipt.json",
-  "mutant": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/mutant-confirm/receipt.json",
-  "changedInputs": ["crates/platform/src/group.rs"],
-  "failureContains": ["Collected { forced: false }"]
-}

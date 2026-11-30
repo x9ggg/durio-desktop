@@ -1,9 +1,0 @@
---- apps/desktop/src-tauri/src/store/restore.rs
-+++ apps/desktop/src-tauri/src/store/restore.rs
-@@ -249,5 +249,5 @@
-     let at: String = r.get(0)?;
-     let change: ChangeKind = json_col(r, 1)?;
--    let moved_away = at == path && matches!(change, ChangeKind::Renamed { .. });
-+    let moved_away = at != path && matches!(change, ChangeKind::Renamed { .. });
-     let version = match moved_away {
-         true => ObjectVersion::Absent,

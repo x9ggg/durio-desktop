@@ -1,6 +1,0 @@
-head=63573bb5cdbe75a13a2dc8fc537e2150d62fb75a
-freeBytes=4641341440
-target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
-wrapper=/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/coverage-rustc.sh
-profile=/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/target/coverage/57-61-mutant-final-guard
-tmp=/private/tmp/d57.tHxByd

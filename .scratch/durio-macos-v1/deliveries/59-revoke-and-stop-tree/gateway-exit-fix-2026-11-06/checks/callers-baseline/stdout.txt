@@ -1,7 +1,0 @@
-
-running 2 tests
-test supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection ... ok
-test supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 725 filtered out; finished in 3.44s
-

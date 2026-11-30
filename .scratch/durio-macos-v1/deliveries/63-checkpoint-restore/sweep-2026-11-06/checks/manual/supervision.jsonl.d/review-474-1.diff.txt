@@ -1,9 +1,0 @@
---- apps/desktop/src-tauri/src/review.rs
-+++ apps/desktop/src-tauri/src/review.rs
-@@ -472,5 +472,5 @@
-     };
-     let changed_after = result.is_some_and(|result| now.is_some_and(|now| now != result));
--    let restored_after = writes.restores.iter().any(|r| r.ended_at >= captured_at);
-+    let restored_after = writes.restores.iter().any(|r| r.ended_at > captured_at);
-     let explained = (changed_after || restored_after)
-         .then(|| latest_writer(writes, captured_at, now))

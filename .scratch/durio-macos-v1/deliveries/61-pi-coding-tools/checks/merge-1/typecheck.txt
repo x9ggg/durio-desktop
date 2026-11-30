@@ -1,4 +1,0 @@
-apps/desktop typecheck$ tsc -p .
-packages/gateway typecheck$ tsc -p .
-apps/desktop typecheck: Done
-packages/gateway typecheck: Done

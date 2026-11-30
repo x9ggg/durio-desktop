@@ -1,3 +1,0 @@
-   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/crates/platform)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s
-     Running tests/process_group.rs (target/debug/deps/process_group-a0de0d674c1e6910)

@@ -1,3 +1,0 @@
-DUPLICATE score=1.00
-  apps/desktop/src/reviewView.ts:58-71
-  apps/desktop/src/reviewView.ts:150-163

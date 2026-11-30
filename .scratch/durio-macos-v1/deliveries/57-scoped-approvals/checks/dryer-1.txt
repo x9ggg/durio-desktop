@@ -1,8 +1,0 @@
-Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t57/wt/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:125-130
-  apps/desktop/src-tauri/src/run_manager/tests/approvals.rs:132-137
-
-DUPLICATE score=0.91
-  apps/desktop/src-tauri/src/store/tools.rs:77-85
-  apps/desktop/src-tauri/src/store/tools.rs:182-195

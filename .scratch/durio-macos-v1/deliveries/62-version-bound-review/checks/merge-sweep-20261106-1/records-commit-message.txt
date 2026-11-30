@@ -1,3 +1,0 @@
-docs(62): record integrated review boundary verification
-
-Archive exact merge inputs, unchanged mutation and pause evidence, canonical re-comparisons, seven normal entrypoint checks and the passing normal merge hook. Keep ticket 62 open.

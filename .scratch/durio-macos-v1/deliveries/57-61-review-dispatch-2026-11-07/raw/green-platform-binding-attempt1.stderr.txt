@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/../scripts/read-bindings.py", line 71, in <module>
-    "desktop": bound(desktop, "durio_desktop", True),
-               ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/../scripts/read-bindings.py", line 54, in bound
-    platform_sources = compiled[dependency["path"], dependency["sha256"]]
-                       ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-KeyError: ('/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-401ad1083133fbb5.rlib', '95647fcec5b3e9595b57d107f8a89e32fc8516bf152521795098516e4b52e10c')

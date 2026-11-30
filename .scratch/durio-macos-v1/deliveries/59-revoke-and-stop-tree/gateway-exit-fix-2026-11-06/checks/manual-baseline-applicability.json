@@ -1,8 +1,0 @@
-{
-  "onlyAddition": "an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound",
-  "baselineGatewaySha256": "3b83bbe4afc7bddb8840105a28354e0aef4a7fd9fa23810698457d8725af9fe0",
-  "reconstructedSha256": "3b83bbe4afc7bddb8840105a28354e0aef4a7fd9fa23810698457d8725af9fe0",
-  "finalGatewaySha256": "f8fabd47ccd486f00758cea706a893a4570451cd36e0b1d9e1ff3d1e889dfb9a",
-  "onlyNewTestAdded": true,
-  "productPrefixSha256": "eb01457e7621024c5a1313ea0639e34ba8ce98d49c13847c367a6df9ba5ef2c4"
-}

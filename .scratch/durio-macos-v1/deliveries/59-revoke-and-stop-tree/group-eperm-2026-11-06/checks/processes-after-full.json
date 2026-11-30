@@ -1,8 +1,0 @@
-{
-  "recordedAt": "2026-11-06T09:45:28.690372+00:00",
-  "scope": "only exact worktree path in command or cwd; excludes this query and its ancestors; not a machine-wide orphan claim",
-  "candidates": [],
-  "lsofExit": 0,
-  "lsofStderr": "",
-  "signalsSent": false
-}

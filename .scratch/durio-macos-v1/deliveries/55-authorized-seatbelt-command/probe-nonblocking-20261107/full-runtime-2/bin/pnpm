@@ -1,2 +1,0 @@
-#!/bin/sh
-exec /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native "$@"

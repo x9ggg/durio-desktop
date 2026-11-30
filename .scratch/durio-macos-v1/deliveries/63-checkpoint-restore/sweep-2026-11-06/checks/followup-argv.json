@@ -1,6 +1,0 @@
-[
-  "apps/desktop/src-tauri/src/restore.rs:512:0 -> 1:1",
-  "apps/desktop/src-tauri/src/restore.rs:568:&& -> ||:1",
-  "apps/desktop/src-tauri/src/restore.rs:623:+ -> -:1",
-  "apps/desktop/src-tauri/src/store/restore.rs:251:== -> !=:1"
-]

@@ -1,7 +1,0 @@
-{
-  "recordedAt": "2026-11-06T08:39:31.642603+00:00",
-  "phase": "tests prepared before product change; not yet compiled",
-  "productionPrefixUnchanged": true,
-  "productionPrefixSha256": "3d1c99f9fc63de8f6c29071e8e6426eff9dc55e1622c84fb6191bd98d70c6bae",
-  "testSourceSha256": "73e4c9f775d97518f1372f2b542bc9a3e59b59c64897da56c3239315e7ec46f4"
-}

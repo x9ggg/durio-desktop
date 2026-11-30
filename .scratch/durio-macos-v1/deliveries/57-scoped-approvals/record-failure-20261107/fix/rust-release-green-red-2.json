@@ -1,8 +1,0 @@
-{
-  "at": "2026-11-06T18:26:31.223912+00:00",
-  "rustOrSupervisorProcesses": [],
-  "targetHandles": "",
-  "lsofExit": 1,
-  "lsofStderr": "",
-  "scope": "initial2 GREEN, four additional valid RED and gap positive PASS; corresponding minimal product fixes and format complete; next GREEN preflight blocked before cargo due actual shared int lock drift; raw INCOMPLETE preserved"
-}

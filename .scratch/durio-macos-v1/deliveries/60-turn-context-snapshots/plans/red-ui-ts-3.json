@@ -1,9 +1,0 @@
-{
-  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/turnContextView.test.ts"],
-  "parser": "tap",
-  "phase": "red",
-  "inputs": ["apps/desktop/src", "packages/protocol/src"],
-  "expectedTests": ["the file selected in the tree can be added to the next turn; a folder or nothing cannot"],
-  "timeoutMs": 120000,
-  "environment": "macOS 27.2 arm64；固定 Node；实现前：treeAttachment 为桩（恒为 undefined）"
-}

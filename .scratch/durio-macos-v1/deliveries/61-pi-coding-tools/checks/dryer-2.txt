@@ -1,3 +1,0 @@
-# 第二轮：file_tools 测试改用 run_manager::sha256_hex 之后；dryer --threshold 0.8，同一组文件
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t61/Durio-desktop/.metrics/dry.edn
-No duplicate candidates found.

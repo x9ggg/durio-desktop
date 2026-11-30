@@ -1,1 +1,0 @@
-rmdir: /private/tmp/d57.P371eD: Directory not empty

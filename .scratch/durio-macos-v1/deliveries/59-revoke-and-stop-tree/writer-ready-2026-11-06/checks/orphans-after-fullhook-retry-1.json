@@ -1,8 +1,0 @@
-{
-  "at": "2026-11-06T04:54:10.480419+00:00",
-  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop",
-  "selection": "PPID=1 and cwd equals this worktree or lies beneath it; read-only after full hook retry failure",
-  "lsofExitCode": 1,
-  "matches": [],
-  "signalsSent": []
-}

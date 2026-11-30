@@ -1,6 +1,0 @@
-TAP version 13
-not ok 1 - a_finite_native_memory_writer_is_collected_after_the_real_stop
-  ---
-  error: "real collection expected Collected forced=true, got {\"state\": \"pending\", \"running\": [], \"detail\": \"\\u65e0\\u6cd5\\u67e5\\u770b\\u8fdb\\u7a0b\\u7ec4\\u6210\\u5458\\uff1aOperation not permitted (os error 1)\"}"
-  ...
-1..1

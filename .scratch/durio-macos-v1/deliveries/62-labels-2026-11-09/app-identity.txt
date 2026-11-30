@@ -1,6 +1,0 @@
-  PID STARTED                      COMMAND
- 3298 Mon Nov  9 19:53:40 2026     /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/MacOS/durio-desktop
-Identifier=app.durio.desktop.dev
-TeamIdentifier=4WSZ5T33CY
-CDHash=5dfe72ac668e2930a04a50747f1a13c768926c37
-Authority=Apple Development: (5KXW2QU399)

@@ -1,1 +1,0 @@
-zsh:51: no such file or directory: ./target/zombie-proof

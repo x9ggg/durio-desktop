@@ -1,7 +1,0 @@
-utc=2026-11-07T18:34:59Z
-head=c627f2c1296c06964cd9ec4415cc3ed97a3e1531
-freeBytes=44541906944
-preservedTemp=/private/tmp/d62h.ymogR9
-tempTopLevelEntries=72
-matching processes
-matching target or owned temp handles

@@ -1,7 +1,0 @@
-{
-  "originalGuardRequired": "READY",
-  "actualRuntimeReadyState": "PRIVATE_RUNTIME_READY",
-  "actualMetadataWasAlreadyEqual": true,
-  "ordinaryRetryHadNotStarted": true,
-  "scope": "Correct the orchestration-only status check. Do not change dependencies, staged sources or ordinary commands."
-}

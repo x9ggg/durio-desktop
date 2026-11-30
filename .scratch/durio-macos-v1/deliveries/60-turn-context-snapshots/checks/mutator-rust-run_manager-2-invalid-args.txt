@@ -1,7 +1,0 @@
-# 第二轮（补杀变异用例之后）；mutator 默认（重跑存活与改动函数）--no-coverage --max-workers 1 --timeout-factor 30 --lines <本票改动行>，worker 共用 CARGO_TARGET_DIR；测试命令：cargo test -q -p durio-desktop run_manager::tests::turns run_manager::tests::replay::a_repeated_submission
-Baseline failed for apps/desktop/src-tauri/src/run_manager.rs: CARGO_TARGET_DIR=/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t60/wt/target cargo test -q -p durio-desktop run_manager::tests::turns run_manager::tests::replay::a_repeated_submission
-error: unexpected argument 'run_manager::tests::replay::a_repeated_submission' found
-
-Usage: cargo test [OPTIONS] [TESTNAME] [-- [ARGS]...]
-
-For more information, try '--help'.

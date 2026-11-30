@@ -1,2 +1,0 @@
-Observed 2026-11-06T02:10:15.554280+00:00: {"pid": 8380, "ppid": 1, "started": "Fri Nov 6 10:09:46 2026", "stat": "S", "command": "sleep 60", "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/crates/platform"}
-Final observation 2026-11-06T02:11:23.703745+00:00: ps exit 1, no PID record; tee pipeline completed with exit 0. No cleanup signal sent.

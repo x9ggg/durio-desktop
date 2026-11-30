@@ -1,4 +1,0 @@
-id|input|status|task_id|session_id|turn_id|turn_seq|pause_id|requested_at|paused_at
-01a1a2e0-75c5-73cb-b0b5-3643814208be|turn one save gate|completed|01a1a2e0-75c5-73cb-b0b5-3645d770a75c|01a1a2e0-75c5-73cb-b0b5-36446786ffce|01a1a2e0-75c5-73cb-b0b5-3647c730cf7c|1|||
-01a1a2e2-8efe-723d-821a-4acd7ba32322|turn two disk only gate|completed|01a1a2e0-75c5-73cb-b0b5-3645d770a75c|01a1a2e0-75c5-73cb-b0b5-36446786ffce|01a1a2e2-8efe-723d-821a-4acee43a6646|2|||
-01a1a2e4-80f3-763e-8773-0a52a56804a1|turn three durio-fake:pause-gated|running|01a1a2e0-75c5-73cb-b0b5-3645d770a75c|01a1a2e0-75c5-73cb-b0b5-36446786ffce|01a1a2e4-80f4-74c7-9345-b2d50ea1b7a7|3|01a1a2e4-af34-7167-8071-609706c1694d|1793734258484|

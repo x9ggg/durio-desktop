@@ -1,2 +1,0 @@
-{"verdict":"TEST_FAILED","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck"}
-$ node scripts/agent-checks/evidence.mjs run .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck.plan.json .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck

@@ -1,6 +1,0 @@
-
-running 1 test
-test run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 773 filtered out; finished in 2.09s
-

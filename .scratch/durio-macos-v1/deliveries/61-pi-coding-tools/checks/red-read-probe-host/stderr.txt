@@ -1,4 +1,0 @@
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
-error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

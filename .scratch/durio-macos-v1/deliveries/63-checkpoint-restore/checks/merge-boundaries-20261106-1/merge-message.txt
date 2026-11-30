@@ -1,5 +1,0 @@
-merge: integrate codex/p1-remaining into ticket 63
-
-Merge d49a88b35402f8fe55654873a58efb5885a90157 into the independent ticket 63 boundary preparation. No text conflicts; retain 72 persistent writer guard, safe Restore NotSettled, Gateway observation/collection and migrations 75=v33, 72=v34.
-
-The current candidate passed 46 focused Review/Restore and restart-gate tests. Preserve historical mutation verdicts and raw artifacts. Ticket 59 remains open, ticket 63 is independent preparation only, and ticket 72 A/B remains undecided.

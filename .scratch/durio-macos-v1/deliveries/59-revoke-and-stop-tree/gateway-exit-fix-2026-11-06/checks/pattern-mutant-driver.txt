@@ -1,7 +1,0 @@
-$ node scripts/agent-checks/evidence.mjs run .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/plans/pattern-false-to-true.json .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/pattern-false-to-true
-{"verdict":"COMPILE_ERROR","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/pattern-false-to-true"}
-[ELIFECYCLE] Command failed with exit code 1.
-$ node scripts/agent-checks/evidence.mjs run .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/plans/pattern-true-to-false.json .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/pattern-true-to-false
-{"verdict":"COMPILE_ERROR","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/pattern-true-to-false"}
-[ELIFECYCLE] Command failed with exit code 1.
-[{"name": "pattern-false-to-true", "exit": 1, "verdict": "COMPILE_ERROR", "behavioralKill": false}, {"name": "pattern-true-to-false", "exit": 1, "verdict": "COMPILE_ERROR", "behavioralKill": false}]

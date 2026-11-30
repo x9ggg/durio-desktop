@@ -1,7 +1,0 @@
-test: wait for ticket 59 fixture readiness
-
-Wait for the writer first log before stopping its TERM-ignoring child,
-and for a parsed supervisor PID before cancelling the finite handshake.
-Preserve the existing limits, exit facts and cancellation assertions.
-
-Validation: focused supervisor test and normal pre-commit pnpm check.

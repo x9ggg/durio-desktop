@@ -1,5 +1,0 @@
-.scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md
-.scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md
-.scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-64-red-audit.json
-.scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md
-.scratch/durio-macos-v1/issues/73-window-and-quit.md

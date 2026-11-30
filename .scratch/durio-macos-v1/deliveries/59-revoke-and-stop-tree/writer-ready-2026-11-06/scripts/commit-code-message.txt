@@ -1,7 +1,0 @@
-test: 等待 writer 安装 TERM trap 后再停止
-
-父 shell 写出的 PID 不能证明后台子 shell 已安装 TERM trap；
-等待子 shell 的首个非空日志后，再调用真实停止入口。
-保留真实退出、forced collection 与停止后不再写入的断言。
-
-验证：已有 writer 定向检查、cargo fmt，以及正常 pre-commit pnpm check。

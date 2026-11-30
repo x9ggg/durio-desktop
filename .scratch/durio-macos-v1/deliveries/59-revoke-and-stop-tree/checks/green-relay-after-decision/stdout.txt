@@ -1,6 +1,0 @@
-
-running 1 test
-test run_manager::tests::stop::a_request_the_relay_decided_to_send_before_the_stop_reaches_the_upstream_and_keeps_its_record ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 452 filtered out; finished in 0.78s
-

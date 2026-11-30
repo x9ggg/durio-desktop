@@ -1,4 +1,0 @@
-   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t59/Durio-desktop/crates/platform)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
-     Running unittests src/lib.rs (target/debug/deps/durio_platform-05bcf2c792262e9b)
-error: test failed, to rerun pass `-p durio-platform --lib`

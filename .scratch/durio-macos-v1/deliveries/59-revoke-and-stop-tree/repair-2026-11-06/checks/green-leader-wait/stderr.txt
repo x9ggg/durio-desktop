@@ -1,5 +1,0 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/crates/supervisor)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
-     Running unittests src/main.rs (target/debug/deps/durio_supervisor-568a596a2a269127)

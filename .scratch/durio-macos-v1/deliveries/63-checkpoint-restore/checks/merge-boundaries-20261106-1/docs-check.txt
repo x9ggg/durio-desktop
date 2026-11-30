@@ -1,2 +1,0 @@
-$ node scripts/agent-checks/documents.mjs .scratch/durio-macos-v1/issues/63-checkpoint-restore.md
-{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"],"failed":[],"excluded":[]}

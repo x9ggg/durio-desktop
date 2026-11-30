@@ -1,1 +1,0 @@
-{"verdict":"INVALID","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-deadline-le-invalid.json","reason":"test command, scope, environment or baseline identity differs"}

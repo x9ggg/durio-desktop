@@ -1,5 +1,0 @@
-# 第二轮（CRAP 拆分、补杀变异之后的副本）；dryer --threshold 0.8，本票改动文件
-Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t56/wt-ts/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/store/events.rs:115-121
-  apps/desktop/src-tauri/src/store/runs.rs:131-137

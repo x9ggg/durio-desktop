@@ -1,5 +1,0 @@
-merge: integrate codex/p1-remaining into ticket 58
-
-Merge the accepted editor-test repairs and frozen sweep records into the pause repair branch. There were no text conflicts; existing migration order and protocol bytes remain unchanged.
-
-Validated the merged pause, pause-store and editor tests (58 passed, 2 ignored), and rechecked the 10 original causal comparisons (9 KILLED, 1 diagnostic SURVIVED). The normal product pre-commit check runs for this merge.

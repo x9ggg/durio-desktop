@@ -1,7 +1,0 @@
-{
-  "expectedIntegrationTip": "2f77766b76b659c6124ac7ab4b141c4e683e441c",
-  "actualIntegrationTip": "2f77766b76b659c6124ac7ab4b141c4e683e441c",
-  "integrationStatus": "clean",
-  "fastForwardSourceMergeCommit": "4ee7f211ebee855148cc58f3837cde3e26753ff1",
-  "afterEvidenceCommitAction": "git merge --ff-only codex/p1-fix-62-sweep"
-}

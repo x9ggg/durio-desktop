@@ -1,9 +1,0 @@
---- apps/desktop/src-tauri/src/restore.rs
-+++ apps/desktop/src-tauri/src/restore.rs
-@@ -510,5 +510,5 @@
-     let parent = root.join(written);
-     let parent = parent.parent().expect("Workspace 内的路径有上级");
--    let writable = fs::metadata(parent).is_ok_and(|m| m.permissions().mode() & 0o200 != 0);
-+    let writable = fs::metadata(parent).is_ok_and(|m| m.permissions().mode() & 0o200 != 1);
-     if !writable {
-         let path = written.rsplit_once('/').map_or(".", |(p, _)| p).to_owned();

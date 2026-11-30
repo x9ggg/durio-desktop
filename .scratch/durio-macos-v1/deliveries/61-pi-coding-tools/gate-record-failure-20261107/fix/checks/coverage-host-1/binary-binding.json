@@ -1,9 +1,0 @@
-{
-  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8",
-  "frozenExecutable": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/checks/coverage-host-1/bin/durio-desktop-host-only",
-  "sha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
-  "frozenSha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
-  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
-  "actualSource": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
-  "note": "Tests execute the original target path because supervisor_program derives its normal target layout from current_exe; the identical frozen copy is kept for export/archive only."
-}

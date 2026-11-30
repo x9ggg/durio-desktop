@@ -1,8 +1,0 @@
-{
-  "recordedAt": "2026-11-06T07:57:30.225377+00:00",
-  "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop",
-  "scanScope": "cargo/rustc/supervisor command candidates and source target path; not a claim of no machine-wide orphans",
-  "candidates": [],
-  "sourceTargetWriters": [],
-  "mayClone": true
-}

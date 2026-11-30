@@ -1,4 +1,0 @@
-Scope: all 4 workspace projects
-? Verifying lockfile against supply-chain policies (289 entries)...
-✗ Lockfile failed supply-chain policy check (289 entries in 19ms)
-Lockfile is up to date, resolution step is skipped

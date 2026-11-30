@@ -1,8 +1,0 @@
-# 收尾核对（第二次退出后）
-假上游请求总数（重开后无新增）: 4
-数据区 grep 合成凭证命中文件数: 0
-Workspace grep 合成凭证命中文件数: 0
-run/ 目录项数: 0
-durio-desktop 进程（本 worktree）: 0
-PPID=1 的本 worktree bin/node -e 进程:
-  无

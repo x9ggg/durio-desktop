@@ -1,6 +1,0 @@
-
-running 1 test
-test supervisor::tests::a_closed_dispatch_queue_replies_not_started_to_both_command_kinds ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 727 filtered out; finished in 0.13s
-

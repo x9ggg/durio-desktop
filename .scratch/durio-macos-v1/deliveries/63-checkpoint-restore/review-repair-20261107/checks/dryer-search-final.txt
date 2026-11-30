@@ -1,3 +1,0 @@
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/store/process_release.rs:51-57
-  apps/desktop/src-tauri/src/store/review.rs:67-75

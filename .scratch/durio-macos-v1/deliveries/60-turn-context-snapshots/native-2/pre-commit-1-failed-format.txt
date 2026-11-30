@@ -1,1 +1,0 @@
-{"status":"FAIL","documents":{"status":"FAIL","checked":[".scratch/durio-macos-v1/issues/60-turn-context-snapshots.md"],"failed":[".scratch/durio-macos-v1/issues/60-turn-context-snapshots.md"],"excluded":[".scratch/durio-macos-v1/deliveries/60-turn-context-snapshots/native-2/README.md"]}}

@@ -1,9 +1,0 @@
-{
-  "singleWorker": true,
-  "factor": 60,
-  "baselineSeconds": 28.099593958002515,
-  "minimumCompileSeconds": 180,
-  "effectiveSeconds": 900,
-  "maxSeconds": 900,
-  "target": "/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/target"
-}
