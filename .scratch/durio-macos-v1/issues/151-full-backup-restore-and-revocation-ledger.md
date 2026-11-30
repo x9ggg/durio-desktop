@@ -3,16 +3,16 @@
 ID: 151
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-persistence-closing-150，待用户接受）
 Assignee: none
 Blocked by: none
 Parent: 150
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending
+Sync: pending（2026-12-01 已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: b006bf57d
-Updated: 2026-11-30
+Updated: 2026-12-01（已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受）
 
 父规格：[150：持久化 P2 收尾](150-persistence-p2-closing.md)（Wave 1，与 [153](153-core-store-fts5-and-cleanup-sync.md) 并行；**不改动核心库 Schema**）。依据：[票 19 Answer](19-storage.md#answer)（Q12、Q14、Q22）、[票 15 Answer](15-model-services.md#answer)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 及父规格确认默认 D3。
 
@@ -78,12 +78,13 @@ Updated: 2026-11-30
 
 ## Acceptance Criteria
 
-- [ ] 手动创建完整备份生成含 `manifest.json`、`core.db` 与全部当前引用 `blobs/` 的独立目录，全部 SHA-256 校验通过；备份中绝不含钥匙串凭证、`providers.noindex/`、`index.noindex/`、`copies/`、`ledger/`、`backups/`、`replaced/`、`logs/`；备份目标位于或包含 `AppDataArea` 时被拒绝；若存在缺失／损坏 Blob，备份如实列入 `missingBlobs` 而不复制坏字节。
-- [ ] `inspect_full_backup` 对缺失文件、篡改 `core.db`、篡改任意 Blob、路径逃逸、高版本 schema（降级）均明确拒绝；对合法备份准确报告统计与本机缺失的钥匙串凭证引用。
-- [ ] 实时宿主存在任意未结束／暂停 Run、运行中终端／后台作业、未确认收束进程、在途 Git 操作或恢复中批次时，`restore_from_full_backup` 拒绝恢复并逐项列出阻塞资源，当前核心库零改动。
-- [ ] 空闲恢复将当前 `core.db`（含 `-wal`/`-shm`/`-journal`）与 `providers.noindex/` 安全移旁到 `replaced/core-<ms>/`（绝不删除），补齐缺失／修复损坏 Blob，安装备份库；重启后自动完成必要迁移、重放全部账本条目（内容清理、Run 彻底清除、项目彻底清除、批准撤销、Workspace 规则删除、模型服务撤权与删除）并停用剩余保存规则，备份后的清除与撤权均不复活；「撤权→重启用→新备份」恢复不误撤有效服务；缺失钥匙串引用在 `ModelServicePanel` 如实显示 `CredentialProblem::Missing`。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 全部新增自动化测试。
+- [x] 手动创建完整备份生成含 `manifest.json`、`core.db` 与全部当前引用 `blobs/` 的独立目录，全部 SHA-256 校验通过；备份中绝不含钥匙串凭证、`providers.noindex/`、`index.noindex/`、`copies/`、`ledger/`、`backups/`、`replaced/`、`logs/`；备份目标位于或包含 `AppDataArea` 时被拒绝；若存在缺失／损坏 Blob，备份如实列入 `missingBlobs` 而不复制坏字节。
+- [x] `inspect_full_backup` 对缺失文件、篡改 `core.db`、篡改任意 Blob、路径逃逸、高版本 schema（降级）均明确拒绝；对合法备份准确报告统计与本机缺失的钥匙串凭证引用。
+- [x] 实时宿主存在任意未结束／暂停 Run、运行中终端／后台作业、未确认收束进程、在途 Git 操作或恢复中批次时，`restore_from_full_backup` 拒绝恢复并逐项列出阻塞资源，当前核心库零改动。
+- [x] 空闲恢复将当前 `core.db`（含 `-wal`/`-shm`/`-journal`）与 `providers.noindex/` 安全移旁到 `replaced/core-<ms>/`（绝不删除），补齐缺失／修复损坏 Blob，安装备份库；重启后自动完成必要迁移、重放全部账本条目（内容清理、Run 彻底清除、项目彻底清除、批准撤销、Workspace 规则删除、模型服务撤权与删除）并停用剩余保存规则，备份后的清除与撤权均不复活；「撤权→重启用→新备份」恢复不误撤有效服务；缺失钥匙串引用在 `ModelServicePanel` 如实显示 `CredentialProblem::Missing`。
+- [x] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 全部新增自动化测试。
 
 ## Comments
 
 - 2026-11-30：从[父规格 150](150-persistence-p2-closing.md)拆出（Wave 1，与 [153](153-core-store-fts5-and-cleanup-sync.md) 并行，不改动核心库 Schema，采纳确认默认 D3），`Status: ready-for-agent`，`State: open`，发布于集成分支 `int/p2-persistence-closing-150`（基线 `b006bf57d`）。未实现产品、未推送、未写 GitHub。
+- 2026-12-01，实现与核验（分支 `ticket/151-full-backup-restore-revocation-ledger` @ `f693de32d`，Wave 1，合并提交 `94225e506` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359` 集成于 `int/p2-persistence-closing-150`，不改动核心库 Schema，待用户接受）：完成 `snapshot_restore.rs` 共享原子移旁／安装原语、`store/project_erasure.rs` 全局 Q6 `BlockerScope::All`、`CoreStore::close_for_replacement()`、撤权账本补全（`ApprovalRevocation`、`WorkspaceRuleRemoval`、`ModelServiceRevocation` 两段耐久写入与幂等重放）、`full_backup.rs` 创建／校验／恢复（`VACUUM INTO` 快照、引用 Blob SHA-256 校验与 `missingBlobs` 诚实报告、WAL 与 sidecar 拒绝、`Host::full_backup_op` 并发保护与 `Lifecycle::seal_if_idle` 封口、移旁 `replaced/core-<ms>/` 与缺失／损坏 Blob 补齐）、Protocol 与 Tauri 命令及全局 `<DataManagementPanel />`（`isDataManagementBusy` 单源忙碌门禁与 `inFlightRef`/`mountedRef` 防护）。双路独立核验通过：`verifier-ts`（#206，复核 `f693de32d` 全部 #197 修复，typecheck、Biome `lint:ts` 245 文件 0/0、Prettier、desktop TS 776/776 与 Vite `build` 通过）与 `verifier-rust`（#207，复核 `f693de32d` 全部 #199 修复，`cargo fmt`、`protocol:check`、clippy 0 警告、49/49 定向测试含 `full_backup::tests::*` 12/12 与 `quit_commands`／账本重放 3/3 通过）；跨票接缝测试 `77c23b359` 证明完整备份恢复＋账本重放后 FTS5 零命中；Wave 2 完成后集成分支 `409489c04` 通过完整 `pnpm check` exit 0（JS／TS 1,011 通过、Rust 1,540 通过／0 失败／26 ignored）。保持 `State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`；未推送、未写 GitHub。

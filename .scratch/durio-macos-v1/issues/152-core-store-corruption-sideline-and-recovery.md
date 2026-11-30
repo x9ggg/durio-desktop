@@ -3,16 +3,16 @@
 ID: 152
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-persistence-closing-150，待用户接受）
 Assignee: none
 Blocked by: 151
 Parent: 150
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending
+Sync: pending（2026-12-01 已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: b006bf57d
-Updated: 2026-11-30
+Updated: 2026-12-01（已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受）
 
 父规格：[150：持久化 P2 收尾](150-persistence-p2-closing.md)（Wave 2，依赖 [151](151-full-backup-restore-and-revocation-ledger.md)；**不改动核心库 Schema**）。依据：[票 19 Answer](19-storage.md#answer)（Q13、Q22）、[P2 阶段清单](../../../docs/acceptance/stages/p2.md)第 25 与第 48 行、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 及父规格确认默认 D2、D3。
 
@@ -78,16 +78,17 @@ Updated: 2026-11-30
 
 ## Acceptance Criteria
 
-- [ ] 异常退出后损坏库、正常退出后被外部篡改头字节／页字节的 `core.db` 均归类为 `Damaged` 并阻止进入主界面，原库毫发无损、绝不自动重建；启动报告明确启用三项恢复能力。
-- [ ] 用户主动运行 `check_store_integrity` 在完好库返回 `ok: true`；在损坏库或运行中命中 `SQLITE_CORRUPT`/`SQLITE_NOTADB` 时立即停写、停维护作业、写 `corrupt:<pid>` 标记且正常关闭不抹除该标记，重启必进启动恢复门禁。
-- [ ] 启动恢复门禁的三种路径均通过端到端验证：
+- [x] 异常退出后损坏库、正常退出后被外部篡改头字节／页字节的 `core.db` 均归类为 `Damaged` 并阻止进入主界面，原库毫发无损、绝不自动重建；启动报告明确启用三项恢复能力。
+- [x] 用户主动运行 `check_store_integrity` 在完好库返回 `ok: true`；在损坏库或运行中命中 `SQLITE_CORRUPT`/`SQLITE_NOTADB` 时立即停写、停维护作业、写 `corrupt:<pid>` 标记且正常关闭不抹除该标记，重启必进启动恢复门禁。
+- [x] 启动恢复门禁的三种路径均通过端到端验证：
   - (a) 从完整备份恢复：受损库移旁至 `replaced/core-<ms>-corrupt/`，备份安装后重启自动重放账本并停用保存规则；
   - (b) 从迁移前快照恢复：受损库移旁至 `replaced/core-<ms>-corrupt/`，快照安装后重启自动迁移并重放账本；
   - (c) 新建空库（历史不可用）：受损库移旁至 `replaced/core-<ms>-corrupt/`，`blobs/`、`backups/`、`ledger/` 不删，重启后以空库就绪进入欢迎态。
-- [ ] `parse_replaced_dir`、`storage_usage` 与 `in_app_copies` 正确识别 `replaced/core-<ms>-corrupt/`。
-- [ ] `runsPanelView.test.ts` 覆盖 Attempt、ToolCall、Turn 上下文三类 Blob「内容损坏」的界面视图层行为（清空旧值、呈现「内容损坏」、绝不伪装「内容缺失」），彻底消除 `p2.md` 第 48 行缺口。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 全部新增自动化测试。
+- [x] `parse_replaced_dir`、`storage_usage` 与 `in_app_copies` 正确识别 `replaced/core-<ms>-corrupt/`。
+- [x] `runsPanelView.test.ts` 覆盖 Attempt、ToolCall、Turn 上下文三类 Blob「内容损坏」的界面视图层行为（清空旧值、呈现「内容损坏」、绝不伪装「内容缺失」），彻底消除 `p2.md` 第 48 行缺口。
+- [x] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 全部新增自动化测试。
 
 ## Comments
 
 - 2026-11-30：从[父规格 150](150-persistence-p2-closing.md)拆出（Wave 2，`Blocked by: 151`，不改动核心库 Schema，采纳确认默认 D2、D3），`Status: ready-for-agent`，`State: open`，发布于集成分支 `int/p2-persistence-closing-150`（基线 `b006bf57d`）。未实现产品、未推送、未写 GitHub。
+- 2026-12-01，实现与核验（分支 `ticket/152-core-store-corruption-recovery` @ `409489c04`，含实现 `b18704ca3` 与 Rust 复审修复 `409489c04`，Wave 2，线性快进集成于 `int/p2-persistence-closing-150`，不改动核心库 Schema 承接 v55，待用户接受）：完成 `store/startup.rs::run_quick_check` 共享检查与异常／外部损坏统一归类 `StoreStartup::Damaged`、用户主动 `check_store_integrity` 与 `StoreCorruptionGate` 运行时停写闸门（覆盖主连接写路径及 `Host::search_history`／`CleanupSnapshot`／`TraceSnapshot` 独立只读连接、停维护作业、写 `corrupt:<pid>` 且关闭不抹除、`Lifecycle` `sealed` 标志封口防止恢复竞态）、`BlockedStartup` 三选一恢复门禁（完整备份恢复、迁移前快照恢复、新建空库（历史不可用），受损库移旁 `replaced/core-<ms>-corrupt/`，`restore_lock` 持有期内落盘 `exit_cleanly` 与 `recovered` 标志，`parse_replaced_dir`／`storage_usage`／`in_app_copies` 识别 `-corrupt`）、统一三卡片 `<StartupRecoveryPanel />` + `startupRecoveryView.ts`、`DataManagementPanel` 完整性核对与 `App.tsx` `StoreCorruptionBanner`，以及修复 `runsPanelView.ts::followClearableContent` 失败清旧值并补齐 Attempt／ToolCall／Turn 上下文三类 Blob「内容损坏」前端视图层测试。双路独立核验通过：`verifier-ts`（#222，核验 `b18704ca3` 全部 TS／React 与 Protocol-TS，typecheck、Biome `lint:ts` 251 文件 0/0、Prettier、desktop TS 793/793 与 Vite `build` 通过；`409489c04` 仅改 6 个 Rust 文件，TS 批准自动承接）与 `verifier-rust`（#228，复核 `409489c04` 全部 #223 Rust 修复，`cargo fmt`、`protocol:check`、clippy 0 警告、44/44 ＋ 22/22 定向测试通过）；`409489c04` 通过完整 `pnpm check` exit 0（JS／TS 1,011 通过、Rust 1,540 通过／0 失败／26 ignored）。保持 `State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`；未推送、未写 GitHub。

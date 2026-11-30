@@ -10,9 +10,9 @@ Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地规划，远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-01 全部 3 张子票 151–153 已在 int/p2-persistence-closing-150 实现并经独立双路核验，待用户接受与合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: b006bf57d
-Updated: 2026-11-30
+Updated: 2026-12-01（子票 151–153 已在 int/p2-persistence-closing-150 实现并核验，待用户接受）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中「持久化 P2（票 19）」余下 3 项能力的收尾实施规格，承接[规格 125 数据生命周期](125-data-lifecycle.md)与[规格 141 多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)第 3 节交接契约，使用实现票分诊角色。范围与依据来自[票 19 Answer](19-storage.md#answer)（Q11–Q22 及默认值）、[票 15 Answer](15-model-services.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)，以及 2026-11-30 确认采纳的 D1–D3 实现级默认收口（见 Comments）。前置决策票均已解决，[141](141-multi-project-and-multi-workspace.md) 已合入 `main`（`b006bf57d`），本票无阻塞。
 
@@ -238,3 +238,7 @@ flowchart LR
   - **D2（运行中命中核心库损坏的界面处置路径，票 152）**：采纳推荐默认——即时停写、中止维护作业、写 `corrupt:<pid>` 标记并在顶部停写横幅提供「重启并进入恢复页面」，重启后统一进入三选一启动恢复门禁（`BlockedStartup`），不在运行中主界面另造第二套内嵌恢复 UI（依据：`CODING_STANDARDS.md`「一个决定只放一处」）。
   - **D3（全局「数据管理」与「历史搜索」的 UI 落点，票 151–153）**：采纳推荐默认——「数据管理」作为顶层全局面板挂载在 `App.tsx`（与 `ModelServicePanel`、`ToolchainPanel` 并列）；「历史搜索」作为工作台顶部第 3 个页签（`工作台 / 项目页 / 历史搜索`，无当前项目时也可全局搜索），不另建独立弹窗重构既有面板布局。
 - 2026-11-30：在基于 `main`（`b006bf57d`）的新建集成分支 `int/p2-persistence-closing-150` 上正式发布父规格 `150` 及 3 张子实现票 [151](151-full-backup-restore-and-revocation-ledger.md)–[153](153-core-store-fts5-and-cleanup-sync.md)（`Parent: 150`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，按 2 波次 DAG 组织：Wave 1 为 `151` ∥ `153`，Wave 2 为 `152` ← `151`）。未实现产品、未推送、未写 GitHub。
+- 2026-12-01，两波次集成（`int/p2-persistence-closing-150`，基于 `main` `b006bf57d`，产品提交止于 `409489c04`，`SCHEMA_VERSION = 55`，待用户接受）：完成全部 3 张子票 [151](151-full-backup-restore-and-revocation-ledger.md)–[153](153-core-store-fts5-and-cleanup-sync.md) 的两波次实施、独立双路核验（Rust／Protocol 与 TS／React）与跨票接缝测试；最终产品提交 `409489c04` 通过完整 `pnpm check` exit 0（JS／TS 1,011 通过、Rust 1,540 通过／0 失败／26 ignored，0 失败、0 警告）：
+  - Wave 1：[151](151-full-backup-restore-and-revocation-ledger.md)（`ticket/151-full-backup-restore-revocation-ledger` @ `f693de32d`，合并 `94225e506` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359`，`verifier-ts` #206 ＋ `verifier-rust` #207）；[153](153-core-store-fts5-and-cleanup-sync.md)（`ticket/153-core-store-fts5-cleanup-sync` @ `573cc0631`，合并 `ac5b1efbd` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359`，唯一 Schema 迁移 v54 → v55，`verifier-ts` #201 ＋ `verifier-rust` #202）。
+  - Wave 2：[152](152-core-store-corruption-sideline-and-recovery.md)（`ticket/152-core-store-corruption-recovery` @ `409489c04`，线性快进，`verifier-ts` #222 ＋ `verifier-rust` #228）。
+  - 当前状态：父规格 `150` 保持 `State: open`，子票 `151`–`153` 均保持 `Status: ready-for-agent`、`State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`（均未关闭）。原生界面验收尚未执行；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)「持久化 P2（票 19）」结果登记留待用户接受后执行；`main` 保持在 `b006bf57d` 未改动；未推送、未写 GitHub。

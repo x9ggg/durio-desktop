@@ -3,16 +3,16 @@
 ID: 153
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-persistence-closing-150，待用户接受）
 Assignee: none
 Blocked by: none
 Parent: 150
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending
+Sync: pending（2026-12-01 已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: b006bf57d
-Updated: 2026-11-30
+Updated: 2026-12-01（已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受）
 
 父规格：[150：持久化 P2 收尾](150-persistence-p2-closing.md)（Wave 1，与 [151](151-full-backup-restore-and-revocation-ledger.md) 并行；**本票是父规格中唯一推进 `SCHEMA_VERSION` 的票：v54 → v55**）。依据：[票 19 Answer](19-storage.md#answer)（Q14、Q16、Q19、Q22 及默认值）、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 及父规格确认默认 D1、D3。
 
@@ -112,12 +112,13 @@ END;
 
 ## Acceptance Criteria
 
-- [ ] 迁移 v54 → v55 在单事务内原子建立 `fts_document` 与 FTS5 `trigram` 虚表 `fts_index` 并正确回填既有未清理数据；已做内容清理的 Run 绝不被回填；全部既有旧库升级测试与 `all_core_tables_accounted_for_in_project_erasure` 通过。
-- [ ] 新写入的项目名、用户 Turn、模型最终回复、Verification 检查结论／人工确认／带缺口结束均在同一事务内进入 FTS；超 64 KiB 文本按 UTF-8 字符边界截断入索引；中英文 ≥ 3 字子串经 `fts5Trigram` 准确命中，1–2 字短词经 `shortQueryFallback` 准确命中且诚实标注，含引号／标点／FTS 保留词（`OR`/`NOT`/`*`/`-`）的查询绝不报错。
-- [ ] 执行追踪内容清理（`clean_run_content`）、追踪彻底清除（`erase_runs`）、项目彻底清除（`erase_project`）或账本重放（`ledger::replay`）后，被清理／清除对象的原文在 `fts_index` 与 `search_history`（含 1–2 字短词回退）均返回 **0 命中**，且 `rows_holding_for_test` 核对无残余。
-- [ ] 原始请求体／响应流 Blob、完整工具输出 Blob、附件快照与已知凭证绝不进入 `fts_document`/`fts_index`（含接缝 ② 端到端脱敏回读证明零明文）。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ①②③ 全部新增测试。
+- [x] 迁移 v54 → v55 在单事务内原子建立 `fts_document` 与 FTS5 `trigram` 虚表 `fts_index` 并正确回填既有未清理数据；已做内容清理的 Run 绝不被回填；全部既有旧库升级测试与 `all_core_tables_accounted_for_in_project_erasure` 通过。
+- [x] 新写入的项目名、用户 Turn、模型最终回复、Verification 检查结论／人工确认／带缺口结束均在同一事务内进入 FTS；超 64 KiB 文本按 UTF-8 字符边界截断入索引；中英文 ≥ 3 字子串经 `fts5Trigram` 准确命中，1–2 字短词经 `shortQueryFallback` 准确命中且诚实标注，含引号／标点／FTS 保留词（`OR`/`NOT`/`*`/`-`）的查询绝不报错。
+- [x] 执行追踪内容清理（`clean_run_content`）、追踪彻底清除（`erase_runs`）、项目彻底清除（`erase_project`）或账本重放（`ledger::replay`）后，被清理／清除对象的原文在 `fts_index` 与 `search_history`（含 1–2 字短词回退）均返回 **0 命中**，且 `rows_holding_for_test` 核对无残余。
+- [x] 原始请求体／响应流 Blob、完整工具输出 Blob、附件快照与已知凭证绝不进入 `fts_document`/`fts_index`（含接缝 ② 端到端脱敏回读证明零明文）。
+- [x] 完整 `pnpm check` exit 0，含接缝 ①②③ 全部新增测试。
 
 ## Comments
 
 - 2026-11-30：从[父规格 150](150-persistence-p2-closing.md)拆出（Wave 1，与 [151](151-full-backup-restore-and-revocation-ledger.md) 并行，本规格唯一 Schema 迁移 v54 → v55，采纳确认默认 D1、D3），`Status: ready-for-agent`，`State: open`，发布于集成分支 `int/p2-persistence-closing-150`（基线 `b006bf57d`）。未实现产品、未推送、未写 GitHub。
+- 2026-12-01，实现与核验（分支 `ticket/153-core-store-fts5-cleanup-sync` @ `573cc0631`，Wave 1，合并提交 `ac5b1efbd` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359` 集成于 `int/p2-persistence-closing-150`，唯一 Schema 迁移 v54 → v55，待用户接受）：完成单事务前向迁移 v55（`fts_document` STRICT 表 + 外部内容 FTS5 `trigram` 虚表 `fts_index` + AI／AD／AU 触发器与既有未清理记录回填 + `revert_fts_for_test`）、`store/fts.rs` ≤ 64 KiB UTF-8 截断与同事务来源写入／崩溃恢复（含 `store/recovery.rs::reconcile_last_run`）同步、内容清理／追踪彻底清除（`turnInput` 精准删除且保留共享 Turn 上兄弟 Run 的 `runOutput`／`verificationCheck`）／项目彻底清除（同步纳入 `count_project_rows`、`estimate_project_db_bytes` 影子表过滤与 `all_core_tables_accounted_for_in_project_erasure`）及账本重放同事务零命中删除、异步只读 `search_history` 命令（≥ 3 字 `fts5Trigram` 安全短语转义与 1–2 字 `shortQueryFallback` 受控回退诚实标注），以及工作台「历史搜索」页签 `<HistorySearchPanel />` + `historySearchView.ts`（StrictMode 恢复与 `jumpingRef`／`mountedRef` 防护）。双路独立核验通过：`verifier-ts`（#201，复核 `573cc0631` 全部 #190 修复，typecheck、Biome `lint:ts` 245 文件 0/0、Prettier、desktop TS 775/775 与 Vite `build` 通过）与 `verifier-rust`（#202，复核 `573cc0631` 全部 #191 修复，`cargo fmt`、`protocol:check`、clippy 0 警告、50/50 单元测试与接缝 ② `run_manager::tests::fts::` 1/1 端到端脱敏回读通过）；跨票接缝测试 `77c23b359` 证明完整备份恢复＋账本重放后 FTS5 零命中；Wave 2 完成后集成分支 `409489c04` 通过完整 `pnpm check` exit 0（JS／TS 1,011 通过、Rust 1,540 通过／0 失败／26 ignored）。保持 `State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`；未推送、未写 GitHub。
