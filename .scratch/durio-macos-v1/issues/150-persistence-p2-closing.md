@@ -3,16 +3,17 @@
 ID: 150
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-01 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 全部 3 张子票 151–153 已在 int/p2-persistence-closing-150 实现并经独立双路核验，待用户接受与合入 main；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-01 用户接受、本地 closed／completed 并快进合入 main，同步登记 P2 持久化通过；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: b006bf57d
-Updated: 2026-12-01（子票 151–153 已在 int/p2-persistence-closing-150 实现并核验，待用户接受）
+Updated: 2026-12-01（用户接受并快进合入 main）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中「持久化 P2（票 19）」余下 3 项能力的收尾实施规格，承接[规格 125 数据生命周期](125-data-lifecycle.md)与[规格 141 多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)第 3 节交接契约，使用实现票分诊角色。范围与依据来自[票 19 Answer](19-storage.md#answer)（Q11–Q22 及默认值）、[票 15 Answer](15-model-services.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)，以及 2026-11-30 确认采纳的 D1–D3 实现级默认收口（见 Comments）。前置决策票均已解决，[141](141-multi-project-and-multi-workspace.md) 已合入 `main`（`b006bf57d`），本票无阻塞。
 
@@ -242,3 +243,4 @@ flowchart LR
   - Wave 1：[151](151-full-backup-restore-and-revocation-ledger.md)（`ticket/151-full-backup-restore-revocation-ledger` @ `f693de32d`，合并 `94225e506` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359`，`verifier-ts` #206 ＋ `verifier-rust` #207）；[153](153-core-store-fts5-and-cleanup-sync.md)（`ticket/153-core-store-fts5-cleanup-sync` @ `573cc0631`，合并 `ac5b1efbd` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359`，唯一 Schema 迁移 v54 → v55，`verifier-ts` #201 ＋ `verifier-rust` #202）。
   - Wave 2：[152](152-core-store-corruption-sideline-and-recovery.md)（`ticket/152-core-store-corruption-recovery` @ `409489c04`，线性快进，`verifier-ts` #222 ＋ `verifier-rust` #228）。
   - 当前状态：父规格 `150` 保持 `State: open`，子票 `151`–`153` 均保持 `Status: ready-for-agent`、`State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`（均未关闭）。原生界面验收尚未执行；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)「持久化 P2（票 19）」结果登记留待用户接受后执行；`main` 保持在 `b006bf57d` 未改动；未推送、未写 GitHub。
+- 2026-12-01，双轴独立代码评审通过、用户接受并快进合入 `main`：在 `int/p2-persistence-closing-150` 完成双轴 `code-review` 修复提交 `b6d5634c4`（完整 SHA `b6d5634c49d1bb2dcfe7c9ce233a6c7e444e4d15`），经独立终审通过：`review-150-spec` 0 findings（#241）、`review-150-std` 0 hard violations（#242）；完整 `pnpm check` exit 0（**1,013 JS／TS** [desktop 795、Gateway 63、fixtures 155] ＋ **1,542 Rust**／0 失败／26 既有 ignored）。用户 2026-12-01 接受选项 1，`main` 从 `b006bf57d` 以 `git merge --ff-only` 快进至 `b6d5634c4`（来源分支 `int/p2-persistence-closing-150` 保留，已合并的 `ticket/151..153` 分支清理），父规格 `150` 与全部子票 `151`–`153` 正式置为本地 `closed`／`completed`，并在 [P2 阶段清单](../../../docs/acceptance/stages/p2.md#结果)追加 `2026-12-01` 行登记「责任：持久化 P2（票 19）」**通过**（如实注明 151–153 当前仅依赖自动证据，尚未补做专项原生 UI 冒烟；未推送、未写 GitHub）。

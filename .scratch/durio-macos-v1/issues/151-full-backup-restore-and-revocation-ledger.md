@@ -3,16 +3,17 @@
 ID: 151
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-persistence-closing-150，待用户接受）
+State: closed
+Resolution: completed（2026-12-01 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 150
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-01 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: b006bf57d
-Updated: 2026-12-01（已在 int/p2-persistence-closing-150 实现并经独立核验，待用户接受）
+Updated: 2026-12-01（用户接受并快进合入 main）
 
 父规格：[150：持久化 P2 收尾](150-persistence-p2-closing.md)（Wave 1，与 [153](153-core-store-fts5-and-cleanup-sync.md) 并行；**不改动核心库 Schema**）。依据：[票 19 Answer](19-storage.md#answer)（Q12、Q14、Q22）、[票 15 Answer](15-model-services.md#answer)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 及父规格确认默认 D3。
 
@@ -88,3 +89,4 @@ Updated: 2026-12-01（已在 int/p2-persistence-closing-150 实现并经独立�
 
 - 2026-11-30：从[父规格 150](150-persistence-p2-closing.md)拆出（Wave 1，与 [153](153-core-store-fts5-and-cleanup-sync.md) 并行，不改动核心库 Schema，采纳确认默认 D3），`Status: ready-for-agent`，`State: open`，发布于集成分支 `int/p2-persistence-closing-150`（基线 `b006bf57d`）。未实现产品、未推送、未写 GitHub。
 - 2026-12-01，实现与核验（分支 `ticket/151-full-backup-restore-revocation-ledger` @ `f693de32d`，Wave 1，合并提交 `94225e506` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359` 集成于 `int/p2-persistence-closing-150`，不改动核心库 Schema，待用户接受）：完成 `snapshot_restore.rs` 共享原子移旁／安装原语、`store/project_erasure.rs` 全局 Q6 `BlockerScope::All`、`CoreStore::close_for_replacement()`、撤权账本补全（`ApprovalRevocation`、`WorkspaceRuleRemoval`、`ModelServiceRevocation` 两段耐久写入与幂等重放）、`full_backup.rs` 创建／校验／恢复（`VACUUM INTO` 快照、引用 Blob SHA-256 校验与 `missingBlobs` 诚实报告、WAL 与 sidecar 拒绝、`Host::full_backup_op` 并发保护与 `Lifecycle::seal_if_idle` 封口、移旁 `replaced/core-<ms>/` 与缺失／损坏 Blob 补齐）、Protocol 与 Tauri 命令及全局 `<DataManagementPanel />`（`isDataManagementBusy` 单源忙碌门禁与 `inFlightRef`/`mountedRef` 防护）。双路独立核验通过：`verifier-ts`（#206，复核 `f693de32d` 全部 #197 修复，typecheck、Biome `lint:ts` 245 文件 0/0、Prettier、desktop TS 776/776 与 Vite `build` 通过）与 `verifier-rust`（#207，复核 `f693de32d` 全部 #199 修复，`cargo fmt`、`protocol:check`、clippy 0 警告、49/49 定向测试含 `full_backup::tests::*` 12/12 与 `quit_commands`／账本重放 3/3 通过）；跨票接缝测试 `77c23b359` 证明完整备份恢复＋账本重放后 FTS5 零命中；Wave 2 完成后集成分支 `409489c04` 通过完整 `pnpm check` exit 0（JS／TS 1,011 通过、Rust 1,540 通过／0 失败／26 ignored）。保持 `State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-01，用户接受并本地合入 `main`：`int/p2-persistence-closing-150` 完成双轴 `code-review` 修复提交 `b6d5634c4`（含 `create_full_backup` 接入 `StoreCorruptionGate`、`describeRestoreOutcome` 诚实呈现缺失／损坏 Blob 与 `service_state` 去重），独立终审通过（`review-150-spec` 0 findings #241、`review-150-std` 0 hard violations #242），完整 `pnpm check` exit 0（1,013 JS／TS [desktop 795、Gateway 63、fixtures 155] ＋ 1,542 Rust／0 失败／26 ignored）。用户接受选项 1，`main` 从 `b006bf57d` 快进至 `b6d5634c4`；本地状态置为 `closed`／`completed`（当前以自动证据为主，尚无专项原生 UI 冒烟）；未推送、未写 GitHub。
