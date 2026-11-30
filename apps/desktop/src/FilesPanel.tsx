@@ -1,5 +1,5 @@
-// 文件面板（票 52）：文件树与用户文件操作、全局搜索、快速打开（⌘P）。判断都在 fileTreeView.ts 与 searchView.ts
-// （已测试的纯函数与控制器）；这里只按其结果渲染，并把打开、改名与删除的结果交给编辑器。
+// 文件面板（票 52、票 146）：单／多根文件树与用户文件操作、多根全局搜索、快速打开（⌘P）。
+// 判断都在 fileTreeView.ts 与 searchView.ts（已测试的纯函数与控制器）；这里只按其结果渲染，并把打开、改名与删除的结果交给编辑器。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,14 +19,17 @@ import {
   type ProjectView,
   type SearchOutcome,
   type SearchQuery,
-  type WorkspaceView,
+  type SearchScope,
 } from '@durio/protocol';
 import { unsavedUnder, type Editor, type EditorState } from './editorView.ts';
 import {
   dialogView,
   filesPanelView,
   followTree,
+  gitRowsForTree,
+  isMultiRootTree,
   noticeText,
+  selectedTarget,
   treeRows,
   workspaceTarget,
   type DialogView,
@@ -35,9 +38,9 @@ import {
   type TreeState,
 } from './fileTreeView.ts';
 import { LITERAL } from './literalInput.ts';
-import { followGitTree, gitHeader, gitHeadText, gitRows, type GitTreeView } from './gitTreeView.ts';
+import { followGitTree, gitHeader, gitHeadText, type GitTreeView } from './gitTreeView.ts';
 import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
-import { gitFileContextMenu } from './gitPanelView.ts';
+import { primaryWorkspace } from './projectView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import { treeAttachment } from './turnContextView.ts';
 import {
@@ -49,6 +52,7 @@ import {
   type MatchGroup,
   type QuickOpenState,
   type SearchForm,
+  type SearchScopeKind,
   type SearchState,
 } from './searchView.ts';
 
@@ -56,19 +60,25 @@ const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity
 
 type Files = ReturnType<typeof useFiles>;
 
-/** 文件树、搜索与快速打开的控制器；跟随当前 Workspace 与文件监听事件。 */
+/** 文件树、搜索与快速打开的控制器；跟随当前 Project（含全部活动 Workspace）与文件监听事件。 */
 export function useFiles(
-  workspace: WorkspaceView | null | undefined,
+  project: ProjectView | null | undefined,
   editorState: EditorState,
   editor: Editor,
   binding: MonacoBinding,
 ) {
+  const workspace = project === undefined ? undefined : project === null ? null : (primaryWorkspace(project) ?? null);
   const latest = useRef(editorState);
   latest.current = editorState;
   const branchCache = useRef(new Map<string, string | null>());
   const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false, busy: [] });
   const [search, setSearch] = useState<SearchState>({ running: false });
-  const [quick, setQuick] = useState<QuickOpenState>({ shown: false, loading: false, query: '' });
+  const [quick, setQuick] = useState<QuickOpenState>({
+    shown: false,
+    loading: false,
+    query: '',
+    scope: 'currentWorkspace',
+  });
   const [git, setGit] = useState<GitTreeView>({});
   useEffect(() => {
     if (!git.workspaceId || !git.status) return;
@@ -87,12 +97,15 @@ export function useFiles(
       ),
       tree: followTree(
         {
-          list: (path) => invoke<ListDirectory>('list_directory', { path }),
-          perform: (operation: FileOperation) => invoke<FileOperationOutcome>('perform_file_operation', { operation }),
+          list: (path, workspaceId) =>
+            invoke<ListDirectory>('list_directory', { workspaceId: workspaceId ?? null, path }),
+          perform: (operation: FileOperation, workspaceId) =>
+            invoke<FileOperationOutcome>('perform_file_operation', { workspaceId: workspaceId ?? null, operation }),
           busy: (workspaceId) => invoke<BusyFiles>('busy_files', { workspaceId }),
+          gitStatus: (workspaceId) => invoke<GitTreeStatus>('git_tree_status', { workspaceId }),
         },
         {
-          open: (path) => editor.navigate(path),
+          open: (path, workspaceId) => editor.navigate(path, undefined, workspaceId),
           moved: (move) => editor.moved(move, (key) => binding.snapshot(key)),
           removed: (absolute) => editor.removed(absolute),
           unsaved: (absolute) => unsavedUnder(latest.current, absolute),
@@ -105,7 +118,7 @@ export function useFiles(
       ),
       quick: followQuickOpen(
         {
-          list: () => invoke<ListFiles>('list_files'),
+          list: (scope?: SearchScope) => invoke<ListFiles>('list_files', { scope: scope ?? null }),
           listProjects: () => invoke<ProjectView[]>('list_projects', { includeArchived: false }),
           readBranch: async (workspaceId) => {
             try {
@@ -123,25 +136,37 @@ export function useFiles(
     }),
     [editor, binding],
   );
-  useFollowWorkspace(control, workspace);
+  useFollowProject(control, project);
   useFileEvents(control);
   useQuickOpenKey(control.quick.show);
   const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor, git.status);
-  return { tree, search, quick, git, gitPanel, control, workspace };
+  return { tree, search, quick, git, gitPanel, control, workspace, project };
 }
 
-/** 当前 Workspace 或其目录可用性变化：三者都从头开始。目录不可用时不列出。 */
-function useFollowWorkspace(control: Files['control'], workspace: WorkspaceView | null | undefined) {
-  const { id, root } = workspaceTarget(workspace);
+/** 当前 Project 或其下 Workspace 集合／目录可用性变化：按项目重新附着单／多根树、搜索与快速打开。 */
+function useFollowProject(control: Files['control'], project: ProjectView | null | undefined) {
+  const projectRef = useRef(project);
+  projectRef.current = project;
+  const projectId = project?.project.id ?? '';
+  const activeId = project?.project.activeWorkspaceId ?? '';
+  const workspacesKey = project
+    ? project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`).join('|')
+    : '';
+  const primary = project ? (primaryWorkspace(project) ?? null) : null;
+  const primaryTarget = workspaceTarget(primary);
+  const ready = project !== undefined;
+
   useEffect(() => {
-    void control.tree.attach(id, root);
-    control.search.attach(id);
-    control.quick.attach(id);
-    void control.git.attach(id);
+    if (!ready) return;
+    const current = projectRef.current;
+    void control.tree.attachProject(current);
+    control.search.attachProject(current);
+    control.quick.attachProject(current);
+    void control.git.attach(primaryTarget.id);
     return () => {
       void control.git.attach(undefined);
     };
-  }, [control, id, root]);
+  }, [control, ready, projectId, activeId, workspacesKey, primaryTarget.id]);
 }
 
 function useFileEvents(control: Files['control']) {
@@ -153,7 +178,10 @@ function useFileEvents(control: Files['control']) {
       void control.git.fileEvent(payload);
     });
     const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
-    const runs = listen(EVENT_RUN_CHANGED, () => void control.git.runChanged());
+    const runs = listen(EVENT_RUN_CHANGED, () => {
+      void control.git.runChanged();
+      void control.tree.refreshGit();
+    });
     return () => {
       void subscription.then((unlisten) => unlisten());
       void busy.then((unlisten) => unlisten());
@@ -201,7 +229,7 @@ export function FilesPanel({
       </p>
       <div hidden={!view.tree}>
         <FileTree
-          key={`${files.tree.workspaceId}:${files.tree.root}`}
+          key={`${files.tree.projectId ?? ''}:${files.tree.workspaceId ?? ''}:${files.tree.root ?? ''}:${files.tree.roots?.length ?? 0}`}
           state={files.tree}
           tree={files.control.tree}
           git={files.git}
@@ -260,20 +288,42 @@ function FileTree({
   panel: GitPanelControls;
   onAttach: Attach;
 }) {
-  const [menu, setMenu] = useState<string>();
-  const openMenu = (path: string) => {
-    tree.select(path);
-    setMenu(path);
+  const multi = isMultiRootTree(state);
+  const [menu, setMenu] = useState<{ workspaceId?: string; path: string }>();
+  const openMenu = (row: Extract<Row, { kind: 'entry' }>) => {
+    const workspaceId = row.workspaceId ?? state.workspaceId;
+    tree.select(row.path, workspaceId);
+    setMenu({ workspaceId, path: row.path });
   };
+  const menuGit: GitTreeView =
+    multi && menu?.workspaceId
+      ? { workspaceId: menu.workspaceId, status: state.gitByWorkspace?.[menu.workspaceId] }
+      : git;
   return (
     <div className="flex flex-col gap-2">
-      <GitTreeHeader state={git} control={gitControl} />
+      {multi ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>多工作目录（{state.roots?.length ?? 0} 个根）</span>
+          <button
+            type="button"
+            onClick={() => {
+              void tree.refreshGit();
+              void gitControl.refresh();
+            }}
+            className={BUTTON}
+          >
+            刷新 Git
+          </button>
+        </div>
+      ) : (
+        <GitTreeHeader state={git} control={gitControl} />
+      )}
       <TreeToolbar state={state} tree={tree} onAttach={onAttach} />
       <GitFileMenu
         panel={panel}
-        git={git}
-        workspaceId={state.workspaceId}
-        path={menu}
+        git={menuGit}
+        workspaceId={menu?.workspaceId ?? state.workspaceId}
+        path={menu?.path}
         close={() => setMenu(undefined)}
       />
       <p role="status" className="text-sm break-all text-ok empty:hidden">
@@ -281,7 +331,7 @@ function FileTree({
       </p>
       <TreeDialogForm state={state} tree={tree} />
       <div role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
-        {gitRows(treeRows(state), git.status).map((row) => (
+        {gitRowsForTree(treeRows(state), state, git.status).map((row) => (
           <TreeRow key={row.key} row={row} tree={tree} onMenu={openMenu} />
         ))}
       </div>
@@ -314,15 +364,26 @@ function GitTreeHeader({ state, control }: { state: GitTreeView; control: Files[
 const reveal = (path: string) => invoke<void>('show_file', { path, reveal: true });
 
 function TreeToolbar({ state, tree, onAttach }: { state: TreeState; tree: Tree; onAttach: Attach }) {
-  const selected = state.selected;
-  const absolute = selected === undefined ? undefined : `${state.root}/${selected}`;
+  const target = selectedTarget(state);
+  const absolute = target.absolute;
+  const canCreate = !!target.workspaceId;
   const attachment = treeAttachment(state);
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={() => tree.startCreate('createFile')} className={BUTTON}>
+      <button
+        type="button"
+        disabled={!canCreate}
+        onClick={() => tree.startCreate('createFile', target.workspaceId)}
+        className={BUTTON}
+      >
         新建文件
       </button>
-      <button type="button" onClick={() => tree.startCreate('createDirectory')} className={BUTTON}>
+      <button
+        type="button"
+        disabled={!canCreate}
+        onClick={() => tree.startCreate('createDirectory', target.workspaceId)}
+        className={BUTTON}
+      >
         新建文件夹
       </button>
       <button type="button" disabled={!absolute} onClick={tree.startRename} className={BUTTON}>
@@ -357,20 +418,38 @@ const TONE: Record<Row['tone'], string> = {
   err: 'text-err',
 };
 
-/** 一行：条目可点击（打开文件或展开目录），说明行只显示文字。 */
-function TreeRow({ row, tree, onMenu }: { row: Row & { git: string }; tree: Tree; onMenu: (path: string) => void }) {
+/** 一行：根节点展示目录名与分支／不可用状态，条目可点击（打开文件或展开目录），说明行只显示文字。 */
+function TreeRow({
+  row,
+  tree,
+  onMenu,
+}: {
+  row: Row & { git: string };
+  tree: Tree;
+  onMenu: (row: Extract<Row, { kind: 'entry' }>) => void;
+}) {
+  const title = row.kind === 'root' ? row.rootPath : row.kind === 'entry' ? row.path : row.text;
   return (
     <div role="treeitem" tabIndex={-1} aria-selected={row.selected} aria-expanded={row.expanded}>
       <button
         type="button"
         style={{ paddingLeft: `${row.depth * 16}px` }}
-        title={row.key}
+        title={title}
         onClick={() => void tree.activateRow(row)}
-        onContextMenu={(event) => gitFileContextMenu(event, row, onMenu)}
-        className={`w-full rounded px-1 text-left aria-selected:bg-subtle ${TONE[row.tone]}`}
+        onContextMenu={(event) => {
+          if (row.kind !== 'entry') return;
+          event.preventDefault();
+          onMenu(row);
+        }}
+        className={`w-full rounded px-1 text-left aria-selected:bg-subtle ${row.kind === 'root' ? 'font-semibold' : ''} ${TONE[row.tone]}`}
       >
         <span className="inline-block w-4 text-muted">{row.mark}</span>
         {row.text}
+        {row.kind === 'root' && !row.available && row.unavailableLabel && (
+          <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-[10px] font-medium text-err">
+            {row.unavailableLabel}
+          </span>
+        )}
         <span hidden={!row.git} className="ml-2 text-active">
           {row.git}
         </span>
@@ -438,17 +517,52 @@ const NO_SEARCH: SearchForm = {
   include: '',
   exclude: '',
   includeIgnored: false,
+  scope: 'currentWorkspace',
 };
 
-const OPTIONS: Array<[keyof SearchForm, string]> = [
+const OPTIONS: Array<[keyof Omit<SearchForm, 'text' | 'include' | 'exclude' | 'scope'>, string]> = [
   ['caseSensitive', '区分大小写'],
   ['wholeWord', '全词匹配'],
   ['regex', '正则表达式'],
   ['includeIgnored', '包含忽略的文件'],
 ];
 
+function ScopeToggle({
+  scope,
+  onChange,
+  label,
+}: {
+  scope: SearchScopeKind;
+  onChange: (scope: SearchScopeKind) => void;
+  label: string;
+}) {
+  return (
+    <fieldset aria-label={label} className="flex items-center gap-1 border-0 p-0 text-xs">
+      <button
+        type="button"
+        aria-pressed={scope === 'currentWorkspace'}
+        onClick={() => onChange('currentWorkspace')}
+        className={`rounded-md border border-line px-2 py-0.5 ${scope === 'currentWorkspace' ? 'bg-subtle font-medium text-primary' : 'text-muted'}`}
+      >
+        当前工作目录
+      </button>
+      <button
+        type="button"
+        aria-pressed={scope === 'wholeProject'}
+        onClick={() => onChange('wholeProject')}
+        className={`rounded-md border border-line px-2 py-0.5 ${scope === 'wholeProject' ? 'bg-subtle font-medium text-primary' : 'text-muted'}`}
+      >
+        整个项目
+      </button>
+    </fieldset>
+  );
+}
+
 function SearchPanel({ state, files, editor }: { state: SearchState; files: Files; editor: Editor }) {
   const [form, setForm] = useState(NO_SEARCH);
+  const effectiveScope: SearchScopeKind = state.multiWorkspace
+    ? (form.scope ?? 'currentWorkspace')
+    : 'currentWorkspace';
   const set = (change: Partial<SearchForm>) => setForm({ ...form, ...change });
   const view = searchView(state);
   return (
@@ -458,16 +572,21 @@ function SearchPanel({ state, files, editor }: { state: SearchState; files: File
         className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void files.control.search.run(form);
+          void files.control.search.run({ ...form, scope: effectiveScope });
         }}
       >
+        {state.multiWorkspace && (
+          <ScopeToggle scope={effectiveScope} onChange={(scope) => set({ scope })} label="搜索范围" />
+        )}
         <div className="flex gap-2">
           <input
             {...LITERAL}
             aria-label="搜索内容"
             value={form.text}
             onChange={(e) => set({ text: e.target.value })}
-            placeholder="在当前文件夹中搜索（不含替换）"
+            placeholder={
+              effectiveScope === 'wholeProject' ? '在整个项目中搜索（不含替换）' : '在当前工作目录中搜索（不含替换）'
+            }
             className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
           />
           <button type="submit" disabled={state.running} className={BUTTON}>
@@ -500,7 +619,7 @@ function SearchPanel({ state, files, editor }: { state: SearchState; files: File
       </ul>
       <ul aria-label="搜索结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
         {view.groups.map((group) => (
-          <MatchList key={group.path} group={group} editor={editor} />
+          <MatchList key={group.key} group={group} editor={editor} />
         ))}
       </ul>
     </div>
@@ -524,13 +643,24 @@ function MatchList({ group, editor }: { group: MatchGroup; editor: Editor }) {
   return (
     <li className="flex flex-col">
       <p className="font-mono text-xs text-primary">
+        {group.showWorkspace && (
+          <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+            [{group.workspaceLabel}]
+          </span>
+        )}
         {group.path} <span className="text-muted">· {group.count}</span>
       </p>
       {group.matches.map((m) => (
         <button
           key={m.key}
           type="button"
-          onClick={() => void editor.navigate(group.path, { line: m.line, column: m.column, version: group.version })}
+          onClick={() =>
+            void editor.navigate(
+              group.path,
+              { line: m.line, column: m.column, version: group.version },
+              group.workspaceId,
+            )
+          }
           className="truncate rounded px-2 text-left font-mono text-xs text-body hover:bg-subtle"
         >
           <span className="text-muted">{m.where}</span> {m.before}
@@ -595,10 +725,10 @@ function QuickOpenBody({
 }) {
   const view = quickOpenView(state, currentProjectId);
   const quick = files.control.quick;
-  const open = (path: string) => {
+  const open = (path: string, workspaceId?: string) => {
     quick.hide();
     onOpenFile?.();
-    void editor.navigate(path);
+    void editor.navigate(path, undefined, workspaceId);
   };
   const selectProject = (projectId: string) => {
     quick.hide();
@@ -625,7 +755,7 @@ function QuickOpenBody({
             return;
           }
           const first = view.items[0];
-          if (first) open(first.path);
+          if (first) open(first.path, first.workspaceId);
         }}
         className="flex w-[560px] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
       >
@@ -638,6 +768,13 @@ function QuickOpenBody({
           placeholder="按文件名查找，或键入 # 切换活动项目"
           className="rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary"
         />
+        {view.mode === 'file' && view.canToggleScope && (
+          <ScopeToggle
+            scope={view.scope}
+            onChange={(nextScope) => void quick.setScope(nextScope)}
+            label="快速打开范围"
+          />
+        )}
         <p className="text-xs text-muted">{view.status}</p>
         <p role="alert" className="text-xs text-err empty:hidden">
           {view.error}
@@ -696,12 +833,17 @@ function QuickOpenBody({
         ) : (
           <div role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
             {view.items.map((item) => (
-              <div key={item.path} role="option" tabIndex={-1} aria-selected={false}>
+              <div key={item.key} role="option" tabIndex={-1} aria-selected={false}>
                 <button
                   type="button"
-                  onClick={() => open(item.path)}
+                  onClick={() => open(item.path, item.workspaceId)}
                   className="w-full rounded px-2 py-0.5 text-left font-mono text-xs hover:bg-subtle"
                 >
+                  {item.showWorkspace && (
+                    <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+                      [{item.workspaceLabel}]
+                    </span>
+                  )}
                   <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
                 </button>
               </div>

@@ -1,12 +1,15 @@
-//! 文件树、用户文件操作、快速打开与全局搜索（票 52；票 22「文件树」「用户文件操作」「快速打开、搜索」）。
+//! 文件树、用户文件操作、快速打开与全局搜索（票 52、票 146；票 22「文件树」「用户文件操作」「快速打开、搜索」）。
 //!
-//! 都只作用于当前 Workspace，路径相对其根目录。遍历按目录现状进行，不建索引；忽略规则是 Workspace 内的
-//! `.gitignore`／`.ignore` 与 `.git/info/exclude`（不要求是 Git 仓库），另有 durio 默认排除 `node_modules`；
-//! `.git` 从不列出、遍历或搜索。链接不跟随。用户文件操作以宿主身份执行：操作前核对路径上仍是列出时的对象、
-//! 目标不存在才新建或改名（不覆盖），删除移到废纸篓；先登记意图再记录实际结果，登记失败时不操作。
+//! 目录列出与用户文件操作显式按 `workspace_id` 经 `Workbench::root_of` 与 `begin_publication_for` 执行；
+//! 快速打开与全局搜索支持 `SearchScope::CurrentWorkspace`（默认）与 `SearchScope::WholeProject`，
+//! 跨根累加总上限并逐条标注来源 Workspace，不可用 Workspace 记入诚实跳过清单。
+//! 遍历按目录现状进行，不建索引；忽略规则是各 Workspace 内的 `.gitignore`／`.ignore` 与
+//! `.git/info/exclude`（不要求是 Git 仓库），另有 durio 默认排除 `node_modules`；`.git` 从不列出、遍历或搜索。
+//! 链接不跟随。用户文件操作以宿主身份执行：操作前核对路径上仍是列出时的对象、目标不存在才新建或改名（不覆盖），
+//! 删除移到废纸篓；先登记意图再记录实际结果，登记失败时不操作。
 
 use std::cmp::Ordering;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::os::unix::fs::MetadataExt;
@@ -16,8 +19,9 @@ use std::time::Duration;
 
 use durio_platform::Platform;
 use durio_protocol::app::{
-    EntryKind, FileOperation, FileOperationOutcome, FileProblem, FileRefusal, ListDirectory,
-    ListFiles, SearchOutcome, SearchQuery, TreeEntry, UnreadablePath,
+    DirectoryState, EntryKind, FileOperation, FileOperationOutcome, FileProblem, FileRefusal,
+    ListDirectory, ListFiles, ListedFile, SearchOutcome, SearchQuery, SearchScope,
+    SkippedWorkspace, TreeEntry, UnreadablePath,
 };
 use ignore::{DirEntry, WalkBuilder};
 
@@ -69,11 +73,23 @@ impl ProjectFiles {
         }
     }
 
-    /// 列出目录 `path`（相对根目录，空串为根目录）的一层。`Err` 只表示核心库读取失败。
+    /// 列出目录 `path`（相对当前活动 Workspace 根目录，空串为根目录）的一层。`Err` 只表示核心库读取失败。
+    #[cfg(test)]
     pub fn list_directory(&self, path: &str) -> Result<ListDirectory, String> {
-        let listed = self
-            .workbench
-            .root()?
+        self.list_directory_in(None, path)
+    }
+
+    /// 列出指定 Workspace（缺省时为当前活动 Workspace）下目录 `path` 的一层（票 146）。
+    pub fn list_directory_in(
+        &self,
+        workspace_id: Option<&str>,
+        path: &str,
+    ) -> Result<ListDirectory, String> {
+        let root = match workspace_id {
+            Some(id) => self.workbench.root_of(id)?,
+            None => self.workbench.root()?,
+        };
+        let listed = root
             .and_then(|root| list(&root, path))
             .map(|(entries, total, unnamed)| ListDirectory::Listed {
                 path: path.to_owned(),
@@ -87,39 +103,198 @@ impl ProjectFiles {
         }))
     }
 
-    /// 快速打开的文件清单。
+    /// 快速打开的文件清单（默认当前 Workspace）。
+    #[cfg(test)]
     pub fn list_files(&self) -> Result<ListFiles, String> {
-        self.list_files_up_to(FILE_LIST_LIMIT)
+        self.list_files_in(None)
     }
 
-    /// 至多 `limit` 个文件的清单。
+    /// 按范围列出快速打开文件清单（票 146）：支持当前 Workspace 或整个项目。
+    pub fn list_files_in(&self, scope: Option<&SearchScope>) -> Result<ListFiles, String> {
+        self.list_files_in_up_to(scope, FILE_LIST_LIMIT)
+    }
+
+    /// 至多 `limit` 个文件的清单（默认当前 Workspace）。
+    #[cfg(test)]
     pub fn list_files_up_to(&self, limit: usize) -> Result<ListFiles, String> {
-        Ok(match self.workbench.root()? {
-            Ok(root) => files(&root, limit),
+        self.list_files_in_up_to(None, limit)
+    }
+
+    /// 按范围列出至多 `limit` 个文件，跨根累计上限并如实列出不可用跳过根（票 146）。
+    pub fn list_files_in_up_to(
+        &self,
+        scope: Option<&SearchScope>,
+        limit: usize,
+    ) -> Result<ListFiles, String> {
+        Ok(match self.resolve_scope(scope)? {
+            Ok(resolved) => files_across(&resolved.roots, resolved.skipped, limit),
             Err(reason) => ListFiles::NotListed { reason },
         })
     }
 
-    /// 全局搜索（不含替换）。
+    /// 全局搜索（不含替换；支持单根与整个项目范围）。
     pub fn search(&self, query: &SearchQuery) -> Result<SearchOutcome, String> {
         self.search_within(query, SEARCH_LIMITS)
     }
 
-    /// 按给定上限搜索。
+    /// 按给定上限搜索（上限跨根累加）。
     pub fn search_within(
         &self,
         query: &SearchQuery,
         limits: Limits,
     ) -> Result<SearchOutcome, String> {
-        Ok(match self.workbench.root()? {
-            Ok(root) => search::run(&root, query, limits, self.workbench.protected()),
+        Ok(match self.resolve_scope(query.scope.as_ref())? {
+            Ok(resolved) => search::run(
+                &resolved.roots,
+                resolved.skipped,
+                query,
+                limits,
+                self.workbench.protected(),
+            ),
             Err(reason) => SearchOutcome::Refused { reason },
         })
     }
 
-    /// 执行一次用户文件操作。只有返回 `Done` 时磁盘有变化。`Err` 只表示核心库读取失败。
+    /// 解析搜索／快速打开范围：返回可遍历的根集合与不可用而被诚实跳过的 Workspace 清单。
+    fn resolve_scope(
+        &self,
+        scope: Option<&SearchScope>,
+    ) -> Result<Result<ResolvedScope, FileRefusal>, String> {
+        match scope {
+            None => {
+                let Some(view) = self.workbench.current()? else {
+                    return Ok(Err(FileRefusal::NoWorkspace));
+                };
+                match view.directory {
+                    DirectoryState::Available { .. } => {
+                        let label = self.label_for_workspace(
+                            &view.workspace.project_id,
+                            &view.workspace.id,
+                            &view.workspace.root_path,
+                        )?;
+                        Ok(Ok(ResolvedScope {
+                            roots: vec![ScopedRoot {
+                                workspace_id: view.workspace.id,
+                                workspace_label: label,
+                                root: PathBuf::from(view.workspace.root_path),
+                            }],
+                            skipped: Vec::new(),
+                        }))
+                    }
+                    DirectoryState::Unavailable { problem } => {
+                        Ok(Err(FileRefusal::WorkspaceUnavailable { problem }))
+                    }
+                }
+            }
+            Some(SearchScope::CurrentWorkspace { workspace_id }) => {
+                let root = match self.workbench.root_of(workspace_id)? {
+                    Ok(root) => root,
+                    Err(reason) => return Ok(Err(reason)),
+                };
+                let project_id = CoreStore::lock(self.workbench.store())?
+                    .registered_workspace(workspace_id)
+                    .map_err(|e| format!("读取 Workspace 失败：{e}"))?
+                    .map(|(ws, _)| ws.project_id);
+                let root_str = root.to_string_lossy().into_owned();
+                let label = match project_id {
+                    Some(pid) => self.label_for_workspace(&pid, workspace_id, &root_str)?,
+                    None => basename_label(&root_str),
+                };
+                Ok(Ok(ResolvedScope {
+                    roots: vec![ScopedRoot {
+                        workspace_id: workspace_id.clone(),
+                        workspace_label: label,
+                        root,
+                    }],
+                    skipped: Vec::new(),
+                }))
+            }
+            Some(SearchScope::WholeProject { project_id }) => {
+                let workspaces = match self.workbench.list_project_workspaces(project_id) {
+                    Ok(items) => items,
+                    Err(detail) => {
+                        let projects = self.workbench.list_projects(true)?;
+                        if !projects.iter().any(|p| p.project.id == *project_id) {
+                            return Ok(Err(FileRefusal::NoWorkspace));
+                        }
+                        return Err(detail);
+                    }
+                };
+                if workspaces.is_empty() {
+                    return Ok(Err(FileRefusal::NoWorkspace));
+                }
+                let labels = workspace_labels(
+                    workspaces
+                        .iter()
+                        .map(|w| (w.workspace.id.as_str(), w.workspace.root_path.as_str())),
+                );
+                let mut roots = Vec::new();
+                let mut skipped = Vec::new();
+                for item in workspaces {
+                    let workspace_label = labels
+                        .get(&item.workspace.id)
+                        .cloned()
+                        .unwrap_or_else(|| basename_label(&item.workspace.root_path));
+                    match item.directory {
+                        DirectoryState::Available { .. } => {
+                            roots.push(ScopedRoot {
+                                workspace_id: item.workspace.id,
+                                workspace_label,
+                                root: PathBuf::from(item.workspace.root_path),
+                            });
+                        }
+                        DirectoryState::Unavailable { problem } => {
+                            skipped.push(SkippedWorkspace {
+                                workspace_id: item.workspace.id,
+                                workspace_label,
+                                root_path: item.workspace.root_path,
+                                problem,
+                            });
+                        }
+                    }
+                }
+                Ok(Ok(ResolvedScope { roots, skipped }))
+            }
+        }
+    }
+
+    fn label_for_workspace(
+        &self,
+        project_id: &str,
+        workspace_id: &str,
+        root_path: &str,
+    ) -> Result<String, String> {
+        let Ok(workspaces) = self.workbench.list_project_workspaces(project_id) else {
+            return Ok(basename_label(root_path));
+        };
+        let labels = workspace_labels(
+            workspaces
+                .iter()
+                .map(|w| (w.workspace.id.as_str(), w.workspace.root_path.as_str())),
+        );
+        Ok(labels
+            .get(workspace_id)
+            .cloned()
+            .unwrap_or_else(|| basename_label(root_path)))
+    }
+
+    /// 执行一次用户文件操作（默认当前 Workspace）。只有返回 `Done` 时磁盘有变化。`Err` 只表示核心库读取失败。
+    #[cfg(test)]
     pub fn perform(&self, operation: &FileOperation) -> Result<FileOperationOutcome, String> {
-        let (workspace, _publication) = match self.workbench.begin_publication(&self.writes)? {
+        self.perform_in(None, operation)
+    }
+
+    /// 在指定 Workspace（缺省时为当前活动 Workspace）中执行一次用户文件操作（票 146）。
+    pub fn perform_in(
+        &self,
+        workspace_id: Option<&str>,
+        operation: &FileOperation,
+    ) -> Result<FileOperationOutcome, String> {
+        let publication = match workspace_id {
+            Some(id) => self.workbench.begin_publication_for(id, &self.writes)?,
+            None => self.workbench.begin_publication(&self.writes)?,
+        };
+        let (workspace, _publication) = match publication {
             Ok(writable) => writable,
             Err(reason) => return Ok(FileOperationOutcome::Refused { reason }),
         };
@@ -441,18 +616,100 @@ pub(crate) fn walker(
     builder
 }
 
-/// 快速打开的清单：遍历得到的普通文件与链接（打开时按编辑器规则解析），至多 `limit` 个。票 67 的被测输入清单
-/// 沿用同一规则。
-pub(crate) fn files(root: &Path, limit: usize) -> ListFiles {
-    let (mut files, mut unreadable) = (Vec::new(), Vec::new());
-    for entry in walker(root, false, |_| true).build() {
-        if files.len() > limit {
-            break;
+pub(super) struct ScopedRoot {
+    pub(super) workspace_id: String,
+    pub(super) workspace_label: String,
+    pub(super) root: PathBuf,
+}
+
+struct ResolvedScope {
+    roots: Vec<ScopedRoot>,
+    skipped: Vec<SkippedWorkspace>,
+}
+
+/// 从一组 `(workspace_id, root_path)` 生成可读且无冲突的来源标签：默认取末级目录名，同名时向上补齐父目录段。
+fn workspace_labels<'a>(
+    workspaces: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> HashMap<String, String> {
+    let items: Vec<(&str, &str)> = workspaces.into_iter().collect();
+    let mut depths: HashMap<&str, usize> = items.iter().map(|(id, _)| (*id, 1usize)).collect();
+    loop {
+        let mut groups: HashMap<String, Vec<(&str, &str)>> = HashMap::new();
+        for &(id, root) in &items {
+            let depth = depths[id];
+            groups
+                .entry(suffix_label(root, depth))
+                .or_default()
+                .push((id, root));
         }
-        match entry {
-            Ok(entry) if is_listed_file(&entry) => files.push(relative_to(root, entry.path())),
-            Ok(_) => {}
-            Err(e) => unreadable.push(walk_failure(root, &e)),
+        let mut widened = false;
+        for group in groups.values() {
+            if group.len() <= 1 {
+                continue;
+            }
+            for &(id, root) in group {
+                let max_depth = path_segments(root).len().max(1);
+                let depth = depths.get_mut(id).expect("depth present");
+                if *depth < max_depth {
+                    *depth += 1;
+                    widened = true;
+                }
+            }
+        }
+        if !widened {
+            return items
+                .into_iter()
+                .map(|(id, root)| (id.to_owned(), suffix_label(root, depths[id])))
+                .collect();
+        }
+    }
+}
+
+fn path_segments(root: &str) -> Vec<&str> {
+    Path::new(root)
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(part) => part.to_str(),
+            _ => None,
+        })
+        .collect()
+}
+
+fn basename_label(root: &str) -> String {
+    suffix_label(root, 1)
+}
+
+fn suffix_label(root: &str, depth: usize) -> String {
+    let parts = path_segments(root);
+    if parts.is_empty() {
+        return root.to_owned();
+    }
+    let start = parts.len().saturating_sub(depth.max(1));
+    parts[start..].join("/")
+}
+
+/// 快速打开的多根清单：跨全部可用根依次遍历普通文件与链接，总上限 `limit` 跨根累加，
+/// 不可用 Workspace 诚实列入 `skipped_workspaces`。
+fn files_across(
+    roots: &[ScopedRoot],
+    skipped_workspaces: Vec<SkippedWorkspace>,
+    limit: usize,
+) -> ListFiles {
+    let (mut files, mut unreadable) = (Vec::new(), Vec::new());
+    'roots: for scoped in roots {
+        for entry in walker(&scoped.root, false, |_| true).build() {
+            if files.len() > limit {
+                break 'roots;
+            }
+            match entry {
+                Ok(entry) if is_listed_file(&entry) => files.push(ListedFile {
+                    workspace_id: scoped.workspace_id.clone(),
+                    workspace_label: scoped.workspace_label.clone(),
+                    path: relative_to(&scoped.root, entry.path()),
+                }),
+                Ok(_) => {}
+                Err(e) => unreadable.push(walk_failure(scoped, &e)),
+            }
         }
     }
     let truncated = files.len() > limit;
@@ -461,6 +718,7 @@ pub(crate) fn files(root: &Path, limit: usize) -> ListFiles {
         files,
         truncated,
         unreadable,
+        skipped_workspaces,
     }
 }
 
@@ -470,16 +728,21 @@ fn is_listed_file(entry: &DirEntry) -> bool {
         .is_some_and(|t| t.is_file() || t.is_symlink())
 }
 
-/// 遍历中读不到的项：路径（相对根目录）与原因。
-fn walk_failure(root: &Path, error: &ignore::Error) -> UnreadablePath {
-    let path = failed_path(error).map_or_else(String::new, |p| relative_to(root, p));
+/// 遍历中读不到的项：来源 Workspace、路径（相对根目录）与原因。
+fn walk_failure(scoped: &ScopedRoot, error: &ignore::Error) -> UnreadablePath {
+    let path = failed_path(error).map_or_else(String::new, |p| relative_to(&scoped.root, p));
     let problem = error.io_error().map(os_error).map_or_else(
         || FileProblem::Other {
             detail: error.to_string(),
         },
         access_problem,
     );
-    UnreadablePath { path, problem }
+    UnreadablePath {
+        workspace_id: scoped.workspace_id.clone(),
+        workspace_label: scoped.workspace_label.clone(),
+        path,
+        problem,
+    }
 }
 
 /// 遍历库把目录读取失败包成 walkdir 的错误，系统错误码在里面一层。

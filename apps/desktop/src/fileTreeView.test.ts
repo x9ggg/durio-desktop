@@ -4,18 +4,28 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
   BusyFiles,
+  DirectoryState,
   EntryKind,
   FileOperation,
   FileOperationOutcome,
+  GitTreeStatus,
   ListDirectory,
+  ProjectView,
   TreeEntry,
+  WorkspaceView,
 } from '@durio/protocol';
 import {
   dialogView,
   filesPanelView,
   followTree,
+  gitRowsForTree,
+  isMultiRootTree,
   noticeText,
+  rootHeaderText,
+  selectedTarget,
+  treeNodeKey,
   treeRows,
+  workspaceRootLabels,
   workspaceTarget,
   type Row,
   type TreeState,
@@ -779,4 +789,257 @@ test('F-H4: resync fileEvent stops listing remaining directories once workspace 
   await resync;
   assert.deepEqual(listedPaths, ['', ''], 'must not continue listing w1 subdirs after attach(w2)');
   assert.equal(states.at(-1)!.workspaceId, 'w2');
+});
+
+// —— 票 146：多根文件树（单根扁平，多根按 (workspaceId, relativePath) 独立） ——
+
+function makeWs(
+  id: string,
+  rootPath: string,
+  directory: DirectoryState = { state: 'available', empty: false },
+): WorkspaceView {
+  return { workspace: { id, projectId: 'p1', rootPath, registeredAt: 10 }, directory };
+}
+
+function makeProjectView(workspaces: WorkspaceView[], activeWorkspaceId?: string): ProjectView {
+  const activeId = activeWorkspaceId ?? workspaces[0]?.workspace.id ?? null;
+  return {
+    project: {
+      id: 'p1',
+      name: 'Multi',
+      createdAt: 10,
+      pinnedAt: null,
+      archivedAt: null,
+      lastOpenedAt: 20,
+      activeWorkspaceId: activeId,
+    },
+    workspaces,
+    activeWorkspace: workspaces.find((w) => w.workspace.id === activeId) ?? null,
+  };
+}
+
+function readyGit(
+  root: string,
+  branch: string,
+  entries: Array<{ path: string; status: 'modified' | 'added' | 'untracked' | 'deleted' | 'conflict' }> = [],
+): GitTreeStatus {
+  return {
+    state: 'ready',
+    repository: {
+      root,
+      rootAboveWorkspace: false,
+      writesUnavailable: null,
+      commitUnavailable: null,
+      linkedWorktree: false,
+      head: { kind: 'branch', name: branch },
+      branchCommit: '1234567890abcdef',
+      upstream: null,
+      operation: null,
+      indexLocked: false,
+    },
+    entries,
+    changes: { staged: [], unstaged: [], untracked: [], conflicts: [] },
+    nested: [],
+  };
+}
+
+function multiBench(
+  dirsByWs: Record<string, Record<string, ListDirectory>>,
+  gitByWs: Record<string, GitTreeStatus> = {},
+  busyByWs: Record<string, string[]> = {},
+) {
+  const calls = {
+    lists: [] as Array<{ workspaceId: string | undefined; path: string }>,
+    operations: [] as Array<{ workspaceId: string | undefined; op: FileOperation }>,
+    opened: [] as Array<{ workspaceId: string | undefined; path: string }>,
+    moved: [] as Move[],
+    removed: [] as string[],
+  };
+  const states: TreeState[] = [];
+  const rootPaths = new Map<string, string>();
+  const tree = followTree(
+    {
+      list: async (path, workspaceId) => {
+        calls.lists.push({ workspaceId, path });
+        return (workspaceId ? dirsByWs[workspaceId]?.[path] : undefined) ?? listed(path, []);
+      },
+      perform: async (op, workspaceId) => {
+        calls.operations.push({ workspaceId, op });
+        const root = (workspaceId ? rootPaths.get(workspaceId) : undefined) ?? '/ws';
+        switch (op.kind) {
+          case 'createFile':
+          case 'createDirectory': {
+            const path = op.parent ? `${op.parent}/${op.name}` : op.name;
+            return { outcome: 'done', path, absolute: `${root}/${path}`, previous: null };
+          }
+          case 'rename': {
+            const parent = op.path.includes('/') ? op.path.slice(0, op.path.lastIndexOf('/') + 1) : '';
+            const path = `${parent}${op.name}`;
+            return { outcome: 'done', path, absolute: `${root}/${path}`, previous: `${root}/${op.path}` };
+          }
+          case 'delete':
+            return { outcome: 'done', path: op.path, absolute: `${root}/${op.path}`, previous: null };
+        }
+      },
+      busy: async (workspaceId) => ({ workspaceId, paths: busyByWs[workspaceId] ?? [] }),
+      gitStatus: async (workspaceId) => gitByWs[workspaceId] ?? { state: 'notRepository', nested: [] },
+    },
+    {
+      open: async (path, workspaceId) => void calls.opened.push({ workspaceId, path }),
+      moved: async (move) => void calls.moved.push(move),
+      removed: async (absolute) => void calls.removed.push(absolute),
+      unsaved: () => [],
+    },
+    (s) => states.push(s),
+  );
+  const attach = async (project: ProjectView) => {
+    rootPaths.clear();
+    for (const w of project.workspaces) rootPaths.set(w.workspace.id, w.workspace.rootPath);
+    await tree.attachProject(project);
+  };
+  return { tree, attach, calls, states, last: () => states.at(-1)! };
+}
+
+test('ticket 146: single-workspace project keeps flat tree with zero extra root hierarchy', async () => {
+  const b = multiBench({
+    w1: { '': listed('', [entry('src', 'directory'), entry('README.md')]) },
+  });
+  await b.attach(makeProjectView([makeWs('w1', '/work/app')]));
+
+  assert.equal(isMultiRootTree(b.last()), false);
+  const rows = treeRows(b.last());
+  assert.ok(rows.every((r) => r.kind === 'entry' && r.depth === 0));
+  assert.deepEqual(
+    rows.map((r) => r.text),
+    ['src', 'README.md'],
+  );
+});
+
+test('ticket 146: multi-workspace tree renders root headers with git branch or non-git text and unavailable badges', async () => {
+  const labels = workspaceRootLabels([
+    { id: 'w1', rootPath: '/team/a/api' },
+    { id: 'w2', rootPath: '/team/b/api' },
+    { id: 'w3', rootPath: '/team/web' },
+  ]);
+  assert.equal(labels.get('w1'), 'a/api');
+  assert.equal(labels.get('w2'), 'b/api');
+  assert.equal(labels.get('w3'), 'web');
+
+  const b = multiBench(
+    {
+      w1: { '': listed('', [entry('src', 'directory')]) },
+      w2: { '': listed('', [entry('notes.md')]) },
+    },
+    {
+      w1: readyGit('/work/frontend', 'main', [{ path: 'src', status: 'modified' }]),
+      w2: { state: 'notRepository', nested: [] },
+    },
+  );
+  await b.attach(
+    makeProjectView([
+      makeWs('w1', '/work/frontend'),
+      makeWs('w2', '/work/docs'),
+      makeWs('w3', '/work/missing', { state: 'unavailable', problem: { kind: 'missing', detail: 'ENOENT' } }),
+      makeWs('w4', '/work/denied', { state: 'unavailable', problem: { kind: 'osDenied', detail: 'EPERM' } }),
+    ]),
+  );
+
+  assert.equal(isMultiRootTree(b.last()), true);
+  assert.deepEqual(
+    b.calls.lists.map((c) => c.workspaceId),
+    ['w1', 'w2'],
+    'unavailable workspaces are not listed',
+  );
+  const rows = treeRows(b.last());
+  const roots = rows.filter((r) => r.kind === 'root');
+  assert.deepEqual(
+    roots.map((r) => [r.workspaceId, r.text, r.available, r.unavailableLabel]),
+    [
+      ['w1', 'frontend · main', true, undefined],
+      ['w2', 'docs · 不是 git 仓库', true, undefined],
+      ['w3', 'missing · 目录不可用', false, '目录不可用'],
+      ['w4', 'denied · 权限不足', false, '权限不足'],
+    ],
+  );
+  assert.equal(
+    rootHeaderText({ workspaceId: 'w1', rootPath: '/a', label: 'a', available: true }, undefined),
+    'a · 正在读取 Git…',
+  );
+});
+
+test('ticket 146: duplicate relative paths across roots stay isolated for listings, expansion, busy, git, events and file ops', async () => {
+  const dirs: Record<string, Record<string, ListDirectory>> = {
+    w1: {
+      '': listed('', [entry('src', 'directory')]),
+      src: listed('src', [entry('src/index.ts')]),
+    },
+    w2: {
+      '': listed('', [entry('src', 'directory')]),
+      src: listed('src', [entry('src/index.ts')]),
+    },
+  };
+  const b = multiBench(
+    dirs,
+    {
+      w1: readyGit('/work/fe', 'feat/fe', [{ path: 'src/index.ts', status: 'modified' }]),
+      w2: { state: 'notRepository', nested: [] },
+    },
+    { w1: ['src/index.ts'], w2: [] },
+  );
+  await b.attach(makeProjectView([makeWs('w1', '/work/fe'), makeWs('w2', '/work/be')]));
+
+  // Expanding src in w1 does NOT expand src in w2.
+  await b.tree.toggle('src', 'w1');
+  assert.ok(b.last().expanded.includes(treeNodeKey('w1', 'src')));
+  assert.ok(!b.last().expanded.includes(treeNodeKey('w2', 'src')));
+
+  // Expand src in w2 as well; both src/index.ts rows exist with distinct keys and isolated busy/git badges.
+  await b.tree.toggle('src', 'w2');
+  const decorated = gitRowsForTree(treeRows(b.last()), b.last());
+  const indexRows = decorated.filter((r) => r.kind === 'entry' && r.path === 'src/index.ts');
+  assert.equal(indexRows.length, 2);
+  assert.deepEqual(
+    indexRows.map((r) => [r.key, r.workspaceId, r.busy, r.git]),
+    [
+      ['w1:src/index.ts', 'w1', true, 'M'],
+      ['w2:src/index.ts', 'w2', false, ''],
+    ],
+  );
+
+  // Activating w2's src/index.ts opens it with workspaceId 'w2', and creating a file in w2 targets w2.
+  const w2Index = indexRows[1]!;
+  await b.tree.activateRow(w2Index);
+  assert.deepEqual(b.calls.opened, [{ workspaceId: 'w2', path: 'src/index.ts' }]);
+  assert.deepEqual(selectedTarget(b.last()), {
+    workspaceId: 'w2',
+    root: '/work/be',
+    path: 'src/index.ts',
+    absolute: '/work/be/src/index.ts',
+  });
+
+  b.tree.startCreate('createFile');
+  assert.equal(dialogView(b.last())?.title, '在 [be] src 中新建文件');
+  dirs.w2!.src = listed('src', [entry('src/index.ts'), entry('src/extra.ts')]);
+  await b.tree.submit('extra.ts');
+  assert.deepEqual(b.calls.operations, [
+    { workspaceId: 'w2', op: { kind: 'createFile', parent: 'src', name: 'extra.ts' } },
+  ]);
+  assert.deepEqual(b.calls.opened.at(-1), { workspaceId: 'w2', path: 'src/extra.ts' });
+
+  // File watch event on w1 only refreshes w1's directory, never w2.
+  b.calls.lists.length = 0;
+  await b.tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/work/fe/src/index.ts'] });
+  assert.deepEqual(b.calls.lists, [{ workspaceId: 'w1', path: 'src' }]);
+
+  // Deleting src/extra.ts in w2 does not disturb w1's expanded state.
+  b.tree.select('src/extra.ts', 'w2');
+  b.tree.startDelete();
+  assert.equal(dialogView(b.last())?.title, '删除 [be] src/extra.ts？');
+  await b.tree.confirmDelete();
+  assert.deepEqual(b.calls.operations.at(-1), {
+    workspaceId: 'w2',
+    op: { kind: 'delete', path: 'src/extra.ts', object: 'obj:src/extra.ts' },
+  });
+  assert.deepEqual(b.calls.removed, ['/work/be/src/extra.ts']);
+  assert.ok(b.last().expanded.includes(treeNodeKey('w1', 'src')), 'w1 stays expanded');
 });

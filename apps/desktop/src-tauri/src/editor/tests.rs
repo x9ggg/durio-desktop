@@ -108,6 +108,7 @@ impl Fx {
     fn save_on(&self, file: &OpenedFile, base: &str, text: &str, eol: LineEnding) -> SaveOutcome {
         self.editor
             .save(&SaveFile {
+                workspace_id: file.workspace_id.clone(),
                 path: file.path.clone(),
                 target: file.target.clone(),
                 base: base.to_owned(),
@@ -788,6 +789,7 @@ async fn a_save_aimed_at_control_data_is_refused_and_writes_nothing() {
     let store_file = fx.area.root().join("forged.txt");
     std::fs::write(&store_file, b"control").unwrap();
     let request = SaveFile {
+        workspace_id: None,
         path: shown(&store_file),
         target: shown(&store_file),
         base: version(b"control").sha256,
@@ -864,6 +866,7 @@ async fn without_a_current_workspace_nothing_is_opened_or_saved() {
 
     assert_eq!(fx.refused(&shown(&path)), FileRefusal::NoWorkspace);
     let request = SaveFile {
+        workspace_id: None,
         path: shown(&path),
         target: shown(&path),
         base: version(b"a\n").sha256,
@@ -924,6 +927,7 @@ impl Fx {
         self.editor
             .save_as(
                 &SaveAs {
+                    workspace_id: None,
                     path: path.to_owned(),
                     text: text.to_owned(),
                     encoding,
@@ -1339,4 +1343,194 @@ async fn seed_a_current_workspace_for_a_desktop_check() {
         durio_protocol::app::OpenWorkspace::Opened { .. }
     ));
     area.exit_cleanly().unwrap();
+}
+
+// —— 票 146：多根显式 workspace_id 打开／保存／另存与跨根只读边界 ——
+
+#[tokio::test]
+async fn opening_and_saving_a_non_active_workspace_in_the_same_project_is_writable_and_records_workspace_id()
+ {
+    use durio_protocol::app::{AddWorkspace, OpenWorkspace};
+
+    let fx = bare();
+    let root_a = fx.ws.clone();
+    let root_b = fx.outside.join("backend");
+    let external = fx.outside.join("stray");
+    let other_project_root = fx.outside.join("other-project");
+    std::fs::create_dir_all(&root_b).unwrap();
+    std::fs::create_dir_all(&external).unwrap();
+    std::fs::create_dir_all(&other_project_root).unwrap();
+
+    // 先建立另一个独立项目 P2，核实 P2 的目录对当前项目 P1 仍是 OutsideWorkspace。
+    let OpenWorkspace::Opened { .. } = fx
+        .workbench
+        .open(async { Ok(Some(other_project_root.clone())) })
+        .await
+    else {
+        panic!("other project opens");
+    };
+    let OpenWorkspace::Opened {
+        view: ws_a,
+        project,
+        ..
+    } = fx.workbench.open(async { Ok(Some(root_a.clone())) }).await
+    else {
+        panic!("primary workspace opens");
+    };
+    let AddWorkspace::Added { view: ws_b, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(root_b.clone())) })
+        .await
+    else {
+        panic!("secondary workspace adds to same project");
+    };
+    assert_eq!(
+        fx.workbench.current().unwrap().unwrap().workspace.id,
+        ws_a.workspace.id,
+        "ws_a stays active while ws_b is the non-current root of the same project"
+    );
+
+    let file_b = root_b.join("src/api.ts");
+    std::fs::create_dir_all(file_b.parent().unwrap()).unwrap();
+    std::fs::write(&file_b, b"export const v = 1;\n").unwrap();
+
+    // 1. 显式传入非当前根 ws_b 打开相对路径，正常可写且带准确 workspace_id。
+    let OpenFile::Opened { file: opened_rel } = fx
+        .editor
+        .open_in(Some(&ws_b.workspace.id), "src/api.ts", false)
+        .unwrap()
+    else {
+        panic!("explicit workspace_id opens file in sibling root");
+    };
+    assert_eq!(
+        opened_rel.workspace_id.as_deref(),
+        Some(ws_b.workspace.id.as_str())
+    );
+    assert_eq!(opened_rel.in_workspace.as_deref(), Some("src/api.ts"));
+    assert_eq!(text(&opened_rel).read_only, None);
+
+    // 2. 不传 workspace_id 直接打开非当前根的绝对路径，也能解析到 ws_b 且正常可写。
+    let OpenFile::Opened { file: opened_abs } =
+        fx.editor.open_in(None, &shown(&file_b), false).unwrap()
+    else {
+        panic!("absolute path in sibling root opens writable");
+    };
+    assert_eq!(
+        opened_abs.workspace_id.as_deref(),
+        Some(ws_b.workspace.id.as_str())
+    );
+    assert_eq!(opened_abs.in_workspace.as_deref(), Some("src/api.ts"));
+    assert_eq!(text(&opened_abs).read_only, None);
+
+    // 3. 保存非当前根文件：写入磁盘且 file_save.workspace_id 精确记录 ws_b。
+    let saved = fx
+        .editor
+        .save(&SaveFile {
+            workspace_id: Some(ws_b.workspace.id.clone()),
+            path: opened_rel.path.clone(),
+            target: opened_rel.target.clone(),
+            base: opened_rel.version.sha256.clone(),
+            text: "export const v = 2;\n".to_owned(),
+            eol: LineEnding::Lf,
+            decision: None,
+        })
+        .unwrap();
+    assert!(matches!(saved, SaveOutcome::Saved { .. }), "{saved:?}");
+    assert_eq!(
+        std::fs::read_to_string(&file_b).unwrap(),
+        "export const v = 2;\n"
+    );
+
+    // 4. 显式用错误 workspace_id（ws_a）保存 ws_b 的文件必须被拒（ReadOnly::OutsideWorkspace）。
+    let wrong_root = fx
+        .editor
+        .save(&SaveFile {
+            workspace_id: Some(ws_a.workspace.id.clone()),
+            path: opened_rel.path.clone(),
+            target: opened_rel.target.clone(),
+            base: version(b"export const v = 2;\n").sha256,
+            text: "should not write\n".to_owned(),
+            eol: LineEnding::Lf,
+            decision: None,
+        })
+        .unwrap();
+    assert_eq!(
+        wrong_root,
+        SaveOutcome::ReadOnly {
+            reason: ReadOnly::OutsideWorkspace
+        }
+    );
+
+    // 5. 显式 workspace_id 在非当前根另存为，写入 ws_b 且 file_save.workspace_id 精确记录 ws_b。
+    let SaveAsOutcome::Saved { file: created } = fx
+        .editor
+        .save_as(
+            &SaveAs {
+                workspace_id: Some(ws_b.workspace.id.clone()),
+                path: "src/api_v2.ts".to_owned(),
+                text: "export const v2 = true;\n".to_owned(),
+                encoding: TextEncoding::Utf8,
+                eol: LineEnding::Lf,
+                decision: None,
+            },
+            &fx.buffers,
+        )
+        .unwrap()
+    else {
+        panic!("save_as in sibling root succeeds");
+    };
+    assert_eq!(
+        created.workspace_id.as_deref(),
+        Some(ws_b.workspace.id.as_str())
+    );
+    assert_eq!(created.in_workspace.as_deref(), Some("src/api_v2.ts"));
+    assert_eq!(
+        std::fs::read_to_string(root_b.join("src/api_v2.ts")).unwrap(),
+        "export const v2 = true;\n"
+    );
+
+    let saves = fx.saves();
+    assert_eq!(
+        saves
+            .iter()
+            .filter(|row| row.written.is_some())
+            .map(|row| (row.kind.as_str(), row.workspace_id.as_deref()))
+            .collect::<Vec<_>>(),
+        vec![
+            ("save", Some(ws_b.workspace.id.as_str())),
+            ("saveAs", Some(ws_b.workspace.id.as_str())),
+        ]
+    );
+
+    // 6. 落在当前 Project 全部活动 Workspace 之外（外部目录、另一项目）保持 ReadOnly::OutsideWorkspace，
+    //    且禁区（应用数据区／凭证库）仍拒绝打开。
+    let outside_file = external.join("notes.txt");
+    let other_proj_file = other_project_root.join("foreign.txt");
+    std::fs::write(&outside_file, b"outside\n").unwrap();
+    std::fs::write(&other_proj_file, b"foreign\n").unwrap();
+    for path in [&outside_file, &other_proj_file] {
+        let OpenFile::Opened { file } = fx.editor.open_in(None, &shown(path), false).unwrap()
+        else {
+            panic!("outside file opens read-only: {path:?}");
+        };
+        assert_eq!(file.workspace_id, None);
+        assert_eq!(file.in_workspace, None);
+        assert_eq!(text(&file).read_only, Some(ReadOnly::OutsideWorkspace));
+    }
+
+    let control = fx.area.root().join("secret.db");
+    let keychain = fx.home.join("Library/Keychains/login.keychain-db");
+    std::fs::write(&control, b"db").unwrap();
+    std::fs::write(&keychain, b"kc").unwrap();
+    for protected in [&control, &keychain] {
+        assert_eq!(
+            fx.editor
+                .open_in(Some(&ws_b.workspace.id), &shown(protected), false)
+                .unwrap(),
+            OpenFile::NotOpened {
+                path: Some(shown(protected)),
+                reason: FileRefusal::ControlData,
+            }
+        );
+    }
 }

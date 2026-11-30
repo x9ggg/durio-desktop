@@ -1,13 +1,17 @@
-// 快速打开与全局搜索（票 52；票 22「快速打开、搜索替换」，不含替换）。文件清单与搜索结果都由宿主此刻遍历
-// Workspace 得到（不依赖索引）；这里做文件名模糊匹配、结果分组与说明，并在磁盘事件后标出结果可能已过期。
+// 快速打开与全局搜索（票 52、票 146；票 22「快速打开、搜索替换」，不含替换）。文件清单与搜索结果都由宿主此刻遍历
+// Workspace 或整个 Project 得到（不依赖索引）；这里做文件名模糊匹配、范围切换、结果分组、来源 Workspace 标注与
+// 诚实跳过清单展示，并在磁盘事件后标出结果可能已过期。
 import type {
   FileVersion,
   FileWatchEvent,
   ListFiles,
+  ListedFile,
   ProjectView,
   SearchOutcome,
   SearchQuery,
+  SearchScope,
   SearchStats,
+  SkippedWorkspace,
   UnreadablePath,
 } from '@durio/protocol';
 import { fileProblemText, refusalText } from './editorView.ts';
@@ -18,8 +22,45 @@ import {
   sortActiveProjects,
   type ProjectRowView,
 } from './projectView.ts';
+import { problemText } from './workspaceView.ts';
 
 export type QuickOpenMode = 'file' | 'project';
+export type SearchScopeKind = 'currentWorkspace' | 'wholeProject';
+
+export type SearchContext = {
+  projectId?: string;
+  workspaceId?: string;
+  workspaceIds?: string[];
+  multiWorkspace?: boolean;
+};
+
+/** 从项目视图提取搜索与快速打开所需的上下文（默认落到主活动且可用的工作目录）。 */
+export function projectSearchContext(project: ProjectView | null | undefined): SearchContext {
+  if (!project) return {};
+  const primary = primaryWorkspace(project);
+  const available = project.workspaces.find((w) => w.directory.state === 'available');
+  const active = primary?.directory.state === 'available' ? primary : (available ?? primary);
+  return {
+    projectId: project.project.id,
+    workspaceId: active?.workspace.id,
+    workspaceIds: project.workspaces.map((w) => w.workspace.id),
+    multiWorkspace: project.workspaces.length > 1,
+  };
+}
+
+/** 构造发往宿主的 `SearchScope`：默认当前工作目录，切换为整个项目时传 `wholeProject`。 */
+export function buildSearchScope(kind: SearchScopeKind, context: SearchContext): SearchScope | undefined {
+  if (kind === 'wholeProject' && context.projectId) {
+    return { kind: 'wholeProject', projectId: context.projectId };
+  }
+  if (context.workspaceId) {
+    return { kind: 'currentWorkspace', workspaceId: context.workspaceId };
+  }
+  if (context.projectId) {
+    return { kind: 'wholeProject', projectId: context.projectId };
+  }
+  return undefined;
+}
 
 export type QuickOpenProjectsState = {
   loading: boolean;
@@ -33,19 +74,25 @@ export type QuickOpenState = {
   shown: boolean;
   loading: boolean;
   query: string;
-  files?: string[];
+  /** 文件模式的范围：默认当前工作目录，多 Workspace 项目下可切换整个项目。 */
+  scope?: SearchScopeKind;
+  files?: ListedFile[];
   truncated?: boolean;
   unreadable?: UnreadablePath[];
+  skippedWorkspaces?: SkippedWorkspace[];
   error?: string;
   /** 列出后收到了磁盘事件。 */
   stale?: boolean;
+  projectId?: string;
   workspaceId?: string;
+  workspaceIds?: string[];
+  multiWorkspace?: boolean;
   /** 仅在进入 `#` 项目模式后填充，与文件名模式严格隔离、互不污染。 */
   projects?: QuickOpenProjectsState;
 };
 
 export type QuickOpenHost = {
-  list: () => Promise<ListFiles>;
+  list: (scope?: SearchScope) => Promise<ListFiles>;
   listProjects?: () => Promise<ProjectView[]>;
   readBranch?: (workspaceId: string) => Promise<string | null>;
 };
@@ -95,7 +142,7 @@ export function fuzzyScore(query: string, path: string): { score: number; indice
 
 const nameLength = (path: string) => path.length - path.lastIndexOf('/') - 1;
 
-/** 匹配的文件：分数高的在前，同分时文件名短的、路径短的在前，再按遍历顺序。空查询按遍历顺序。 */
+/** 匹配的文件（纯路径版本）：分数高的在前，同分时文件名短的、路径短的在前，再按遍历顺序。空查询按遍历顺序。 */
 export function quickOpenMatches(
   files: string[],
   query: string,
@@ -113,6 +160,28 @@ export function quickOpenMatches(
       .slice(0, limit)
       .map(({ path, indices }) => ({ path, indices }))
   );
+}
+
+/** 带来源 Workspace 标注的文件模糊匹配（票 146）：保留每条结果的 `workspaceId` 与 `workspaceLabel`。 */
+export function quickOpenFileMatches(
+  files: ListedFile[],
+  query: string,
+  limit = SHOWN,
+): Array<ListedFile & { indices: number[] }> {
+  if (!query) return files.slice(0, limit).map((file) => ({ ...file, indices: [] }));
+  return files
+    .flatMap((file) => {
+      const match = fuzzyScore(query, file.path);
+      return match ? [{ file, ...match }] : [];
+    })
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        nameLength(a.file.path) - nameLength(b.file.path) ||
+        a.file.path.length - b.file.path.length,
+    )
+    .slice(0, limit)
+    .map(({ file, indices }) => ({ ...file, indices }));
 }
 
 /** 活动项目模糊匹配（`#` 模式）：空筛选保持置顶优先＋最近打开排序，有筛选时优先匹配项目名，再匹配工作目录路径。 */
@@ -135,7 +204,21 @@ export function quickOpenProjectMatches(projects: ProjectView[], filter: string,
     .map(({ item }) => item);
 }
 
-/** 快速打开：文件名模式与 `#` 项目模式严格隔离；每次显示重新拉取清单，分支名异步非阻塞补全。 */
+function eventMatchesScope(
+  event: FileWatchEvent,
+  scope: SearchScopeKind,
+  context: { workspaceId?: string; workspaceIds?: string[] },
+): boolean {
+  if (scope === 'wholeProject') {
+    if (context.workspaceIds && context.workspaceIds.length > 0) {
+      return context.workspaceIds.includes(event.workspaceId);
+    }
+    return event.workspaceId === context.workspaceId;
+  }
+  return event.workspaceId === context.workspaceId;
+}
+
+/** 快速打开：文件名模式与 `#` 项目模式严格隔离；每次显示重新拉取清单，支持范围切换，分支名异步非阻塞补全。 */
 export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenState) => void) {
   let state: QuickOpenState = { shown: false, loading: false, query: '' };
   let epoch = 0;
@@ -153,8 +236,9 @@ export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenSt
     filesRequested = true;
     const myEpoch = epoch;
     const mySeq = ++fileSeq;
+    const scope = buildSearchScope(state.scope ?? 'currentWorkspace', state);
     update({ loading: true, stale: undefined, error: undefined });
-    const result = await listed(host);
+    const result = await listed(host, scope);
     if (myEpoch !== epoch || mySeq !== fileSeq || !state.shown) return;
     update({ ...result, loading: false });
   };
@@ -221,24 +305,34 @@ export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenSt
     update({ shown: false, loading: false });
   };
 
+  const resetContext = (context: SearchContext) => {
+    epoch += 1;
+    fileSeq += 1;
+    projectSeq += 1;
+    filesRequested = false;
+    projectsRequested = false;
+    state = {
+      shown: false,
+      loading: false,
+      query: '',
+      ...context,
+      files: undefined,
+      error: undefined,
+      stale: undefined,
+    };
+    render(state);
+  };
+
   render(state);
   return {
-    attach: (workspaceId: string | undefined) => {
-      epoch += 1;
-      fileSeq += 1;
-      projectSeq += 1;
-      filesRequested = false;
-      projectsRequested = false;
-      state = {
-        shown: false,
-        loading: false,
-        query: '',
-        workspaceId,
-        files: undefined,
-        error: undefined,
-        stale: undefined,
-      };
-      render(state);
+    attach: (workspaceId: string | undefined) => resetContext({ workspaceId }),
+    attachProject: (project: ProjectView | null | undefined) => resetContext(projectSearchContext(project)),
+    setScope: async (scope: SearchScopeKind) => {
+      if ((state.scope ?? 'currentWorkspace') === scope) return;
+      update({ scope });
+      if (state.shown && quickOpenMode(state.query) === 'file') {
+        await loadFiles();
+      }
     },
     show: async (initialQuery = '') => {
       filesRequested = false;
@@ -276,35 +370,73 @@ export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenSt
       }
     },
     fileEvent: (event: FileWatchEvent) => {
-      if (state.files && event.workspaceId === state.workspaceId) update({ stale: true });
+      if (state.files && eventMatchesScope(event, state.scope ?? 'currentWorkspace', state)) {
+        update({ stale: true });
+      }
     },
   };
 }
 
-async function listed(host: { list: () => Promise<ListFiles> }): Promise<Partial<QuickOpenState>> {
+async function listed(
+  host: { list: (scope?: SearchScope) => Promise<ListFiles> },
+  scope: SearchScope | undefined,
+): Promise<Partial<QuickOpenState>> {
   try {
-    const outcome = await host.list();
-    if (outcome.outcome === 'notListed') return { files: [], error: `没有列出文件：${refusalText(outcome.reason)}` };
-    return { files: outcome.files, truncated: outcome.truncated, unreadable: outcome.unreadable };
+    const outcome = await host.list(scope);
+    if (outcome.outcome === 'notListed') {
+      return { files: [], skippedWorkspaces: [], error: `没有列出文件：${refusalText(outcome.reason)}` };
+    }
+    return {
+      files: outcome.files,
+      truncated: outcome.truncated,
+      unreadable: outcome.unreadable,
+      skippedWorkspaces: outcome.skippedWorkspaces,
+    };
   } catch (error) {
-    return { files: [], error: `无法列出文件：${String(error)}` };
+    return { files: [], skippedWorkspaces: [], error: `无法列出文件：${String(error)}` };
   }
 }
 
-const unreadableText = (items: UnreadablePath[]) =>
-  `读不到：${items.map((u) => `${u.path}（${fileProblemText(u.problem)}）`).join('、')}`;
+const unreadableText = (items: UnreadablePath[], showWorkspace = false) =>
+  `读不到：${items
+    .map((u) => {
+      const prefix = showWorkspace && u.workspaceLabel ? `[${u.workspaceLabel}] ` : '';
+      return `${prefix}${u.path}（${fileProblemText(u.problem)}）`;
+    })
+    .join('、')}`;
+
+const skippedWorkspacesText = (items: SkippedWorkspace[]) =>
+  `已跳过不可用工作目录：${items.map((w) => `${w.workspaceLabel}（${problemText(w.problem)}）`).join('、')}`;
+
+const distinctWorkspaceCount = (items: ReadonlyArray<{ workspaceId: string }>) =>
+  new Set(items.map((item) => item.workspaceId).filter(Boolean)).size;
+
+export type QuickOpenFileItem = {
+  key: string;
+  workspaceId: string;
+  workspaceLabel: string;
+  showWorkspace: boolean;
+  path: string;
+  name: string;
+  folder: string;
+  indices: number[];
+};
 
 export function quickOpenView(
   state: QuickOpenState,
   currentProjectId?: string,
 ): {
   mode: QuickOpenMode;
-  items: Array<{ path: string; name: string; folder: string; indices: number[] }>;
+  scope: SearchScopeKind;
+  canToggleScope: boolean;
+  items: QuickOpenFileItem[];
   projects: ProjectRowView[];
   status: string;
   error?: string;
 } {
   const mode = quickOpenMode(state.query);
+  const scope = state.scope ?? 'currentWorkspace';
+  const canToggleScope = !!state.multiWorkspace && !!state.projectId;
   if (mode === 'project') {
     const bucket = state.projects;
     const allActive = sortActiveProjects(bucket?.items ?? []);
@@ -319,32 +451,43 @@ export function quickOpenView(
       : `列出 ${allActive.length} 个活动项目（置顶优先，按最近打开排序；选择后切换项目）`;
     return {
       mode,
+      scope,
+      canToggleScope,
       items: [],
       projects,
       status,
       ...(bucket?.error ? { error: bucket.error } : {}),
     };
   }
-  const items = quickOpenMatches(state.files ?? [], state.query).map(({ path, indices }) => ({
-    path,
-    name: path.slice(path.lastIndexOf('/') + 1),
-    folder: path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '',
-    indices,
+  const files = state.files ?? [];
+  const showWorkspace = !!state.multiWorkspace || distinctWorkspaceCount(files) > 1;
+  const items: QuickOpenFileItem[] = quickOpenFileMatches(files, state.query).map((file) => ({
+    key: `${file.workspaceId}:${file.path}`,
+    workspaceId: file.workspaceId,
+    workspaceLabel: file.workspaceLabel,
+    showWorkspace,
+    path: file.path,
+    name: file.path.slice(file.path.lastIndexOf('/') + 1),
+    folder: file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '',
+    indices: file.indices,
   }));
   const view = {
     mode,
+    scope,
+    canToggleScope,
     items,
     projects: [],
-    status: state.loading ? '正在列出文件…' : quickOpenStatus(state),
+    status: state.loading ? '正在列出文件…' : quickOpenStatus(state, showWorkspace),
   };
   return state.error ? { ...view, error: state.error } : view;
 }
 
-function quickOpenStatus(state: QuickOpenState): string {
+function quickOpenStatus(state: QuickOpenState, showWorkspace: boolean): string {
   const files = state.files ?? [];
   const parts = [`列出 ${files.length} 个文件（遵守忽略规则，不含 .git、node_modules）`];
   if (state.truncated) parts.push(`只列出前 ${files.length} 个`);
-  if (state.unreadable?.length) parts.push(unreadableText(state.unreadable));
+  if (state.skippedWorkspaces?.length) parts.push(skippedWorkspacesText(state.skippedWorkspaces));
+  if (state.unreadable?.length) parts.push(unreadableText(state.unreadable, showWorkspace));
   if (state.stale) parts.push('列出后磁盘有变化，清单可能已过期；重新打开快速打开即重新读取');
   return parts.join(' · ');
 }
@@ -358,6 +501,8 @@ export type SearchForm = {
   include: string;
   exclude: string;
   includeIgnored: boolean;
+  /** 搜索范围（票 146）：默认当前工作目录，多 Workspace 项目下可切换整个项目。 */
+  scope?: SearchScopeKind;
 };
 
 export type SearchState = {
@@ -366,13 +511,18 @@ export type SearchState = {
   error?: string;
   /** 搜索后收到的磁盘事件数。 */
   stale?: number;
+  projectId?: string;
   workspaceId?: string;
+  workspaceIds?: string[];
+  multiWorkspace?: boolean;
+  lastScope?: SearchScopeKind;
 };
 
 const globList = (text: string) => text.split(/[,\s]+/).filter(Boolean);
 
-export function toQuery(form: SearchForm): SearchQuery {
+export function toQuery(form: SearchForm, scope?: SearchScope): SearchQuery {
   return {
+    ...(scope ? { scope } : {}),
     text: form.text,
     caseSensitive: form.caseSensitive,
     wholeWord: form.wholeWord,
@@ -383,7 +533,7 @@ export function toQuery(form: SearchForm): SearchQuery {
   };
 }
 
-/** 全局搜索：每次由宿主重新遍历；搜索后的磁盘事件只标出结果可能已过期。 */
+/** 全局搜索：每次由宿主重新遍历；支持当前工作目录／整个项目范围切换，搜索后的磁盘事件只标出结果可能已过期。 */
 export function followSearch(
   host: { search: (query: SearchQuery) => Promise<SearchOutcome> },
   render: (state: SearchState) => void,
@@ -395,30 +545,41 @@ export function followSearch(
     state = next;
     render(state);
   };
+  const resetContext = (context: SearchContext) => {
+    epoch += 1;
+    seq += 1;
+    update({ running: false, ...context });
+  };
   render(state);
   return {
-    attach: (workspaceId: string | undefined) => {
-      epoch += 1;
-      seq += 1;
-      update({ running: false, workspaceId });
-    },
+    attach: (workspaceId: string | undefined) => resetContext({ workspaceId }),
+    attachProject: (project: ProjectView | null | undefined) => resetContext(projectSearchContext(project)),
     run: async (form: SearchForm) => {
       if (!form.text) return;
       const myEpoch = epoch;
       const mySeq = ++seq;
-      const myWorkspaceId = state.workspaceId;
+      const scopeKind = form.scope ?? 'currentWorkspace';
+      const scope = buildSearchScope(scopeKind, state);
+      const snapshot: SearchContext = {
+        ...(state.projectId !== undefined ? { projectId: state.projectId } : {}),
+        ...(state.workspaceId !== undefined ? { workspaceId: state.workspaceId } : {}),
+        ...(state.workspaceIds !== undefined ? { workspaceIds: state.workspaceIds } : {}),
+        ...(state.multiWorkspace !== undefined ? { multiWorkspace: state.multiWorkspace } : {}),
+      };
       update({ ...state, running: true, error: undefined });
       try {
-        const outcome = await host.search(toQuery(form));
+        const outcome = await host.search(toQuery(form, scope));
         if (myEpoch !== epoch || mySeq !== seq) return;
-        update({ running: false, workspaceId: myWorkspaceId, outcome });
+        update({ running: false, ...snapshot, lastScope: scopeKind, outcome });
       } catch (error) {
         if (myEpoch !== epoch || mySeq !== seq) return;
-        update({ running: false, workspaceId: myWorkspaceId, error: `无法搜索：${String(error)}` });
+        update({ running: false, ...snapshot, lastScope: scopeKind, error: `无法搜索：${String(error)}` });
       }
     },
     fileEvent: (event: FileWatchEvent) => {
-      if (state.outcome && event.workspaceId === state.workspaceId) update({ ...state, stale: (state.stale ?? 0) + 1 });
+      if (state.outcome && eventMatchesScope(event, state.lastScope ?? 'currentWorkspace', state)) {
+        update({ ...state, stale: (state.stale ?? 0) + 1 });
+      }
     },
   };
 }
@@ -432,7 +593,16 @@ export type MatchRow = {
   text: string;
   after: string;
 };
-export type MatchGroup = { path: string; count: string; version: FileVersion; matches: MatchRow[] };
+export type MatchGroup = {
+  key: string;
+  workspaceId: string;
+  workspaceLabel: string;
+  showWorkspace: boolean;
+  path: string;
+  count: string;
+  version: FileVersion;
+  matches: MatchRow[];
+};
 
 const LIMIT: Record<NonNullable<SearchStats['limit']>, string> = {
   matches: '10,000 处匹配',
@@ -451,10 +621,11 @@ function outcomeProblem(outcome: Exclude<SearchOutcome, { outcome: 'searched' }>
   }
 }
 
-/** 搜索范围与没有搜索的部分。 */
-function summary(stats: SearchStats, files: number): string[] {
+/** 搜索范围与没有搜索的部分（含诚实跳过的不可用工作目录）。 */
+function summary(stats: SearchStats, files: number, showWorkspace: boolean): string[] {
   const lines = [`搜索了 ${stats.searched} 个文件，${stats.matches} 处匹配${files ? `，在 ${files} 个文件中` : ''}`];
   if (stats.limit) lines.push(`已达到上限（${LIMIT[stats.limit]}），结果不完整`);
+  if (stats.skippedWorkspaces.length) lines.push(skippedWorkspacesText(stats.skippedWorkspaces));
   const skipped = [
     [stats.binary, '个二进制或无法可靠解码的文件'],
     [stats.tooLarge, '个超过 20 MB 的文件'],
@@ -465,17 +636,25 @@ function summary(stats: SearchStats, files: number): string[] {
   if (stats.restricted) {
     lines.push(`${stats.restricted} 个受限文件未检索（链接指向 durio 应用数据区或系统凭证库），不显示内容`);
   }
-  if (stats.unreadable.length) lines.push(unreadableText(stats.unreadable));
+  if (stats.unreadable.length) lines.push(unreadableText(stats.unreadable, showWorkspace));
   return lines;
 }
 
-function groupOf(file: Extract<SearchOutcome, { outcome: 'searched' }>['files'][number]): MatchGroup {
+function groupOf(
+  file: Extract<SearchOutcome, { outcome: 'searched' }>['files'][number],
+  showWorkspace: boolean,
+): MatchGroup {
+  const prefix = showWorkspace ? `${file.workspaceId}:` : '';
   return {
+    key: `${file.workspaceId}:${file.path}`,
+    workspaceId: file.workspaceId,
+    workspaceLabel: file.workspaceLabel,
+    showWorkspace,
     path: file.path,
     count: `${file.matches.length} 处`,
     version: file.version,
     matches: file.matches.map((m) => ({
-      key: `${file.path}:${m.line}:${m.column}`,
+      key: `${prefix}${file.path}:${m.line}:${m.column}`,
       line: m.line,
       column: m.column,
       where: `${m.line}:${m.column}`,
@@ -496,7 +675,15 @@ export function searchView(state: SearchState): {
   if (error) return { summary: [], groups: [], problem: error };
   if (!outcome) return { summary: [], groups: [] };
   if (outcome.outcome !== 'searched') return { summary: [], groups: [], problem: outcomeProblem(outcome) };
-  const view = { summary: summary(outcome.stats, outcome.files.length), groups: outcome.files.map(groupOf) };
+  const showWorkspace =
+    !!state.multiWorkspace ||
+    state.lastScope === 'wholeProject' ||
+    distinctWorkspaceCount(outcome.files) > 1 ||
+    distinctWorkspaceCount(outcome.stats.unreadable) > 1;
+  const view = {
+    summary: summary(outcome.stats, outcome.files.length, showWorkspace),
+    groups: outcome.files.map((file) => groupOf(file, showWorkspace)),
+  };
   if (!stale) return view;
   return {
     ...view,

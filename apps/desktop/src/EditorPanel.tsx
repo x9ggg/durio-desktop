@@ -7,16 +7,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_BUFFER_GATE,
   EVENT_FILE_WATCH,
+  type AddWorkspace,
   type BufferGateEvent,
   type DiskState,
   type FileWatchEvent,
   type OpenFile,
   type ProjectTabLayout,
   type ProjectView,
+  type ProjectWatchState,
   type RecoveredDraft,
   type SaveAsOutcome,
   type SaveOutcome,
-  type WatchState,
   type WorkspaceView,
 } from '@durio/protocol';
 import {
@@ -44,6 +45,8 @@ import { LITERAL } from './literalInput.ts';
 import { MonacoBinding, languages } from './monacoBinding.ts';
 import { ConflictTools } from './ConflictTools.tsx';
 import type { ConflictBuffer } from './conflictView.ts';
+import { describeAddWorkspaceOutcome, type DuplicateProjectDisclosure } from './workspaceManagementView.ts';
+import type { Notice as WorkspaceNotice } from './workspaceView.ts';
 
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs';
@@ -55,7 +58,8 @@ export function useEditor(project: ProjectView | null | undefined) {
     () =>
       followEditor(
         {
-          open: (path, asText) => invoke<OpenFile>('open_file', { path, asText }),
+          open: (path, asText, workspaceId) =>
+            invoke<OpenFile>('open_file', { workspaceId: workspaceId ?? null, path, asText }),
           save: (request) => invoke<SaveOutcome>('save_file', { request }),
           check: (files) => invoke<DiskState[]>('check_files', { files }),
           saveAs: (request) => invoke<SaveAsOutcome>('save_file_as', { request }),
@@ -98,13 +102,16 @@ function useHostSignals(editor: Editor) {
   }, [editor]);
 }
 
-/** 当前项目或主 Workspace 可用性变化时：刷盘并隔离切换项目标签与草稿，再让宿主监听跟上。 */
+/** 当前项目或任意活动 Workspace 变化时：刷盘并隔离切换项目标签与草稿，再让宿主的多根监听跟上全部可用工作目录。 */
 function useProjectWatch(editor: Editor, binding: MonacoBinding, project: ProjectView | null | undefined) {
   const ready = project !== undefined;
   const projectId = project?.project.id;
   const activeWorkspace = project ? (project.activeWorkspace ?? project.workspaces[0] ?? null) : null;
   const { id: workspaceId, directory } = workspaceKey(activeWorkspace);
   const workspaceIdsKey = project ? project.workspaces.map((w) => w.workspace.id).join(',') : '';
+  const workspacesSignature = project
+    ? project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`).join('|')
+    : '';
 
   useEffect(() => {
     if (!ready) return;
@@ -117,33 +124,49 @@ function useProjectWatch(editor: Editor, binding: MonacoBinding, project: Projec
       : undefined;
     void editor.projectChanged(
       target,
-      () => invoke<WatchState>('watch_workspace'),
+      () => invoke<ProjectWatchState>('watch_project', { projectId: projectId ?? null }),
       (key) => binding.snapshot(key),
     );
-  }, [editor, binding, ready, projectId, workspaceId, directory, workspaceIdsKey]);
+  }, [editor, binding, ready, projectId, workspaceId, directory, workspaceIdsKey, workspacesSignature]);
 }
 
 export function EditorPanel({
   workspace,
+  project,
   state,
   editor,
   binding,
+  onAddWorkspace,
+  onSwitchProject,
+  onUnarchiveProject,
 }: {
   workspace: WorkspaceView | null | undefined;
+  project?: ProjectView | null;
   state: EditorState;
   editor: Editor;
   binding: MonacoBinding;
+  onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
+  onSwitchProject?: (projectId: string) => Promise<void>;
+  onUnarchiveProject?: (projectId: string) => Promise<void>;
 }) {
   const active = state.tabs.find((t) => t.key === state.active);
+  const canOpen = !!workspace || (project?.workspaces.some((w) => w.directory.state === 'available') ?? false);
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="编辑器">
       <h2 className="text-[15px] font-semibold text-primary">编辑器</h2>
       <SyncLine state={state} />
-      <OpenForm state={state} editor={editor} enabled={!!workspace} />
+      <OpenForm state={state} editor={editor} enabled={canOpen} />
       <Notice notice={state.notice} />
       <Recovery state={state} editor={editor} />
       <Tabs state={state} editor={editor} />
-      <ActiveFile tab={active} editor={editor} binding={binding} />
+      <ActiveFile
+        tab={active}
+        editor={editor}
+        binding={binding}
+        onAddWorkspace={onAddWorkspace}
+        onSwitchProject={onSwitchProject}
+        onUnarchiveProject={onUnarchiveProject}
+      />
       <SaveAsForm state={state} editor={editor} binding={binding} />
       <Compare state={state} editor={editor} binding={binding} />
       <MonacoView state={state} binding={binding} />
@@ -341,11 +364,32 @@ function Notice({ notice }: { notice: EditorState['notice'] }) {
 }
 
 /** 当前标签的标题行与操作；不是文本时还有图片预览或二进制信息卡。 */
-function ActiveFile({ tab, editor, binding }: { tab: Tab | undefined; editor: Editor; binding: MonacoBinding }) {
+function ActiveFile({
+  tab,
+  editor,
+  binding,
+  onAddWorkspace,
+  onSwitchProject,
+  onUnarchiveProject,
+}: {
+  tab: Tab | undefined;
+  editor: Editor;
+  binding: MonacoBinding;
+  onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
+  onSwitchProject?: (projectId: string) => Promise<void>;
+  onUnarchiveProject?: (projectId: string) => Promise<void>;
+}) {
   if (!tab) return null;
   return (
     <>
-      <FileHeader tab={tab} editor={editor} binding={binding} />
+      <FileHeader
+        tab={tab}
+        editor={editor}
+        binding={binding}
+        onAddWorkspace={onAddWorkspace}
+        onSwitchProject={onSwitchProject}
+        onUnarchiveProject={onUnarchiveProject}
+      />
       <NonText tab={tab} editor={editor} />
     </>
   );
@@ -420,8 +464,52 @@ function Tabs({ state, editor }: { state: EditorState; editor: Editor }) {
   );
 }
 
-function FileHeader({ tab, editor, binding }: { tab: Tab; editor: Editor; binding: MonacoBinding }) {
+function FileHeader({
+  tab,
+  editor,
+  binding,
+  onAddWorkspace,
+  onSwitchProject,
+  onUnarchiveProject,
+}: {
+  tab: Tab;
+  editor: Editor;
+  binding: MonacoBinding;
+  onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
+  onSwitchProject?: (projectId: string) => Promise<void>;
+  onUnarchiveProject?: (projectId: string) => Promise<void>;
+}) {
   const view = headerView(tab, languages());
+  const [adding, setAdding] = useState(false);
+  const [addNotice, setAddNotice] = useState<WorkspaceNotice>();
+  const [duplicateOwner, setDuplicateOwner] = useState<DuplicateProjectDisclosure>();
+
+  useEffect(() => {
+    setAddNotice(undefined);
+    setDuplicateOwner(undefined);
+  }, [tab.key]);
+
+  const handleAddWorkspace = async () => {
+    if (!onAddWorkspace || adding) return;
+    setAdding(true);
+    setAddNotice(undefined);
+    setDuplicateOwner(undefined);
+    try {
+      const outcome = await onAddWorkspace();
+      if (!outcome) return;
+      const projected = describeAddWorkspaceOutcome(outcome);
+      setAddNotice(projected.notice);
+      setDuplicateOwner(projected.duplicateOwner);
+      if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+        await editor.reload(tab.key);
+      }
+    } catch (error) {
+      setAddNotice({ tone: 'err', text: `未能加入工作目录：${String(error)}` });
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p className="font-mono break-all text-primary">
@@ -449,14 +537,63 @@ function FileHeader({ tab, editor, binding }: { tab: Tab; editor: Editor; bindin
           行尾改为 {view.nextEol.toUpperCase()}
         </button>
       </div>
-      <button
-        type="button"
-        hidden={!view.external}
-        onClick={() => void reveal(tab.file.target, false)}
-        className="self-start text-xs underline"
-      >
-        用默认应用打开
-      </button>
+      {view.outside ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => void reveal(tab.file.target, false)} className={BUTTON}>
+            在外部应用中打开
+          </button>
+          {view.canAddWorkspace && onAddWorkspace && (
+            <button
+              type="button"
+              disabled={adding}
+              onClick={() => void handleAddWorkspace()}
+              className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
+            >
+              {adding ? '正在加入…' : '加入为工作目录'}
+            </button>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          hidden={!view.external}
+          onClick={() => void reveal(tab.file.target, false)}
+          className="self-start text-xs underline"
+        >
+          用默认应用打开
+        </button>
+      )}
+      {addNotice && (
+        <p role="status" className={`text-xs break-all ${TONE_COLOR[addNotice.tone]}`}>
+          {addNotice.text}
+        </p>
+      )}
+      {duplicateOwner && (
+        <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-xs text-primary">
+          <p className="font-medium">{duplicateOwner.title}</p>
+          <p className="text-muted">{duplicateOwner.description}</p>
+          <div className="flex gap-2">
+            {duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
+              <button
+                type="button"
+                onClick={() => void onSwitchProject(duplicateOwner.ownerProjectId)}
+                className={BUTTON}
+              >
+                {duplicateOwner.actionLabel}
+              </button>
+            )}
+            {duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
+              <button
+                type="button"
+                onClick={() => void onUnarchiveProject(duplicateOwner.ownerProjectId)}
+                className={BUTTON}
+              >
+                {duplicateOwner.actionLabel}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <Problem tab={tab} problem={view.problem} editor={editor} binding={binding} />
       <External tab={tab} editor={editor} binding={binding} />
     </div>
@@ -565,7 +702,7 @@ function NonText({ tab, editor }: { tab: Tab; editor: Editor }) {
         <button
           type="button"
           hidden={!view.asText}
-          onClick={() => void editor.open(tab.file.target, true)}
+          onClick={() => void editor.open(tab.file.target, true, tab.workspaceId)}
           className={BUTTON}
         >
           仍以文本打开（只读）

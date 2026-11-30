@@ -169,7 +169,7 @@ impl Buffers {
         };
         Ok(drafts
             .into_iter()
-            .map(|draft| recovered(draft, root.as_deref(), editor))
+            .map(|draft| recovered(workspace_id, draft, root.as_deref(), editor))
             .collect())
     }
 
@@ -362,7 +362,12 @@ impl Drop for Waiting {
 }
 
 /// 一份草稿的恢复结果：材料完好时重建为依据原版本的未保存缓冲，并附上此刻的磁盘状态。
-fn recovered(draft: StoredDraft, root: Option<&str>, editor: &Editor) -> RecoveredDraft {
+fn recovered(
+    workspace_id: &str,
+    draft: StoredDraft,
+    root: Option<&str>,
+    editor: &Editor,
+) -> RecoveredDraft {
     let disk = editor.check(&CheckFile {
         path: draft.path.clone(),
         target: draft.target.clone(),
@@ -377,6 +382,7 @@ fn recovered(draft: StoredDraft, root: Option<&str>, editor: &Editor) -> Recover
     let content = match draft.content {
         Ok((encoding, eol, text)) => DraftContent::Intact {
             file: OpenedFile {
+                workspace_id: in_workspace.as_ref().map(|_| workspace_id.to_owned()),
                 path: draft.path.clone(),
                 target: draft.target.clone(),
                 in_workspace,

@@ -509,6 +509,7 @@ async fn a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it
     let outcome = fx
         .editor
         .save(&SaveFile {
+            workspace_id: None,
             path: file.path.clone(),
             target: file.target.clone(),
             base: file.version.sha256.clone(),
@@ -601,6 +602,7 @@ async fn a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote() 
     let outcome = fx
         .editor
         .save(&SaveFile {
+            workspace_id: None,
             path: file.path.clone(),
             target: file.target.clone(),
             base: file.version.sha256.clone(),
@@ -963,6 +965,7 @@ async fn frontend_drafts_keep_their_workspace_when_the_store_is_reopened() {
     let inactive_save = fx
         .editor
         .save(&SaveFile {
+            workspace_id: None,
             path: files[0].path.clone(),
             target: files[0].target.clone(),
             base: files[0].version.sha256.clone(),

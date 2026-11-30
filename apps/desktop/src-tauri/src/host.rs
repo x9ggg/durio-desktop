@@ -1880,6 +1880,7 @@ mod tests {
         let saved = host
             .editor
             .save(&SaveFile {
+                workspace_id: Some(workspace.id.clone()),
                 path: file.path,
                 target: file.target,
                 base: file.version.sha256,

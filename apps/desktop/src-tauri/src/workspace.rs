@@ -600,10 +600,6 @@ impl Workbench {
     }
 
     /// 将一次用户磁盘操作绑定到指定 Workspace（票 145）。等已有的重叠基线扫描结束，再核对仍是登记的目录。
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
-    )]
     pub(crate) fn begin_publication_for(
         &self,
         workspace_id: &str,
@@ -627,10 +623,6 @@ impl Workbench {
     }
 
     /// 指定 Workspace 的根目录（票 145 多根解析原语）；不存在、已移除或目录此刻不可用时返回拒绝原因。
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
-    )]
     pub fn root_of(&self, workspace_id: &str) -> Result<Result<PathBuf, FileRefusal>, String> {
         Ok(self
             .registration_of(workspace_id)?
@@ -664,10 +656,6 @@ impl Workbench {
             .map_err(|e| format!("读取当前 Workspace 失败：{e}"))
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
-    )]
     fn registration_of(
         &self,
         workspace_id: &str,

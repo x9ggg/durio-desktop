@@ -527,11 +527,15 @@ pub enum OpenFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedFile {
-    /// 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+    /// 所属活动 Workspace ID（票 146）；文件不在当前 Project 任何活动 Workspace 内时省略。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
+    /// 打开的路径：相对路径按目标 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
     pub path: String,
     /// 解析链接后的真实路径，即读取与保存的对象；与 `path` 不同表示经链接打开。
     pub target: String,
-    /// `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+    /// `target` 在所属 Workspace 内时相对根目录的路径；不在任何活动 Workspace 内时为 None（「不在工作目录内」）。
     pub in_workspace: Option<String>,
     /// 打开时读到的磁盘版本；编辑缓冲以它为依据。
     pub version: FileVersion,
@@ -684,10 +688,14 @@ impl From<FileProblem> for DirectoryProblem {
     }
 }
 
-/// 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+/// 保存一个编辑缓冲（票 50、票 146）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveFile {
+    /// 目标 Workspace ID（票 146）；显式提供时经 `begin_publication_for` 绑定该根。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
     pub path: String,
     pub target: String,
     /// 缓冲所依据的磁盘版本的 SHA-256。
@@ -763,11 +771,15 @@ pub enum DiskState {
     Unreadable { reason: FileRefusal },
 }
 
-/// 另存为（票 51）：把缓冲写成一个新文件。`path` 相对当前 Workspace 根目录或为绝对路径；目标必须在
-/// Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
+/// 另存为（票 51、票 146）：把缓冲写成一个新文件。`path` 相对目标 Workspace 根目录或为绝对路径；目标必须在
+/// 目标 Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveAs {
+    /// 目标 Workspace ID（票 146）；显式提供时经 `begin_publication_for` 绑定该根。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
     pub path: String,
     pub text: String,
     pub encoding: TextEncoding,
@@ -855,6 +867,22 @@ pub enum WatchState {
         workspace_id: String,
         detail: String,
     },
+}
+
+/// 单个 Workspace 的监听状态（票 146）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceWatchState {
+    pub workspace_id: String,
+    pub state: WatchState,
+}
+
+/// 当前 Project 内全部未移除 Workspace 的多根文件监听状态（票 146）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectWatchState {
+    pub project_id: Option<String>,
+    pub workspaces: Vec<WorkspaceWatchState>,
 }
 
 /// 文件树中一项本身的类型；链接不跟随（票 52）。
@@ -973,15 +1001,48 @@ pub enum FileOperationOutcome {
     },
 }
 
-/// 一个读不到的文件或目录。
+/// 快速打开与全局搜索的范围（票 146）：默认当前工作目录，也可切换为整个项目。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SearchScope {
+    CurrentWorkspace { workspace_id: String },
+    WholeProject { project_id: String },
+}
+
+/// 跨根遍历或搜索时因目录不可用而诚实跳过的 Workspace（票 146）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SkippedWorkspace {
+    pub workspace_id: String,
+    pub workspace_label: String,
+    pub root_path: String,
+    pub problem: DirectoryProblem,
+}
+
+/// 快速打开清单中的一项文件，携带来源 Workspace 标注（票 146）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedFile {
+    pub workspace_id: String,
+    pub workspace_label: String,
+    pub path: String,
+}
+
+/// 一个读不到的文件或目录，携带来源 Workspace 标注（票 146）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct UnreadablePath {
+    pub workspace_id: String,
+    pub workspace_label: String,
     pub path: String,
     pub problem: FileProblem,
 }
 
-/// 快速打开的文件清单：此刻遍历当前 Workspace 得到（不依赖索引），遵守忽略规则与默认排除。
+/// 快速打开的文件清单：此刻遍历当前 Workspace 或整个项目得到（不依赖索引），遵守忽略规则与默认排除。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "outcome",
@@ -989,21 +1050,28 @@ pub struct UnreadablePath {
     rename_all_fields = "camelCase"
 )]
 pub enum ListFiles {
-    /// `files` 相对根目录；超过上限时 `truncated`。`unreadable` 是遍历中读不到的项。
+    /// `files` 含来源 Workspace 与相对根目录路径；跨根累计超过上限时 `truncated`。
+    /// `unreadable` 是遍历中读不到的项；`skipped_workspaces` 是不可用而诚实跳过的 Workspace。
     Listed {
-        files: Vec<String>,
+        files: Vec<ListedFile>,
         truncated: bool,
         unreadable: Vec<UnreadablePath>,
+        #[serde(default)]
+        skipped_workspaces: Vec<SkippedWorkspace>,
     },
     NotListed {
         reason: FileRefusal,
     },
 }
 
-/// 一次全局搜索（票 22「全局搜索」，不含替换）。`include`／`exclude` 是相对根目录的 glob。
+/// 一次全局搜索（票 22「全局搜索」，不含替换；票 146 多根范围）。`include`／`exclude` 是相对各根目录的 glob。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchQuery {
+    /// 搜索范围；缺省时默认当前选定 Workspace。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scope: Option<SearchScope>,
     pub text: String,
     pub case_sensitive: bool,
     pub whole_word: bool,
@@ -1037,10 +1105,12 @@ pub enum SearchOutcome {
     },
 }
 
-/// 一个文件中的匹配，`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
+/// 一个文件中的匹配，携带来源 Workspace 标注；`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct FileMatches {
+    pub workspace_id: String,
+    pub workspace_label: String,
     pub path: String,
     pub version: FileVersion,
     pub matches: Vec<TextMatch>,
@@ -1079,6 +1149,9 @@ pub struct SearchStats {
     #[ts(type = "number")]
     pub links: u64,
     pub unreadable: Vec<UnreadablePath>,
+    /// 整个项目搜索时因目录不可用而诚实跳过的 Workspace（票 146）。
+    #[serde(default)]
+    pub skipped_workspaces: Vec<SkippedWorkspace>,
 }
 
 /// 搜索的上限（票 23）：10,000 处匹配、2,000 个文件、30 秒。

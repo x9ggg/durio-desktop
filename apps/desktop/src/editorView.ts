@@ -15,6 +15,7 @@ import type {
   ProjectTab,
   ProjectTabLayout,
   ProjectView,
+  ProjectWatchState,
   RecoveredDraft,
   QuitDiscard,
   SaveAs,
@@ -104,7 +105,13 @@ export type External =
   | { kind: 'unreadable'; reason: FileRefusal };
 
 export type SyncState =
-  { kind: 'idle' } | { kind: 'watching' } | { kind: 'resyncing' } | { kind: 'unavailable'; detail: string };
+  | { kind: 'idle' }
+  | { kind: 'watching' }
+  | { kind: 'resyncing' }
+  | { kind: 'partial'; watching: number; unavailable: number; detail: string }
+  | { kind: 'unavailable'; detail: string };
+
+export type AnyWatchState = WatchState | ProjectWatchState;
 
 export type Notice = { tone: Tone; text: string };
 export type EditorState = {
@@ -116,6 +123,8 @@ export type EditorState = {
   projectId?: string;
   workspaceId?: string;
   sync?: SyncState;
+  /** 票 146：多根监听时按 Workspace 隔离记录各自监听状态，任一根失败或 resync 不影响兄弟根。 */
+  syncByWorkspace?: Record<string, SyncState>;
   comparing?: { key: string; disk: OpenedFile };
   savingAs?: { key: string; decision?: string; problem?: string };
   sendGate?: { problem?: string; purpose?: GatePurpose };
@@ -127,7 +136,7 @@ export type EditorState = {
 };
 
 export type EditorHost = {
-  open: (path: string, asText: boolean) => Promise<OpenFile>;
+  open: (path: string, asText: boolean, workspaceId?: string) => Promise<OpenFile>;
   save: (request: SaveFile) => Promise<SaveOutcome>;
   check: (files: CheckFile[]) => Promise<DiskState[]>;
   saveAs: (request: SaveAs) => Promise<SaveAsOutcome>;
@@ -460,10 +469,10 @@ function patch(s: Session, key: string, change: Partial<Tab>) {
 const fail = (s: Session, text: string) => update(s, { opening: false, notice: { tone: 'err', text } });
 
 /** 向宿主读取文件；没有打开时给出原因并返回 undefined。 */
-async function read(s: Session, path: string, asText: boolean): Promise<OpenedFile | undefined> {
+async function read(s: Session, path: string, asText: boolean, workspaceId?: string): Promise<OpenedFile | undefined> {
   const epoch = s.workspaceEpoch;
   try {
-    const outcome = await s.host.open(path, asText);
+    const outcome = await s.host.open(path, asText, workspaceId);
     if (epoch !== s.workspaceEpoch) return undefined;
     if (outcome.outcome === 'opened') return outcome.file;
     fail(s, `没有打开 ${outcome.path ?? path}：${refusalText(outcome.reason)}`);
@@ -473,12 +482,21 @@ async function read(s: Session, path: string, asText: boolean): Promise<OpenedFi
   return undefined;
 }
 
+function ownerWorkspaceOf(file: OpenedFile, fallback: string | undefined): string | undefined {
+  return file.inWorkspace === null ? undefined : (file.workspaceId ?? fallback);
+}
+
 /** 打开文件；成为当前标签时返回其键，没有打开时返回 undefined（原因已写入说明）。 */
-async function openFile(s: Session, path: string, asText: boolean): Promise<string | undefined> {
-  const workspaceId = s.state.workspaceId;
+async function openFile(
+  s: Session,
+  path: string,
+  asText: boolean,
+  explicitWorkspaceId?: string,
+): Promise<string | undefined> {
+  const requestedWorkspaceId = explicitWorkspaceId ?? s.state.workspaceId;
   update(s, { opening: true, notice: undefined });
-  const file = await read(s, path, asText);
-  return file && admit(s, file, asText, workspaceId) ? file.target : undefined;
+  const file = await read(s, path, asText, requestedWorkspaceId);
+  return file && admit(s, file, asText, ownerWorkspaceOf(file, requestedWorkspaceId)) ? file.target : undefined;
 }
 
 /** 宿主读到的文件进入标签：已打开的只切换过去、不替换缓冲（二进制信息卡上的「以文本打开」除外）。 */
@@ -554,6 +572,7 @@ async function savedBuffer(s: Session, tab: Tab): Promise<Tab | undefined> {
 
 function saveRequest(tab: Tab, snapshot: Snapshot, base?: string, decision?: string): SaveFile {
   return {
+    ...(tab.workspaceId !== undefined ? { workspaceId: tab.workspaceId } : {}),
     path: tab.file.path,
     target: tab.file.target,
     base: base ?? tab.base.sha256,
@@ -598,14 +617,14 @@ function removeTab(s: Session, key: string) {
 
 async function reloadTab(s: Session, key: string): Promise<Tab | undefined> {
   const tab = find(s, key);
-  const file = tab && (await read(s, tab.file.path, false));
+  const file = tab && (await read(s, tab.file.path, false, tab.workspaceId));
   if (!tab || !file || !currentTab(s, tab)) return undefined;
   if (file.target !== key) {
     fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
     return undefined;
   }
   patch(s, key, {
-    ...fresh(s, file, tab.workspaceId),
+    ...fresh(s, file, ownerWorkspaceOf(file, tab.workspaceId)),
     ...CLEARED,
     saved: undefined,
     current: undefined,
@@ -682,7 +701,8 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
   const connected = host.waitForWrites && protectWrites(s);
   const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
   return {
-    open: async (path: string, asText = false) => void (await openFile(s, path, asText)),
+    open: async (path: string, asText = false, workspaceId?: string) =>
+      void (await openFile(s, path, asText, workspaceId)),
     /** 组件为某一代内容建好模型后报告其初始状态；这就是与依据版本相同的缓冲。 */
     loaded: (key: string, generation: number, mark: BufferMark) => loaded(s, key, generation, mark),
     edited: (key: string, generation: number, mark: BufferMark) =>
@@ -701,12 +721,12 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     resolveClose: (choice: 'save' | 'discard' | 'cancel', snapshot: Snapshot) => resolveClose(s, choice, snapshot),
     attach: (workspaceId: string) => attach(s, workspaceId),
     /** 当前 Workspace（或其目录可用性）变化：恢复它留下的草稿，再让宿主的监听跟上。 */
-    workspaceChanged: (workspaceId: string | undefined, watch: () => Promise<WatchState>) =>
+    workspaceChanged: (workspaceId: string | undefined, watch: () => Promise<AnyWatchState>) =>
       workspaceChanged(s, workspaceId, watch),
-    /** 票 143：按 project_id 隔离并持久化编辑器标签与草稿，切换项目不弹出保存拦截框。 */
+    /** 票 143／146：按 project_id 隔离并持久化编辑器标签与草稿，并监听全部可用 Workspace。 */
     projectChanged: (
       target: ProjectEditorTarget | undefined,
-      watch: () => Promise<WatchState>,
+      watch: () => Promise<AnyWatchState>,
       snapshot?: (key: string) => Snapshot,
     ) => projectChanged(s, target, watch, snapshot),
     /** 发送任务：没有未保存缓冲时直接发送；否则等门控的选择，保存成功或只用磁盘版才发送。 */
@@ -717,7 +737,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
         s,
         s.state.tabs.map((t) => t.key),
       )),
-    watchState: (state: WatchState) => update(s, { sync: syncOf(state) }),
+    watchState: (state: AnyWatchState) => applyWatchState(s, state),
     /** 文件监听的信号：变化的路径只是线索，按真实读取核对；重新同步时核对全部打开的标签。 */
     fileEvent: (event: FileWatchEvent) => fileEvent(s, event),
     /** 读取磁盘版本，与缓冲并排比较；缓冲保留。 */
@@ -756,8 +776,8 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
       afterEditorWrites(s, (key) => targets.has(key), work),
     resolveHostGate: (choice: HostWriteChoice, snapshot: (key: string) => Snapshot) =>
       resolveHostGate(s, choice, snapshot),
-    /** 票 52：从文件树、快速打开或搜索结果打开文件，有位置时定位；已打开的标签先重新核对磁盘。 */
-    navigate: (path: string, at?: Position) => navigate(s, path, at),
+    /** 票 52／146：从文件树、快速打开或搜索结果打开文件（携带目标 workspaceId），有位置时定位；已打开的标签先重新核对磁盘。 */
+    navigate: (path: string, at?: Position, workspaceId?: string) => navigate(s, path, at, workspaceId),
     /** 票 52：文件树中改名后，打开的标签跟到新位置，未保存的缓冲保留。 */
     moved: (move: Move, snapshot: (key: string) => Snapshot) => moved(s, move, snapshot),
     /** 票 52：文件树中删除（移到废纸篓）后，核对这个位置及其下打开的标签；内容保留在标签中。 */
@@ -852,9 +872,9 @@ export function quitChoice(state: EditorState, tab: Tab): QuitBufferChoice | und
 
 // —— 票 52：文件树与搜索的导航、改名与删除 ——
 
-async function navigate(s: Session, path: string, at: Position | undefined) {
+async function navigate(s: Session, path: string, at: Position | undefined, workspaceId?: string) {
   const before = new Set(s.state.tabs.map((t) => t.key));
-  const key = await openFile(s, path, false);
+  const key = await openFile(s, path, false, workspaceId);
   if (!key) return;
   if (before.has(key)) await verify(s, [key]);
   if (!at) return;
@@ -1003,6 +1023,11 @@ export function syncView(sync: SyncState | undefined): { text: string; tone: Ton
       return { text: '外部修改监听中', tone: 'ok' };
     case 'resyncing':
       return { text: '正在重新同步：监听可能漏掉了变化，正在逐一核对打开的文件…', tone: 'active' };
+    case 'partial':
+      return {
+        text: `外部修改监听中（${sync.watching} 个工作目录监听中，${sync.unavailable} 个不可用：${sync.detail}）`,
+        tone: 'active',
+      };
     case 'unavailable':
       return {
         text: `外部修改监听不可用（${sync.detail}）：只在保存和重新同步时发现外部修改。`,
@@ -1119,17 +1144,57 @@ function syncOf(state: WatchState): SyncState {
   return { kind: 'idle' };
 }
 
-async function workspaceChanged(s: Session, workspaceId: string | undefined, watch: () => Promise<WatchState>) {
+function isProjectWatchState(state: AnyWatchState): state is ProjectWatchState {
+  return 'workspaces' in state;
+}
+
+/** 汇总多根监听状态：任一根重新同步时显示同步中，部分不可用时同时如实报告监听数与失败根。 */
+export function aggregateSync(syncByWorkspace: Record<string, SyncState>): SyncState {
+  const entries = Object.values(syncByWorkspace);
+  if (entries.length === 0) return { kind: 'idle' };
+  if (entries.some((s) => s.kind === 'resyncing')) return { kind: 'resyncing' };
+  const watching = entries.filter((s) => s.kind === 'watching').length;
+  const unavailable = entries.filter((s): s is Extract<SyncState, { kind: 'unavailable' }> => s.kind === 'unavailable');
+  if (watching > 0 && unavailable.length === 0) return { kind: 'watching' };
+  if (watching > 0 && unavailable.length > 0) {
+    return {
+      kind: 'partial',
+      watching,
+      unavailable: unavailable.length,
+      detail: unavailable.map((u) => u.detail).join('；'),
+    };
+  }
+  if (unavailable.length > 0) {
+    return { kind: 'unavailable', detail: unavailable.map((u) => u.detail).join('；') };
+  }
+  return { kind: 'idle' };
+}
+
+function applyWatchState(s: Session, state: AnyWatchState) {
+  if (!isProjectWatchState(state)) {
+    update(s, { sync: syncOf(state), syncByWorkspace: undefined });
+    return;
+  }
+  const syncByWorkspace: Record<string, SyncState> = {};
+  for (const item of state.workspaces) {
+    syncByWorkspace[item.workspaceId] = syncOf(item.state);
+  }
+  update(s, { sync: aggregateSync(syncByWorkspace), syncByWorkspace });
+}
+
+async function workspaceChanged(s: Session, workspaceId: string | undefined, watch: () => Promise<AnyWatchState>) {
   await attach(s, workspaceId);
   await updateWatch(s, watch, s.workspaceEpoch);
 }
 
-async function updateWatch(s: Session, watch: () => Promise<WatchState>, epoch: number) {
+async function updateWatch(s: Session, watch: () => Promise<AnyWatchState>, epoch: number) {
   try {
     const state = await watch();
-    if (epoch === s.workspaceEpoch) update(s, { sync: syncOf(state) });
+    if (epoch === s.workspaceEpoch) applyWatchState(s, state);
   } catch (error) {
-    if (epoch === s.workspaceEpoch) update(s, { sync: { kind: 'unavailable', detail: String(error) } });
+    if (epoch === s.workspaceEpoch) {
+      update(s, { sync: { kind: 'unavailable', detail: String(error) }, syncByWorkspace: undefined });
+    }
   }
 }
 
@@ -1221,7 +1286,7 @@ function flushOutgoingProject(s: Session, outgoingId: string, snapshot: ((key: s
 async function projectChanged(
   s: Session,
   target: ProjectEditorTarget | undefined,
-  watch: () => Promise<WatchState>,
+  watch: () => Promise<AnyWatchState>,
   snapshot?: (key: string) => Snapshot,
 ) {
   const previousProjectId = s.state.projectId;
@@ -1355,12 +1420,12 @@ async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: nu
       continue;
     }
     try {
-      const outcome = await s.host.open(entry.path, false);
+      const outcome = await s.host.open(entry.path, false, entry.workspaceId ?? undefined);
       if (epoch !== s.workspaceEpoch) return;
       if (outcome.outcome === 'opened') {
         const opened = outcome.file;
         if (!restored.some((t) => t.key === opened.target)) {
-          const owner = opened.inWorkspace === null ? undefined : (entry.workspaceId ?? target.workspaceId);
+          const owner = ownerWorkspaceOf(opened, entry.workspaceId ?? target.workspaceId);
           restored.push({
             key: opened.target,
             ...fresh(s, opened, owner),
@@ -1481,24 +1546,58 @@ function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskSt
 const within = (path: string, changed: string) =>
   path === changed || path.startsWith(changed.endsWith('/') ? changed : `${changed}/`);
 
+function watchesWorkspace(s: Session, workspaceId: string): boolean {
+  return (
+    workspaceId === s.state.workspaceId ||
+    s.projectWorkspaces.has(workspaceId) ||
+    (s.state.syncByWorkspace !== undefined && workspaceId in s.state.syncByWorkspace)
+  );
+}
+
 async function fileEvent(s: Session, event: FileWatchEvent) {
-  if (event.workspaceId !== s.state.workspaceId) return;
+  if (!watchesWorkspace(s, event.workspaceId)) return;
+  const multi = s.projectWorkspaces.size > 1 || Object.keys(s.state.syncByWorkspace ?? {}).length > 1;
   if (event.kind === 'changed') {
-    const hit = (t: Tab) => event.paths.some((p) => within(t.key, p) || within(t.file.path, p));
+    const hit = (t: Tab) =>
+      (!multi || t.workspaceId === undefined || t.workspaceId === event.workspaceId) &&
+      event.paths.some((p) => within(t.key, p) || within(t.file.path, p));
     return verify(
       s,
       s.state.tabs.filter(hit).map((t) => t.key),
     );
   }
-  update(s, { sync: { kind: 'resyncing' } });
+  const epoch = s.workspaceEpoch;
+  if (s.state.syncByWorkspace) {
+    const nextByWs = { ...s.state.syncByWorkspace, [event.workspaceId]: { kind: 'resyncing' } as SyncState };
+    update(s, { syncByWorkspace: nextByWs, sync: aggregateSync(nextByWs) });
+  } else {
+    update(s, { sync: { kind: 'resyncing' } });
+  }
+  const targets = multi ? s.state.tabs.filter((t) => t.workspaceId === event.workspaceId) : s.state.tabs;
   await verify(
     s,
-    s.state.tabs.map((t) => t.key),
+    targets.map((t) => t.key),
   );
-  update(s, {
-    sync: { kind: 'watching' },
-    notice: { tone: 'ok', text: '已重新同步：监听可能漏掉了变化，已逐一核对打开的文件。' },
-  });
+  if (epoch !== s.workspaceEpoch) return;
+  const afterRoot: SyncState =
+    event.cause.kind === 'failed' ? { kind: 'unavailable', detail: event.cause.detail } : { kind: 'watching' };
+  if (s.state.syncByWorkspace) {
+    const nextByWs = { ...s.state.syncByWorkspace, [event.workspaceId]: afterRoot };
+    update(s, {
+      syncByWorkspace: nextByWs,
+      sync: aggregateSync(nextByWs),
+      ...(event.cause.kind !== 'failed'
+        ? { notice: { tone: 'ok', text: '已重新同步：监听可能漏掉了变化，已逐一核对打开的文件。' } }
+        : {}),
+    });
+  } else {
+    update(s, {
+      sync: afterRoot,
+      ...(event.cause.kind !== 'failed'
+        ? { notice: { tone: 'ok', text: '已重新同步：监听可能漏掉了变化，已逐一核对打开的文件。' } }
+        : {}),
+    });
+  }
 }
 
 /** 按真实读取核对这些标签；正在保存的标签不核对（保存结束后会再核对）。 */
@@ -1541,7 +1640,7 @@ async function reloadChanged(s: Session, tab: Tab) {
 
 async function compare(s: Session, key: string) {
   const tab = find(s, key);
-  const disk = tab && (await read(s, tab.file.path, false));
+  const disk = tab && (await read(s, tab.file.path, false, tab.workspaceId));
   if (disk) update(s, { comparing: { key, disk }, opening: false });
 }
 
@@ -1658,15 +1757,29 @@ async function saveAsAt(s: Session, key: string, path: string, snapshot: Snapsho
   const encoding = tab && textOf(tab.file.content)?.encoding;
   if (!tab || !encoding) return;
   if (!allowEditorSave(s, key)) return;
-  const workspaceId = s.state.workspaceId;
+  const sameProjectTabOwner =
+    tab.workspaceId !== undefined && s.projectWorkspaces.has(tab.workspaceId) ? tab.workspaceId : undefined;
+  const workspaceId = sameProjectTabOwner ?? s.state.workspaceId;
+  const explicitWorkspaceId =
+    sameProjectTabOwner ??
+    (workspaceId !== undefined && (tab.file.workspaceId !== undefined || s.projectWorkspaces.size > 1)
+      ? workspaceId
+      : undefined);
   const epoch = s.workspaceEpoch;
-  const request = { path, text: snapshot.text, encoding, eol: snapshot.eol, decision: decision ?? null };
+  const request: SaveAs = {
+    ...(explicitWorkspaceId !== undefined ? { workspaceId: explicitWorkspaceId } : {}),
+    path,
+    text: snapshot.text,
+    encoding,
+    eol: snapshot.eol,
+    decision: decision ?? null,
+  };
   const result = await sendSaveAs(s, request);
   const change = saveAsChange(s, tab, epoch);
   if (change) return unadoptedSaveAs(s, result, change);
   if (typeof result === 'string') return update(s, { savingAs: { key, decision, problem: result } });
   const forgetting = forget(s, key);
-  moveTab(s, tab, result, workspaceId);
+  moveTab(s, tab, result, ownerWorkspaceOf(result, workspaceId));
   await forgetting;
 }
 
@@ -1977,21 +2090,23 @@ export function tabsView(state: EditorState) {
   }));
 }
 
-/** 只读原因里需要外部应用的：不能可靠解码、超出可编辑上限、二进制以文本显示。 */
-const EXTERNAL = new Set(['undecodable', 'large', 'binary']);
+/** 只读原因里需要外部应用的：不在工作目录内、不能可靠解码、超出可编辑上限、二进制以文本显示。 */
+const EXTERNAL = new Set(['outsideWorkspace', 'undecodable', 'large', 'binary']);
 
 const textOf = (content: FileContent) => (content.kind === 'text' ? content : undefined);
 
 /** 当前文件的标题行、状态栏与可做的操作。 */
 export function headerView(tab: Tab, languages: Language[]) {
   const { file } = tab;
+  const outside = file.inWorkspace === null;
   return {
     title: file.inWorkspace ?? file.target,
     via: file.path === file.target ? '' : `（经链接 ${file.path} 打开）`,
-    outside: file.inWorkspace === null,
+    outside,
     editable: editable(tab),
     nextEol: (tab.current?.eol === 'crlf' ? 'lf' : 'crlf') as LineEnding,
-    external: EXTERNAL.has(textOf(file.content)?.readOnly?.kind ?? ''),
+    external: outside || EXTERNAL.has(textOf(file.content)?.readOnly?.kind ?? ''),
+    canAddWorkspace: outside,
     status: statusOf(tab, languages),
     problem: tab.problem,
   };

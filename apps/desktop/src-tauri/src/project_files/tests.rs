@@ -158,8 +158,9 @@ impl Fx {
                 files,
                 truncated,
                 unreadable,
+                ..
             } => (
-                files,
+                files.into_iter().map(|f| f.path).collect(),
                 truncated,
                 unreadable
                     .into_iter()
@@ -200,6 +201,7 @@ impl Fx {
 
 fn query(text: &str) -> SearchQuery {
     SearchQuery {
+        scope: None,
         text: text.to_owned(),
         case_sensitive: false,
         whole_word: false,
@@ -1148,4 +1150,268 @@ async fn invalid_patterns_and_globs_are_reported_and_nothing_is_searched() {
         }),
         SearchOutcome::InvalidGlob { glob, .. } if glob == "a["
     ));
+}
+
+// —— 票 146：多根目录操作、快速打开与全项目搜索（含来源标注、跨根上限与诚实跳过） ——
+
+#[tokio::test]
+async fn list_directory_and_file_operations_target_explicit_non_current_workspace() {
+    use durio_protocol::app::AddWorkspace;
+
+    let fx = bare();
+    let root_a = fx.ws.clone();
+    let root_b = fx.outside.join("backend");
+    std::fs::create_dir_all(root_b.join("src")).unwrap();
+    std::fs::write(root_b.join("src/index.ts"), b"backend\n").unwrap();
+    std::fs::write(root_a.join("only-a.txt"), b"a\n").unwrap();
+
+    let OpenWorkspace::Opened {
+        view: ws_a,
+        project,
+        ..
+    } = fx.workbench.open(async { Ok(Some(root_a.clone())) }).await
+    else {
+        panic!("root A opens");
+    };
+    let AddWorkspace::Added { view: ws_b, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(root_b.clone())) })
+        .await
+    else {
+        panic!("root B adds");
+    };
+    assert_eq!(
+        fx.workbench.current().unwrap().unwrap().workspace.id,
+        ws_a.workspace.id
+    );
+
+    let ListDirectory::Listed { entries, .. } = fx
+        .files
+        .list_directory_in(Some(&ws_b.workspace.id), "src")
+        .unwrap()
+    else {
+        panic!("non-current workspace lists");
+    };
+    assert_eq!(names(&entries), ["index.ts"]);
+
+    let created = fx
+        .files
+        .perform_in(
+            Some(&ws_b.workspace.id),
+            &FileOperation::CreateFile {
+                parent: "src".to_owned(),
+                name: "created.ts".to_owned(),
+            },
+        )
+        .unwrap();
+    assert!(
+        matches!(created, FileOperationOutcome::Done { ref path, .. } if path == "src/created.ts"),
+        "{created:?}"
+    );
+    assert!(root_b.join("src/created.ts").is_file());
+    assert!(!root_a.join("src/created.ts").exists());
+
+    let ops = fx.operations();
+    assert_eq!(ops.len(), 1);
+    assert_eq!(ops[0].0, ws_b.workspace.id);
+}
+
+#[tokio::test]
+async fn multi_root_list_files_and_search_attribute_provenance_accumulate_limits_and_report_skipped_roots()
+ {
+    use durio_protocol::app::{AddWorkspace, DirectoryProblem, SearchScope};
+
+    let fx = bare();
+    let root_a = fx.outside.join("team-a/app");
+    let root_b = fx.outside.join("team-b/app");
+    let root_c = fx.outside.join("missing-svc");
+    std::fs::create_dir_all(root_a.join("src")).unwrap();
+    std::fs::create_dir_all(root_b.join("src")).unwrap();
+    std::fs::create_dir_all(&root_c).unwrap();
+    std::fs::write(root_a.join("src/index.ts"), b"const needle = 'a';\n").unwrap();
+    std::fs::write(root_a.join("extra.ts"), b"const needle = 'a2';\n").unwrap();
+    std::fs::write(root_b.join("src/index.ts"), b"const needle = 'b';\n").unwrap();
+    let locked = root_b.join("locked.txt");
+    std::fs::write(&locked, b"const needle = 'secret';\n").unwrap();
+
+    let OpenWorkspace::Opened {
+        view: ws_a,
+        project,
+        ..
+    } = fx.workbench.open(async { Ok(Some(root_a.clone())) }).await
+    else {
+        panic!("team-a/app opens");
+    };
+    let AddWorkspace::Added { view: ws_b, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(root_b.clone())) })
+        .await
+    else {
+        panic!("team-b/app adds");
+    };
+    let AddWorkspace::Added { view: ws_c, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(root_c.clone())) })
+        .await
+    else {
+        panic!("missing-svc adds");
+    };
+
+    // 移除 root_c 模拟不可用工作目录；锁住 root_b/locked.txt 模拟读不到文件。
+    std::fs::remove_dir(&root_c).unwrap();
+    set_mode(&locked, 0o000);
+
+    // 1. CurrentWorkspace 范围只包含指定根，且同名目录自动消歧为 team-a/app。
+    let current_only = fx
+        .files
+        .list_files_in(Some(&SearchScope::CurrentWorkspace {
+            workspace_id: ws_a.workspace.id.clone(),
+        }))
+        .unwrap();
+    let ListFiles::Listed {
+        files: cur_files,
+        skipped_workspaces: cur_skipped,
+        ..
+    } = current_only
+    else {
+        panic!("CurrentWorkspace lists: {current_only:?}");
+    };
+    assert_eq!(
+        cur_files
+            .iter()
+            .map(|f| (
+                f.workspace_id.as_str(),
+                f.workspace_label.as_str(),
+                f.path.as_str()
+            ))
+            .collect::<Vec<_>>(),
+        vec![
+            (ws_a.workspace.id.as_str(), "team-a/app", "extra.ts"),
+            (ws_a.workspace.id.as_str(), "team-a/app", "src/index.ts"),
+        ]
+    );
+    assert!(cur_skipped.is_empty());
+
+    // 2. WholeProject 快速打开跨根返回带来源的条目、累加文件上限，并诚实报告不可用根 missing-svc。
+    let whole_list = fx
+        .files
+        .list_files_in(Some(&SearchScope::WholeProject {
+            project_id: project.id.clone(),
+        }))
+        .unwrap();
+    let ListFiles::Listed {
+        files: all_files,
+        truncated,
+        skipped_workspaces,
+        ..
+    } = whole_list
+    else {
+        panic!("WholeProject lists: {whole_list:?}");
+    };
+    assert!(!truncated);
+    assert_eq!(
+        all_files
+            .iter()
+            .map(|f| (f.workspace_label.as_str(), f.path.as_str()))
+            .collect::<Vec<_>>(),
+        vec![
+            ("team-a/app", "extra.ts"),
+            ("team-a/app", "src/index.ts"),
+            ("team-b/app", "locked.txt"),
+            ("team-b/app", "src/index.ts"),
+        ]
+    );
+    assert_eq!(skipped_workspaces.len(), 1);
+    assert_eq!(skipped_workspaces[0].workspace_id, ws_c.workspace.id);
+    assert_eq!(skipped_workspaces[0].workspace_label, "missing-svc");
+    assert!(matches!(
+        skipped_workspaces[0].problem,
+        DirectoryProblem::Missing { .. }
+    ));
+
+    // 跨根快速打开上限累加：limit = 3 时跨过 team-a/app 的 2 个文件，在 team-b/app 截断。
+    let capped_list = fx
+        .files
+        .list_files_in_up_to(
+            Some(&SearchScope::WholeProject {
+                project_id: project.id.clone(),
+            }),
+            3,
+        )
+        .unwrap();
+    let ListFiles::Listed {
+        files: capped_files,
+        truncated: capped_truncated,
+        ..
+    } = capped_list
+    else {
+        panic!("capped list");
+    };
+    assert!(capped_truncated);
+    assert_eq!(capped_files.len(), 3);
+
+    // 3. WholeProject 全局搜索：命中双根同名 src/index.ts 且均带来源，不可读文件带来源，不可用根记入 skipped_workspaces。
+    let whole_search = fx
+        .files
+        .search(&SearchQuery {
+            scope: Some(SearchScope::WholeProject {
+                project_id: project.id.clone(),
+            }),
+            ..query("needle")
+        })
+        .unwrap();
+    set_mode(&locked, 0o644);
+
+    let SearchOutcome::Searched { files, stats } = whole_search else {
+        panic!("WholeProject search succeeds: {whole_search:?}");
+    };
+    assert_eq!(
+        files
+            .iter()
+            .map(|f| (
+                f.workspace_id.as_str(),
+                f.workspace_label.as_str(),
+                f.path.as_str()
+            ))
+            .collect::<Vec<_>>(),
+        vec![
+            (ws_a.workspace.id.as_str(), "team-a/app", "extra.ts"),
+            (ws_a.workspace.id.as_str(), "team-a/app", "src/index.ts"),
+            (ws_b.workspace.id.as_str(), "team-b/app", "src/index.ts"),
+        ]
+    );
+    assert_eq!(stats.unreadable.len(), 1);
+    assert_eq!(stats.unreadable[0].workspace_id, ws_b.workspace.id);
+    assert_eq!(stats.unreadable[0].workspace_label, "team-b/app");
+    assert_eq!(stats.unreadable[0].path, "locked.txt");
+    assert_eq!(stats.skipped_workspaces.len(), 1);
+    assert_eq!(stats.skipped_workspaces[0].workspace_id, ws_c.workspace.id);
+    assert_eq!(stats.skipped_workspaces[0].workspace_label, "missing-svc");
+
+    // 4. 跨根搜索上限累加：files 上限为 2 时在第一根结束后即停下，不进入第二根。
+    let SearchOutcome::Searched {
+        files: limited_files,
+        stats: limited_stats,
+    } = fx
+        .files
+        .search_within(
+            &SearchQuery {
+                scope: Some(SearchScope::WholeProject {
+                    project_id: project.id.clone(),
+                }),
+                ..query("needle")
+            },
+            Limits {
+                matches: 100,
+                files: 2,
+                time: Duration::from_secs(30),
+            },
+        )
+        .unwrap()
+    else {
+        panic!("limited search runs");
+    };
+    assert_eq!(limited_files.len(), 2);
+    assert_eq!(limited_stats.limit, Some(SearchLimit::Files));
+    assert_eq!(limited_stats.skipped_workspaces.len(), 1);
 }
