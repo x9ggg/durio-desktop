@@ -548,9 +548,15 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
             onRefused={() => void projects.refresh()}
             onReviewSession={setReviewSession}
           />
-          <TerminalPanel workspace={currentWorkspace} />
+          <TerminalPanel
+            workspace={currentWorkspace}
+            projectId={currentProject?.project.id}
+            workspaces={currentProject?.workspaces}
+          />
           <ReviewPanel
             workspace={currentWorkspace}
+            projectId={currentProject?.project.id}
+            workspaces={currentProject?.workspaces}
             git={files.git}
             gitPanel={files.gitPanel}
             refreshGit={files.control.git.refresh}

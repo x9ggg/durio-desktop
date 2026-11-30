@@ -127,16 +127,9 @@ impl FileWatch {
         })
     }
 
-    /// 仅刷新单个已在监听的 Workspace 的外部 Git 元数据监听（票 146 供票 147 `git_read` 接入）：
+    /// 仅刷新单个已在监听的 Workspace 的外部 Git 元数据监听（票 146／147 `git_read` 接入）：
     /// 绝不干扰或卸载同项目其他 Workspace 的监听器；若该 Workspace 未在监听或根目录不匹配，
     /// 直接返回 `NotWatching`，不为迟到／非当前项目读取泄漏新的监听器。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 146 按 workspace 刷新外部 Git 元数据监听入口，供票 147 merger 接入 git_read"
-        )
-    )]
     pub fn refresh_git_metadata_for(&self, workspace_id: &str, root: &Path) -> WatchState {
         let mut watchers = unpoisoned(&self.watchers);
         let Some(active) = watchers.get_mut(workspace_id) else {

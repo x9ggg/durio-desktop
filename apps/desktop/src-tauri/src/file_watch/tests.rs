@@ -231,6 +231,7 @@ async fn initializing_a_linked_worktree_rebinds_metadata_on_the_next_status_refr
         panic!("the empty Workspace opens");
     };
     let (watch, seen) = watcher();
+    watch.watch_project(&workbench, None).unwrap();
     assert!(matches!(
         crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
         GitTreeStatus::NotRepository { .. }
@@ -314,6 +315,7 @@ async fn malformed_git_metadata_does_not_drop_the_workspace_file_watch() {
     else {
         panic!("repository opens");
     };
+    watch.watch_project(&workbench, None).unwrap();
     assert!(matches!(
         crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
         GitTreeStatus::Ready { .. }
@@ -359,6 +361,7 @@ async fn replacing_a_linked_git_pointer_removes_obsolete_external_metadata_watch
         panic!("linked Workspace opens");
     };
     let (watch, seen) = watcher();
+    watch.watch_project(&workbench, None).unwrap();
     crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap();
     std::fs::remove_file(linked.join(".git")).unwrap();
     repo.git_at(&linked, &["init", "-b", "independent"]);
@@ -994,5 +997,170 @@ fn refresh_git_metadata_for_and_set_external_git_for_only_update_target_workspac
             .iter()
             .any(|e| names_for(e, "w-b", &sibling_file_2)),
         "unwatching w-a preserves w-b: {events_after:?}"
+    );
+}
+
+#[tokio::test]
+async fn refresh_workspace_updates_target_git_metadata_without_disturbing_siblings_or_leaking_watchers()
+ {
+    use crate::test_support::git::GitFixture;
+    use durio_protocol::{
+        app::{AddWorkspace, OpenWorkspace},
+        git::GitTreeStatus,
+    };
+
+    let repo = GitFixture::new();
+    repo.write("base.txt", "base\n");
+    repo.commit();
+
+    // 项目 1 含两个根：plain（将转为 linked worktree）与 wt_b（已是指向同一 common .git 的 linked worktree）。
+    let plain = repo.area.path().join("seam-plain");
+    let wt_b = repo.area.path().join("seam-wt-b");
+    let other_project_dir = repo.area.path().join("seam-other-project");
+    std::fs::create_dir_all(&plain).unwrap();
+    std::fs::create_dir_all(&other_project_dir).unwrap();
+    repo.git(&["worktree", "add", "-b", "seam-b", wt_b.to_str().unwrap()]);
+    repo.git_at(&other_project_dir, &["init", "-b", "other"]);
+
+    let workbench = repo.workbench();
+    // 先打开并登记另一个项目的 Workspace（后续切回项目 1 后它不在监听集合中）。
+    let OpenWorkspace::Opened {
+        view: other_view, ..
+    } = workbench
+        .open(async { Ok(Some(other_project_dir.clone())) })
+        .await
+    else {
+        panic!("other project opens");
+    };
+    let OpenWorkspace::Opened {
+        view: view_a,
+        project,
+        ..
+    } = workbench.open(async { Ok(Some(plain.clone())) }).await
+    else {
+        panic!("plain opens");
+    };
+    let AddWorkspace::Added { view: view_b, .. } = workbench
+        .add_workspace(&project.id, async { Ok(Some(wt_b.clone())) })
+        .await
+    else {
+        panic!("wt_b adds to project");
+    };
+
+    let (watch, seen) = watcher();
+    watch.watch_project(&workbench, Some(&project.id)).unwrap();
+    seen.lock().unwrap().clear();
+
+    // 1) 将 plain 绑定为 linked worktree，经 git_read::refresh_workspace 仅刷新 view_a 的外部 Git 监听。
+    repo.git(&["worktree", "add", "-b", "seam-a", plain.to_str().unwrap()]);
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view_a.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    assert!(
+        seen.lock().unwrap().iter().any(|e| matches!(
+            e,
+            FileWatchEvent::Resync {
+                workspace_id,
+                cause: ResyncCause::Started
+            } if workspace_id == &view_a.workspace.id
+        )),
+        "binding external metadata for view_a emits Started resync for view_a"
+    );
+    assert!(
+        !seen.lock().unwrap().iter().any(|e| matches!(
+            e,
+            FileWatchEvent::Resync { workspace_id, .. } if workspace_id == &view_b.workspace.id
+        )),
+        "refreshing primary view_a must not restart or drop sibling view_b watcher"
+    );
+
+    // 刷新非主根 view_b 同样不破坏 view_a；两根同时收到共享 .git 分支创建事件。
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view_b.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    seen.lock().unwrap().clear();
+    repo.git(&["branch", "seam-shared-both"]);
+    let shared_ref = repo
+        .root
+        .join(".git/refs/heads/seam-shared-both")
+        .canonicalize()
+        .unwrap();
+    let both_events = wait(&seen, |events| {
+        events
+            .iter()
+            .any(|e| names_for(e, &view_a.workspace.id, &shared_ref))
+            && events
+                .iter()
+                .any(|e| names_for(e, &view_b.workspace.id, &shared_ref))
+    });
+    assert!(
+        both_events
+            .iter()
+            .any(|e| names_for(e, &view_a.workspace.id, &shared_ref))
+            && both_events
+                .iter()
+                .any(|e| names_for(e, &view_b.workspace.id, &shared_ref)),
+        "both worktrees receive shared .git metadata events after refresh_workspace: {both_events:?}"
+    );
+
+    // 2) 将 view_a 的 .git 指针替换为独立仓库并 refresh_workspace：view_a 解绑旧共享 .git，
+    // 但仍共享该 .git 的兄弟 view_b 必须继续收到事件。
+    std::fs::remove_file(plain.join(".git")).unwrap();
+    repo.git_at(&plain, &["init", "-b", "independent-a"]);
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view_a.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    seen.lock().unwrap().clear();
+    repo.git(&["branch", "seam-shared-b-only"]);
+    let b_only_ref = repo
+        .root
+        .join(".git/refs/heads/seam-shared-b-only")
+        .canonicalize()
+        .unwrap();
+    let after_detach = wait(&seen, |events| {
+        events
+            .iter()
+            .any(|e| names_for(e, &view_b.workspace.id, &b_only_ref))
+    });
+    assert!(
+        after_detach
+            .iter()
+            .any(|e| names_for(e, &view_b.workspace.id, &b_only_ref)),
+        "sibling view_b keeps receiving shared .git events after view_a detaches: {after_detach:?}"
+    );
+    assert!(
+        !after_detach
+            .iter()
+            .any(|e| names_for(e, &view_a.workspace.id, &b_only_ref)),
+        "detached view_a must stop receiving former shared .git events: {after_detach:?}"
+    );
+
+    // 3) 对未监听的其他项目 Workspace 调用 refresh_workspace：状态可读，但绝不泄漏新监听器。
+    seen.lock().unwrap().clear();
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &other_view.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    let other_probe = other_project_dir.join("probe.txt");
+    std::fs::write(&other_probe, b"unwatched\n").unwrap();
+    std::thread::sleep(Duration::from_millis(120));
+    let leaked: Vec<_> = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| match e {
+            FileWatchEvent::Changed { workspace_id, .. }
+            | FileWatchEvent::Resync { workspace_id, .. } => {
+                workspace_id == &other_view.workspace.id
+            }
+        })
+        .cloned()
+        .collect();
+    assert!(
+        leaked.is_empty(),
+        "refresh_workspace on an unwatched Workspace must never leak a watcher: {leaked:?}"
     );
 }

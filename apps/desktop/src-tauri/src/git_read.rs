@@ -137,21 +137,18 @@ pub fn refresh_workspace(
     }
 }
 
-/// 仅同步 `workspace_id` 对应的外部 Git 元数据监听，不覆盖同项目其他根的监听（票 147；
-/// 与票 146 多根 `FileWatch` 合并时，直接在此处调用按 `workspace_id` 刷新外部 Git 元数据监听的原语）。
+/// 仅同步 `workspace_id` 对应的外部 Git 元数据监听，不覆盖同项目其他根的监听（票 146／147）：
+/// 仅当该 Workspace 已处于活跃多根监听且根目录未变化时刷新其外部 Git 元数据；未监听或根目录已变化时
+/// `refresh_git_metadata_for` 返回 `NotWatching`，不为迟到或后台 Git 读取泄漏新监听器。
 fn sync_workspace_git_watch(
     workbench: &crate::workspace::Workbench,
     files: &crate::file_watch::FileWatch,
     workspace_id: &str,
 ) -> Result<Option<durio_protocol::app::WatchState>, String> {
-    let current = workbench.current()?;
-    let Some(view) = current
-        .as_ref()
-        .filter(|view| view.workspace.id == workspace_id)
-    else {
+    let Ok(root) = workbench.root_of(workspace_id)? else {
         return Ok(None);
     };
-    Ok(Some(files.follow(Some(view))))
+    Ok(Some(files.refresh_git_metadata_for(workspace_id, &root)))
 }
 
 pub fn root_to_open(
