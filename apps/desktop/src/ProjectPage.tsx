@@ -77,6 +77,14 @@ export function ProjectPage({
     : '';
   const projectRef = useRef(project);
   projectRef.current = project;
+  const mountedRef = useRef(true);
+  const renameTokenRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [identification, setIdentification] = useState<ProjectIdentification | null | undefined>(
     project ? undefined : null,
@@ -89,15 +97,18 @@ export function ProjectPage({
   const [renameNotice, setRenameNotice] = useState<{ tone: ViewTone; text: string }>();
 
   useEffect(() => {
+    renameTokenRef.current += 1;
     setEditingName(false);
-    setNameDraft(projectName);
+    setSavingName(false);
     setRenameNotice(undefined);
-  }, [projectId, projectName]);
-
-  useEffect(() => {
+    setNameDraft(projectRef.current?.project.name ?? '');
     setIdentification(projectId ? undefined : null);
     setLoadError(undefined);
   }, [projectId]);
+
+  useEffect(() => {
+    if (!editingName) setNameDraft(projectName);
+  }, [editingName, projectName]);
 
   const onIdentifySuccess = useCallback((value: ProjectIdentification) => {
     setIdentification(value);
@@ -166,22 +177,30 @@ export function ProjectPage({
   const handleRenameSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!project || savingName) return;
+    const submittedProjectId = project.project.id;
+    const token = ++renameTokenRef.current;
     setSavingName(true);
     setRenameNotice(undefined);
     const result = await submitProjectRename(
       (id, name) => invoke<ProjectView>('rename_project', { projectId: id, name }),
-      project.project.id,
+      submittedProjectId,
       nameDraft,
     );
-    setSavingName(false);
+    if (!mountedRef.current) return;
+    const stillCurrent = renameTokenRef.current === token && projectRef.current?.project.id === submittedProjectId;
     if (!result.ok) {
-      setRenameNotice({ tone: 'err', text: result.error });
+      if (stillCurrent) {
+        setSavingName(false);
+        setRenameNotice({ tone: 'err', text: result.error });
+      }
       return;
     }
+    onProjectRenamed?.(result.project);
+    if (!stillCurrent) return;
+    setSavingName(false);
     setEditingName(false);
     setNameDraft(result.project.project.name);
     setRenameNotice({ tone: 'ok', text: `已将项目重命名为「${result.project.project.name}」。` });
-    onProjectRenamed?.(result.project);
     feed?.refresh();
   };
 

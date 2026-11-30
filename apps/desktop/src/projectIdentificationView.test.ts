@@ -451,6 +451,24 @@ test('identification feed coalesces manifest FileWatch bursts and tracks watch s
   assert.equal(badge.label, '监听不可用');
   assert.match(badge.detail, /EMFILE/);
 
+  // Recovery after unavailable via non-failed resync settles cleanly to 监听中 (not stale 监听不可用).
+  feed.fileEvent({ kind: 'resync', workspaceId: 'ws-1', cause: { kind: 'started' } });
+  assert.equal(statuses.at(-1), '正在重新同步');
+  t.mock.timers.tick(WATCH_COALESCE_MS);
+  await setImmediate();
+  assert.equal(calls, 3);
+  assert.equal(statuses.at(-1), '监听中');
+
+  // Recovery after unavailable via changed event also settles cleanly to 监听中.
+  feed.watchState(unavailable);
+  assert.equal(statuses.at(-1), '监听不可用');
+  feed.fileEvent({ kind: 'changed', workspaceId: 'ws-1', paths: ['/Users/dev/durio-web/package.json'] });
+  assert.equal(statuses.at(-1), '监听中');
+  t.mock.timers.tick(WATCH_COALESCE_MS);
+  await setImmediate();
+  assert.equal(calls, 4);
+  assert.equal(statuses.at(-1), '监听中');
+
   feed.cancel();
 });
 
@@ -482,6 +500,7 @@ test('watch status helpers handle all three states (监听中 / 正在重新同�
 test('validateProjectNameDraft and submitProjectRename enforce boundary validation before host call', async () => {
   assert.equal(validateProjectNameDraft('   ').valid, false);
   assert.equal(validateProjectNameDraft('bad\nname').valid, false);
+  assert.equal(validateProjectNameDraft('bad\u0085name').valid, false);
   assert.equal(validateProjectNameDraft('a'.repeat(MAX_PROJECT_NAME_CHARS + 1)).valid, false);
   assert.deepEqual(validateProjectNameDraft('  Durio Web  '), { valid: true, normalized: 'Durio Web' });
 

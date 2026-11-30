@@ -60,7 +60,7 @@ export function validateProjectNameDraft(raw: string): ProjectNameValidation {
   if (normalized.length === 0) return { valid: false, error: '项目名称不能为空' };
   for (const ch of normalized) {
     const code = ch.codePointAt(0) ?? 0;
-    if (code <= 0x1f || code === 0x7f) {
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
       return { valid: false, error: '项目名称不能包含控制字符' };
     }
   }
@@ -117,7 +117,7 @@ export function watchStatusAfterEvent(
     }
     return { kind: 'resyncing', cause: event.cause };
   }
-  if (current.kind === 'idle') {
+  if (current.kind === 'idle' || current.kind === 'unavailable') {
     return { kind: 'watching', workspaceId: event.workspaceId };
   }
   return current;
@@ -253,6 +253,17 @@ export function createProjectIdentificationFeed(options: IdentificationFeedOptio
       coalescer.refresh();
     },
     fileEvent(event: FileWatchEvent) {
+      if (options.project.workspaces.some((w) => w.workspace.id === event.workspaceId)) {
+        if (event.kind === 'resync' && event.cause.kind === 'failed') {
+          latestWatchState = {
+            state: 'unavailable',
+            workspaceId: event.workspaceId,
+            detail: event.cause.detail,
+          };
+        } else {
+          latestWatchState = { state: 'watching', workspaceId: event.workspaceId };
+        }
+      }
       const nextStatus = watchStatusAfterEvent(status, options.project, event);
       if (nextStatus !== status) emitStatus(nextStatus);
       if (shouldRefreshIdentification(options.project, event)) {
