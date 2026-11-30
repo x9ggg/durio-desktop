@@ -241,3 +241,71 @@ test('controller debounces input, discards stale out-of-order responses, and cle
   controller.setQuery('已关闭');
   assert.equal(latest, snapshotBeforeClose);
 });
+
+test('controller recovers cleanly across React StrictMode close -> open cycle while invalidating prior in-flight requests', async () => {
+  const scheduled: Array<() => void> = [];
+  const calls: Array<{
+    query: HistorySearchQuery;
+    resolve: (r: HistorySearchResult) => void;
+    reject: (e: unknown) => void;
+  }> = [];
+  let latest: HistorySearchState = initialHistorySearchState(true);
+  const current = () => latest;
+
+  const controller = createHistorySearchController(
+    {
+      search: (query) =>
+        new Promise<HistorySearchResult>((resolve, reject) => {
+          calls.push({ query, resolve, reject });
+        }),
+    },
+    (next) => {
+      latest = next;
+    },
+    {
+      currentProjectId: 'proj-1',
+      debounceMs: 180,
+      timer: {
+        schedule: (fn) => {
+          scheduled.push(fn);
+          return fn;
+        },
+        cancel: (handle) => {
+          const idx = scheduled.indexOf(handle as () => void);
+          if (idx >= 0) scheduled.splice(idx, 1);
+        },
+      },
+    },
+  );
+
+  // 模拟 StrictMode：挂载 -> 发起请求 -> 清理 close() -> 重新挂载 open()。
+  controller.open();
+  controller.setQuery('严格模式');
+  controller.submitNow();
+  assert.equal(calls.length, 1);
+  assert.equal(current().loading, true);
+
+  controller.close();
+  controller.setQuery('关闭期间忽略');
+  assert.equal(calls.length, 1, 'calls while closed must not trigger new requests');
+  assert.equal(scheduled.length, 0, 'closed controller must not schedule timers');
+
+  controller.open();
+  assert.equal(current().loading, false, 'open() must clear stale loading state from cancelled in-flight request');
+
+  // close() 之前发出的在途请求即使在 open() 之后到达，也必须继续被作废。
+  calls[0]?.resolve(sampleResult({ query: '严格模式', hits: [sampleHit({ entityId: 'stale-before-close' })] }));
+  await Promise.resolve();
+  assert.equal(current().result, undefined, 'pre-close in-flight request must remain invalidated after open()');
+
+  // open() 之后的正常输入与提交完全恢复可用。
+  controller.setQuery('恢复可用');
+  assert.equal(current().query, '恢复可用');
+  scheduled.shift()?.();
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1]?.query, { query: '恢复可用', projectId: 'proj-1' });
+  calls[1]?.resolve(sampleResult({ query: '恢复可用', hits: [sampleHit({ entityId: 'fresh-after-open' })] }));
+  await Promise.resolve();
+  assert.equal(current().loading, false);
+  assert.equal(current().result?.hits[0]?.entityId, 'fresh-after-open');
+});

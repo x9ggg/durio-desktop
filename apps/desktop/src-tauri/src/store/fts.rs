@@ -297,18 +297,19 @@ pub(super) fn upsert_verification_gap(
     )
 }
 
-/// 追踪内容清理同事务删除：移除该 Run 及其 Turn 的全部 FTS 行。
+/// 追踪内容清理同事务删除：移除该 Run 的文档（`runOutput`／`verificationCheck`）以及已清空的 `turnInput`，
+/// 不误删共享同一 Turn 的未清理兄弟 Run 文档。
 pub(super) fn delete_for_cleaned_run(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
     tx.execute(
         "DELETE FROM fts_document
          WHERE run_id = ?1
-            OR turn_id = (SELECT turn_id FROM run WHERE id = ?1)",
+            OR (entity_kind = 'turnInput' AND turn_id = (SELECT turn_id FROM run WHERE id = ?1))",
         [run_id],
     )?;
     Ok(())
 }
 
-/// 追踪彻底清除同事务删除：移除该 Run 的 FTS 行；若 Turn 不再被其他 Run 共享，同时移除该 Turn 的 FTS 行。
+/// 追踪彻底清除同事务删除：移除该 Run 的 FTS 行；若 Turn 不再被其他 Run 共享，同时移除该 Turn 的 `turnInput` 行。
 pub(super) fn delete_for_erased_run(
     tx: &Transaction<'_>,
     run_id: &str,
@@ -316,7 +317,10 @@ pub(super) fn delete_for_erased_run(
 ) -> rusqlite::Result<()> {
     tx.execute("DELETE FROM fts_document WHERE run_id = ?1", [run_id])?;
     if let Some(turn_id) = unshared_turn_id {
-        tx.execute("DELETE FROM fts_document WHERE turn_id = ?1", [turn_id])?;
+        tx.execute(
+            "DELETE FROM fts_document WHERE entity_kind = 'turnInput' AND turn_id = ?1",
+            [turn_id],
+        )?;
     }
     Ok(())
 }

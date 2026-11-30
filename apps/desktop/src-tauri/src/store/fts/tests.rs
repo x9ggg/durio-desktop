@@ -1297,3 +1297,175 @@ fn search_history_at_errors_cleanly_on_missing_database() {
     let missing = Path::new("/tmp/durio-fts-definitely-missing-core.db");
     assert!(search_history_at(missing, &query_text("anything")).is_err());
 }
+
+#[test]
+fn reconcile_last_run_indexes_pre_crash_streamed_run_output() {
+    let data = tempfile::tempdir().unwrap();
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path().canonicalize().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let mut store = CoreStore::open(area).unwrap().0;
+    let ws = store.register_workspace(root.to_str().unwrap()).unwrap();
+
+    store
+        .accept_run(NewRun {
+            run_id: "run-reconcile",
+            workspace_id: &ws.id,
+            input: "崩溃前流式回复恢复索引测试",
+            binding: &binding("run-reconcile"),
+        })
+        .unwrap();
+    store
+        .record_streamed_output("run-reconcile", "崩溃前已落盘的ReconciledStreamMarker输出")
+        .unwrap();
+
+    // 流式输出在 Run 结束前未进 FTS，宿主重启核对结束该 Run 时须同事务补入 FTS。
+    assert!(
+        store
+            .search_history(&query_text("ReconciledStreamMarker"))
+            .unwrap()
+            .hits
+            .is_empty()
+    );
+
+    let leftovers = store.reconcile_last_run("宿主重启").unwrap();
+    assert_eq!(leftovers.runs, vec!["run-reconcile".to_owned()]);
+
+    let hits = store
+        .search_history(&query_text("ReconciledStreamMarker"))
+        .unwrap()
+        .hits;
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].entity_kind, HistoryEntityKind::RunOutput);
+    assert_eq!(hits[0].entity_id, "run-reconcile");
+    assert_integrity(&store);
+}
+
+#[test]
+fn clean_run_content_on_shared_turn_preserves_uncleaned_sibling_run_fts() {
+    let data = tempfile::tempdir().unwrap();
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path().canonicalize().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let blobs = BlobStore::new(area.clone());
+    let mut store = CoreStore::open(area).unwrap().0;
+    let ws = store.register_workspace(root.to_str().unwrap()).unwrap();
+
+    let run_a = store
+        .accept_run(NewRun {
+            run_id: "run-shared-a",
+            workspace_id: &ws.id,
+            input: "SharedTurnPromptMarker 共享输入",
+            binding: &binding("run-shared-a"),
+        })
+        .unwrap();
+    store
+        .finish_run(
+            &run_a.id,
+            &RunStatus::Completed,
+            Some("RunASpecificOutputMarker"),
+        )
+        .unwrap();
+    let check_a = CheckResult {
+        outcome: CheckOutcome::AssertionFailed {
+            detail: "RunASpecificCheckDetail".into(),
+        },
+        conclusion: Conclusion::Failed,
+        changed_during: vec![],
+        created_during: vec![],
+        problems: vec![LocatedProblem {
+            path: "src/a.rs".into(),
+            line: 1,
+            column: None,
+            message: "RunASpecificCheckMarker".into(),
+        }],
+    };
+    seed_tool_call_and_check(&mut store, &blobs, &run_a, "call-shared-a", &check_a);
+
+    // 构造共享同一 turn_id 的兄弟 Run（历史迁移／压测夹具场景），再正常结束并记录独立验证检查。
+    store
+        .conn
+        .execute(
+            "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                              agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
+                              protocol, upstream_base_url, relay_endpoint, status, accepted_at, turn_seq)
+             SELECT 'run-shared-b', task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+                    agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
+                    protocol, upstream_base_url, relay_endpoint, 'running', accepted_at + 10, 2
+             FROM run WHERE id = ?1",
+            [&run_a.id],
+        )
+        .unwrap();
+    store
+        .finish_run(
+            "run-shared-b",
+            &RunStatus::Completed,
+            Some("RunBSiblingOutputMarker"),
+        )
+        .unwrap();
+    let mut run_b = run_a.clone();
+    run_b.id = "run-shared-b".into();
+    let check_b = CheckResult {
+        outcome: CheckOutcome::AssertionFailed {
+            detail: "RunBSiblingCheckDetail".into(),
+        },
+        conclusion: Conclusion::Failed,
+        changed_during: vec![],
+        created_during: vec![],
+        problems: vec![LocatedProblem {
+            path: "src/b.rs".into(),
+            line: 1,
+            column: None,
+            message: "RunBSiblingCheckMarker".into(),
+        }],
+    };
+    seed_tool_call_and_check(&mut store, &blobs, &run_b, "call-shared-b", &check_b);
+
+    // 仅清理 run-shared-a：其自身输出、检查与被清空的共享 turnInput 必须清零，
+    // 但未清理兄弟 Run B 的 runOutput 与 verificationCheck 必须保留可检索！
+    let empty_blob = blobs.put(b"", "text/plain").unwrap();
+    let cleanup = store
+        .clean_run_content(
+            std::slice::from_ref(&run_a.id),
+            &empty_blob,
+            1_730_000_999_000,
+            Cleaning::Clean { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(cleanup.cleared, vec![run_a.id.clone()]);
+
+    for removed in [
+        "SharedTurnPromptMarker",
+        "RunASpecificOutputMarker",
+        "RunASpecificCheckMarker",
+    ] {
+        assert!(
+            store
+                .search_history(&query_text(removed))
+                .unwrap()
+                .hits
+                .is_empty(),
+            "cleaned run/turn text must be removed: {removed}"
+        );
+    }
+
+    let b_output_hits = store
+        .search_history(&query_text("RunBSiblingOutputMarker"))
+        .unwrap()
+        .hits;
+    assert_eq!(b_output_hits.len(), 1);
+    assert_eq!(b_output_hits[0].entity_kind, HistoryEntityKind::RunOutput);
+    assert_eq!(b_output_hits[0].entity_id, "run-shared-b");
+
+    let b_check_hits = store
+        .search_history(&query_text("RunBSiblingCheckMarker"))
+        .unwrap()
+        .hits;
+    assert_eq!(b_check_hits.len(), 1);
+    assert_eq!(
+        b_check_hits[0].entity_kind,
+        HistoryEntityKind::VerificationCheck
+    );
+    assert_integrity(&store);
+}

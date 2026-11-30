@@ -29,6 +29,8 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
   const [jumpError, setJumpError] = useState<string>();
   const [jumpingId, setJumpingId] = useState<string>();
   const initialProjectRef = useRef(currentProjectId);
+  const mountedRef = useRef(true);
+  const jumpingRef = useRef(false);
 
   const controller = useMemo(
     () =>
@@ -42,7 +44,14 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
     [],
   );
 
-  useEffect(() => () => controller.close(), [controller]);
+  useEffect(() => {
+    mountedRef.current = true;
+    controller.open();
+    return () => {
+      mountedRef.current = false;
+      controller.close();
+    };
+  }, [controller]);
 
   useEffect(() => {
     controller.setCurrentProject(currentProjectId);
@@ -53,15 +62,22 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
   const summary = describeResultSummary(state.result);
 
   async function handleOpen(hit: HistorySearchHit) {
+    if (jumpingRef.current) return;
     const key = `${hit.entityKind}:${hit.entityId}`;
+    jumpingRef.current = true;
     setJumpingId(key);
     setJumpError(undefined);
     try {
       await onOpenHit(hit);
     } catch (error: unknown) {
-      setJumpError(`无法跳转到所选记录：${String(error)}`);
+      if (mountedRef.current) {
+        setJumpError(`无法跳转到所选记录：${String(error)}`);
+      }
     } finally {
-      setJumpingId(undefined);
+      jumpingRef.current = false;
+      if (mountedRef.current) {
+        setJumpingId(undefined);
+      }
     }
   }
 
@@ -103,7 +119,7 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
           value={state.query}
           onChange={(event) => controller.setQuery(event.target.value)}
           placeholder="搜索项目名、用户输入、模型回复或验证结论…"
-          className="min-w-0 flex-1 rounded-md border border-line bg-canvas px-3 py-1.5 text-sm text-primary placeholder:text-muted focus:outline-none"
+          className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1.5 text-sm text-primary placeholder:text-muted focus:outline-none"
           {...LITERAL}
         />
         <button
@@ -169,7 +185,7 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
             const segments = splitSnippetSegments(hit.snippet, hit.matches);
             const timestamp = formatHitTimestamp(hit.recordedAt);
             return (
-              <li key={key} className="rounded-lg border border-line bg-canvas p-3">
+              <li key={key} className="rounded-lg border border-line bg-base p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded bg-subtle px-1.5 py-0.5 font-medium text-primary">{source.kindLabel}</span>
@@ -187,7 +203,7 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
                   </div>
                   <button
                     type="button"
-                    disabled={jumpingId === key}
+                    disabled={jumpingId !== undefined}
                     onClick={() => void handleOpen(hit)}
                     className="rounded border border-line px-2 py-0.5 text-xs text-primary hover:bg-subtle disabled:opacity-50"
                   >

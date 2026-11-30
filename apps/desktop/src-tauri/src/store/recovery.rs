@@ -127,6 +127,9 @@ impl CoreStore {
         // 先于结束 Run 与实例取出：写入者在上次退出时可能仍在写的批次。
         let batches = unsettled_batches(&tx)?;
         end_runs(&tx, now)?;
+        for run_id in &runs {
+            super::fts::sync_run_output(&tx, run_id)?;
+        }
         let mut processes = end_calls(&tx, now)?;
         processes.extend(end_instances(&tx, now, instance_lost)?);
         super::process_release::register_unknown(&tx, now)?;

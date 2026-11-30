@@ -207,6 +207,7 @@ export type HistorySearchHost = {
 };
 
 export type HistorySearchController = {
+  open: () => void;
   setQuery: (query: string) => void;
   setScope: (scope: HistorySearchScope) => void;
   toggleChip: (chip: HistoryFilterChip) => void;
@@ -297,22 +298,31 @@ export function createHistorySearchController(
   };
 
   return {
+    open() {
+      closed = false;
+      if (state.loading) {
+        publish({ ...state, loading: false });
+      }
+    },
     setQuery(query: string) {
+      if (closed) return;
       publish({ ...state, query });
       scheduleOrClear();
     },
     setScope(scope: HistorySearchScope) {
+      if (closed) return;
       const resolved = effectiveScope(scope, currentProjectId);
       if (state.scope === resolved) return;
       publish({ ...state, scope: resolved });
       if (state.query.trim()) execute();
     },
     toggleChip(chip: HistoryFilterChip) {
+      if (closed) return;
       publish({ ...state, selectedChips: toggleFilterChip(state.selectedChips, chip) });
       if (state.query.trim()) execute();
     },
     clearChips() {
-      if (state.selectedChips.length === 0) return;
+      if (closed || state.selectedChips.length === 0) return;
       publish({ ...state, selectedChips: [] });
       if (state.query.trim()) execute();
     },
@@ -329,11 +339,12 @@ export function createHistorySearchController(
       if (scopeChanged) {
         publish({ ...state, scope: nextScope });
       }
-      if (state.query.trim() && (state.scope === 'currentProject' || scopeChanged)) {
+      if (!closed && state.query.trim() && (state.scope === 'currentProject' || scopeChanged)) {
         execute();
       }
     },
     submitNow() {
+      if (closed) return;
       execute();
     },
     close() {
