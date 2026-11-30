@@ -1393,3 +1393,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-30：用户接受审计急修与跟进票 133–139，本地快进合入 main
 
 用户回复「全按推荐推进」，接受 `int/audit-fixes-20261130`（`e716914c4`，完整 `pnpm check` exit 0：Node／TS 890 通过、Rust 1432 通过／0 失败／26 ignored、`build:check` 通过）。跟进票 [133](issues/133-cleanup-preview-lock-time.md)–[139](issues/139-erasure-title-when-the-whole-pick-is-refused.md) 本地置为 `closed`／`completed`，`main` 从 `09e824e4a` 以 `git merge --ff-only` 快进到 `e716914c4`（来源分支 `int/audit-fixes-20261130` 保留）。父规格 125 保持 open；诊断票 124 保持 open 待进入修复实施。待同步：133–139 的接受与关闭评论及状态变更；124 的诊断评论。当前未推送、未写 GitHub。
+
+## 2026-11-30：规格票 141（多项目与多 Workspace 底座）与子票 142–149
+
+用户回复「全按推荐推进」确认 Q1–Q7 全部推荐默认后，本地新建父规格[票 141](issues/141-multi-project-and-multi-workspace.md)（多项目与多 Workspace 底座，基线 `062e77882`，`GitHub: none`，`Parent: 01`，`Stage: P2`，`ready-for-agent`）及 8 张子实现票 [142](issues/142-project-workspace-schema-and-multi-project-host.md)–[149](issues/149-workspace-removal-and-project-erasure.md)（`GitHub: none`，`Parent: 141`，`Stage: P2`，`ready-for-agent`，`State: open`，未批准实施；本地编号 140 预留给票 124 修复）。阻塞关系（5 波次 DAG）：143、144、145 ← 142；146、147 ← 145；148 ← 146、147；149 ← 144、148。待同步：141 的创建、正文与 Comments（含 Q1–Q7 裁定）；八张子票的创建、正文、父子关系（Parent 141）与阻塞关系。当前未推送、未写 GitHub。
