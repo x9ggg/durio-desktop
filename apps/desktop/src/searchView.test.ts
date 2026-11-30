@@ -1,13 +1,23 @@
 // 票 52：快速打开的文件名模糊匹配与清单说明、全局搜索的请求、结果分组与说明，以及磁盘事件后的过期标注。
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { ListFiles, SearchOutcome, SearchQuery, SearchStats } from '@durio/protocol';
+import type {
+  DirectoryState,
+  ListFiles,
+  Project,
+  ProjectView,
+  SearchOutcome,
+  SearchQuery,
+  SearchStats,
+  WorkspaceView,
+} from '@durio/protocol';
 import {
   followQuickOpen,
   followSearch,
   fuzzyScore,
   isQuickOpenKey,
   quickOpenMatches,
+  quickOpenMode,
   quickOpenView,
   searchView,
   toQuery,
@@ -480,4 +490,184 @@ test('F-H4: quick open drops slow list responses after workspace switch, newer s
   slowHidden.resolve({ outcome: 'listed', files: ['late.ts'], truncated: false, unreadable: [] });
   await p3;
   assert.equal(b.last().files, undefined);
+});
+
+// —— 票 143：QuickOpen `#` 项目模式与模式隔离 ——
+
+function wsView(
+  id: string,
+  projectId: string,
+  rootPath: string,
+  directory: DirectoryState = { state: 'available', empty: false },
+): WorkspaceView {
+  return { workspace: { id, projectId, rootPath, registeredAt: 10 }, directory };
+}
+
+function makeProject(
+  id: string,
+  name: string,
+  extra: Partial<Project> = {},
+  workspaces?: WorkspaceView[],
+): ProjectView {
+  const list = workspaces ?? [wsView(`ws-${id}`, id, `/work/${id}`)];
+  const activeWorkspaceId =
+    extra.activeWorkspaceId !== undefined ? extra.activeWorkspaceId : (list[0]?.workspace.id ?? null);
+  const project: Project = {
+    id,
+    name,
+    createdAt: 10,
+    pinnedAt: null,
+    archivedAt: null,
+    lastOpenedAt: 100,
+    ...extra,
+    activeWorkspaceId,
+  };
+  return {
+    project,
+    workspaces: list,
+    activeWorkspace: list.find((w) => w.workspace.id === activeWorkspaceId) ?? null,
+  };
+}
+
+test('ticket 143: typing # switches QuickOpen to project mode with non-blocking branch reads, badges, pin order, and path summaries', async () => {
+  assert.equal(quickOpenMode(''), 'file');
+  assert.equal(quickOpenMode('src/a.ts'), 'file');
+  assert.equal(quickOpenMode('#'), 'project');
+  assert.equal(quickOpenMode('#durio'), 'project');
+
+  const branchA = deferred<string | null>();
+  const branchB = deferred<string | null>();
+  const archived = makeProject('arch', 'Archived', { archivedAt: 999 });
+  const recent = makeProject('p-recent', 'Recent Multi', { lastOpenedAt: 300 }, [
+    wsView('ws-r1', 'p-recent', '/code/frontend'),
+    wsView('ws-r2', 'p-recent', '/code/backend'),
+  ]);
+  const pinned = makeProject('p-pin', 'Pinned App', { pinnedAt: 50, lastOpenedAt: 100 }, [
+    wsView('ws-p1', 'p-pin', '/code/pinned'),
+  ]);
+  const unavailable = makeProject('p-miss', 'Missing Dir', { lastOpenedAt: 200 }, [
+    wsView('ws-m1', 'p-miss', '/code/missing', {
+      state: 'unavailable',
+      problem: { kind: 'missing', detail: 'ENOENT' },
+    }),
+  ]);
+  const denied = makeProject('p-tcc', 'Denied Dir', { lastOpenedAt: 150 }, [
+    wsView('ws-t1', 'p-tcc', '/code/denied', {
+      state: 'unavailable',
+      problem: { kind: 'osDenied', detail: 'EPERM' },
+    }),
+  ]);
+
+  const states: QuickOpenState[] = [];
+  let listFilesCalls = 0;
+  const branchRequests: string[] = [];
+  const quick = followQuickOpen(
+    {
+      list: async () => {
+        listFilesCalls += 1;
+        return { outcome: 'listed', files: ['src/index.ts'], truncated: false, unreadable: [] };
+      },
+      listProjects: async () => [recent, archived, denied, unavailable, pinned],
+      readBranch: (workspaceId) => {
+        branchRequests.push(workspaceId);
+        if (workspaceId === 'ws-p1') return branchA.promise;
+        if (workspaceId === 'ws-r1') return branchB.promise;
+        return Promise.resolve(null);
+      },
+    },
+    (s) => states.push(s),
+  );
+  quick.attach('ws-p1');
+
+  // Opening directly in # project mode does NOT block on branch reads and does NOT trigger list_files.
+  await quick.show('#');
+  assert.equal(listFilesCalls, 0);
+  const initialView = quickOpenView(states.at(-1)!, 'p-pin');
+  assert.equal(initialView.mode, 'project');
+  assert.deepEqual(initialView.items, []);
+  assert.deepEqual(
+    initialView.projects.map((p) => p.id),
+    ['p-pin', 'p-recent', 'p-miss', 'p-tcc'],
+    'archived project excluded; pinned first then lastOpenedAt DESC',
+  );
+  assert.equal(initialView.projects[0]?.pinned, true);
+  assert.equal(initialView.projects[0]?.workspaceSummary, '/code/pinned');
+  assert.equal(initialView.projects[0]?.branch, undefined, 'list displays before async branch finishes');
+  assert.equal(initialView.projects[1]?.workspaceSummary, 'frontend 等 2 个工作目录');
+  assert.equal(initialView.projects[2]?.badge?.label, '目录不可用');
+  assert.equal(initialView.projects[3]?.badge?.label, '权限不足');
+  // Unavailable workspaces are skipped for branch reads.
+  assert.deepEqual(branchRequests, ['ws-p1', 'ws-r1']);
+
+  // Async branch reads resolve and patch in without losing project order.
+  branchA.resolve('main');
+  branchB.resolve('feat/multi');
+  await new Promise((r) => setImmediate(r));
+  const withBranches = quickOpenView(states.at(-1)!, 'p-pin');
+  assert.equal(withBranches.projects[0]?.branch, 'main');
+  assert.equal(withBranches.projects[1]?.branch, 'feat/multi');
+
+  // Filtering in # mode narrows projects without leaking into file mode.
+  quick.setQuery('#multi');
+  const filtered = quickOpenView(states.at(-1)!, 'p-pin');
+  assert.deepEqual(
+    filtered.projects.map((p) => p.id),
+    ['p-recent'],
+  );
+});
+
+test('ticket 143: switching between # project mode and filename mode never leaks state, errors, or stale flags across modes', async () => {
+  const states: QuickOpenState[] = [];
+  const quick = followQuickOpen(
+    {
+      list: async () => ({ outcome: 'notListed', reason: { kind: 'noWorkspace' } }),
+      listProjects: async () => [makeProject('p1', 'SoloApp')],
+      readBranch: async () => 'main',
+    },
+    (s) => states.push(s),
+  );
+  quick.attach('w1');
+
+  // Start in file mode where list_files returns a refusal error.
+  await quick.show();
+  assert.equal(quickOpenView(states.at(-1)!).mode, 'file');
+  assert.match(quickOpenView(states.at(-1)!).error ?? '', /还没有打开文件夹/);
+
+  // Type # -> enters project mode; file-mode error MUST NOT leak into project mode.
+  quick.setQuery('#');
+  await new Promise((r) => setImmediate(r));
+  const projView = quickOpenView(states.at(-1)!);
+  assert.equal(projView.mode, 'project');
+  assert.equal(projView.error, undefined, 'file mode error must not leak into # mode');
+  assert.deepEqual(projView.items, []);
+  assert.deepEqual(
+    projView.projects.map((p) => p.name),
+    ['SoloApp'],
+  );
+
+  // Backspace # -> returns to file mode; project items MUST NOT leak into file mode.
+  quick.setQuery('app');
+  const backToFile = quickOpenView(states.at(-1)!);
+  assert.equal(backToFile.mode, 'file');
+  assert.deepEqual(backToFile.projects, []);
+  assert.match(backToFile.error ?? '', /还没有打开文件夹/);
+});
+
+test('ticket 143: hiding QuickOpen discards late project list and branch reads', async () => {
+  const slowProjects = deferred<ProjectView[]>();
+  const states: QuickOpenState[] = [];
+  const quick = followQuickOpen(
+    {
+      list: async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }),
+      listProjects: () => slowProjects.promise,
+      readBranch: async () => 'main',
+    },
+    (s) => states.push(s),
+  );
+  const showing = quick.show('#');
+  quick.hide();
+  slowProjects.resolve([makeProject('p1', 'Late')]);
+  await showing;
+  assert.equal(states.at(-1)?.shown, false);
+  assert.equal(states.at(-1)?.projects?.items, undefined);
 });

@@ -12,9 +12,11 @@ import {
   type FileOperation,
   type FileOperationOutcome,
   type FileWatchEvent,
+  type GitBranches,
   type GitTreeStatus,
   type ListDirectory,
   type ListFiles,
+  type ProjectView,
   type SearchOutcome,
   type SearchQuery,
   type WorkspaceView,
@@ -33,7 +35,7 @@ import {
   type TreeState,
 } from './fileTreeView.ts';
 import { LITERAL } from './literalInput.ts';
-import { followGitTree, gitHeader, gitRows, type GitTreeView } from './gitTreeView.ts';
+import { followGitTree, gitHeader, gitHeadText, gitRows, type GitTreeView } from './gitTreeView.ts';
 import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
 import { gitFileContextMenu } from './gitPanelView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
@@ -63,10 +65,19 @@ export function useFiles(
 ) {
   const latest = useRef(editorState);
   latest.current = editorState;
+  const branchCache = useRef(new Map<string, string | null>());
   const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false, busy: [] });
   const [search, setSearch] = useState<SearchState>({ running: false });
   const [quick, setQuick] = useState<QuickOpenState>({ shown: false, loading: false, query: '' });
   const [git, setGit] = useState<GitTreeView>({});
+  useEffect(() => {
+    if (!git.workspaceId || !git.status) return;
+    if (git.status.state === 'ready') {
+      branchCache.current.set(git.workspaceId, gitHeadText(git.status.repository.head));
+    } else if (git.status.state === 'notRepository') {
+      branchCache.current.set(git.workspaceId, null);
+    }
+  }, [git]);
   const control = useMemo(
     () => ({
       git: followGitTree(
@@ -92,7 +103,23 @@ export function useFiles(
         { search: (query: SearchQuery) => invoke<SearchOutcome>('search_project', { query }) },
         setSearch,
       ),
-      quick: followQuickOpen({ list: () => invoke<ListFiles>('list_files') }, setQuick),
+      quick: followQuickOpen(
+        {
+          list: () => invoke<ListFiles>('list_files'),
+          listProjects: () => invoke<ProjectView[]>('list_projects', { includeArchived: false }),
+          readBranch: async (workspaceId) => {
+            try {
+              const branches = await invoke<GitBranches>('git_branches', { workspaceId });
+              const label = gitHeadText(branches.head);
+              branchCache.current.set(workspaceId, label);
+              return label;
+            } catch {
+              return branchCache.current.get(workspaceId) ?? null;
+            }
+          },
+        },
+        setQuick,
+      ),
     }),
     [editor, binding],
   );
@@ -136,7 +163,7 @@ function useFileEvents(control: Files['control']) {
 }
 
 /** ⌘P 打开快速打开（捕获阶段，编辑器获得焦点时也有效）。 */
-function useQuickOpenKey(show: () => Promise<void>) {
+function useQuickOpenKey(show: (initialQuery?: string) => Promise<void>) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isQuickOpenKey(e)) return;
@@ -161,16 +188,11 @@ export function FilesPanel({
   const view = filesPanelView(files.tree, page);
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="文件">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-2 text-[15px] font-semibold text-primary">文件</h2>
         <PageButton page="tree" current={page} onSelect={setPage} label="文件树" />
         <PageButton page="search" current={page} onSelect={setPage} label="搜索" />
-        <button
-          type="button"
-          disabled={!view.enabled}
-          onClick={() => void files.control.quick.show()}
-          className={BUTTON}
-        >
+        <button type="button" onClick={() => void files.control.quick.show(view.enabled ? '' : '#')} className={BUTTON}>
           快速打开（⌘P）
         </button>
       </div>
@@ -191,7 +213,6 @@ export function FilesPanel({
       <div hidden={!view.search}>
         <SearchPanel state={files.search} files={files} editor={editor} />
       </div>
-      <QuickOpenDialog state={files.quick} files={files} editor={editor} />
     </section>
   );
 }
@@ -523,17 +544,69 @@ function MatchList({ group, editor }: { group: MatchGroup; editor: Editor }) {
 
 // —— 快速打开 ——
 
-function QuickOpenDialog({ state, files, editor }: { state: QuickOpenState; files: Files; editor: Editor }) {
+/** 快速打开对话框（文件查找与 # 切换项目）；挂载在工作台顶层以避免被子视图 hidden 遮蔽。 */
+export function QuickOpenDialog({
+  state,
+  files,
+  editor,
+  currentProjectId,
+  onSwitchProject,
+  onOpenFolder,
+  onOpenFile,
+}: {
+  state: QuickOpenState;
+  files: Files;
+  editor: Editor;
+  currentProjectId?: string;
+  onSwitchProject?: (projectId: string) => void;
+  onOpenFolder?: () => void;
+  onOpenFile?: () => void;
+}) {
   if (!state.shown) return null;
-  return <QuickOpenBody state={state} files={files} editor={editor} />;
+  return (
+    <QuickOpenBody
+      state={state}
+      files={files}
+      editor={editor}
+      currentProjectId={currentProjectId}
+      onSwitchProject={onSwitchProject}
+      onOpenFolder={onOpenFolder}
+      onOpenFile={onOpenFile}
+    />
+  );
 }
 
-function QuickOpenBody({ state, files, editor }: { state: QuickOpenState; files: Files; editor: Editor }) {
-  const view = quickOpenView(state);
+function QuickOpenBody({
+  state,
+  files,
+  editor,
+  currentProjectId,
+  onSwitchProject,
+  onOpenFolder,
+  onOpenFile,
+}: {
+  state: QuickOpenState;
+  files: Files;
+  editor: Editor;
+  currentProjectId?: string;
+  onSwitchProject?: (projectId: string) => void;
+  onOpenFolder?: () => void;
+  onOpenFile?: () => void;
+}) {
+  const view = quickOpenView(state, currentProjectId);
   const quick = files.control.quick;
   const open = (path: string) => {
     quick.hide();
+    onOpenFile?.();
     void editor.navigate(path);
+  };
+  const selectProject = (projectId: string) => {
+    quick.hide();
+    onSwitchProject?.(projectId);
+  };
+  const openFolder = () => {
+    quick.hide();
+    onOpenFolder?.();
   };
   return (
     <div
@@ -541,42 +614,100 @@ function QuickOpenBody({ state, files, editor }: { state: QuickOpenState; files:
       aria-modal="true"
       aria-label="快速打开"
       onKeyDown={(e) => quick.key(e.key)}
-      className="fixed inset-0 flex items-start justify-center bg-black/30 pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 pt-24"
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (view.mode === 'project') {
+            const firstProject = view.projects[0];
+            if (firstProject) selectProject(firstProject.id);
+            return;
+          }
           const first = view.items[0];
           if (first) open(first.path);
         }}
-        className="flex w-[520px] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
+        className="flex w-[560px] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
       >
         <input
           {...LITERAL}
-          aria-label="按文件名查找"
+          aria-label={view.mode === 'project' ? '按项目名或路径切换项目' : '按文件名查找（键入 # 切换项目）'}
           autoFocus
           value={state.query}
           onChange={(e) => quick.setQuery(e.target.value)}
-          placeholder="按文件名查找（按顺序匹配字符）"
+          placeholder="按文件名查找，或键入 # 切换活动项目"
           className="rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary"
         />
         <p className="text-xs text-muted">{view.status}</p>
         <p role="alert" className="text-xs text-err empty:hidden">
           {view.error}
         </p>
-        <div role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
-          {view.items.map((item) => (
-            <div key={item.path} role="option" tabIndex={-1} aria-selected={false}>
-              <button
-                type="button"
-                onClick={() => open(item.path)}
-                className="w-full rounded px-2 py-0.5 text-left font-mono text-xs hover:bg-subtle"
-              >
-                <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
-              </button>
+        {view.mode === 'project' ? (
+          <div className="flex flex-col gap-2">
+            <div role="listbox" aria-label="活动项目" className="flex max-h-[340px] flex-col gap-1 overflow-auto">
+              {view.projects.length === 0 ? (
+                <p className="px-2 py-2 text-xs text-muted">没有匹配的活动项目。</p>
+              ) : (
+                view.projects.map((project) => (
+                  <div key={project.id} role="option" tabIndex={-1} aria-selected={project.current}>
+                    <button
+                      type="button"
+                      onClick={() => selectProject(project.id)}
+                      className={`flex w-full flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-subtle ${
+                        project.current ? 'bg-subtle' : ''
+                      }`}
+                    >
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-primary">{project.name}</span>
+                        {project.pinned && (
+                          <span className="rounded bg-durio px-1.5 py-0.5 text-[10px] font-medium text-on-durio">
+                            置顶
+                          </span>
+                        )}
+                        {project.current && (
+                          <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-ok">当前</span>
+                        )}
+                        {project.branch && (
+                          <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-body">
+                            {project.branch}
+                          </span>
+                        )}
+                        {project.badge && (
+                          <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">
+                            {project.badge.label}
+                          </span>
+                        )}
+                      </span>
+                      <span className="break-all font-mono text-[11px] text-muted">{project.workspaceSummary}</span>
+                      <span className="text-[11px] text-faint">上次打开：{project.lastOpened}</span>
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
-          ))}
-        </div>
+            {onOpenFolder && (
+              <div className="border-t border-line pt-2">
+                <button type="button" onClick={openFolder} className={BUTTON}>
+                  打开文件夹…
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
+            {view.items.map((item) => (
+              <div key={item.path} role="option" tabIndex={-1} aria-selected={false}>
+                <button
+                  type="button"
+                  onClick={() => open(item.path)}
+                  className="w-full rounded px-2 py-0.5 text-left font-mono text-xs hover:bg-subtle"
+                >
+                  <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </form>
     </div>
   );

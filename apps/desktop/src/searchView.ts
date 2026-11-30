@@ -4,12 +4,30 @@ import type {
   FileVersion,
   FileWatchEvent,
   ListFiles,
+  ProjectView,
   SearchOutcome,
   SearchQuery,
   SearchStats,
   UnreadablePath,
 } from '@durio/protocol';
 import { fileProblemText, refusalText } from './editorView.ts';
+import {
+  primaryWorkspace,
+  projectRowView,
+  projectWorkspaceSummary,
+  sortActiveProjects,
+  type ProjectRowView,
+} from './projectView.ts';
+
+export type QuickOpenMode = 'file' | 'project';
+
+export type QuickOpenProjectsState = {
+  loading: boolean;
+  items?: ProjectView[];
+  /** 主 Workspace 的异步分支名（key 为 primaryWorkspace.workspace.id；null 表示非 Git 或不可读取）。 */
+  branches: Record<string, string | null>;
+  error?: string;
+};
 
 export type QuickOpenState = {
   shown: boolean;
@@ -22,7 +40,23 @@ export type QuickOpenState = {
   /** 列出后收到了磁盘事件。 */
   stale?: boolean;
   workspaceId?: string;
+  /** 仅在进入 `#` 项目模式后填充，与文件名模式严格隔离、互不污染。 */
+  projects?: QuickOpenProjectsState;
 };
+
+export type QuickOpenHost = {
+  list: () => Promise<ListFiles>;
+  listProjects?: () => Promise<ProjectView[]>;
+  readBranch?: (workspaceId: string) => Promise<string | null>;
+};
+
+export function quickOpenMode(query: string): QuickOpenMode {
+  return query.startsWith('#') ? 'project' : 'file';
+}
+
+export function quickOpenProjectFilter(query: string): string {
+  return query.startsWith('#') ? query.slice(1).trimStart() : '';
+}
 
 /** 快速打开最多显示的结果数。 */
 const SHOWN = 50;
@@ -81,20 +115,120 @@ export function quickOpenMatches(
   );
 }
 
-/** 快速打开：每次显示都让宿主重新遍历；之后的磁盘事件只标出清单可能已过期。 */
-export function followQuickOpen(host: { list: () => Promise<ListFiles> }, render: (state: QuickOpenState) => void) {
+/** 活动项目模糊匹配（`#` 模式）：空筛选保持置顶优先＋最近打开排序，有筛选时优先匹配项目名，再匹配工作目录路径。 */
+export function quickOpenProjectMatches(projects: ProjectView[], filter: string, limit = SHOWN): ProjectView[] {
+  const active = sortActiveProjects(projects);
+  if (!filter) return active.slice(0, limit);
+  return active
+    .flatMap((item, index) => {
+      const nameHit = fuzzyScore(filter, item.project.name);
+      const summaryHit = fuzzyScore(filter, projectWorkspaceSummary(item));
+      const rootHits = item.workspaces
+        .map((w) => fuzzyScore(filter, w.workspace.rootPath)?.score)
+        .filter((s): s is number => s !== undefined);
+      const pathScore = Math.max(summaryHit?.score ?? -1, ...rootHits);
+      const score = nameHit ? nameHit.score + 100 : pathScore >= 0 ? pathScore : undefined;
+      return score !== undefined ? [{ item, score, index }] : [];
+    })
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, limit)
+    .map(({ item }) => item);
+}
+
+/** 快速打开：文件名模式与 `#` 项目模式严格隔离；每次显示重新拉取清单，分支名异步非阻塞补全。 */
+export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenState) => void) {
   let state: QuickOpenState = { shown: false, loading: false, query: '' };
   let epoch = 0;
-  let seq = 0;
+  let fileSeq = 0;
+  let projectSeq = 0;
+  let filesRequested = false;
+  let projectsRequested = false;
+
   const update = (change: Partial<QuickOpenState>) => {
     state = { ...state, ...change };
     render(state);
   };
+
+  const loadFiles = async () => {
+    filesRequested = true;
+    const myEpoch = epoch;
+    const mySeq = ++fileSeq;
+    update({ loading: true, stale: undefined, error: undefined });
+    const result = await listed(host);
+    if (myEpoch !== epoch || mySeq !== fileSeq || !state.shown) return;
+    update({ ...result, loading: false });
+  };
+
+  const loadBranches = (myEpoch: number, mySeq: number, active: ProjectView[]) => {
+    const readBranch = host.readBranch;
+    if (!readBranch) return;
+    const seen = new Set<string>();
+    for (const item of active) {
+      const primary = primaryWorkspace(item);
+      if (primary?.directory.state !== 'available') continue;
+      const wsId = primary.workspace.id;
+      if (seen.has(wsId)) continue;
+      seen.add(wsId);
+      void readBranch(wsId).then(
+        (branch) => {
+          if (myEpoch !== epoch || mySeq !== projectSeq || !state.shown || !state.projects) return;
+          update({
+            projects: {
+              ...state.projects,
+              branches: { ...state.projects.branches, [wsId]: branch },
+            },
+          });
+        },
+        () => {
+          if (myEpoch !== epoch || mySeq !== projectSeq || !state.shown || !state.projects) return;
+          update({
+            projects: {
+              ...state.projects,
+              branches: { ...state.projects.branches, [wsId]: null },
+            },
+          });
+        },
+      );
+    }
+  };
+
+  const loadProjects = async () => {
+    projectsRequested = true;
+    const myEpoch = epoch;
+    const mySeq = ++projectSeq;
+    if (!host.listProjects) {
+      update({ projects: { loading: false, items: [], branches: {} } });
+      return;
+    }
+    update({ projects: { loading: true, branches: {} } });
+    try {
+      const all = await host.listProjects();
+      if (myEpoch !== epoch || mySeq !== projectSeq || !state.shown) return;
+      const active = sortActiveProjects(all);
+      update({ projects: { loading: false, items: active, branches: {} } });
+      loadBranches(myEpoch, mySeq, active);
+    } catch (error) {
+      if (myEpoch !== epoch || mySeq !== projectSeq || !state.shown) return;
+      update({ projects: { loading: false, items: [], branches: {}, error: `无法列出项目：${String(error)}` } });
+    }
+  };
+
+  const close = () => {
+    fileSeq += 1;
+    projectSeq += 1;
+    filesRequested = false;
+    projectsRequested = false;
+    update({ shown: false, loading: false });
+  };
+
   render(state);
   return {
     attach: (workspaceId: string | undefined) => {
       epoch += 1;
-      seq += 1;
+      fileSeq += 1;
+      projectSeq += 1;
+      filesRequested = false;
+      projectsRequested = false;
       state = {
         shown: false,
         loading: false,
@@ -106,26 +240,41 @@ export function followQuickOpen(host: { list: () => Promise<ListFiles> }, render
       };
       render(state);
     },
-    show: async () => {
-      const myEpoch = epoch;
-      const mySeq = ++seq;
-      update({ shown: true, loading: true, query: '', stale: undefined, error: undefined });
-      const result = await listed(host);
-      if (myEpoch !== epoch || mySeq !== seq) return;
-      update({ ...result, loading: false });
+    show: async (initialQuery = '') => {
+      filesRequested = false;
+      projectsRequested = false;
+      if (quickOpenMode(initialQuery) === 'project') {
+        fileSeq += 1;
+        update({ shown: true, loading: false, query: initialQuery, stale: undefined, error: undefined });
+        await loadProjects();
+        return;
+      }
+      projectSeq += 1;
+      const reset: Partial<QuickOpenState> = {
+        shown: true,
+        loading: true,
+        query: initialQuery,
+        stale: undefined,
+        error: undefined,
+      };
+      if (state.projects !== undefined) reset.projects = undefined;
+      update(reset);
+      await loadFiles();
     },
-    hide: () => {
-      seq += 1;
-      update({ shown: false, loading: false });
-    },
+    hide: close,
     /** 对话中的按键：Esc 关闭。 */
     key: (key: string) => {
-      if (key === 'Escape') {
-        seq += 1;
-        update({ shown: false, loading: false });
+      if (key === 'Escape') close();
+    },
+    setQuery: (query: string) => {
+      update({ query });
+      if (!state.shown) return;
+      if (quickOpenMode(query) === 'project') {
+        if (!projectsRequested) void loadProjects();
+      } else if (!filesRequested) {
+        void loadFiles();
       }
     },
-    setQuery: (query: string) => update({ query }),
     fileEvent: (event: FileWatchEvent) => {
       if (state.files && event.workspaceId === state.workspaceId) update({ stale: true });
     },
@@ -145,18 +294,49 @@ async function listed(host: { list: () => Promise<ListFiles> }): Promise<Partial
 const unreadableText = (items: UnreadablePath[]) =>
   `读不到：${items.map((u) => `${u.path}（${fileProblemText(u.problem)}）`).join('、')}`;
 
-export function quickOpenView(state: QuickOpenState): {
+export function quickOpenView(
+  state: QuickOpenState,
+  currentProjectId?: string,
+): {
+  mode: QuickOpenMode;
   items: Array<{ path: string; name: string; folder: string; indices: number[] }>;
+  projects: ProjectRowView[];
   status: string;
   error?: string;
 } {
+  const mode = quickOpenMode(state.query);
+  if (mode === 'project') {
+    const bucket = state.projects;
+    const allActive = sortActiveProjects(bucket?.items ?? []);
+    const matched = quickOpenProjectMatches(allActive, quickOpenProjectFilter(state.query));
+    const projects = matched.map((item) => {
+      const primary = primaryWorkspace(item);
+      const branch = primary ? bucket?.branches[primary.workspace.id] : undefined;
+      return projectRowView(item, currentProjectId, branch);
+    });
+    const status = bucket?.loading
+      ? '正在读取活动项目…'
+      : `列出 ${allActive.length} 个活动项目（置顶优先，按最近打开排序；选择后切换项目）`;
+    return {
+      mode,
+      items: [],
+      projects,
+      status,
+      ...(bucket?.error ? { error: bucket.error } : {}),
+    };
+  }
   const items = quickOpenMatches(state.files ?? [], state.query).map(({ path, indices }) => ({
     path,
     name: path.slice(path.lastIndexOf('/') + 1),
     folder: path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '',
     indices,
   }));
-  const view = { items, status: state.loading ? '正在列出文件…' : quickOpenStatus(state) };
+  const view = {
+    mode,
+    items,
+    projects: [],
+    status: state.loading ? '正在列出文件…' : quickOpenStatus(state),
+  };
   return state.error ? { ...view, error: state.error } : view;
 }
 

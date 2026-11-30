@@ -11,6 +11,8 @@ import {
   type DiskState,
   type FileWatchEvent,
   type OpenFile,
+  type ProjectTabLayout,
+  type ProjectView,
   type RecoveredDraft,
   type SaveAsOutcome,
   type SaveOutcome,
@@ -46,8 +48,8 @@ import type { ConflictBuffer } from './conflictView.ts';
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs';
 
-/** 编辑器的控制器、Monaco 接线与状态。工作台持有它：发送任务的门控也要用到未保存缓冲。 */
-export function useEditor(workspace: WorkspaceView | null | undefined) {
+/** 编辑器的控制器、Monaco 接线与状态。按项目隔离标签布局与草稿恢复；工作台持有它供发送门控使用。 */
+export function useEditor(project: ProjectView | null | undefined) {
   const [state, setState] = useState<EditorState>({ tabs: [], opening: false });
   const editor = useMemo(
     () =>
@@ -64,6 +66,8 @@ export function useEditor(workspace: WorkspaceView | null | undefined) {
           answerGate: (id, choice) => invoke<void>('answer_buffer_gate', { id, choice }),
           answerProbe: (id, workspaceId, answer) => invoke<void>('answer_buffer_probe', { id, workspaceId, answer }),
           waitForWrites: () => invoke<void>('await_editor_writes'),
+          saveProjectTabs: (layout) => invoke<ProjectTabLayout>('save_project_tabs', { layout }),
+          loadProjectTabs: (projectId) => invoke<ProjectTabLayout | null>('project_tabs', { projectId }),
         },
         setState,
       ),
@@ -71,7 +75,7 @@ export function useEditor(workspace: WorkspaceView | null | undefined) {
   );
   const binding = useMemo(() => new MonacoBinding(editor), [editor]);
   useHostSignals(editor);
-  useWorkspaceWatch(editor, workspace);
+  useProjectWatch(editor, binding, project);
   return { state, editor, binding };
 }
 
@@ -94,12 +98,29 @@ function useHostSignals(editor: Editor) {
   }, [editor]);
 }
 
-/** 当前 Workspace 或其目录可用性变化时：恢复它留下的草稿，并让宿主的监听跟上。 */
-function useWorkspaceWatch(editor: Editor, workspace: WorkspaceView | null | undefined) {
-  const { id, directory } = workspaceKey(workspace);
+/** 当前项目或主 Workspace 可用性变化时：刷盘并隔离切换项目标签与草稿，再让宿主监听跟上。 */
+function useProjectWatch(editor: Editor, binding: MonacoBinding, project: ProjectView | null | undefined) {
+  const ready = project !== undefined;
+  const projectId = project?.project.id;
+  const activeWorkspace = project ? (project.activeWorkspace ?? project.workspaces[0] ?? null) : null;
+  const { id: workspaceId, directory } = workspaceKey(activeWorkspace);
+  const workspaceIdsKey = project ? project.workspaces.map((w) => w.workspace.id).join(',') : '';
+
   useEffect(() => {
-    void editor.workspaceChanged(id, () => invoke<WatchState>('watch_workspace'));
-  }, [editor, id, directory]);
+    if (!ready) return;
+    const target = projectId
+      ? {
+          projectId,
+          workspaceId,
+          workspaceIds: workspaceIdsKey ? workspaceIdsKey.split(',') : [],
+        }
+      : undefined;
+    void editor.projectChanged(
+      target,
+      () => invoke<WatchState>('watch_workspace'),
+      (key) => binding.snapshot(key),
+    );
+  }, [editor, binding, ready, projectId, workspaceId, directory, workspaceIdsKey]);
 }
 
 export function EditorPanel({
@@ -151,9 +172,13 @@ function Recovery({ state, editor }: { state: EditorState; editor: Editor }) {
     <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-sm text-err">
       <p className="empty:hidden">{view.error}</p>
       {view.items.map((item) => (
-        <p key={item.target} className="flex items-start gap-2">
+        <p key={`${item.workspaceId ?? ''}:${item.target}`} className="flex items-start gap-2">
           <span className="break-all">{item.text}</span>
-          <button type="button" onClick={() => void editor.discardDraft(item.target)} className={BUTTON}>
+          <button
+            type="button"
+            onClick={() => void editor.discardDraft(item.target, item.workspaceId)}
+            className={BUTTON}
+          >
             丢弃这份恢复内容
           </button>
         </p>

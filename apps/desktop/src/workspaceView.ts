@@ -1,5 +1,12 @@
 // 工作台「打开文件夹」的展示规则与读取顺序（票 49）。显示的事实全部来自宿主的结果。
-import type { DirectoryProblem, DirectoryState, NotOpenedReason, OpenWorkspace, WorkspaceView } from '@durio/protocol';
+import type {
+  DirectoryProblem,
+  DirectoryState,
+  NotOpenedReason,
+  OpenWorkspace,
+  Project,
+  WorkspaceView,
+} from '@durio/protocol';
 import { latestOnly, type Tone } from './runView.ts';
 
 export type Notice = { tone: Tone; text: string };
@@ -91,8 +98,12 @@ export function openNotice(outcome: OpenWorkspace): Notice | undefined {
       return undefined;
     case 'opened': {
       const root = outcome.view.workspace.rootPath;
-      const text = outcome.notice ?? (outcome.reused ? `已切换到已登记的文件夹 ${root}` : `已打开并新登记 ${root}`);
-      return { tone: 'ok', text };
+      const fallback = outcome.unarchived
+        ? `已从归档恢复项目 ${outcome.project.name}`
+        : outcome.reused
+          ? `已切换到已登记的文件夹 ${root}`
+          : `已打开并新登记 ${root}`;
+      return { tone: 'ok', text: outcome.notice ?? fallback };
     }
     case 'notOpened': {
       const moved = outcome.resolved !== null && outcome.resolved !== outcome.selected;
@@ -112,20 +123,27 @@ export type CurrentView =
       facts: Array<[string, string]>;
     };
 
-/** 当前 Workspace 一栏显示的内容。 */
-export function currentView(current: WorkspaceView | null | undefined): CurrentView {
+function folderName(rootPath: string): string {
+  const trimmed = rootPath.replace(/\/+$/, '');
+  const slash = trimmed.lastIndexOf('/');
+  const base = slash >= 0 ? trimmed.slice(slash + 1) : trimmed;
+  return base || rootPath;
+}
+
+/** 当前 Workspace 一栏显示的内容（票 143：只展示可读项目名、目录名与路径，不暴露内部 UUID）。 */
+export function currentView(current: WorkspaceView | null | undefined, project?: Project | null): CurrentView {
   if (current === undefined) return { shown: false, message: '正在读取当前 Workspace…' };
   if (current === null) return { shown: false, message: '尚未打开文件夹。选择一个项目文件夹开始，空文件夹也可以。' };
   const { workspace } = current;
+  const facts: Array<[string, string]> = [];
+  if (project?.name.trim()) facts.push(['项目', project.name]);
+  facts.push(['工作目录', folderName(workspace.rootPath)]);
+  facts.push(['登记于', new Date(workspace.registeredAt).toLocaleString('zh-CN')]);
   return {
     shown: true,
     root: workspace.rootPath,
     status: describeDirectory(current.directory),
-    facts: [
-      ['Workspace', workspace.id],
-      ['Project', workspace.projectId],
-      ['登记于', new Date(workspace.registeredAt).toLocaleString('zh-CN')],
-    ],
+    facts,
   };
 }
 
@@ -140,6 +158,7 @@ export function noticeView(notice: Notice | undefined): { text: string; classNam
 export function workbenchPanel(
   state: WorkbenchState,
   error: string | undefined,
+  project?: Project | null,
 ): {
   button: { label: string; disabled: boolean };
   notice: { text: string; className: string };
@@ -150,7 +169,7 @@ export function workbenchPanel(
     button: { label: state.opening ? '正在选择…' : '打开文件夹…', disabled: state.opening },
     notice: noticeView(state.notice),
     error: error ?? '',
-    current: currentView(state.current),
+    current: currentView(state.current, project),
   };
 }
 

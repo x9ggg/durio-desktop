@@ -1,23 +1,34 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  type ArchiveProjectOutcome,
   type AttachmentRequest,
   type GatewayStatus,
   type GatewayStatusUpdate,
   type OpenWorkspace,
+  type ProjectView,
   type SnapshotRestored,
   type SnapshotRestoreOptions,
   type StartupProgress,
-  type WorkspaceView,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
-import { FilesPanel, useFiles } from './FilesPanel.tsx';
+import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
+import { ProjectSidebar } from './ProjectSidebar.tsx';
+import {
+  followProjects,
+  initialProjectsState,
+  primaryWorkspace,
+  syncWindowTitle,
+  windowTitle,
+  type ProjectsController,
+  type ProjectsState,
+} from './projectView.ts';
 import { ReviewPanel } from './ReviewPanel.tsx';
 import type { ReviewSession } from './gitChangesView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
@@ -35,13 +46,7 @@ import {
   type StepState,
 } from './startupView.ts';
 import type { Tone } from './runView.ts';
-import {
-  activeWorkbench,
-  followWorkbench,
-  workbenchPanel,
-  type CurrentView,
-  type WorkbenchState,
-} from './workspaceView.ts';
+import { activeWorkbench, workbenchPanel, type CurrentView } from './workspaceView.ts';
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
@@ -69,7 +74,7 @@ export function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <DevelopmentBanner />
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-8">
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
         {!startup && !error && !failure && (
           <p role="status" className="text-sm text-muted">
@@ -357,81 +362,167 @@ function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' 
   );
 }
 
-/** 工作台：当前 Workspace（宿主读回）、「打开文件夹」，以及发往当前 Workspace 的 Run。 */
-function Workbench() {
-  const [state, setState] = useState<WorkbenchState>({ current: undefined, opening: false });
-  const [error, setError] = useState<string>();
-  const bench = useMemo(
+/** 票 144 项目页集成槽位：合并时可直接挂载 ProjectPage，不改动工作台核心布局。 */
+export type WorkbenchProps = {
+  topBarExtra?: ReactNode;
+  renderProjectPage?: (project: ProjectView) => ReactNode;
+};
+
+/** 工作台：多项目侧栏、当前项目与主 Workspace（宿主读回）、窗口标题同步，以及按项目隔离的编辑与执行面板。 */
+export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {}) {
+  const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
+  const [viewMode, setViewMode] = useState<'workbench' | 'project'>('workbench');
+  const projects = useMemo(
     () =>
-      followWorkbench(
+      followProjects(
         {
-          current: () => invoke<WorkspaceView | null>('current_workspace'),
-          open: () => invoke<OpenWorkspace>('open_workspace'),
+          list: (includeArchived) => invoke<ProjectView[]>('list_projects', { includeArchived }),
+          current: () => invoke<ProjectView | null>('current_project'),
+          openFolder: () => invoke<OpenWorkspace>('open_workspace'),
           takeRequested: () => invoke<OpenWorkspace | null>('open_requested_workspace'),
+          switchProject: (projectId) => invoke<ProjectView>('switch_project', { projectId }),
+          renameProject: (projectId, name) => invoke<ProjectView>('rename_project', { projectId, name }),
+          pinProject: (projectId, pinned) => invoke<ProjectView>('pin_project', { projectId, pinned }),
+          archiveProject: (projectId, confirmed) =>
+            invoke<ArchiveProjectOutcome>('archive_project', { projectId, confirmed }),
+          unarchiveProject: (projectId) => invoke<ProjectView>('unarchive_project', { projectId }),
         },
-        (next) => {
-          setState(next);
-          setError(undefined);
-        },
-        (e) => setError(`无法读取当前 Workspace：${String(e)}`),
+        setProjectsState,
       ),
     [],
   );
 
-  useWorkspaceEvents(bench);
+  useWorkspaceEvents(projects);
 
-  const editor = useEditor(state.current);
-  const files = useFiles(state.current, editor.state, editor.editor, editor.binding);
-  const next = useNextTurn(state.current?.workspace.id);
+  const currentProject = projectsState.current;
+  useEffect(() => {
+    void syncWindowTitle(windowTitle(currentProject));
+  }, [currentProject]);
+
+  useEffect(() => {
+    if (!currentProject) setViewMode('workbench');
+  }, [currentProject]);
+
+  const currentWorkspace =
+    currentProject === undefined
+      ? undefined
+      : currentProject === null
+        ? null
+        : (primaryWorkspace(currentProject) ?? null);
+
+  const editor = useEditor(currentProject);
+  const files = useFiles(currentWorkspace, editor.state, editor.editor, editor.binding);
+  const next = useNextTurn(currentWorkspace?.workspace.id);
   const [reviewSession, setReviewSession] = useState<ReviewSession>({ state: 'none' });
-  const panel = workbenchPanel(state, error);
+  const panel = workbenchPanel(
+    {
+      current: currentWorkspace,
+      notice: projectsState.notice,
+      opening: projectsState.opening,
+    },
+    projectsState.error,
+    currentProject?.project,
+  );
+  const showProjectPage = viewMode === 'project' && !!renderProjectPage && !!currentProject;
+
   return (
-    <>
-      <Panel title="工作台">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void bench.open()}
-            disabled={panel.button.disabled}
-            className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
-          >
-            {panel.button.label}
-          </button>
-          <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
+      <ProjectSidebar
+        state={projectsState}
+        controller={projects}
+        onQuickSwitch={() => void files.control.quick.show('#')}
+      />
+      <div className="flex min-w-0 flex-col gap-6">
+        <Panel title={currentProject ? currentProject.project.name : '工作台'}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void projects.openFolder()}
+                disabled={panel.button.disabled}
+                className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
+              >
+                {panel.button.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => void files.control.quick.show('#')}
+                className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
+              >
+                切换项目（⌘P #）
+              </button>
+              {renderProjectPage && currentProject && (
+                <div role="tablist" aria-label="工作台视图" className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!showProjectPage}
+                    onClick={() => setViewMode('workbench')}
+                    className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
+                  >
+                    工作台
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={showProjectPage}
+                    onClick={() => setViewMode('project')}
+                    className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
+                  >
+                    项目页
+                  </button>
+                </div>
+              )}
+              {topBarExtra}
+            </div>
+            <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
+          </div>
+          <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
+          <CurrentWorkspace view={panel.current} />
+        </Panel>
+        {showProjectPage && currentProject && renderProjectPage(currentProject)}
+        <div hidden={showProjectPage} className="flex min-w-0 flex-col gap-6">
+          <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
+          <EditorPanel workspace={currentWorkspace} {...editor} />
+          <RunsPanel
+            workspace={currentWorkspace}
+            buffers={editor}
+            next={next}
+            onRefused={() => void projects.refresh()}
+            onReviewSession={setReviewSession}
+          />
+          <TerminalPanel workspace={currentWorkspace} />
+          <ReviewPanel
+            workspace={currentWorkspace}
+            git={files.git}
+            gitPanel={files.gitPanel}
+            refreshGit={files.control.git.refresh}
+            rereadGit={files.control.git.reread}
+            session={reviewSession}
+            buffers={editor}
+            draft={next}
+            resolve={next.prefill}
+          />
+          <VerificationPanel workspace={currentWorkspace} editor={editor.editor} />
         </div>
-        <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
-        <CurrentWorkspace view={panel.current} />
-      </Panel>
-      <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
-      <EditorPanel workspace={state.current} {...editor} />
-      <QuitPanel {...editor} />
-      <RunsPanel
-        workspace={state.current}
-        buffers={editor}
-        next={next}
-        onRefused={() => void bench.refresh()}
-        onReviewSession={setReviewSession}
-      />
-      <TerminalPanel workspace={state.current} />
-      <ReviewPanel
-        workspace={state.current}
-        git={files.git}
-        gitPanel={files.gitPanel}
-        refreshGit={files.control.git.refresh}
-        rereadGit={files.control.git.reread}
-        session={reviewSession}
-        buffers={editor}
-        draft={next}
-        resolve={next.prefill}
-      />
-      <VerificationPanel workspace={state.current} editor={editor.editor} />
-    </>
+        <QuickOpenDialog
+          state={files.quick}
+          files={files}
+          editor={editor.editor}
+          currentProjectId={currentProject?.project.id}
+          onSwitchProject={(projectId) => void projects.switchProject(projectId)}
+          onOpenFolder={() => void projects.openFolder()}
+          onOpenFile={() => setViewMode('workbench')}
+        />
+        <QuitPanel {...editor} />
+      </div>
+    </div>
   );
 }
 
-function useWorkspaceEvents(bench: ReturnType<typeof followWorkbench>) {
+function useWorkspaceEvents(projects: ProjectsController) {
   useEffect(() => {
-    const active = activeWorkbench(bench);
+    const active = activeWorkbench(projects);
     const refresh = active.refresh;
     const subscription = listen('workspace-open-requested', active.receive);
     void subscription.then(refresh, refresh);
@@ -444,7 +535,7 @@ function useWorkspaceEvents(bench: ReturnType<typeof followWorkbench>) {
         () => {},
       );
     };
-  }, [bench]);
+  }, [projects]);
 }
 
 /** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */

@@ -12,10 +12,14 @@ import type {
   FileWatchEvent,
   GateChoice,
   GateDecision,
+  ProjectTab,
+  ProjectTabLayout,
+  ProjectView,
   RecoveredDraft,
   QuitDiscard,
   SaveAs,
   SaveAsOutcome,
+  SaveProjectTabs,
   WatchState,
   FileProblem,
   FileRefusal,
@@ -73,8 +77,17 @@ export type Tab = {
   diskOnly?: boolean;
   /** Host 已确认持久的草稿修订。 */
   drafted?: number;
+  /** 最近一次已持久草稿对应的模型修订与行尾，避免重复无变化写入。 */
+  draftedMark?: BufferMark;
   /** 票 52：文件在文件树中改名或移动，未保存的缓冲随标签带到新位置（模型重建）：直到保存或放弃前都是未保存。 */
   carried?: boolean;
+};
+
+/** 按项目隔离编辑器标签时的目标项目上下文（票 143）。 */
+export type ProjectEditorTarget = {
+  projectId: string;
+  workspaceId: string | undefined;
+  workspaceIds: string[];
 };
 
 /** 票 52：导航到文件中的位置（行、列从 1 开始）；`version` 是结果所依据的磁盘版本（搜索时读到的）。 */
@@ -100,13 +113,14 @@ export type EditorState = {
   opening: boolean;
   closing?: string;
   notice?: Notice;
+  projectId?: string;
   workspaceId?: string;
   sync?: SyncState;
   comparing?: { key: string; disk: OpenedFile };
   savingAs?: { key: string; decision?: string; problem?: string };
   sendGate?: { problem?: string; purpose?: GatePurpose };
   hostGate?: { request: BufferGateRequest; problem?: string };
-  recovery?: { damaged: Array<{ target: string; detail: string }>; error?: string };
+  recovery?: { damaged: Array<{ target: string; detail: string; workspaceId?: string }>; error?: string };
   reveal?: Reveal;
   /** 本次退出中已明确处理的具体缓冲版本；不关闭标签或伪造磁盘状态。 */
   quit?: { id: string; choices: Record<string, QuitBufferApproval> };
@@ -125,7 +139,45 @@ export type EditorHost = {
   answerProbe: (id: string, workspaceId: string, answer: EditorProbeAnswer) => Promise<void>;
   /** 原生 WebView 接入时先等待上一实例的在途写入；独立编辑器夹具没有跨实例宿主。 */
   waitForWrites?: () => Promise<void>;
+  /** 票 143：按项目持久化与读回编辑器标签布局。 */
+  saveProjectTabs?: (layout: SaveProjectTabs) => Promise<ProjectTabLayout>;
+  loadProjectTabs?: (projectId: string) => Promise<ProjectTabLayout | null>;
 };
+
+/** 由当前标签集合构造发给宿主的按项目标签布局（去重、保持顺序；Workspace 外文件记 workspaceId 为 null）。 */
+export function projectTabLayoutOf(
+  projectId: string,
+  tabs: Tab[],
+  active: string | undefined,
+  allowedWorkspaceIds?: ReadonlySet<string>,
+): SaveProjectTabs {
+  const seen = new Set<string>();
+  const mapped: ProjectTab[] = [];
+  for (const tab of tabs) {
+    if (!tab.key.trim() || !tab.file.path.trim() || seen.has(tab.key)) continue;
+    seen.add(tab.key);
+    const workspaceId =
+      tab.file.inWorkspace === null
+        ? null
+        : tab.workspaceId && (!allowedWorkspaceIds || allowedWorkspaceIds.has(tab.workspaceId))
+          ? tab.workspaceId
+          : null;
+    mapped.push({ key: tab.key, path: tab.file.path, workspaceId });
+  }
+  const activeKey = active && seen.has(active) ? active : null;
+  return { projectId, tabs: mapped, activeKey };
+}
+
+/** 从宿主 ProjectView 提取编辑器所需的项目与 Workspace 键。 */
+export function projectEditorTarget(project: ProjectView | null | undefined): ProjectEditorTarget | undefined {
+  if (!project) return undefined;
+  const active = project.activeWorkspace ?? project.workspaces[0];
+  return {
+    projectId: project.project.id,
+    workspaceId: active?.workspace.id,
+    workspaceIds: project.workspaces.map((w) => w.workspace.id),
+  };
+}
 
 export function isDirty(tab: Tab): boolean {
   const { saved, current } = tab;
@@ -361,6 +413,11 @@ type Session = {
   saves: Map<string, Promise<Tab | undefined>>;
   /** 门控打开时等着发送的任务。 */
   pendingSend?: Send;
+  /** 票 143：当前项目已登记的 Workspace 集合、是否发生过显式标签变更，以及按项目串行的布局写入与切换刷盘。 */
+  projectWorkspaces: Set<string>;
+  projectDirty: boolean;
+  projectLayoutWrites: Map<string, Promise<void>>;
+  projectFlushes: Map<string, Promise<void>>;
 };
 
 /** 用缓冲覆盖磁盘：依据是保存冲突时看到的磁盘版本，或外部修改时核对到的磁盘版本。 */
@@ -432,6 +489,7 @@ function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: strin
   }
   if (existing) {
     update(s, { opening: false, active: file.target });
+    persistCurrentProjectTabs(s);
     return true;
   }
   if (s.state.tabs.length >= MAX_TABS) {
@@ -443,6 +501,7 @@ function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: strin
     tabs: [...s.state.tabs, { key: file.target, ...fresh(s, file, workspaceId) }],
     active: file.target,
   });
+  persistCurrentProjectTabs(s);
   return true;
 }
 
@@ -534,6 +593,7 @@ function removeTab(s: Session, key: string) {
   const tabs = s.state.tabs.filter((t) => t.key !== key);
   const active = s.state.active === key ? tabs[Math.min(index, tabs.length - 1)]?.key : s.state.active;
   update(s, { tabs, active });
+  persistCurrentProjectTabs(s);
 }
 
 async function reloadTab(s: Session, key: string): Promise<Tab | undefined> {
@@ -587,7 +647,13 @@ function finishClose(s: Session, key: string, version: BufferVersion, saved: Tab
 
 function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
   const tab = modelTab(s, key, generation);
-  if (tab && !tab.saved) patch(s, key, { saved: mark, current: mark });
+  if (tab && !tab.saved) {
+    patch(s, key, {
+      saved: mark,
+      current: mark,
+      ...(tab.drafted !== undefined && !tab.draftedMark ? { draftedMark: mark } : {}),
+    });
+  }
 }
 
 /**
@@ -608,6 +674,10 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     writeHolds: new Map(),
     writeChanged: () => {},
     saves: new Map(),
+    projectWorkspaces: new Set(),
+    projectDirty: false,
+    projectLayoutWrites: new Map(),
+    projectFlushes: new Map(),
   };
   const connected = host.waitForWrites && protectWrites(s);
   const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
@@ -622,7 +692,10 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     overwrite: (key: string, snapshot: Snapshot) => overwrite(s, key, snapshot),
     /** 放弃缓冲，重新读取磁盘版本。 */
     reload: async (key: string) => !!(await reloadTab(s, key)),
-    activate: (key: string) => update(s, { active: key }),
+    activate: (key: string) => {
+      update(s, { active: key });
+      persistCurrentProjectTabs(s);
+    },
     /** 关闭标签；未保存时先询问（保存／不保存／取消）。 */
     close: (key: string) => closeTab(s, key),
     resolveClose: (choice: 'save' | 'discard' | 'cancel', snapshot: Snapshot) => resolveClose(s, choice, snapshot),
@@ -630,6 +703,12 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     /** 当前 Workspace（或其目录可用性）变化：恢复它留下的草稿，再让宿主的监听跟上。 */
     workspaceChanged: (workspaceId: string | undefined, watch: () => Promise<WatchState>) =>
       workspaceChanged(s, workspaceId, watch),
+    /** 票 143：按 project_id 隔离并持久化编辑器标签与草稿，切换项目不弹出保存拦截框。 */
+    projectChanged: (
+      target: ProjectEditorTarget | undefined,
+      watch: () => Promise<WatchState>,
+      snapshot?: (key: string) => Snapshot,
+    ) => projectChanged(s, target, watch, snapshot),
     /** 发送任务：没有未保存缓冲时直接发送；否则等门控的选择，保存成功或只用磁盘版才发送。 */
     send: (go: Send, purpose?: GatePurpose) => sendTask(s, go, purpose),
     /** 票 97：Git 切换等面板操作完成后，按真实读取核对全部打开的标签。 */
@@ -659,7 +738,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
       chooseQuit(s, id, key, choice, snapshot),
     prepareQuit: (id: string, snapshot: (key: string) => Snapshot) => prepareQuit(s, id, snapshot),
     quitDiscards: (id: string, snapshot: (key: string) => Snapshot) => quitDiscards(s, id, snapshot),
-    discardDraft: (target: string) => discardDraft(s, target),
+    discardDraft: (target: string, workspaceId?: string) => discardDraft(s, target, workspaceId),
     /** 发送任务前：没有未保存缓冲时返回 true；否则打开门控等用户选择。 */
     askSend: () => askSend(s),
     /** 门控的选择；返回是否可以发送。 */
@@ -821,6 +900,7 @@ async function moveTabs(s: Session, move: Move, snapshot: (key: string) => Snaps
     closing: rekey(s.state.closing),
     comparing,
   });
+  if (carried.length > 0) persistCurrentProjectTabs(s);
   await Promise.all(carried.map(({ before, after, buffer }) => redraft(s, before, after, buffer)));
   await verify(
     s,
@@ -986,13 +1066,14 @@ export function hostGateView(state: EditorState): { files: string[]; run: string
 /** 恢复时损坏的材料与读取失败。 */
 export function recoveryView(state: EditorState): {
   shown: boolean;
-  items: Array<{ target: string; text: string }>;
+  items: Array<{ target: string; text: string; workspaceId?: string }>;
   error?: string;
 } {
   const recovery = state.recovery;
   const items = (recovery?.damaged ?? []).map((d) => ({
     target: d.target,
     text: `${baseName(d.target)}：上次未保存的内容已损坏，未恢复（${d.detail}）。磁盘上的文件没有改动。`,
+    ...(d.workspaceId !== undefined ? { workspaceId: d.workspaceId } : {}),
   }));
   return { shown: !!recovery?.error || items.length > 0, items, error: recovery?.error };
 }
@@ -1040,11 +1121,302 @@ function syncOf(state: WatchState): SyncState {
 
 async function workspaceChanged(s: Session, workspaceId: string | undefined, watch: () => Promise<WatchState>) {
   await attach(s, workspaceId);
+  await updateWatch(s, watch, s.workspaceEpoch);
+}
+
+async function updateWatch(s: Session, watch: () => Promise<WatchState>, epoch: number) {
   try {
-    update(s, { sync: syncOf(await watch()) });
+    const state = await watch();
+    if (epoch === s.workspaceEpoch) update(s, { sync: syncOf(state) });
   } catch (error) {
-    update(s, { sync: { kind: 'unavailable', detail: String(error) } });
+    if (epoch === s.workspaceEpoch) update(s, { sync: { kind: 'unavailable', detail: String(error) } });
   }
+}
+
+function needsDraftFlush(tab: Tab, snap: Snapshot): boolean {
+  if (!editable(tab) || !isDirty(tab)) return false;
+  if (tab.drafted === undefined) return true;
+  if (tab.draftedMark && tab.draftedMark.revision === snap.revision && tab.draftedMark.eol === snap.eol) {
+    return false;
+  }
+  return true;
+}
+
+function saveProjectLayout(s: Session, projectId: string, layout: SaveProjectTabs): Promise<void> {
+  const save = s.host.saveProjectTabs;
+  if (!save) return Promise.resolve();
+  const previous = s.projectLayoutWrites.get(projectId) ?? Promise.resolve();
+  const next = previous
+    .catch(() => {})
+    .then(async () => {
+      try {
+        await save(layout);
+      } catch {
+        // 标签布局写入失败不中断编辑；下次变更或切项目时继续写入。
+      }
+    });
+  s.projectLayoutWrites.set(projectId, next);
+  void next.finally(() => {
+    if (s.projectLayoutWrites.get(projectId) === next) s.projectLayoutWrites.delete(projectId);
+  });
+  return next;
+}
+
+function persistCurrentProjectTabs(s: Session) {
+  s.projectDirty = true;
+  const projectId = s.state.projectId;
+  if (!projectId || !s.host.saveProjectTabs) return;
+  void saveProjectLayout(
+    s,
+    projectId,
+    projectTabLayoutOf(projectId, s.state.tabs, s.state.active, s.projectWorkspaces),
+  );
+}
+
+function flushOutgoingProject(s: Session, outgoingId: string, snapshot: ((key: string) => Snapshot) | undefined): void {
+  const outgoingTabs = s.state.tabs;
+  const outgoingActive = s.state.active;
+  const outgoingAllowed = new Set(s.projectWorkspaces);
+  // 仅在当前项目发生过用户标签变更或无损合并新崩溃草稿时才写回布局，避免目录暂不可用时抹掉未打开的洁净标签。
+  const shouldSaveLayout = s.projectDirty;
+  const draftOps: Promise<unknown>[] = [];
+
+  for (const tab of outgoingTabs) {
+    if (editable(tab)) {
+      if (isDirty(tab)) {
+        if (snapshot) {
+          const snap = snapshot(tab.key);
+          if (snap.generation === tab.generation && needsDraftFlush(tab, snap)) {
+            const needed = draftNeeded(s, tab);
+            const accepted = { ...snap };
+            draftOps.push(draftTask(s, tab, () => persistNow(s, tab, accepted, needed)));
+          }
+        }
+      } else if (draftNeeded(s, tab)) {
+        draftOps.push(forgetTab(s, tab));
+      }
+    }
+    const inflight = s.drafts.get(tab.key);
+    if (inflight) draftOps.push(inflight);
+  }
+
+  const layoutOp =
+    shouldSaveLayout && s.host.saveProjectTabs
+      ? saveProjectLayout(s, outgoingId, projectTabLayoutOf(outgoingId, outgoingTabs, outgoingActive, outgoingAllowed))
+      : Promise.resolve();
+
+  const previousFlush = s.projectFlushes.get(outgoingId) ?? Promise.resolve();
+  const flush = Promise.all([previousFlush, ...draftOps, layoutOp]).then(() => {});
+  s.projectFlushes.set(outgoingId, flush);
+  void flush.finally(() => {
+    if (s.projectFlushes.get(outgoingId) === flush) s.projectFlushes.delete(outgoingId);
+  });
+}
+
+/**
+ * 票 143：按 `project_id` 隔离并持久化编辑器标签与草稿。
+ * - 切出原项目前同步捕获实时脏缓冲并刷入 `buffer_draft` 与 `project_tab_layout`，绝不弹出保存拦截框；
+ * - 切入目标项目时先等待该项目的在途刷盘完成，再按保存的顺序恢复洁净标签、未保存草稿（含崩溃恢复）与激活标签。
+ */
+async function projectChanged(
+  s: Session,
+  target: ProjectEditorTarget | undefined,
+  watch: () => Promise<WatchState>,
+  snapshot?: (key: string) => Snapshot,
+) {
+  const previousProjectId = s.state.projectId;
+  const nextProjectId = target?.projectId;
+
+  if (previousProjectId === nextProjectId) {
+    s.projectWorkspaces = new Set(target?.workspaceIds ?? []);
+    if (!target) {
+      if (s.state.workspaceId !== undefined) await attach(s, undefined);
+      await updateWatch(s, watch, s.workspaceEpoch);
+      return;
+    }
+    if (s.state.tabs.length === 0 && !s.projectDirty) {
+      s.workspaceEpoch += 1;
+      const epoch = s.workspaceEpoch;
+      s.pendingSend = undefined;
+      update(s, {
+        workspaceId: target.workspaceId,
+        recovery: undefined,
+        opening: false,
+        sendGate: undefined,
+        savingAs: undefined,
+        hostGate: gateFor(s, target.workspaceId),
+      });
+      await restoreProject(s, target, epoch);
+      if (epoch !== s.workspaceEpoch) return;
+      await updateWatch(s, watch, epoch);
+      return;
+    }
+    if (target.workspaceId !== s.state.workspaceId) {
+      await attach(s, target.workspaceId);
+    }
+    await updateWatch(s, watch, s.workspaceEpoch);
+    return;
+  }
+
+  if (previousProjectId !== undefined) {
+    flushOutgoingProject(s, previousProjectId, snapshot);
+  }
+
+  s.workspaceEpoch += 1;
+  const epoch = s.workspaceEpoch;
+  s.pendingSend = undefined;
+  s.projectDirty = false;
+  s.projectWorkspaces = new Set(target?.workspaceIds ?? []);
+  update(s, {
+    projectId: nextProjectId,
+    workspaceId: target?.workspaceId,
+    tabs: [],
+    active: undefined,
+    opening: false,
+    closing: undefined,
+    comparing: undefined,
+    savingAs: undefined,
+    sendGate: undefined,
+    recovery: undefined,
+    reveal: undefined,
+    notice: undefined,
+    hostGate: gateFor(s, target?.workspaceId),
+  });
+
+  if (!target) {
+    await updateWatch(s, watch, epoch);
+    return;
+  }
+
+  const pendingFlush = s.projectFlushes.get(target.projectId);
+  if (pendingFlush) await pendingFlush;
+  if (epoch !== s.workspaceEpoch) return;
+
+  await restoreProject(s, target, epoch);
+  if (epoch !== s.workspaceEpoch) return;
+  await updateWatch(s, watch, epoch);
+}
+
+async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: number) {
+  let layout: ProjectTabLayout | null = null;
+  if (s.host.loadProjectTabs) {
+    try {
+      layout = await s.host.loadProjectTabs(target.projectId);
+    } catch (error) {
+      if (epoch !== s.workspaceEpoch) return;
+      update(s, { notice: { tone: 'err', text: `无法读取项目标签布局：${String(error)}` } });
+    }
+  }
+  if (epoch !== s.workspaceEpoch) return;
+
+  const workspaceIds = [...new Set([...target.workspaceIds, ...(target.workspaceId ? [target.workspaceId] : [])])];
+  const intactDrafts = new Map<string, { workspaceId: string; draft: RecoveredDraft; file: OpenedFile }>();
+  const damaged: Array<{ target: string; detail: string; workspaceId: string }> = [];
+  let recoveryError: string | undefined;
+
+  for (const wsId of workspaceIds) {
+    try {
+      const drafts = await s.host.recover(wsId);
+      if (epoch !== s.workspaceEpoch) return;
+      for (const draft of drafts) {
+        if (draft.content.state === 'damaged') {
+          damaged.push({ target: draft.target, detail: draft.content.detail, workspaceId: wsId });
+        } else if (!intactDrafts.has(draft.content.file.target)) {
+          intactDrafts.set(draft.content.file.target, {
+            workspaceId: wsId,
+            draft,
+            file: draft.content.file,
+          });
+        }
+      }
+    } catch (error) {
+      if (epoch !== s.workspaceEpoch) return;
+      recoveryError = `无法读取恢复内容：${String(error)}`;
+    }
+  }
+
+  const restored: Tab[] = [];
+  const consumedDrafts = new Set<string>();
+  const savedTabs = layout?.tabs ?? [];
+  let failedSavedOpens = 0;
+
+  for (const entry of savedTabs) {
+    if (restored.length >= MAX_TABS) break;
+    const recovered = intactDrafts.get(entry.key);
+    if (recovered) {
+      consumedDrafts.add(entry.key);
+      restored.push({
+        key: recovered.file.target,
+        ...fresh(s, recovered.file, entry.workspaceId ?? recovered.workspaceId),
+        recovered: true,
+        drafted: recovered.draft.savedAt,
+        external: externalOf(recovered.draft.disk, recovered.file.version),
+      });
+      continue;
+    }
+    try {
+      const outcome = await s.host.open(entry.path, false);
+      if (epoch !== s.workspaceEpoch) return;
+      if (outcome.outcome === 'opened') {
+        const opened = outcome.file;
+        if (!restored.some((t) => t.key === opened.target)) {
+          const owner = opened.inWorkspace === null ? undefined : (entry.workspaceId ?? target.workspaceId);
+          restored.push({
+            key: opened.target,
+            ...fresh(s, opened, owner),
+          });
+        }
+      } else {
+        failedSavedOpens += 1;
+      }
+    } catch {
+      if (epoch !== s.workspaceEpoch) return;
+      failedSavedOpens += 1;
+    }
+  }
+
+  let appendedUnlayoutedDrafts = false;
+  for (const [key, recovered] of intactDrafts) {
+    if (consumedDrafts.has(key) || restored.length >= MAX_TABS) continue;
+    if (restored.some((t) => t.key === key)) continue;
+    appendedUnlayoutedDrafts = true;
+    restored.push({
+      key: recovered.file.target,
+      ...fresh(s, recovered.file, recovered.workspaceId),
+      recovered: true,
+      drafted: recovered.draft.savedAt,
+      external: externalOf(recovered.draft.disk, recovered.file.version),
+    });
+  }
+
+  const restoredKeys = new Set(restored.map((t) => t.key));
+  const desiredActive =
+    layout?.activeKey && restored.some((t) => t.key === layout.activeKey) ? layout.activeKey : restored[0]?.key;
+
+  await afterEditorWrites(
+    s,
+    (key) => restoredKeys.has(key),
+    (waited) => {
+      if (epoch !== s.workspaceEpoch) return;
+      const existingKeys = new Set(s.state.tabs.map((t) => t.key));
+      const toAdd = restored.filter((t) => !existingKeys.has(t.key));
+      const merged = [...toAdd, ...s.state.tabs].slice(0, MAX_TABS);
+      const active =
+        s.state.active ??
+        (desiredActive && merged.some((t) => t.key === desiredActive) ? desiredActive : merged[0]?.key);
+      if (appendedUnlayoutedDrafts && failedSavedOpens === 0) s.projectDirty = true;
+      update(s, {
+        tabs: merged,
+        active,
+        recovery: { damaged, ...(recoveryError ? { error: recoveryError } : {}) },
+      });
+      if (waited && toAdd.length > 0)
+        return verify(
+          s,
+          toAdd.map((t) => t.key),
+        );
+    },
+  );
 }
 
 /** 进入一个 Workspace：读回它留下的草稿，完好的恢复成未保存的标签，损坏的列出。 */
@@ -1073,10 +1445,11 @@ async function attach(s: Session, workspaceId: string | undefined) {
 }
 
 function adoptDrafts(s: Session, workspaceId: string, epoch: number, drafts: RecoveredDraft[]) {
-  const damaged: Array<{ target: string; detail: string }> = [];
+  const damaged: Array<{ target: string; detail: string; workspaceId: string }> = [];
   for (const draft of drafts) {
-    if (draft.content.state === 'damaged') damaged.push({ target: draft.target, detail: draft.content.detail });
-    else {
+    if (draft.content.state === 'damaged') {
+      damaged.push({ target: draft.target, detail: draft.content.detail, workspaceId });
+    } else {
       const { file } = draft.content;
       void afterEditorWrites(
         s,
@@ -1217,7 +1590,7 @@ async function forgetNow(s: Session, tab: Tab, needed: boolean) {
   if (!needed || !workspaceId) return true;
   try {
     await s.host.dropDraft(workspaceId, key);
-    if (currentTab(s, tab)) patch(s, key, { drafted: undefined });
+    if (currentTab(s, tab)) patch(s, key, { drafted: undefined, draftedMark: undefined });
     return true;
   } catch (error) {
     update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(key)} 的草稿（${String(error)}）。` } });
@@ -1248,7 +1621,9 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
       eol: snapshot.eol,
       text: snapshot.text,
     });
-    if (currentTab(s, tab)) patch(s, key, { drafted });
+    if (currentTab(s, tab)) {
+      patch(s, key, { drafted, draftedMark: { revision: snapshot.revision, eol: snapshot.eol } });
+    }
     return true;
   } catch (error) {
     const text = `${baseName(key)} 的未保存内容没能保存为草稿（${String(error)}）；强制退出后无法恢复。`;
@@ -1257,13 +1632,18 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
   }
 }
 
-async function discardDraft(s: Session, target: string) {
-  const workspaceId = s.state.workspaceId;
+async function discardDraft(s: Session, target: string, explicitWorkspaceId?: string) {
+  const matched = s.state.recovery?.damaged.find(
+    (d) => d.target === target && (explicitWorkspaceId === undefined || d.workspaceId === explicitWorkspaceId),
+  );
+  const workspaceId = explicitWorkspaceId ?? matched?.workspaceId ?? s.state.workspaceId;
   const epoch = s.workspaceEpoch;
   if (!workspaceId) return;
   await s.host.dropDraft(workspaceId, target);
   if (epoch !== s.workspaceEpoch) return;
-  const damaged = (s.state.recovery?.damaged ?? []).filter((d) => d.target !== target);
+  const damaged = (s.state.recovery?.damaged ?? []).filter(
+    (d) => !(d.target === target && (d.workspaceId ?? s.state.workspaceId) === workspaceId),
+  );
   update(s, { recovery: { ...s.state.recovery, damaged } });
 }
 
@@ -1329,6 +1709,7 @@ function moveTab(s: Session, tab: Tab, file: OpenedFile, workspaceId: string | u
     .map((t) => (t.key === tab.key ? replacement : t));
   const comparing = s.state.comparing?.key === tab.key ? undefined : s.state.comparing;
   update(s, { tabs, active: replacement.key, savingAs: undefined, comparing });
+  persistCurrentProjectTabs(s);
 }
 
 async function sendTask(s: Session, go: Send, purpose?: GatePurpose) {
