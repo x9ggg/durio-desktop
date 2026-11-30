@@ -72,6 +72,14 @@ impl Lifecycle {
         state.accepting && state.view.phase == QuitPhase::Idle && state.view.id.is_none()
     }
 
+    /// 运行中损坏停写后准备重启进入启动恢复门禁：封锁后续新受理并推进 epoch（票 152）。
+    pub fn seal_for_recovery(&self) {
+        let mut state = unpoisoned(&self.state);
+        state.accepting = false;
+        state.epoch += 1;
+        self.epochs.send_replace(state.epoch);
+    }
+
     /// 在与所有执行入口及退出流程共用的临界区内复核前提，确认空闲时永久封锁新受理（票 151）。
     ///
     /// 锁顺序固定为 `lifecycle.state` → 回调（如 `CoreStore`），与 `begin_stop_with` 和

@@ -1,11 +1,18 @@
-// 全局「数据管理」面板（票 151；规格 150 §1、D3）：提供「创建完整备份」与「从完整备份恢复」入口，
-// 并预留清晰的独立分节供票 152 挂载「核心库完整性核对」。判断与文案投影全部位于 dataManagementView.ts。
+// 全局「数据管理」面板（票 151／152；规格 150 §1–2、D2、D3）：提供「创建完整备份」「从完整备份恢复」
+// 与「核心库完整性核对」入口。判断、互斥状态与文案投影全部位于 dataManagementView.ts。
 import { invoke } from '@tauri-apps/api/core';
 import { Fragment, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
-import type { FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome } from '@durio/protocol';
+import type {
+  CoreStoreCorruption,
+  FullBackupCreated,
+  FullBackupInspection,
+  FullBackupRestoreOutcome,
+  StoreIntegrityReport,
+} from '@durio/protocol';
 import {
   describeBackupInspection,
   describeCreatedBackup,
+  describeIntegrityReport,
   initialDataManagementState,
   isDataManagementBusy,
   reduceDataManagement,
@@ -13,11 +20,13 @@ import {
 import { DOT, type Tone } from './runView.ts';
 
 export type DataManagementPanelProps = {
-  /** 票 152 预留槽位：挂载「核心库完整性核对」分节。 */
+  /** 票 152 预留槽位：默认渲染内置「核心库完整性核对」分节，调用方也可覆盖。 */
   integritySection?: ReactNode;
+  /** 运行中已触发损坏停写保护态时由上层传入，锁定主界面备份／恢复入口并引导走顶部重启横幅（D2）。 */
+  storeCorruption?: CoreStoreCorruption | null;
 };
 
-export function DataManagementPanel({ integritySection }: DataManagementPanelProps = {}) {
+export function DataManagementPanel({ integritySection, storeCorruption }: DataManagementPanelProps = {}) {
   const [state, dispatch] = useReducer(reduceDataManagement, undefined, initialDataManagementState);
   const mountedRef = useRef(true);
   const inFlightRef = useRef(false);
@@ -37,11 +46,16 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
     () => (state.inspection ? describeBackupInspection(state.inspection) : undefined),
     [state.inspection],
   );
+  const integrityView = useMemo(
+    () => (state.integrityReport ? describeIntegrityReport(state.integrityReport) : undefined),
+    [state.integrityReport],
+  );
 
   const busy = isDataManagementBusy(state);
+  const haltedByCorruption = Boolean(storeCorruption);
 
   async function handleCreateBackup() {
-    if (busy || inFlightRef.current) return;
+    if (busy || haltedByCorruption || inFlightRef.current) return;
     inFlightRef.current = true;
     dispatch({ type: 'beginCreate' });
     try {
@@ -57,7 +71,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
   }
 
   async function handleInspectBackup() {
-    if (busy || inFlightRef.current) return;
+    if (busy || haltedByCorruption || inFlightRef.current) return;
     inFlightRef.current = true;
     dispatch({ type: 'beginInspect' });
     try {
@@ -73,7 +87,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
   }
 
   async function handleConfirmRestore() {
-    if (busy || inFlightRef.current || !state.inspection?.valid) return;
+    if (busy || haltedByCorruption || inFlightRef.current || !state.inspection?.valid) return;
     const backupDir = state.inspection.directory;
     inFlightRef.current = true;
     dispatch({ type: 'beginRestore' });
@@ -86,6 +100,51 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
       inFlightRef.current = false;
     }
   }
+
+  async function handleCheckIntegrity() {
+    if (busy || inFlightRef.current) return;
+    inFlightRef.current = true;
+    dispatch({ type: 'beginCheckIntegrity' });
+    try {
+      const report = await invoke<StoreIntegrityReport>('check_store_integrity');
+      if (mountedRef.current) dispatch({ type: 'finishCheckIntegrity', report });
+    } catch (error) {
+      if (mountedRef.current) dispatch({ type: 'failCheckIntegrity', error });
+    } finally {
+      inFlightRef.current = false;
+    }
+  }
+
+  const resolvedIntegritySection = integritySection ?? (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-medium text-primary">核心库完整性核对</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            以只读连接执行 PRAGMA quick_check 核对核心库结构；若发现损坏会立即停写并引导重启进入恢复页面。
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void handleCheckIntegrity()}
+          className="shrink-0 rounded-md border border-line px-4 py-1.5 text-sm font-medium text-primary disabled:opacity-50"
+        >
+          {state.checkingIntegrity ? '正在核对完整性…' : '核对核心库完整性'}
+        </button>
+      </div>
+      {state.integrityNotice && <StatusRow {...state.integrityNotice} />}
+      {integrityView && integrityView.findings.length > 0 && (
+        <ul className="list-disc space-y-0.5 rounded-md border border-err bg-subtle p-3 pl-7 font-mono text-xs text-err">
+          {integrityView.findings.map((finding) => (
+            <li key={finding} className="break-all">
+              {finding}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -100,7 +159,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || haltedByCorruption}
             onClick={() => void handleCreateBackup()}
             className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
           >
@@ -108,13 +167,19 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || haltedByCorruption}
             onClick={() => void handleInspectBackup()}
             className="shrink-0 rounded-md border border-line px-4 py-1.5 text-sm font-medium text-primary disabled:opacity-50"
           >
             {state.inspectingBackup ? '正在检验备份…' : '从完整备份恢复…'}
           </button>
         </div>
+
+        {haltedByCorruption && (
+          <p className="text-xs text-err">
+            核心库已进入损坏停写保护态，当前已禁用备份与内嵌恢复；请点击页面顶部横幅「重启并进入恢复页面」。
+          </p>
+        )}
 
         {state.backupNotice && <StatusRow {...state.backupNotice} />}
 
@@ -220,7 +285,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
               {inspectionView.canConfirm && (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || haltedByCorruption}
                   onClick={() => void handleConfirmRestore()}
                   className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
                 >
@@ -240,7 +305,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
         )}
       </div>
 
-      {integritySection && <div className="mt-4 border-t border-line pt-4">{integritySection}</div>}
+      {resolvedIntegritySection && <div className="mt-4 border-t border-line pt-4">{resolvedIntegritySection}</div>}
     </section>
   );
 }

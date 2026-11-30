@@ -38,7 +38,7 @@ mod tests;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::ToolCandidate;
 use durio_protocol::verification::{
@@ -948,7 +948,7 @@ impl Verification {
         })
     }
 
-    fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
+    fn store(&self) -> Result<crate::store::CoreStoreGuard<'_>, String> {
         CoreStore::lock(&self.store)
     }
 }

@@ -14,6 +14,8 @@ const report = (store: StoreStartup, marker?: string): StartupReport => ({
   previousExit: marker === undefined ? { kind: 'clean' } : { kind: 'abnormal', marker },
   store,
   snapshotRestore: false,
+  fullBackupRestore: false,
+  freshStoreReset: false,
   ledgerReplay: null,
   isolation: null,
   gateway: null,
@@ -359,4 +361,29 @@ test('票 129／151: the first start after a restore says how many revocations a
     false,
     'an ordinary start shows no replay',
   );
+});
+
+test('票 152: viewStartup forwards recovery capability flags and distinguishes corrupt:<pid> and clean-exit damaged stores', () => {
+  const fromCorruptMarker: StartupReport = {
+    ...report({ state: 'damaged', findings: ['database disk image is malformed'] }, 'corrupt:4242'),
+    snapshotRestore: true,
+    fullBackupRestore: true,
+    freshStoreReset: true,
+  };
+  const view = viewStartup(fromCorruptMarker);
+  assert.equal(view.blocked, true);
+  assert.equal(view.dataArea, '/data');
+  assert.equal(view.snapshotRestore, true);
+  assert.equal(view.fullBackupRestore, true);
+  assert.equal(view.freshStoreReset, true);
+  assert.match(detail(fromCorruptMarker, '上次退出'), /核心库损坏并停写.*corrupt:4242/);
+  assert.match(detail(fromCorruptMarker, '完整性核对'), /database disk image is malformed/);
+
+  const cleanExitDamaged: StartupReport = {
+    ...report({ state: 'damaged', findings: ['file is not a database'] }),
+    snapshotRestore: true,
+    fullBackupRestore: true,
+    freshStoreReset: true,
+  };
+  assert.match(detail(cleanExitDamaged, '完整性核对'), /检测到核心库损坏：file is not a database/);
 });

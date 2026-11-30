@@ -67,6 +67,10 @@ pub fn typescript() -> String {
             "EVENT_TERMINAL_OUTPUT",
             format!("{:?}", terminal::EVENT_TERMINAL_OUTPUT),
         ),
+        (
+            "EVENT_STORE_CORRUPTION",
+            format!("{:?}", app::EVENT_STORE_CORRUPTION),
+        ),
     ];
     let mut out =
         String::from("// 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。\n\n");
@@ -458,6 +462,10 @@ pub fn typescript() -> String {
         decl::<app::FullBackupInspection>(&cfg),
         decl::<app::FullBackupRestoreRefusal>(&cfg),
         decl::<app::FullBackupRestoreOutcome>(&cfg),
+        decl::<app::StoreCorruptionSource>(&cfg),
+        decl::<app::CoreStoreCorruption>(&cfg),
+        decl::<app::StoreIntegrityReport>(&cfg),
+        decl::<app::FreshStoreCreated>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

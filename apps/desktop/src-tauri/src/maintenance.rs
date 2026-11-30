@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use crate::blob_store::{BlobStore, Collect};
 use crate::checkpoint_retention::Retention;
 use crate::data_area::AppDataArea;
-use crate::store::CoreStore;
+use crate::store::{CoreStore, StoreCorruptionGate};
 
 /// UTC 毫秒时钟；测试注入。
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
@@ -20,6 +20,7 @@ pub(crate) const GRACE_MS: i64 = 24 * 3_600_000;
 
 pub struct Maintenance {
     store: Arc<Mutex<CoreStore>>,
+    corruption: Option<Arc<StoreCorruptionGate>>,
     blobs: Arc<BlobStore>,
     area: Arc<AppDataArea>,
     clock: Clock,
@@ -63,9 +64,11 @@ impl Maintenance {
         area: Arc<AppDataArea>,
         clock: Clock,
     ) -> Self {
+        let corruption = CoreStore::lock(&store).ok().map(|s| s.corruption());
         Self {
             checkpoints: Retention::new(store.clone(), blobs.clone()),
             store,
+            corruption,
             blobs,
             area,
             clock,
@@ -73,10 +76,19 @@ impl Maintenance {
         }
     }
 
+    fn is_corrupt_halted(&self) -> bool {
+        self.corruption
+            .as_ref()
+            .is_some_and(|gate| gate.is_halted())
+    }
+
     /// 在当前 Tokio 运行时上开始：立即运行一次，之后每隔 [`INTERVAL`] 一次，每次在阻塞线程上运行一个时间片。
     pub fn start(mut self) -> tokio::task::AbortHandle {
         tokio::spawn(async move {
             loop {
+                if self.is_corrupt_halted() {
+                    return;
+                }
                 self = match tokio::task::spawn_blocking(move || {
                     self.run_once();
                     self
@@ -89,17 +101,29 @@ impl Maintenance {
                         return;
                     }
                 };
+                if self.is_corrupt_halted() {
+                    return;
+                }
                 tokio::time::sleep(INTERVAL).await;
             }
         })
         .abort_handle()
     }
 
-    /// 运行一个时间片，范围与结果追加到宿主日志。
+    /// 运行一个时间片，范围与结果追加到宿主日志；一旦核心库进入损坏停写保护态，立即停止一切清理与快照裁剪（票 152）。
     pub fn run_once(&mut self) {
+        if self.is_corrupt_halted() {
+            return;
+        }
         let started = (self.clock)();
         let checkpoints = self.checkpoints.sweep(&*self.clock, started + SLICE_MS);
+        if self.is_corrupt_halted() {
+            return;
+        }
         let blobs = self.collect_blobs(started + SLICE_MS);
+        if self.is_corrupt_halted() {
+            return;
+        }
         let record = serde_json::json!({
             "at": started,
             "event": "maintenance",
@@ -130,7 +154,15 @@ impl Maintenance {
             .as_deref()
             .map_or(0, |id| u8::from_str_radix(&id[..2], 16).unwrap_or(0));
         for shard in first..=u8::MAX {
+            if self.is_corrupt_halted() {
+                pass.to = self.blob_cursor.clone();
+                return pass;
+            }
             for id in self.shard_ids(&format!("{shard:02x}"), &mut pass.failed) {
+                if self.is_corrupt_halted() {
+                    pass.to = self.blob_cursor.clone();
+                    return pass;
+                }
                 if self.blob_cursor.as_ref().is_some_and(|done| id <= *done) {
                     continue;
                 }

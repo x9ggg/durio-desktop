@@ -249,6 +249,7 @@ export type ClearableContentState<T> = {
 /**
  * 可被内容清理清空的按需详情（Turn 上下文原文、ToolCall 输出、Attempt 请求与响应）：
  * 一旦所属 Run 变为 `cleared === true`，立即清空已展开的原文与错误，并丢弃仍在途的读取结果，避免已清理的敏感原文留在界面。
+ * 读取失败（例如 Blob 校验失败返回「内容损坏：内容与标识不符」）时同样清空旧值，绝不把过时正常内容与错误并排展示（票 152）。
  */
 export function followClearableContent<T>(onState: (state: ClearableContentState<T>) => void) {
   let cleared = false;
@@ -276,7 +277,7 @@ export function followClearableContent<T>(onState: (state: ClearableContentState
           if (!cleared && mySeq === seq) emit({ value, error: undefined });
         },
         (error: unknown) => {
-          if (!cleared && mySeq === seq) emit({ value: state.value, error: String(error) });
+          if (!cleared && mySeq === seq) emit({ value: undefined, error: String(error) });
         },
       );
     },

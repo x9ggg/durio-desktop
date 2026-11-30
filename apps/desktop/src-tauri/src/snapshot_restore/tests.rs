@@ -412,11 +412,157 @@ fn snapshot_and_replaced_layout_parsing_covers_snapshots_partials_replaced_dirs_
     let replaced = replaced_store_dir(&area, 1_700_000_999_123);
     assert_eq!(replaced.parent(), Some(replaced_dir(&area).as_path()));
     assert_eq!(parse_replaced_dir(&replaced), Some(1_700_000_999_123));
-    for invalid in ["core-not-ms", "other-1700000000000", "core-"] {
+
+    let corrupt_replaced = super::replaced_store_dir_with_suffix(&area, 1_700_000_999_456, true);
+    assert_eq!(
+        corrupt_replaced.parent(),
+        Some(replaced_dir(&area).as_path())
+    );
+    assert!(
+        corrupt_replaced
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n == "core-1700000999456-corrupt")
+    );
+    assert_eq!(
+        parse_replaced_dir(&corrupt_replaced),
+        Some(1_700_000_999_456)
+    );
+
+    for invalid in [
+        "core-not-ms",
+        "other-1700000000000",
+        "core-",
+        "core--corrupt",
+        "core-abc-corrupt",
+        "core--123-corrupt",
+        "core-123-corrupt-corrupt",
+        "core-123-other",
+    ] {
         assert_eq!(
             parse_replaced_dir(&replaced_dir(&area).join(invalid)),
             None,
             "{invalid}"
         );
     }
+}
+
+#[test]
+fn restore_with_corrupt_suffix_sidelines_damaged_store_to_corrupt_dir() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let snapshot = upgraded_then_written_by_a_newer_build(&area);
+    std::fs::write(data.path().join("core.db"), b"CORRUPT PAYLOAD").unwrap();
+    std::fs::write(data.path().join("core.db-wal"), b"wal bytes").unwrap();
+
+    let restored =
+        super::restore_with_suffix(&area, &name(&snapshot), SCHEMA_VERSION, true).unwrap();
+
+    assert!(
+        restored.replaced.ends_with("-corrupt"),
+        "corrupt restore must use -corrupt suffix: {}",
+        restored.replaced
+    );
+    let replaced = Path::new(&restored.replaced);
+    assert!(super::parse_replaced_dir(replaced).is_some());
+    assert_eq!(
+        std::fs::read(replaced.join("core.db")).unwrap(),
+        b"CORRUPT PAYLOAD"
+    );
+    assert_eq!(
+        std::fs::read(replaced.join("core.db-wal")).unwrap(),
+        b"wal bytes"
+    );
+    assert_eq!(sha256(&area.core_db()), sha256(&snapshot));
+}
+
+#[test]
+fn sideline_for_fresh_store_moves_damaged_core_files_keeps_blobs_backups_ledger_and_clears_marker()
+{
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    std::fs::write(area.core_db(), b"corrupt core bytes").unwrap();
+    std::fs::write(data.path().join("core.db-wal"), b"wal bytes").unwrap();
+    std::fs::write(data.path().join("core.db-shm"), b"shm bytes").unwrap();
+    std::fs::write(data.path().join("core.db-journal"), b"journal bytes").unwrap();
+    std::fs::write(data.path().join("core.db.partial"), b"partial copy").unwrap();
+    std::fs::write(data.path().join(RULES_PENDING), b"pending").unwrap();
+    std::fs::create_dir_all(area.blob_dir().join("ab")).unwrap();
+    std::fs::write(area.blob_dir().join("ab/blob1"), b"blob content").unwrap();
+    std::fs::create_dir_all(area.backups_dir()).unwrap();
+    std::fs::write(area.backups_dir().join("core-v55-snap.db"), b"snap content").unwrap();
+    std::fs::create_dir_all(data.path().join("ledger")).unwrap();
+    std::fs::write(
+        data.path().join("ledger/erasures.jsonl"),
+        b"{\"kind\":\"erasure\",\"at\":1,\"runIds\":[\"r1\"]}\n",
+    )
+    .unwrap();
+    area.mark_corrupt_exit().unwrap();
+
+    let before = file_digests(data.path());
+    let created = super::sideline_for_fresh_store(&area).unwrap();
+
+    let replaced = PathBuf::from(
+        created
+            .replaced
+            .expect("existing core.db must be sidelined"),
+    );
+    assert_eq!(
+        replaced.parent(),
+        Some(super::replaced_dir(&area).as_path())
+    );
+    assert!(
+        replaced
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.ends_with("-corrupt")),
+        "fresh store sideline must use -corrupt suffix: {}",
+        replaced.display()
+    );
+    assert!(super::parse_replaced_dir(&replaced).is_some());
+
+    let expected_kept: BTreeMap<String, String> =
+        ["core.db", "core.db-wal", "core.db-shm", "core.db-journal"]
+            .into_iter()
+            .map(|file| (file.to_owned(), before[file].clone()))
+            .collect();
+    assert_eq!(file_digests(&replaced), expected_kept);
+
+    let after = file_digests(data.path());
+    for gone in [
+        "core.db",
+        "core.db-wal",
+        "core.db-shm",
+        "core.db-journal",
+        "core.db.partial",
+        RULES_PENDING,
+    ] {
+        assert!(!after.contains_key(gone), "{gone} must be cleared");
+    }
+    for (file, digest) in &before {
+        if file.starts_with("blobs/") || file.starts_with("backups/") || file.starts_with("ledger/")
+        {
+            assert_eq!(
+                after.get(file),
+                Some(digest),
+                "{file} must remain untouched"
+            );
+        }
+    }
+
+    // exit.marker 已清为干净状态，下次启动不会再次被旧损坏标记拦住。
+    drop(area);
+    let reacquired = AppDataArea::reacquire(data.path()).unwrap();
+    assert_eq!(
+        *reacquired.previous_exit(),
+        durio_protocol::app::PreviousExit::Clean
+    );
+
+    // 若 core.db 已不存在，sideline_for_fresh_store 如实返回 replaced = None 且不建空目录。
+    let second = super::sideline_for_fresh_store(&reacquired).unwrap();
+    assert_eq!(second.replaced, None);
+    let replaced_count = std::fs::read_dir(data.path().join("replaced"))
+        .unwrap()
+        .count();
+    assert_eq!(replaced_count, 1);
 }

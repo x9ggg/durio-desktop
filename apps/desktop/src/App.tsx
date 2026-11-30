@@ -1,23 +1,24 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  EVENT_STORE_CORRUPTION,
   type AddWorkspace,
   type ArchiveProjectOutcome,
   type AttachmentRequest,
+  type CoreStoreCorruption,
   type GatewayStatus,
   type GatewayStatusUpdate,
   type OpenWorkspace,
   type ProjectView,
-  type SnapshotRestored,
-  type SnapshotRestoreOptions,
   type StartupProgress,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
 import { DataManagementPanel } from './DataManagementPanel.tsx';
+import { describeStoreCorruption, followStoreCorruption } from './dataManagementView.ts';
 import { HistorySearchPanel } from './HistorySearchPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
@@ -38,11 +39,12 @@ import {
 import { ReviewPanel } from './ReviewPanel.tsx';
 import type { ReviewSession } from './gitChangesView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
+import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
+import { hasAnyRecoveryOption } from './startupRecoveryView.ts';
 import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
-import { confirmSnapshotRestore, viewSnapshotChoices } from './snapshotRestoreView.ts';
 import {
   exportNotice,
   viewStartup,
@@ -131,23 +133,104 @@ function DevelopmentBanner() {
   );
 }
 
-/** 读到启动结果之后：启动诊断，以及宿主就绪时依赖它的面板。 */
+/** 读到启动结果之后：启动诊断、统一启动恢复门禁，以及宿主就绪时的运行时损坏停写横幅与面板。 */
 function Started({ view }: { view: StartupView }) {
+  const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
+
+  useEffect(() => {
+    if (view.blocked) return;
+    return followStoreCorruption(
+      {
+        subscribe: (onEvent) => listen<CoreStoreCorruption>(EVENT_STORE_CORRUPTION, (event) => onEvent(event.payload)),
+        snapshot: () => invoke<CoreStoreCorruption | null>('store_corruption_status'),
+      },
+      setStoreCorruption,
+    );
+  }, [view.blocked]);
+
   return (
     <>
+      {!view.blocked && storeCorruption && <StoreCorruptionBanner corruption={storeCorruption} />}
       <StartupPanel view={view} />
-      {view.blocked && view.snapshotRestore && <SnapshotRestorePanel />}
+      {view.blocked && hasAnyRecoveryOption(view) && <StartupRecoveryPanel capabilities={view} />}
       {/* 核心库未就绪时宿主没有启动，依赖它的面板不显示（票 21 启动步骤 ②）。 */}
       {!view.blocked && (
         <>
           <GatewayPanel />
           <ModelServicePanel />
           <ToolchainPanel />
-          <DataManagementPanel />
+          <DataManagementPanel storeCorruption={storeCorruption} />
           <Workbench />
         </>
       )}
     </>
+  );
+}
+
+/** 运行中核心库损坏停写横幅（票 152、D2）：展示问题与「重启并进入恢复页面」入口。 */
+function StoreCorruptionBanner({ corruption }: { corruption: CoreStoreCorruption }) {
+  const [restarting, setRestarting] = useState(false);
+  const [error, setError] = useState<string>();
+  const mountedRef = useRef(true);
+  const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const banner = useMemo(() => describeStoreCorruption(corruption), [corruption]);
+
+  async function handleRestartForRecovery() {
+    if (restarting || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setRestarting(true);
+    setError(undefined);
+    try {
+      await invoke('restart_for_recovery');
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(`无法重启进入恢复页面：${String(err)}`);
+        setRestarting(false);
+      }
+    } finally {
+      inFlightRef.current = false;
+    }
+  }
+
+  return (
+    <section
+      role="alert"
+      aria-label={banner.title}
+      className="flex flex-col gap-3 rounded-xl border-2 border-err bg-raised p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[15px] font-semibold text-err">{banner.title}</h2>
+          <p className="text-xs text-body">{banner.summary}</p>
+        </div>
+        <button
+          type="button"
+          disabled={restarting}
+          onClick={() => void handleRestartForRecovery()}
+          className="shrink-0 rounded-md border border-err bg-subtle px-4 py-1.5 text-sm font-medium text-err disabled:opacity-50"
+        >
+          {restarting ? '正在收束并重启…' : '重启并进入恢复页面'}
+        </button>
+      </div>
+      {banner.findings.length > 0 && (
+        <ul className="list-disc space-y-0.5 rounded-md border border-line bg-subtle p-3 pl-7 font-mono text-xs text-err">
+          {banner.findings.map((finding) => (
+            <li key={finding} className="break-all">
+              {finding}
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="text-xs text-err">{error}</p>}
+    </section>
   );
 }
 
@@ -178,86 +261,6 @@ function StartupPanel({ view }: { view: StartupView }) {
       />
       <StartupSteps steps={view.steps} />
       <DiagnosticsExport />
-    </Panel>
-  );
-}
-
-/** 快照恢复（票 115）：列表、不可选原因与确认文案来自视图函数；成功后宿主重新启动应用。 */
-function SnapshotRestorePanel() {
-  const [options, setOptions] = useState<SnapshotRestoreOptions>();
-  const [chosen, setChosen] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: Tone; label: string; detail: string }>();
-  useEffect(() => {
-    invoke<SnapshotRestoreOptions>('snapshot_restore_options').then(setOptions, (error: unknown) =>
-      setNotice({ tone: 'err', label: '无法列出迁移前快照', detail: String(error) }),
-    );
-  }, []);
-  const view = useMemo(() => options && viewSnapshotChoices(options), [options]);
-  const confirm = options && chosen ? confirmSnapshotRestore(options, chosen) : undefined;
-  async function restore(name: string) {
-    setBusy(true);
-    try {
-      const restored = await invoke<SnapshotRestored>('restore_snapshot', { name });
-      setNotice({
-        tone: 'active',
-        label: '快照恢复已完成',
-        detail: `被替换的核心库保留在 ${restored.replaced}；正在重新启动…`,
-      });
-    } catch (error) {
-      setNotice({ tone: 'err', label: '快照恢复未完成', detail: String(error) });
-      setBusy(false);
-    }
-    setChosen(undefined);
-  }
-  return (
-    <Panel title="快照恢复">
-      {notice && <StatusLine tone={notice.tone} label={notice.label} detail={notice.detail} />}
-      {view?.empty && <p className="text-sm text-muted">{view.empty}</p>}
-      <ul className="mt-2 flex flex-col gap-1 text-sm">
-        {view?.choices.map((choice) => (
-          <li key={choice.name} className="flex items-center gap-3">
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1 disabled:opacity-50"
-              disabled={!choice.selectable || busy}
-              onClick={() => setChosen(choice.name)}
-            >
-              选择
-            </button>
-            <span className="text-primary">{choice.label}</span>
-            {choice.reason && <span className="text-muted">{choice.reason}</span>}
-          </li>
-        ))}
-      </ul>
-      {chosen && confirm && (
-        <div role="alertdialog" aria-label={confirm.title} className="mt-3 rounded border border-line p-3 text-sm">
-          <p className="font-medium text-primary">{confirm.title}</p>
-          {confirm.lines.map((line) => (
-            <p key={line} className="mt-1 text-muted">
-              {line}
-            </p>
-          ))}
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1 disabled:opacity-50"
-              disabled={busy}
-              onClick={() => void restore(chosen)}
-            >
-              {busy ? '正在恢复…' : '恢复'}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1 disabled:opacity-50"
-              disabled={busy}
-              onClick={() => setChosen(undefined)}
-            >
-              取消
-            </button>
-          </div>
-        </div>
-      )}
     </Panel>
   );
 }

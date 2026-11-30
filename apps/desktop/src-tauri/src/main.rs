@@ -58,20 +58,21 @@ use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AddWorkspace, ApprovalAnswer, ApprovalDecision,
     ArchiveProjectOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup,
-    CopyChoice, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, EraseProjectOutcome, FileDiff,
-    FileOperation, FileOperationOutcome, FullBackupCreated, FullBackupInspection,
-    FullBackupRestoreOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap,
-    HistorySearchQuery, HistorySearchResult, ListDirectory, ListFiles, ModelServiceChange,
-    ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile,
-    OpenWorkspace, PriceBook, PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout,
-    ProjectView, ProjectWatchState, ProjectWorkspaceView, RecoveredDraft, RegisterToolchain,
-    RelocateConfirmation, RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome,
-    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
-    SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs,
-    SearchOutcome, SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored,
-    StartupProgress, StartupReport, StopAnswer, StorageUsage, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState,
-    Workspace, WorkspaceRules, WorkspaceView,
+    CopyChoice, CoreStoreCorruption, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
+    EraseProjectOutcome, FileDiff, FileOperation, FileOperationOutcome, FreshStoreCreated,
+    FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision,
+    GatewayStatusUpdate, HistoryGap, HistorySearchQuery, HistorySearchResult, ListDirectory,
+    ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
+    NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
+    ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState, ProjectWorkspaceView,
+    RecoveredDraft, RegisterToolchain, RelocateConfirmation, RelocateWorkspace, RemoveWorkspace,
+    RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunPage,
+    RunReadiness, RunSelection, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings,
+    SaveOutcome, SaveProjectTabs, SearchOutcome, SearchQuery, SearchScope, SnapshotRestoreOptions,
+    SnapshotRestored, StartupProgress, StartupReport, StopAnswer, StorageUsage,
+    StoreIntegrityReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
+    TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace, WorkspaceRules,
+    WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::identification::ProjectIdentification;
@@ -214,6 +215,39 @@ async fn restore_snapshot(app: AppHandle, name: String) -> Result<SnapshotRestor
     let restored = blocked.restore_snapshot(&name)?;
     app.request_restart();
     Ok(restored)
+}
+
+/// 启动恢复门禁「新建空库（历史不可用）」（票 152、票 19 Q13）：仅 `BlockedStartup` 损坏态允许，
+/// 将受损核心库移旁至 `replaced/core-<ms>-corrupt/`，不触碰 `blobs/`、`backups/`、`ledger/`，完成后重启。
+#[tauri::command]
+async fn create_fresh_store(app: AppHandle) -> Result<FreshStoreCreated, String> {
+    let blocked = app
+        .try_state::<BlockedStartup>()
+        .ok_or("启动未被阻止，不能新建空库")?;
+    let created = blocked.create_fresh_store().await?;
+    app.request_restart();
+    Ok(created)
+}
+
+/// 用户主动核对核心库完整性（票 152、票 19 Q13）：阻塞线程执行 `PRAGMA quick_check`，
+/// 若发现损坏立刻进入停写保护态并通知界面。
+#[tauri::command]
+async fn check_store_integrity(host: State<'_, Host>) -> Result<StoreIntegrityReport, String> {
+    host.check_store_integrity().await
+}
+
+/// 读取当前宿主的核心库损坏停写状态（票 152、D2）。
+#[tauri::command]
+fn store_corruption_status(host: State<'_, Host>) -> Option<CoreStoreCorruption> {
+    host.store_corruption_status()
+}
+
+/// 运行中损坏停写态下的安全重启：收束宿主（保留 `corrupt:<pid>` 标记）并重启进入启动恢复门禁（票 152、D2）。
+#[tauri::command]
+async fn restart_for_recovery(app: AppHandle, host: State<'_, Host>) -> Result<(), String> {
+    host.prepare_restart_for_recovery().await?;
+    app.request_restart();
+    Ok(())
 }
 
 /// 手动创建完整备份（票 151、票 19 Q12）：未指定目标目录时打开系统目录面板选择父目录，取消返回 `None`。
@@ -1765,6 +1799,10 @@ fn main() {
             startup_report,
             snapshot_restore_options,
             restore_snapshot,
+            create_fresh_store,
+            check_store_integrity,
+            store_corruption_status,
+            restart_for_recovery,
             create_full_backup,
             inspect_full_backup,
             restore_from_full_backup,

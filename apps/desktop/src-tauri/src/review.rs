@@ -20,7 +20,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AcceptRefusal, AcceptScope, BatchResult, BatchReview, ChangeKind,
@@ -445,7 +445,7 @@ impl Review {
         }))
     }
 
-    fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
+    fn store(&self) -> Result<crate::store::CoreStoreGuard<'_>, String> {
         CoreStore::lock(&self.store)
     }
 }

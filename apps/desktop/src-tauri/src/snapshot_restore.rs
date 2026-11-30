@@ -7,7 +7,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use durio_protocol::app::{
-    SnapshotChoice, SnapshotRestoreOptions, SnapshotRestored, SnapshotSchema,
+    FreshStoreCreated, SnapshotChoice, SnapshotRestoreOptions, SnapshotRestored, SnapshotSchema,
 };
 
 use crate::data_area::AppDataArea;
@@ -70,10 +70,13 @@ pub(crate) fn replaced_store_dir_with_suffix(
     replaced_dir(area).join(name)
 }
 
-/// 解析 `replaced/core-<毫秒>`（含可选 `-corrupt` 后缀）目录名中的保存时刻（毫秒）（票 136／151）。
+/// 解析 `replaced/core-<毫秒>`（含可选 `-corrupt` 后缀）目录名中的保存时刻（毫秒）（票 136／151／152）。
 pub fn parse_replaced_dir(path: &Path) -> Option<i64> {
     let rest = path.file_name()?.to_str()?.strip_prefix("core-")?;
     let ms = rest.strip_suffix("-corrupt").unwrap_or(rest);
+    if ms.is_empty() || !ms.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
     ms.parse().ok()
 }
 
@@ -156,7 +159,18 @@ pub(crate) fn header_version(path: &Path) -> SnapshotSchema {
 }
 
 /// 用名为 `name` 的快照替换当前核心库。任一步失败时核心库回到恢复前的状态。
+#[cfg(test)]
 pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<SnapshotRestored, String> {
+    restore_with_suffix(area, name, supported, false)
+}
+
+/// 用名为 `name` 的快照替换当前核心库；`corrupt_suffix` 为真时被替换核心库移旁至 `replaced/core-<ms>-corrupt/`（票 152）。
+pub(crate) fn restore_with_suffix(
+    area: &AppDataArea,
+    name: &str,
+    supported: u32,
+    corrupt_suffix: bool,
+) -> Result<SnapshotRestored, String> {
     let listed = options(area, supported)?;
     let chosen = listed
         .snapshots
@@ -169,12 +183,62 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
     // 先把快照完整复制到 core.db.partial 并落盘，当前核心库此时还在原处；之后的替换只剩几次改名。
     let snapshot = PathBuf::from(&chosen.path);
     let partial = copy_partial(area, &snapshot).map_err(|e| format!("快照恢复失败：{e}"))?;
-    let replaced = replace_core_from_partial(area, &partial, name, false, false)
+    let replaced = replace_core_from_partial(area, &partial, name, corrupt_suffix, false)
         .map_err(|e| format!("快照恢复失败：{e}"))?;
     Ok(SnapshotRestored {
         snapshot: chosen.path,
         replaced: replaced.display().to_string(),
     })
+}
+
+/// 启动恢复门禁「新建空库（历史不可用）」（票 152、票 19 Q13）：
+/// 复用同一 `move_aside()` 原语将受损 `core.db`（含 `-wal`/`-shm`/`-journal`）移旁至
+/// `replaced/core-<ms>-corrupt/`（若存在），不触碰 `blobs/`、`backups/`、`ledger/`，
+/// 清理可能残留的恢复暂存与待处理标记并清除 `exit.marker`，以便下次干净建立空库。
+pub fn sideline_for_fresh_store(area: &AppDataArea) -> Result<FreshStoreCreated, String> {
+    let core = area.core_db();
+    let has_core_files = CORE_FILES.iter().any(|suffix| {
+        PathBuf::from(format!("{}{suffix}", core.display()))
+            .symlink_metadata()
+            .is_ok()
+    });
+    let replaced = if has_core_files {
+        let target = next_replaced_store_dir(area, true);
+        let mut moved = vec![];
+        let result = std::fs::create_dir_all(target.parent().expect("replaced 目录有上级"))
+            .and_then(|()| std::fs::create_dir(&target))
+            .map_err(|e| format!("无法建立 {}：{e}", target.display()))
+            .and_then(|()| {
+                before_replacing();
+                move_aside(area, &target, false, &mut moved)
+            })
+            .and_then(|()| area.exit_cleanly());
+        if let Err(problem) = result {
+            let detail = put_back(&target, &moved, problem);
+            return Err(format!("移旁受损核心库失败：{detail}"));
+        }
+        Some(target.display().to_string())
+    } else {
+        area.exit_cleanly()
+            .map_err(|e| format!("新建空库清除退出标记失败：{e}"))?;
+        None
+    };
+
+    // 清理可能由更早中断的恢复留下的暂存文件与待处理标记（不动 ledger/、blobs/、backups/）。
+    let partial = core.with_extension("db.partial");
+    if let Err(e) = std::fs::remove_file(&partial)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        eprintln!("[durio] 清理残留暂存文件 {} 失败：{e}", partial.display());
+    }
+    let pending = area.root().join(RULES_PENDING);
+    if let Err(e) = std::fs::remove_file(&pending)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        eprintln!("[durio] 清理残留待处理标记 {} 失败：{e}", pending.display());
+    }
+    sync_dir(area.root())?;
+    Ok(FreshStoreCreated { replaced })
 }
 
 /// 共享核心库替换原语（票 115／151／152）：

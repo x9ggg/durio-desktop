@@ -107,7 +107,7 @@ impl Fx {
             .unwrap()
     }
 
-    fn store(&self) -> std::sync::MutexGuard<'_, CoreStore> {
+    fn store(&self) -> crate::store::CoreStoreGuard<'_> {
         CoreStore::lock(self.workbench.store()).unwrap()
     }
 

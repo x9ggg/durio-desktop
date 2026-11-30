@@ -3,11 +3,14 @@
 import type {
   BackupBlobGap,
   BackupCredentialRef,
+  CoreStoreCorruption,
   CredentialProblem,
   FullBackupCreated,
   FullBackupInspection,
   FullBackupRestoreOutcome,
   ModelServiceState,
+  StoreCorruptionSource,
+  StoreIntegrityReport,
 } from '@durio/protocol';
 import { formatBlockerList, formatBytes, type FormattedBlocker } from './projectErasureView.ts';
 import type { Tone } from './runView.ts';
@@ -55,6 +58,28 @@ export type RestoreOutcomeProjection = {
   label: string;
   detail: string;
   blockers: FormattedBlocker[];
+};
+
+export type IntegrityCheckView = {
+  ok: boolean;
+  tone: Tone;
+  label: string;
+  detail: string;
+  checkedAtText: string;
+  findings: string[];
+};
+
+export type StoreCorruptionBannerView = {
+  title: string;
+  sourceLabel: string;
+  detectedAtText: string;
+  summary: string;
+  findings: string[];
+};
+
+const CORRUPTION_SOURCE_LABEL: Record<StoreCorruptionSource, string> = {
+  manualCheck: '手动完整性核对',
+  runtime: '运行中核心库操作',
 };
 
 const SERVICE_STATE_LABEL: Record<ModelServiceState, string> = {
@@ -130,7 +155,10 @@ export function describeCreatedBackup(created: FullBackupCreated): CreatedBackup
 }
 
 /** 将 `inspect_full_backup` 宿主只读校验结果投影为恢复预览与确认框模型。 */
-export function describeBackupInspection(inspection: FullBackupInspection): BackupInspectionView {
+export function describeBackupInspection(
+  inspection: FullBackupInspection,
+  options?: { corruptSideline?: boolean },
+): BackupInspectionView {
   const credentials = inspection.credentials.map(describeCredentialRef);
   const missingCredentials = credentials.filter((c) => c.missing);
 
@@ -180,8 +208,9 @@ export function describeBackupInspection(inspection: FullBackupInspection): Back
     ],
   ];
 
+  const replacedPattern = options?.corruptSideline ? 'replaced/core-<时间戳>-corrupt/' : 'replaced/core-<时间戳>/';
   const confirmLines: string[] = [
-    '当前核心库（含 WAL／共享内存）与 providers.noindex/ 将原子移旁保留至应用数据区 replaced/core-<时间戳>/ 目录，绝不删除。',
+    `当前核心库（含 WAL／共享内存）与 providers.noindex/ 将原子移旁保留至应用数据区 ${replacedPattern} 目录，绝不删除。`,
     '恢复会补齐本机缺失或修复已损坏的引用对象（已有完好对象保持不动），并随后自动重启应用。',
     '重启后将自动执行必要的 Schema 迁移、按撤销与清除账本（ledger/）重放备份之后的全部清除与撤权（已清除内容、已清除项目、已撤批准／规则与已撤权或删除的模型服务均不会复活），并停用其余保存的审批规则。',
     '完整备份不包含登录钥匙串凭证；若下方提示本机缺少命名凭证，恢复后请在「模型服务」面板重新保存凭证。',
@@ -252,6 +281,86 @@ export function describeRestoreOutcome(outcome: FullBackupRestoreOutcome): Resto
   }
 }
 
+/** 将 `check_store_integrity` 宿主结果投影为完整性核对视图（票 152）。 */
+export function describeIntegrityReport(report: StoreIntegrityReport): IntegrityCheckView {
+  const checkedAtText = formatBackupTime(report.checkedAt);
+  if (report.ok) {
+    return {
+      ok: true,
+      tone: 'ok',
+      label: '核心库完整性核对通过',
+      detail: `PRAGMA quick_check 返回 ok，未发现结构损坏（核对时间：${checkedAtText}）。`,
+      checkedAtText,
+      findings: [],
+    };
+  }
+  return {
+    ok: false,
+    tone: 'err',
+    label: '检测到核心库损坏，已立即停写',
+    detail: `PRAGMA quick_check 发现 ${report.findings.length} 项异常（核对时间：${checkedAtText}）；宿主已停止新写入与后台维护作业并保留损坏退出标记，请点击顶部横幅「重启并进入恢复页面」。`,
+    checkedAtText,
+    findings: report.findings,
+  };
+}
+
+/** 将运行中核心库损坏停写状态投影为顶部停写横幅视图（票 152、D2）。 */
+export function describeStoreCorruption(corruption: CoreStoreCorruption): StoreCorruptionBannerView {
+  const sourceLabel = CORRUPTION_SOURCE_LABEL[corruption.source];
+  const detectedAtText = formatBackupTime(corruption.detectedAt);
+  return {
+    title: '核心库已检测到损坏并进入停写保护态',
+    sourceLabel,
+    detectedAtText,
+    summary: `来源：${sourceLabel}（${detectedAtText}）。宿主已拒绝后续核心库写入与新 Run、中止后台维护作业，并写入损坏退出标记（corrupt:<pid>）；正常关闭不会抹除该标记。请重启进入启动恢复页面，从备份／快照恢复或新建空库（受损文件将移旁保留，绝不自动重建）。`,
+    findings: corruption.findings,
+  };
+}
+
+export type StoreCorruptionFeed = {
+  subscribe: (onEvent: (corruption: CoreStoreCorruption) => void) => Promise<() => void>;
+  snapshot: () => Promise<CoreStoreCorruption | null>;
+};
+
+/** 订阅 `EVENT_STORE_CORRUPTION` 并拉取初始状态：先订阅再查快照，防止窗口期内遗漏事件（票 152）。 */
+export function followStoreCorruption(
+  feed: StoreCorruptionFeed,
+  onCorruption: (corruption: CoreStoreCorruption) => void,
+): () => void {
+  let active = true;
+  let unlisten: (() => void) | undefined;
+  let seen = false;
+
+  const deliver = (corruption: CoreStoreCorruption | null) => {
+    if (!active || !corruption || seen) return;
+    seen = true;
+    onCorruption(corruption);
+  };
+
+  const subscribed = feed.subscribe((corruption) => deliver(corruption));
+  void subscribed.then(
+    (stop) => {
+      if (!active) stop();
+      else unlisten = stop;
+    },
+    () => {},
+  );
+  void subscribed
+    .then(
+      () => feed.snapshot(),
+      () => feed.snapshot(),
+    )
+    .then(
+      (initial) => deliver(initial),
+      () => {},
+    );
+
+  return () => {
+    active = false;
+    unlisten?.();
+  };
+}
+
 // —— 全局数据管理面板纯状态机 ——
 
 export type DataManagementState = {
@@ -264,6 +373,9 @@ export type DataManagementState = {
   restoreNotice: NoticeLine | undefined;
   restoreBlockers: FormattedBlocker[];
   restored: boolean;
+  checkingIntegrity: boolean;
+  integrityReport: StoreIntegrityReport | undefined;
+  integrityNotice: NoticeLine | undefined;
 };
 
 export type DataManagementAction =
@@ -278,7 +390,10 @@ export type DataManagementAction =
   | { type: 'closeInspection' }
   | { type: 'beginRestore' }
   | { type: 'finishRestore'; outcome: FullBackupRestoreOutcome }
-  | { type: 'failRestore'; error: unknown };
+  | { type: 'failRestore'; error: unknown }
+  | { type: 'beginCheckIntegrity' }
+  | { type: 'finishCheckIntegrity'; report: StoreIntegrityReport }
+  | { type: 'failCheckIntegrity'; error: unknown };
 
 export function initialDataManagementState(): DataManagementState {
   return {
@@ -291,11 +406,16 @@ export function initialDataManagementState(): DataManagementState {
     restoreNotice: undefined,
     restoreBlockers: [],
     restored: false,
+    checkingIntegrity: false,
+    integrityReport: undefined,
+    integrityNotice: undefined,
   };
 }
 
 export function isDataManagementBusy(state: DataManagementState): boolean {
-  return state.creatingBackup || state.inspectingBackup || state.restoringBackup || state.restored;
+  return (
+    state.creatingBackup || state.inspectingBackup || state.restoringBackup || state.checkingIntegrity || state.restored
+  );
 }
 
 export function reduceDataManagement(state: DataManagementState, action: DataManagementAction): DataManagementState {
@@ -413,6 +533,32 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         restoreNotice: {
           tone: 'err',
           label: '从完整备份恢复未完成',
+          detail: String(action.error),
+        },
+      };
+    case 'beginCheckIntegrity':
+      if (isDataManagementBusy(state)) return state;
+      return {
+        ...state,
+        checkingIntegrity: true,
+        integrityNotice: undefined,
+      };
+    case 'finishCheckIntegrity': {
+      const view = describeIntegrityReport(action.report);
+      return {
+        ...state,
+        checkingIntegrity: false,
+        integrityReport: action.report,
+        integrityNotice: { tone: view.tone, label: view.label, detail: view.detail },
+      };
+    }
+    case 'failCheckIntegrity':
+      return {
+        ...state,
+        checkingIntegrity: false,
+        integrityNotice: {
+          tone: 'err',
+          label: '核心库完整性核对失败',
           detail: String(action.error),
         },
       };

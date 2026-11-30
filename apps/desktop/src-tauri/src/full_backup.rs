@@ -30,7 +30,7 @@ use crate::blob_store::{BlobStore, hex};
 use crate::data_area::AppDataArea;
 use crate::model_service::{ModelSources, credential_problem};
 use crate::snapshot_restore::{copy_partial, header_version, replace_core_from_partial};
-use crate::store::blob_reference_columns_on;
+use crate::store::{blob_reference_columns_on, run_quick_check_on};
 use crate::workspace::ProtectedDirs;
 
 const FORMAT_VERSION: u32 = 1;
@@ -951,12 +951,6 @@ fn column_exists(conn: &Connection, table: &str, column: &str) -> rusqlite::Resu
         [column],
         |r| r.get(0),
     )
-}
-
-fn run_quick_check_on(conn: &Connection) -> rusqlite::Result<Vec<String>> {
-    conn.prepare("PRAGMA quick_check")?
-        .query_map([], |r| r.get(0))?
-        .collect()
 }
 
 fn hash_file(path: &Path) -> Result<(u64, String), String> {

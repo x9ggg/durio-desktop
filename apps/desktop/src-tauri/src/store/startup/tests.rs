@@ -1033,40 +1033,72 @@ async fn after_an_abnormal_exit_a_store_whose_version_cannot_be_read_keeps_the_p
 
 #[test]
 fn a_store_whose_version_cannot_be_read_or_understood_is_refused_at_that_step() {
-    let not_a_database: fn(&Path) = |data| {
-        std::fs::write(data.join("core.db"), b"not a database, not even close").unwrap();
-    };
-    let negative_version: fn(&Path) = |data| {
-        Connection::open(data.join("core.db"))
-            .unwrap()
-            .execute_batch("CREATE TABLE item (id TEXT); PRAGMA user_version = -1;")
-            .unwrap();
-    };
-    for (case, make, says) in [
-        ("not a database", not_a_database, "not a database"),
-        ("negative user_version", negative_version, "-1"),
-    ] {
-        let data = tempfile::tempdir().unwrap();
-        make(data.path());
-        let before = file_digests(data.path());
+    let data = tempfile::tempdir().unwrap();
+    Connection::open(data.path().join("core.db"))
+        .unwrap()
+        .execute_batch("CREATE TABLE item (id TEXT); PRAGMA user_version = -1;")
+        .unwrap();
+    let before = file_digests(data.path());
 
-        let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
+    let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
 
-        let Err(StoreStartup::VersionUnreadable { integrity, detail }) = &refused else {
-            panic!("{case}: {refused:?}");
-        };
-        assert_eq!(
-            integrity,
-            &IntegrityCheck::NotRun,
-            "{case}: the last exit was clean"
-        );
-        assert!(detail.contains(says), "{case}: {detail}");
-        assert_eq!(
-            file_digests(data.path()),
-            before,
-            "{case}: nothing is written"
-        );
+    let Err(StoreStartup::VersionUnreadable { integrity, detail }) = &refused else {
+        panic!("negative user_version: {refused:?}");
+    };
+    assert_eq!(
+        integrity,
+        &IntegrityCheck::NotRun,
+        "negative user_version: the last exit was clean"
+    );
+    assert!(detail.contains("-1"), "{detail}");
+    assert_eq!(
+        file_digests(data.path()),
+        before,
+        "negative user_version: nothing is written"
+    );
+}
+
+#[test]
+fn after_a_clean_exit_corrupt_header_or_schema_page_bytes_are_classified_as_damaged_without_rebuilding()
+ {
+    // 1. 文件头完全破坏（SQLITE_NOTADB）
+    let not_a_db = tempfile::tempdir().unwrap();
+    std::fs::write(
+        not_a_db.path().join("core.db"),
+        b"not a database, not even close",
+    )
+    .unwrap();
+    let before = file_digests(not_a_db.path());
+    let first = CoreStore::open(area(not_a_db.path())).map(|(_, o)| o);
+    let second = CoreStore::open(area(not_a_db.path())).map(|(_, o)| o);
+    let Err(StoreStartup::Damaged { findings }) = &first else {
+        panic!("SQLITE_NOTADB after clean exit must be Damaged: {first:?}");
+    };
+    assert!(!findings.is_empty());
+    assert_eq!(second, first, "damaged store is never auto-rebuilt");
+    assert_eq!(file_digests(not_a_db.path()), before);
+
+    // 2. 有效 SQLite 库在正常退出后被外部篡改 schema 页字节（SQLITE_CORRUPT）
+    let page_tampered = tempfile::tempdir().unwrap();
+    p0_store(page_tampered.path(), CURRENT as usize);
+    let db = page_tampered.path().join("core.db");
+    let mut bytes = std::fs::read(&db).unwrap();
+    // 第 1 页头部之后（偏移 100..4096）存放 sqlite_schema B-tree 页头与单元；破坏该段字节触发 SQLITE_CORRUPT。
+    for b in &mut bytes[100..512] {
+        *b = 0xFF;
     }
+    std::fs::write(&db, &bytes).unwrap();
+    let before_tampered = file_digests(page_tampered.path());
+    let refused = CoreStore::open(area(page_tampered.path())).map(|(_, o)| o);
+    let Err(StoreStartup::Damaged { findings }) = &refused else {
+        panic!("SQLITE_CORRUPT page bytes after clean exit must be Damaged: {refused:?}");
+    };
+    assert!(!findings.is_empty());
+    assert_eq!(
+        file_digests(page_tampered.path()),
+        before_tampered,
+        "page-corrupted store stays untouched on disk"
+    );
 }
 
 #[test]

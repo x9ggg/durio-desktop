@@ -18,8 +18,14 @@ export type StartupStep = { label: string; state: StepState; detail: string; chi
 export type StartupView = {
   /** 核心库未就绪：只显示本诊断，不进入主界面。 */
   blocked: boolean;
-  /** 宿主判定这个启动页提供快照恢复（票 115）。 */
+  /** 应用数据区目录（供启动恢复门禁呈现确切移旁路径）。 */
+  dataArea: string;
+  /** 宿主判定这个启动页提供迁移前快照恢复（票 115／152）。 */
   snapshotRestore: boolean;
+  /** 宿主判定这个启动页提供从完整备份恢复（票 152）。 */
+  fullBackupRestore: boolean;
+  /** 宿主判定这个启动页提供新建空库（历史不可用）（票 152）。 */
+  freshStoreReset: boolean;
   degraded: boolean;
   title: string;
   summary: string;
@@ -48,7 +54,10 @@ export function viewStartup(report: StartupReport): StartupView {
   const store = headline(report);
   return {
     blocked,
+    dataArea: report.dataArea,
     snapshotRestore: report.snapshotRestore,
+    fullBackupRestore: report.fullBackupRestore,
+    freshStoreReset: report.freshStoreReset,
     degraded,
     title: degraded ? '降级模式' : store.title,
     summary: degraded ? `${store.summary}；仍可浏览历史与编辑文件。` : store.summary,
@@ -69,7 +78,13 @@ function storeSteps(report: StartupReport): StartupStep[] {
   const exit: StartupStep =
     report.previousExit.kind === 'clean'
       ? { label: '上次退出', state: 'done', detail: '正常退出' }
-      : { label: '上次退出', state: 'warn', detail: `上次未正常退出（退出标记 ${report.previousExit.marker}）` };
+      : report.previousExit.marker.startsWith('corrupt:')
+        ? {
+            label: '上次退出',
+            state: 'warn',
+            detail: `上次运行期间检测到核心库损坏并停写（退出标记 ${report.previousExit.marker}）`,
+          }
+        : { label: '上次退出', state: 'warn', detail: `上次未正常退出（退出标记 ${report.previousExit.marker}）` };
   const steps = [
     exit,
     integrityStep(report),
@@ -155,7 +170,14 @@ function integrityStep({ previousExit, store }: StartupReport): StartupStep {
     case 'unreadable':
       return { label, state: 'notReached', detail: '无法打开核心库，未能核对' };
     case 'damaged':
-      return { label, state: 'failed', detail: `quick_check 发现问题：${store.findings.join('；')}` };
+      return {
+        label,
+        state: 'failed',
+        detail:
+          previousExit.kind === 'abnormal'
+            ? `quick_check 发现问题：${store.findings.join('；')}`
+            : `检测到核心库损坏：${store.findings.join('；')}`,
+      };
     default:
       return checked(store.integrity, previousExit);
   }

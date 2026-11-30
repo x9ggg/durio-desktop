@@ -18,7 +18,7 @@
 //!   它依赖的批准被撤销时停止；Agent 的停止与查看只作用于本 Run 的实例；不在工作台重启（那等于接管，票 66）。
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use base64::Engine;
@@ -1125,7 +1125,7 @@ impl Terminals {
         view
     }
 
-    fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
+    fn store(&self) -> Result<crate::store::CoreStoreGuard<'_>, String> {
         CoreStore::lock(&self.store)
     }
 }

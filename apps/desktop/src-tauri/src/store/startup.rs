@@ -5,6 +5,7 @@
 //! 任何一步失败都不改动原库：只读检查不写入，迁移失败整体回滚，快照文件从不覆盖已有文件。
 
 use std::path::Path;
+use std::time::Duration;
 
 use durio_protocol::app::{
     IntegrityCheck, MigrationProgress, PreMigrationSnapshot, PreviousExit, SchemaChange,
@@ -13,12 +14,17 @@ use durio_protocol::app::{
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
 
-use crate::data_area::AppDataArea;
+use crate::data_area::{AppDataArea, is_corrupt_exit_marker};
 
 /// 打开前读到的、需要保护的既有核心库（只读连接）。
 struct Existing {
     conn: Connection,
     version: u32,
+}
+
+enum ProtectError {
+    Corrupt(String),
+    Snapshot(String),
 }
 
 /// 成功时附带的结果总是 [`StoreStartup::Ready`]。
@@ -39,20 +45,29 @@ pub(super) fn open(
             supported: target,
         });
     }
-    let snapshot =
-        protect(existing.as_ref(), &area.backups_dir(), target, progress).map_err(|detail| {
-            StoreStartup::SnapshotFailed {
+    let snapshot = protect(existing.as_ref(), &area.backups_dir(), target, progress).map_err(
+        |err| match err {
+            ProtectError::Corrupt(finding) => StoreStartup::Damaged {
+                findings: vec![finding],
+            },
+            ProtectError::Snapshot(detail) => StoreStartup::SnapshotFailed {
                 integrity: integrity.clone(),
                 from,
                 to: target,
                 detail,
-            }
-        })?;
+            },
+        },
+    )?;
     let created = existing.is_none();
     drop(existing);
 
     let mut conn = match open_writable(&path) {
         Ok(conn) => conn,
+        Err(e) if super::CoreStore::is_corruption_error(&e) => {
+            return Err(StoreStartup::Damaged {
+                findings: vec![e.to_string()],
+            });
+        }
         Err(e) => {
             return Err(StoreStartup::WriteOpenFailed {
                 integrity,
@@ -64,6 +79,11 @@ pub(super) fn open(
         }
     };
     if let Err((failed_version, e)) = migrate(&mut conn, from, migrations, progress) {
+        if super::CoreStore::is_corruption_error(&e) {
+            return Err(StoreStartup::Damaged {
+                findings: vec![e.to_string()],
+            });
+        }
         return Err(StoreStartup::MigrationFailed {
             integrity,
             from,
@@ -83,7 +103,7 @@ fn protect(
     dir: &Path,
     target: u32,
     progress: &dyn Fn(MigrationProgress),
-) -> Result<Option<PreMigrationSnapshot>, String> {
+) -> Result<Option<PreMigrationSnapshot>, ProtectError> {
     match existing {
         Some(existing) if existing.version < target => {
             progress(MigrationProgress::Snapshot);
@@ -113,49 +133,104 @@ fn inspect(
     previous: &PreviousExit,
 ) -> Result<(IntegrityCheck, Option<Existing>), StoreStartup> {
     if !path.exists() {
+        if let PreviousExit::Abnormal { marker } = previous
+            && is_corrupt_exit_marker(marker)
+        {
+            return Err(StoreStartup::Damaged {
+                findings: vec![format!(
+                    "上次运行期间检测到核心库损坏并停写（退出标记 {marker}），当前未找到 core.db，已阻止自动重建"
+                )],
+            });
+        }
         return Ok((IntegrityCheck::NotRun, None));
     }
     let conn =
         Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
-            StoreStartup::Unreadable {
-                detail: format!("无法打开核心库 {}：{e}", path.display()),
+            if super::CoreStore::is_corruption_error(&e) {
+                StoreStartup::Damaged {
+                    findings: vec![e.to_string()],
+                }
+            } else {
+                StoreStartup::Unreadable {
+                    detail: format!("无法打开核心库 {}：{e}", path.display()),
+                }
             }
         })?;
     let integrity = match previous {
         PreviousExit::Clean => IntegrityCheck::NotRun,
-        PreviousExit::Abnormal { .. } => {
+        PreviousExit::Abnormal { marker } => {
             check_integrity(&conn)?;
+            if is_corrupt_exit_marker(marker) {
+                return Err(StoreStartup::Damaged {
+                    findings: vec![format!(
+                        "上次运行期间检测到核心库损坏并进入停写保护态（退出标记 {marker}），已阻止直接打开，请选择恢复或新建空库"
+                    )],
+                });
+            }
             IntegrityCheck::Passed
         }
     };
-    let unreadable_version = |e: rusqlite::Error| StoreStartup::VersionUnreadable {
-        integrity: integrity.clone(),
-        detail: format!("无法读取或解释核心库版本 {}：{e}", path.display()),
+    let classify_read_error = |e: rusqlite::Error| {
+        if super::CoreStore::is_corruption_error(&e) {
+            StoreStartup::Damaged {
+                findings: vec![e.to_string()],
+            }
+        } else {
+            StoreStartup::VersionUnreadable {
+                integrity: integrity.clone(),
+                detail: format!("无法读取或解释核心库版本 {}：{e}", path.display()),
+            }
+        }
     };
     let version: u32 = conn
         .pragma_query_value(None, "user_version", |r| r.get(0))
-        .map_err(unreadable_version)?;
+        .map_err(classify_read_error)?;
+    // 读取 sqlite_schema 的 sql 长度迫使 SQLite 解码 schema 页与溢出页，确保外部篡改页字节时即刻命中 SQLITE_CORRUPT。
     let objects: u32 = conn
-        .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
-        .map_err(unreadable_version)?;
+        .query_row(
+            "SELECT count(*) FROM sqlite_schema WHERE coalesce(length(sql), 0) >= 0",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(classify_read_error)?;
     let existing = (version > 0 || objects > 0).then_some(Existing { conn, version });
     Ok((integrity, existing))
 }
 
+/// 在已打开的 SQLite 连接上执行 `PRAGMA quick_check`（唯一共享实现，供启动检查、主动核对与完整备份校验共用）。
+pub(crate) fn run_quick_check_on(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+    conn.prepare("PRAGMA quick_check")?
+        .query_map([], |r| r.get(0))?
+        .collect()
+}
+
+/// 只读打开指定路径核心库并执行 `PRAGMA quick_check`（票 152、票 19 Q13）：
+/// 唯一一行 `"ok"` 为通过；若命中 `SQLITE_CORRUPT` / `SQLITE_NOTADB`，以损坏发现项返回 `Ok(findings)`，
+/// 普通文件权限／无法打开等错误返回 `Err(String)`。
+pub(crate) fn run_quick_check(path: &Path) -> Result<Vec<String>, String> {
+    let conn = match Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY) {
+        Ok(conn) => conn,
+        Err(e) if super::CoreStore::is_corruption_error(&e) => return Ok(vec![e.to_string()]),
+        Err(e) => return Err(format!("无法以只读方式打开核心库 {}：{e}", path.display())),
+    };
+    conn.busy_timeout(Duration::from_secs(5))
+        .map_err(|e| format!("无法设置核心库核对超时：{e}"))?;
+    match run_quick_check_on(&conn) {
+        Ok(findings) if findings.is_empty() => Ok(vec!["PRAGMA quick_check 未返回任何结果".into()]),
+        Ok(findings) => Ok(findings),
+        Err(e) if super::CoreStore::is_corruption_error(&e) => Ok(vec![e.to_string()]),
+        Err(e) => Err(format!("核心库完整性核对失败 {}：{e}", path.display())),
+    }
+}
+
 /// `PRAGMA quick_check`：只有唯一一行 `ok` 才算通过。
 fn check_integrity(conn: &Connection) -> Result<(), StoreStartup> {
-    let findings = quick_check(conn).unwrap_or_else(|e| vec![e.to_string()]);
+    let findings = run_quick_check_on(conn).unwrap_or_else(|e| vec![e.to_string()]);
     if findings == ["ok"] {
         Ok(())
     } else {
         Err(StoreStartup::Damaged { findings })
     }
-}
-
-fn quick_check(conn: &Connection) -> rusqlite::Result<Vec<String>> {
-    conn.prepare("PRAGMA quick_check")?
-        .query_map([], |r| r.get(0))?
-        .collect()
 }
 
 /// 把既有库一致地复制成 `backups/core-v<版本>-<uuid>.db`：先写到 `.partial`，落盘并核对后才改名。
@@ -164,25 +239,32 @@ fn save_snapshot(
     conn: &Connection,
     dir: &Path,
     version: u32,
-) -> Result<PreMigrationSnapshot, String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("无法建立 {}：{e}", dir.display()))?;
+) -> Result<PreMigrationSnapshot, ProtectError> {
+    std::fs::create_dir_all(dir)
+        .map_err(|e| ProtectError::Snapshot(format!("无法建立 {}：{e}", dir.display())))?;
     let path = dir.join(format!("core-v{version}-{}.db", uuid::Uuid::now_v7()));
     let partial = path.with_extension("db.partial");
     let shown = partial.display();
     let target = partial
         .to_str()
-        .ok_or_else(|| format!("快照路径不是有效的 UTF-8：{shown}"))?;
-    conn.execute("VACUUM INTO ?1", [target])
-        .map_err(|e| format!("VACUUM INTO {shown} 失败：{e}"))?;
+        .ok_or_else(|| ProtectError::Snapshot(format!("快照路径不是有效的 UTF-8：{shown}")))?;
+    conn.execute("VACUUM INTO ?1", [target]).map_err(|e| {
+        if super::CoreStore::is_corruption_error(&e) {
+            ProtectError::Corrupt(e.to_string())
+        } else {
+            ProtectError::Snapshot(format!("VACUUM INTO {shown} 失败：{e}"))
+        }
+    })?;
     std::fs::File::open(&partial)
         .and_then(|f| f.sync_all())
-        .map_err(|e| format!("快照 {shown} 无法落盘：{e}"))?;
-    verify_snapshot(&partial, version).map_err(|e| format!("快照 {shown} 核对失败：{e}"))?;
+        .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 无法落盘：{e}")))?;
+    verify_snapshot(&partial, version)
+        .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 核对失败：{e}")))?;
     std::fs::rename(&partial, &path)
         .and_then(|()| std::fs::File::open(dir)?.sync_all())
-        .map_err(|e| format!("快照 {shown} 无法完成：{e}"))?;
-    let bytes =
-        std::fs::read(&path).map_err(|e| format!("无法读回快照 {}：{e}", path.display()))?;
+        .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 无法完成：{e}")))?;
+    let bytes = std::fs::read(&path)
+        .map_err(|e| ProtectError::Snapshot(format!("无法读回快照 {}：{e}", path.display())))?;
     Ok(PreMigrationSnapshot {
         path: path.display().to_string(),
         schema_version: version,

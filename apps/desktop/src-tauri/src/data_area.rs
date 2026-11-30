@@ -18,6 +18,7 @@ const LOCK_FILE: &str = "durio.lock";
 const EXIT_MARKER: &str = "exit.marker";
 const CORE_DATABASE: &str = "core.db";
 const PREPARED_QUIT: &str = "prepared-quit:";
+const CORRUPT_EXIT: &str = "corrupt:";
 const PROVIDERS_DIR: &str = "providers.noindex";
 const LEGACY_PROVIDERS_DIR: &str = "providers";
 const GATEWAY_HOME_DIR: &str = "gateway-home";
@@ -112,6 +113,12 @@ impl AppDataArea {
     /// 不需要与草稿事务协调的正常退出。
     pub fn exit_cleanly(&self) -> Result<(), String> {
         self.replace_final_marker("")
+    }
+
+    /// 运行中或主动完整性核对命中核心库损坏时写入损坏退出标记（票 152、票 19 Q13）。
+    /// 该标记非空且不匹配 `prepared-quit`，正常关闭时不得覆盖它，保证下次启动必然进入启动恢复门禁。
+    pub fn mark_corrupt_exit(&self) -> Result<(), String> {
+        self.replace_marker(&format!("{CORRUPT_EXIT}{}", std::process::id()))
     }
 
     /// 先持久化一个非空标记；只有对应的 SQLite 事务已提交时，它才是正常退出。
@@ -438,6 +445,13 @@ fn read_previous_exit(root: &Path) -> std::io::Result<PreviousExit> {
             }
         },
     )
+}
+
+/// 退出标记是否由运行中核心库损坏停写写下（`corrupt:<pid>`）（票 152）。
+pub fn is_corrupt_exit_marker(marker: &str) -> bool {
+    marker
+        .strip_prefix(CORRUPT_EXIT)
+        .is_some_and(|rest| !rest.is_empty())
 }
 
 fn verified_prepared_exit(root: &Path, marker: &str) -> bool {

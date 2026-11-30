@@ -87,6 +87,7 @@ impl Host {
         let git_panel = self.git_panel.clone();
         let area = self.area.clone();
         let buffers = self.buffers.clone();
+        let corruption = self.corruption.clone();
         let lifecycle = self.lifecycle.clone();
         let force = commit.as_ref().is_some_and(|commit| commit.force);
         #[cfg(test)]
@@ -109,7 +110,7 @@ impl Host {
                     pass_gate(after).await;
                     collect(gateway, &runs, &terminals, &git_panel, force).await
                 };
-                persist_exit(&area, &buffers, commit.as_ref(), &mut report);
+                persist_exit(&area, &buffers, &corruption, commit.as_ref(), &mut report);
                 report
             };
             let report = std::panic::AssertUnwindSafe(work)
@@ -215,9 +216,18 @@ fn record_shutdown(area: &AppDataArea, commit: Option<&Commit>, report: &mut Shu
 fn persist_exit(
     area: &AppDataArea,
     buffers: &Buffers,
+    corruption: &crate::store::StoreCorruptionGate,
     commit: Option<&Commit>,
     report: &mut ShutdownReport,
 ) {
+    if corruption.is_halted() {
+        // 损坏停写态下绝不调用 exit_cleanly() 或写入草稿退出事务，保持 corrupt:<pid> 标记供下次启动进入恢复门禁（票 152）。
+        record_shutdown(area, commit, report);
+        if let Err(problem) = area.mark_corrupt_exit() {
+            report.problems.push(problem);
+        }
+        return;
+    }
     if let Some(forced) = commit.filter(|commit| commit.force) {
         // “仍然退出”仍结束，但不能把未成功丢弃的草稿写成已删除。
         if !forced.discards.is_empty()

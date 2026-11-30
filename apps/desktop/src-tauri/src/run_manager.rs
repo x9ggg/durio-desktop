@@ -37,7 +37,7 @@
 //! - UI 读到的 Run、请求与响应全部来自核心库与 Blob 库。
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::{
     AccessSource, ApprovalAnswer, ApprovalDecision, ApprovalState, AttemptRecords, ContextState,
@@ -175,6 +175,8 @@ pub enum UiEvent {
     /// 终端会话或实例的状态变化与运行中的输出（票 64）。
     TerminalChanged(durio_protocol::terminal::TerminalChanged),
     TerminalOutput(durio_protocol::terminal::TerminalChunk),
+    /// 运行中或手动核对命中核心库损坏，宿主进入停写保护态（票 152）。
+    StoreCorruption(durio_protocol::app::CoreStoreCorruption),
 }
 
 impl UiEvent {
@@ -201,6 +203,10 @@ impl UiEvent {
             ),
             UiEvent::TerminalOutput(p) => (
                 durio_protocol::terminal::EVENT_TERMINAL_OUTPUT,
+                serde_json::to_value(p),
+            ),
+            UiEvent::StoreCorruption(p) => (
+                durio_protocol::app::EVENT_STORE_CORRUPTION,
                 serde_json::to_value(p),
             ),
         };
@@ -895,8 +901,12 @@ impl RunManager {
     pub fn readiness(&self) -> RunReadiness {
         let status = self.gateway.status().borrow().status.clone();
         let model = self.model_now();
-        let blocked = route(&model, &status)
-            .err()
+        let corrupt_halt = self
+            .store()
+            .is_ok_and(|s| s.is_corrupt_halted())
+            .then(|| crate::store::STORE_CORRUPT_WRITE_HALT_MSG.to_owned());
+        let blocked = corrupt_halt
+            .or_else(|| route(&model, &status).err())
             .or_else(|| self.execution_basis().err());
         RunReadiness {
             blocked,
@@ -969,6 +979,9 @@ impl RunManager {
     /// 不再创建、准备或派发；同一幂等键用于另一内容是冲突（票 07）。受理前准备 Turn 的上下文（票 60）：
     /// 准备不成（附件不能按原样发送、历史或快照读写失败）时不受理，什么都不发送。
     pub fn start_run(&self, submission: &TurnSubmission) -> Result<RunAcceptance, String> {
+        if self.store()?.is_corrupt_halted() {
+            return Err(crate::store::STORE_CORRUPT_WRITE_HALT_MSG.to_owned());
+        }
         let input = submission.input.trim();
         if input.is_empty() {
             return Err("输入为空".into());
@@ -3632,7 +3645,7 @@ impl RunManager {
         }));
     }
 
-    fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
+    fn store(&self) -> Result<crate::store::CoreStoreGuard<'_>, String> {
         CoreStore::lock(&self.store)
     }
 

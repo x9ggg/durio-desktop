@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { PriceBook, RunSelection, WorkspaceRules } from '@durio/protocol';
+import type { AttemptRecords, PriceBook, RunSelection, ToolCallRecords, WorkspaceRules } from '@durio/protocol';
 import { NO_PICK, pickBefore, runScopeArgs, runScopeKey, togglePick } from './runListView.ts';
 import type { UsageSummary } from './usageView.ts';
 import {
@@ -374,6 +374,80 @@ test('M-1: followClearableContent wipes loaded sensitive content on cleared=true
   inFlight.resolve('late secret');
   await p;
   assert.deepEqual(states.at(-1), { value: undefined, error: undefined });
+});
+
+test('票 152 (p2.md:48): followClearableContent clears stale value and surfaces 内容损坏 (never 内容缺失) across Attempt, ToolCall, and Turn context blobs', async () => {
+  const validAttempt: AttemptRecords = {
+    request: {
+      method: 'POST',
+      path: '/responses',
+      headers: [],
+      body: '{"input":"clean"}',
+    },
+    response: {
+      status: 200,
+      headers: [],
+      events: [{ seq: 1, receivedAt: 1000, event: 'response.completed', data: '{"output":"ok"}' }],
+      body: null,
+      transportError: null,
+    },
+  };
+  const validToolCall: ToolCallRecords = {
+    output: 'previous valid stdout',
+    modelView: { modelRequestId: 'mr-1', attemptId: 'att-1', output: 'previous valid stdout' },
+  };
+  const validContext = 'previous valid turn context snapshot';
+
+  // 1. Attempt 请求与响应 Blob 损坏
+  for (const hostError of [
+    '请求记录读取失败（Blob aaa111）：内容损坏：内容与标识不符',
+    '响应记录读取失败（Blob bbb222）：内容损坏：内容与标识不符',
+  ]) {
+    const states: ClearableContentState<AttemptRecords>[] = [];
+    const controller = followClearableContent<AttemptRecords>((s) => states.push(s));
+    await controller.load(async () => validAttempt);
+    assert.deepEqual(states.at(-1), { value: validAttempt, error: undefined });
+
+    await controller.load(async () => {
+      throw hostError;
+    });
+    const last = states.at(-1);
+    assert.equal(last?.value, undefined, 'stale Attempt payload must be cleared on blob corruption');
+    assert.ok(last?.error?.includes('内容损坏：内容与标识不符'), last?.error);
+    assert.ok(!last?.error?.includes('内容缺失'), `must not disguise corruption as missing: ${last?.error}`);
+  }
+
+  // 2. ToolCall 输出 Blob 损坏
+  {
+    const states: ClearableContentState<ToolCallRecords>[] = [];
+    const controller = followClearableContent<ToolCallRecords>((s) => states.push(s));
+    await controller.load(async () => validToolCall);
+    assert.deepEqual(states.at(-1), { value: validToolCall, error: undefined });
+
+    await controller.load(async () => {
+      throw '工具输出读取失败（Blob ccc333）：内容损坏：内容与标识不符';
+    });
+    const last = states.at(-1);
+    assert.equal(last?.value, undefined, 'stale ToolCall output must be cleared on blob corruption');
+    assert.ok(last?.error?.includes('内容损坏：内容与标识不符'), last?.error);
+    assert.ok(!last?.error?.includes('内容缺失'), `must not disguise corruption as missing: ${last?.error}`);
+  }
+
+  // 3. Turn 上下文快照 Blob 损坏
+  {
+    const states: ClearableContentState<string>[] = [];
+    const controller = followClearableContent<string>((s) => states.push(s));
+    await controller.load(async () => validContext);
+    assert.deepEqual(states.at(-1), { value: validContext, error: undefined });
+
+    await controller.load(async () => {
+      throw '上下文快照读取失败（Blob ddd444）：内容损坏：内容与标识不符';
+    });
+    const last = states.at(-1);
+    assert.equal(last?.value, undefined, 'stale Turn context snapshot must be cleared on blob corruption');
+    assert.ok(last?.error?.includes('内容损坏：内容与标识不符'), last?.error);
+    assert.ok(!last?.error?.includes('内容缺失'), `must not disguise corruption as missing: ${last?.error}`);
+  }
 });
 
 test('RunsPanel and UsageCard wiring: no revision in RunPickBar/usePriceBook, keyed ContextRowView/RunControls, no silent rules catch', () => {

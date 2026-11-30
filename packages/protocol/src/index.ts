@@ -14,6 +14,7 @@ export const EVENT_QUIT_CHANGED = "quit-changed";
 export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
+export const EVENT_STORE_CORRUPTION = "store-corruption";
 
 export type ToolGitEffects = { "state": "notCollected", detail: string, } | { "state": "unchanged", startedAt: number, endedAt: number, } | { "state": "changed", effects: Array<GitEffect>, attributionUncertain: boolean, startedAt: number, endedAt: number, };
 
@@ -1049,11 +1050,19 @@ export type StartupReport = {
  */
 dataArea: string, previousExit: PreviousExit, store: StoreStartup, 
 /**
- * 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
+ * 这个启动页是否提供迁移前快照恢复（票 115／152）；宿主允许恢复用同一判定。
  */
 snapshotRestore: boolean, 
 /**
- * 快照恢复后的第一次启动按撤销与清除账本重放的条数（票 129）；不是这样的启动为 None。
+ * 这个启动页是否提供从完整备份恢复（票 152）；宿主允许恢复用同一判定。
+ */
+fullBackupRestore: boolean, 
+/**
+ * 这个启动页是否提供新建空库（历史不可用）（票 152）；仅核心库损坏或无法读取时为真。
+ */
+freshStoreReset: boolean, 
+/**
+ * 快照或完整备份恢复后的第一次启动按撤销与清除账本重放的条数（票 129／151）；不是这样的启动为 None。
  */
 ledgerReplay: number | null, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
 
@@ -3343,3 +3352,38 @@ missingBlobs: Array<BackupBlobGap>,
  * 恢复后备份中模型服务引用的命名凭证在本机的核查结果。
  */
 credentials: Array<BackupCredentialRef>, } | { "outcome": "refused", reason: FullBackupRestoreRefusal, };
+
+/**
+ * 触发运行中核心库损坏停写保护的来源（票 152）。
+ */
+export type StoreCorruptionSource = "manualCheck" | "runtime";
+
+/**
+ * 核心库损坏停写状态（票 152、票 19 Q13、D2）：一旦触发，宿主拒绝后续新写入与新 Run、
+ * 中止后台维护作业并写入 `corrupt:<pid>` 退出标记，重启后进入启动恢复门禁。
+ */
+export type CoreStoreCorruption = { source: StoreCorruptionSource, findings: Array<string>, 
+/**
+ * 首次触发损坏停写的时刻（UTC 毫秒）。
+ */
+detectedAt: number, };
+
+/**
+ * 用户主动核对核心库完整性（`PRAGMA quick_check`）的结果（票 152）。
+ */
+export type StoreIntegrityReport = { ok: boolean, findings: Array<string>, 
+/**
+ * 核对完成时刻（UTC 毫秒）。
+ */
+checkedAt: number, };
+
+/**
+ * 启动恢复门禁执行「新建空库（历史不可用）」的结果（票 152、票 19 Q13）：
+ * 受损核心库（若存在，含 `-wal`/`-shm`/`-journal`）移旁至 `replaced/core-<ms>-corrupt/`，
+ * 不触碰 `blobs/`、`backups/`、`ledger/`，重启后以干净空库进入欢迎态。
+ */
+export type FreshStoreCreated = { 
+/**
+ * 被移旁保留的原受损核心库目录路径；若原核心库文件均已不存在则为 `None`。
+ */
+replaced: string | null, };

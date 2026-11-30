@@ -1561,9 +1561,15 @@ pub struct StartupReport {
     pub data_area: String,
     pub previous_exit: PreviousExit,
     pub store: StoreStartup,
-    /// 这个启动页是否提供快照恢复（票 115）；宿主允许恢复用同一判定。
+    /// 这个启动页是否提供迁移前快照恢复（票 115／152）；宿主允许恢复用同一判定。
     pub snapshot_restore: bool,
-    /// 快照恢复后的第一次启动按撤销与清除账本重放的条数（票 129）；不是这样的启动为 None。
+    /// 这个启动页是否提供从完整备份恢复（票 152）；宿主允许恢复用同一判定。
+    #[serde(default)]
+    pub full_backup_restore: bool,
+    /// 这个启动页是否提供新建空库（历史不可用）（票 152）；仅核心库损坏或无法读取时为真。
+    #[serde(default)]
+    pub fresh_store_reset: bool,
+    /// 快照或完整备份恢复后的第一次启动按撤销与清除账本重放的条数（票 129／151）；不是这样的启动为 None。
     #[ts(type = "number | null")]
     pub ledger_replay: Option<u32>,
     pub isolation: Option<IsolationCheck>,
@@ -4174,4 +4180,52 @@ pub struct HistorySearchResult {
     pub hits: Vec<HistorySearchHit>,
     /// 结果是否因条数上限而被截断。
     pub truncated: bool,
+}
+
+// —— 票 152：核心库损坏检测、停写保护与新建空库（票 19 Q13／Q22、D2）——
+
+/// Tauri 事件名：运行中或手动完整性核对命中核心库损坏，宿主已进入停写保护态，载荷为 [`CoreStoreCorruption`]。
+pub const EVENT_STORE_CORRUPTION: &str = "store-corruption";
+
+/// 触发运行中核心库损坏停写保护的来源（票 152）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum StoreCorruptionSource {
+    /// 用户在「数据管理」面板主动发起的完整性核对（`check_store_integrity`）。
+    ManualCheck,
+    /// 运行中核心库操作命中 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB`。
+    Runtime,
+}
+
+/// 核心库损坏停写状态（票 152、票 19 Q13、D2）：一旦触发，宿主拒绝后续新写入与新 Run、
+/// 中止后台维护作业并写入 `corrupt:<pid>` 退出标记，重启后进入启动恢复门禁。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CoreStoreCorruption {
+    pub source: StoreCorruptionSource,
+    pub findings: Vec<String>,
+    /// 首次触发损坏停写的时刻（UTC 毫秒）。
+    #[ts(type = "number")]
+    pub detected_at: i64,
+}
+
+/// 用户主动核对核心库完整性（`PRAGMA quick_check`）的结果（票 152）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreIntegrityReport {
+    pub ok: bool,
+    pub findings: Vec<String>,
+    /// 核对完成时刻（UTC 毫秒）。
+    #[ts(type = "number")]
+    pub checked_at: i64,
+}
+
+/// 启动恢复门禁执行「新建空库（历史不可用）」的结果（票 152、票 19 Q13）：
+/// 受损核心库（若存在，含 `-wal`/`-shm`/`-journal`）移旁至 `replaced/core-<ms>-corrupt/`，
+/// 不触碰 `blobs/`、`backups/`、`ledger/`，重启后以干净空库进入欢迎态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FreshStoreCreated {
+    /// 被移旁保留的原受损核心库目录路径；若原核心库文件均已不存在则为 `None`。
+    pub replaced: Option<String>,
 }

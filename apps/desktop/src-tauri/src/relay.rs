@@ -1054,7 +1054,7 @@ impl Shared {
         error_response(status, message)
     }
 
-    fn store(&self) -> Result<std::sync::MutexGuard<'_, CoreStore>, String> {
+    fn store(&self) -> Result<crate::store::CoreStoreGuard<'_>, String> {
         CoreStore::lock(&self.deps.store)
     }
 

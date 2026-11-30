@@ -14,7 +14,9 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_platform::DirectoryIdentity;
-use durio_protocol::app::{MigrationProgress, StoreStartup, Workspace};
+use durio_protocol::app::{
+    CoreStoreCorruption, MigrationProgress, StoreCorruptionSource, StoreStartup, Workspace,
+};
 
 use crate::data_area::AppDataArea;
 use crate::workspace_files::RegisteredRoot;
@@ -85,6 +87,7 @@ pub(crate) use review::BatchWriters;
 pub(crate) use review::RecordedAcceptance;
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun, RunScope};
+pub(crate) use startup::{run_quick_check, run_quick_check_on};
 pub(crate) use terminals::workspace_label;
 pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;
@@ -1434,13 +1437,450 @@ pub(crate) const MIGRATIONS: &[&str] = &["
 /// 本构建的核心库版本：迁移条数。
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
 
+/// 运行中检测到核心库损坏并进入停写保护态时的统一拒绝提示（票 152、票 19 Q13）。
+pub(crate) const STORE_CORRUPT_WRITE_HALT_MSG: &str =
+    "核心库已检测到损坏并进入停写保护态，请重启并进入恢复页面";
+
+/// 运行中核心库损坏停写闸门（票 152、票 19 Q13、D2）。
+/// 单源持有停写状态与副作用钩子（中止维护作业、写 `corrupt:<pid>` 标记、记宿主日志、发 `EVENT_STORE_CORRUPTION`）。
+/// 锁序约定：`state` 与 `hooks` 均为叶子锁，持锁期间绝不回调 `CoreStore`、`Lifecycle` 或外部闭包。
+pub(crate) struct StoreCorruptionGate {
+    area: Arc<AppDataArea>,
+    state: Mutex<Option<CoreStoreCorruption>>,
+    hooks: Mutex<CorruptionHooks>,
+}
+
+#[derive(Default)]
+struct CorruptionHooks {
+    maintenance: Option<tokio::task::AbortHandle>,
+    notify: Option<crate::buffers::Notify>,
+}
+
+impl StoreCorruptionGate {
+    pub(crate) fn new(area: Arc<AppDataArea>) -> Self {
+        Self {
+            area,
+            state: Mutex::new(None),
+            hooks: Mutex::new(CorruptionHooks::default()),
+        }
+    }
+
+    pub(crate) fn attach_runtime(
+        &self,
+        maintenance: tokio::task::AbortHandle,
+        notify: crate::buffers::Notify,
+    ) {
+        {
+            let mut hooks = crate::shared::unpoisoned(&self.hooks);
+            hooks.maintenance = Some(maintenance);
+            hooks.notify = Some(notify);
+        }
+        // 若在挂载前已触发损坏停写，立即中止刚启动的维护作业并通知前端。
+        if let Some(existing) = self.status() {
+            let (maintenance, notify) = {
+                let mut hooks = crate::shared::unpoisoned(&self.hooks);
+                (hooks.maintenance.take(), hooks.notify.clone())
+            };
+            if let Some(handle) = maintenance {
+                handle.abort();
+            }
+            if let Some(notify) = notify {
+                notify(crate::run_manager::UiEvent::StoreCorruption(existing));
+            }
+        }
+    }
+
+    pub(crate) fn status(&self) -> Option<CoreStoreCorruption> {
+        crate::shared::unpoisoned(&self.state).clone()
+    }
+
+    pub(crate) fn is_halted(&self) -> bool {
+        crate::shared::unpoisoned(&self.state).is_some()
+    }
+
+    /// 首次触发时置位停写状态并执行全部停写副作用（幂等：重复触发保留首次记录，不刷屏日志或事件）。
+    pub(crate) fn trip(
+        &self,
+        findings: Vec<String>,
+        source: StoreCorruptionSource,
+    ) -> CoreStoreCorruption {
+        let findings = if findings.is_empty() {
+            vec!["核心库完整性异常".into()]
+        } else {
+            findings
+        };
+        let corruption = {
+            let mut guard = crate::shared::unpoisoned(&self.state);
+            if let Some(existing) = guard.as_ref() {
+                return existing.clone();
+            }
+            let created = CoreStoreCorruption {
+                source,
+                findings,
+                detected_at: crate::shared::now_millis(),
+            };
+            *guard = Some(created.clone());
+            created
+        };
+        let (maintenance, notify) = {
+            let mut hooks = crate::shared::unpoisoned(&self.hooks);
+            (hooks.maintenance.take(), hooks.notify.clone())
+        };
+        if let Some(handle) = maintenance {
+            handle.abort();
+        }
+        if let Err(error) = self.area.mark_corrupt_exit() {
+            eprintln!("[durio] {error}");
+        }
+        let record = serde_json::json!({
+            "at": corruption.detected_at,
+            "event": "store-corruption-halt",
+            "source": corruption.source,
+            "findings": corruption.findings,
+        });
+        if let Err(problem) = crate::host::append_host_log(&self.area, record) {
+            eprintln!("[durio] {problem}");
+        }
+        if let Some(notify) = notify {
+            notify(crate::run_manager::UiEvent::StoreCorruption(
+                corruption.clone(),
+            ));
+        }
+        corruption
+    }
+}
+
+/// 读取 SQLite 连接上最近一次错误码；仅当主错误码为 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB` 时返回错误描述。
+fn read_corruption_err(conn: &Connection) -> Option<String> {
+    // SAFETY: `conn.handle()` 返回当前 `rusqlite::Connection` 持有的有效 `sqlite3*` 句柄；
+    // `sqlite3_errcode` / `sqlite3_errmsg` 在持锁连接上只读查询最近一次错误并立即拷贝为 `String`。
+    unsafe {
+        let handle = conn.handle();
+        let primary = rusqlite::ffi::sqlite3_errcode(handle) & 0xFF;
+        if primary == rusqlite::ffi::SQLITE_CORRUPT || primary == rusqlite::ffi::SQLITE_NOTADB {
+            let msg_ptr = rusqlite::ffi::sqlite3_errmsg(handle);
+            let msg = if msg_ptr.is_null() {
+                format!("SQLite corruption error code {primary}")
+            } else {
+                std::ffi::CStr::from_ptr(msg_ptr)
+                    .to_string_lossy()
+                    .into_owned()
+            };
+            Some(msg)
+        } else {
+            None
+        }
+    }
+}
+
+/// 包装 `rusqlite::Statement`：透传所有语句查询／执行方法，同时在语句释放时检查是否因
+/// `SQLITE_CORRUPT` / `SQLITE_NOTADB` 失败并自动触发停写保护（覆盖 `prepare()?.query_map(...)` 读路径）。
+pub(in crate::store) struct CheckedStatement<'a> {
+    stmt: Option<rusqlite::Statement<'a>>,
+    conn: &'a Connection,
+    corruption: &'a StoreCorruptionGate,
+}
+
+impl<'a> std::ops::Deref for CheckedStatement<'a> {
+    type Target = rusqlite::Statement<'a>;
+
+    fn deref(&self) -> &Self::Target {
+        self.stmt.as_ref().expect("语句尚未释放")
+    }
+}
+
+impl std::ops::DerefMut for CheckedStatement<'_> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.stmt.as_mut().expect("语句尚未释放")
+    }
+}
+
+impl Drop for CheckedStatement<'_> {
+    fn drop(&mut self) {
+        let before = read_corruption_err(self.conn);
+        drop(self.stmt.take());
+        let corruption_msg = before.or_else(|| read_corruption_err(self.conn));
+        if let Some(msg) = corruption_msg {
+            let _ = self.conn.pragma_update(None, "query_only", true);
+            self.corruption
+                .trip(vec![msg], StoreCorruptionSource::Runtime);
+        }
+    }
+}
+
+/// 包装 `rusqlite::Connection`：一旦 `StoreCorruptionGate` 置位即拒绝所有新写入（并启用 `PRAGMA query_only = ON`），
+/// 同时在任意 SQLite 操作命中 `SQLITE_CORRUPT` / `SQLITE_NOTADB` 时立即触发运行中损坏停写闸门（票 152）。
+pub(in crate::store) struct CheckedConn {
+    inner: Connection,
+    corruption: Arc<StoreCorruptionGate>,
+}
+
+impl CheckedConn {
+    fn new(inner: Connection, corruption: Arc<StoreCorruptionGate>) -> Self {
+        Self { inner, corruption }
+    }
+
+    fn halted_error() -> rusqlite::Error {
+        rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error {
+                code: rusqlite::ErrorCode::ReadOnly,
+                extended_code: rusqlite::ffi::SQLITE_READONLY,
+            },
+            Some(STORE_CORRUPT_WRITE_HALT_MSG.to_owned()),
+        )
+    }
+
+    fn enter_read_only_halt(&self) {
+        let _ = self.inner.pragma_update(None, "query_only", true);
+    }
+
+    fn ensure_writable(&self) -> rusqlite::Result<()> {
+        if self.corruption.is_halted() {
+            self.enter_read_only_halt();
+            return Err(Self::halted_error());
+        }
+        Ok(())
+    }
+
+    fn observe_error(&self, err: &rusqlite::Error) {
+        if CoreStore::is_corruption_error(err) {
+            self.enter_read_only_halt();
+            self.corruption
+                .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+        }
+    }
+
+    fn observe<T>(&self, res: rusqlite::Result<T>) -> rusqlite::Result<T> {
+        if let Err(ref err) = res {
+            self.observe_error(err);
+        }
+        res
+    }
+
+    pub(in crate::store) fn execute<P: rusqlite::Params>(
+        &self,
+        sql: &str,
+        params: P,
+    ) -> rusqlite::Result<usize> {
+        self.ensure_writable()?;
+        let res = self.inner.execute(sql, params);
+        self.observe(res)
+    }
+
+    #[cfg(test)]
+    pub(in crate::store) fn execute_batch(&self, sql: &str) -> rusqlite::Result<()> {
+        self.ensure_writable()?;
+        let res = self.inner.execute_batch(sql);
+        self.observe(res)
+    }
+
+    pub(in crate::store) fn query_row<T, P, F>(
+        &self,
+        sql: &str,
+        params: P,
+        f: F,
+    ) -> rusqlite::Result<T>
+    where
+        P: rusqlite::Params,
+        F: FnOnce(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
+    {
+        let res = self.inner.query_row(sql, params, f);
+        self.observe(res)
+    }
+
+    pub(in crate::store) fn prepare(&self, sql: &str) -> rusqlite::Result<CheckedStatement<'_>> {
+        let res = self.inner.prepare(sql);
+        let stmt = self.observe(res)?;
+        Ok(CheckedStatement {
+            stmt: Some(stmt),
+            conn: &self.inner,
+            corruption: &self.corruption,
+        })
+    }
+
+    pub(in crate::store) fn transaction(&mut self) -> rusqlite::Result<CheckedTransaction<'_>> {
+        self.ensure_writable()?;
+        let corruption = self.corruption.clone();
+        match self.inner.transaction() {
+            Ok(tx) => Ok(CheckedTransaction {
+                tx: Some(tx),
+                corruption,
+                committed: false,
+            }),
+            Err(err) => {
+                if CoreStore::is_corruption_error(&err) {
+                    corruption.trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+                }
+                Err(err)
+            }
+        }
+    }
+}
+
+impl std::ops::Deref for CheckedConn {
+    type Target = Connection;
+
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
+}
+
+/// 包装 `rusqlite::Transaction`：保持对 `&rusqlite::Transaction` 与 `&Connection` 的透明解引用，
+/// 同时在语句失败、提交失败或事务因 `SQLITE_CORRUPT`/`SQLITE_NOTADB` 回滚时自动触发停写保护。
+pub(in crate::store) struct CheckedTransaction<'a> {
+    tx: Option<rusqlite::Transaction<'a>>,
+    corruption: Arc<StoreCorruptionGate>,
+    committed: bool,
+}
+
+impl<'a> CheckedTransaction<'a> {
+    fn inner(&self) -> &rusqlite::Transaction<'a> {
+        self.tx.as_ref().expect("事务尚未结束")
+    }
+
+    fn observe<T>(&self, res: rusqlite::Result<T>) -> rusqlite::Result<T> {
+        if let Err(ref err) = res
+            && CoreStore::is_corruption_error(err)
+        {
+            self.corruption
+                .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+        }
+        res
+    }
+
+    pub(in crate::store) fn execute<P: rusqlite::Params>(
+        &self,
+        sql: &str,
+        params: P,
+    ) -> rusqlite::Result<usize> {
+        let res = self.inner().execute(sql, params);
+        self.observe(res)
+    }
+
+    pub(in crate::store) fn query_row<T, P, F>(
+        &self,
+        sql: &str,
+        params: P,
+        f: F,
+    ) -> rusqlite::Result<T>
+    where
+        P: rusqlite::Params,
+        F: FnOnce(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
+    {
+        let res = self.inner().query_row(sql, params, f);
+        self.observe(res)
+    }
+
+    pub(in crate::store) fn prepare(&self, sql: &str) -> rusqlite::Result<CheckedStatement<'_>> {
+        let res = self.inner().prepare(sql);
+        let stmt = self.observe(res)?;
+        Ok(CheckedStatement {
+            stmt: Some(stmt),
+            conn: self.inner(),
+            corruption: &self.corruption,
+        })
+    }
+
+    pub(in crate::store) fn commit(mut self) -> rusqlite::Result<()> {
+        self.committed = true;
+        let tx = self.tx.take().expect("事务尚未结束");
+        let res = tx.commit();
+        if let Err(ref err) = res
+            && CoreStore::is_corruption_error(err)
+        {
+            self.corruption
+                .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+        }
+        res
+    }
+}
+
+impl<'a> std::ops::Deref for CheckedTransaction<'a> {
+    type Target = rusqlite::Transaction<'a>;
+
+    fn deref(&self) -> &Self::Target {
+        self.inner()
+    }
+}
+
+impl Drop for CheckedTransaction<'_> {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+        let Some(tx) = self.tx.take() else {
+            return;
+        };
+        // 在 rusqlite::Transaction 回滚重置错误码之前读取底层连接最近一次 SQLite 错误码；
+        // 捕获辅助函数持 `&Transaction` 写入／查询命中 SQLITE_CORRUPT 或 SQLITE_NOTADB 的情形。
+        let corruption_msg = read_corruption_err(&tx);
+        if corruption_msg.is_some() {
+            let _ = tx.pragma_update(None, "query_only", true);
+        }
+        drop(tx);
+        if let Some(msg) = corruption_msg {
+            self.corruption
+                .trip(vec![msg], StoreCorruptionSource::Runtime);
+        }
+    }
+}
+
+/// [`CoreStore::lock`] 返回的持锁守卫：释放锁时检查底层 SQLite 连接是否命中
+/// `SQLITE_CORRUPT` / `SQLITE_NOTADB`，并在释放互斥锁后无锁触发停写保护（票 152）。
+pub struct CoreStoreGuard<'a> {
+    guard: Option<MutexGuard<'a, CoreStore>>,
+}
+
+impl std::ops::Deref for CoreStoreGuard<'_> {
+    type Target = CoreStore;
+
+    fn deref(&self) -> &Self::Target {
+        self.guard.as_ref().expect("核心库锁守卫尚未释放")
+    }
+}
+
+impl std::ops::DerefMut for CoreStoreGuard<'_> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.guard.as_mut().expect("核心库锁守卫尚未释放")
+    }
+}
+
+impl Drop for CoreStoreGuard<'_> {
+    fn drop(&mut self) {
+        let Some(guard) = self.guard.take() else {
+            return;
+        };
+        let tripped = if !guard.is_corrupt_halted() {
+            read_corruption_err(&guard.conn.inner).map(|msg| {
+                guard.enter_read_only_halt();
+                (guard.corruption.clone(), msg)
+            })
+        } else {
+            None
+        };
+        drop(guard);
+        if let Some((corruption, msg)) = tripped {
+            corruption.trip(vec![msg], StoreCorruptionSource::Runtime);
+        }
+    }
+}
+
 pub struct CoreStore {
-    conn: Connection,
+    conn: CheckedConn,
+    corruption: Arc<StoreCorruptionGate>,
     /// 核心库连接存在期间，本进程一直持有应用数据区独占权（票 19 Q1）。
     _area: Arc<AppDataArea>,
 }
 
 impl CoreStore {
+    /// 判断一次 SQLite 错误是否属于核心库结构损坏（`SQLITE_CORRUPT` 或 `SQLITE_NOTADB`）（票 152）。
+    pub fn is_corruption_error(err: &rusqlite::Error) -> bool {
+        matches!(
+            err.sqlite_error_code(),
+            Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase)
+        )
+    }
+
     /// 打开核心库：新数据区建库；旧版本先保存迁移前快照再前向迁移；较新版本拒绝（票 19 Q11／Q13）。
     /// 成功时附带的结果总是 [`StoreStartup::Ready`]；失败时核心库保持打开前的内容，启动应被阻止。
     #[cfg(test)]
@@ -1470,7 +1910,15 @@ impl CoreStore {
         progress: &dyn Fn(MigrationProgress),
     ) -> Result<(Self, StoreStartup), StoreStartup> {
         let (conn, ready) = startup::open(&area, migrations, progress)?;
-        Ok((Self { conn, _area: area }, ready))
+        let corruption = Arc::new(StoreCorruptionGate::new(area.clone()));
+        Ok((
+            Self {
+                conn: CheckedConn::new(conn, corruption.clone()),
+                corruption,
+                _area: area,
+            },
+            ready,
+        ))
     }
 
     /// 核心库所属的应用数据区（票 145：Run 编排据此按 Workspace 分配 `providers.noindex/`）。
@@ -1478,9 +1926,21 @@ impl CoreStore {
         &self._area
     }
 
+    pub(crate) fn corruption(&self) -> Arc<StoreCorruptionGate> {
+        self.corruption.clone()
+    }
+
+    pub(crate) fn is_corrupt_halted(&self) -> bool {
+        self.corruption.is_halted()
+    }
+
+    pub(crate) fn enter_read_only_halt(&self) {
+        self.conn.enter_read_only_halt();
+    }
+
     /// 关闭底层 `core.db` 文件句柄（替换为内存连接），供核心库移旁替换前释放文件描述符（票 151）。
     pub(crate) fn close_for_replacement(&mut self) -> rusqlite::Result<()> {
-        self.conn = Connection::open_in_memory()?;
+        self.conn = CheckedConn::new(Connection::open_in_memory()?, self.corruption.clone());
         Ok(())
     }
 
@@ -1852,10 +2312,18 @@ impl CoreStore {
     }
 
     /// 取得多处共享的核心库连接；持锁者曾 panic 时不再使用（可能停在写到一半的状态）。
-    pub fn lock(shared: &Mutex<Self>) -> Result<MutexGuard<'_, Self>, String> {
-        shared
+    ///
+    /// 返回的 [`CoreStoreGuard`] 在加锁时若已处于损坏停写态会立即激活 `PRAGMA query_only = ON`，
+    /// 并在释放锁后检查是否命中 `SQLITE_CORRUPT` / `SQLITE_NOTADB`（覆盖直接接收 `&Connection` 的只读／写入辅助函数），
+    /// 从而在零持锁状态下安全触发运行中损坏停写闸门（票 152）。
+    pub fn lock(shared: &Mutex<Self>) -> Result<CoreStoreGuard<'_>, String> {
+        let guard = shared
             .lock()
-            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())
+            .map_err(|_| "核心库连接不可用（锁已损坏）".to_owned())?;
+        if guard.is_corrupt_halted() {
+            guard.enter_read_only_halt();
+        }
+        Ok(CoreStoreGuard { guard: Some(guard) })
     }
 
     /// 全部已登记 Workspace，最近登记的在前。

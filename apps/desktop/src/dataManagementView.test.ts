@@ -1,10 +1,18 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome } from '@durio/protocol';
+import type {
+  CoreStoreCorruption,
+  FullBackupCreated,
+  FullBackupInspection,
+  FullBackupRestoreOutcome,
+} from '@durio/protocol';
 import {
   describeBackupInspection,
   describeCreatedBackup,
+  describeIntegrityReport,
   describeRestoreOutcome,
+  describeStoreCorruption,
+  followStoreCorruption,
   initialDataManagementState,
   isDataManagementBusy,
   reduceDataManagement,
@@ -329,4 +337,92 @@ test('isDataManagementBusy and reduceDataManagement enforce mutual exclusion acr
   assert.equal(reduceDataManagement(state, { type: 'beginCreate' }), state);
   assert.equal(reduceDataManagement(state, { type: 'beginInspect' }), state);
   assert.equal(reduceDataManagement(state, { type: 'beginRestore' }), state);
+  assert.equal(reduceDataManagement(state, { type: 'beginCheckIntegrity' }), state);
+});
+
+test('票 152: describeIntegrityReport, describeStoreCorruption, and integrity check mutual exclusion', () => {
+  const okView = describeIntegrityReport({ ok: true, findings: [], checkedAt: 1_796_040_000_000 });
+  assert.equal(okView.ok, true);
+  assert.equal(okView.tone, 'ok');
+  assert.match(okView.label, /核对通过/);
+  assert.equal(okView.findings.length, 0);
+
+  const badView = describeIntegrityReport({
+    ok: false,
+    findings: ['Tree 3 page 21: btreeInitPage() returns error code 11'],
+    checkedAt: 1_796_040_005_000,
+  });
+  assert.equal(badView.ok, false);
+  assert.equal(badView.tone, 'err');
+  assert.match(badView.label, /损坏.*停写/);
+  assert.match(badView.detail, /重启并进入恢复页面/);
+  assert.deepEqual(badView.findings, ['Tree 3 page 21: btreeInitPage() returns error code 11']);
+
+  const manualBanner = describeStoreCorruption({
+    source: 'manualCheck',
+    findings: ['file is not a database'],
+    detectedAt: 1_796_040_010_000,
+  });
+  assert.equal(manualBanner.sourceLabel, '手动完整性核对');
+  assert.match(manualBanner.summary, /corrupt:<pid>/);
+  assert.match(manualBanner.summary, /绝不自动重建/);
+
+  const runtimeBanner = describeStoreCorruption({
+    source: 'runtime',
+    findings: ['database disk image is malformed'],
+    detectedAt: 1_796_040_010_000,
+  });
+  assert.equal(runtimeBanner.sourceLabel, '运行中核心库操作');
+
+  // Mutual exclusion: while checkingIntegrity is true, backup/restore cannot start.
+  let state = initialDataManagementState();
+  state = reduceDataManagement(state, { type: 'beginCheckIntegrity' });
+  assert.equal(state.checkingIntegrity, true);
+  assert.equal(isDataManagementBusy(state), true);
+  assert.equal(reduceDataManagement(state, { type: 'beginCreate' }), state);
+  assert.equal(reduceDataManagement(state, { type: 'beginInspect' }), state);
+  state = reduceDataManagement(state, {
+    type: 'finishCheckIntegrity',
+    report: { ok: true, findings: [], checkedAt: 1_796_040_000_000 },
+  });
+  assert.equal(state.checkingIntegrity, false);
+  assert.equal(state.integrityNotice?.tone, 'ok');
+});
+
+test('票 152: followStoreCorruption subscribes before snapshot, delivers first corruption once, and unsubscribes cleanly', async () => {
+  let listener: ((c: CoreStoreCorruption) => void) | undefined;
+  let unlistened = false;
+  let resolveSnapshot!: (value: CoreStoreCorruption | null) => void;
+  const snapshotPromise = new Promise<CoreStoreCorruption | null>((res) => {
+    resolveSnapshot = res;
+  });
+  const received: CoreStoreCorruption[] = [];
+
+  const stop = followStoreCorruption(
+    {
+      subscribe: async (onEvent) => {
+        listener = onEvent;
+        return () => {
+          unlistened = true;
+        };
+      },
+      snapshot: () => snapshotPromise,
+    },
+    (c) => received.push(c),
+  );
+
+  await Promise.resolve();
+  const liveEvent: CoreStoreCorruption = {
+    source: 'runtime',
+    findings: ['database disk image is malformed'],
+    detectedAt: 100,
+  };
+  listener?.(liveEvent);
+  resolveSnapshot(liveEvent);
+  await snapshotPromise;
+  await Promise.resolve();
+
+  assert.deepEqual(received, [liveEvent]);
+  stop();
+  assert.equal(unlistened, true);
 });

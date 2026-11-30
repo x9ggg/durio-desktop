@@ -2,13 +2,15 @@
 //! Tauri 的 `setup` 只负责取得数据区并把结果交给 UI。
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use durio_platform::Platform;
 use durio_protocol::app::{
-    FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, FullBackupRestoreRefusal,
-    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, SnapshotRestoreOptions,
-    SnapshotRestored, StartupPhase, StartupReport, StoreStartup, ToolchainStartup,
+    CoreStoreCorruption, FreshStoreCreated, FullBackupCreated, FullBackupInspection,
+    FullBackupRestoreOutcome, FullBackupRestoreRefusal, GatewayStatusUpdate, ModelServiceChange,
+    ModelServiceChanged, SnapshotRestoreOptions, SnapshotRestored, StartupPhase, StartupReport,
+    StoreCorruptionSource, StoreIntegrityReport, StoreStartup, ToolchainStartup,
 };
 use tokio::sync::watch;
 
@@ -44,12 +46,41 @@ pub enum Launched {
     Blocked(Box<BlockedStartup>),
 }
 
-/// 新 schema 被拒与迁移失败两个启动页提供快照恢复（票 115）；其余启动结果不提供。启动报告与恢复命令都用它。
+/// 核心库损坏或无法打开／读取版本（票 152）：被替换的核心库移旁带 `-corrupt` 后缀，且允许「新建空库」。
+fn is_corrupt_startup(store: &StoreStartup) -> bool {
+    matches!(
+        store,
+        StoreStartup::Damaged { .. }
+            | StoreStartup::Unreadable { .. }
+            | StoreStartup::VersionUnreadable { .. }
+    )
+}
+
+/// 启动页是否提供迁移前快照恢复（票 115／152）；启动报告与恢复命令共用同一判定。
 fn offers_snapshot_restore(store: &StoreStartup) -> bool {
     matches!(
         store,
         StoreStartup::NewerSchema { .. } | StoreStartup::MigrationFailed { .. }
-    )
+    ) || is_corrupt_startup(store)
+}
+
+/// 启动页是否提供从完整备份恢复（票 152）；启动报告与恢复命令共用同一判定。
+fn offers_full_backup_restore(store: &StoreStartup) -> bool {
+    match store {
+        StoreStartup::Ready { .. } => false,
+        StoreStartup::NewerSchema { .. }
+        | StoreStartup::MigrationFailed { .. }
+        | StoreStartup::Damaged { .. }
+        | StoreStartup::Unreadable { .. }
+        | StoreStartup::VersionUnreadable { .. }
+        | StoreStartup::SnapshotFailed { .. }
+        | StoreStartup::WriteOpenFailed { .. } => true,
+    }
+}
+
+/// 启动页是否提供「新建空库（历史不可用）」（票 152）；仅损坏或无法读取核心库时允许。
+fn offers_fresh_store(store: &StoreStartup) -> bool {
+    is_corrupt_startup(store)
 }
 
 /// 被阻止的启动：仍持有应用数据区，直到应用退出。
@@ -57,23 +88,29 @@ pub struct BlockedStartup {
     pub report: StartupReport,
     area: Arc<AppDataArea>,
     model: Arc<ModelSources>,
-    /// 序列化快照恢复与完整备份恢复，防止并发写入 `core.db.partial` 与移旁竞态（票 151）。
+    /// 序列化快照恢复、完整备份恢复与新建空库，防止并发写入 `core.db.partial` 与移旁竞态（票 151／152）。
     restore_lock: Arc<tokio::sync::Mutex<()>>,
+    /// 本次启动受阻页是否已显式完成移旁恢复／新建空库：为真时退出不再把旧损坏异常标记写回覆盖（票 152）。
+    recovered: Arc<AtomicBool>,
 }
 
 impl BlockedStartup {
     pub fn shutdown(&self) {
-        self.area.exit_blocked();
+        if self.recovered.load(Ordering::SeqCst) {
+            if let Err(error) = self.area.exit_cleanly() {
+                eprintln!("[durio] {error}");
+            }
+        } else {
+            self.area.exit_blocked();
+        }
     }
 
     fn backup_parts(&self) -> (Arc<AppDataArea>, Arc<ModelSources>, bool) {
-        let corrupt_suffix = matches!(
-            self.report.store,
-            StoreStartup::Damaged { .. }
-                | StoreStartup::Unreadable { .. }
-                | StoreStartup::VersionUnreadable { .. }
-        );
-        (self.area.clone(), self.model.clone(), corrupt_suffix)
+        (
+            self.area.clone(),
+            self.model.clone(),
+            is_corrupt_startup(&self.report.store),
+        )
     }
 
     /// 纯只读检验完整备份（票 151，供启动受阻页与票 152 恢复入口共用）。
@@ -90,11 +127,18 @@ impl BlockedStartup {
         .map_err(|e| format!("检验完整备份任务未完成：{e}"))?
     }
 
-    /// 从完整备份恢复（票 151）：与 `restore_snapshot` 共用序列化互斥锁，避免并发写 `core.db.partial`。
+    /// 从完整备份恢复（票 151／152）：与快照恢复及新建空库共用序列化互斥锁，避免并发写 `core.db.partial`。
     pub async fn restore_from_full_backup(
         &self,
         backup_dir: &Path,
     ) -> Result<FullBackupRestoreOutcome, String> {
+        if !offers_full_backup_restore(&self.report.store) {
+            return Ok(FullBackupRestoreOutcome::Refused {
+                reason: FullBackupRestoreRefusal::Busy {
+                    detail: "当前启动状态不提供从完整备份恢复".into(),
+                },
+            });
+        }
         let Ok(guard) = self.restore_lock.clone().try_lock_owned() else {
             return Ok(FullBackupRestoreOutcome::Refused {
                 reason: FullBackupRestoreRefusal::Busy {
@@ -102,9 +146,16 @@ impl BlockedStartup {
                 },
             });
         };
+        if self.recovered.load(Ordering::SeqCst) {
+            return Ok(FullBackupRestoreOutcome::Refused {
+                reason: FullBackupRestoreRefusal::Busy {
+                    detail: "恢复已完成，应用正在重启，请勿重复操作".into(),
+                },
+            });
+        }
         let (area, model, corrupt_suffix) = self.backup_parts();
         let backup_path = backup_dir.to_path_buf();
-        tokio::task::spawn_blocking(move || {
+        let outcome = tokio::task::spawn_blocking(move || {
             let _guard = guard;
             let blobs = BlobStore::new(area.clone());
             crate::full_backup::restore_backup(
@@ -117,7 +168,14 @@ impl BlockedStartup {
             )
         })
         .await
-        .map_err(|e| format!("从完整备份恢复任务未完成：{e}"))?
+        .map_err(|e| format!("从完整备份恢复任务未完成：{e}"))??;
+        if matches!(outcome, FullBackupRestoreOutcome::Restored { .. }) {
+            if let Err(error) = self.area.exit_cleanly() {
+                eprintln!("[durio] {error}");
+            }
+            self.recovered.store(true, Ordering::SeqCst);
+        }
+        Ok(outcome)
     }
 
     #[cfg(test)]
@@ -132,7 +190,7 @@ impl BlockedStartup {
         if offers_snapshot_restore(&self.report.store) {
             Ok(())
         } else {
-            Err("只有新 schema 被拒或迁移失败的启动页提供快照恢复".into())
+            Err("当前启动受阻状态不提供迁移前快照恢复".into())
         }
     }
 
@@ -147,11 +205,21 @@ impl BlockedStartup {
             return Err("已有一次恢复操作正在进行，请稍候".into());
         };
         self.offers_snapshot_restore()?;
-        let result = crate::snapshot_restore::restore(&self.area, name, SCHEMA_VERSION);
+        if self.recovered.load(Ordering::SeqCst) {
+            return Err("恢复已完成，应用正在重启，请勿重复操作".into());
+        }
+        let corrupt_suffix = is_corrupt_startup(&self.report.store);
+        let result = crate::snapshot_restore::restore_with_suffix(
+            &self.area,
+            name,
+            SCHEMA_VERSION,
+            corrupt_suffix,
+        );
         let mut record = serde_json::json!({
             "at": crate::shared::now_millis(),
             "event": "snapshot-restore",
             "name": name,
+            "corruptSuffix": corrupt_suffix,
         });
         match &result {
             Ok(restored) => record["restored"] = serde_json::json!(restored),
@@ -159,6 +227,49 @@ impl BlockedStartup {
         }
         if let Err(problem) = append_host_log(&self.area, record) {
             eprintln!("[durio] {problem}");
+        }
+        if result.is_ok() {
+            if let Err(error) = self.area.exit_cleanly() {
+                eprintln!("[durio] {error}");
+            }
+            self.recovered.store(true, Ordering::SeqCst);
+        }
+        result
+    }
+
+    /// 新建空库（历史不可用）（票 152、票 19 Q13）：仅损坏或无法读取核心库时允许。
+    /// 将受损 `core.db`（含附属文件）移旁至 `replaced/core-<ms>-corrupt/`，不触碰 `blobs/`、`backups/`、`ledger/`，
+    /// 清除 `exit.marker` 并记宿主日志 `"fresh-store-reset"`，随后由调用方触发应用重启。
+    pub async fn create_fresh_store(&self) -> Result<FreshStoreCreated, String> {
+        if !offers_fresh_store(&self.report.store) {
+            return Err("只有核心库损坏或无法读取时才允许新建空库".into());
+        }
+        let Ok(guard) = self.restore_lock.clone().try_lock_owned() else {
+            return Err("已有一次恢复操作正在进行，请稍候".into());
+        };
+        if self.recovered.load(Ordering::SeqCst) {
+            return Err("恢复已完成，应用正在重启，请勿重复操作".into());
+        }
+        let area = self.area.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            crate::snapshot_restore::sideline_for_fresh_store(&area)
+        })
+        .await
+        .map_err(|e| format!("新建空库任务未完成：{e}"))?;
+        let mut record = serde_json::json!({
+            "at": crate::shared::now_millis(),
+            "event": "fresh-store-reset",
+        });
+        match &result {
+            Ok(created) => record["created"] = serde_json::json!(created),
+            Err(detail) => record["failed"] = serde_json::json!(detail),
+        }
+        if let Err(problem) = append_host_log(&self.area, record) {
+            eprintln!("[durio] {problem}");
+        }
+        if result.is_ok() {
+            self.recovered.store(true, Ordering::SeqCst);
         }
         result
     }
@@ -192,8 +303,10 @@ impl Launched {
 }
 
 pub struct Host {
-    /// 维护作业（票 126）；收束时停下。
+    /// 维护作业（票 126）；收束或损坏停写时停下。
     maintenance: tokio::task::AbortHandle,
+    /// 核心库运行中损坏停写闸门（票 152、票 19 Q13、D2），与 `CoreStore` 共享单源状态。
+    corruption: Arc<crate::store::StoreCorruptionGate>,
     pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
     /// 本次启动对数据区与核心库做了什么。
     pub startup: StartupReport,
@@ -378,14 +491,17 @@ impl Host {
             .await
             .expect("打开核心库的任务不会 panic")
         };
+        let store_startup = match &opened {
+            Ok((_, ready)) => ready.clone(),
+            Err(blocked) => blocked.clone(),
+        };
         let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
             previous_exit: area.previous_exit().clone(),
-            store: match &opened {
-                Ok((_, ready)) => ready.clone(),
-                Err(blocked) => blocked.clone(),
-            },
-            snapshot_restore: opened.as_ref().is_err_and(offers_snapshot_restore),
+            snapshot_restore: offers_snapshot_restore(&store_startup),
+            full_backup_restore: offers_full_backup_restore(&store_startup),
+            fresh_store_reset: offers_fresh_store(&store_startup),
+            store: store_startup,
             ledger_replay: None,
             isolation: None,
             gateway: None,
@@ -400,6 +516,7 @@ impl Host {
                 area,
                 model,
                 restore_lock: Arc::new(tokio::sync::Mutex::new(())),
+                recovered: Arc::new(AtomicBool::new(false)),
             })));
         };
         let blobs = Arc::new(BlobStore::new(area.clone()));
@@ -411,6 +528,7 @@ impl Host {
         // 票 116：快照恢复后的第一次启动，迁移完成、进入主界面之前停用恢复出的保存规则，恰好一次。
         crate::snapshot_restore::disable_rules_after_restore(&area, &mut store)?;
         let model = Arc::new(model.with_known_secrets(area.logs().secrets.clone()));
+        let corruption = store.corruption();
         let store = Arc::new(Mutex::new(store));
         let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
@@ -485,6 +603,7 @@ impl Host {
             area.clone(),
             files.clone(),
         ));
+        let notify_for_corruption = notify.clone();
         let runs = RunManager::start(RunDeps {
             store,
             blobs: blobs.clone(),
@@ -520,8 +639,10 @@ impl Host {
             Arc::new(crate::shared::now_millis),
         )
         .start();
+        corruption.attach_runtime(maintenance.clone(), notify_for_corruption);
         Ok(Launched::Ready(Box::new(Self {
             maintenance,
+            corruption,
             lifecycle,
             startup,
             area,
@@ -744,6 +865,76 @@ impl Host {
         )
     }
 
+    /// 查询运行中核心库是否已进入损坏停写保护态（票 152）。
+    pub fn store_corruption_status(&self) -> Option<CoreStoreCorruption> {
+        self.corruption.status()
+    }
+
+    /// 触发核心库运行中损坏停写闸门：置停写锁、中止维护作业、写 `corrupt:<pid>`、记日志、通知 UI，
+    /// 并将当前核心库连接切至 `PRAGMA query_only = ON`（票 152、D2）。
+    pub(crate) fn halt_on_corruption(
+        &self,
+        findings: Vec<String>,
+        source: StoreCorruptionSource,
+    ) -> CoreStoreCorruption {
+        let corruption = self.corruption.trip(findings, source);
+        if let Ok(store) = CoreStore::lock(self.workbench.store()) {
+            store.enter_read_only_halt();
+        }
+        corruption
+    }
+
+    /// 用户主动核对核心库完整性（票 152、票 19 Q13）：
+    /// 在阻塞线程调用共享的 `run_quick_check(&area.core_db())`；若发现损坏立刻触发停写保护。
+    pub async fn check_store_integrity(&self) -> Result<StoreIntegrityReport, String> {
+        if self.has_shutdown_started() {
+            return Err("应用正在退出或重启，无法核对核心库完整性".into());
+        }
+        let Ok(guard) = self.full_backup_op.clone().try_lock_owned() else {
+            return Err("已有完整备份、恢复或完整性核对正在进行，请稍候再试".into());
+        };
+        let path = self.area.core_db();
+        let findings = tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            crate::store::run_quick_check(&path)
+        })
+        .await
+        .map_err(|e| format!("核心库完整性核对任务未完成：{e}"))??;
+        let checked_at = crate::shared::now_millis();
+        let ok = findings.len() == 1 && findings[0] == "ok";
+        if !ok {
+            self.halt_on_corruption(findings.clone(), StoreCorruptionSource::ManualCheck);
+            return Ok(StoreIntegrityReport {
+                ok: false,
+                findings,
+                checked_at,
+            });
+        }
+        if let Some(existing) = self.store_corruption_status() {
+            return Ok(StoreIntegrityReport {
+                ok: false,
+                findings: existing.findings,
+                checked_at,
+            });
+        }
+        Ok(StoreIntegrityReport {
+            ok: true,
+            findings: Vec::new(),
+            checked_at,
+        })
+    }
+
+    /// 运行中损坏停写态下安全重启进入启动恢复门禁前的宿主收束（票 152、D2）：
+    /// 封锁新受理并关闭 Gateway／监督器／终端，同时保留 `corrupt:<pid>` 标记不抹除。
+    pub async fn prepare_restart_for_recovery(&self) -> Result<(), String> {
+        if !self.corruption.is_halted() {
+            return Err("当前核心库未处于损坏停写态，无需重启进入恢复页面".into());
+        }
+        self.lifecycle.seal_for_recovery();
+        self.shutdown().await;
+        Ok(())
+    }
+
     /// 创建完整备份（票 151）：与 `restore_from_full_backup` 共用序列化锁，并核查退出／受理状态，
     /// 避免只读快照 `VACUUM INTO` 期间被并发恢复或停机移旁 `core.db`。
     pub async fn create_full_backup(
@@ -751,6 +942,12 @@ impl Host {
         parent_dir: &Path,
         app_version: &str,
     ) -> Result<FullBackupCreated, String> {
+        if self.corruption.is_halted() {
+            return Err(
+                "核心库已检测到损坏并进入停写保护态，无法创建完整备份，请先重启并进入恢复页面"
+                    .into(),
+            );
+        }
         let Ok(guard) = self.full_backup_op.clone().try_lock_owned() else {
             return Err("已有完整备份创建或恢复正在进行，请稍候再试".into());
         };
@@ -799,6 +996,13 @@ impl Host {
         &self,
         backup_dir: &Path,
     ) -> Result<FullBackupRestoreOutcome, String> {
+        if self.corruption.is_halted() {
+            return Ok(FullBackupRestoreOutcome::Refused {
+                reason: FullBackupRestoreRefusal::Busy {
+                    detail: "核心库已进入损坏停写保护态，请先点击顶部横幅「重启并进入恢复页面」，在启动恢复门禁中执行恢复".into(),
+                },
+            });
+        }
         let Ok(_guard) = self.full_backup_op.try_lock() else {
             return Ok(FullBackupRestoreOutcome::Refused {
                 reason: FullBackupRestoreRefusal::Busy {
@@ -1855,6 +2059,8 @@ mod tests {
                     snapshot: None,
                 },
                 snapshot_restore: true,
+                full_backup_restore: true,
+                fresh_store_reset: false,
                 ledger_replay: None,
                 isolation: None,
                 gateway: None,
@@ -1863,6 +2069,7 @@ mod tests {
             area,
             model: Arc::new(ModelSources::unconfigured()),
             restore_lock: Arc::new(tokio::sync::Mutex::new(())),
+            recovered: Arc::new(AtomicBool::new(false)),
         };
 
         let options = blocked.snapshot_restore_options().unwrap();
@@ -1877,17 +2084,34 @@ mod tests {
     #[tokio::test]
     async fn other_blocked_pages_do_not_offer_snapshot_restore() {
         let data = tempfile::tempdir().unwrap();
-        std::fs::write(data.path().join("core.db"), [b'x'; 4096]).unwrap();
+        {
+            let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+            for sql in &crate::store::MIGRATIONS[..6] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", 6).unwrap();
+        }
+        // 在 backups 路径放置普通文件阻碍创建迁移前快照目录，稳定触发 SnapshotFailed。
+        std::fs::write(data.path().join("backups"), b"not a directory").unwrap();
+
         let Launched::Blocked(blocked) = start_on(data.path()).await else {
-            panic!("an unreadable store blocks the start");
+            panic!("failing to create pre-migration snapshot must block with SnapshotFailed");
         };
+        assert!(matches!(
+            blocked.report.store,
+            StoreStartup::SnapshotFailed { .. }
+        ));
         assert!(!blocked.report.snapshot_restore);
+        assert!(blocked.report.full_backup_restore);
+        assert!(!blocked.report.fresh_store_reset);
 
         let listed = blocked.snapshot_restore_options().unwrap_err();
         let restored = blocked.restore_snapshot("core-v6-x.db").unwrap_err();
+        let fresh = blocked.create_fresh_store().await.unwrap_err();
 
-        assert!(listed.contains("新 schema 被拒或迁移失败"), "{listed}");
+        assert!(listed.contains("不提供迁移前快照恢复"), "{listed}");
         assert_eq!(restored, listed);
+        assert!(fresh.contains("新建空库"), "{fresh}");
         blocked.shutdown();
     }
 
@@ -2818,5 +3042,745 @@ mod tests {
             Some(RunControlKind::Resume)
         );
         host.shutdown().await;
+    }
+
+    async fn start_on_capturing(data: &Path) -> (Launched, Arc<Mutex<Vec<UiEvent>>>) {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink = events.clone();
+        let launched = Host::start(
+            Arc::new(AppDataArea::reacquire(data).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(data.join("cache/exec")),
+            ModelSources::unconfigured(),
+            Box::new(move |ev| sink.lock().unwrap().push(ev)),
+        )
+        .await
+        .unwrap();
+        (launched, events)
+    }
+
+    /// 刷平 WAL 后定点破坏指定表的根 B-tree 页（位于页 2 及以后，不动页 1 文件头与 `sqlite_schema`）。
+    fn corrupt_table_root_page(core_db: &Path, table: &str) {
+        use std::io::{Seek, SeekFrom, Write};
+        let (page_size, rootpage): (usize, usize) = {
+            let conn = rusqlite::Connection::open(core_db).unwrap();
+            conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+                .unwrap();
+            let page_size: usize = conn
+                .pragma_query_value(None, "page_size", |r| r.get(0))
+                .unwrap();
+            let rootpage: usize = conn
+                .query_row(
+                    "SELECT rootpage FROM sqlite_schema WHERE type = 'table' AND name = ?1",
+                    [table],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            (page_size, rootpage)
+        };
+        assert!(rootpage >= 2, "table {table} rootpage must be >= 2");
+        let offset = ((rootpage - 1) * page_size) as u64;
+        let mut file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(core_db)
+            .unwrap();
+        file.seek(SeekFrom::Start(offset)).unwrap();
+        file.write_all(&[0xFFu8; 64]).unwrap();
+        file.sync_all().unwrap();
+    }
+
+    /// 票 152：统一恢复能力开关单源矩阵（所有 8 种 `StoreStartup` 变体）及非损坏态拒绝新建空库。
+    #[tokio::test]
+    async fn startup_report_capability_flags_match_single_source_matrix() {
+        use durio_protocol::app::IntegrityCheck;
+        let cases = [
+            (
+                StoreStartup::Ready {
+                    integrity: IntegrityCheck::NotRun,
+                    schema: SchemaChange::Current {
+                        version: SCHEMA_VERSION,
+                    },
+                },
+                (false, false, false),
+            ),
+            (
+                StoreStartup::NewerSchema {
+                    integrity: IntegrityCheck::NotRun,
+                    found: SCHEMA_VERSION + 1,
+                    supported: SCHEMA_VERSION,
+                },
+                (true, true, false),
+            ),
+            (
+                StoreStartup::MigrationFailed {
+                    integrity: IntegrityCheck::NotRun,
+                    from: 6,
+                    to: SCHEMA_VERSION,
+                    failed_version: 7,
+                    detail: "boom".into(),
+                    snapshot: None,
+                },
+                (true, true, false),
+            ),
+            (
+                StoreStartup::Damaged {
+                    findings: vec!["corrupt".into()],
+                },
+                (true, true, true),
+            ),
+            (
+                StoreStartup::Unreadable {
+                    detail: "io".into(),
+                },
+                (true, true, true),
+            ),
+            (
+                StoreStartup::VersionUnreadable {
+                    integrity: IntegrityCheck::NotRun,
+                    detail: "bad".into(),
+                },
+                (true, true, true),
+            ),
+            (
+                StoreStartup::SnapshotFailed {
+                    integrity: IntegrityCheck::NotRun,
+                    from: 6,
+                    to: SCHEMA_VERSION,
+                    detail: "disk full".into(),
+                },
+                (false, true, false),
+            ),
+            (
+                StoreStartup::WriteOpenFailed {
+                    integrity: IntegrityCheck::NotRun,
+                    from: SCHEMA_VERSION,
+                    to: SCHEMA_VERSION,
+                    detail: "readonly".into(),
+                    snapshot: None,
+                },
+                (false, true, false),
+            ),
+        ];
+        for (store, expected) in cases {
+            let actual = (
+                offers_snapshot_restore(&store),
+                offers_full_backup_restore(&store),
+                offers_fresh_store(&store),
+            );
+            assert_eq!(actual, expected, "capability mismatch for {store:?}");
+        }
+
+        // 端到端：NewerSchema 进入受阻页时允许完整备份与快照恢复，拒绝新建空库。
+        let data = tempfile::tempdir().unwrap();
+        {
+            let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
+            conn.pragma_update(None, "user_version", SCHEMA_VERSION + 5)
+                .unwrap();
+        }
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("newer schema must block");
+        };
+        assert!(blocked.report.snapshot_restore);
+        assert!(blocked.report.full_backup_restore);
+        assert!(!blocked.report.fresh_store_reset);
+        let err = blocked.create_fresh_store().await.unwrap_err();
+        assert!(
+            err.contains("只有核心库损坏或无法读取时才允许新建空库"),
+            "{err}"
+        );
+        blocked.shutdown();
+    }
+
+    /// 票 152：主动 `check_store_integrity` 在完好库通过；命中损坏时立即停写、停维护、写 `corrupt:<pid>`、
+    /// 发 `UiEvent::StoreCorruption`、关闭／重启前不抹除标记，且重启必进损坏恢复门禁且原库不被改动。
+    #[tokio::test]
+    async fn check_store_integrity_ok_on_healthy_db_and_trips_write_halt_on_damaged_db() {
+        let data = tempfile::tempdir().unwrap();
+        let ws_dir = tempfile::tempdir().unwrap();
+        let other_ws = tempfile::tempdir().unwrap();
+        let backup_out = tempfile::tempdir().unwrap();
+        let (Launched::Ready(host), events) = start_on_capturing(data.path()).await else {
+            panic!("fresh data area must start ready");
+        };
+
+        // 1. 写入一条真实 Run（确保 turn 表有数据页），完好库主动核对返回 ok: true。
+        {
+            let mut store = CoreStore::lock(host.workbench.store()).unwrap();
+            let ws = store
+                .register_workspace(ws_dir.path().to_str().unwrap())
+                .unwrap();
+            let binding = durio_protocol::app::ProviderBinding {
+                agent_provider: "pi-sdk".into(),
+                sdk_package: "pkg".into(),
+                sdk_version: "1".into(),
+                adapter_version: "1".into(),
+                service_id: None,
+                model_service: "svc".into(),
+                model_id: "m".into(),
+                protocol: "openai-responses".into(),
+                upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                credential_source: None,
+                model_source: None,
+                parameters: None,
+            };
+            store
+                .accept_run(crate::store::NewRun {
+                    run_id: "r-check",
+                    workspace_id: &ws.id,
+                    input: "hello",
+                    binding: &binding,
+                })
+                .unwrap();
+            store
+                .finish_run(
+                    "r-check",
+                    &durio_protocol::app::RunStatus::Completed,
+                    Some("ok"),
+                )
+                .unwrap();
+        }
+        let ok_report = host.check_store_integrity().await.unwrap();
+        assert!(ok_report.ok, "{ok_report:?}");
+        assert!(ok_report.findings.is_empty());
+        assert_eq!(host.store_corruption_status(), None);
+        assert!(host.prepare_restart_for_recovery().await.is_err());
+
+        // 2. 外部篡改 turn 根页，再次运行主动完整性核对。
+        corrupt_table_root_page(&data.path().join("core.db"), "turn");
+        let bad_report = host.check_store_integrity().await.unwrap();
+        assert!(!bad_report.ok, "{bad_report:?}");
+        assert!(!bad_report.findings.is_empty());
+
+        let status = host
+            .store_corruption_status()
+            .expect("corruption status must be set");
+        assert_eq!(status.source, StoreCorruptionSource::ManualCheck);
+        assert_eq!(status.findings, bad_report.findings);
+        assert!(
+            events
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, UiEvent::StoreCorruption(c) if c.source == StoreCorruptionSource::ManualCheck)),
+            "UiEvent::StoreCorruption must be emitted"
+        );
+        let marker = std::fs::read_to_string(data.path().join("exit.marker")).unwrap();
+        assert!(
+            marker.starts_with("corrupt:"),
+            "unexpected marker: {marker}"
+        );
+        let host_log = std::fs::read_to_string(data.path().join("logs/host.log")).unwrap();
+        assert!(
+            host_log.contains("\"event\":\"store-corruption-halt\""),
+            "halt event must be logged: {host_log}"
+        );
+
+        // 3. 停写保护：新写入、启动新 Run、创建／恢复完整备份与维护作业均被阻止。
+        let write_err = CoreStore::lock(host.workbench.store())
+            .unwrap()
+            .register_workspace(other_ws.path().to_str().unwrap())
+            .unwrap_err();
+        assert!(
+            write_err.to_string().contains("停写保护态")
+                || write_err.to_string().contains("readonly"),
+            "unexpected write error: {write_err}"
+        );
+        let readiness = host.runs.readiness();
+        assert!(
+            readiness
+                .blocked
+                .as_deref()
+                .is_some_and(|r| r.contains("核心库已检测到损坏")),
+            "{readiness:?}"
+        );
+        let backup_err = host
+            .create_full_backup(backup_out.path(), "0.1.0")
+            .await
+            .unwrap_err();
+        assert!(backup_err.contains("停写保护态"), "{backup_err}");
+        let restore_refused = host
+            .restore_from_full_backup(backup_out.path())
+            .await
+            .unwrap();
+        assert!(
+            matches!(
+                restore_refused,
+                FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::Busy { .. }
+                }
+            ),
+            "{restore_refused:?}"
+        );
+
+        // 维护作业应因停写闸门直接早退，不回收过期孤儿 Blob 也不修剪快照。
+        let orphan_blob = host
+            .blobs
+            .put(b"orphan while halted", "text/plain")
+            .unwrap();
+        let orphan_path = host.blobs.path_for_test(orphan_blob.id());
+        std::fs::File::open(&orphan_path)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(2 * 86_400))
+            .unwrap();
+        let saved_snaps = five_snapshots(data.path());
+        crate::maintenance::Maintenance::new(
+            host.workbench.store().clone(),
+            host.blobs.clone(),
+            host.area.clone(),
+            Arc::new(crate::shared::now_millis),
+        )
+        .run_once();
+        assert!(
+            orphan_path.exists(),
+            "halted maintenance must not delete blobs"
+        );
+        let mut expected_snaps = saved_snaps.clone();
+        expected_snaps.sort();
+        assert_eq!(
+            backups(data.path()),
+            expected_snaps,
+            "halted maintenance must not prune snapshots"
+        );
+
+        // 4. 安全重启收束不抹除 corrupt:<pid> 标记，再次启动必进 BlockedStartup (Damaged) 且原库字节不变。
+        host.prepare_restart_for_recovery().await.unwrap();
+        drop(host);
+        let marker_after = std::fs::read_to_string(data.path().join("exit.marker")).unwrap();
+        assert!(
+            marker_after.starts_with("corrupt:"),
+            "shutdown must preserve corrupt marker: {marker_after}"
+        );
+        let damaged_sha = crate::test_support::sha256(&data.path().join("core.db"));
+
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("restart after corruption halt must enter BlockedStartup");
+        };
+        assert!(
+            matches!(blocked.report.store, StoreStartup::Damaged { .. }),
+            "{:?}",
+            blocked.report.store
+        );
+        assert!(blocked.report.snapshot_restore);
+        assert!(blocked.report.full_backup_restore);
+        assert!(blocked.report.fresh_store_reset);
+        assert_eq!(
+            crate::test_support::sha256(&data.path().join("core.db")),
+            damaged_sha,
+            "damaged core.db must remain byte-for-byte untouched"
+        );
+        blocked.shutdown();
+    }
+
+    /// 票 152：运行中常规数据库操作命中真实 `SQLITE_CORRUPT` 自动触发停写闸门（`source: Runtime`），
+    /// 发出通知、拒写、保留 `corrupt:<pid>` 并在重启后强制进入启动恢复门禁。
+    #[tokio::test]
+    async fn runtime_sqlite_corrupt_automatically_trips_write_halt_and_blocks_next_start() {
+        let data = tempfile::tempdir().unwrap();
+        let ws_dir = tempfile::tempdir().unwrap();
+        let other_ws = tempfile::tempdir().unwrap();
+
+        // 阶段 1：正常启动写入 Workspace 与已结束 Run，然后干净关闭。
+        {
+            let Launched::Ready(host) = start_on(data.path()).await else {
+                panic!("fresh start must succeed");
+            };
+            {
+                let mut store = CoreStore::lock(host.workbench.store()).unwrap();
+                let ws = store
+                    .register_workspace(ws_dir.path().to_str().unwrap())
+                    .unwrap();
+                let binding = durio_protocol::app::ProviderBinding {
+                    agent_provider: "pi-sdk".into(),
+                    sdk_package: "pkg".into(),
+                    sdk_version: "1".into(),
+                    adapter_version: "1".into(),
+                    service_id: None,
+                    model_service: "svc".into(),
+                    model_id: "m".into(),
+                    protocol: "openai-responses".into(),
+                    upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                    relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                    credential_source: None,
+                    model_source: None,
+                    parameters: None,
+                };
+                store
+                    .accept_run(crate::store::NewRun {
+                        run_id: "r-rt",
+                        workspace_id: &ws.id,
+                        input: "prompt text",
+                        binding: &binding,
+                    })
+                    .unwrap();
+                store
+                    .finish_run(
+                        "r-rt",
+                        &durio_protocol::app::RunStatus::Completed,
+                        Some("reply"),
+                    )
+                    .unwrap();
+            }
+            host.shutdown().await;
+        }
+
+        // 阶段 2：在干净退出后仅破坏 `turn` 数据表根页（页 1 与 sqlite_schema 保持完好，故重启按 Q13 跳过 quick_check 进入主界面）。
+        corrupt_table_root_page(&data.path().join("core.db"), "turn");
+
+        let (Launched::Ready(host), events) = start_on_capturing(data.path()).await else {
+            panic!(
+                "clean exit with intact header/schema enters Ready until runtime touches corrupt page"
+            );
+        };
+        assert_eq!(host.store_corruption_status(), None);
+
+        // 阶段 3：真实运行期读取 `run_detail("r-rt")` 触及损坏的 `turn` 页，触发真实 SQLITE_CORRUPT。
+        let read_err = host.runs.run_detail("r-rt").unwrap_err();
+        assert!(
+            read_err.contains("malformed") || read_err.contains("corrupt"),
+            "expected SQLITE_CORRUPT error: {read_err}"
+        );
+
+        let status = host
+            .store_corruption_status()
+            .expect("runtime SQLITE_CORRUPT must trip StoreCorruptionGate automatically");
+        assert_eq!(status.source, StoreCorruptionSource::Runtime);
+        assert!(
+            events
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, UiEvent::StoreCorruption(c) if c.source == StoreCorruptionSource::Runtime)),
+            "UiEvent::StoreCorruption(Runtime) must be emitted"
+        );
+        assert!(
+            std::fs::read_to_string(data.path().join("exit.marker"))
+                .unwrap()
+                .starts_with("corrupt:")
+        );
+
+        // 后续任意新写入被立即拒绝。
+        let write_err = CoreStore::lock(host.workbench.store())
+            .unwrap()
+            .register_workspace(other_ws.path().to_str().unwrap())
+            .unwrap_err();
+        assert!(
+            write_err.to_string().contains("停写保护态")
+                || write_err.to_string().contains("readonly"),
+            "subsequent write must be blocked: {write_err}"
+        );
+
+        // 普通 shutdown 同样不得抹除 corrupt:<pid>。
+        host.shutdown().await;
+        drop(host);
+        assert!(
+            std::fs::read_to_string(data.path().join("exit.marker"))
+                .unwrap()
+                .starts_with("corrupt:")
+        );
+
+        // 重启必进入启动恢复门禁（Damaged）。
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("next start after runtime corruption must enter BlockedStartup");
+        };
+        assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
+        assert!(blocked.report.snapshot_restore);
+        assert!(blocked.report.full_backup_restore);
+        assert!(blocked.report.fresh_store_reset);
+        blocked.shutdown();
+    }
+
+    /// 票 152：启动恢复门禁三条恢复路径端到端验证（均从 `corrupt:<pid>` 损坏阻断态出发）：
+    /// (a) 从完整备份恢复（`-corrupt` 移旁 + 重放账本 + 停用保存规则）；
+    /// (b) 从迁移前快照恢复（`-corrupt` 移旁 + 重启迁移 + 重放账本）；
+    /// (c) 新建空库（`-corrupt` 移旁 + 锁互斥 + 保留 `blobs/`/`backups/`/`ledger/` + 干净空库就绪）。
+    #[tokio::test]
+    async fn blocked_startup_all_three_recovery_paths_from_corrupt_state_end_to_end() {
+        // --- (a) 从完整备份恢复 ---
+        {
+            let data = tempfile::tempdir().unwrap();
+            let ws_dir = tempfile::tempdir().unwrap();
+            let backup_out = tempfile::tempdir().unwrap();
+            let Launched::Ready(host) = start_on(data.path()).await else {
+                panic!("fresh start");
+            };
+            let ws_id = {
+                let mut store = CoreStore::lock(host.workbench.store()).unwrap();
+                let ws = store
+                    .register_workspace(ws_dir.path().to_str().unwrap())
+                    .unwrap();
+                let binding = durio_protocol::app::ProviderBinding {
+                    agent_provider: "pi-sdk".into(),
+                    sdk_package: "pkg".into(),
+                    sdk_version: "1".into(),
+                    adapter_version: "1".into(),
+                    service_id: None,
+                    model_service: "svc".into(),
+                    model_id: "m".into(),
+                    protocol: "openai-responses".into(),
+                    upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                    relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                    credential_source: None,
+                    model_source: None,
+                    parameters: None,
+                };
+                store
+                    .accept_run(crate::store::NewRun {
+                        run_id: "r-full",
+                        workspace_id: &ws.id,
+                        input: "SECRET_BEFORE_CLEANUP",
+                        binding: &binding,
+                    })
+                    .unwrap();
+                store
+                    .finish_run(
+                        "r-full",
+                        &durio_protocol::app::RunStatus::Completed,
+                        Some("SECRET_REPLY"),
+                    )
+                    .unwrap();
+                // 种一条保存的工作区规则，验证完整备份恢复重启后自动停用（RuleDisabled::SnapshotRestore）。
+                store.inject_failure_for_test(&format!(
+                    "PRAGMA foreign_keys = OFF;
+                     INSERT INTO workspace_rule_set (workspace_id, version) VALUES ('{}', 1);
+                     INSERT INTO workspace_rule
+                         (id, workspace_id, path, action, purpose, approval_id, saved_at, removed_at)
+                         VALUES (1, '{}', '/synthetic/ext', 'read', 'test', 'ap-1', 1, NULL);",
+                    ws.id, ws.id
+                ));
+                ws.id
+            };
+            let created = host
+                .create_full_backup(backup_out.path(), "0.1.0")
+                .await
+                .unwrap();
+            // 备份之后执行内容清理，写入撤回账本。
+            host.cleanup
+                .clean(
+                    &ws_id,
+                    &durio_protocol::app::RunSelection::Runs {
+                        run_ids: vec!["r-full".into()],
+                    },
+                    &Default::default(),
+                )
+                .unwrap();
+            host.shutdown().await;
+            drop(host);
+
+            std::fs::write(data.path().join("core.db"), b"CORRUPTED_CORE_DB_A").unwrap();
+            std::fs::write(data.path().join("exit.marker"), "corrupt:99991").unwrap();
+
+            let Launched::Blocked(blocked) = start_on(data.path()).await else {
+                panic!("corrupt store must block");
+            };
+            assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
+            assert!(
+                blocked.report.full_backup_restore
+                    && blocked.report.snapshot_restore
+                    && blocked.report.fresh_store_reset
+            );
+            let outcome = blocked
+                .restore_from_full_backup(Path::new(&created.directory))
+                .await
+                .unwrap();
+            let FullBackupRestoreOutcome::Restored { replaced, .. } = outcome else {
+                panic!("expected Restored, got {outcome:?}");
+            };
+            assert!(replaced.ends_with("-corrupt"), "{replaced}");
+            assert!(
+                blocked
+                    .create_fresh_store()
+                    .await
+                    .unwrap_err()
+                    .contains("恢复已完成"),
+                "duplicate recovery action must be refused"
+            );
+            blocked.shutdown();
+            drop(blocked);
+
+            let Launched::Ready(restarted) = start_on(data.path()).await else {
+                panic!("restored full backup must start ready");
+            };
+            assert_eq!(restarted.startup.ledger_replay, Some(1));
+            assert_eq!(
+                restarted
+                    .runs
+                    .run_detail("r-full")
+                    .unwrap()
+                    .unwrap()
+                    .run
+                    .input,
+                "",
+                "cleaned content must stay cleared after ledger replay"
+            );
+            let rules = restarted.runs.workspace_rules(&ws_id).unwrap();
+            assert_eq!(rules.rules.len(), 1);
+            assert_eq!(
+                rules.rules[0].disabled,
+                Some(RuleDisabled::SnapshotRestore),
+                "saved workspace rule must be disabled after restore"
+            );
+            restarted.shutdown().await;
+        }
+
+        // --- (b) 从迁移前快照恢复 ---
+        {
+            let (data, project) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+            let (workspace_id, run_id) =
+                a_finished_run_before_the_cleanup_column(data.path(), project.path());
+            let Launched::Ready(host) = start_on(data.path()).await else {
+                panic!("upgrade start must succeed");
+            };
+            host.cleanup
+                .clean(
+                    &workspace_id,
+                    &durio_protocol::app::RunSelection::Runs {
+                        run_ids: vec![run_id.clone()],
+                    },
+                    &Default::default(),
+                )
+                .unwrap();
+            host.shutdown().await;
+            drop(host);
+
+            std::fs::write(data.path().join("core.db"), b"CORRUPTED_CORE_DB_B").unwrap();
+            std::fs::write(data.path().join("exit.marker"), "corrupt:99992").unwrap();
+
+            let Launched::Blocked(blocked) = start_on(data.path()).await else {
+                panic!("corrupt store must block");
+            };
+            assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
+            let options = blocked.snapshot_restore_options().unwrap();
+            assert_eq!(options.snapshots.len(), 1);
+            let restored = blocked
+                .restore_snapshot(&options.snapshots[0].name)
+                .unwrap();
+            assert!(restored.replaced.ends_with("-corrupt"), "{restored:?}");
+            blocked.shutdown();
+            drop(blocked);
+
+            let Launched::Ready(restarted) = start_on(data.path()).await else {
+                panic!("restored snapshot must migrate and open");
+            };
+            assert!(
+                matches!(
+                    restarted.startup.store,
+                    StoreStartup::Ready {
+                        schema: SchemaChange::Upgraded { .. },
+                        ..
+                    }
+                ),
+                "{:?}",
+                restarted.startup.store
+            );
+            assert_eq!(restarted.startup.ledger_replay, Some(1));
+            assert_eq!(
+                restarted
+                    .runs
+                    .run_detail(&run_id)
+                    .unwrap()
+                    .unwrap()
+                    .run
+                    .input,
+                ""
+            );
+            restarted.shutdown().await;
+        }
+
+        // --- (c) 新建空库（历史不可用）---
+        {
+            let data = tempfile::tempdir().unwrap();
+            let ws_dir = tempfile::tempdir().unwrap();
+            let Launched::Ready(host) = start_on(data.path()).await else {
+                panic!("fresh start");
+            };
+            {
+                let mut store = CoreStore::lock(host.workbench.store()).unwrap();
+                store
+                    .register_workspace(ws_dir.path().to_str().unwrap())
+                    .unwrap();
+            }
+            let blob = host.blobs.put(b"preserve this blob", "text/plain").unwrap();
+            let blob_path = host.blobs.path_for_test(blob.id());
+            std::fs::create_dir_all(data.path().join("backups")).unwrap();
+            let snap_path = data.path().join("backups/core-v55-keep.db");
+            std::fs::write(&snap_path, b"keep backup").unwrap();
+            std::fs::create_dir_all(data.path().join("ledger")).unwrap();
+            let ledger_path = data.path().join("ledger/erasures.jsonl");
+            std::fs::write(
+                &ledger_path,
+                b"{\"kind\":\"erasure\",\"at\":1,\"runIds\":[\"r-old\"]}\n",
+            )
+            .unwrap();
+            host.shutdown().await;
+            drop(host);
+
+            std::fs::write(data.path().join("core.db"), b"CORRUPTED_CORE_DB_C").unwrap();
+            std::fs::write(data.path().join("core.db-wal"), b"CORRUPTED_WAL_C").unwrap();
+            std::fs::write(data.path().join("exit.marker"), "corrupt:99993").unwrap();
+
+            let Launched::Blocked(blocked) = start_on(data.path()).await else {
+                panic!("corrupt store must block");
+            };
+            assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
+            assert!(blocked.report.fresh_store_reset);
+
+            // restore_lock 并发互斥保护
+            {
+                let _held = blocked.lock_restore_for_test();
+                let busy = blocked.create_fresh_store().await.unwrap_err();
+                assert!(busy.contains("正在进行"), "{busy}");
+            }
+
+            let created = blocked.create_fresh_store().await.unwrap();
+            let replaced = created.replaced.expect("damaged core.db must be sidelined");
+            assert!(replaced.ends_with("-corrupt"), "{replaced}");
+            assert_eq!(
+                std::fs::read(Path::new(&replaced).join("core.db")).unwrap(),
+                b"CORRUPTED_CORE_DB_C"
+            );
+            assert_eq!(
+                std::fs::read(Path::new(&replaced).join("core.db-wal")).unwrap(),
+                b"CORRUPTED_WAL_C"
+            );
+            assert!(blob_path.exists(), "blobs/ must not be deleted");
+            assert!(snap_path.exists(), "backups/ must not be deleted");
+            assert!(ledger_path.exists(), "ledger/ must not be deleted");
+            assert!(
+                std::fs::read_to_string(data.path().join("logs/host.log"))
+                    .unwrap()
+                    .contains("\"event\":\"fresh-store-reset\"")
+            );
+            assert!(
+                blocked
+                    .create_fresh_store()
+                    .await
+                    .unwrap_err()
+                    .contains("恢复已完成")
+            );
+            blocked.shutdown();
+            drop(blocked);
+
+            let Launched::Ready(restarted) = start_on(data.path()).await else {
+                panic!("fresh store reset must restart cleanly into Ready");
+            };
+            assert!(
+                matches!(
+                    restarted.startup.store,
+                    StoreStartup::Ready {
+                        schema: SchemaChange::Created {
+                            version: SCHEMA_VERSION
+                        },
+                        ..
+                    }
+                ),
+                "{:?}",
+                restarted.startup.store
+            );
+            assert!(restarted.runs.runs().unwrap().is_empty());
+            assert!(restarted.workbench.current().unwrap().is_none());
+            restarted.shutdown().await;
+        }
     }
 }

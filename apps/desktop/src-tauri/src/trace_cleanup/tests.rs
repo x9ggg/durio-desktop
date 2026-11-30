@@ -886,3 +886,67 @@ async fn project_scope_cleanup_and_erasure_include_sibling_and_removed_workspace
     assert_eq!(store.workspace_history_gaps(&ws_b).unwrap().len(), 1);
     assert_eq!(store.workspace_history_gaps(&ws_c).unwrap().len(), 1);
 }
+
+/// 票 152：`parse_replaced_dir`、`in_app_copies` 与 `storage_usage::measure` 统一识别 `replaced/core-<ms>-corrupt/`。
+#[tokio::test]
+async fn in_app_copies_and_storage_usage_recognize_corrupt_replaced_dirs() {
+    use durio_protocol::app::{InAppCopy, InAppCopyKind};
+
+    let fx = fx().await;
+    fx.batch(true);
+    fx.finish();
+    let (project_id, accepted) = {
+        let store = fx.store.lock().unwrap();
+        let project_id = store.current_project().unwrap().unwrap().project.id;
+        let accepted = store
+            .run_detail(&fx.run_id)
+            .unwrap()
+            .unwrap()
+            .run
+            .accepted_at;
+        (project_id, accepted)
+    };
+    let replaced = fx.area.root().join("replaced");
+    let old_corrupt = replaced.join(format!("core-{}-corrupt", accepted - 86_400_000));
+    let normal_replaced = replaced.join(format!("core-{}", accepted + 1_000));
+    let corrupt_replaced = replaced.join(format!("core-{}-corrupt", accepted + 2_000));
+    for (dir, payload) in [
+        (&old_corrupt, b"old-corrupt-bytes".as_slice()),
+        (&normal_replaced, b"normal-replaced-bytes".as_slice()),
+        (&corrupt_replaced, b"new-corrupt-db-bytes".as_slice()),
+    ] {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join("core.db"), payload).unwrap();
+    }
+    std::fs::write(corrupt_replaced.join("core.db-wal"), b"corrupt-wal").unwrap();
+
+    let (copies, unverified) = super::in_app_copies(&fx.area, accepted);
+    assert_eq!(unverified, None);
+    assert_eq!(
+        copies,
+        vec![
+            InAppCopy {
+                kind: InAppCopyKind::Replaced,
+                path: normal_replaced.display().to_string(),
+                saved_at: accepted + 1_000,
+                outcome: None,
+            },
+            InAppCopy {
+                kind: InAppCopyKind::Replaced,
+                path: corrupt_replaced.display().to_string(),
+                saved_at: accepted + 2_000,
+                outcome: None,
+            },
+        ],
+        "both normal and -corrupt replaced dirs after earliest are listed, while older -corrupt dir is excluded"
+    );
+
+    let usage = crate::storage_usage::measure(&fx.store, &fx.area, &project_id).unwrap();
+    assert_eq!(usage.global.replaced_count, 3);
+    let expected_replaced_bytes = b"old-corrupt-bytes".len() as u64
+        + b"normal-replaced-bytes".len() as u64
+        + b"new-corrupt-db-bytes".len() as u64
+        + b"corrupt-wal".len() as u64;
+    assert_eq!(usage.global.replaced_bytes, expected_replaced_bytes);
+    assert!(usage.global.total_bytes >= expected_replaced_bytes);
+}
