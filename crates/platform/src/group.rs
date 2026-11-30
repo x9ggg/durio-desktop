@@ -438,6 +438,9 @@ mod tests {
         fn create_private_dir(&self, _: &Path) -> io::Result<()> {
             unreachable!()
         }
+        fn exclude_from_backup(&self, _: &Path) -> io::Result<()> {
+            unreachable!()
+        }
         fn own_process_group(&self, _: &mut tokio::process::Command) {
             unreachable!()
         }

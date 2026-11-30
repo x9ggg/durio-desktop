@@ -11,7 +11,7 @@
 // 票 57：bash 多两个参数——命令需要的 Workspace 之外资源（`access`）与用途（`purpose`）。它们只是请求，原样交给宿主；
 // 是否执行由宿主按有效授权与用户的批准决定，Gateway 不做判断。
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute } from 'node:path';
 import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
 import {
   createAgentSession,
@@ -222,8 +222,13 @@ export function relayModel({ id, limits }: StartRun['model']) {
   };
 }
 
-async function createSession(command: StartRun, home: string, link: HostLink): Promise<AgentSession> {
-  const { model: route, workspaceRoot: cwd } = command;
+async function createSession(
+  command: StartRun,
+  link: HostLink,
+  createSessionImpl: typeof createAgentSession,
+): Promise<AgentSession> {
+  const { model: route, workspaceRoot: cwd, providerStateDir } = command;
+  if (!isAbsolute(providerStateDir)) throw new Error(`非法的 Provider 私有状态目录：${providerStateDir}`);
   if (route.api !== SUPPORTED_API) throw new Error(`不支持的模型协议：${route.api}`);
   const modelRuntime = await ModelRuntime.create({
     credentials: new InMemoryCredentialStore(),
@@ -239,9 +244,9 @@ async function createSession(command: StartRun, home: string, link: HostLink): P
   });
   const model = modelRuntime.getModel(RELAY_PROVIDER, route.id);
   if (!model) throw new Error(`中继模型未注册：${route.id}`);
-  const { session } = await createAgentSession({
+  const { session } = await createSessionImpl({
     cwd,
-    agentDir: join(home, 'pi-agent'),
+    agentDir: providerStateDir,
     model,
     thinkingLevel: 'off',
     modelRuntime,
@@ -321,11 +326,11 @@ type ActiveRun = {
 
 /** 进行中的 Run 共享的状态：每个 Run 的活动句柄与等待宿主回复的 ToolCall。 */
 type PiRunsState = {
-  home: string;
   host: HostAddress;
   ackLimits: typeof ACK_LIMITS;
   runs: Map<string, ActiveRun>;
   waiters: ToolWaiters;
+  createSessionImpl: typeof createAgentSession;
 };
 
 /** 驱动一个 Run 直到 Pi 结束，并报告结果。 */
@@ -350,7 +355,7 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
     },
   };
   try {
-    session = await createSession(command, state.home, { runId, waiters: state.waiters, events, outputs });
+    session = await createSession(command, { runId, waiters: state.waiters, events, outputs }, state.createSessionImpl);
     if (aborted) {
       await session.abort().catch(() => {});
       events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
@@ -388,22 +393,23 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
  * `runEventsAcked` 交给该 Run 的事件流。`ackLimits` 与 `waiters` 供测试控制确认滞后与观察等待者回收。
  */
 export function createPiRuns({
-  home,
   host,
   ackLimits = ACK_LIMITS,
   waiters = new Map(),
+  createSessionImpl = createAgentSession,
 }: {
-  home: string;
+  home?: string;
   host: HostAddress;
   ackLimits?: typeof ACK_LIMITS;
   waiters?: ToolWaiters;
+  createSessionImpl?: typeof createAgentSession;
 }) {
   const state: PiRunsState = {
-    home,
     host,
     ackLimits,
     runs: new Map(),
     waiters,
+    createSessionImpl,
   };
   const pending = new Set<Promise<void>>();
 

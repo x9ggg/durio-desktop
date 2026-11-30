@@ -11,12 +11,23 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::diagnostics::Logs;
+use durio_platform::Platform;
 use durio_protocol::app::PreviousExit;
 
 const LOCK_FILE: &str = "durio.lock";
 const EXIT_MARKER: &str = "exit.marker";
 const CORE_DATABASE: &str = "core.db";
 const PREPARED_QUIT: &str = "prepared-quit:";
+const PROVIDERS_DIR: &str = "providers.noindex";
+const LEGACY_PROVIDERS_DIR: &str = "providers";
+const GATEWAY_HOME_DIR: &str = "gateway-home";
+
+/// 清理升级前遗留的旧 `providers/gateway-home` 目录的结果（票 145）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LegacyProviderCleanup {
+    NotPresent,
+    Removed,
+}
 #[cfg(test)]
 type MarkerObserver = Box<dyn FnOnce() + Send>;
 
@@ -184,10 +195,106 @@ impl AppDataArea {
         self.root.join("blobs")
     }
 
-    /// Gateway 进程的 HOME（Provider 私有区，票 19）：不让 Provider 读写用户真实 home 下的配置。
-    pub fn gateway_home(&self) -> PathBuf {
-        self.root.join("providers").join("gateway-home")
+    /// Provider 私有状态总目录（`<app_data_dir>/providers.noindex/`；票 19 Q2、票 145）。
+    /// `.noindex` 排除 Spotlight，且每次准备子目录时一并写入 macOS Time Machine 排除标记。
+    pub fn providers_dir(&self) -> PathBuf {
+        self.root.join(PROVIDERS_DIR)
     }
+
+    /// Gateway 进程的 HOME（`<app_data_dir>/providers.noindex/gateway-home`；票 19、票 145）：
+    /// 不含用户配置，不让 Provider 读写用户真实 home 下的配置。
+    pub fn gateway_home(&self) -> PathBuf {
+        self.providers_dir().join(GATEWAY_HOME_DIR)
+    }
+
+    /// 准备 Gateway 进程 HOME：创建 `providers.noindex/` 与 `providers.noindex/gateway-home`（0o700），
+    /// 对两者写入 macOS Time Machine 排除标记，并一次性安全清理升级前遗留的旧 `providers/gateway-home`。
+    pub fn prepare_gateway_home(&self, platform: &impl Platform) -> std::io::Result<PathBuf> {
+        let providers = self.providers_dir();
+        prepare_excluded_dir(platform, &providers)?;
+        let home = self.gateway_home();
+        prepare_excluded_dir(platform, &home)?;
+        if let Err(error) = self.cleanup_legacy_gateway_home() {
+            eprintln!("[durio] 清理遗留的旧 providers/gateway-home 失败（已跳过）：{error}");
+        }
+        Ok(home)
+    }
+
+    /// 按 Workspace 隔离的 Provider 私有目录路径（纯路径计算与边界校验，不创建目录）：
+    /// `<app_data_dir>/providers.noindex/<adapter>/<workspace-id>/`。
+    pub fn provider_dir_path(&self, adapter: &str, workspace_id: &str) -> std::io::Result<PathBuf> {
+        validate_dir_segment("adapter", adapter)?;
+        validate_dir_segment("workspace_id", workspace_id)?;
+        Ok(self.providers_dir().join(adapter).join(workspace_id))
+    }
+
+    /// 创建并准备按 Workspace 隔离的 Provider 私有目录（票 19 Q2、票 145）：
+    /// `<app_data_dir>/providers.noindex/<adapter>/<workspace-id>/`，限制 0o700 并排除 Time Machine 与 Spotlight。
+    pub fn provider_dir(&self, adapter: &str, workspace_id: &str) -> std::io::Result<PathBuf> {
+        self.provider_dir_with(&durio_platform::current(), adapter, workspace_id)
+    }
+
+    pub(crate) fn provider_dir_with(
+        &self,
+        platform: &impl Platform,
+        adapter: &str,
+        workspace_id: &str,
+    ) -> std::io::Result<PathBuf> {
+        let dir = self.provider_dir_path(adapter, workspace_id)?;
+        let providers = self.providers_dir();
+        prepare_excluded_dir(platform, &providers)?;
+        let adapter_dir = providers.join(adapter);
+        prepare_excluded_dir(platform, &adapter_dir)?;
+        prepare_excluded_dir(platform, &dir)?;
+        Ok(dir)
+    }
+
+    /// 一次性安全清理升级前遗留的旧 `<app_data_dir>/providers/gateway-home`（票 145）。
+    /// 不跟随符号链接；若 `providers/` 随后变空则一并删除，保留任何未知条目；重复调用幂等。
+    pub fn cleanup_legacy_gateway_home(&self) -> std::io::Result<LegacyProviderCleanup> {
+        let legacy_root = self.root.join(LEGACY_PROVIDERS_DIR);
+        let legacy_home = legacy_root.join(GATEWAY_HOME_DIR);
+        let outcome = match std::fs::symlink_metadata(&legacy_home) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => LegacyProviderCleanup::NotPresent,
+            Err(e) => return Err(e),
+            Ok(meta) => {
+                if meta.file_type().is_symlink() || !meta.is_dir() {
+                    std::fs::remove_file(&legacy_home)?;
+                } else {
+                    std::fs::remove_dir_all(&legacy_home)?;
+                }
+                LegacyProviderCleanup::Removed
+            }
+        };
+        if let Ok(meta) = std::fs::symlink_metadata(&legacy_root)
+            && !meta.file_type().is_symlink()
+            && meta.is_dir()
+        {
+            let _ = std::fs::remove_dir(&legacy_root);
+        }
+        Ok(outcome)
+    }
+}
+
+fn prepare_excluded_dir(platform: &impl Platform, dir: &Path) -> std::io::Result<()> {
+    platform.create_private_dir(dir)?;
+    platform.exclude_from_backup(dir)
+}
+
+fn validate_dir_segment(label: &str, value: &str) -> std::io::Result<()> {
+    if value.is_empty()
+        || value == "."
+        || value == ".."
+        || value.contains('/')
+        || value.contains('\\')
+        || value.contains('\0')
+    {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("非法的 Provider 目录段 {label}：{value:?}"),
+        ));
+    }
+    Ok(())
 }
 
 /// 只在已持有独占锁时读取。准备写退出与确实提交之间的任何中断都仍按异常恢复。
@@ -387,6 +494,115 @@ mod tests {
         assert!(
             !probe.status.success(),
             "another process must not get the lock"
+        );
+    }
+
+    #[test]
+    fn provider_dir_creates_noindex_private_excluded_per_workspace_dirs_and_rejects_bad_segments() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let area = AppDataArea::acquire(dir.path()).unwrap();
+
+        let ws1 = area.provider_dir("pi-sdk", "ws-1").unwrap();
+        let ws2 = area.provider_dir("pi-sdk", "ws-2").unwrap();
+
+        assert_eq!(ws1, dir.path().join("providers.noindex/pi-sdk/ws-1"));
+        assert_eq!(ws2, dir.path().join("providers.noindex/pi-sdk/ws-2"));
+        assert_ne!(ws1, ws2);
+        for created in [
+            area.providers_dir(),
+            area.providers_dir().join("pi-sdk"),
+            ws1.clone(),
+            ws2.clone(),
+        ] {
+            let mode = std::fs::metadata(&created).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o700, "private mode on {}", created.display());
+            assert!(
+                durio_platform::is_excluded_from_backup(&created).unwrap(),
+                "Time Machine exclusion on {}",
+                created.display()
+            );
+        }
+
+        for (adapter, ws) in [
+            ("", "ws-1"),
+            ("pi-sdk", ""),
+            ("..", "ws-1"),
+            ("pi-sdk", ".."),
+            (".", "ws-1"),
+            ("pi/sdk", "ws-1"),
+            ("pi-sdk", "ws/1"),
+            ("pi-sdk", "ws\\1"),
+            ("pi-sdk", "ws\x00a"),
+        ] {
+            let err = area.provider_dir(adapter, ws).unwrap_err();
+            assert_eq!(
+                err.kind(),
+                std::io::ErrorKind::InvalidInput,
+                "{adapter:?}/{ws:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn prepare_gateway_home_uses_noindex_excluded_dir_and_safely_cleans_legacy_home() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let outside_keep = outside.path().join("must-stay.txt");
+        std::fs::write(&outside_keep, "keep").unwrap();
+
+        // 1. 常规遗留目录：移除旧 providers/gateway-home 与空 providers/。
+        let legacy_home = dir.path().join("providers").join("gateway-home");
+        std::fs::create_dir_all(legacy_home.join("pi-agent")).unwrap();
+        std::fs::write(legacy_home.join("pi-agent/stale.json"), "{}").unwrap();
+
+        let area = AppDataArea::acquire(dir.path()).unwrap();
+        let home = area
+            .prepare_gateway_home(&durio_platform::current())
+            .unwrap();
+        assert_eq!(home, dir.path().join("providers.noindex/gateway-home"));
+        assert_eq!(
+            std::fs::metadata(&home).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert!(durio_platform::is_excluded_from_backup(&area.providers_dir()).unwrap());
+        assert!(durio_platform::is_excluded_from_backup(&home).unwrap());
+        assert!(
+            !legacy_home.exists(),
+            "legacy providers/gateway-home removed"
+        );
+        assert!(
+            !dir.path().join("providers").exists(),
+            "empty legacy providers/ dir removed"
+        );
+        assert_eq!(
+            area.cleanup_legacy_gateway_home().unwrap(),
+            LegacyProviderCleanup::NotPresent,
+            "second cleanup is an idempotent no-op"
+        );
+
+        // 2. 遗留 providers/gateway-home 是指向外部的符号链接，且 providers/ 内有其他文件：
+        // 只删符号链接本身，绝不删外部目标，也保留 providers/ 中的无关文件。
+        std::fs::create_dir_all(dir.path().join("providers")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), &legacy_home).unwrap();
+        let unrelated = dir.path().join("providers").join("unrelated.txt");
+        std::fs::write(&unrelated, "preserve").unwrap();
+
+        assert_eq!(
+            area.cleanup_legacy_gateway_home().unwrap(),
+            LegacyProviderCleanup::Removed
+        );
+        assert!(legacy_home.symlink_metadata().is_err());
+        assert!(
+            outside_keep.exists(),
+            "symlink target must never be deleted"
+        );
+        assert!(
+            unrelated.exists(),
+            "unrelated files under providers/ stay intact"
         );
     }
 }

@@ -20,7 +20,7 @@ pub mod terminal;
 pub mod verification;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 12;
+pub const PROTOCOL_VERSION: u32 = 13;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -150,6 +150,15 @@ pub fn typescript() -> String {
         decl::<app::DirectoryProblem>(&cfg),
         decl::<app::OpenWorkspace>(&cfg),
         decl::<app::NotOpenedReason>(&cfg),
+        decl::<app::RelocationBatchContinuity>(&cfg),
+        decl::<app::WorkspaceRelocationState>(&cfg),
+        decl::<app::ProjectWorkspaceView>(&cfg),
+        decl::<app::AddWorkspace>(&cfg),
+        decl::<app::AddWorkspaceRefusal>(&cfg),
+        decl::<app::RelocateConfirmation>(&cfg),
+        decl::<app::RelocateWorkspacePreview>(&cfg),
+        decl::<app::RelocateWorkspace>(&cfg),
+        decl::<app::RelocateWorkspaceRefusal>(&cfg),
         decl::<app::OpenFile>(&cfg),
         decl::<app::OpenedFile>(&cfg),
         decl::<app::FileVersion>(&cfg),

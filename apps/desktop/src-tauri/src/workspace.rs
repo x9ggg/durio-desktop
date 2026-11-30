@@ -9,12 +9,16 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
 use durio_protocol::app::{
-    ArchiveProjectOutcome, DirectoryProblem, DirectoryState, FileProblem, FileRefusal,
-    NotOpenedReason, OpenWorkspace, ProjectTabLayout, ProjectView, SaveProjectTabs, Workspace,
-    WorkspaceView,
+    AddWorkspace, AddWorkspaceRefusal, ArchiveProjectOutcome, DirectoryProblem, DirectoryState,
+    FileProblem, FileRefusal, NotOpenedReason, OpenWorkspace, ProjectTabLayout, ProjectView,
+    ProjectWorkspaceView, RelocateConfirmation, RelocateWorkspace, RelocateWorkspacePreview,
+    RelocateWorkspaceRefusal, SaveProjectTabs, Workspace, WorkspaceView,
 };
 
-use crate::store::{ArchiveStored, CoreStore, OpenedWorkspace, ProjectRecord};
+use crate::store::{
+    AddWorkspaceStored, ArchiveStored, CoreStore, OpenedWorkspace, ProjectRecord,
+    RelocateCommitStored, RelocatePreviewStored, RelocateTarget, StoredProjectWorkspace,
+};
 use crate::write_lease::{DiskPhaseLease, WriteCoordinator, WriteScope};
 
 /// 不能作为 Workspace 根目录、也不能被 Workspace 包含的位置：用户主目录与宿主控制数据。
@@ -413,6 +417,204 @@ impl Workbench {
             .map_err(|e| format!("读取已登记的 Workspace 失败：{e}"))
     }
 
+    /// 向既有活动项目添加工作目录（票 145、规格 141 §2.1）：
+    /// - 经 `workspace::check()` 校验真实目录（支持多 Git 仓库与非 Git 目录）；
+    /// - 若目录已登记在其他活动或已归档项目，拒绝重复登记并返回所属项目信息；
+    /// - 若已在当前项目则聚焦该 Workspace 并返回提示；
+    /// - 新加入目录在项目原无活动 Workspace 时自动设为活动 Workspace。
+    pub async fn add_workspace(
+        &self,
+        project_id: &str,
+        panel: impl Future<Output = Result<Option<PathBuf>, String>>,
+    ) -> AddWorkspace {
+        let Ok(_one_at_a_time) = self.opening.try_lock() else {
+            return not_added(
+                None,
+                None,
+                AddWorkspaceRefusal::NotOpened {
+                    reason: NotOpenedReason::Busy,
+                },
+            );
+        };
+        let store = self.store.clone();
+        let pid = project_id.to_owned();
+        let precheck = tokio::task::spawn_blocking(move || {
+            let store = CoreStore::lock(&store)?;
+            store
+                .check_project_accepts_workspace(&pid)
+                .map_err(|e| e.to_string())
+        })
+        .await
+        .expect("核查项目状态的任务不会 panic");
+        match precheck {
+            Ok(None) => {}
+            Ok(Some(AddWorkspaceStored::ProjectNotFound)) => {
+                return not_added(
+                    None,
+                    None,
+                    AddWorkspaceRefusal::ProjectNotFound {
+                        project_id: project_id.to_owned(),
+                    },
+                );
+            }
+            Ok(Some(AddWorkspaceStored::ProjectArchived(project))) => {
+                return not_added(None, None, AddWorkspaceRefusal::ProjectArchived { project });
+            }
+            Ok(Some(_)) => {}
+            Err(detail) => {
+                return not_added(
+                    None,
+                    None,
+                    AddWorkspaceRefusal::NotOpened {
+                        reason: NotOpenedReason::Store { detail },
+                    },
+                );
+            }
+        }
+        let selected = match panel.await {
+            Ok(Some(path)) => path,
+            Ok(None) => return AddWorkspace::Cancelled,
+            Err(detail) => {
+                return not_added(
+                    None,
+                    None,
+                    AddWorkspaceRefusal::NotOpened {
+                        reason: NotOpenedReason::PanelFailed { detail },
+                    },
+                );
+            }
+        };
+        let shown = selected.display().to_string();
+        let protected = self.protected.clone();
+        let checked = tokio::task::spawn_blocking(move || check(&selected, &protected))
+            .await
+            .expect("核对目录的任务不会 panic");
+        let root = match checked {
+            Ok(root) => root,
+            Err(refused) => {
+                return not_added(
+                    Some(shown),
+                    refused.resolved,
+                    AddWorkspaceRefusal::NotOpened {
+                        reason: refused.reason,
+                    },
+                );
+            }
+        };
+        let store = self.store.clone();
+        let pid = project_id.to_owned();
+        tokio::task::spawn_blocking(move || add_workspace_checked(&store, &pid, &shown, &root))
+            .await
+            .expect("添加工作目录的任务不会 panic")
+    }
+
+    /// 重新定位不可用工作目录的第一步——选择新目录并返回确认预演信息（票 145、Q3 裁定）：
+    /// 仅在原目录处于 `Unavailable` 时可用；原路径上出现新目录（`Replaced`）时绝不自动复用旧身份。
+    pub async fn preview_relocate_workspace(
+        &self,
+        workspace_id: &str,
+        panel: impl Future<Output = Result<Option<PathBuf>, String>>,
+    ) -> RelocateWorkspace {
+        let Ok(_one_at_a_time) = self.opening.try_lock() else {
+            return not_relocated(
+                None,
+                None,
+                RelocateWorkspaceRefusal::NotOpened {
+                    reason: NotOpenedReason::Busy,
+                },
+            );
+        };
+        let store = self.store.clone();
+        let ws_id = workspace_id.to_owned();
+        let eligible = tokio::task::spawn_blocking(move || check_relocate_target(&store, &ws_id))
+            .await
+            .expect("核查重新定位资格的任务不会 panic");
+        if let Err(refusal) = eligible {
+            return not_relocated(None, None, *refusal);
+        }
+        let selected = match panel.await {
+            Ok(Some(path)) => path,
+            Ok(None) => return RelocateWorkspace::Cancelled,
+            Err(detail) => {
+                return not_relocated(
+                    None,
+                    None,
+                    RelocateWorkspaceRefusal::NotOpened {
+                        reason: NotOpenedReason::PanelFailed { detail },
+                    },
+                );
+            }
+        };
+        let shown = selected.display().to_string();
+        let protected = self.protected.clone();
+        let checked = tokio::task::spawn_blocking(move || check(&selected, &protected))
+            .await
+            .expect("核对新目录的任务不会 panic");
+        let new_root = match checked {
+            Ok(root) => root,
+            Err(refused) => {
+                return not_relocated(
+                    Some(shown),
+                    refused.resolved,
+                    RelocateWorkspaceRefusal::NotOpened {
+                        reason: refused.reason,
+                    },
+                );
+            }
+        };
+        let store = self.store.clone();
+        let ws_id = workspace_id.to_owned();
+        tokio::task::spawn_blocking(move || {
+            preview_relocate_checked(&store, &ws_id, &shown, &new_root)
+        })
+        .await
+        .expect("生成重新定位预演的任务不会 panic")
+    }
+
+    /// 重新定位不可用工作目录的第二步——核对预演指纹后在单事务内原子更新路径与目录对象身份（票 145、Q3 裁定）。
+    pub async fn confirm_relocate_workspace(
+        &self,
+        workspace_id: &str,
+        confirmation: &RelocateConfirmation,
+    ) -> RelocateWorkspace {
+        let store = self.store.clone();
+        let protected = self.protected.clone();
+        let ws_id = workspace_id.to_owned();
+        let confirmation = confirmation.clone();
+        tokio::task::spawn_blocking(move || {
+            confirm_relocate_checked(&store, &protected, &ws_id, &confirmation)
+        })
+        .await
+        .expect("提交重新定位的任务不会 panic")
+    }
+
+    /// 列出指定项目下全部未移除的 Workspace 及其目录核对结果、活动状态与重新定位连续性（票 145）。
+    pub fn list_project_workspaces(
+        &self,
+        project_id: &str,
+    ) -> Result<Vec<ProjectWorkspaceView>, String> {
+        let stored = CoreStore::lock(&self.store)?
+            .project_workspaces(project_id)
+            .map_err(|e| e.to_string())?;
+        Ok(stored.into_iter().map(project_workspace_view).collect())
+    }
+
+    /// 将一次用户磁盘操作绑定到指定 Workspace（票 145）。等已有的重叠基线扫描结束，再核对仍是登记的目录。
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
+    )]
+    pub(crate) fn begin_publication_for(
+        &self,
+        workspace_id: &str,
+        writes: &Arc<WriteCoordinator>,
+    ) -> Result<Result<(Workspace, DiskPhaseLease), FileRefusal>, String> {
+        let Some((workspace, recorded)) = self.registration_of(workspace_id)? else {
+            return Ok(Err(FileRefusal::NoWorkspace));
+        };
+        Ok(publish_registered(workspace, recorded, writes))
+    }
+
     /// 将一次用户磁盘操作绑定到当前登记。等已有的基线扫描结束，再核对仍是登记的目录。
     pub(crate) fn begin_publication(
         &self,
@@ -421,11 +623,21 @@ impl Workbench {
         let Some((workspace, recorded)) = self.current_registration()? else {
             return Ok(Err(FileRefusal::NoWorkspace));
         };
-        let publication = writes.publish(WriteScope::new(&workspace.root_path, recorded));
-        Ok(
-            available(workspace_view(workspace, recorded))
-                .map(|workspace| (workspace, publication)),
-        )
+        Ok(publish_registered(workspace, recorded, writes))
+    }
+
+    /// 指定 Workspace 的根目录（票 145 多根解析原语）；不存在、已移除或目录此刻不可用时返回拒绝原因。
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
+    )]
+    pub fn root_of(&self, workspace_id: &str) -> Result<Result<PathBuf, FileRefusal>, String> {
+        Ok(self
+            .registration_of(workspace_id)?
+            .map(|(workspace, recorded)| workspace_view(workspace, recorded))
+            .ok_or(FileRefusal::NoWorkspace)
+            .and_then(available)
+            .map(|workspace| PathBuf::from(workspace.root_path)))
     }
 
     /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
@@ -450,6 +662,453 @@ impl Workbench {
         CoreStore::lock(&self.store)?
             .current_workspace()
             .map_err(|e| format!("读取当前 Workspace 失败：{e}"))
+    }
+
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
+    )]
+    fn registration_of(
+        &self,
+        workspace_id: &str,
+    ) -> Result<Option<(Workspace, Option<DirectoryIdentity>)>, String> {
+        CoreStore::lock(&self.store)?
+            .registered_workspace(workspace_id)
+            .map_err(|e| format!("读取 Workspace 失败：{e}"))
+    }
+}
+
+fn publish_registered(
+    workspace: Workspace,
+    recorded: Option<DirectoryIdentity>,
+    writes: &Arc<WriteCoordinator>,
+) -> Result<(Workspace, DiskPhaseLease), FileRefusal> {
+    let publication = writes.publish(WriteScope::new(&workspace.root_path, recorded));
+    available(workspace_view(workspace, recorded)).map(|workspace| (workspace, publication))
+}
+
+fn add_workspace_checked(
+    store: &Mutex<CoreStore>,
+    project_id: &str,
+    shown: &str,
+    root: &WorkspaceRoot,
+) -> AddWorkspace {
+    let failed = |reason| {
+        not_added(
+            Some(shown.to_owned()),
+            Some(root.path().to_owned()),
+            AddWorkspaceRefusal::NotOpened { reason },
+        )
+    };
+    let (stored, empty) = {
+        let mut store = match CoreStore::lock(store) {
+            Ok(store) => store,
+            Err(detail) => return failed(NotOpenedReason::Store { detail }),
+        };
+        let empty = match usable(root.path(), Some(root.identity)) {
+            Ok(empty) => empty,
+            Err(problem) => return failed(directory(problem)),
+        };
+        match store.add_workspace_to_project(project_id, root) {
+            Ok(stored) => (stored, empty),
+            Err(e) => {
+                return failed(NotOpenedReason::Store {
+                    detail: e.to_string(),
+                });
+            }
+        }
+    };
+    match stored {
+        AddWorkspaceStored::Added {
+            workspace,
+            project,
+            became_active,
+        } => {
+            let project_name = project.project.name.clone();
+            let notice = format!(
+                "已将工作目录 {} 加入项目 {}",
+                workspace.root_path, project_name
+            );
+            AddWorkspace::Added {
+                view: WorkspaceView {
+                    workspace,
+                    directory: DirectoryState::Available { empty },
+                },
+                project: project_view(project),
+                became_active,
+                notice,
+            }
+        }
+        AddWorkspaceStored::AlreadyInProject { workspace, project } => {
+            let notice = format!(
+                "工作目录 {} 已在当前项目中，已定位到该目录",
+                workspace.root_path
+            );
+            AddWorkspace::AlreadyInProject {
+                view: WorkspaceView {
+                    workspace,
+                    directory: DirectoryState::Available { empty },
+                },
+                project: project_view(project),
+                notice,
+            }
+        }
+        AddWorkspaceStored::BelongsToOtherProject {
+            workspace,
+            owner_project,
+        } => {
+            let owner_archived = owner_project.archived_at.is_some();
+            let notice = if owner_archived {
+                format!(
+                    "该目录已归属已归档项目 {}，请先恢复并切换到该项目，不重复登记",
+                    owner_project.name
+                )
+            } else {
+                format!(
+                    "该目录已登记在项目 {} 中，不能重复添加到当前项目",
+                    owner_project.name
+                )
+            };
+            AddWorkspace::BelongsToOtherProject {
+                workspace,
+                owner_project,
+                owner_archived,
+                notice,
+            }
+        }
+        AddWorkspaceStored::ProjectNotFound => not_added(
+            Some(shown.to_owned()),
+            Some(root.path().to_owned()),
+            AddWorkspaceRefusal::ProjectNotFound {
+                project_id: project_id.to_owned(),
+            },
+        ),
+        AddWorkspaceStored::ProjectArchived(project) => not_added(
+            Some(shown.to_owned()),
+            Some(root.path().to_owned()),
+            AddWorkspaceRefusal::ProjectArchived { project },
+        ),
+    }
+}
+
+fn check_relocate_target(
+    store: &Mutex<CoreStore>,
+    workspace_id: &str,
+) -> Result<(Workspace, Option<DirectoryIdentity>, DirectoryProblem), Box<RelocateWorkspaceRefusal>>
+{
+    let target = {
+        let store = CoreStore::lock(store).map_err(|detail| {
+            Box::new(RelocateWorkspaceRefusal::NotOpened {
+                reason: NotOpenedReason::Store { detail },
+            })
+        })?;
+        store.relocate_target(workspace_id).map_err(|e| {
+            Box::new(RelocateWorkspaceRefusal::NotOpened {
+                reason: NotOpenedReason::Store {
+                    detail: e.to_string(),
+                },
+            })
+        })?
+    };
+    let (workspace, recorded) = match target {
+        RelocateTarget::Ready {
+            workspace,
+            recorded,
+        } => (workspace, recorded),
+        RelocateTarget::NotFound => {
+            return Err(Box::new(RelocateWorkspaceRefusal::WorkspaceNotFound {
+                workspace_id: workspace_id.to_owned(),
+            }));
+        }
+        RelocateTarget::Removed => {
+            return Err(Box::new(RelocateWorkspaceRefusal::WorkspaceRemoved {
+                workspace_id: workspace_id.to_owned(),
+            }));
+        }
+        RelocateTarget::ProjectArchived(project) => {
+            return Err(Box::new(RelocateWorkspaceRefusal::ProjectArchived {
+                project,
+            }));
+        }
+    };
+    match directory_state(&workspace.root_path, recorded) {
+        DirectoryState::Available { .. } => Err(Box::new(
+            RelocateWorkspaceRefusal::WorkspaceStillAvailable {
+                root_path: workspace.root_path,
+            },
+        )),
+        DirectoryState::Unavailable { problem } => Ok((workspace, recorded, problem)),
+    }
+}
+
+fn preview_relocate_checked(
+    store: &Mutex<CoreStore>,
+    workspace_id: &str,
+    shown: &str,
+    new_root: &WorkspaceRoot,
+) -> RelocateWorkspace {
+    let fail = |reason| {
+        not_relocated(
+            Some(shown.to_owned()),
+            Some(new_root.path().to_owned()),
+            reason,
+        )
+    };
+    let preview = {
+        let store = match CoreStore::lock(store) {
+            Ok(store) => store,
+            Err(detail) => {
+                return fail(RelocateWorkspaceRefusal::NotOpened {
+                    reason: NotOpenedReason::Store { detail },
+                });
+            }
+        };
+        if let Err(problem) = usable(new_root.path(), Some(new_root.identity)) {
+            return fail(RelocateWorkspaceRefusal::NotOpened {
+                reason: directory(problem),
+            });
+        }
+        match store.preview_relocate_workspace(workspace_id, new_root) {
+            Ok(preview) => preview,
+            Err(e) => {
+                return fail(RelocateWorkspaceRefusal::NotOpened {
+                    reason: NotOpenedReason::Store {
+                        detail: e.to_string(),
+                    },
+                });
+            }
+        }
+    };
+    let (workspace, recorded, historical_batch_count) = match preview {
+        RelocatePreviewStored::Ready {
+            workspace,
+            recorded,
+            historical_batch_count,
+        } => (workspace, recorded, historical_batch_count),
+        RelocatePreviewStored::NotFound => {
+            return fail(RelocateWorkspaceRefusal::WorkspaceNotFound {
+                workspace_id: workspace_id.to_owned(),
+            });
+        }
+        RelocatePreviewStored::Removed => {
+            return fail(RelocateWorkspaceRefusal::WorkspaceRemoved {
+                workspace_id: workspace_id.to_owned(),
+            });
+        }
+        RelocatePreviewStored::ProjectArchived(project) => {
+            return fail(RelocateWorkspaceRefusal::ProjectArchived { project });
+        }
+        RelocatePreviewStored::AlreadyRegistered {
+            workspace,
+            owner_project,
+        } => {
+            let owner_archived = owner_project.archived_at.is_some();
+            return fail(RelocateWorkspaceRefusal::AlreadyRegistered {
+                workspace,
+                owner_project,
+                owner_archived,
+            });
+        }
+    };
+    let problem = match directory_state(&workspace.root_path, recorded) {
+        DirectoryState::Available { .. } => {
+            return fail(RelocateWorkspaceRefusal::WorkspaceStillAvailable {
+                root_path: workspace.root_path,
+            });
+        }
+        DirectoryState::Unavailable { problem } => problem,
+    };
+    let same_directory_object = recorded.is_some_and(|old| old == new_root.identity);
+    let old_path = workspace.root_path.clone();
+    let new_path = new_root.path().to_owned();
+    RelocateWorkspace::NeedsConfirmation {
+        preview: RelocateWorkspacePreview {
+            workspace,
+            problem,
+            old_path,
+            new_path: new_path.clone(),
+            same_directory_object,
+            original_identity_known: recorded.is_some(),
+            historical_batch_count,
+            confirmation: RelocateConfirmation {
+                new_path,
+                identity_fingerprint: identity_fingerprint(new_root.identity),
+            },
+        },
+    }
+}
+
+fn confirm_relocate_checked(
+    store: &Mutex<CoreStore>,
+    protected: &ProtectedDirs,
+    workspace_id: &str,
+    confirmation: &RelocateConfirmation,
+) -> RelocateWorkspace {
+    let checked = match check(Path::new(&confirmation.new_path), protected) {
+        Ok(root) => root,
+        Err(refused) => {
+            return not_relocated(
+                Some(confirmation.new_path.clone()),
+                refused.resolved,
+                RelocateWorkspaceRefusal::NotOpened {
+                    reason: refused.reason,
+                },
+            );
+        }
+    };
+    if checked.path() != confirmation.new_path
+        || identity_fingerprint(checked.identity()) != confirmation.identity_fingerprint
+    {
+        return not_relocated(
+            Some(confirmation.new_path.clone()),
+            Some(checked.path().to_owned()),
+            RelocateWorkspaceRefusal::TargetChanged {
+                expected_path: confirmation.new_path.clone(),
+            },
+        );
+    }
+    let fail = |reason| {
+        not_relocated(
+            Some(confirmation.new_path.clone()),
+            Some(checked.path().to_owned()),
+            reason,
+        )
+    };
+    let (committed, empty) = {
+        let mut store = match CoreStore::lock(store) {
+            Ok(store) => store,
+            Err(detail) => {
+                return fail(RelocateWorkspaceRefusal::NotOpened {
+                    reason: NotOpenedReason::Store { detail },
+                });
+            }
+        };
+        let empty = match usable(checked.path(), Some(checked.identity())) {
+            Ok(empty) => empty,
+            Err(problem) => {
+                return fail(RelocateWorkspaceRefusal::NotOpened {
+                    reason: directory(problem),
+                });
+            }
+        };
+        let result = store.commit_relocate_workspace(workspace_id, &checked, |ws, recorded| {
+            match directory_state(&ws.root_path, recorded) {
+                DirectoryState::Unavailable { .. } => Ok(()),
+                state @ DirectoryState::Available { .. } => Err(state),
+            }
+        });
+        match result {
+            Ok(Ok(committed)) => (committed, empty),
+            Ok(Err(_)) => {
+                let root_path = store
+                    .workspace_root(workspace_id)
+                    .ok()
+                    .flatten()
+                    .map(|(p, _)| p)
+                    .unwrap_or_default();
+                return fail(RelocateWorkspaceRefusal::WorkspaceStillAvailable { root_path });
+            }
+            Err(e) => {
+                return fail(RelocateWorkspaceRefusal::NotOpened {
+                    reason: NotOpenedReason::Store {
+                        detail: e.to_string(),
+                    },
+                });
+            }
+        }
+    };
+    match committed {
+        RelocateCommitStored::Relocated {
+            workspace,
+            old_path,
+            same_directory_object,
+            relocation,
+        } => {
+            let notice = if same_directory_object {
+                format!(
+                    "已重新定位工作目录到 {}（同一目录对象，定位前的历史改动批次保持可核对恢复）",
+                    workspace.root_path
+                )
+            } else {
+                format!(
+                    "已重新定位工作目录到 {}（目录对象已变更，定位前的历史改动批次仅保留只读审阅、禁止自动恢复）",
+                    workspace.root_path
+                )
+            };
+            RelocateWorkspace::Relocated {
+                view: WorkspaceView {
+                    workspace,
+                    directory: DirectoryState::Available { empty },
+                },
+                old_path,
+                same_directory_object,
+                relocation,
+                notice,
+            }
+        }
+        RelocateCommitStored::NotFound => fail(RelocateWorkspaceRefusal::WorkspaceNotFound {
+            workspace_id: workspace_id.to_owned(),
+        }),
+        RelocateCommitStored::Removed => fail(RelocateWorkspaceRefusal::WorkspaceRemoved {
+            workspace_id: workspace_id.to_owned(),
+        }),
+        RelocateCommitStored::ProjectArchived(project) => {
+            fail(RelocateWorkspaceRefusal::ProjectArchived { project })
+        }
+        RelocateCommitStored::AlreadyRegistered {
+            workspace,
+            owner_project,
+        } => {
+            let owner_archived = owner_project.archived_at.is_some();
+            fail(RelocateWorkspaceRefusal::AlreadyRegistered {
+                workspace,
+                owner_project,
+                owner_archived,
+            })
+        }
+    }
+}
+
+fn identity_fingerprint(identity: DirectoryIdentity) -> String {
+    let volume: String = identity
+        .volume
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("{volume}:{}", identity.object)
+}
+
+fn project_workspace_view(stored: StoredProjectWorkspace) -> ProjectWorkspaceView {
+    ProjectWorkspaceView {
+        directory: directory_state(&stored.workspace.root_path, stored.identity),
+        workspace: stored.workspace,
+        active: stored.active,
+        instructions_disabled: stored.instructions_disabled,
+        relocation: stored.relocation,
+    }
+}
+
+fn not_added(
+    selected: Option<String>,
+    resolved: Option<String>,
+    reason: AddWorkspaceRefusal,
+) -> AddWorkspace {
+    AddWorkspace::NotAdded {
+        selected,
+        resolved,
+        reason,
+    }
+}
+
+fn not_relocated(
+    selected: Option<String>,
+    resolved: Option<String>,
+    reason: RelocateWorkspaceRefusal,
+) -> RelocateWorkspace {
+    RelocateWorkspace::NotRelocated {
+        selected,
+        resolved,
+        reason,
     }
 }
 

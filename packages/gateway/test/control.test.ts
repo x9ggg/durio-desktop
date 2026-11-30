@@ -78,6 +78,7 @@ const startRun: Extract<HostFrame, { type: 'startRun' }> = {
   runId: 'run-1',
   provider: 'pi-sdk',
   workspaceRoot: '/tmp',
+  providerStateDir: '/tmp/providers.noindex/pi-sdk/ws-1',
   input: 'hello',
   context: {
     instructions: [{ path: 'AGENTS.md', content: 'rules' }],
@@ -177,6 +178,9 @@ test('run commands missing fields are protocol errors', async () => {
     { ...startRun, model: { ...startRun.model, limits: { ...startRun.model.limits, maxOutputTokens: -1 } } },
     { ...startRun, model: { ...startRun.model, limits: { ...startRun.model.limits, reasoning: 'off' } } },
     { ...startRun, input: 7 },
+    { ...startRun, providerStateDir: undefined },
+    { ...startRun, providerStateDir: '' },
+    { ...startRun, providerStateDir: '   ' },
     { ...startRun, toolOutputToken: undefined },
     { ...startRun, context: undefined },
     { ...startRun, context: { instructions: [{ path: 'AGENTS.md' }], projectFacts: null, history: [] } },

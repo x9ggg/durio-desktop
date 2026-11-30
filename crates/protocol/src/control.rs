@@ -317,6 +317,9 @@ pub enum HostFrame {
         provider: String,
         /// 本 Run 的 Workspace 根目录（宿主规范化后的绝对路径）。
         workspace_root: String,
+        /// 本 Run 所属 Workspace 的 Provider 私有状态目录（`<app_data_dir>/providers.noindex/<adapter>/<workspace-id>/`；
+        /// 票 19 Q2、票 145）。由宿主创建并设置 `.noindex` 与 Time Machine 排除，不作为事实来源。
+        provider_state_dir: String,
         /// 本 Turn 交给 Provider 的用户消息：用户输入及其附件快照，由宿主组成并已保存（票 60）。
         input: String,
         /// 宿主为本 Run 准备的上下文（票 60）。

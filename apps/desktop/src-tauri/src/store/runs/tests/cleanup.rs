@@ -88,7 +88,10 @@ fn a_running_or_paused_run_is_never_cleaned_and_each_skip_says_why() {
 
 #[test]
 fn upgrading_leaves_every_existing_run_uncleaned_with_its_content() {
-    let before = crate::store::MIGRATIONS.len() - 1;
+    let before = crate::store::MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("ADD COLUMN content_cleared_at"))
+        .unwrap();
     let mut fx = super::fx_with_schema(&crate::store::MIGRATIONS[..before]);
     fx.store
         .conn

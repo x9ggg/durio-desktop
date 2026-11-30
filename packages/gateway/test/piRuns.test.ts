@@ -5,6 +5,7 @@ import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { createAgentSession } from '@earendil-works/pi-coding-agent';
 import type { GatewayFrame, ToolExecResult } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { askHost, waiterKey, type ToolWaiters } from '../src/hostCall.ts';
@@ -402,6 +403,7 @@ test('aborting a run mid-command asks the host to stop it and the run does not c
       provider: 'pi-sdk',
       context: NO_CONTEXT,
       workspaceRoot: home,
+      providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
       input: 'durio-fake:shell-slow',
       model: {
         id: 'fake-model',
@@ -503,6 +505,7 @@ test('a run the host stops acknowledging is aborted instead of asking for its co
       provider: 'pi-sdk',
       context: NO_CONTEXT,
       workspaceRoot: home,
+      providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
       input: 'durio-fake:held-gated-write',
       model: {
         id: 'fake-model',
@@ -551,6 +554,7 @@ test('a run whose adapter fails while the host lags still reports its failure', 
       provider: 'pi-sdk',
       context: NO_CONTEXT,
       workspaceRoot: home,
+      providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
       input: 'hi',
       model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY, limits: LIMITS },
       toolOutputToken: OUTPUT_TOKEN,
@@ -578,6 +582,7 @@ test('aborting a run while createSession is in flight aborts cleanly without sta
       provider: 'pi-sdk',
       context: NO_CONTEXT,
       workspaceRoot: home,
+      providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
       input: 'hello pi',
       model: {
         id: 'fake-model',
@@ -626,6 +631,7 @@ test('a duplicate startRun for an already-active runId is ignored without distur
     provider: 'pi-sdk',
     context: NO_CONTEXT,
     workspaceRoot: home,
+    providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
     input,
     model: {
       id: 'fake-model',
@@ -719,6 +725,7 @@ test('when a run ends its finally block settles and deletes only that run’s wa
       provider: 'pi-sdk',
       context: NO_CONTEXT,
       workspaceRoot: home,
+      providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
       input: 'hi',
       model: { id: 'm', api: 'unsupported-api', baseUrl: 'http://127.0.0.1:1/v1', relayToken: KEY, limits: LIMITS },
       toolOutputToken: OUTPUT_TOKEN,
@@ -743,4 +750,108 @@ test('when a run ends its finally block settles and deletes only that run’s wa
   waiters.get(waiterKey('run-2', 'call_2|fc_2'))!.resolve({ kind: 'exited', exitCode: 0, output: okRef });
   assert.deepEqual((await other2).result, { kind: 'exited', exitCode: 0, output: okRef });
   assert.equal(waiters.size, 0);
+});
+
+test('each workspace run passes its own providerStateDir as Pi SDK agentDir instead of gateway HOME', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  const gatewayHome = mkdtempSync(join(tmpdir(), 'durio-gw-home-'));
+  const wsA = mkdtempSync(join(tmpdir(), 'durio-ws-a-'));
+  const wsB = mkdtempSync(join(tmpdir(), 'durio-ws-b-'));
+  const stateA = mkdtempSync(join(tmpdir(), 'durio-state-a-'));
+  const stateB = mkdtempSync(join(tmpdir(), 'durio-state-b-'));
+  dirs.push(gatewayHome, wsA, wsB, stateA, stateB);
+
+  const seenAgentDirs: Array<{ cwd?: string; agentDir?: string }> = [];
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({
+    home: gatewayHome,
+    host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+    createSessionImpl: async (options) => {
+      seenAgentDirs.push({ cwd: options?.cwd, agentDir: options?.agentDir });
+      return createAgentSession(options);
+    },
+  });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'runEvent') runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+  };
+  const makeStart = (runId: string, workspaceRoot: string, providerStateDir: string): RunStart => ({
+    type: 'startRun',
+    runId,
+    provider: 'pi-sdk',
+    workspaceRoot,
+    providerStateDir,
+    input: 'hello pi',
+    context: NO_CONTEXT,
+    model: {
+      id: 'fake-model',
+      api: 'openai-responses',
+      baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+      relayToken: KEY,
+      limits: LIMITS,
+    },
+    toolOutputToken: OUTPUT_TOKEN,
+  });
+
+  runs.handle(makeStart('run-a', wsA, stateA), send);
+  runs.handle(makeStart('run-b', wsB, stateB), send);
+  await runs.idle();
+  await fake.close();
+  await host.close();
+
+  assert.deepEqual(seenAgentDirs, [
+    { cwd: wsA, agentDir: stateA },
+    { cwd: wsB, agentDir: stateB },
+  ]);
+  assert.deepEqual(readdirSync(gatewayHome), [], 'gateway HOME stays clean of per-workspace Pi state');
+  const finished = frames.filter(
+    (frame): frame is Extract<GatewayFrame, { type: 'runEvent' }> =>
+      frame.type === 'runEvent' && frame.event.type === 'finished',
+  );
+  assert.equal(finished.length, 2);
+  for (const frame of finished) {
+    assert.deepEqual(frame.event, {
+      type: 'finished',
+      outcome: { kind: 'completed', text: 'SYNTHETIC_MODEL_REPLY' },
+    });
+  }
+});
+
+test('a relative providerStateDir fails at the adapter stage before creating a session', async () => {
+  const frames: GatewayFrame[] = [];
+  let created = false;
+  const runs = createPiRuns({
+    host: { socketPath: '/nonexistent', instanceId: 'gateway-1' },
+    createSessionImpl: async (options) => {
+      created = true;
+      return createAgentSession(options);
+    },
+  });
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-rel',
+      provider: 'pi-sdk',
+      workspaceRoot: tmpdir(),
+      providerStateDir: 'providers.noindex/pi-sdk/ws-1',
+      input: 'hello',
+      context: NO_CONTEXT,
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: 'http://127.0.0.1:1/v1',
+        relayToken: KEY,
+        limits: LIMITS,
+      },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    (frame) => frames.push(frame),
+  );
+  await runs.idle();
+
+  assert.equal(created, false);
+  const last = eventsOf(frames).at(-1);
+  assert.ok(last?.type === 'finished' && last.outcome.kind === 'failed' && last.outcome.stage === 'adapter');
+  assert.match(last.outcome.detail, /Provider 私有状态目录/);
 });

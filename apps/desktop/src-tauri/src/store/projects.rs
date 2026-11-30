@@ -10,8 +10,9 @@ use std::path::Path;
 
 use durio_platform::DirectoryIdentity;
 use durio_protocol::app::{
-    Project, ProjectActiveResource, ProjectActiveResourceKind, ProjectTab, ProjectTabLayout,
-    SaveProjectTabs, Workspace,
+    DirectoryState, Project, ProjectActiveResource, ProjectActiveResourceKind, ProjectTab,
+    ProjectTabLayout, RelocationBatchContinuity, SaveProjectTabs, Workspace,
+    WorkspaceRelocationState,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -46,6 +47,83 @@ pub type RegisteredWorkspace = (Workspace, Option<DirectoryIdentity>);
 pub struct ProjectRecord {
     pub project: Project,
     pub workspaces: Vec<RegisteredWorkspace>,
+}
+
+/// 项目内一个未移除 Workspace 的核心库记录（含活动标记、说明文件开关与重新定位连续性，不含磁盘核对；票 145）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredProjectWorkspace {
+    pub workspace: Workspace,
+    pub identity: Option<DirectoryIdentity>,
+    pub active: bool,
+    pub instructions_disabled: bool,
+    pub relocation: Option<WorkspaceRelocationState>,
+}
+
+/// 向既有项目添加工作目录在核心库层的结果（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AddWorkspaceStored {
+    Added {
+        workspace: Workspace,
+        project: ProjectRecord,
+        became_active: bool,
+    },
+    AlreadyInProject {
+        workspace: Workspace,
+        project: ProjectRecord,
+    },
+    BelongsToOtherProject {
+        workspace: Workspace,
+        owner_project: Project,
+    },
+    ProjectNotFound,
+    ProjectArchived(Project),
+}
+
+/// 重新定位前从核心库核查目标 Workspace 的资格（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelocateTarget {
+    Ready {
+        workspace: Workspace,
+        recorded: Option<DirectoryIdentity>,
+    },
+    NotFound,
+    Removed,
+    ProjectArchived(Project),
+}
+
+/// 重新定位预演在核心库层的核查结果（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelocatePreviewStored {
+    Ready {
+        workspace: Workspace,
+        recorded: Option<DirectoryIdentity>,
+        historical_batch_count: u64,
+    },
+    NotFound,
+    Removed,
+    ProjectArchived(Project),
+    AlreadyRegistered {
+        workspace: Workspace,
+        owner_project: Project,
+    },
+}
+
+/// 重新定位确认在核心库层的提交结果（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelocateCommitStored {
+    Relocated {
+        workspace: Workspace,
+        old_path: String,
+        same_directory_object: bool,
+        relocation: WorkspaceRelocationState,
+    },
+    NotFound,
+    Removed,
+    ProjectArchived(Project),
+    AlreadyRegistered {
+        workspace: Workspace,
+        owner_project: Project,
+    },
 }
 
 /// 归档项目在核心库层的结果；宿主随后把 `current_project` 附加上目录核对结果。
@@ -114,15 +192,7 @@ impl CoreStore {
         let tx = self.conn.transaction()?;
         let previous = current_project_id(&tx)?;
         let (volume, object) = identity_columns(root.identity());
-        let existing = tx
-            .query_row(
-                "SELECT id, project_id, root_path, registered_at FROM workspace
-                 WHERE root_path = ?1 AND root_volume = ?2 AND root_object = ?3
-                   AND removed_at IS NULL",
-                params![root.path(), volume, object],
-                workspace_row,
-            )
-            .optional()?;
+        let existing = find_active_workspace_by_identity(&tx, root.path(), &volume, object)?;
         let now = next_opened_at(&tx)?;
         let opened = match existing {
             Some(found) => reuse_workspace(&tx, found, previous.as_deref(), now)?,
@@ -375,6 +445,437 @@ impl CoreStore {
             )
             .optional()
     }
+
+    /// 按显式 `workspace_id` 读取未移除 Workspace 及其登记目录身份（票 145 多根解析原语）。
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
+    )]
+    pub fn registered_workspace(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Option<RegisteredWorkspace>> {
+        self.conn
+            .query_row(
+                "SELECT id, project_id, root_path, registered_at, root_volume, root_object
+                 FROM workspace
+                 WHERE id = ?1 AND removed_at IS NULL",
+                [workspace_id],
+                |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
+            )
+            .optional()
+    }
+
+    /// 列出指定项目下全部未移除的 Workspace 及其活动状态、说明文件开关与重新定位连续性（票 145）。
+    pub fn project_workspaces(
+        &self,
+        project_id: &str,
+    ) -> Result<Vec<StoredProjectWorkspace>, ProjectError> {
+        let project = require_project(&self.conn, project_id)?;
+        let active_id = project.active_workspace_id.as_deref();
+        let rows = self
+            .conn
+            .prepare(
+                "SELECT w.id, w.project_id, w.root_path, w.registered_at,
+                        w.root_volume, w.root_object,
+                        w.instructions_disabled, w.relocated_at, w.identity_changed_at,
+                        (SELECT count(*) FROM change_batch b
+                         WHERE b.workspace_id = w.id AND b.relocation_identity_broken = 1)
+                 FROM workspace w
+                 WHERE w.project_id = ?1 AND w.removed_at IS NULL
+                 ORDER BY w.rowid ASC",
+            )?
+            .query_map([project_id], |row| {
+                let workspace = workspace_row(row)?;
+                let identity = recorded_identity(row, 4)?;
+                let instructions_disabled: bool = row.get(6)?;
+                let relocated_at: Option<i64> = row.get(7)?;
+                let identity_changed_at: Option<i64> = row.get(8)?;
+                let read_only_batch_count: i64 = row.get(9)?;
+                let active = active_id.is_some_and(|id| id == workspace.id);
+                Ok(StoredProjectWorkspace {
+                    workspace,
+                    identity,
+                    active,
+                    instructions_disabled,
+                    relocation: relocation_state(
+                        relocated_at,
+                        identity_changed_at,
+                        read_only_batch_count,
+                    ),
+                })
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
+
+    /// 查询指定 Workspace 的重新定位连续性状态（票 145、Q3 裁定；供审阅／恢复侧消费）。
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "票 145 Q3 连续性查询原语，供票 147 审阅／恢复消费"
+        )
+    )]
+    pub fn workspace_relocation(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Option<WorkspaceRelocationState>> {
+        workspace_relocation_in(&self.conn, workspace_id)
+    }
+
+    /// 查询指定 Change Batch 是否因重新定位到不同目录对象而标记为只读审阅、禁止自动写回恢复（票 145、Q3 裁定）。
+    /// 批次不存在时返回 `Ok(None)`。
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "票 145 Q3 连续性查询原语，供票 147 审阅／恢复消费"
+        )
+    )]
+    pub fn batch_relocation_identity_broken(
+        &self,
+        batch_id: &str,
+    ) -> rusqlite::Result<Option<bool>> {
+        self.conn
+            .query_row(
+                "SELECT relocation_identity_broken != 0 FROM change_batch WHERE id = ?1",
+                [batch_id],
+                |row| row.get(0),
+            )
+            .optional()
+    }
+
+    /// 打开系统目录面板前核查目标项目是否存在且未归档（票 145）。
+    pub fn check_project_accepts_workspace(
+        &self,
+        project_id: &str,
+    ) -> rusqlite::Result<Option<AddWorkspaceStored>> {
+        Ok(match load_project(&self.conn, project_id)? {
+            None => Some(AddWorkspaceStored::ProjectNotFound),
+            Some(project) if project.archived_at.is_some() => {
+                Some(AddWorkspaceStored::ProjectArchived(project))
+            }
+            Some(_) => None,
+        })
+    }
+
+    /// 向既有活动项目添加工作目录（票 145、规格 141 §2.1）：
+    /// - 命中当前项目未移除 Workspace：聚焦为项目活动项并返回 `AlreadyInProject`；
+    /// - 命中其他项目（活动或已归档）未移除 Workspace：拒绝重复登记并返回所属项目信息；
+    /// - 未登记：插入新 Workspace，若该项目原无有效 `active_workspace_id` 则自动设为活动项。
+    pub fn add_workspace_to_project(
+        &mut self,
+        project_id: &str,
+        root: &WorkspaceRoot,
+    ) -> rusqlite::Result<AddWorkspaceStored> {
+        let tx = self.conn.transaction()?;
+        let Some(project) = load_project(&tx, project_id)? else {
+            return Ok(AddWorkspaceStored::ProjectNotFound);
+        };
+        if project.archived_at.is_some() {
+            return Ok(AddWorkspaceStored::ProjectArchived(project));
+        }
+        let (volume, object) = identity_columns(root.identity());
+        let existing = find_active_workspace_by_identity(&tx, root.path(), &volume, object)?;
+        if let Some(found) = existing {
+            if found.project_id == project_id {
+                tx.execute(
+                    "UPDATE project SET active_workspace_id = ?2 WHERE id = ?1",
+                    params![project_id, found.id],
+                )?;
+                let record = load_project_record(&tx, project_id)?.expect("目标项目存在");
+                tx.commit()?;
+                return Ok(AddWorkspaceStored::AlreadyInProject {
+                    workspace: found,
+                    project: record,
+                });
+            }
+            let owner_project = load_project(&tx, &found.project_id)?
+                .expect("workspace.project_id 外键保证所属项目存在");
+            return Ok(AddWorkspaceStored::BelongsToOtherProject {
+                workspace: found,
+                owner_project,
+            });
+        }
+        let now = now_millis();
+        let workspace_id = uuid::Uuid::now_v7().to_string();
+        tx.execute(
+            "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![workspace_id, project_id, root.path(), now, volume, object],
+        )?;
+        let has_active = match project.active_workspace_id.as_deref() {
+            Some(active_id) => tx.query_row(
+                "SELECT EXISTS (SELECT 1 FROM workspace WHERE id = ?1 AND project_id = ?2 AND removed_at IS NULL)",
+                params![active_id, project_id],
+                |row| row.get(0),
+            )?,
+            None => false,
+        };
+        let became_active = !has_active;
+        if became_active {
+            tx.execute(
+                "UPDATE project SET active_workspace_id = ?2 WHERE id = ?1",
+                params![project_id, workspace_id],
+            )?;
+        }
+        let workspace = Workspace {
+            id: workspace_id,
+            project_id: project_id.to_owned(),
+            root_path: root.path().to_owned(),
+            registered_at: now,
+        };
+        let record = load_project_record(&tx, project_id)?.expect("目标项目存在");
+        tx.commit()?;
+        Ok(AddWorkspaceStored::Added {
+            workspace,
+            project: record,
+            became_active,
+        })
+    }
+
+    /// 核查待重新定位的 Workspace 在核心库中的资格（存在、未移除、所属项目未归档；票 145）。
+    pub fn relocate_target(&self, workspace_id: &str) -> rusqlite::Result<RelocateTarget> {
+        load_relocate_target(&self.conn, workspace_id)
+    }
+
+    /// 重新定位预演（只读）：核查目标资格、新目录是否冲突于其他未移除 Workspace，以及已有历史 Change Batch 数。
+    pub fn preview_relocate_workspace(
+        &self,
+        workspace_id: &str,
+        new_root: &WorkspaceRoot,
+    ) -> rusqlite::Result<RelocatePreviewStored> {
+        let (workspace, recorded) = match load_relocate_target(&self.conn, workspace_id)? {
+            RelocateTarget::Ready {
+                workspace,
+                recorded,
+            } => (workspace, recorded),
+            RelocateTarget::NotFound => return Ok(RelocatePreviewStored::NotFound),
+            RelocateTarget::Removed => return Ok(RelocatePreviewStored::Removed),
+            RelocateTarget::ProjectArchived(project) => {
+                return Ok(RelocatePreviewStored::ProjectArchived(project));
+            }
+        };
+        let (volume, object) = identity_columns(new_root.identity());
+        if let Some((other, owner_project)) = find_other_active_workspace_by_identity(
+            &self.conn,
+            workspace_id,
+            new_root.path(),
+            &volume,
+            object,
+        )? {
+            return Ok(RelocatePreviewStored::AlreadyRegistered {
+                workspace: other,
+                owner_project,
+            });
+        }
+        let historical_batch_count: i64 = self.conn.query_row(
+            "SELECT count(*) FROM change_batch WHERE workspace_id = ?1",
+            [workspace_id],
+            |row| row.get(0),
+        )?;
+        Ok(RelocatePreviewStored::Ready {
+            workspace,
+            recorded,
+            historical_batch_count: u64::try_from(historical_batch_count).unwrap_or(0),
+        })
+    }
+
+    /// 重新定位确认提交（单事务原子更新，票 145、Q3 裁定）：
+    /// - 持事务内再次核查目标资格、原目录仍处于不可用（经调用方 `ensure_unavailable`）且新目录不与其他未移除 Workspace 冲突；
+    /// - 保留原 `workspace.id` 与全部历史不变，更新 `root_path`、`root_volume`、`root_object` 与 `relocated_at`；
+    /// - 若目录对象 `(root_volume, root_object)` 发生变化或原记录无目录身份，在同一事务内写入 `identity_changed_at`
+    ///   并将此前捕获的全部 `change_batch` 标记 `relocation_identity_broken = 1`（只读审阅、禁止自动写回恢复）。
+    pub fn commit_relocate_workspace(
+        &mut self,
+        workspace_id: &str,
+        new_root: &WorkspaceRoot,
+        ensure_unavailable: impl FnOnce(
+            &Workspace,
+            Option<DirectoryIdentity>,
+        ) -> Result<(), DirectoryState>,
+    ) -> rusqlite::Result<Result<RelocateCommitStored, DirectoryState>> {
+        let tx = self.conn.transaction()?;
+        let (workspace, recorded) = match load_relocate_target(&tx, workspace_id)? {
+            RelocateTarget::Ready {
+                workspace,
+                recorded,
+            } => (workspace, recorded),
+            RelocateTarget::NotFound => return Ok(Ok(RelocateCommitStored::NotFound)),
+            RelocateTarget::Removed => return Ok(Ok(RelocateCommitStored::Removed)),
+            RelocateTarget::ProjectArchived(project) => {
+                return Ok(Ok(RelocateCommitStored::ProjectArchived(project)));
+            }
+        };
+        if let Err(available_state) = ensure_unavailable(&workspace, recorded) {
+            return Ok(Err(available_state));
+        }
+        let (volume, object) = identity_columns(new_root.identity());
+        if let Some((other, owner_project)) = find_other_active_workspace_by_identity(
+            &tx,
+            workspace_id,
+            new_root.path(),
+            &volume,
+            object,
+        )? {
+            return Ok(Ok(RelocateCommitStored::AlreadyRegistered {
+                workspace: other,
+                owner_project,
+            }));
+        }
+        let same_directory_object = recorded.is_some_and(|old| old == new_root.identity());
+        let prev_relocated: Option<i64> = tx.query_row(
+            "SELECT relocated_at FROM workspace WHERE id = ?1",
+            [workspace_id],
+            |row| row.get(0),
+        )?;
+        let now = now_millis().max(prev_relocated.unwrap_or(0) + 1);
+        let old_path = workspace.root_path.clone();
+        if same_directory_object {
+            tx.execute(
+                "UPDATE workspace
+                 SET root_path = ?2, root_volume = ?3, root_object = ?4, relocated_at = ?5
+                 WHERE id = ?1 AND removed_at IS NULL",
+                params![workspace_id, new_root.path(), volume, object, now],
+            )?;
+        } else {
+            tx.execute(
+                "UPDATE workspace
+                 SET root_path = ?2, root_volume = ?3, root_object = ?4,
+                     relocated_at = ?5, identity_changed_at = ?5
+                 WHERE id = ?1 AND removed_at IS NULL",
+                params![workspace_id, new_root.path(), volume, object, now],
+            )?;
+            tx.execute(
+                "UPDATE change_batch
+                 SET relocation_identity_broken = 1
+                 WHERE workspace_id = ?1",
+                [workspace_id],
+            )?;
+        }
+        let updated = tx.query_row(
+            "SELECT id, project_id, root_path, registered_at FROM workspace WHERE id = ?1",
+            [workspace_id],
+            workspace_row,
+        )?;
+        let relocation = workspace_relocation_in(&tx, workspace_id)?
+            .expect("刚刚提交重新定位的 Workspace 必有连续性记录");
+        tx.commit()?;
+        Ok(Ok(RelocateCommitStored::Relocated {
+            workspace: updated,
+            old_path,
+            same_directory_object,
+            relocation,
+        }))
+    }
+}
+
+fn find_active_workspace_by_identity(
+    conn: &Connection,
+    root_path: &str,
+    volume: &[u8; 16],
+    object: i64,
+) -> rusqlite::Result<Option<Workspace>> {
+    conn.query_row(
+        "SELECT id, project_id, root_path, registered_at FROM workspace
+         WHERE root_path = ?1 AND root_volume = ?2 AND root_object = ?3
+           AND removed_at IS NULL",
+        params![root_path, volume, object],
+        workspace_row,
+    )
+    .optional()
+}
+
+fn find_other_active_workspace_by_identity(
+    conn: &Connection,
+    excluding_workspace_id: &str,
+    root_path: &str,
+    volume: &[u8; 16],
+    object: i64,
+) -> rusqlite::Result<Option<(Workspace, Project)>> {
+    let other = conn
+        .query_row(
+            "SELECT id, project_id, root_path, registered_at FROM workspace
+             WHERE id <> ?1 AND root_path = ?2 AND root_volume = ?3 AND root_object = ?4
+               AND removed_at IS NULL",
+            params![excluding_workspace_id, root_path, volume, object],
+            workspace_row,
+        )
+        .optional()?;
+    match other {
+        Some(workspace) => {
+            let owner = load_project(conn, &workspace.project_id)?
+                .expect("workspace.project_id 外键保证所属项目存在");
+            Ok(Some((workspace, owner)))
+        }
+        None => Ok(None),
+    }
+}
+
+fn load_relocate_target(conn: &Connection, workspace_id: &str) -> rusqlite::Result<RelocateTarget> {
+    let row: Option<(Workspace, Option<DirectoryIdentity>, Option<i64>)> = conn
+        .query_row(
+            "SELECT id, project_id, root_path, registered_at, root_volume, root_object, removed_at
+             FROM workspace WHERE id = ?1",
+            [workspace_id],
+            |r| Ok((workspace_row(r)?, recorded_identity(r, 4)?, r.get(6)?)),
+        )
+        .optional()?;
+    let Some((workspace, recorded, removed_at)) = row else {
+        return Ok(RelocateTarget::NotFound);
+    };
+    if removed_at.is_some() {
+        return Ok(RelocateTarget::Removed);
+    }
+    let project = load_project(conn, &workspace.project_id)?
+        .expect("workspace.project_id 外键保证所属项目存在");
+    if project.archived_at.is_some() {
+        return Ok(RelocateTarget::ProjectArchived(project));
+    }
+    Ok(RelocateTarget::Ready {
+        workspace,
+        recorded,
+    })
+}
+
+fn workspace_relocation_in(
+    conn: &Connection,
+    workspace_id: &str,
+) -> rusqlite::Result<Option<WorkspaceRelocationState>> {
+    let row: Option<(Option<i64>, Option<i64>, i64)> = conn
+        .query_row(
+            "SELECT w.relocated_at, w.identity_changed_at,
+                    (SELECT count(*) FROM change_batch b
+                     WHERE b.workspace_id = w.id AND b.relocation_identity_broken = 1)
+             FROM workspace w
+             WHERE w.id = ?1",
+            [workspace_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    Ok(row.and_then(|(relocated_at, identity_changed_at, count)| {
+        relocation_state(relocated_at, identity_changed_at, count)
+    }))
+}
+
+fn relocation_state(
+    relocated_at: Option<i64>,
+    identity_changed_at: Option<i64>,
+    read_only_batch_count: i64,
+) -> Option<WorkspaceRelocationState> {
+    let relocated_at = relocated_at?;
+    let batch_restore_continuity = if identity_changed_at.is_some() {
+        RelocationBatchContinuity::ReadOnlyBeforeBreak
+    } else {
+        RelocationBatchContinuity::Preserved
+    };
+    Some(WorkspaceRelocationState {
+        relocated_at,
+        identity_changed_at,
+        batch_restore_continuity,
+        read_only_batch_count: u64::try_from(read_only_batch_count).unwrap_or(0),
+    })
 }
 
 fn reuse_workspace(

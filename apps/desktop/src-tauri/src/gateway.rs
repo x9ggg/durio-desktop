@@ -661,8 +661,9 @@ fn spawn(
     peer: &ExpectedPeer,
 ) -> std::io::Result<Spawned> {
     // Gateway 不继承宿主环境：宿主环境里可能有模型凭证或其他秘密（票 25 凭证流向）。
-    let home = launch.area.gateway_home();
-    platform.create_private_dir(&home)?;
+    // HOME 位于 `<app_data_dir>/providers.noindex/gateway-home` 并排除 Time Machine，
+    // 同时一次性安全清理升级前遗留的旧 `providers/gateway-home`（票 145）。
+    let home = launch.area.prepare_gateway_home(platform)?;
     let mut command = tokio::process::Command::new(&launch.program);
     command
         .args(&launch.args)
@@ -1910,6 +1911,13 @@ mod tests {
                 run_id: "run-1".into(),
                 provider: "pi-sdk".into(),
                 workspace_root: "/tmp".into(),
+                provider_state_dir: fx
+                    .area
+                    .provider_dir("pi-sdk", "ws-1")
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .to_owned(),
                 input: "hello".into(),
                 context: durio_protocol::control::RunContext {
                     instructions: vec![],
@@ -2705,6 +2713,9 @@ mod tests {
         fn create_private_dir(&self, _: &Path) -> std::io::Result<()> {
             unreachable!()
         }
+        fn exclude_from_backup(&self, _: &Path) -> std::io::Result<()> {
+            unreachable!()
+        }
         fn own_process_group(&self, _: &mut tokio::process::Command) {
             unreachable!()
         }
@@ -2794,6 +2805,9 @@ mod tests {
         }
         fn create_private_dir(&self, dir: &Path) -> std::io::Result<()> {
             durio_platform::current().create_private_dir(dir)
+        }
+        fn exclude_from_backup(&self, path: &Path) -> std::io::Result<()> {
+            durio_platform::current().exclude_from_backup(path)
         }
         fn own_process_group(&self, command: &mut tokio::process::Command) {
             durio_platform::current().own_process_group(command);
@@ -3329,5 +3343,51 @@ mod tests {
             [1, 2],
             "read up to the frame that breaks the protocol"
         );
+    }
+
+    /// 票 145：Gateway 进程 HOME 位于 `<data>/providers.noindex/gateway-home` 并设 Time Machine 排除，
+    /// 拉起时一次性安全清理升级前遗留的旧 `providers/gateway-home`。
+    #[tokio::test]
+    async fn gateway_spawns_with_excluded_noindex_home_and_cleans_legacy_gateway_home() {
+        let fx = fixture();
+        let legacy_home = fx.area.root().join("providers").join("gateway-home");
+        std::fs::create_dir_all(legacy_home.join("pi-agent")).unwrap();
+        std::fs::write(legacy_home.join("pi-agent/legacy.json"), "{}").unwrap();
+
+        let report = fx.area.root().join("reported-home.txt");
+        let script = format!(
+            "require('node:fs').writeFileSync({:?}, process.env.HOME || ''); hello({{}}); setInterval(() => {{}}, 1000);",
+            report.to_str().unwrap()
+        );
+        let gateway = Gateway::start(fx.fake(&script));
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+
+        let expected_home = fx.area.gateway_home();
+        assert_eq!(
+            expected_home,
+            fx.area
+                .root()
+                .join("providers.noindex")
+                .join("gateway-home")
+        );
+        assert_eq!(
+            std::fs::read_to_string(&report).unwrap(),
+            expected_home.to_str().unwrap()
+        );
+        assert!(durio_platform::is_excluded_from_backup(&fx.area.providers_dir()).unwrap());
+        assert!(durio_platform::is_excluded_from_backup(&expected_home).unwrap());
+        assert!(
+            !legacy_home.exists(),
+            "legacy providers/gateway-home cleaned"
+        );
+        assert!(
+            !fx.area.root().join("providers").exists(),
+            "empty legacy providers/ removed"
+        );
+        gateway.shutdown().await;
     }
 }

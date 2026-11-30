@@ -43,7 +43,8 @@ export async function runOnce(
   const fake = await startFakeModel({ upstreamKey: KEY });
   const host = await startOutputHost();
   const home = mkdtempSync(join(tmpdir(), 'durio-pi-'));
-  dirs.push(home);
+  const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-pi-state-'));
+  dirs.push(home, providerStateDir);
   const frames: GatewayFrame[] = [];
   const runs = createPiRuns({ home, host: { socketPath: host.socketPath, instanceId: 'gateway-1' }, ackLimits });
   const start: HostFrame = {
@@ -51,6 +52,7 @@ export async function runOnce(
     runId: 'run-1',
     provider: 'pi-sdk',
     workspaceRoot: home,
+    providerStateDir,
     input,
     context,
     model: {
