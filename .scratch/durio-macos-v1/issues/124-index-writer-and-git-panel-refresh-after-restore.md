@@ -2,16 +2,17 @@
 
 ID: 124
 Type: task
-Status: needs-triage
-State: open
+Status: ready-for-agent
+State: closed
+Resolution: completed（2026-11-30 诊断完成，问题 1 确认非 durio，问题 2 转修复票 140）
 Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-27 本地新建；2026-11-30 写入根因诊断与修复方案，待分诊；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（写入根因诊断与最小修复方案，保持 needs-triage 待分诊）
+Sync: pending（2026-11-27 本地新建；2026-11-30 诊断完成并本地 closed／completed，问题 2 与防御纵深转修复票 140；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（诊断完成关闭，问题 2 转修复票 140）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)；编号为本地编号。这是一张诊断票，查清[票 121：既有 Git 项目里拒绝与恢复改动](121-existing-git-project-reject-and-restore.md)原生验收里的两处现象。121 保持 closed，Resolution 不改。
 
@@ -47,9 +48,9 @@ Updated: 2026-11-30（写入根因诊断与最小修复方案，保持 needs-tri
 
 ## 完成条件
 
-- [ ] 每项都查清原因，并留下证据（复现步骤、日志或测试）。
-- [ ] 如果是 durio 的问题：给出修复方案，或另开修复票并链到这里。
-- [ ] 如果不是 durio 的问题：记录下写入者或原因，以及判断依据。
+- [x] 每项都查清原因，并留下证据（复现步骤、日志或测试）。
+- [x] 如果是 durio 的问题：给出修复方案，或另开修复票并链到这里（已转修复票 [140：恢复改动后 Git 面板自动刷新与文件监听负载修复](140-git-panel-refresh-and-watch-load-after-restore.md)）。
+- [x] 如果不是 durio 的问题：记录下写入者或原因，以及判断依据（问题 1 确认为外部验收脚本执行 porcelain `git diff` 刷新 stat 缓存所致，见下方 2026-11-30 诊断评论）。
 
 ## Scope and verification
 
@@ -63,3 +64,4 @@ Updated: 2026-11-30（写入根因诊断与最小修复方案，保持 needs-tri
   - **问题 2（确认是 Durio 缺陷，三项叠加）：** ① `apps/desktop/src/ReviewPanel.tsx:121-130` 的 `performRestore` 恢复后只调 `refresh()`，未调用 `control.git.reread()`，且 `restore.rs` 不发 UI 事件，完全依赖 `EVENT_FILE_WATCH`；② `ReviewPanel.tsx:67`（`useReviews`）与 `VerificationPanel.tsx:51`（`useVerification`）未对 `EVENT_FILE_WATCH` 防抖／合流，多文件原子恢复引发并发 `review_batches`（持全局 `Mutex<CoreStore>` 比对 106,926 行 `checkpoint_entry`）与 `verification_view`（即便 `checks` 与 `confirmations` 均为空也无条件对 44,898 文件／2.164 GB 跑 `manifest(root)` SHA-256），造成锁与磁盘 I/O 风暴；③ `apps/desktop/src/gitTreeView.ts:156-183` 在 `s.flight` 阻塞期间每次收到后续事件都改写 `s.revision`，导致第 179 行 `if (s.revision === work.revision)` 将同一 Workspace 已完成的读取静默丢弃。
   - **最小四步修复方案（待分诊与批准修复票后实施）：** ① `App.tsx` 向 `ReviewPanel` 传入 `rereadGit`，`performRestore` 含 `restored`／`unknown` 时触发 `rereadGit()`；② `gitTreeView.ts` 拆分仅在切 Workspace／detach 时递增的 `session` 与请求状态，不再丢弃同 Workspace 在途读取结果；③ `useReviews` 与 `useVerification` 增加 75ms 防抖＋单飞合流；④ `verification.rs:449` 在 `checks` 与 `confirmations` 均为空时跳过 `manifest(root)`，`review.rs:338-395` 读出 SQLite 数据后先释放 `Mutex<CoreStore>` 再做内存 BTreeMap diff，并在 `git_read/branches.rs:185` 补 `.update_index(false)`。
   - 本次仅记录诊断结论，未改产品代码；保持 `State: open`、`Status: needs-triage`，等待用户分诊与批准。未推送、未写 GitHub。
+- 2026-11-30，关闭诊断票并转修复票：用户回复「全按推荐推进」批准上述诊断与修复方案。问题 1 已确认非 durio 缺陷，问题 2（四步修复）及问题 1 防御纵深已建并转入修复票 [140：恢复改动后 Git 面板自动刷新与文件监听负载修复](140-git-panel-refresh-and-watch-load-after-restore.md)。本票三项完成条件全部满足，本地置为 `State: closed`、`Resolution: completed`。未推送、未写 GitHub。

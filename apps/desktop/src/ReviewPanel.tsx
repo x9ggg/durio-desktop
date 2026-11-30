@@ -10,6 +10,7 @@ import {
   type AcceptChanges,
   type AcceptOutcome,
   type BatchReview,
+  type FileWatchEvent,
   type GitComparison,
   type GitTreeStatus,
   type RestoreChanges,
@@ -48,30 +49,55 @@ import {
   type RestoreNotice,
 } from './restoreView.ts';
 import { Facts } from './RunsPanel.tsx';
-import { composerTarget, DOT, latestOnly } from './runView.ts';
+import { composerTarget, DOT } from './runView.ts';
+import { executeRestore } from './reviewRestore.ts';
+import { createWatchCoalescer } from './watchCoalesce.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
 import { restorePrecheckFlow } from './restoreGitView.ts';
 import type { TurnDraft } from './turnContextView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
-/** 当前 Workspace 的可审阅批次；Run 变化、文件变化与回到窗口时重新读取。 */
+/** 当前 Workspace 的可审阅批次；Run 变化、文件变化与回到窗口时经防抖单飞合流重新读取。 */
 function useReviews(workspaceId: string | undefined, onError: (e: unknown) => void) {
   const [batches, setBatches] = useState<BatchReview[]>([]);
-  const read = useMemo(() => latestOnly<BatchReview[]>(), []);
+  const coalescer = useMemo(
+    () =>
+      workspaceId
+        ? createWatchCoalescer<BatchReview[]>({
+            read: () => invoke<BatchReview[]>('review_batches', { workspaceId }),
+            onValue: setBatches,
+            onError,
+          })
+        : undefined,
+    [workspaceId, onError],
+  );
   const refresh = useCallback(() => {
-    if (!workspaceId) return setBatches([]);
-    void read(() => invoke<BatchReview[]>('review_batches', { workspaceId }), setBatches).catch(onError);
-  }, [read, workspaceId, onError]);
+    if (!coalescer) return setBatches([]);
+    coalescer.refresh();
+  }, [coalescer]);
   useEffect(() => {
-    const subscriptions = [listen(EVENT_RUN_CHANGED, refresh), listen(EVENT_FILE_WATCH, refresh)];
-    window.addEventListener('focus', refresh);
-    refresh();
-    return () => {
-      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
-      window.removeEventListener('focus', refresh);
+    if (!coalescer) {
+      setBatches([]);
+      return;
+    }
+    let active = true;
+    const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
+      if (active && payload.workspaceId === workspaceId) coalescer.schedule();
     };
-  }, [refresh]);
+    const onEvent = () => {
+      if (active) coalescer.schedule();
+    };
+    const subscriptions = [listen(EVENT_RUN_CHANGED, onEvent), listen<FileWatchEvent>(EVENT_FILE_WATCH, onWatch)];
+    window.addEventListener('focus', onEvent);
+    coalescer.refresh();
+    return () => {
+      active = false;
+      coalescer.cancel();
+      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      window.removeEventListener('focus', onEvent);
+    };
+  }, [coalescer, workspaceId]);
   return { batches, refresh };
 }
 
@@ -79,6 +105,7 @@ export function ReviewPanel({
   workspace,
   git,
   refreshGit,
+  rereadGit,
   gitPanel,
   session,
   buffers,
@@ -88,6 +115,7 @@ export function ReviewPanel({
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
   refreshGit: () => Promise<unknown>;
+  rereadGit: () => Promise<unknown>;
   gitPanel: GitPanelControls;
   session: ReviewSession;
   buffers: Buffers;
@@ -120,13 +148,18 @@ export function ReviewPanel({
     }, failed);
   const performRestore = useCallback(
     (request: RestoreChanges) =>
-      void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
-        setRestored(restoreNotice(outcome, request));
-        setNotice(undefined);
-        setDiff(undefined);
-        refresh();
-      }, failed),
-    [refresh, failed],
+      void executeRestore(request, {
+        restore: (req) => invoke<RestoreOutcome>('restore_changes', { request: req }),
+        onOutcome: (outcome, req) => {
+          setRestored(restoreNotice(outcome, req));
+          setNotice(undefined);
+          setDiff(undefined);
+        },
+        refreshReviews: refresh,
+        rereadGit,
+        onError: failed,
+      }),
+    [refresh, rereadGit, failed],
   );
   const precheck = useMemo(
     () =>

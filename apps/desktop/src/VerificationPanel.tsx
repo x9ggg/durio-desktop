@@ -10,6 +10,7 @@ import {
   EVENT_RUN_CHANGED,
   type AdjustOutcome,
   type DecisionOutcome,
+  type FileWatchEvent,
   type Necessity,
   type TaskResults,
   type VerificationView,
@@ -17,7 +18,8 @@ import {
 } from '@durio/protocol';
 import type { Editor } from './editorView.ts';
 import { LITERAL } from './literalInput.ts';
-import { composerTarget, latestOnly } from './runView.ts';
+import { composerTarget } from './runView.ts';
+import { createWatchCoalescer } from './watchCoalesce.ts';
 import {
   itemRows,
   NECESSITY,
@@ -39,23 +41,46 @@ import {
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 const TONE = { ok: 'text-ok', err: 'text-err', active: 'text-active', muted: 'text-muted' } as const;
 
-/** 当前 Workspace 的 Verification；Run 变化、文件变化与回到窗口时重新读取。 */
+/** 当前 Workspace 的 Verification；Run 变化、文件变化与回到窗口时经防抖单飞合流重新读取。 */
 function useVerification(workspaceId: string | undefined, onError: (e: unknown) => void) {
   const [view, setView] = useState<VerificationView | null>(null);
-  const read = useMemo(() => latestOnly<VerificationView | null>(), []);
+  const coalescer = useMemo(
+    () =>
+      workspaceId
+        ? createWatchCoalescer<VerificationView | null>({
+            read: () => invoke<VerificationView | null>('verification_view', { workspaceId }),
+            onValue: setView,
+            onError,
+          })
+        : undefined,
+    [workspaceId, onError],
+  );
   const refresh = useCallback(() => {
-    if (!workspaceId) return setView(null);
-    void read(() => invoke<VerificationView | null>('verification_view', { workspaceId }), setView).catch(onError);
-  }, [read, workspaceId, onError]);
+    if (!coalescer) return setView(null);
+    coalescer.refresh();
+  }, [coalescer]);
   useEffect(() => {
-    const subscriptions = [listen(EVENT_RUN_CHANGED, refresh), listen(EVENT_FILE_WATCH, refresh)];
-    window.addEventListener('focus', refresh);
-    refresh();
-    return () => {
-      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
-      window.removeEventListener('focus', refresh);
+    if (!coalescer) {
+      setView(null);
+      return;
+    }
+    let active = true;
+    const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
+      if (active && payload.workspaceId === workspaceId) coalescer.schedule();
     };
-  }, [refresh]);
+    const onEvent = () => {
+      if (active) coalescer.schedule();
+    };
+    const subscriptions = [listen(EVENT_RUN_CHANGED, onEvent), listen<FileWatchEvent>(EVENT_FILE_WATCH, onWatch)];
+    window.addEventListener('focus', onEvent);
+    coalescer.refresh();
+    return () => {
+      active = false;
+      coalescer.cancel();
+      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      window.removeEventListener('focus', onEvent);
+    };
+  }, [coalescer, workspaceId]);
   return { view, refresh };
 }
 
@@ -127,11 +152,26 @@ function ResultRateSection(props: {
 }) {
   const { workspaceId, view, onError } = props;
   const [results, setResults] = useState<TaskResults | null>(null);
-  const read = useMemo(() => latestOnly<TaskResults | null>(), []);
+  const coalescer = useMemo(
+    () =>
+      workspaceId
+        ? createWatchCoalescer<TaskResults>({
+            read: () => invoke<TaskResults>('task_results', { workspaceId }),
+            onValue: setResults,
+            onError,
+          })
+        : undefined,
+    [workspaceId, onError],
+  );
+  useEffect(() => () => coalescer?.cancel(), [coalescer]);
   useEffect(() => {
-    if (!workspaceId) return setResults(null);
-    void read(() => invoke<TaskResults>('task_results', { workspaceId }), setResults).catch(onError);
-  }, [read, workspaceId, view, onError]);
+    if (!coalescer) {
+      setResults(null);
+      return;
+    }
+    void view;
+    coalescer.refresh();
+  }, [coalescer, view]);
   const rate = resultRate(results);
   return (
     <div className="mt-3 flex flex-col gap-1 rounded-md bg-subtle p-3 text-xs">

@@ -365,11 +365,39 @@ pub fn finish(
     }
 }
 
+#[cfg(test)]
+type ImpactDiffProbe = Box<dyn Fn() + Send + Sync>;
+
+/// 同一批结果评估内按已登记根目录复用的磁盘清单缓存，避免同根多任务重复遍历与 SHA-256。
+#[derive(Default)]
+struct ManifestCache {
+    entries: Vec<(RegisteredRoot, Manifest)>,
+}
+
+impl ManifestCache {
+    fn get<'a>(
+        &'a mut self,
+        root: &RegisteredRoot,
+        capture: impl FnOnce(&RegisteredRoot) -> Manifest,
+    ) -> &'a Manifest {
+        if let Some(index) = self.entries.iter().position(|(cached, _)| cached == root) {
+            return &self.entries[index].1;
+        }
+        let manifest = capture(root);
+        self.entries.push((root.clone(), manifest));
+        &self.entries.last().expect("刚写入的清单").1
+    }
+}
+
 /// 界面读取与调整计划的入口。
 pub struct Verification {
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
     toolchain: Arc<Toolchain>,
+    #[cfg(test)]
+    manifest_calls: std::sync::atomic::AtomicUsize,
+    #[cfg(test)]
+    before_impact_diff: std::sync::OnceLock<ImpactDiffProbe>,
 }
 
 impl Verification {
@@ -382,7 +410,18 @@ impl Verification {
             store,
             blobs,
             toolchain,
+            #[cfg(test)]
+            manifest_calls: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
+            before_impact_diff: std::sync::OnceLock::new(),
         }
+    }
+
+    fn capture_manifest(&self, root: &RegisteredRoot) -> Manifest {
+        #[cfg(test)]
+        self.manifest_calls
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        manifest(root)
     }
 
     /// Workspace 最近一个 Run 所属 Task 的 Verification；还没有 Run 时为 None。
@@ -395,7 +434,7 @@ impl Verification {
         let root = registered_root(&store, workspace_id, &root)?;
         let plan = store.latest_plan(&task_id).map_err(unread)?;
         let checks = store.checks(&task_id).map_err(unread)?;
-        let impact = impact(&store, workspace_id, &run_id);
+        let impact_inputs = read_impact_snapshots(&store, workspace_id, &run_id);
         let unsaved: HashSet<String> = store
             .drafts(workspace_id)
             .map_err(unread)?
@@ -403,6 +442,20 @@ impl Verification {
             .map(|d| d.target)
             .collect();
         drop(store);
+        #[cfg(test)]
+        if let Some(probe) = self.before_impact_diff.get() {
+            probe();
+        }
+        let impact = match impact_inputs {
+            Ok(snapshots) => Impact::Changed(
+                snapshots
+                    .into_iter()
+                    .flat_map(|snapshot| crate::review::diff_batch_snapshot(snapshot).0)
+                    .map(|c| c.path)
+                    .collect(),
+            ),
+            Err(unknown) => unknown,
+        };
         let selection = plan
             .as_ref()
             .map(|p| select(&p.items, &impact))
@@ -441,14 +494,34 @@ impl Verification {
         root: &RegisteredRoot,
         unsaved: &HashSet<String>,
     ) -> Result<VerifyReport, String> {
+        self.report_with(plan, facts, root, unsaved, &mut ManifestCache::default())
+    }
+
+    fn report_with(
+        &self,
+        plan: &VerificationPlan,
+        facts: &Facts,
+        root: &RegisteredRoot,
+        unsaved: &HashSet<String>,
+        manifests: &mut ManifestCache,
+    ) -> Result<VerifyReport, String> {
         let confirmations = self.store()?.confirmations(&plan.task_id).map_err(unread)?;
-        let tools = self
-            .toolchain
-            .checked_execution()
-            .map(|(_, tools)| tool_lines(&tools));
-        let now = manifest(root);
+        let tools = if facts.checks.is_empty() {
+            Ok(Vec::new())
+        } else {
+            self.toolchain
+                .checked_execution()
+                .map(|(_, tools)| tool_lines(&tools))
+        };
+        // `judge::report` 仅在存在检查证据或需求确认时读取 `current.manifest`；两者皆空时跳过全工作区 SHA-256 扫描（票 140）。
+        let empty = Manifest::default();
+        let now = if facts.checks.is_empty() && confirmations.is_empty() {
+            &empty
+        } else {
+            manifests.get(root, |root| self.capture_manifest(root))
+        };
         let current = Current {
-            manifest: &now,
+            manifest: now,
             tools: tools.as_deref().map_err(String::as_str),
             restored: &facts.restored,
         };
@@ -714,14 +787,20 @@ impl Verification {
             .map(|d| d.target)
             .collect();
         drop(store);
+        let mut manifests = ManifestCache::default();
         let mut results = Vec::with_capacity(tasks.len());
         for task in tasks {
             let plan = self.store()?.latest_plan(&task.id).map_err(unread)?;
             let facts = Facts::read(&self.store, &task.id, workspace_id)?;
-            let report = plan
-                .as_ref()
-                .map(|plan| self.report(plan, &facts, &task.root, &unsaved))
-                .transpose()?;
+            let report = if task.active {
+                None
+            } else {
+                plan.as_ref()
+                    .map(|plan| {
+                        self.report_with(plan, &facts, &task.root, &unsaved, &mut manifests)
+                    })
+                    .transpose()?
+            };
             results.push(TaskResult {
                 outcome: task_outcome(task.active, report.as_ref()),
                 plan_version: plan.map(|p| p.version),
@@ -795,19 +874,22 @@ fn latest(checks: Vec<CheckEvidence>) -> Vec<CheckEvidence> {
     latest
 }
 
-/// 最近一个 Run 的改动影响：它的各批次在写入者收束后的改动路径；有批次尚未收束或读不到时范围未确定。
-fn impact(store: &CoreStore, workspace_id: &str, run_id: &str) -> Impact {
-    let batches = match store.review_batches(workspace_id) {
-        Ok(batches) => batches,
-        Err(e) => return Impact::Unknown(format!("读取改动失败：{e}")),
-    };
-    let mut paths = Vec::new();
+/// 最近一个 Run 的改动影响：持锁阶段只读出其批次的检查点行，释放锁后再做内存差异比较；有批次尚未收束或读不到时范围未确定。
+fn read_impact_snapshots(
+    store: &CoreStore,
+    workspace_id: &str,
+    run_id: &str,
+) -> Result<Vec<crate::review::BatchSnapshot>, Impact> {
+    let batches = store
+        .review_batches(workspace_id)
+        .map_err(|e| Impact::Unknown(format!("读取改动失败：{e}")))?;
+    let mut snapshots = Vec::new();
     for batch in batches.iter().filter(|b| b.run_id == run_id) {
-        match crate::review::batch_changes(store, batch) {
-            Ok(Some((changes, _))) => paths.extend(changes.into_iter().map(|c| c.path)),
-            Ok(None) => return Impact::Unknown("写入者尚未收束".into()),
-            Err(e) => return Impact::Unknown(e),
+        match crate::review::read_batch_snapshot(store, batch) {
+            Ok(Some(snapshot)) => snapshots.push(snapshot),
+            Ok(None) => return Err(Impact::Unknown("写入者尚未收束".into())),
+            Err(e) => return Err(Impact::Unknown(e)),
         }
     }
-    Impact::Changed(paths)
+    Ok(snapshots)
 }

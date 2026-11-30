@@ -1,6 +1,7 @@
 import type { FileWatchEvent, GitCapture, GitFileStatus, GitHead, GitTreeStatus } from '@durio/protocol';
 import type { Row } from './fileTreeView.ts';
 import { gitConflictSummary } from './gitConflictView.ts';
+import { WATCH_COALESCE_MS } from './watchCoalesce.ts';
 
 export function gitHeader(status: GitTreeStatus | undefined): { text: string; root?: string } {
   if (!status) return { text: '正在读取 Git 状态…' };
@@ -90,18 +91,26 @@ type Following = {
   timer?: ReturnType<typeof setTimeout>;
   pending?: PromiseWithResolvers<GitTreeStatus | undefined>;
   flight?: ReadWork;
-  revision: symbol;
+  /** 仅在切换 Workspace 或 detach（cancelGit）时递增，防止跨 Workspace 串数据。 */
+  session: symbol;
+  /** 仅在清空当前展示（attach 或手动 refresh）时递增；保留态重读（keep = true）不递增，以免后续事件丢弃已完成的在途结果。 */
+  cleared: symbol;
 };
 
 /** 读取交回这次读到的状态（未显示时也一样）；被切换 Workspace 取消时为空。 */
-type ReadWork = { pending: PromiseWithResolvers<GitTreeStatus | undefined>; workspaceId: string; revision: symbol };
+type ReadWork = {
+  pending: PromiseWithResolvers<GitTreeStatus | undefined>;
+  workspaceId: string;
+  session: symbol;
+  cleared: symbol;
+};
 
 export function followGitTree(
   read: (workspaceId: string) => Promise<GitTreeStatus>,
   render: (state: GitTreeView) => void,
   openRoot: (workspaceId: string) => Promise<void>,
 ) {
-  const s: Following = { read, render, state: {}, revision: Symbol() };
+  const s: Following = { read, render, state: {}, session: Symbol(), cleared: Symbol() };
   render(s.state);
   return {
     attach: (workspaceId?: string) => {
@@ -141,7 +150,8 @@ async function openGitRoot(s: Following, open: (id: string) => Promise<void>) {
 }
 
 function cancelGit(s: Following) {
-  s.revision = Symbol();
+  s.session = Symbol();
+  s.cleared = Symbol();
   clearTimeout(s.timer);
   s.pending?.resolve(undefined);
   s.pending = undefined;
@@ -155,8 +165,10 @@ function showGit(s: Following, state: GitTreeView) {
 
 function requestGit(s: Following, keep = false): Promise<GitTreeStatus | undefined> {
   if (!s.state.workspaceId) return Promise.resolve(undefined);
-  s.revision = Symbol();
-  if (!keep) showGit(s, { workspaceId: s.state.workspaceId });
+  if (!keep) {
+    s.cleared = Symbol();
+    showGit(s, { workspaceId: s.state.workspaceId });
+  }
   s.pending ??= Promise.withResolvers<GitTreeStatus | undefined>();
   scheduleGit(s);
   return s.pending.promise;
@@ -164,10 +176,10 @@ function requestGit(s: Following, keep = false): Promise<GitTreeStatus | undefin
 
 function scheduleGit(s: Following) {
   clearTimeout(s.timer);
-  const { pending, revision } = s;
+  const { pending, session, cleared } = s;
   const workspaceId = s.state.workspaceId;
   if (s.flight || !pending || !workspaceId) return;
-  s.timer = setTimeout(() => void readGit(s, { pending, workspaceId, revision }), 75);
+  s.timer = setTimeout(() => void readGit(s, { pending, workspaceId, session, cleared }), WATCH_COALESCE_MS);
 }
 
 async function readGit(s: Following, work: ReadWork) {
@@ -176,8 +188,10 @@ async function readGit(s: Following, work: ReadWork) {
   const status = await s
     .read(work.workspaceId)
     .catch((error): GitTreeStatus => ({ state: 'failed', detail: String(error) }));
-  if (s.revision === work.revision) showGit(s, { ...s.state, status });
+  if (s.session === work.session && s.cleared === work.cleared && s.state.workspaceId === work.workspaceId) {
+    showGit(s, { ...s.state, status });
+  }
   if (s.flight === work) s.flight = undefined;
   work.pending.resolve(status);
-  scheduleGit(s);
+  if (s.session === work.session) scheduleGit(s);
 }

@@ -1382,6 +1382,7 @@ struct Service {
     _data: tempfile::TempDir,
     project: Sample,
     store: std::sync::Arc<std::sync::Mutex<crate::store::CoreStore>>,
+    blobs: std::sync::Arc<crate::blob_store::BlobStore>,
     verification: Verification,
     workspace_id: String,
 }
@@ -1407,8 +1408,9 @@ fn service() -> Service {
     Service {
         _data: data,
         project,
-        verification: Verification::new(store.clone(), blobs, toolchain),
+        verification: Verification::new(store.clone(), blobs.clone(), toolchain),
         store,
+        blobs,
         workspace_id,
     }
 }
@@ -1983,4 +1985,277 @@ fn a_truncated_report_that_already_shows_a_failure_is_a_failure() {
         );
         assert_eq!(conclusion(&outcome, &[]), Conclusion::Failed, "{name}");
     }
+}
+
+impl Service {
+    fn manifest_calls(&self) -> usize {
+        self.verification
+            .manifest_calls
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// 为指定 Run 记下一份已通过的检查证据（捕获此刻真实磁盘清单），用于验证有证据时的漂移检测与缓存复用。
+    fn record_passing_check(&self, run_id: &str, task_id: &str, item_key: &str, command: &str) {
+        let (plan_id, root) = {
+            let store = self.store.lock().unwrap();
+            let plan = store.latest_plan(task_id).unwrap().unwrap();
+            let root = registered_root(
+                &store,
+                &self.workspace_id,
+                self.project.root.to_str().unwrap(),
+            )
+            .unwrap();
+            (plan.plan_id, root)
+        };
+        let captured = manifest(&root);
+        let blob = self
+            .blobs
+            .put(&serde_json::to_vec(&captured).unwrap(), "application/json")
+            .unwrap();
+        let inputs = InputManifest {
+            blob_id: blob.id().to_owned(),
+            files: captured.files.len() as u32,
+            unreadable: captured.unreadable,
+        };
+        let call_id = {
+            let mut store = self.store.lock().unwrap();
+            let req_id = format!("{run_id}-req");
+            let model_call_id = format!("{run_id}-call");
+            store.inject_failure_for_test(&format!(
+                "INSERT OR IGNORE INTO model_request VALUES ('{req_id}', '{run_id}', 1, 'agent', 1);
+                 INSERT INTO tool_call_proposal VALUES ('{run_id}', '{model_call_id}', '{req_id}');"
+            ));
+            let id = store
+                .register_tool_call(&crate::store::NewToolCall {
+                    run_id,
+                    provider_call_id: &format!("{model_call_id}|fc"),
+                    model_call_id: &model_call_id,
+                    tool: "bash",
+                    command,
+                    workspace_root: self.project.root.to_str().unwrap(),
+                    executor: "executionSupervisor",
+                    proposed_by: &req_id,
+                })
+                .unwrap();
+            let output = self.blobs.put(b"ok\n", "text/plain").unwrap();
+            store
+                .finish_tool_call(
+                    &id,
+                    &crate::store::ToolCallEnd {
+                        git_effects: None,
+                        state: &crate::store::ToolEnd::Exited {
+                            exit_code: 0,
+                            signal: None,
+                        },
+                        output: Some(&output),
+                        stop_requested: false,
+                        host_stop: None,
+                        process: None,
+                    },
+                )
+                .unwrap();
+            id
+        };
+        let environment = CheckEnvironment {
+            variables: vec![],
+            tools: vec![],
+        };
+        let result = CheckResult {
+            outcome: CheckOutcome::Passed { counts: None },
+            conclusion: Conclusion::Passed,
+            changed_during: vec![],
+            created_during: vec![],
+            problems: vec![],
+        };
+        self.store
+            .lock()
+            .unwrap()
+            .record_check(&NewCheck {
+                tool_call_id: &call_id,
+                plan_id: &plan_id,
+                item_key,
+                necessity: Necessity::Required,
+                cwd: self.project.root.to_str().unwrap(),
+                environment: &environment,
+                inputs_blob: &blob,
+                inputs: &inputs,
+                unsaved: &[],
+                started_at: 10,
+                ended_at: 20,
+                result: &result,
+            })
+            .unwrap();
+    }
+}
+
+/// 票 140：没有任何检查证据与需求确认时跳过全工作区 `manifest` 扫描；存在检查或确认时照常检测漂移，
+/// 且 `task_results` 在共享同一根目录的多个任务间只扫一次磁盘并复用缓存。
+#[test]
+fn unverified_plans_skip_manifest_walks_while_verified_plans_still_detect_drift() {
+    let s = service();
+    let task1 = s.run("r1");
+    let view1 = s.now();
+    let report1 = view1.report.unwrap();
+    assert_eq!(report1.conclusion, Conclusion::Unverified);
+    assert!(report1.gaps.contains(&"requirement".to_owned()));
+    assert!(report1.gaps.contains(&"script:test".to_owned()));
+    assert_eq!(
+        s.manifest_calls(),
+        0,
+        "an unverified plan with 0 checks and 0 confirmations must not hash the workspace"
+    );
+
+    s.finish("r1");
+    let task2 = s.run("r2");
+    s.finish("r2");
+    let _active_task = s.run("r3");
+    let unverified_results = s.results();
+    assert_eq!(
+        unverified_results.iter().map(|r| r.2).collect::<Vec<_>>(),
+        [
+            TaskOutcome::Unverified,
+            TaskOutcome::Unverified,
+            TaskOutcome::InProgress,
+        ]
+    );
+    assert_eq!(
+        s.manifest_calls(),
+        0,
+        "task_results with only unverified/active tasks must not hash the workspace"
+    );
+
+    // 仅存在检查证据（0 确认）时仍须运行 manifest 并检测磁盘漂移。
+    s.finish("r3");
+    let check_task = s.run("r4");
+    s.finish("r4");
+    s.record_passing_check("r4", &check_task, "script:test", "pnpm run test");
+
+    let before_check_view = s.manifest_calls();
+    let check_view = s.now();
+    assert_eq!(
+        s.manifest_calls() - before_check_view,
+        1,
+        "a task with check evidence must scan the workspace manifest"
+    );
+    let test_item_before = check_view
+        .report
+        .unwrap()
+        .items
+        .into_iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap();
+    assert!(
+        !test_item_before
+            .stale
+            .iter()
+            .any(|r| r.contains("src/drift.js")),
+        "{test_item_before:?}"
+    );
+
+    s.project
+        .write("src/drift.js", "export const drifted = 1;\n");
+    let before_drift_view = s.manifest_calls();
+    let drift_view = s.now();
+    assert_eq!(s.manifest_calls() - before_drift_view, 1);
+    let test_item_after = drift_view
+        .report
+        .unwrap()
+        .items
+        .into_iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap();
+    assert!(
+        test_item_after
+            .stale
+            .iter()
+            .any(|r| r.contains("src/drift.js")),
+        "check evidence must still detect file drift: {test_item_after:?}"
+    );
+
+    // task1 与 task2 均获得确认（与 check_task 共用同一工作区根）：task_results 只应扫描磁盘 1 次。
+    s.pass(&task1);
+    s.pass(&task2);
+    let before_results = s.manifest_calls();
+    let results = s.results();
+    assert_eq!(
+        s.manifest_calls() - before_results,
+        1,
+        "task_results must cache and reuse one manifest walk across tasks sharing the same root"
+    );
+    assert_eq!(
+        results[0].2,
+        TaskOutcome::Passed,
+        "task1 confirmed after drift"
+    );
+    assert_eq!(
+        results[1].2,
+        TaskOutcome::Passed,
+        "task2 confirmed after drift"
+    );
+    assert_eq!(
+        results[2].2,
+        TaskOutcome::Unverified,
+        "r3 remained unverified"
+    );
+    assert_eq!(results[3].2, TaskOutcome::Unverified, "check_task drifted");
+
+    // 再次改动文件后，同一缓存扫描让 task1 与 task2 一并失效。
+    s.project
+        .write("src/drift.js", "export const drifted = 2;\n");
+    let before_stale_results = s.manifest_calls();
+    let stale_results = s.results();
+    assert_eq!(s.manifest_calls() - before_stale_results, 1);
+    assert_eq!(stale_results[0].2, TaskOutcome::Unverified);
+    assert_eq!(stale_results[1].2, TaskOutcome::Unverified);
+}
+
+/// 票 140：`verification_view` 计算最近 Run 的改动影响时先释放 `Mutex<CoreStore>` 再做内存基线／结果 diff。
+#[test]
+fn verification_view_releases_core_store_lock_before_impact_diffing() {
+    let s = service();
+    let _task = s.run("r1");
+    let batch = {
+        let mut store = s.store.lock().unwrap();
+        let batch = store.begin_change_batch("r1").unwrap();
+        let baseline =
+            crate::baseline::capture(&s.project.root, &Redactor::default(), &s.blobs, &|_| {})
+                .unwrap();
+        store
+            .record_baseline(&batch, s.project.root.to_str().unwrap(), &baseline)
+            .unwrap();
+        batch
+    };
+    s.project.write("src/changed.js", "export const x = 1;\n");
+    s.store
+        .lock()
+        .unwrap()
+        .release_change_batches("r1")
+        .unwrap();
+    crate::review::record_result(&s.store, &s.blobs, &batch, &Redactor::default()).unwrap();
+
+    let store = s.store.clone();
+    let probed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let probed_flag = probed.clone();
+    let _ = s.verification.before_impact_diff.set(Box::new(move || {
+        probed_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(
+            store.try_lock().is_ok(),
+            "CoreStore mutex must be released before verification impact BTreeMap diffing"
+        );
+    }));
+
+    let view = s.now();
+    assert!(
+        probed.load(std::sync::atomic::Ordering::SeqCst),
+        "before_impact_diff probe must run during verification_view"
+    );
+    let test_sel = view
+        .selection
+        .iter()
+        .find(|item| item.item_key == "script:test")
+        .unwrap();
+    assert!(
+        test_sel.selected,
+        "code change in settled batch must select script:test: {test_sel:?}"
+    );
 }

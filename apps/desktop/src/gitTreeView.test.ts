@@ -562,6 +562,102 @@ test('the manual refresh button and switching Workspace still clear the shown st
   }
 });
 
+test('a same-workspace trailing fileEvent or reread does not discard an in-flight read and still runs one coalesced follow-up (ticket 140)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let state: GitTreeView = {};
+  const firstRead = Promise.withResolvers<GitTreeStatus>();
+  const secondRead = Promise.withResolvers<GitTreeStatus>();
+  let reads = 0;
+  const tree = follow(
+    async () => {
+      reads += 1;
+      if (reads === 1) return staged('initial');
+      if (reads === 2) return firstRead.promise;
+      return secondRead.promise;
+    },
+    (next) => {
+      state = next;
+    },
+  );
+
+  const attached = tree.attach('w1');
+  t.mock.timers.tick(1000);
+  await completed(attached);
+  assert.equal(panel(state).header, 'initial');
+
+  // Event #1 starts read #2 (in-flight).
+  const firstTrigger = tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/repo/a.txt'] });
+  t.mock.timers.tick(75);
+  assert.equal(reads, 2);
+
+  // Trailing FSEvents and a reread arrive while read #2 is still in flight.
+  const trailing = [
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/repo/.git/index'] }),
+    tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/repo/b.txt'] }),
+    tree.reread(),
+  ];
+  t.mock.timers.tick(1000);
+  assert.equal(reads, 2, 'trailing events must wait while read #2 is still in flight');
+
+  // When read #2 finishes, its result MUST render immediately instead of being silently discarded.
+  firstRead.resolve(staged('after-restore'));
+  await completed(firstTrigger);
+  assert.equal(
+    panel(state).header,
+    'after-restore',
+    'a completed same-workspace read must render even when trailing events queued a follow-up',
+  );
+
+  // The queued follow-up read still runs after the debounce window and updates the view again.
+  t.mock.timers.tick(74);
+  assert.equal(reads, 2);
+  t.mock.timers.tick(1);
+  assert.equal(reads, 3, 'one coalesced follow-up read runs for the trailing events');
+
+  secondRead.resolve(staged('after-followup'));
+  await completed(Promise.all(trailing).then(() => {}));
+  assert.equal(panel(state).header, 'after-followup');
+  assert.equal(reads, 3);
+});
+
+test('switching Workspace while a read is in flight discards the stale read and preserves the new Workspace timer (ticket 140)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let state: GitTreeView = {};
+  const stale = Promise.withResolvers<GitTreeStatus>();
+  const fresh = Promise.withResolvers<GitTreeStatus>();
+  const reads: string[] = [];
+  const tree = follow(
+    async (id) => {
+      reads.push(id);
+      return id === 'w1' ? stale.promise : fresh.promise;
+    },
+    (next) => {
+      state = next;
+    },
+  );
+
+  const oldRead = tree.attach('w1');
+  t.mock.timers.tick(75);
+  assert.deepEqual(reads, ['w1']);
+
+  const newRead = tree.attach('w2');
+  // Resolve the old workspace read before w2's 75ms debounce expires.
+  t.mock.timers.tick(40);
+  stale.resolve(staged('stale-w1'));
+  await completed(oldRead);
+  assert.equal(state.workspaceId, 'w2');
+  assert.equal(state.status, undefined, 'a late read from w1 must never render in w2');
+
+  // Completing w1 must not reset w2's remaining 35ms timer.
+  t.mock.timers.tick(35);
+  assert.deepEqual(reads, ['w1', 'w2'], 'w2 read starts on its original 75ms schedule');
+
+  fresh.resolve(staged('fresh-w2'));
+  await completed(newRead);
+  assert.equal(state.workspaceId, 'w2');
+  assert.equal(gitHeader(state.status).text, 'fresh-w2');
+});
+
 /** 让已排出的微任务完成，再断言请求确已收束；变异不能靠挂起 Promise 伪装成测试杀死。 */
 async function completed(promise: Promise<unknown>) {
   let settled = false;

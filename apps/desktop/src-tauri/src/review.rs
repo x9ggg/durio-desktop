@@ -83,6 +83,9 @@ fn pending_result_root(
 #[cfg(test)]
 type DiffProbe = Box<dyn Fn(&str, &str) + Send + Sync>;
 
+#[cfg(test)]
+type DiffLockProbe = Box<dyn Fn() + Send + Sync>;
+
 /// 审阅的宿主入口。
 pub struct Review {
     store: Arc<Mutex<CoreStore>>,
@@ -90,6 +93,9 @@ pub struct Review {
     /// 测试接缝：读完基线／检查点元数据之后、读取文件内容之前调用（模拟并发清理删掉条目）。
     #[cfg(test)]
     before_saved_side: std::sync::OnceLock<DiffProbe>,
+    /// 测试接缝：读出检查点行并释放核心库锁之后、进入内存基线／结果 BTreeMap 比较之前调用。
+    #[cfg(test)]
+    before_diff: std::sync::OnceLock<DiffLockProbe>,
 }
 
 /// 一项改动：基线与结果比较得出（63 恢复据此预检）。
@@ -179,6 +185,8 @@ impl Review {
             blobs,
             #[cfg(test)]
             before_saved_side: Default::default(),
+            #[cfg(test)]
+            before_diff: Default::default(),
         }
     }
 
@@ -367,10 +375,20 @@ impl Review {
 
     /// 已收束（结果已记下）批次的记录；写入者仍持有归属或结果没能记下时为 None。
     fn settled(&self, row: &ReviewBatch) -> Result<Option<Settled>, String> {
-        let store = self.store()?;
-        let Some((changes, captured_at)) = batch_changes(&store, row)? else {
+        // 只在读 SQLite 检查点行时持有核心库锁；大工作区内存 BTreeMap 差异比较在锁外执行，
+        // 避免阻塞 Git 状态读取与恢复等短操作（票 140）。
+        let Some(snapshot) = ({
+            let store = self.store()?;
+            read_batch_snapshot(&store, row)?
+        }) else {
             return Ok(None);
         };
+        #[cfg(test)]
+        if let Some(probe) = self.before_diff.get() {
+            probe();
+        }
+        let (changes, captured_at) = diff_batch_snapshot(snapshot);
+        let store = self.store()?;
         let root = Path::new(&row.root.path);
         let at = |path: &str| -> rusqlite::Result<Writes> {
             Ok(Writes {
@@ -400,11 +418,20 @@ fn unread(e: rusqlite::Error) -> String {
     format!("读取审阅记录失败：{e}")
 }
 
-/// 已收束批次的改动与结果捕获时间；写入者仍持有归属或结果没能记下时为 None。
-pub(crate) fn batch_changes(
+/// 已收束批次从核心库读出的比较输入；释放 `CoreStore` 锁后交由 [`diff_batch_snapshot`] 做内存差异比较。
+pub(crate) struct BatchSnapshot {
+    captured_at: i64,
+    writers: Writers,
+    baseline: Vec<(String, BaselineEntry)>,
+    result: Vec<(String, BaselineEntry)>,
+    gaps: Vec<ProtectionGap>,
+}
+
+/// 持锁期间只读出已收束批次的 SQLite 行，不做内存 `BTreeMap` 差异比较。
+pub(crate) fn read_batch_snapshot(
     store: &CoreStore,
     row: &ReviewBatch,
-) -> Result<Option<(Vec<Change>, i64)>, String> {
+) -> Result<Option<BatchSnapshot>, String> {
     let Some((result_id, captured_at)) = &row.result else {
         return Ok(None);
     };
@@ -416,13 +443,32 @@ pub(crate) fn batch_changes(
         root: PathBuf::from(&row.root.path),
         recorded: store.batch_writers(row, *captured_at).map_err(unread)?,
     };
+    Ok(Some(BatchSnapshot {
+        captured_at: *captured_at,
+        writers,
+        baseline: store.checkpoint_objects(&row.baseline_id).map_err(unread)?,
+        result: store.checkpoint_objects(result_id).map_err(unread)?,
+        gaps: store.checkpoint_gaps(result_id).map_err(unread)?,
+    }))
+}
+
+/// 纯内存基线／结果差异比较；不接触 `CoreStore`，可在释放核心库锁后执行。
+pub(crate) fn diff_batch_snapshot(snapshot: BatchSnapshot) -> (Vec<Change>, i64) {
     let changes = changes(
-        recorded_versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
-        recorded_versions(store.checkpoint_objects(result_id).map_err(unread)?),
-        store.checkpoint_gaps(result_id).map_err(unread)?,
-        &writers,
+        recorded_versions(snapshot.baseline),
+        recorded_versions(snapshot.result),
+        snapshot.gaps,
+        &snapshot.writers,
     );
-    Ok(Some((changes, *captured_at)))
+    (changes, snapshot.captured_at)
+}
+
+/// 已收束批次的改动与结果捕获时间；写入者仍持有归属或结果没能记下时为 None。
+pub(crate) fn batch_changes(
+    store: &CoreStore,
+    row: &ReviewBatch,
+) -> Result<Option<(Vec<Change>, i64)>, String> {
+    Ok(read_batch_snapshot(store, row)?.map(diff_batch_snapshot))
 }
 
 /// 审阅中的各文件：此刻的磁盘版本、来源标示与审阅状态。
