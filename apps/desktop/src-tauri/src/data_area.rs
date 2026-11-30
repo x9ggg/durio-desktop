@@ -250,9 +250,20 @@ impl AppDataArea {
     }
 
     /// 一次性安全清理升级前遗留的旧 `<app_data_dir>/providers/gateway-home`（票 145）。
-    /// 不跟随符号链接；若 `providers/` 随后变空则一并删除，保留任何未知条目；重复调用幂等。
+    /// 不跟随符号链接（包括父目录 `providers` 本身）；若 `providers/` 随后变空则一并删除，保留任何未知条目；重复调用幂等。
     pub fn cleanup_legacy_gateway_home(&self) -> std::io::Result<LegacyProviderCleanup> {
         let legacy_root = self.root.join(LEGACY_PROVIDERS_DIR);
+        let root_meta = match std::fs::symlink_metadata(&legacy_root) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(LegacyProviderCleanup::NotPresent);
+            }
+            Err(e) => return Err(e),
+            Ok(meta) => meta,
+        };
+        if root_meta.file_type().is_symlink() || !root_meta.is_dir() {
+            return Ok(LegacyProviderCleanup::NotPresent);
+        }
+
         let legacy_home = legacy_root.join(GATEWAY_HOME_DIR);
         let outcome = match std::fs::symlink_metadata(&legacy_home) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => LegacyProviderCleanup::NotPresent,
@@ -603,6 +614,51 @@ mod tests {
         assert!(
             unrelated.exists(),
             "unrelated files under providers/ stay intact"
+        );
+    }
+
+    #[test]
+    fn cleanup_legacy_gateway_home_never_traverses_symlinked_or_file_providers_parent() {
+        // 1. `<app_data_dir>/providers` 本身是指向外部目录的符号链接：绝不穿越并删除外部的 gateway-home。
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let outside_home = outside.path().join("gateway-home");
+        std::fs::create_dir_all(&outside_home).unwrap();
+        let keep = outside_home.join("keep.txt");
+        std::fs::write(&keep, "must stay untouched").unwrap();
+
+        let providers_link = dir.path().join("providers");
+        std::os::unix::fs::symlink(outside.path(), &providers_link).unwrap();
+
+        let area = AppDataArea::acquire(dir.path()).unwrap();
+        assert_eq!(
+            area.cleanup_legacy_gateway_home().unwrap(),
+            LegacyProviderCleanup::NotPresent
+        );
+        assert!(
+            providers_link
+                .symlink_metadata()
+                .unwrap()
+                .file_type()
+                .is_symlink(),
+            "symlinked providers/ parent stays untouched"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&keep).unwrap(),
+            "must stay untouched",
+            "outside gateway-home contents must never be deleted through a symlinked providers/"
+        );
+
+        // 2. `<app_data_dir>/providers` 是普通文件：返回 NotPresent（不报 ENOTDIR），也不删除该文件。
+        std::fs::remove_file(&providers_link).unwrap();
+        std::fs::write(&providers_link, "not a directory").unwrap();
+        assert_eq!(
+            area.cleanup_legacy_gateway_home().unwrap(),
+            LegacyProviderCleanup::NotPresent
+        );
+        assert_eq!(
+            std::fs::read_to_string(&providers_link).unwrap(),
+            "not a directory"
         );
     }
 }
