@@ -7,16 +7,18 @@ import type {
   ProjectActiveResource,
   ProjectActiveResourceKind,
   ProjectView,
+  RunPage,
+  RunSummary,
   StopAnswer,
   TerminalAnswer,
   WorkspaceView,
 } from '@durio/protocol';
-import { stopAnswerLine, type Tone } from './runView.ts';
+import { describeRun, runRow, stopAnswerLine, turnText, type Tone } from './runView.ts';
 import { describeDirectory, openNotice, type Notice } from './workspaceView.ts';
 
 export const ARCHIVE_CONTINUES_NOTE = '归档不会停止这些执行，可在监督入口／已归档视图继续查看与停止。';
 
-const MAX_PROJECT_NAME_CHARS = 200;
+export const MAX_PROJECT_NAME_CHARS = 200;
 
 export const ACTIVE_RESOURCE_KIND_LABEL: Record<ProjectActiveResourceKind, string> = {
   run: '进行中的 Run',
@@ -136,21 +138,28 @@ export function splitProjects(projects: ProjectView[]): { active: ProjectView[];
   };
 }
 
-function hasControlChar(text: string): boolean {
-  for (let i = 0; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    if (code <= 0x1f || code === 0x7f || (code >= 0x80 && code <= 0x9f)) return true;
+export type ProjectNameValidation = { valid: true; normalized: string } | { valid: false; error: string };
+
+/** 项目名称边界校验唯一实现（与宿主 `store/projects.rs` 一致）：去首尾空白，拒绝空名、控制字符与超长名称。 */
+export function validateProjectNameDraft(raw: string): ProjectNameValidation {
+  const normalized = raw.trim();
+  if (normalized.length === 0) return { valid: false, error: '项目名称不能为空' };
+  for (const ch of normalized) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {
+      return { valid: false, error: '项目名称不能包含控制字符' };
+    }
   }
-  return false;
+  if (Array.from(normalized).length > MAX_PROJECT_NAME_CHARS) {
+    return { valid: false, error: `项目名称不能超过 ${MAX_PROJECT_NAME_CHARS} 个字符` };
+  }
+  return { valid: true, normalized };
 }
 
-/** 重命名输入预校验；最终仍由宿主裁定。 */
+/** 重命名输入预校验（返回错误信息或 undefined）；最终仍由宿主裁定。 */
 export function validateProjectNameInput(raw: string): string | undefined {
-  const trimmed = raw.trim();
-  if (!trimmed) return '项目名称不能为空';
-  if (hasControlChar(trimmed)) return '项目名称不能包含控制字符';
-  if ([...trimmed].length > MAX_PROJECT_NAME_CHARS) return `项目名称不能超过 ${MAX_PROJECT_NAME_CHARS} 个字符`;
-  return undefined;
+  const checked = validateProjectNameDraft(raw);
+  return checked.valid ? undefined : checked.error;
 }
 
 export type ProjectRowView = {
@@ -252,6 +261,45 @@ export function archivedTerminalStopResult(label: string, answer: TerminalAnswer
   return { ok: true, tone: 'ok', text: `已请求停止终端：${label}` };
 }
 
+export type ArchivedRunRow = {
+  id: string;
+  input: string;
+  tone: Tone;
+  statusLabel: string;
+  turnLabel: string;
+  acceptedAtText: string;
+  workspaceLabel: string;
+  workspaceRemoved: boolean;
+  removedBadge?: string;
+};
+
+/** 按项目维度查询已归档项目的全部历史 Run（含已软移除工作目录的历史 Run，绝不按活动工作目录过滤丢弃）。 */
+export async function loadArchivedProjectRuns(
+  listRuns: (args: { projectId: string; workspaceId: null; after: null }) => Promise<RunPage>,
+  projectId: string,
+): Promise<RunSummary[]> {
+  const page = await listRuns({ projectId, workspaceId: null, after: null });
+  return page.runs;
+}
+
+/** 已归档历史面板中的单条 Run 展示模型（复用 `runView.ts` 的状态、轮次、清理文案与工作目录徽标）。 */
+export function archivedRunRow(run: RunSummary): ArchivedRunRow {
+  const row = runRow(run, undefined, false, true);
+  const status = describeRun(run.status, run.lastAttemptUnreachable);
+  const workspaceLabel = row.workspaceBadge?.label ?? run.workspaceLabel ?? workspaceDirName(run.workspaceRoot);
+  return {
+    id: run.id,
+    input: row.input || '（无输入内容）',
+    tone: status.tone,
+    statusLabel: row.label,
+    turnLabel: turnText(run.turnSeq),
+    acceptedAtText: formatLastOpened(run.acceptedAt),
+    workspaceLabel,
+    workspaceRemoved: run.workspaceRemoved,
+    ...(run.workspaceRemoved ? { removedBadge: 'Workspace 已移除' } : {}),
+  };
+}
+
 export type ArchiveConfirmation = {
   project: Project;
   activeResources: ProjectActiveResource[];
@@ -275,6 +323,7 @@ export type ProjectsHost = {
   openFolder: () => Promise<OpenWorkspace>;
   takeRequested?: () => Promise<OpenWorkspace | null>;
   switchProject: (projectId: string) => Promise<ProjectView>;
+  selectWorkspace: (workspaceId: string) => Promise<ProjectView>;
   renameProject: (projectId: string, name: string) => Promise<ProjectView>;
   pinProject: (projectId: string, pinned: boolean) => Promise<ProjectView>;
   archiveProject: (projectId: string, confirmed: boolean) => Promise<ArchiveProjectOutcome>;
@@ -397,6 +446,28 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
       return true;
     } catch (error) {
       if (token === seq) update({ busy: false, error: `无法切换项目：${String(error)}` });
+      return false;
+    }
+  };
+
+  const selectWorkspace = async (workspaceId: string): Promise<boolean> => {
+    const token = ++seq;
+    update({ busy: true, error: undefined, notice: undefined });
+    try {
+      const updated = await host.selectWorkspace(workspaceId);
+      if (token !== seq) return false;
+      const current = state.current?.project.id === updated.project.id ? updated : state.current;
+      const selected = updated.workspaces.find((w) => w.workspace.id === workspaceId);
+      const label = selected ? workspaceDirName(selected.workspace.rootPath) : workspaceId;
+      update({
+        current,
+        busy: false,
+        notice: { tone: 'ok', text: `已将工作目录「${label}」设为当前工作目录` },
+      });
+      await syncList(token);
+      return true;
+    } catch (error) {
+      if (token === seq) update({ busy: false, error: `无法切换当前工作目录：${String(error)}` });
       return false;
     }
   };
@@ -531,6 +602,7 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
     receive: drainRequests,
     openFolder,
     switchProject,
+    selectWorkspace,
     renameProject,
     togglePin,
     requestArchive: (projectId: string) => applyArchive(projectId, false),

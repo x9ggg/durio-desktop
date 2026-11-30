@@ -208,13 +208,16 @@ export function FilesPanel({
   files,
   editor,
   onAttach,
+  onSelectWorkspace,
 }: {
   files: Files;
   editor: Editor;
   onAttach: (attachment: AttachmentRequest) => void;
+  onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
 }) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
   const view = filesPanelView(files.tree, page);
+  const activeWorkspaceId = files.project?.project.activeWorkspaceId ?? files.workspace?.workspace.id;
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="文件">
       <div className="flex flex-wrap items-center gap-2">
@@ -232,11 +235,13 @@ export function FilesPanel({
         <FileTree
           key={`${files.tree.projectId ?? ''}:${files.tree.workspaceId ?? ''}:${files.tree.root ?? ''}:${files.tree.roots?.length ?? 0}`}
           state={files.tree}
+          activeWorkspaceId={activeWorkspaceId}
           tree={files.control.tree}
           git={files.git}
           gitControl={files.control.git}
           panel={files.gitPanel}
           onAttach={onAttach}
+          onSelectWorkspace={onSelectWorkspace}
         />
       </div>
       <div hidden={!view.search}>
@@ -280,18 +285,22 @@ type TreeMenuTarget =
 
 function FileTree({
   state,
+  activeWorkspaceId,
   tree,
   git,
   gitControl,
   panel,
   onAttach,
+  onSelectWorkspace,
 }: {
   state: TreeState;
+  activeWorkspaceId?: string;
   tree: Tree;
   git: GitTreeView;
   gitControl: Files['control']['git'];
   panel: GitPanelControls;
   onAttach: Attach;
+  onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
 }) {
   const multi = isMultiRootTree(state);
   const [menu, setMenu] = useState<TreeMenuTarget>();
@@ -343,7 +352,9 @@ function FileTree({
         <TreeContextMenu
           menu={menu}
           tree={tree}
+          activeWorkspaceId={activeWorkspaceId}
           showNonPrimaryGitHint={multi && menu.kind === 'entry' && !menuMatchesPrimaryGit}
+          onSelectWorkspace={onSelectWorkspace}
           close={() => setMenu(undefined)}
         />
       )}
@@ -360,7 +371,14 @@ function FileTree({
       <TreeDialogForm state={state} tree={tree} />
       <div role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
         {gitRowsForTree(treeRows(state), state, git.status).map((row) => (
-          <TreeRow key={row.key} row={row} tree={tree} onMenu={openMenu} />
+          <TreeRow
+            key={row.key}
+            row={row}
+            tree={tree}
+            activeWorkspaceId={activeWorkspaceId}
+            onSelectWorkspace={onSelectWorkspace}
+            onMenu={openMenu}
+          />
         ))}
       </div>
     </div>
@@ -450,16 +468,25 @@ const TONE: Record<Row['tone'], string> = {
 function TreeContextMenu({
   menu,
   tree,
+  activeWorkspaceId,
   showNonPrimaryGitHint,
+  onSelectWorkspace,
   close,
 }: {
   menu: TreeMenuTarget;
   tree: Tree;
+  activeWorkspaceId?: string;
   showNonPrimaryGitHint: boolean;
+  onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   close: () => void;
 }) {
   const absolute = menu.kind === 'root' ? menu.rootPath : menu.absolute;
   const targetLabel = menu.kind === 'root' ? menu.label : menu.path;
+  const canSetActive =
+    !!onSelectWorkspace &&
+    !!menu.workspaceId &&
+    menu.workspaceId !== activeWorkspaceId &&
+    (menu.kind === 'root' || showNonPrimaryGitHint);
   return (
     <div
       role="menu"
@@ -467,6 +494,19 @@ function TreeContextMenu({
       className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-subtle px-2.5 py-1.5 text-xs"
     >
       <span className="font-mono text-muted">{targetLabel}</span>
+      {canSetActive && menu.workspaceId && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            void onSelectWorkspace(menu.workspaceId!);
+            close();
+          }}
+          className={BUTTON}
+        >
+          设为当前工作目录
+        </button>
+      )}
       <button
         type="button"
         role="menuitem"
@@ -549,19 +589,30 @@ function TreeContextMenu({
   );
 }
 
-/** 一行：根节点展示目录名与分支／不可用状态，条目可点击（打开文件或展开目录），说明行只显示文字。 */
+/** 一行：根节点展示目录名、分支／不可用状态与当前工作目录切换入口，条目可点击（打开文件或展开目录），说明行只显示文字。 */
 function TreeRow({
   row,
   tree,
+  activeWorkspaceId,
+  onSelectWorkspace,
   onMenu,
 }: {
   row: Row & { git: string };
   tree: Tree;
+  activeWorkspaceId?: string;
+  onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   onMenu: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
 }) {
   const title = row.kind === 'root' ? row.rootPath : row.kind === 'entry' ? row.path : row.text;
+  const isActiveRoot = row.kind === 'root' && row.workspaceId === activeWorkspaceId;
   return (
-    <div role="treeitem" tabIndex={-1} aria-selected={row.selected} aria-expanded={row.expanded}>
+    <div
+      role="treeitem"
+      tabIndex={-1}
+      aria-selected={row.selected}
+      aria-expanded={row.expanded}
+      className={row.kind === 'root' ? 'flex items-center gap-1.5' : undefined}
+    >
       <button
         type="button"
         style={{ paddingLeft: `${row.depth * 16}px` }}
@@ -573,7 +624,7 @@ function TreeRow({
           event.preventDefault();
           onMenu(row);
         }}
-        className={`w-full rounded px-1 text-left aria-selected:bg-subtle ${row.kind === 'root' ? 'font-semibold' : ''} ${TONE[row.tone]}`}
+        className={`${row.kind === 'root' ? 'min-w-0 flex-1 font-semibold' : 'w-full'} rounded px-1 text-left aria-selected:bg-subtle ${TONE[row.tone]}`}
       >
         <span className="inline-block w-4 text-muted">{row.mark}</span>
         {row.text}
@@ -591,6 +642,22 @@ function TreeRow({
           </span>
         )}
       </button>
+      {row.kind === 'root' &&
+        (isActiveRoot ? (
+          <span className="shrink-0 rounded border border-line bg-subtle px-1.5 py-0.5 font-sans text-[10px] text-body">
+            当前工作目录
+          </span>
+        ) : (
+          onSelectWorkspace && (
+            <button
+              type="button"
+              onClick={() => void onSelectWorkspace(row.workspaceId)}
+              className="shrink-0 rounded border border-line px-1.5 py-0.5 font-sans text-[10px] text-primary hover:bg-subtle"
+            >
+              设为当前工作目录
+            </button>
+          )
+        ))}
     </div>
   );
 }

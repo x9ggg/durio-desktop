@@ -24,6 +24,7 @@ import {
   type ProjectWorkspaceView,
   type RelocateWorkspace,
   type RemoveWorkspace,
+  type ResyncCause,
   type StorageUsage,
   type WatchState,
 } from '@durio/protocol';
@@ -40,10 +41,12 @@ import {
   buildProjectIdentificationView,
   createProjectIdentificationFeed,
   describeWatchStatus,
+  mergeWorkspaceWatchStatus,
   type ProjectWatchStatus,
   submitProjectRename,
   type ViewTone,
   type WorkspaceIdentificationView,
+  watchStatusesFromProjectWatch,
   watchStatusFromState,
 } from './projectIdentificationView.ts';
 import { VerificationPanel } from './VerificationPanel.tsx';
@@ -76,9 +79,13 @@ const TONE_DOT: Record<ViewTone, string> = {
 export type ProjectPageProps = {
   /** 当前展示的项目视图；无项目时展示明确空态。 */
   project: ProjectView | null | undefined;
-  /** 可选：由外层工作台传入的监听状态；未传入时由项目页主动读取 `watch_workspace` 并订阅 `file-watch`。 */
+  /** 可选：由外层工作台传入的汇总文件监听状态（完整保留 `watching` / `resyncing` / `partial` / `unavailable`）。 */
+  watchStatus?: ProjectWatchStatus;
+  /** 可选：兼容旧调用方传入的 `WatchState`；未传 `watchStatus`/`watchState` 时由项目页统一通过 `watch_project` 获取。 */
   watchState?: WatchState;
-  /** 可选：由外层工作台传入的按 Workspace 文件监听状态；缺省时由工作目录分节读取 `watch_project`。 */
+  /** 可选：由外层工作台传入的按 Workspace 文件监听状态（完整保留 `watching` / `resyncing` / `partial` / `unavailable`）。 */
+  watchStatusesByWorkspace?: Record<string, ProjectWatchStatus>;
+  /** 可选：兼容旧调用方传入的按 Workspace `WatchState`。 */
   watchStatesByWorkspace?: Record<string, WatchState>;
   /** 可选：编辑器句柄；提供时在「验证命令」分节直接复用既有 `VerificationPanel`。 */
   editor?: Editor;
@@ -86,6 +93,8 @@ export type ProjectPageProps = {
   onProjectRenamed?: (updated: ProjectView) => void;
   /** 工作目录发生添加、重新定位、说明文件开关变更或移除后的回调，便于工作台刷新项目视图。 */
   onProjectChanged?: () => void | Promise<void>;
+  /** 切换项目内当前选定工作目录的回调。 */
+  onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   /** 重复目录归属其他活动项目时的切换回调。 */
   onSwitchProject?: (projectId: string) => void | Promise<void>;
   /** 重复目录归属已归档项目时的「恢复并切换」回调。 */
@@ -102,11 +111,14 @@ export type ProjectPageProps = {
 
 export function ProjectPage({
   project,
+  watchStatus: externalWatchStatusProp,
   watchState,
+  watchStatusesByWorkspace: externalWatchStatusesByWorkspaceProp,
   watchStatesByWorkspace,
   editor,
   onProjectRenamed,
   onProjectChanged,
+  onSelectWorkspace,
   onSwitchProject,
   onUnarchiveProject,
   onProjectErased,
@@ -130,11 +142,31 @@ export function ProjectPage({
     };
   }, []);
 
+  const externalWatchStatus = useMemo<ProjectWatchStatus | undefined>(() => {
+    if (externalWatchStatusProp !== undefined) return externalWatchStatusProp;
+    if (watchState !== undefined) return watchStatusFromState(watchState);
+    return undefined;
+  }, [externalWatchStatusProp, watchState]);
+
+  const externalWatchStatusesByWorkspace = useMemo<Record<string, ProjectWatchStatus> | undefined>(() => {
+    if (externalWatchStatusesByWorkspaceProp !== undefined) return externalWatchStatusesByWorkspaceProp;
+    if (watchStatesByWorkspace !== undefined) {
+      const mapped: Record<string, ProjectWatchStatus> = {};
+      for (const [id, state] of Object.entries(watchStatesByWorkspace)) {
+        mapped[id] = watchStatusFromState(state);
+      }
+      return mapped;
+    }
+    return undefined;
+  }, [externalWatchStatusesByWorkspaceProp, watchStatesByWorkspace]);
+
   const [identification, setIdentification] = useState<ProjectIdentification | null | undefined>(
     project ? undefined : null,
   );
   const [loadError, setLoadError] = useState<string>();
-  const [watchStatus, setWatchStatus] = useState<ProjectWatchStatus>(() => watchStatusFromState(watchState));
+  const [watchStatus, setWatchStatus] = useState<ProjectWatchStatus>(() => externalWatchStatus ?? { kind: 'idle' });
+  const [standaloneWatchByWorkspace, setStandaloneWatchByWorkspace] = useState<Record<string, ProjectWatchStatus>>({});
+  const [resyncCauseByWorkspace, setResyncCauseByWorkspace] = useState<Record<string, ResyncCause>>({});
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(projectName);
   const [savingName, setSavingName] = useState(false);
@@ -150,6 +182,8 @@ export function ProjectPage({
     setIdentification(projectId ? undefined : null);
     setLoadError(undefined);
     setStorageRevision(0);
+    setStandaloneWatchByWorkspace({});
+    setResyncCauseByWorkspace({});
   }, [projectId]);
 
   useEffect(() => {
@@ -165,6 +199,22 @@ export function ProjectPage({
     setLoadError(`项目识别失败：${String(error)}`);
   }, []);
 
+  const onRefreshSettled = useCallback(() => {
+    setResyncCauseByWorkspace((prev) => {
+      let changed = false;
+      const next: Record<string, ResyncCause> = {};
+      for (const [id, cause] of Object.entries(prev)) {
+        // 仅清理非 failed 的正在重同步标记；failed 保持 unavailable 直到恢复或重新查询。
+        if (cause.kind === 'failed') {
+          next[id] = cause;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
   const feed = useMemo(() => {
     const current = projectRef.current;
     if (!projectId || !current) return undefined;
@@ -175,18 +225,19 @@ export function ProjectPage({
       onUpdate: onIdentifySuccess,
       onError: onIdentifyError,
       onWatchStatus: setWatchStatus,
+      onRefreshSettled,
     });
-  }, [projectId, workspacesKey, onIdentifySuccess, onIdentifyError]);
+  }, [projectId, workspacesKey, onIdentifySuccess, onIdentifyError, onRefreshSettled]);
 
   useEffect(() => {
-    if (!watchState) return;
-    if (feed) feed.watchState(watchState);
-    else setWatchStatus(watchStatusFromState(watchState));
-  }, [feed, watchState]);
+    if (!externalWatchStatus) return;
+    if (feed) feed.watchStatus(externalWatchStatus);
+    else setWatchStatus(externalWatchStatus);
+  }, [feed, externalWatchStatus]);
 
-  const hasExternalWatchState = watchState !== undefined;
+  const hasExternalWatch = externalWatchStatus !== undefined || externalWatchStatusesByWorkspace !== undefined;
   useEffect(() => {
-    if (!feed) {
+    if (!feed || !projectId) {
       setIdentification(null);
       setLoadError(undefined);
       setWatchStatus({ kind: 'idle' });
@@ -195,10 +246,14 @@ export function ProjectPage({
     let active = true;
     feed.refresh();
 
-    if (!hasExternalWatchState) {
-      void invoke<WatchState>('watch_workspace').then(
-        (state) => {
-          if (active) feed.watchState(state);
+    if (!hasExternalWatch) {
+      // 统一经 `watch_project` 监听项目全部可用工作目录，绝不再调用单根 `watch_workspace` 卸载兄弟监听器。
+      void invoke<ProjectWatchState>('watch_project', { projectId }).then(
+        (projectWatch) => {
+          if (!active) return;
+          const projected = watchStatusesFromProjectWatch(projectWatch);
+          setStandaloneWatchByWorkspace(projected.byWorkspace);
+          feed.watchStatus(projected.status);
         },
         (error: unknown) => {
           if (active) setWatchStatus({ kind: 'unavailable', detail: String(error) });
@@ -207,7 +262,28 @@ export function ProjectPage({
     }
 
     const subscription = listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => {
-      if (active) feed.fileEvent(payload);
+      if (!active) return;
+      const belongsToProject = projectRef.current?.workspaces.some((w) => w.workspace.id === payload.workspaceId);
+      if (belongsToProject) {
+        if (payload.kind === 'resync') {
+          setResyncCauseByWorkspace((prev) => ({ ...prev, [payload.workspaceId]: payload.cause }));
+        } else {
+          setResyncCauseByWorkspace((prev) => {
+            if (!(payload.workspaceId in prev)) return prev;
+            const next = { ...prev };
+            delete next[payload.workspaceId];
+            return next;
+          });
+          if (!hasExternalWatch) {
+            setStandaloneWatchByWorkspace((prev) =>
+              prev[payload.workspaceId]?.kind === 'watching'
+                ? prev
+                : { ...prev, [payload.workspaceId]: { kind: 'watching', workspaceId: payload.workspaceId } },
+            );
+          }
+        }
+      }
+      feed.fileEvent(payload);
     });
 
     return () => {
@@ -218,7 +294,21 @@ export function ProjectPage({
         () => {},
       );
     };
-  }, [feed, hasExternalWatchState]);
+  }, [feed, projectId, hasExternalWatch]);
+
+  const resolvedWatchStatusesByWorkspace = useMemo<Record<string, ProjectWatchStatus>>(() => {
+    const baseMap = externalWatchStatusesByWorkspace ?? standaloneWatchByWorkspace;
+    const workspaceIds = new Set([
+      ...(project?.workspaces.map((w) => w.workspace.id) ?? []),
+      ...Object.keys(baseMap),
+      ...Object.keys(resyncCauseByWorkspace),
+    ]);
+    const merged: Record<string, ProjectWatchStatus> = {};
+    for (const id of workspaceIds) {
+      merged[id] = mergeWorkspaceWatchStatus(baseMap[id], resyncCauseByWorkspace[id]);
+    }
+    return merged;
+  }, [project?.workspaces, externalWatchStatusesByWorkspace, standaloneWatchByWorkspace, resyncCauseByWorkspace]);
 
   const handleWorkspacesMutated = useCallback(async () => {
     setStorageRevision((n) => n + 1);
@@ -384,8 +474,9 @@ export function ProjectPage({
           <ProjectWorkspacesSection
             key={project.project.id}
             project={project}
-            watchStatesByWorkspace={watchStatesByWorkspace}
+            watchStatusesByWorkspace={resolvedWatchStatusesByWorkspace}
             onWorkspacesMutated={handleWorkspacesMutated}
+            onSelectWorkspace={onSelectWorkspace}
             onSwitchProject={onSwitchProject}
             onUnarchiveProject={onUnarchiveProject}
           />
@@ -416,27 +507,28 @@ type GitSummaryMap = Record<string, { status?: GitTreeStatus; error?: string }>;
 
 function ProjectWorkspacesSection({
   project,
-  watchStatesByWorkspace,
+  watchStatusesByWorkspace,
   onWorkspacesMutated,
+  onSelectWorkspace,
   onSwitchProject,
   onUnarchiveProject,
 }: {
   project: ProjectView;
-  watchStatesByWorkspace?: Record<string, WatchState>;
+  watchStatusesByWorkspace: Record<string, ProjectWatchStatus>;
   onWorkspacesMutated: () => Promise<void>;
+  onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   onSwitchProject?: (projectId: string) => void | Promise<void>;
   onUnarchiveProject?: (projectId: string) => void | Promise<void>;
 }) {
   const projectId = project.project.id;
-  const externalWorkspacesKey = project.workspaces
-    .map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`)
-    .join('|');
+  const externalWorkspacesKey = [
+    project.project.activeWorkspaceId ?? '',
+    ...project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`),
+  ].join('|');
   const [state, dispatch] = useReducer(reduceWorkspaceManagement, undefined, () => initialWorkspaceManagementState());
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string>();
   const [gitByWorkspace, setGitByWorkspace] = useState<GitSummaryMap>({});
-  const [localWatchByWorkspace, setLocalWatchByWorkspace] = useState<Record<string, WatchState>>({});
-  const [watchOverrideByWorkspace, setWatchOverrideByWorkspace] = useState<Record<string, ProjectWatchStatus>>({});
   const mountedRef = useRef(true);
   const loadEpochRef = useRef(0);
   const actionEpochRef = useRef(0);
@@ -447,13 +539,6 @@ function ProjectWorkspacesSection({
       mountedRef.current = false;
     };
   }, []);
-
-  const hasExternalWatchMap = watchStatesByWorkspace !== undefined;
-  useEffect(() => {
-    if (watchStatesByWorkspace) {
-      setWatchOverrideByWorkspace({});
-    }
-  }, [watchStatesByWorkspace]);
 
   const refreshWorkspaces = useCallback(async () => {
     const epoch = ++loadEpochRef.current;
@@ -483,59 +568,46 @@ function ProjectWorkspacesSection({
         nextGit[id] = entry;
       }
       setGitByWorkspace(nextGit);
-
-      if (!hasExternalWatchMap) {
-        try {
-          const watch = await invoke<ProjectWatchState>('watch_project', { projectId });
-          if (!mountedRef.current || loadEpochRef.current !== epoch) return;
-          const nextWatch: Record<string, WatchState> = {};
-          for (const entry of watch.workspaces) {
-            nextWatch[entry.workspaceId] = entry.state;
-          }
-          setLocalWatchByWorkspace(nextWatch);
-          setWatchOverrideByWorkspace({});
-        } catch {
-          // 监听状态查询失败不阻断目录管理，保持未监听／不可用显示。
-        }
-      }
     } catch (error: unknown) {
       if (!mountedRef.current || loadEpochRef.current !== epoch) return;
       setLoading(false);
       setListError(`无法读取工作目录列表：${String(error)}`);
     }
-  }, [projectId, hasExternalWatchMap]);
+  }, [projectId]);
 
   useEffect(() => {
     void externalWorkspacesKey;
     void refreshWorkspaces();
   }, [refreshWorkspaces, externalWorkspacesKey]);
 
-  // 订阅每个 Workspace 的实时监听事件（重同步／失效）
-  useEffect(() => {
-    let active = true;
-    const subscription = listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => {
-      if (!active) return;
-      if (payload.kind === 'changed') {
-        setWatchOverrideByWorkspace((prev) => {
-          if (prev[payload.workspaceId]?.kind === 'watching') return prev;
-          return { ...prev, [payload.workspaceId]: { kind: 'watching' } };
-        });
-        return;
-      }
-      const nextStatus: ProjectWatchStatus =
-        payload.cause.kind === 'failed' ? { kind: 'unavailable', detail: payload.cause.detail } : { kind: 'resyncing' };
-      setWatchOverrideByWorkspace((prev) => ({ ...prev, [payload.workspaceId]: nextStatus }));
-    });
-    return () => {
-      active = false;
-      void subscription.then(
-        (unlisten) => unlisten(),
-        () => {},
-      );
-    };
-  }, [projectId]);
-
   const busyAny = state.busy !== 'idle';
+
+  const handleSelectWorkspace = async (workspaceId: string, workspaceName: string) => {
+    if (busyAny) return;
+    const token = ++actionEpochRef.current;
+    dispatch({ type: 'beginSelectWorkspace', workspaceId });
+    try {
+      if (onSelectWorkspace) {
+        const result = await onSelectWorkspace(workspaceId);
+        if (!mountedRef.current || actionEpochRef.current !== token) return;
+        if (result === false) {
+          dispatch({ type: 'failSelectWorkspace', error: '请检查工作目录状态后重试' });
+          return;
+        }
+      } else {
+        await invoke<ProjectView>('select_workspace', { workspaceId });
+        if (!mountedRef.current || actionEpochRef.current !== token) return;
+      }
+      dispatch({ type: 'finishSelectWorkspace', workspaceId, workspaceName });
+      await refreshWorkspaces();
+      if (!onSelectWorkspace) {
+        await onWorkspacesMutated();
+      }
+    } catch (error: unknown) {
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'failSelectWorkspace', error });
+    }
+  };
 
   const handleAddWorkspace = async () => {
     if (busyAny) return;
@@ -628,8 +700,6 @@ function ProjectWorkspacesSection({
       dispatch({ type: 'failRemove', error });
     }
   };
-
-  const effectiveWatchMap = watchStatesByWorkspace ?? localWatchByWorkspace;
 
   return (
     <div className="flex flex-col gap-3">
@@ -838,12 +908,9 @@ function ProjectWorkspacesSection({
             const available = item.directory.state === 'available';
             const gitEntry = gitByWorkspace[row.id];
             const gitSummary = describeWorkspaceGitSummary(available, gitEntry?.status, gitEntry?.error);
-            const watchBadge = describeWorkspaceWatchState(
-              available,
-              effectiveWatchMap[row.id],
-              watchOverrideByWorkspace[row.id],
-            );
+            const watchBadge = describeWorkspaceWatchState(available, watchStatusesByWorkspace[row.id]);
             const instructions = describeInstructionsToggle(row.instructionsDisabled);
+            const selectingThis = state.busy === 'selectingWorkspace' && state.selectingWorkspaceId === row.id;
             const togglingThis = state.busy === 'togglingInstructions' && state.togglingWorkspaceId === row.id;
 
             return (
@@ -852,10 +919,19 @@ function ProjectWorkspacesSection({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[row.status.tone]}`} />
                     <span className="text-sm font-medium text-primary">{row.name}</span>
-                    {row.active && (
+                    {row.active ? (
                       <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] text-body">
                         当前选定
                       </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyAny}
+                        onClick={() => void handleSelectWorkspace(row.id, row.name)}
+                        className={BUTTON}
+                      >
+                        {selectingThis ? '切换中…' : '设为当前目录'}
+                      </button>
                     )}
                     <span className={`font-medium ${TONE_TEXT[row.status.tone]}`}>{row.status.label}</span>
                     {row.relocationBadge && (
@@ -898,10 +974,15 @@ function ProjectWorkspacesSection({
                     <span className="text-muted">Git 状态：</span>
                     <span className="font-mono text-primary">{gitSummary}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
-                    <span className="text-muted">文件监听：</span>
-                    <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>{watchBadge.label}</span>
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
+                      <span className="text-muted">文件监听：</span>
+                      <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>{watchBadge.label}</span>
+                    </div>
+                    {(watchBadge.tone === 'err' || watchBadge.tone === 'active') && (
+                      <span className="text-muted">{watchBadge.detail}</span>
+                    )}
                   </div>
                 </div>
 

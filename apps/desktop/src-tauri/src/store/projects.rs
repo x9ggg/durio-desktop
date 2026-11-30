@@ -176,6 +176,7 @@ pub enum RemoveWorkspaceStored {
 pub enum ProjectError {
     NotFound(String),
     Archived(String),
+    WorkspaceRemoved(String),
     InvalidName(String),
     InvalidTabs(String),
     Store(rusqlite::Error),
@@ -185,9 +186,10 @@ impl fmt::Display for ProjectError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotFound(id) => write!(f, "找不到项目 {id}"),
-            Self::Archived(detail) | Self::InvalidName(detail) | Self::InvalidTabs(detail) => {
-                f.write_str(detail)
-            }
+            Self::Archived(detail)
+            | Self::WorkspaceRemoved(detail)
+            | Self::InvalidName(detail)
+            | Self::InvalidTabs(detail) => f.write_str(detail),
             Self::Store(error) => write!(f, "核心库读写失败：{error}"),
         }
     }
@@ -293,6 +295,44 @@ impl CoreStore {
         )?;
         set_current_project(&tx, project_id, now)?;
         let record = require_project_record(&tx, project_id)?;
+        tx.commit()?;
+        Ok(record)
+    }
+
+    /// 切换项目内当前选定的工作目录（`active_workspace_id`；票 141 §1.1、票 147）：
+    /// 拒绝未知、已软移除或归属已归档项目的 Workspace，不中断任何在途执行。
+    pub fn set_active_workspace(
+        &mut self,
+        workspace_id: &str,
+    ) -> Result<ProjectRecord, ProjectError> {
+        let tx = self.conn.transaction()?;
+        let found: Option<(String, Option<i64>)> = tx
+            .query_row(
+                "SELECT project_id, removed_at FROM workspace WHERE id = ?1",
+                [workspace_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let project_id = match found {
+            None => return Err(ProjectError::NotFound(format!("Workspace {workspace_id}"))),
+            Some((_, Some(_))) => {
+                return Err(ProjectError::WorkspaceRemoved(
+                    "该工作目录已从项目移除，不能设为当前工作目录".into(),
+                ));
+            }
+            Some((project_id, None)) => project_id,
+        };
+        let project = require_project(&tx, &project_id)?;
+        if project.archived_at.is_some() {
+            return Err(ProjectError::Archived(
+                "该项目已归档，请先恢复后再切换工作目录".into(),
+            ));
+        }
+        tx.execute(
+            "UPDATE project SET active_workspace_id = ?2 WHERE id = ?1",
+            params![project_id, workspace_id],
+        )?;
+        let record = require_project_record(&tx, &project_id)?;
         tx.commit()?;
         Ok(record)
     }
@@ -512,7 +552,7 @@ impl CoreStore {
         let project_id = match found {
             None => return Err(ProjectError::NotFound(format!("Workspace {workspace_id}"))),
             Some((_, Some(_))) => {
-                return Err(ProjectError::InvalidName(
+                return Err(ProjectError::WorkspaceRemoved(
                     "该工作目录已从项目移除，不能修改说明文件加载设置".into(),
                 ));
             }
@@ -653,14 +693,8 @@ impl CoreStore {
         Ok(rows)
     }
 
-    /// 查询指定 Workspace 的重新定位连续性状态（票 145、Q3 裁定；供审阅／恢复侧消费）。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 145 Q3 连续性查询原语，供票 147 审阅／恢复消费"
-        )
-    )]
+    /// 查询指定 Workspace 的重新定位连续性状态（票 145、Q3 裁定）。
+    #[cfg(test)]
     pub fn workspace_relocation(
         &self,
         workspace_id: &str,
@@ -670,13 +704,7 @@ impl CoreStore {
 
     /// 查询指定 Change Batch 是否因重新定位到不同目录对象而标记为只读审阅、禁止自动写回恢复（票 145、Q3 裁定）。
     /// 批次不存在时返回 `Ok(None)`。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 145 Q3 连续性查询原语，供票 147 审阅／恢复消费"
-        )
-    )]
+    #[cfg(test)]
     pub fn batch_relocation_identity_broken(
         &self,
         batch_id: &str,
@@ -995,9 +1023,9 @@ fn prune_removed_workspace_tabs(
     let Some((raw_tabs, active_key)) = existing else {
         return Ok(());
     };
-    let Ok(tabs) = serde_json::from_str::<Vec<ProjectTab>>(&raw_tabs) else {
-        return Ok(());
-    };
+    let tabs: Vec<ProjectTab> = serde_json::from_str(&raw_tabs).map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(error))
+    })?;
     let kept: Vec<ProjectTab> = tabs
         .into_iter()
         .filter(|tab| tab.workspace_id.as_deref() != Some(workspace_id))

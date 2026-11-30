@@ -141,28 +141,6 @@ impl FileWatch {
         self.synchronize(active, false)
     }
 
-    /// 为指定已在监听的 Workspace 显式更新外部 Git 元数据监听路径（票 146 供票 147 接入）：
-    /// 不干扰同项目其他 Workspace 的监听；若该 Workspace 尚未监听则返回 `NotWatching`。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 146 按 workspace 设置外部 Git 监听入口，供票 147 merger 按需接入"
-        )
-    )]
-    pub fn set_external_git_for(
-        &self,
-        workspace_id: &str,
-        external_git_dir: Option<PathBuf>,
-    ) -> WatchState {
-        let mut watchers = unpoisoned(&self.watchers);
-        let Some(active) = watchers.get_mut(workspace_id) else {
-            return WatchState::NotWatching;
-        };
-        let desired: Vec<PathBuf> = external_git_dir.into_iter().collect();
-        self.apply_metadata(active, &desired, false)
-    }
-
     /// 仅卸载指定 Workspace 的监听器，保留同项目其余 Workspace（含共享 `.git` 的其他 worktree）。
     pub fn unwatch_workspace(&self, workspace_id: &str) {
         unpoisoned(&self.watchers).remove(workspace_id);

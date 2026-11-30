@@ -162,12 +162,12 @@ impl CoreStore {
 }
 
 impl TraceSnapshot {
-    pub fn selected_runs(
+    pub fn selected_runs_in(
         &self,
-        workspace_id: &str,
+        scope: super::runs::RunScope<'_>,
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<String>> {
-        super::runs::selected_runs(&self.conn, workspace_id, selection)
+        super::runs::selected_runs_in(&self.conn, scope, selection)
     }
 
     /// 逐行交出一类实体的记录。
@@ -241,12 +241,23 @@ impl TraceSnapshot {
         super::prices::price_book(&self.conn)
     }
 
-    /// 这个 Workspace 的历史缺口（票 130）：彻底清除过的范围与时间。
-    pub fn history_gaps(
+    /// 指定作用域的历史缺口（票 130／148）：彻底清除过的范围与时间。
+    pub fn history_gaps_in(
         &self,
-        workspace_id: &str,
+        scope: super::runs::RunScope<'_>,
     ) -> rusqlite::Result<Vec<durio_protocol::app::HistoryGap>> {
-        super::erasure::gaps(&self.conn, "WHERE workspace_id = ?1", workspace_id)
+        match scope {
+            super::runs::RunScope::Workspace(workspace_id) => {
+                super::erasure::gaps(&self.conn, "WHERE workspace_id = ?1", workspace_id)
+            }
+            super::runs::RunScope::Project(project_id) => {
+                super::erasure::gaps(&self.conn, "WHERE project_id = ?1", project_id)
+            }
+            super::runs::RunScope::ProjectWorkspace {
+                project_id,
+                workspace_id,
+            } => super::erasure::gaps_for_project_workspace(&self.conn, project_id, workspace_id),
+        }
     }
 }
 

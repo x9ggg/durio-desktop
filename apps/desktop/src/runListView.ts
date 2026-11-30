@@ -70,3 +70,34 @@ export function pickLine(pick: RunPick, count: number | undefined): string {
   const scope = `${pick.date} 之前的全部 Run`;
   return count === undefined ? `${scope}：正在统计…` : `${scope}：共 ${count} 个`;
 }
+
+/** Run 列表选择／清理／彻底清除／导出的作用域（票 148）：单 Workspace，或整个 Project（含已软移除目录的历史 Run）。 */
+export type RunScope = {
+  projectId: string | null;
+  workspaceId: string | null;
+};
+
+/** 将作用域编码为稳定的 React key 与控制器隔离键；无有效作用域时为 undefined。 */
+export function runScopeKey(scope: RunScope | undefined): string | undefined {
+  if (!scope) return undefined;
+  if (scope.workspaceId) {
+    return scope.projectId ? `p:${scope.projectId}\0w:${scope.workspaceId}` : `w:${scope.workspaceId}`;
+  }
+  if (scope.projectId) return `p:${scope.projectId}`;
+  return undefined;
+}
+
+/** 将编码后的作用域键还原为发往宿主的 `{ projectId, workspaceId }` 参数；兼容旧测试直接传纯 workspaceId。 */
+export function runScopeArgs(scopeKey: string): RunScope {
+  if (scopeKey.startsWith('p:')) {
+    const sep = scopeKey.indexOf('\0w:');
+    if (sep >= 0) {
+      return { projectId: scopeKey.slice(2, sep), workspaceId: scopeKey.slice(sep + 3) };
+    }
+    return { projectId: scopeKey.slice(2), workspaceId: null };
+  }
+  if (scopeKey.startsWith('w:')) {
+    return { projectId: null, workspaceId: scopeKey.slice(2) };
+  }
+  return { projectId: null, workspaceId: scopeKey };
+}

@@ -735,3 +735,154 @@ async fn preview_uses_readonly_snapshot_without_growing_wal_or_holding_store_loc
         erasure_preview.shared_attachments
     );
 }
+
+/// Fix 2：「全部工作目录」（`RunScope::Project`）下的内容清理与彻底清除必须包含兄弟工作目录与已软移除工作目录的 Run，
+/// 绝不静默丢弃；兄弟工作目录中尚在运行的 Run 必须如实出现在 `skipped` 中。
+#[tokio::test]
+async fn project_scope_cleanup_and_erasure_include_sibling_and_removed_workspaces_and_report_skips_honestly()
+ {
+    let fx = fx().await;
+    fx.finish(); // run_id on ws A (completed)
+
+    let project_id: String = fx
+        .store
+        .lock()
+        .unwrap()
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+    let dir_b = tempfile::tempdir().unwrap();
+    let dir_c = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), fx.area.root());
+    let root_b = crate::workspace::check(dir_b.path(), &protected).unwrap();
+    let root_c = crate::workspace::check(dir_c.path(), &protected).unwrap();
+
+    let (ws_b, ws_c) = {
+        let mut store = fx.store.lock().unwrap();
+        let ws_b = match store
+            .add_workspace_to_project(&project_id, &root_b)
+            .unwrap()
+        {
+            crate::store::AddWorkspaceStored::Added { workspace, .. } => workspace.id,
+            other => panic!("expected Added for ws_b, got {other:?}"),
+        };
+        let ws_c = match store
+            .add_workspace_to_project(&project_id, &root_c)
+            .unwrap()
+        {
+            crate::store::AddWorkspaceStored::Added { workspace, .. } => workspace.id,
+            other => panic!("expected Added for ws_c, got {other:?}"),
+        };
+        let binding = durio_protocol::app::ProviderBinding {
+            agent_provider: "pi-sdk".into(),
+            sdk_package: "@earendil-works/pi-coding-agent".into(),
+            sdk_version: "1.4.0".into(),
+            adapter_version: "0.1.0".into(),
+            service_id: None,
+            model_service: "fake".into(),
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            upstream_base_url: "http://127.0.0.1:1/v1".into(),
+            relay_endpoint: "http://127.0.0.1:2/runs/x/v1".into(),
+            credential_source: None,
+            model_source: None,
+            parameters: None,
+        };
+        for (run_id, ws_id, finish) in [
+            ("run-b-done", ws_b.as_str(), true),
+            ("run-b-live", ws_b.as_str(), false),
+            ("run-c-removed", ws_c.as_str(), true),
+        ] {
+            store
+                .accept_run(crate::store::NewRun {
+                    run_id,
+                    workspace_id: ws_id,
+                    input: "secret-sibling",
+                    binding: &binding,
+                })
+                .unwrap();
+            if finish {
+                store
+                    .finish_run(run_id, &RunStatus::Completed, Some("done"))
+                    .unwrap();
+            }
+        }
+        // 软移除 ws_c：其历史 Run 仍属于该项目，不应在「全部工作目录」下被静默跳过。
+        store.remove_workspace(&ws_c, |_| None).unwrap();
+        (ws_b, ws_c)
+    };
+
+    let scope = crate::store::RunScope::Project(&project_id);
+    let by_date = RunSelection::Before { before: i64::MAX };
+    let cleanup = fx.cleanup();
+
+    // 1. 内容清理预演与执行：覆盖 ws A + ws B（completed）+ 已移除 ws C，同时如实把 ws B 上运行中的 run-b-live 列为 skipped。
+    let clean_preview = cleanup.preview_in(scope, &by_date).unwrap();
+    assert_eq!(
+        clean_preview.cleared,
+        vec![
+            "run-c-removed".to_owned(),
+            "run-b-done".to_owned(),
+            fx.run_id.clone()
+        ]
+    );
+    assert_eq!(
+        clean_preview.skipped,
+        vec![SkippedRun {
+            run_id: "run-b-live".into(),
+            reason: CleanupRefusal::Running,
+        }]
+    );
+
+    let cleaned = cleanup
+        .clean_in(scope, &by_date, &Default::default())
+        .unwrap();
+    assert_eq!(cleaned.cleared, clean_preview.cleared);
+    assert_eq!(cleaned.skipped, clean_preview.skipped);
+
+    // 2. 逐个勾选兄弟工作目录的 Run（含运行中 Run）：整次拒绝并如实报错，绝不静默返回空结果。
+    let pick_live_sibling = RunSelection::Runs {
+        run_ids: vec!["run-b-done".into(), "run-b-live".into()],
+    };
+    let refused = cleanup
+        .erase_in(scope, &pick_live_sibling, &Default::default())
+        .unwrap_err();
+    assert!(refused.contains("run-b-live"), "{refused}");
+
+    // 3. 彻底清除预演与执行（按日期）：清除 ws A、ws B completed、已移除 ws C，跳过 run-b-live，且各自落库 history_gap。
+    let erase_preview = cleanup.preview_erasure_in(scope, &by_date).unwrap();
+    assert_eq!(
+        erase_preview.erased,
+        vec![
+            "run-c-removed".to_owned(),
+            "run-b-done".to_owned(),
+            fx.run_id.clone()
+        ]
+    );
+    assert_eq!(
+        erase_preview.skipped,
+        vec![SkippedRun {
+            run_id: "run-b-live".into(),
+            reason: CleanupRefusal::Running,
+        }]
+    );
+
+    let erased = cleanup
+        .erase_in(scope, &by_date, &Default::default())
+        .unwrap();
+    assert_eq!(erased.erased, erase_preview.erased);
+    assert_eq!(erased.skipped, erase_preview.skipped);
+    let store = fx.store.lock().unwrap();
+    assert_eq!(
+        store
+            .workspace_history_gaps(&fx.workspace_id)
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(store.workspace_history_gaps(&ws_b).unwrap().len(), 1);
+    assert_eq!(store.workspace_history_gaps(&ws_c).unwrap().len(), 1);
+}

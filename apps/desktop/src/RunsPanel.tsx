@@ -100,10 +100,13 @@ import {
   pickLine,
   readNextPage,
   rereadRunList,
+  runScopeArgs,
+  runScopeKey,
   selectionOf,
   togglePick,
   type RunList,
   type RunPick,
+  type RunScope,
 } from './runListView.ts';
 import {
   EMPTY_PRICE_BOOK,
@@ -426,21 +429,30 @@ export function RunsPanel({
       ),
     [],
   );
-  const workspaceId = workspaceFilter ?? targetWorkspace?.workspace.id;
-  // 将选法绑定到 workspaceId：切 Workspace 的同一帧立即归零，避免旧日期短暂落到新 Workspace 上。
-  const [pickState, setPickState] = useState<{ workspaceId?: string; pick: RunPick }>({
-    workspaceId,
+  const rulesWorkspaceId = workspaceFilter ?? targetWorkspace?.workspace.id;
+  // 票 148：「全部工作目录」（workspaceFilter === null）时以整个 Project 为作用域，覆盖全部工作目录（含已软移除目录的历史 Run），
+  // 绝不静默钉死在 targetWorkspace 上而丢弃兄弟工作目录的 Run。
+  const runScope: RunScope | undefined =
+    projectId !== undefined
+      ? { projectId, workspaceId: workspaceFilter }
+      : targetWorkspace
+        ? { projectId: null, workspaceId: targetWorkspace.workspace.id }
+        : undefined;
+  const runScopeId = runScopeKey(runScope);
+  // 将选法绑定到当前列表作用域：切换项目或工作目录筛选的同一帧立即归零，避免旧选择短暂落到新作用域上。
+  const [pickState, setPickState] = useState<{ scopeId?: string; pick: RunPick }>({
+    scopeId: runScopeId,
     pick: NO_PICK,
   });
-  const pick = pickState.workspaceId === workspaceId ? pickState.pick : NO_PICK;
+  const pick = pickState.scopeId === runScopeId ? pickState.pick : NO_PICK;
   const setPick = useCallback(
     (next: RunPick | ((current: RunPick) => RunPick)) => {
       setPickState((prev) => {
-        const current = prev.workspaceId === workspaceId ? prev.pick : NO_PICK;
-        return { workspaceId, pick: typeof next === 'function' ? next(current) : next };
+        const current = prev.scopeId === runScopeId ? prev.pick : NO_PICK;
+        return { scopeId: runScopeId, pick: typeof next === 'function' ? next(current) : next };
       });
     },
-    [workspaceId],
+    [runScopeId],
   );
 
   return (
@@ -460,7 +472,7 @@ export function RunsPanel({
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
-      <RulesList workspaceId={workspaceId} revision={revision} />
+      <RulesList workspaceId={rulesWorkspaceId} revision={revision} />
       {filterView.shown && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-body">
           <label className="flex items-center gap-2">
@@ -480,10 +492,16 @@ export function RunsPanel({
           </label>
         </div>
       )}
-      <RunPickBar workspaceId={workspaceId} pick={pick} onPick={setPick} />
+      <RunPickBar
+        projectId={runScope?.projectId ?? null}
+        workspaceId={runScope?.workspaceId ?? null}
+        pick={pick}
+        onPick={setPick}
+      />
       <ContentCleanupBar
-        key={workspaceId ?? ''}
-        workspaceId={workspaceId}
+        key={runScopeId ?? ''}
+        projectId={runScope?.projectId ?? null}
+        workspaceId={runScope?.workspaceId ?? null}
         pick={pick}
         onCleaned={() => {
           setPick(NO_PICK);
@@ -785,8 +803,14 @@ export function SendGate({
  * Run 列表的选法（票 132／134）：逐个勾选，或某日期之前的全部；后者的个数只在选择条件变化时由宿主求出，
  * 不随每次 `EVENT_RUN_CHANGED`（`revision`）或翻页重算。翻页期间有新 Run 写入时的行为见 `followSelectedRunCount`。
  */
-function RunPickBar(props: { workspaceId: string | undefined; pick: RunPick; onPick: (pick: RunPick) => void }) {
-  const { workspaceId, pick } = props;
+function RunPickBar(props: {
+  projectId?: string | null;
+  workspaceId?: string | null;
+  pick: RunPick;
+  onPick: (pick: RunPick) => void;
+}) {
+  const { projectId = null, workspaceId = null, pick } = props;
+  const scopeKey = runScopeKey({ projectId, workspaceId });
   const [countState, setCountState] = useState<SelectedRunCountState>({
     workspaceId: undefined,
     date: undefined,
@@ -796,17 +820,17 @@ function RunPickBar(props: { workspaceId: string | undefined; pick: RunPick; onP
   const counter = useMemo(
     () =>
       followSelectedRunCount(
-        (ws, selection) => invoke<number>('count_selected_runs', { workspaceId: ws, selection }),
+        (scope, selection) => invoke<number>('count_selected_runs', { ...runScopeArgs(scope), selection }),
         setCountState,
       ),
     [],
   );
   const date = pick.kind === 'before' ? pick.date : '';
   useEffect(() => {
-    void counter.sync(workspaceId, pickBefore(date));
-  }, [counter, workspaceId, date]);
+    void counter.sync(scopeKey, pickBefore(date));
+  }, [counter, scopeKey, date]);
   useEffect(() => () => counter.cancel(), [counter]);
-  const sameSelection = countState.workspaceId === workspaceId && countState.date === date;
+  const sameSelection = countState.workspaceId === scopeKey && countState.date === date;
   const line = pickLine(pick, sameSelection ? countState.count : undefined);
   const countError = sameSelection ? countState.error : undefined;
   return (
@@ -833,7 +857,7 @@ function RunPickBar(props: { workspaceId: string | undefined; pick: RunPick; onP
           取消选择
         </button>
       )}
-      <TraceExportButton workspaceId={workspaceId} selection={selectionOf(pick)} />
+      <TraceExportButton projectId={projectId} workspaceId={workspaceId} selection={selectionOf(pick)} />
     </div>
   );
 }

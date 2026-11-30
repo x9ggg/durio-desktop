@@ -8,14 +8,20 @@ import {
   followCleanupBar,
   type CleanupBarState,
 } from './contentCleanupView.ts';
-import { selectionOf, type RunPick } from './runListView.ts';
+import { runScopeArgs, runScopeKey, selectionOf, type RunPick } from './runListView.ts';
 
-export function ContentCleanupBar(props: { workspaceId: string | undefined; pick: RunPick; onCleaned: () => void }) {
-  const { workspaceId, pick, onCleaned } = props;
+export function ContentCleanupBar(props: {
+  projectId?: string | null;
+  workspaceId?: string | null;
+  pick: RunPick;
+  onCleaned: () => void;
+}) {
+  const { projectId = null, workspaceId = null, pick, onCleaned } = props;
+  const scopeKey = runScopeKey({ projectId, workspaceId });
   const onCleanedRef = useRef(onCleaned);
   onCleanedRef.current = onCleaned;
   const [state, setState] = useState<CleanupBarState>({
-    workspaceId,
+    workspaceId: scopeKey,
     choosing: false,
     asked: undefined,
     ticked: [],
@@ -26,14 +32,14 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
     () =>
       followCleanupBar(
         {
-          previewContent: (ws, selection) =>
-            invoke<ContentCleanup>('preview_content_cleanup', { workspaceId: ws, selection }),
-          previewErasure: (ws, selection) =>
-            invoke<TraceErasure>('preview_trace_erasure', { workspaceId: ws, selection }),
-          cleanContent: (ws, selection, copies) =>
-            invoke<ContentCleanup>('clean_run_content', { workspaceId: ws, selection, copies }),
-          eraseRuns: (ws, selection, copies) =>
-            invoke<TraceErasure>('erase_runs', { workspaceId: ws, selection, copies }),
+          previewContent: (scope, selection) =>
+            invoke<ContentCleanup>('preview_content_cleanup', { ...runScopeArgs(scope), selection }),
+          previewErasure: (scope, selection) =>
+            invoke<TraceErasure>('preview_trace_erasure', { ...runScopeArgs(scope), selection }),
+          cleanContent: (scope, selection, copies) =>
+            invoke<ContentCleanup>('clean_run_content', { ...runScopeArgs(scope), selection, copies }),
+          eraseRuns: (scope, selection, copies) =>
+            invoke<TraceErasure>('erase_runs', { ...runScopeArgs(scope), selection, copies }),
         },
         setState,
         () => onCleanedRef.current(),
@@ -41,21 +47,21 @@ export function ContentCleanupBar(props: { workspaceId: string | undefined; pick
     [],
   );
   useEffect(() => {
-    bar.attach(workspaceId);
+    bar.attach(scopeKey);
     return () => bar.cancel();
-  }, [bar, workspaceId]);
+  }, [bar, scopeKey]);
 
   const selection = selectionOf(pick);
-  if (workspaceId === undefined) return null;
+  if (scopeKey === undefined) return null;
 
-  // 即使在 effect 重置之前，跨 Workspace 切帧时也绝不展示上一个 Workspace 的确认框或提示。
-  const sameWorkspace = state.workspaceId === workspaceId;
-  const choosing = sameWorkspace && state.choosing;
-  const asked = sameWorkspace && state.asked?.workspaceId === workspaceId ? state.asked : undefined;
+  // 即使在 effect 重置之前，跨作用域切帧时也绝不展示上一个作用域的确认框或提示。
+  const sameScope = state.workspaceId === scopeKey;
+  const choosing = sameScope && state.choosing;
+  const asked = sameScope && state.asked?.workspaceId === scopeKey ? state.asked : undefined;
   // 应用内副本默认保留；逐份勾选的才删除（评审修复 D-2）。
-  const ticked = sameWorkspace ? state.ticked : [];
-  const busy = sameWorkspace && state.busy;
-  const notice = sameWorkspace ? state.notice : undefined;
+  const ticked = sameScope ? state.ticked : [];
+  const busy = sameScope && state.busy;
+  const notice = sameScope ? state.notice : undefined;
 
   const confirm =
     asked &&

@@ -36,3 +36,14 @@ test('a cancelled folder choice says nothing, and a refused export says why', as
   assert.equal(exportLine({ kind: 'running' }), '正在导出…');
   assert.equal(exportLine(undefined), '');
 });
+
+test('Fix 2: exportPicked passes projectId with workspaceId: null under 全部工作目录 scope', async () => {
+  const asked: unknown[] = [];
+  const call = async <T>(command: string, args?: Record<string, unknown>) => {
+    asked.push([command, args]);
+    return { directory: '/Users/me/Exports/durio-trace-export-2', runs: 4, gaps: 0 } as T;
+  };
+  const outcome = await exportPicked(call, { projectId: 'proj-1', workspaceId: null }, selection);
+  assert.deepEqual(asked, [['export_runs', { projectId: 'proj-1', workspaceId: null, selection }]]);
+  assert.equal(exportLine(outcome), '已导出 4 个 Run 到 /Users/me/Exports/durio-trace-export-2');
+});

@@ -445,24 +445,44 @@ impl CoreStore {
         Ok(paginate_runs(rows))
     }
 
-    /// 选择对应的 Run 集合（票 132），新的在前：选中的若干 Run 只留本 Workspace 里存在的；「某时刻之前的全部」
+    /// 选择对应的 Run 集合（票 132），新的在前：选中的若干 Run 只留目标范围内存在的；「某时刻之前的全部」
     /// 按受理时间在核心库里求出。
+    #[cfg(test)]
     pub fn selected_runs(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<String>> {
-        selected_runs(&self.conn, workspace_id, selection)
+        selected_runs_in(&self.conn, RunScope::Workspace(workspace_id), selection)
+    }
+
+    /// 按显式作用域（单 Workspace 或整个 Project 跨工作目录，含已软移除工作目录的历史 Run）求出选中 Run 集合。
+    pub fn selected_runs_in(
+        &self,
+        scope: RunScope<'_>,
+        selection: &RunSelection,
+    ) -> rusqlite::Result<Vec<String>> {
+        selected_runs_in(&self.conn, scope, selection)
     }
 
     /// 选择对应的 Run 个数（票 134）：由数据库直接 `SELECT count(*)`，不读出身份集合，语义与
     /// [`Self::selected_runs`] 完全一致。
+    #[cfg(test)]
     pub fn count_selected_runs(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
     ) -> rusqlite::Result<usize> {
-        count_selected_runs(&self.conn, workspace_id, selection)
+        count_selected_runs_in(&self.conn, RunScope::Workspace(workspace_id), selection)
+    }
+
+    /// 按显式作用域求出选中 Run 个数，与 [`Self::selected_runs_in`] 共用唯一 SQL 谓词。
+    pub fn count_selected_runs_in(
+        &self,
+        scope: RunScope<'_>,
+        selection: &RunSelection,
+    ) -> rusqlite::Result<usize> {
+        count_selected_runs_in(&self.conn, scope, selection)
     }
 
     /// 退出时仍活动或仍有未了结工具调用／模型尝试的 Run（票 138），新的在前；已完全结束的 Run 不会被逐个展开。
@@ -605,62 +625,125 @@ const ATTEMPT_SELECT: &str = "SELECT a.id, a.attempt_no, a.method, a.path, a.sta
     a.late_usage, a.abandoned_at IS NOT NULL, a.credential_version, a.price_book_revision
     FROM attempt a";
 
-/// 选择条件的唯一 SQL 谓词（票 132、票 134）：集合读取、计数、改动批次查询与预演共用。
-pub(super) fn selection_where(alias: &str, selection: &RunSelection) -> String {
+/// Run 选择作用域（票 132／148）：按单个 Workspace，或按整个 Project 跨全部工作目录（含已软移除工作目录的历史 Run）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunScope<'a> {
+    Workspace(&'a str),
+    Project(&'a str),
+    ProjectWorkspace {
+        project_id: &'a str,
+        workspace_id: &'a str,
+    },
+}
+
+impl<'a> RunScope<'a> {
+    /// 在命令边界解析 `(project_id, workspace_id)`：
+    /// - 仅传 `project_id`：覆盖该项目下全部工作目录（含已软移除工作目录的历史 Run）；
+    /// - 传 `project_id`＋`workspace_id`：限定该项目下该工作目录；
+    /// - 仅传 `workspace_id`：兼容单工作目录调用；
+    /// - 两者皆为空或空串时拒绝。
+    pub fn parse(
+        project_id: Option<&'a str>,
+        workspace_id: Option<&'a str>,
+    ) -> Result<Self, String> {
+        match (
+            project_id.filter(|s| !s.is_empty()),
+            workspace_id.filter(|s| !s.is_empty()),
+        ) {
+            (Some(project_id), None) => Ok(Self::Project(project_id)),
+            (Some(project_id), Some(workspace_id)) => Ok(Self::ProjectWorkspace {
+                project_id,
+                workspace_id,
+            }),
+            (None, Some(workspace_id)) => Ok(Self::Workspace(workspace_id)),
+            (None, None) => Err("缺少 projectId 或 workspaceId".into()),
+        }
+    }
+}
+
+/// 选择条件的唯一 SQL 谓词（票 132、票 134、票 148）：集合读取、计数、改动批次查询与预演共用。
+pub(super) fn selection_where(
+    alias: &str,
+    scope: RunScope<'_>,
+    selection: &RunSelection,
+) -> String {
     let col = |name: &str| match alias {
         "" => name.to_owned(),
         _ => format!("{alias}.{name}"),
     };
+    let (scope_clause, next_param) = match scope {
+        RunScope::Workspace(_) => (format!("{} = ?1", col("workspace_id")), 2),
+        RunScope::Project(_) => (format!("{} = ?1", col("project_id")), 2),
+        RunScope::ProjectWorkspace { .. } => (
+            format!(
+                "{} = ?1 AND {} = ?2",
+                col("project_id"),
+                col("workspace_id")
+            ),
+            3,
+        ),
+    };
     match selection {
         RunSelection::Runs { .. } => format!(
-            "{} = ?1 AND {} IN (SELECT value FROM json_each(?2))",
-            col("workspace_id"),
+            "{scope_clause} AND {} IN (SELECT value FROM json_each(?{next_param}))",
             col("id")
         ),
         RunSelection::Before { .. } => {
-            format!(
-                "{} = ?1 AND {} < ?2",
-                col("workspace_id"),
-                col("accepted_at")
-            )
+            format!("{scope_clause} AND {} < ?{next_param}", col("accepted_at"))
         }
     }
 }
 
-pub(super) fn selected_runs(
-    conn: &rusqlite::Connection,
-    workspace_id: &str,
+/// 与 [`selection_where`] 严格对齐的参数列表。
+pub(super) fn selection_values(
+    scope: RunScope<'_>,
     selection: &RunSelection,
-) -> rusqlite::Result<Vec<String>> {
-    let where_clause = selection_where("", selection);
-    let sql = format!("SELECT id FROM run WHERE {where_clause} ORDER BY rowid DESC");
-    match selection {
-        RunSelection::Runs { run_ids } => conn
-            .prepare(&sql)?
-            .query_map(params![workspace_id, json(run_ids)], |r| r.get(0))?
-            .collect(),
-        RunSelection::Before { before } => conn
-            .prepare(&sql)?
-            .query_map(params![workspace_id, before], |r| r.get(0))?
-            .collect(),
-    }
-}
-
-pub(super) fn count_selected_runs(
-    conn: &rusqlite::Connection,
-    workspace_id: &str,
-    selection: &RunSelection,
-) -> rusqlite::Result<usize> {
-    let where_clause = selection_where("", selection);
-    let sql = format!("SELECT count(*) FROM run WHERE {where_clause}");
+) -> Vec<rusqlite::types::Value> {
+    let mut values = match scope {
+        RunScope::Workspace(id) | RunScope::Project(id) => {
+            vec![rusqlite::types::Value::Text(id.to_owned())]
+        }
+        RunScope::ProjectWorkspace {
+            project_id,
+            workspace_id,
+        } => vec![
+            rusqlite::types::Value::Text(project_id.to_owned()),
+            rusqlite::types::Value::Text(workspace_id.to_owned()),
+        ],
+    };
     match selection {
         RunSelection::Runs { run_ids } => {
-            conn.query_row(&sql, params![workspace_id, json(run_ids)], |r| r.get(0))
+            values.push(rusqlite::types::Value::Text(json(run_ids)));
         }
         RunSelection::Before { before } => {
-            conn.query_row(&sql, params![workspace_id, before], |r| r.get(0))
+            values.push(rusqlite::types::Value::Integer(*before));
         }
     }
+    values
+}
+
+pub(super) fn selected_runs_in(
+    conn: &rusqlite::Connection,
+    scope: RunScope<'_>,
+    selection: &RunSelection,
+) -> rusqlite::Result<Vec<String>> {
+    let where_clause = selection_where("", scope, selection);
+    let sql = format!("SELECT id FROM run WHERE {where_clause} ORDER BY rowid DESC");
+    let values = selection_values(scope, selection);
+    conn.prepare(&sql)?
+        .query_map(rusqlite::params_from_iter(values), |r| r.get(0))?
+        .collect()
+}
+
+pub(super) fn count_selected_runs_in(
+    conn: &rusqlite::Connection,
+    scope: RunScope<'_>,
+    selection: &RunSelection,
+) -> rusqlite::Result<usize> {
+    let where_clause = selection_where("", scope, selection);
+    let sql = format!("SELECT count(*) FROM run WHERE {where_clause}");
+    let values = selection_values(scope, selection);
+    conn.query_row(&sql, rusqlite::params_from_iter(values), |r| r.get(0))
 }
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {

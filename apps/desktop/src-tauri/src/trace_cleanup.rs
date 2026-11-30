@@ -18,7 +18,7 @@ use crate::checkpoint_retention::{Hold, Retention};
 use crate::data_area::AppDataArea;
 use crate::ledger::{Entry, Ledger};
 use crate::snapshot_restore::{parse_replaced_dir, parse_snapshot_file, replaced_dir};
-use crate::store::{Cleaning, CoreStore, Erasing};
+use crate::store::{Cleaning, CoreStore, Erasing, RunScope};
 
 pub struct TraceCleanup {
     store: Arc<Mutex<CoreStore>>,
@@ -53,16 +53,26 @@ impl TraceCleanup {
     }
 
     /// 预演（票 133）：经独立只读 WAL 快照求出范围、跳过的 Run 与仍在本机的附件，不写 WAL、不长时间占住核心库锁。
+    #[cfg(test)]
     pub fn preview(
         &self,
         workspace_id: &str,
+        selection: &RunSelection,
+    ) -> Result<ContentCleanup, String> {
+        self.preview_in(RunScope::Workspace(workspace_id), selection)
+    }
+
+    /// 按显式作用域预演追踪内容清理（票 133／148）：支持单 Workspace 或整个 Project 跨工作目录。
+    pub fn preview_in(
+        &self,
+        scope: RunScope<'_>,
         selection: &RunSelection,
     ) -> Result<ContentCleanup, String> {
         let snapshot = CoreStore::lock(&self.store)?
             .cleanup_snapshot()
             .map_err(|e| format!("无法打开内容清理预演快照：{e}"))?;
         let (mut done, earliest) = snapshot
-            .preview_content_cleanup(workspace_id, selection, &empty_blob_id())
+            .preview_content_cleanup_in(scope, selection, &empty_blob_id())
             .map_err(|e| e.to_string())?;
         if let Some(earliest) = earliest {
             (done.copies, done.copies_unverified) = in_app_copies(&self.area, earliest);
@@ -72,9 +82,20 @@ impl TraceCleanup {
 
     /// 清理选择里的 Run。逐个选中时有不能清理的就整次不做，提示先结束；按日期选时跳过它们。
     /// 提交之后按 `choice` 处理仍含原文的应用内副本（评审修复 D-2）。
+    #[cfg(test)]
     pub fn clean(
         &self,
         workspace_id: &str,
+        selection: &RunSelection,
+        choice: &CopyChoice,
+    ) -> Result<ContentCleanup, String> {
+        self.clean_in(RunScope::Workspace(workspace_id), selection, choice)
+    }
+
+    /// 按显式作用域执行追踪内容清理（票 129／148）。
+    pub fn clean_in(
+        &self,
+        scope: RunScope<'_>,
         selection: &RunSelection,
         choice: &CopyChoice,
     ) -> Result<ContentCleanup, String> {
@@ -84,7 +105,7 @@ impl TraceCleanup {
         let (mut done, earliest) = {
             let mut store = CoreStore::lock(&self.store).map_err(failed)?;
             let run_ids = store
-                .selected_runs(workspace_id, selection)
+                .selected_runs_in(scope, selection)
                 .map_err(|e| failed(format!("读取所选 Run 失败：{e}")))?;
             let at = crate::shared::now_millis();
             let done = store.clean_run_content(
@@ -119,20 +140,30 @@ impl TraceCleanup {
 
     /// 彻底清除的预演（票 133）：经独立只读 WAL 快照求出范围、跳过的 Run 与原因、仍在本机的附件与应用内副本；
     /// 什么都不改，也不长时间占住核心库锁。
+    #[cfg(test)]
     pub fn preview_erasure(
         &self,
         workspace_id: &str,
+        selection: &RunSelection,
+    ) -> Result<TraceErasure, String> {
+        self.preview_erasure_in(RunScope::Workspace(workspace_id), selection)
+    }
+
+    /// 按显式作用域预演追踪彻底清除（票 133／148）。
+    pub fn preview_erasure_in(
+        &self,
+        scope: RunScope<'_>,
         selection: &RunSelection,
     ) -> Result<TraceErasure, String> {
         let snapshot = CoreStore::lock(&self.store)?
             .cleanup_snapshot()
             .map_err(|e| format!("无法打开彻底清除预演快照：{e}"))?;
         let batches = snapshot
-            .selection_batches(workspace_id, selection)
+            .selection_batches_in(scope, selection)
             .map_err(|e| format!("读取所选 Run 的改动批次失败：{e}"))?;
         let held = self.held_batches(batches)?;
         let erased = snapshot
-            .preview_trace_erasure(workspace_id, selection, &held)
+            .preview_trace_erasure_in(scope, selection, &held)
             .map_err(|e| e.to_string())?;
         let mut done = erased.done;
         if let Some(earliest) = erased.earliest {
@@ -143,9 +174,20 @@ impl TraceCleanup {
 
     /// 彻底清除选择里的 Run。逐个选中时有不能清除的就整次不做；按日期选时跳过它们。提交之后按 `choice` 处理仍含
     /// 这些记录的应用内副本，逐份记下结局；提交之后的问题不再让整次报错（评审修复 S-1）。
+    #[cfg(test)]
     pub fn erase(
         &self,
         workspace_id: &str,
+        selection: &RunSelection,
+        choice: &CopyChoice,
+    ) -> Result<TraceErasure, String> {
+        self.erase_in(RunScope::Workspace(workspace_id), selection, choice)
+    }
+
+    /// 按显式作用域执行追踪彻底清除（票 130／148）。
+    pub fn erase_in(
+        &self,
+        scope: RunScope<'_>,
         selection: &RunSelection,
         choice: &CopyChoice,
     ) -> Result<TraceErasure, String> {
@@ -153,10 +195,10 @@ impl TraceCleanup {
         let (run_ids, batches) = {
             let store = CoreStore::lock(&self.store)?;
             let run_ids = store
-                .selected_runs(workspace_id, selection)
+                .selected_runs_in(scope, selection)
                 .map_err(|e| format!("读取所选 Run 失败：{e}"))?;
             let batches = store
-                .selection_batches(workspace_id, selection)
+                .selection_batches_in(scope, selection)
                 .map_err(|e| format!("读取所选 Run 的改动批次失败：{e}"))?;
             (run_ids, batches)
         };

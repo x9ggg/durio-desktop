@@ -17,7 +17,7 @@ use serde_json::{Map, Value, json};
 use crate::blob_store::BlobStore;
 use crate::redact::Redactor;
 use crate::shared::now_millis;
-use crate::store::{ENTITIES, Entity, ExportRow, TraceSnapshot};
+use crate::store::{ENTITIES, Entity, ExportRow, RunScope, TraceSnapshot};
 
 const FORMAT_VERSION: u32 = 1;
 const REDACTION: &str = "已知凭证在写入核心库与 Blob 库之前已替换为 [REDACTED]；导出前按 redactionCoverage 所说的凭证值扫描导出的每个文件（不含已停用、撤权来源的凭证与已轮换掉的旧凭证），\
@@ -34,7 +34,7 @@ pub struct ExportRequest<'a> {
     pub area: &'a crate::data_area::AppDataArea,
     /// 这次扫描覆盖了哪些凭证（评审修复 D-4），如实写进 manifest。
     pub scanned: &'a str,
-    pub workspace_id: &'a str,
+    pub scope: RunScope<'a>,
     pub selection: &'a RunSelection,
     /// 用户这次选择的目录；导出包是其中新建的一个子目录。
     pub destination: &'a Path,
@@ -162,7 +162,7 @@ pub fn export(
     request: ExportRequest<'_>,
 ) -> Result<TraceExport, String> {
     let runs = snapshot
-        .selected_runs(request.workspace_id, request.selection)
+        .selected_runs_in(request.scope, request.selection)
         .map_err(|e| Failed::from(e).0)?;
     if runs.is_empty() {
         return Err("所选范围内没有 Run".into());
@@ -247,18 +247,40 @@ fn write_package(
     gaps.extend(found.gaps);
     // 彻底清除留下的历史缺口（票 130）：合计因此不完整，只有范围与时间；按所选范围列出（已定 T5）。
     if let RunSelection::Before { before } = request.selection {
-        for gap in snapshot.history_gaps(request.workspace_id)? {
+        for gap in snapshot.history_gaps_in(request.scope)? {
             if let Some(value) = gap_in_range(&gap, *before)? {
                 gaps.push(value);
             }
         }
     }
     write_usage(dir, snapshot, runs)?;
+    let scope_json = match request.scope {
+        RunScope::Workspace(workspace_id) => json!({
+            "workspaceId": workspace_id,
+            "selection": request.selection,
+            "runs": runs,
+        }),
+        RunScope::Project(project_id) => json!({
+            "projectId": project_id,
+            "workspaceId": Value::Null,
+            "selection": request.selection,
+            "runs": runs,
+        }),
+        RunScope::ProjectWorkspace {
+            project_id,
+            workspace_id,
+        } => json!({
+            "projectId": project_id,
+            "workspaceId": workspace_id,
+            "selection": request.selection,
+            "runs": runs,
+        }),
+    };
     let manifest = json!({
         "formatVersion": FORMAT_VERSION,
         "exportedAt": at,
         "application": { "identifier": request.application.identifier, "version": request.application.version },
-        "scope": { "workspaceId": request.workspace_id, "selection": request.selection, "runs": runs },
+        "scope": scope_json,
         "redaction": REDACTION,
         "redactionCoverage": request.scanned,
         "contentCleared": cleared,

@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { FileWatchEvent, ProjectIdentification, ProjectView, WatchState } from '@durio/protocol';
@@ -9,6 +10,7 @@ import {
   describeWatchStatus,
   isIdentificationManifestPath,
   MAX_PROJECT_NAME_CHARS,
+  mergeWorkspaceWatchStatus,
   PACKAGE_MANAGER_DEFAULT_NOTE,
   shouldRefreshIdentification,
   submitProjectRename,
@@ -17,7 +19,10 @@ import {
   validateProjectNameDraft,
   watchStatusAfterEvent,
   watchStatusAfterRefreshSettled,
+  watchStatusesByWorkspaceFromSync,
+  watchStatusesFromProjectWatch,
   watchStatusFromState,
+  watchStatusFromSync,
 } from './projectIdentificationView.ts';
 import { WATCH_COALESCE_MS } from './watchCoalesce.ts';
 
@@ -540,4 +545,140 @@ test('describeProjectWorkspaces projects active workspaces without exposing raw 
   assert.equal(first.rootPath, '/Users/dev/durio-web');
   assert.equal(first.isActive, true);
   assert.equal(first.status.label, '可用');
+});
+
+test('Fix 3: watchStatusFromSync & watchStatusesByWorkspaceFromSync preserve resyncing, partial, and sibling unavailable states', () => {
+  const partialSync = {
+    kind: 'partial' as const,
+    watching: 1,
+    unavailable: 1,
+    detail: 'FSEvents 失败',
+  };
+  const partialStatus = watchStatusFromSync(partialSync);
+  assert.deepEqual(partialStatus, partialSync);
+  const partialBadge = describeWatchStatus(partialStatus);
+  assert.equal(partialBadge.tone, 'active');
+  assert.match(partialBadge.label, /部分监听中/);
+  assert.match(partialBadge.label, /1 个监听中/);
+  assert.match(partialBadge.label, /1 个不可用/);
+  assert.match(partialBadge.detail, /FSEvents 失败/);
+
+  const resyncStatus = watchStatusFromSync({ kind: 'resyncing' });
+  assert.deepEqual(resyncStatus, { kind: 'resyncing' });
+  assert.equal(describeWatchStatus(resyncStatus).label, '正在重新同步');
+
+  const mapped = watchStatusesByWorkspaceFromSync({
+    'ws-a': { kind: 'resyncing' },
+    'ws-b': { kind: 'unavailable', detail: '权限不足' },
+    'ws-c': { kind: 'watching' },
+  });
+  assert.deepEqual(mapped, {
+    'ws-a': { kind: 'resyncing' },
+    'ws-b': { kind: 'unavailable', detail: '权限不足' },
+    'ws-c': { kind: 'watching' },
+  });
+
+  // watch_project projection aggregates healthy + degraded sibling into partial while keeping each row accurate.
+  const projected = watchStatusesFromProjectWatch({
+    projectId: 'proj-1',
+    workspaces: [
+      { workspaceId: 'ws-a', state: { state: 'watching', workspaceId: 'ws-a' } },
+      { workspaceId: 'ws-b', state: { state: 'unavailable', workspaceId: 'ws-b', detail: '目录卸载' } },
+    ],
+  });
+  assert.equal(projected.status.kind, 'partial');
+  assert.equal(projected.byWorkspace['ws-a']?.kind, 'watching');
+  assert.deepEqual(projected.byWorkspace['ws-b'], { kind: 'unavailable', detail: '目录卸载' });
+
+  // mergeWorkspaceWatchStatus preserves resyncing over watching, while unavailable wins over resyncing.
+  assert.equal(
+    mergeWorkspaceWatchStatus({ kind: 'watching' }, { kind: 'dropped', detail: 'overflow' }).kind,
+    'resyncing',
+  );
+  assert.deepEqual(mergeWorkspaceWatchStatus({ kind: 'unavailable', detail: 'lost' }, { kind: 'started' }), {
+    kind: 'unavailable',
+    detail: 'lost',
+  });
+});
+
+test('Fix 3: FileWatchEvent::Resync stays 正在重新同步 until identification settles and is not wiped by early watching update', async () => {
+  const project: ProjectView = {
+    ...sampleProjectView(),
+    workspaces: [
+      ...sampleProjectView().workspaces,
+      {
+        workspace: {
+          id: 'ws-2',
+          projectId: 'proj-1',
+          rootPath: '/Users/dev/durio-api',
+          registeredAt: 1_700_000_000_000,
+        },
+        directory: { state: 'available', empty: false },
+      },
+    ],
+  };
+
+  let resolveIdentify!: (value: ProjectIdentification) => void;
+  const statuses: string[] = [];
+  let settledCount = 0;
+  const feed = createProjectIdentificationFeed({
+    project,
+    delayMs: 0,
+    identify: () =>
+      new Promise<ProjectIdentification>((resolve) => {
+        resolveIdentify = resolve;
+      }),
+    onUpdate: () => {},
+    onError: () => {},
+    onWatchStatus: (next) => statuses.push(describeWatchStatus(next).label),
+    onRefreshSettled: () => {
+      settledCount += 1;
+    },
+    initialWatchStatus: { kind: 'watching' },
+  });
+
+  feed.fileEvent({
+    kind: 'resync',
+    workspaceId: 'ws-1',
+    cause: { kind: 'dropped', detail: 'kernel queue full' },
+  });
+  assert.equal(statuses.at(-1), '正在重新同步');
+
+  // External watching update arriving before identification settles must NOT wipe 正在重新同步 back to 监听中.
+  feed.watchStatus({ kind: 'watching' });
+  assert.equal(statuses.at(-1), '正在重新同步');
+
+  // Let debounce trigger identify_project, then settle.
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(statuses.at(-1), '正在重新同步');
+  resolveIdentify(sampleTsJsIdentification());
+  await setImmediate();
+  assert.equal(settledCount, 1);
+  assert.equal(statuses.at(-1), '监听中');
+
+  // If a sibling is unavailable (partial), settling after resync restores partial instead of flattening to 监听中.
+  feed.watchStatus({ kind: 'partial', watching: 1, unavailable: 1, detail: 'ws-2 failed' });
+  assert.match(statuses.at(-1) ?? '', /部分监听中/);
+  feed.fileEvent({ kind: 'resync', workspaceId: 'ws-1', cause: { kind: 'rootChanged' } });
+  assert.equal(statuses.at(-1), '正在重新同步');
+  await new Promise((r) => setTimeout(r, 15));
+  resolveIdentify(sampleTsJsIdentification());
+  await setImmediate();
+  assert.match(statuses.at(-1) ?? '', /部分监听中/);
+
+  feed.cancel();
+});
+
+test('Fix 3: ProjectPage uses watch_project (never legacy watch_workspace) and App preserves SyncState losslessly', () => {
+  const projectPageSource = readFileSync(new URL('./ProjectPage.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(
+    projectPageSource,
+    /invoke[^(]*\(\s*['"]watch_workspace['"]/,
+    'ProjectPage must never invoke legacy watch_workspace that drops sibling watchers',
+  );
+  assert.match(projectPageSource, /invoke<ProjectWatchState>\(\s*['"]watch_project['"]/);
+
+  const appSource = readFileSync(new URL('./App.tsx', import.meta.url), 'utf8');
+  assert.match(appSource, /watchStatusFromSync\(editor\.state\.sync\)/);
+  assert.match(appSource, /watchStatusesByWorkspaceFromSync\(editor\.state\.syncByWorkspace\)/);
 });

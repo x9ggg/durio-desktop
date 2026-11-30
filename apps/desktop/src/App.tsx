@@ -13,7 +13,6 @@ import {
   type SnapshotRestored,
   type SnapshotRestoreOptions,
   type StartupProgress,
-  type WatchState,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
@@ -24,6 +23,7 @@ import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ProjectPage } from './ProjectPage.tsx';
 import { ProjectSidebar } from './ProjectSidebar.tsx';
 import { describeEraseProjectOutcome, type EraseProjectProjection } from './projectErasureView.ts';
+import { watchStatusesByWorkspaceFromSync, watchStatusFromSync } from './projectIdentificationView.ts';
 import {
   followProjects,
   initialProjectsState,
@@ -386,6 +386,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           openFolder: () => invoke<OpenWorkspace>('open_workspace'),
           takeRequested: () => invoke<OpenWorkspace | null>('open_requested_workspace'),
           switchProject: (projectId) => invoke<ProjectView>('switch_project', { projectId }),
+          selectWorkspace: (workspaceId) => invoke<ProjectView>('select_workspace', { workspaceId }),
           renameProject: (projectId, name) => invoke<ProjectView>('rename_project', { projectId, name }),
           pinProject: (projectId, pinned) => invoke<ProjectView>('pin_project', { projectId, pinned }),
           archiveProject: (projectId, confirmed) =>
@@ -435,51 +436,23 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
     projectsState.error,
     currentProject?.project,
   );
-  const watchWorkspaceId = currentWorkspace?.workspace.id;
-  const sync = (watchWorkspaceId ? editor.state.syncByWorkspace?.[watchWorkspaceId] : undefined) ?? editor.state.sync;
-  const watchKind =
-    sync?.kind === 'unavailable' && watchWorkspaceId
-      ? 'unavailable'
-      : (sync?.kind === 'watching' || sync?.kind === 'resyncing' || sync?.kind === 'partial') && watchWorkspaceId
-        ? 'watching'
-        : 'notWatching';
-  const watchDetail = sync?.kind === 'unavailable' ? sync.detail : undefined;
-  const projectWatchState = useMemo<WatchState>(() => {
-    if (watchKind === 'watching' && watchWorkspaceId) {
-      return { state: 'watching', workspaceId: watchWorkspaceId };
-    }
-    if (watchKind === 'unavailable' && watchWorkspaceId) {
-      return { state: 'unavailable', workspaceId: watchWorkspaceId, detail: watchDetail ?? '' };
-    }
-    return { state: 'notWatching' };
-  }, [watchKind, watchWorkspaceId, watchDetail]);
-
-  const watchStatesByWorkspace = useMemo<Record<string, WatchState> | undefined>(() => {
-    const byWs = editor.state.syncByWorkspace;
-    if (!byWs) return undefined;
-    const mapped: Record<string, WatchState> = {};
-    for (const [id, entry] of Object.entries(byWs)) {
-      if (entry.kind === 'watching' || entry.kind === 'resyncing' || entry.kind === 'partial') {
-        mapped[id] = { state: 'watching', workspaceId: id };
-      } else if (entry.kind === 'unavailable') {
-        mapped[id] = { state: 'unavailable', workspaceId: id, detail: entry.detail };
-      } else {
-        mapped[id] = { state: 'notWatching' };
-      }
-    }
-    return mapped;
-  }, [editor.state.syncByWorkspace]);
+  const projectWatchStatus = useMemo(() => watchStatusFromSync(editor.state.sync), [editor.state.sync]);
+  const watchStatusesByWorkspace = useMemo(
+    () => watchStatusesByWorkspaceFromSync(editor.state.syncByWorkspace),
+    [editor.state.syncByWorkspace],
+  );
 
   const projectPageRenderer =
     renderProjectPage ??
     ((project: ProjectView) => (
       <ProjectPage
         project={project}
-        watchState={projectWatchState}
-        watchStatesByWorkspace={watchStatesByWorkspace}
+        watchStatus={projectWatchStatus}
+        watchStatusesByWorkspace={watchStatusesByWorkspace}
         editor={editor.editor}
         onProjectRenamed={() => void projects.refresh()}
         onProjectChanged={() => void projects.refresh()}
+        onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
         onSwitchProject={async (projectId) => {
           await projects.switchProject(projectId);
         }}
@@ -582,7 +555,12 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
         </Panel>
         {showProjectPage && currentProject && projectPageRenderer(currentProject)}
         <div hidden={showProjectPage} className="flex min-w-0 flex-col gap-6">
-          <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
+          <FilesPanel
+            files={files}
+            editor={editor.editor}
+            onAttach={next.attach}
+            onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
+          />
           <EditorPanel
             workspace={currentWorkspace}
             project={currentProject}

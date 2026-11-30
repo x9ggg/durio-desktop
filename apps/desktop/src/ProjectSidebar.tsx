@@ -11,16 +11,17 @@ import type {
   TerminalAnswer,
 } from '@durio/protocol';
 import { LITERAL } from './literalInput.ts';
-import { describeRun, type Tone } from './runView.ts';
+import type { Tone } from './runView.ts';
 import { describeDirectory } from './workspaceView.ts';
 import {
   ARCHIVE_CONTINUES_NOTE,
   ACTIVE_RESOURCE_KIND_LABEL,
   archiveConfirmView,
   archivedResourceActions,
+  archivedRunRow,
   archivedRunStopResult,
   archivedTerminalStopResult,
-  formatLastOpened,
+  loadArchivedProjectRuns,
   projectRowView,
   splitProjects,
   validateProjectNameInput,
@@ -417,7 +418,6 @@ function ArchivedHistoryInspector({
   const aliveRef = useRef(true);
 
   const projectId = project.project.id;
-  const workspaceKey = project.workspaces.map((w) => w.workspace.id).join(',');
 
   useEffect(() => {
     aliveRef.current = true;
@@ -430,15 +430,11 @@ function ArchivedHistoryInspector({
     let alive = true;
     setLoading(true);
     setError(undefined);
-    const workspaceIds = workspaceKey ? workspaceKey.split(',') : [];
-    const loadRuns = Promise.all(
-      workspaceIds.map((workspaceId) => invoke<RunPage>('list_runs', { workspaceId, after: null })),
-    );
+    const loadRuns = loadArchivedProjectRuns((args) => invoke<RunPage>('list_runs', args), projectId);
     void Promise.all([loadRuns, controller.refreshArchivedResources(projectId)]).then(
-      ([pages]) => {
+      ([loadedRuns]) => {
         if (!alive) return;
-        const merged = pages.flatMap((page) => page.runs).sort((a, b) => b.acceptedAt - a.acceptedAt);
-        setRuns(merged);
+        setRuns(loadedRuns);
         setLoading(false);
       },
       (err: unknown) => {
@@ -450,7 +446,7 @@ function ArchivedHistoryInspector({
     return () => {
       alive = false;
     };
-  }, [projectId, workspaceKey, controller]);
+  }, [projectId, controller]);
 
   async function stopResource(resource: ProjectActiveResource) {
     const action = archivedResourceActions(resource);
@@ -555,16 +551,22 @@ function ArchivedHistoryInspector({
         ) : (
           <ul className="mt-1 flex max-h-[200px] flex-col gap-1 overflow-auto">
             {runs.map((run) => {
-              const status = describeRun(run.status);
+              const row = archivedRunRow(run);
               return (
-                <li key={run.id} className="flex flex-col gap-0.5 rounded bg-base px-2 py-1.5">
-                  <span className="break-all font-medium text-primary">
-                    {run.contentClearedAt !== null ? '内容已清理' : run.input || '（无输入内容）'}
-                  </span>
+                <li key={row.id} className="flex flex-col gap-0.5 rounded bg-base px-2 py-1.5">
+                  <span className="break-all font-medium text-primary">{row.input}</span>
                   <span className="flex flex-wrap items-center gap-2 text-muted">
-                    <span className={TONE_TEXT[status.tone]}>{status.label}</span>
-                    <span>第 {run.turnSeq} 轮</span>
-                    <span>{formatLastOpened(run.acceptedAt)}</span>
+                    <span className={TONE_TEXT[row.tone]}>{row.statusLabel}</span>
+                    <span>{row.turnLabel}</span>
+                    <span className="rounded border border-line bg-subtle px-1 py-0.5 font-mono text-[10px] text-body">
+                      {row.workspaceLabel}
+                    </span>
+                    {row.removedBadge && (
+                      <span className="rounded border border-line bg-subtle px-1 py-0.5 text-[10px] font-medium text-active">
+                        {row.removedBadge}
+                      </span>
+                    )}
+                    <span>{row.acceptedAtText}</span>
                   </span>
                 </li>
               );

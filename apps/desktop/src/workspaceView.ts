@@ -76,7 +76,8 @@ const FIXED_REASON: Record<
   busy: '上一次打开文件夹还没有结束。',
 };
 
-function reasonText(reason: NotOpenedReason): string {
+/** 全部 10 种 `NotOpenedReason` 的唯一文案来源（工作台打开、添加工作目录、重新定位共用）。 */
+export function notOpenedReasonText(reason: NotOpenedReason): string {
   switch (reason.kind) {
     case 'directory':
       return problemText(reason.problem);
@@ -109,7 +110,7 @@ export function openNotice(outcome: OpenWorkspace): Notice | undefined {
       const moved = outcome.resolved !== null && outcome.resolved !== outcome.selected;
       const where = [outcome.selected, moved && `实际位置 ${outcome.resolved}`].filter(Boolean);
       const prefix = where.length > 0 ? `没有打开 ${where.join('，')}：` : '没有打开：';
-      return { tone: 'err', text: `${prefix}${reasonText(outcome.reason)}` };
+      return { tone: 'err', text: `${prefix}${notOpenedReasonText(outcome.reason)}` };
     }
   }
 }

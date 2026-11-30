@@ -1014,7 +1014,7 @@ fn set_workspace_instructions_enabled_persists_and_rejects_unknown_or_removed_wo
             .is_err()
     );
 
-    // 已软移除 Workspace 明确拒绝，且不改写字段。
+    // 已软移除 Workspace 明确拒绝（诚实返回 WorkspaceRemoved 而非 InvalidName），且不改写字段。
     store
         .conn
         .execute(
@@ -1022,9 +1022,138 @@ fn set_workspace_instructions_enabled_persists_and_rejects_unknown_or_removed_wo
             [&ws_id],
         )
         .unwrap();
+    assert!(matches!(
+        store.set_workspace_instructions_enabled(&ws_id, false),
+        Err(ProjectError::WorkspaceRemoved(_))
+    ));
+}
+
+/// Fix 1：`set_active_workspace` 切换项目内当前选定工作目录，持久化并同步 `current_workspace`，
+/// 明确拒绝未知、已软移除及归属已归档项目的 Workspace。
+#[test]
+fn set_active_workspace_switches_within_project_and_rejects_unknown_removed_or_archived() {
+    let data = tempfile::tempdir().unwrap();
+    let repo_a = tempfile::tempdir().unwrap();
+    let repo_b = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let area_arc = area(data.path());
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), area_arc.root());
+    let root_a = crate::workspace::check(repo_a.path(), &protected).unwrap();
+    let root_b = crate::workspace::check(repo_b.path(), &protected).unwrap();
+
+    let (mut store, _) = CoreStore::open(area_arc).unwrap();
+    let opened = store.open_workspace(&root_a).unwrap();
+    let project_id = opened.project.id.clone();
+    let ws_a = opened.workspace.id.clone();
+    let ws_b = match store
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    {
+        AddWorkspaceStored::Added { workspace, .. } => workspace.id,
+        other => panic!("expected Added, got {other:?}"),
+    };
+    assert_eq!(
+        store.current_workspace().unwrap().map(|(w, _)| w.id),
+        Some(ws_a.clone())
+    );
+
+    // 切换至兄弟工作目录 ws_b。
+    let switched = store.set_active_workspace(&ws_b).unwrap();
+    assert_eq!(switched.project.id, project_id);
+    assert_eq!(
+        switched.project.active_workspace_id.as_deref(),
+        Some(ws_b.as_str())
+    );
+    assert_eq!(
+        store.current_workspace().unwrap().map(|(w, _)| w.id),
+        Some(ws_b.clone())
+    );
+
+    // 重开核心库验证持久化。
+    drop(store);
+    let (mut store, _) = CoreStore::open(area(data.path())).unwrap();
+    assert_eq!(
+        store.current_workspace().unwrap().map(|(w, _)| w.id),
+        Some(ws_b.clone())
+    );
+
+    // 未知 ID 拒绝。
+    assert!(matches!(
+        store.set_active_workspace("missing-ws"),
+        Err(ProjectError::NotFound(_))
+    ));
+
+    // 已软移除工作目录拒绝，且不改动当前选定目录。
+    let removed = store.remove_workspace(&ws_a, |_| None).unwrap();
+    assert!(matches!(removed, RemoveWorkspaceStored::Removed { .. }));
+    assert!(matches!(
+        store.set_active_workspace(&ws_a),
+        Err(ProjectError::WorkspaceRemoved(_))
+    ));
+    assert_eq!(
+        store.current_workspace().unwrap().map(|(w, _)| w.id),
+        Some(ws_b.clone())
+    );
+
+    // 已归档项目内的工作目录拒绝。
+    assert!(matches!(
+        store.archive_project(&project_id, true).unwrap(),
+        ArchiveStored::Archived { .. }
+    ));
+    assert!(matches!(
+        store.set_active_workspace(&ws_b),
+        Err(ProjectError::Archived(_))
+    ));
+}
+
+/// Fix 7：`prune_removed_workspace_tabs` 遇到损坏的 `tabs_json` 时必须显式报错并回滚整个移除事务，不静默忽略。
+#[test]
+fn remove_workspace_fails_loudly_on_corrupt_tabs_json_without_partial_mutation() {
+    let data = tempfile::tempdir().unwrap();
+    let repo = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let area_arc = area(data.path());
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), area_arc.root());
+    let root = crate::workspace::check(repo.path(), &protected).unwrap();
+
+    let (mut store, _) = CoreStore::open(area_arc).unwrap();
+    let opened = store.open_workspace(&root).unwrap();
+    let project_id = opened.project.id.clone();
+    let ws_id = opened.workspace.id.clone();
+
+    // SQLite CHECK(json_valid(tabs_json)) 放行合法 JSON，但结构与 Vec<ProjectTab> 不匹配时必须在边界显式报错。
+    store
+        .conn
+        .execute(
+            "INSERT INTO project_tab_layout (project_id, tabs_json, active_key, updated_at)
+             VALUES (?1, '{\"corrupt\":true}', NULL, 100)",
+            [&project_id],
+        )
+        .unwrap();
+
+    let err = store
+        .remove_workspace(&ws_id, |_| None)
+        .expect_err("corrupt tabs_json must fail loudly instead of silently skipping pruning");
     assert!(
-        store
-            .set_workspace_instructions_enabled(&ws_id, false)
-            .is_err()
+        matches!(err, rusqlite::Error::FromSqlConversionFailure(0, _, _)),
+        "expected FromSqlConversionFailure on tabs_json, got {err:?}"
+    );
+
+    // 事务回滚：workspace 仍未移除且仍为当前活动目录。
+    let still_active: Option<i64> = store
+        .conn
+        .query_row(
+            "SELECT removed_at FROM workspace WHERE id = ?1",
+            [&ws_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        still_active, None,
+        "rollback must leave removed_at untouched"
+    );
+    assert_eq!(
+        store.current_workspace().unwrap().map(|(w, _)| w.id),
+        Some(ws_id)
     );
 }

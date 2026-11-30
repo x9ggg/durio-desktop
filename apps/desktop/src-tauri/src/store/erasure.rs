@@ -13,7 +13,7 @@ use rusqlite::{Connection, Transaction, params};
 use super::CoreStore;
 use super::checkpoints::{batch_pinned, batch_restoring};
 use super::cleanup::{Target, all_attachments, dedup_ids, process_ctes, referenced};
-use super::runs::{run_unfinished, selection_where};
+use super::runs::{RunScope, run_unfinished, selection_values, selection_where};
 
 /// 需求来源里来自已清除 Turn 的摘录换成这句（裁定第 5 条）。
 pub const ERASED_INPUT: &str = "来源输入已彻底清除";
@@ -41,12 +41,12 @@ pub struct Erased {
 
 impl CoreStore {
     /// 选择对应的改动批次（Run、批次），供调用方在事务之外判断批次的保留理由（票 133）。
-    pub fn selection_batches(
+    pub fn selection_batches_in(
         &self,
-        workspace_id: &str,
+        scope: RunScope<'_>,
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<(String, String)>> {
-        selection_batches(&self.conn, workspace_id, selection)
+        selection_batches_in(&self.conn, scope, selection)
     }
 
     /// 彻底清除 `run_ids` 里能清除的 Run（核心库里没有的忽略），在一个事务里完成。`held` 是事务之外判断出的批次
@@ -132,40 +132,27 @@ impl CoreStore {
     }
 }
 
-pub(super) fn selection_batches(
+pub(super) fn selection_batches_in(
     conn: &Connection,
-    workspace_id: &str,
+    scope: RunScope<'_>,
     selection: &RunSelection,
 ) -> rusqlite::Result<Vec<(String, String)>> {
-    let where_clause = selection_where("r", selection);
+    if matches!(selection, RunSelection::Runs { run_ids } if run_ids.is_empty()) {
+        return Ok(vec![]);
+    }
+    let where_clause = selection_where("r", scope, selection);
     let sql = format!(
         "SELECT b.run_id, b.id FROM change_batch b
          JOIN run r ON r.id = b.run_id
          WHERE {where_clause}
          ORDER BY r.rowid DESC, b.seq"
     );
-    match selection {
-        RunSelection::Runs { run_ids } => {
-            if run_ids.is_empty() {
-                return Ok(vec![]);
-            }
-            conn.prepare(&sql)?
-                .query_map(
-                    params![
-                        workspace_id,
-                        serde_json::to_string(run_ids).expect("Run 身份可以序列化")
-                    ],
-                    |r| Ok((r.get(0)?, r.get(1)?)),
-                )?
-                .collect()
-        }
-        RunSelection::Before { before } => conn
-            .prepare(&sql)?
-            .query_map(params![workspace_id, before], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })?
-            .collect(),
-    }
+    let values = selection_values(scope, selection);
+    conn.prepare(&sql)?
+        .query_map(rusqlite::params_from_iter(values), |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?
+        .collect()
 }
 
 pub(super) fn gaps(
@@ -176,17 +163,34 @@ pub(super) fn gaps(
     conn.prepare(&format!(
         "SELECT workspace_id, task_ids, from_at, to_at, erased_at FROM history_gap {condition} ORDER BY id"
     ))?
-    .query_map([value], |r| {
-        let tasks: String = r.get(1)?;
-        Ok(HistoryGap {
-            workspace_id: r.get(0)?,
-            task_ids: serde_json::from_str(&tasks).unwrap_or_default(),
-            from: r.get(2)?,
-            to: r.get(3)?,
-            erased_at: r.get(4)?,
-        })
-    })?
+    .query_map([value], history_gap_row)?
     .collect()
+}
+
+pub(super) fn gaps_for_project_workspace(
+    conn: &Connection,
+    project_id: &str,
+    workspace_id: &str,
+) -> rusqlite::Result<Vec<HistoryGap>> {
+    conn.prepare(
+        "SELECT workspace_id, task_ids, from_at, to_at, erased_at
+         FROM history_gap
+         WHERE project_id = ?1 AND workspace_id = ?2
+         ORDER BY id",
+    )?
+    .query_map(params![project_id, workspace_id], history_gap_row)?
+    .collect()
+}
+
+fn history_gap_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryGap> {
+    let tasks: String = r.get(1)?;
+    Ok(HistoryGap {
+        workspace_id: r.get(0)?,
+        task_ids: serde_json::from_str(&tasks).unwrap_or_default(),
+        from: r.get(2)?,
+        to: r.get(3)?,
+        erased_at: r.get(4)?,
+    })
 }
 
 /// 拒绝原因的说明（宿主报错用；界面另有文案）。
@@ -328,14 +332,11 @@ fn classify_erasure(
                 visit(row)?;
             }
         }
-        Target::Selection {
-            workspace_id,
-            selection: selection @ RunSelection::Runs { run_ids },
-        } => {
-            if run_ids.is_empty() {
+        Target::Selection { scope, selection } => {
+            if matches!(selection, RunSelection::Runs { run_ids } if run_ids.is_empty()) {
                 return Ok((done, doomed));
             }
-            let where_clause = selection_where("r", selection);
+            let where_clause = selection_where("r", scope, selection);
             let sql = format!(
                 "WITH {ctes}
                  {select}
@@ -344,30 +345,9 @@ fn classify_erasure(
                  WHERE {where_clause}
                  ORDER BY r.rowid DESC"
             );
+            let values = selection_values(scope, selection);
             let mut stmt = conn.prepare(&sql)?;
-            let mut rows = stmt.query(params![
-                workspace_id,
-                serde_json::to_string(run_ids).expect("Run 身份可以序列化")
-            ])?;
-            while let Some(row) = rows.next()? {
-                visit(row)?;
-            }
-        }
-        Target::Selection {
-            workspace_id,
-            selection: selection @ RunSelection::Before { before },
-        } => {
-            let where_clause = selection_where("r", selection);
-            let sql = format!(
-                "WITH {ctes}
-                 {select}
-                 FROM run r
-                 {joins}
-                 WHERE {where_clause}
-                 ORDER BY r.rowid DESC"
-            );
-            let mut stmt = conn.prepare(&sql)?;
-            let mut rows = stmt.query(params![workspace_id, before])?;
+            let mut rows = stmt.query(rusqlite::params_from_iter(values))?;
             while let Some(row) = rows.next()? {
                 visit(row)?;
             }

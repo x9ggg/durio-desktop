@@ -1583,13 +1583,13 @@ impl RunManager {
     }
 
     /// 选择对应的 Run 个数（票 132、票 134）：由数据库直接 `SELECT count(*)`，不读出身份集合。
-    pub fn count_selected_runs(
+    pub fn count_selected_runs_in(
         &self,
-        workspace_id: &str,
+        scope: crate::store::RunScope<'_>,
         selection: &RunSelection,
     ) -> Result<usize, String> {
         self.store()?
-            .count_selected_runs(workspace_id, selection)
+            .count_selected_runs_in(scope, selection)
             .map_err(|e| format!("读取所选 Run 失败：{e}"))
     }
 
@@ -1621,10 +1621,29 @@ impl RunManager {
 
     /// 把所选 Run 导出到用户这次选择的目录（票 131）。快照在核心库锁内开始，之后的读取与写盘都不占用核心库连接。
     /// 票 129 接上「已清理」状态前，没有内容已清理的 Run。
+    #[cfg(test)]
     pub fn export_runs(
         &self,
         area: &crate::data_area::AppDataArea,
         workspace_id: &str,
+        selection: &RunSelection,
+        destination: &std::path::Path,
+        application: &crate::trace_export::Application,
+    ) -> Result<durio_protocol::app::TraceExport, String> {
+        self.export_runs_in(
+            area,
+            crate::store::RunScope::Workspace(workspace_id),
+            selection,
+            destination,
+            application,
+        )
+    }
+
+    /// 按显式作用域（单 Workspace 或整个 Project 跨工作目录）导出所选 Run（票 131／148）。
+    pub fn export_runs_in(
+        &self,
+        area: &crate::data_area::AppDataArea,
+        scope: crate::store::RunScope<'_>,
         selection: &RunSelection,
         destination: &std::path::Path,
         application: &crate::trace_export::Application,
@@ -1643,7 +1662,7 @@ impl RunManager {
             crate::trace_export::ExportRequest {
                 area,
                 scanned: &scanned,
-                workspace_id,
+                scope,
                 selection,
                 destination,
                 application,

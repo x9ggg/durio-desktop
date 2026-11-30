@@ -17,7 +17,7 @@ use durio_protocol::verification::CheckResult;
 use super::CoreStore;
 use super::erasure::{Erased, parse, refusal_text, scrub_requirement};
 use super::recovery::UNSETTLED_WRITERS;
-use super::runs::{insert_blob, run_unfinished, selection_where};
+use super::runs::{RunScope, insert_blob, run_unfinished, selection_values, selection_where};
 use crate::blob_store::BlobRef;
 
 /// 原内容的位置换上的说明：复制进验证记录的输入摘录与工具输出摘出的问题（评审修复 P-1）。界面另有同一句。
@@ -45,7 +45,7 @@ enum Standing {
 pub(super) enum Target<'a> {
     Ids(&'a [String]),
     Selection {
-        workspace_id: &'a str,
+        scope: RunScope<'a>,
         selection: &'a RunSelection,
     },
 }
@@ -158,46 +158,62 @@ impl CoreStore {
 
 impl CleanupSnapshot {
     /// 只读预演追踪内容清理，同时返回将被清理 Run 中最早的受理时刻（票 133）。
+    #[cfg(test)]
     pub fn preview_content_cleanup(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
         empty_blob_id: &str,
     ) -> rusqlite::Result<(ContentCleanup, Option<i64>)> {
+        self.preview_content_cleanup_in(RunScope::Workspace(workspace_id), selection, empty_blob_id)
+    }
+
+    /// 按显式作用域只读预演追踪内容清理（票 133／148）。
+    pub fn preview_content_cleanup_in(
+        &self,
+        scope: RunScope<'_>,
+        selection: &RunSelection,
+        empty_blob_id: &str,
+    ) -> rusqlite::Result<(ContentCleanup, Option<i64>)> {
         preview_cleanup_on_conn(
             &self.conn,
             &self.blob_columns,
-            Target::Selection {
-                workspace_id,
-                selection,
-            },
+            Target::Selection { scope, selection },
             empty_blob_id,
         )
     }
 
-    /// 只读查询选择对应的改动批次（票 133），避免按 Run 逐条循环查询。
-    pub fn selection_batches(
+    /// 按显式作用域只读查询选择对应的改动批次（票 133／148），避免按 Run 逐条循环查询。
+    pub fn selection_batches_in(
         &self,
-        workspace_id: &str,
+        scope: RunScope<'_>,
         selection: &RunSelection,
     ) -> rusqlite::Result<Vec<(String, String)>> {
-        super::erasure::selection_batches(&self.conn, workspace_id, selection)
+        super::erasure::selection_batches_in(&self.conn, scope, selection)
     }
 
     /// 只读预演追踪彻底清除（票 133）。
+    #[cfg(test)]
     pub fn preview_trace_erasure(
         &self,
         workspace_id: &str,
         selection: &RunSelection,
         held: &HashMap<String, CleanupRefusal>,
     ) -> rusqlite::Result<Erased> {
+        self.preview_trace_erasure_in(RunScope::Workspace(workspace_id), selection, held)
+    }
+
+    /// 按显式作用域只读预演追踪彻底清除（票 133／148）。
+    pub fn preview_trace_erasure_in(
+        &self,
+        scope: RunScope<'_>,
+        selection: &RunSelection,
+        held: &HashMap<String, CleanupRefusal>,
+    ) -> rusqlite::Result<Erased> {
         super::erasure::preview_erasure_on_conn(
             &self.conn,
             &self.blob_columns,
-            Target::Selection {
-                workspace_id,
-                selection,
-            },
+            Target::Selection { scope, selection },
             held,
         )
     }
@@ -357,14 +373,11 @@ fn classify_cleanup(
                 visit(row)?;
             }
         }
-        Target::Selection {
-            workspace_id,
-            selection: selection @ RunSelection::Runs { run_ids },
-        } => {
-            if run_ids.is_empty() {
+        Target::Selection { scope, selection } => {
+            if matches!(selection, RunSelection::Runs { run_ids } if run_ids.is_empty()) {
                 return Ok((done, to_clear));
             }
-            let where_clause = selection_where("r", selection);
+            let where_clause = selection_where("r", scope, selection);
             let sql = format!(
                 "WITH {ctes}
                  {select}
@@ -373,30 +386,9 @@ fn classify_cleanup(
                  WHERE {where_clause}
                  ORDER BY r.rowid DESC"
             );
+            let values = selection_values(scope, selection);
             let mut stmt = conn.prepare(&sql)?;
-            let mut rows = stmt.query(params![
-                workspace_id,
-                serde_json::to_string(run_ids).expect("Run 身份可以序列化")
-            ])?;
-            while let Some(row) = rows.next()? {
-                visit(row)?;
-            }
-        }
-        Target::Selection {
-            workspace_id,
-            selection: selection @ RunSelection::Before { before },
-        } => {
-            let where_clause = selection_where("r", selection);
-            let sql = format!(
-                "WITH {ctes}
-                 {select}
-                 FROM run r
-                 {joins}
-                 WHERE {where_clause}
-                 ORDER BY r.rowid DESC"
-            );
-            let mut stmt = conn.prepare(&sql)?;
-            let mut rows = stmt.query(params![workspace_id, before])?;
+            let mut rows = stmt.query(rusqlite::params_from_iter(values))?;
             while let Some(row) = rows.next()? {
                 visit(row)?;
             }

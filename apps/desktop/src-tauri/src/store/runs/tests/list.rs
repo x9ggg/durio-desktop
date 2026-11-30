@@ -377,3 +377,102 @@ fn project_run_page_uses_run_project_index_filters_workspaces_and_marks_removed(
             .all(|r| r.workspace_id == ws_b.id && r.workspace_removed)
     );
 }
+
+#[test]
+fn project_scope_selection_includes_sibling_and_removed_workspaces_without_bleeding_other_projects()
+{
+    let mut fx = fx();
+    let project_id: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT project_id FROM workspace WHERE id = ?1",
+            [&fx.workspace_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let dir_b = tempfile::tempdir().unwrap();
+    let dir_c = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), fx._data.path());
+    let root_b = crate::workspace::check(dir_b.path(), &protected).unwrap();
+    let root_c = crate::workspace::check(dir_c.path(), &protected).unwrap();
+    let ws_b = match fx
+        .store
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    {
+        crate::store::AddWorkspaceStored::Added { workspace, .. } => workspace.id,
+        other => panic!("expected Added for ws_b, got {other:?}"),
+    };
+    let ws_c = match fx
+        .store
+        .add_workspace_to_project(&project_id, &root_c)
+        .unwrap()
+    {
+        crate::store::AddWorkspaceStored::Added { workspace, .. } => workspace.id,
+        other => panic!("expected Added for ws_c, got {other:?}"),
+    };
+    let other_project_dir = tempfile::tempdir().unwrap();
+
+    accept(&mut fx, "run-a");
+    for (ws_id, run_id) in [(&ws_b, "run-b"), (&ws_c, "run-c")] {
+        fx.store
+            .accept_run(NewRun {
+                run_id,
+                workspace_id: ws_id,
+                input: "sibling",
+                binding: &binding(run_id),
+            })
+            .unwrap();
+    }
+    accept_elsewhere(&mut fx, &other_project_dir, "run-other");
+    for (id, at) in [
+        ("run-a", 1_000),
+        ("run-b", 1_500),
+        ("run-c", 1_800),
+        ("run-other", 1_000),
+    ] {
+        accepted_at(&fx, id, at);
+    }
+
+    // 软移除 ws_c 后，其历史 Run 仍必须被项目范围的选法包含。
+    fx.store
+        .conn
+        .execute(
+            "UPDATE workspace SET removed_at = 2000 WHERE id = ?1",
+            [&ws_c],
+        )
+        .unwrap();
+
+    let scope = crate::store::RunScope::parse(Some(&project_id), None).unwrap();
+    assert!(crate::store::RunScope::parse(None, None).is_err());
+
+    let by_date = RunSelection::Before { before: 1_900 };
+    assert_eq!(
+        fx.store.selected_runs_in(scope, &by_date).unwrap(),
+        ["run-c", "run-b", "run-a"]
+    );
+    assert_eq!(fx.store.count_selected_runs_in(scope, &by_date).unwrap(), 3);
+
+    let by_ids = RunSelection::Runs {
+        run_ids: vec![
+            "run-b".into(),
+            "run-c".into(),
+            "run-other".into(),
+            "missing".into(),
+        ],
+    };
+    assert_eq!(
+        fx.store.selected_runs_in(scope, &by_ids).unwrap(),
+        ["run-c", "run-b"]
+    );
+    assert_eq!(fx.store.count_selected_runs_in(scope, &by_ids).unwrap(), 2);
+
+    // 单工作目录筛选仍然严格隔离。
+    let only_b = crate::store::RunScope::parse(Some(&project_id), Some(&ws_b)).unwrap();
+    assert_eq!(
+        fx.store.selected_runs_in(only_b, &by_ids).unwrap(),
+        ["run-b"]
+    );
+}

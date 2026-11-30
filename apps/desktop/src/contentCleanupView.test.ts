@@ -542,11 +542,70 @@ test('C-1: overlapping ask() previews keep only the latest response, and executi
   assert.equal(cleaned, 0, 'w1 completion must not reset w2 selection');
 });
 
-test('C-1: RunsPanel mounts ContentCleanupBar keyed by workspaceId', () => {
+test('C-1 + Fix 2: RunsPanel mounts ContentCleanupBar keyed by runScopeId and uses project scope under 全部工作目录', () => {
   const source = readFileSync(new URL('./RunsPanel.tsx', import.meta.url), 'utf8');
   assert.match(
     source,
-    /<ContentCleanupBar\b[\s\S]*?\bkey=\{workspaceId\b/,
-    'ContentCleanupBar must be keyed by workspaceId',
+    /<ContentCleanupBar\b[\s\S]*?\bkey=\{runScopeId\b/,
+    'ContentCleanupBar must be keyed by runScopeId',
   );
+  assert.match(
+    source,
+    /<ContentCleanupBar\b[\s\S]*?\bprojectId=\{runScope\?\.projectId\b[\s\S]*?\bworkspaceId=\{runScope\?\.workspaceId\b/,
+    'ContentCleanupBar must receive projectId + workspaceFilter scope instead of pinning targetWorkspace',
+  );
+  assert.match(
+    source,
+    /<RunPickBar\b[\s\S]*?\bprojectId=\{runScope\?\.projectId\b[\s\S]*?\bworkspaceId=\{runScope\?\.workspaceId\b/,
+    'RunPickBar must receive projectId + workspaceFilter scope instead of pinning targetWorkspace',
+  );
+});
+
+test('Fix 2: followCleanupBar in 全部工作目录 (project scope) includes sibling-workspace runs and isolates filter switches', async () => {
+  const { runScopeArgs, runScopeKey } = await import('./runListView.ts');
+  const previewCalls: Array<{ projectId: string | null; workspaceId: string | null; selection: RunSelection }> = [];
+  const cleanCalls: Array<{ projectId: string | null; workspaceId: string | null; selection: RunSelection }> = [];
+  const states: CleanupBarState[] = [];
+  const bar = followCleanupBar(
+    {
+      previewContent: async (scope, selection) => {
+        const args = runScopeArgs(scope);
+        previewCalls.push({ ...args, selection });
+        return plan({ cleared: ['run-ws-a', 'run-ws-b'] });
+      },
+      previewErasure: async () => erasure(),
+      cleanContent: async (scope, selection) => {
+        const args = runScopeArgs(scope);
+        cleanCalls.push({ ...args, selection });
+        return plan({ cleared: ['run-ws-a', 'run-ws-b'] });
+      },
+      eraseRuns: async () => erasure(),
+    },
+    (state) => states.push(state),
+    () => {},
+  );
+
+  // Under "全部工作目录", workspaceId is null while projectId is set.
+  const allScope = runScopeKey({ projectId: 'proj-1', workspaceId: null });
+  assert.equal(allScope, 'p:proj-1');
+  bar.attach(allScope);
+  const siblingPick: RunSelection = { kind: 'runs', runIds: ['run-ws-b'] };
+  await bar.ask('content', siblingPick);
+  assert.deepEqual(previewCalls, [{ projectId: 'proj-1', workspaceId: null, selection: siblingPick }]);
+
+  await bar.confirm();
+  assert.deepEqual(cleanCalls, [{ projectId: 'proj-1', workspaceId: null, selection: siblingPick }]);
+
+  // Switching from 全部工作目录 to a specific workspace isolates asked state and updates args.
+  await bar.ask('content', { kind: 'before', before: 5_000 });
+  const askedAll = states.at(-1)?.asked;
+  assert.ok(askedAll);
+  const onlyWsB = runScopeKey({ projectId: 'proj-1', workspaceId: 'ws-b' });
+  bar.attach(onlyWsB);
+  assert.equal(states.at(-1)?.asked, undefined);
+  await bar.confirm(askedAll);
+  assert.equal(cleanCalls.length, 1, 'stale all-workspace dialog must not execute after switching to single workspace');
+
+  await bar.ask('content', siblingPick);
+  assert.deepEqual(previewCalls.at(-1), { projectId: 'proj-1', workspaceId: 'ws-b', selection: siblingPick });
 });

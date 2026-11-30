@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type {
   AddWorkspace,
   GitTreeStatus,
+  NotOpenedReason,
   Project,
   ProjectView,
   ProjectWorkspaceView,
@@ -10,6 +12,7 @@ import type {
   RelocateWorkspacePreview,
   Workspace,
 } from '@durio/protocol';
+import { notOpenedReasonText, openNotice } from './workspaceView.ts';
 import {
   describeAddWorkspaceOutcome,
   describeInstructionsToggle,
@@ -461,4 +464,111 @@ test('reduceWorkspaceManagement drives instructions toggle and workspace removal
   assert.equal(state.busy, 'idle');
   assert.equal(state.notice?.tone, 'ok');
   assert.deepEqual(state.removeWarnings, ['目录含符号链接，已跳过']);
+});
+
+test('Fix 1: reduceWorkspaceManagement tracks active workspace switch and UI exposes switch controls', () => {
+  const wsA = workspace({ id: 'ws-a', rootPath: '/Users/dev/repos/frontend' });
+  const wsB = workspace({ id: 'ws-b', rootPath: '/Users/dev/repos/backend' });
+  const items: ProjectWorkspaceView[] = [
+    {
+      workspace: wsA,
+      directory: { state: 'available', empty: false },
+      active: true,
+      instructionsDisabled: false,
+      relocation: null,
+    },
+    {
+      workspace: wsB,
+      directory: { state: 'available', empty: false },
+      active: false,
+      instructionsDisabled: false,
+      relocation: null,
+    },
+  ];
+  let state = initialWorkspaceManagementState(items);
+
+  state = reduceWorkspaceManagement(state, { type: 'beginSelectWorkspace', workspaceId: wsB.id });
+  assert.equal(state.busy, 'selectingWorkspace');
+  assert.equal(state.selectingWorkspaceId, wsB.id);
+
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishSelectWorkspace',
+    workspaceId: wsB.id,
+    workspaceName: 'backend',
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.selectingWorkspaceId, undefined);
+  assert.equal(state.workspaces.find((w) => w.workspace.id === wsA.id)?.active, false);
+  assert.equal(state.workspaces.find((w) => w.workspace.id === wsB.id)?.active, true);
+  assert.equal(state.notice?.tone, 'ok');
+  assert.match(state.notice?.text ?? '', /backend/);
+
+  state = reduceWorkspaceManagement(state, { type: 'beginSelectWorkspace', workspaceId: wsA.id });
+  state = reduceWorkspaceManagement(state, { type: 'failSelectWorkspace', error: '该工作目录已从项目移除' });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.notice?.tone, 'err');
+  assert.match(state.notice?.text ?? '', /已从项目移除/);
+
+  const projectPageSource = readFileSync(new URL('./ProjectPage.tsx', import.meta.url), 'utf8');
+  assert.match(projectPageSource, /设为当前目录/);
+  const filesPanelSource = readFileSync(new URL('./FilesPanel.tsx', import.meta.url), 'utf8');
+  assert.match(filesPanelSource, /设为当前工作目录/);
+});
+
+test('Fix 3: describeWorkspaceWatchState preserves ProjectWatchStatus resyncing, partial, and unavailable directly', () => {
+  const resync = describeWorkspaceWatchState(true, { kind: 'resyncing', cause: { kind: 'dropped', detail: 'queue' } });
+  assert.equal(resync.tone, 'active');
+  assert.equal(resync.label, '正在重新同步');
+  assert.match(resync.detail, /queue/);
+
+  const partial = describeWorkspaceWatchState(true, {
+    kind: 'partial',
+    watching: 1,
+    unavailable: 1,
+    detail: 'sibling broken',
+  });
+  assert.equal(partial.tone, 'active');
+  assert.match(partial.label, /部分监听中/);
+  assert.match(partial.detail, /sibling broken/);
+
+  const unavail = describeWorkspaceWatchState(true, { kind: 'unavailable', detail: 'no fd' });
+  assert.equal(unavail.tone, 'err');
+  assert.equal(unavail.label, '监听不可用');
+  assert.match(unavail.detail, /no fd/);
+});
+
+test('Fix 6: all 10 NotOpenedReason variants share a single text source across workspaceView and workspaceManagementView', () => {
+  const allReasons: NotOpenedReason[] = [
+    { kind: 'rootVolume' },
+    { kind: 'homeDirectory' },
+    { kind: 'systemDirectory' },
+    { kind: 'controlData' },
+    { kind: 'invalidPath' },
+    { kind: 'busy' },
+    { kind: 'directory', problem: { kind: 'missing', detail: 'ENOENT' } },
+    { kind: 'unidentifiableVolume', fileSystem: 'exfat' },
+    { kind: 'store', detail: 'SQLITE_BUSY' },
+    { kind: 'panelFailed', detail: 'dialog closed' },
+  ];
+  for (const reason of allReasons) {
+    const canonical = notOpenedReasonText(reason);
+    const openMsg = openNotice({ outcome: 'notOpened', selected: null, resolved: null, reason })?.text ?? '';
+    const addMsg =
+      describeAddWorkspaceOutcome({
+        outcome: 'notAdded',
+        selected: null,
+        resolved: null,
+        reason: { kind: 'notOpened', reason },
+      }).notice?.text ?? '';
+    const relocateMsg =
+      describeRelocateOutcome({
+        outcome: 'notRelocated',
+        selected: null,
+        resolved: null,
+        reason: { kind: 'notOpened', reason },
+      }).notice?.text ?? '';
+    assert.ok(openMsg.endsWith(canonical), `openNotice mismatch for ${reason.kind}: ${openMsg}`);
+    assert.ok(addMsg.endsWith(canonical), `addWorkspace mismatch for ${reason.kind}: ${addMsg}`);
+    assert.ok(relocateMsg.endsWith(canonical), `relocateWorkspace mismatch for ${reason.kind}: ${relocateMsg}`);
+  }
 });

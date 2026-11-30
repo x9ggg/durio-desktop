@@ -4,7 +4,6 @@ import type {
   AddWorkspace,
   AddWorkspaceRefusal,
   GitTreeStatus,
-  NotOpenedReason,
   Project,
   ProjectView,
   ProjectWorkspaceView,
@@ -26,7 +25,7 @@ import {
   type WatchStatusBadge,
 } from './projectIdentificationView.ts';
 import type { Tone } from './runView.ts';
-import { describeDirectory, problemText, type Notice } from './workspaceView.ts';
+import { describeDirectory, notOpenedReasonText, problemText, type Notice } from './workspaceView.ts';
 
 /** 目录已归属其他项目时的披露卡片：区分活动项目（直接切换）与已归档项目（先恢复再切换）。 */
 export type DuplicateProjectDisclosure = {
@@ -74,11 +73,19 @@ export type ProjectWorkspaceRowView = {
 };
 
 export type WorkspaceManagementBusy =
-  'idle' | 'adding' | 'previewingRelocate' | 'confirmingRelocate' | 'removing' | 'togglingInstructions';
+  | 'idle'
+  | 'adding'
+  | 'selectingWorkspace'
+  | 'previewingRelocate'
+  | 'confirmingRelocate'
+  | 'removing'
+  | 'togglingInstructions';
 
 export type WorkspaceManagementState = {
   workspaces: ProjectWorkspaceView[];
   busy: WorkspaceManagementBusy;
+  /** 正在设为当前工作目录的 Workspace ID。 */
+  selectingWorkspaceId?: string;
   /** 正在切换说明文件开关的 Workspace ID（避免按钮全部锁死）。 */
   togglingWorkspaceId?: string;
   notice?: Notice;
@@ -94,6 +101,9 @@ export type WorkspaceManagementAction =
   | { type: 'beginAdd' }
   | { type: 'finishAdd'; outcome: AddWorkspace }
   | { type: 'failAdd'; error: unknown }
+  | { type: 'beginSelectWorkspace'; workspaceId: string }
+  | { type: 'finishSelectWorkspace'; workspaceId: string; workspaceName: string }
+  | { type: 'failSelectWorkspace'; error: unknown }
   | { type: 'dismissDuplicateOwner' }
   | { type: 'beginRelocatePreview' }
   | { type: 'finishRelocatePreview'; outcome: RelocateWorkspace }
@@ -351,6 +361,31 @@ export function reduceWorkspaceManagement(
         busy: 'idle',
         notice: { tone: 'err', text: `无法添加工作目录：${String(action.error)}` },
       };
+    case 'beginSelectWorkspace':
+      return {
+        ...state,
+        busy: 'selectingWorkspace',
+        selectingWorkspaceId: action.workspaceId,
+        notice: undefined,
+      };
+    case 'finishSelectWorkspace':
+      return {
+        ...state,
+        busy: 'idle',
+        selectingWorkspaceId: undefined,
+        workspaces: state.workspaces.map((item) => ({
+          ...item,
+          active: item.workspace.id === action.workspaceId,
+        })),
+        notice: { tone: 'ok', text: `已将工作目录「${action.workspaceName}」设为当前选定目录。` },
+      };
+    case 'failSelectWorkspace':
+      return {
+        ...state,
+        busy: 'idle',
+        selectingWorkspaceId: undefined,
+        notice: { tone: 'err', text: `无法切换当前工作目录：${String(action.error)}` },
+      };
     case 'dismissDuplicateOwner':
       return { ...state, duplicateOwner: undefined };
     case 'beginRelocatePreview':
@@ -514,7 +549,7 @@ export function describeWorkspaceGitSummary(
 /** 单个 Workspace 的文件监听状态徽标（复用 `projectIdentificationView.describeWatchStatus`）。 */
 export function describeWorkspaceWatchState(
   available: boolean,
-  watchState: WatchState | undefined,
+  watchState: ProjectWatchStatus | WatchState | undefined,
   overrideStatus?: ProjectWatchStatus,
 ): WatchStatusBadge {
   if (!available) {
@@ -524,41 +559,20 @@ export function describeWorkspaceWatchState(
       detail: '目录不可用，未建立文件监听。',
     };
   }
-  const status = overrideStatus ?? watchStatusFromState(watchState);
+  const baseStatus =
+    watchState === undefined
+      ? watchStatusFromState(undefined)
+      : 'kind' in watchState
+        ? watchState
+        : watchStatusFromState(watchState);
+  const status = overrideStatus ?? baseStatus;
   return describeWatchStatus(status);
-}
-
-const CHOOSE_PROJECT_DIR = '请选择具体的项目文件夹。';
-
-function notOpenedText(reason: NotOpenedReason): string {
-  switch (reason.kind) {
-    case 'directory':
-      return problemText(reason.problem);
-    case 'unidentifiableVolume':
-      return `这个卷（${reason.fileSystem}）无法可靠识别其中的文件夹，之后不能确认打开的仍是同一个文件夹。请把项目放在 APFS 或 Mac OS 扩展格式的卷上。`;
-    case 'store':
-      return `核心库写入失败（${reason.detail}）。`;
-    case 'panelFailed':
-      return `系统面板未能打开（${reason.detail}）。`;
-    case 'rootVolume':
-      return `根卷不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
-    case 'homeDirectory':
-      return `用户主目录或它的上级不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
-    case 'systemDirectory':
-      return `macOS 系统目录不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
-    case 'controlData':
-      return `这里是（或包含）durio 的应用数据区或系统凭证库，不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
-    case 'invalidPath':
-      return '路径无效：不是绝对路径，或不是有效的 UTF-8。';
-    case 'busy':
-      return '上一次目录选择还没有结束。';
-  }
 }
 
 function addRefusalText(reason: AddWorkspaceRefusal): string {
   switch (reason.kind) {
     case 'notOpened':
-      return notOpenedText(reason.reason);
+      return notOpenedReasonText(reason.reason);
     case 'projectNotFound':
       return '目标项目不存在，请刷新项目列表后重试。';
     case 'projectArchived':
@@ -569,7 +583,7 @@ function addRefusalText(reason: AddWorkspaceRefusal): string {
 function relocateRefusalText(reason: RelocateWorkspaceRefusal): string {
   switch (reason.kind) {
     case 'notOpened':
-      return notOpenedText(reason.reason);
+      return notOpenedReasonText(reason.reason);
     case 'workspaceNotFound':
       return '找不到要重新定位的工作目录记录。';
     case 'workspaceRemoved':

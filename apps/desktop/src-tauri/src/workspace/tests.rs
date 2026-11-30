@@ -1956,3 +1956,58 @@ async fn relocating_an_unverified_legacy_workspace_treats_object_identity_as_bro
         Some(true)
     );
 }
+
+#[tokio::test]
+async fn select_workspace_updates_active_workspace_and_rejects_unknown_or_removed() {
+    use durio_protocol::app::{AddWorkspace, OpenWorkspace};
+
+    let fx = fx();
+    let dir_a = fx.project("ws-a");
+    let dir_b = fx.project("ws-b");
+
+    let OpenWorkspace::Opened {
+        view: va, project, ..
+    } = fx.workbench.open(async { Ok(Some(dir_a.clone())) }).await
+    else {
+        panic!("expected opened dir_a");
+    };
+    let AddWorkspace::Added { view: vb, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(dir_b.clone())) })
+        .await
+    else {
+        panic!("expected added dir_b");
+    };
+    assert_eq!(
+        fx.workbench.current().unwrap().unwrap().workspace.id,
+        va.workspace.id
+    );
+
+    let updated = fx.workbench.select_workspace(&vb.workspace.id).unwrap();
+    assert_eq!(
+        updated.project.active_workspace_id.as_deref(),
+        Some(vb.workspace.id.as_str())
+    );
+    assert_eq!(
+        updated
+            .active_workspace
+            .as_ref()
+            .map(|w| w.workspace.id.as_str()),
+        Some(vb.workspace.id.as_str())
+    );
+    assert_eq!(
+        fx.workbench.current().unwrap().unwrap().workspace.id,
+        vb.workspace.id
+    );
+
+    let missing_err = fx.workbench.select_workspace("missing-ws").unwrap_err();
+    assert!(missing_err.contains("missing-ws"), "{missing_err}");
+
+    fx.store
+        .lock()
+        .unwrap()
+        .remove_workspace(&va.workspace.id, |_| None)
+        .unwrap();
+    let removed_err = fx.workbench.select_workspace(&va.workspace.id).unwrap_err();
+    assert!(removed_err.contains("移除"), "{removed_err}");
+}

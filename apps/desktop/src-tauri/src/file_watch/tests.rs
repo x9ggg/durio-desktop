@@ -882,7 +882,7 @@ fn unloading_one_linked_worktree_preserves_the_shared_git_metadata_watch_for_the
 }
 
 #[test]
-fn refresh_git_metadata_for_and_set_external_git_for_only_update_target_workspace() {
+fn refresh_git_metadata_for_only_updates_target_workspace() {
     use crate::test_support::git::GitFixture;
 
     let repo = GitFixture::new();
@@ -966,17 +966,7 @@ fn refresh_git_metadata_for_and_set_external_git_for_only_update_target_workspac
         "unwatched or mismatched refresh_git_metadata_for must not spawn a watcher or resync: {leaked:?}"
     );
 
-    // 用 set_external_git_for 清除 w-a 的外部监听；未监听的 w-unknown 返回 NotWatching；w-b 照常收到事件。
-    assert_eq!(
-        watch.set_external_git_for("w-unknown", None),
-        WatchState::NotWatching
-    );
-    assert_eq!(
-        watch.set_external_git_for("w-a", None),
-        WatchState::Watching {
-            workspace_id: "w-a".to_owned(),
-        }
-    );
+    // w-b 照常收到事件，卸载 w-a 不干扰兄弟根。
     let sibling_file = plain_b.join("untouched.txt");
     std::fs::write(&sibling_file, b"still watched\n").unwrap();
     let events = wait(&seen, |events| {

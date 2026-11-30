@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { PriceBook, RunSelection, WorkspaceRules } from '@durio/protocol';
-import { NO_PICK, pickBefore, togglePick } from './runListView.ts';
+import { NO_PICK, pickBefore, runScopeArgs, runScopeKey, togglePick } from './runListView.ts';
 import type { UsageSummary } from './usageView.ts';
 import {
   EMPTY_PRICE_BOOK,
@@ -63,6 +63,34 @@ test('票 134: count_selected_runs runs only when selection criteria change, not
   await counter.sync('w1', pickBefore('2026-11-01'));
   assert.equal(calls.length, 2);
   assert.equal(states.at(-1)?.count, 43);
+});
+
+test('Fix 2: followSelectedRunCount scopes count_selected_runs to projectId with workspaceId: null under 全部工作目录', async () => {
+  const calls: Array<{ projectId: string | null; workspaceId: string | null; before: number }> = [];
+  const states: SelectedRunCountState[] = [];
+  const counter = followSelectedRunCount(
+    async (scope, selection) => {
+      const args = runScopeArgs(scope);
+      calls.push({ ...args, before: selection.before });
+      return args.workspaceId === null ? 9 : 4;
+    },
+    (state) => states.push(state),
+  );
+
+  const allScope = runScopeKey({ projectId: 'p1', workspaceId: null });
+  await counter.sync(allScope, pickBefore('2026-11-05'));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.projectId, 'p1');
+  assert.equal(calls[0]?.workspaceId, null);
+  assert.equal(states.at(-1)?.count, 9);
+
+  // Switching filter to single workspace triggers a fresh count for that workspace only.
+  const wsBScope = runScopeKey({ projectId: 'p1', workspaceId: 'ws-b' });
+  await counter.sync(wsBScope, pickBefore('2026-11-05'));
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1]?.projectId, 'p1');
+  assert.equal(calls[1]?.workspaceId, 'ws-b');
+  assert.equal(states.at(-1)?.count, 4);
 });
 
 test('票 134: count_selected_runs cancels stale workspace/date responses and surfaces errors', async () => {

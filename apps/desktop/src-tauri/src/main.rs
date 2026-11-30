@@ -375,6 +375,16 @@ async fn switch_project(host: State<'_, Host>, project_id: String) -> Result<Pro
     off_main(move || workbench.switch_project(&project_id)).await?
 }
 
+/// 切换项目内当前选定的工作目录（票 141 §1.1、票 147）；不中断任何在途执行。
+#[tauri::command]
+async fn select_workspace(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<ProjectView, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.select_workspace(&workspace_id)).await?
+}
+
 /// 重命名项目（票 142）。
 #[tauri::command]
 async fn rename_project(
@@ -891,61 +901,87 @@ async fn list_runs(
         .await?
 }
 
-/// 选择对应的 Run 个数（票 132、票 134）：「某日期之前的全部」由宿主直接 `SELECT count(*)` 求出，不读出身份集合。
+/// 选择对应的 Run 个数（票 132、票 134、票 148）：「某日期之前的全部」由宿主直接 `SELECT count(*)` 求出，不读出身份集合。
+/// 支持按单 Workspace 或按整个 Project（跨全部工作目录，含已软移除工作目录的历史 Run）计数。
 #[tauri::command]
 async fn count_selected_runs(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     selection: RunSelection,
 ) -> Result<usize, String> {
     let runs = host.runs.clone();
-    off_main(move || runs.count_selected_runs(&workspace_id, &selection)).await?
+    off_main(move || {
+        let scope = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
+        runs.count_selected_runs_in(scope, &selection)
+    })
+    .await?
 }
 
-/// 追踪内容清理的预演（票 129）：确认框据此写明范围、跳过的 Run 与仍在本机的附件。
+/// 追踪内容清理的预演（票 129、票 148）：确认框据此写明范围、跳过的 Run 与仍在本机的附件。
 #[tauri::command]
 async fn preview_content_cleanup(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     selection: RunSelection,
 ) -> Result<ContentCleanup, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.preview(&workspace_id, &selection)).await?
+    off_main(move || {
+        let scope = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
+        cleanup.preview_in(scope, &selection)
+    })
+    .await?
 }
 
-/// 追踪内容清理（票 129）；`copies` 是用户在确认框里对应用内副本的选择（评审修复 D-2）。
+/// 追踪内容清理（票 129、票 148）；`copies` 是用户在确认框里对应用内副本的选择（评审修复 D-2）。
 #[tauri::command]
 async fn clean_run_content(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     selection: RunSelection,
     copies: durio_protocol::app::CopyChoice,
 ) -> Result<ContentCleanup, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.clean(&workspace_id, &selection, &copies)).await?
+    off_main(move || {
+        let scope = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
+        cleanup.clean_in(scope, &selection, &copies)
+    })
+    .await?
 }
 
-/// 追踪彻底清除的预演（票 130）：确认框据此写明范围、跳过的 Run 与原因、仍在本机的附件与应用内副本。
+/// 追踪彻底清除的预演（票 130、票 148）：确认框据此写明范围、跳过的 Run 与原因、仍在本机的附件与应用内副本。
 #[tauri::command]
 async fn preview_trace_erasure(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     selection: RunSelection,
 ) -> Result<TraceErasure, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.preview_erasure(&workspace_id, &selection)).await?
+    off_main(move || {
+        let scope = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
+        cleanup.preview_erasure_in(scope, &selection)
+    })
+    .await?
 }
 
-/// 追踪彻底清除（票 130）；`copies` 是用户在确认框里对应用内副本的选择。
+/// 追踪彻底清除（票 130、票 148）；`copies` 是用户在确认框里对应用内副本的选择。
 #[tauri::command]
 async fn erase_runs(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     selection: RunSelection,
     copies: durio_protocol::app::CopyChoice,
 ) -> Result<TraceErasure, String> {
     let cleanup = host.cleanup.clone();
-    off_main(move || cleanup.erase(&workspace_id, &selection, &copies)).await?
+    off_main(move || {
+        let scope = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
+        cleanup.erase_in(scope, &selection, &copies)
+    })
+    .await?
 }
 
 /// 一个 Task 涉及的历史缺口（票 130）。
@@ -958,15 +994,17 @@ async fn task_history_gaps(
     off_main(move || runs.task_history_gaps(&task_id)).await?
 }
 
-/// 「导出…」（票 131）：每次由用户选择目标目录，取消时为 None；导出在阻塞线程上进行。
+/// 「导出…」（票 131、票 148）：每次由用户选择目标目录，取消时为 None；导出在阻塞线程上进行。
 #[tauri::command]
 async fn export_runs(
     app: AppHandle,
     host: State<'_, Host>,
     area: State<'_, Arc<AppDataArea>>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     selection: RunSelection,
 ) -> Result<Option<TraceExport>, String> {
+    let _ = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
     let Some(destination) = choose_path(
         app.clone(),
         "选择导出目录",
@@ -982,7 +1020,8 @@ async fn export_runs(
     };
     let (runs, area) = (host.runs.clone(), area.inner().clone());
     off_main(move || {
-        runs.export_runs(&area, &workspace_id, &selection, &destination, &application)
+        let scope = store::RunScope::parse(project_id.as_deref(), workspace_id.as_deref())?;
+        runs.export_runs_in(&area, scope, &selection, &destination, &application)
             .map(Some)
     })
     .await?
@@ -1635,6 +1674,7 @@ fn main() {
             list_projects,
             current_project,
             switch_project,
+            select_workspace,
             rename_project,
             pin_project,
             archive_project,

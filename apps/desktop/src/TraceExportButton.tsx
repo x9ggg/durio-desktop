@@ -2,13 +2,19 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useState } from 'react';
 import type { RunSelection } from '@durio/protocol';
+import { runScopeKey } from './runListView.ts';
 import { exportLine, exportPicked, type ExportOutcome } from './traceExportView.ts';
 
-export function TraceExportButton(props: { workspaceId: string | undefined; selection: RunSelection | null }) {
-  const { workspaceId, selection } = props;
+export function TraceExportButton(props: {
+  projectId?: string | null;
+  workspaceId?: string | null;
+  selection: RunSelection | null;
+}) {
+  const { projectId = null, workspaceId = null, selection } = props;
+  const scope = { projectId, workspaceId };
   const [outcome, setOutcome] = useState<ExportOutcome>();
   const line = exportLine(outcome);
-  if (workspaceId === undefined || selection === null) return line ? <span>{line}</span> : null;
+  if (runScopeKey(scope) === undefined || selection === null) return line ? <span>{line}</span> : null;
   return (
     <>
       <button
@@ -16,7 +22,7 @@ export function TraceExportButton(props: { workspaceId: string | undefined; sele
         disabled={outcome?.kind === 'running'}
         onClick={() => {
           setOutcome({ kind: 'running' });
-          void exportPicked(invoke, workspaceId, selection).then(setOutcome);
+          void exportPicked(invoke, scope, selection).then(setOutcome);
         }}
         className="rounded-md border border-line px-2 py-0.5"
       >

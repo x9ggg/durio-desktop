@@ -1,5 +1,6 @@
 // 票 143：侧栏项目排序、路径摘要、目录徽标、窗口标题、归档确认（Q6）、已归档恢复（Q2）与多项目控制器。
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type {
   ArchiveProjectOutcome,
@@ -12,12 +13,19 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import {
+  MAX_PROJECT_NAME_CHARS as ID_MAX_PROJECT_NAME_CHARS,
+  validateProjectNameDraft as idValidateProjectNameDraft,
+} from './projectIdentificationView.ts';
+import {
   ARCHIVE_CONTINUES_NOTE,
+  MAX_PROJECT_NAME_CHARS,
   archiveConfirmView,
   archivedResourceActions,
+  archivedRunRow,
   archivedRunStopResult,
   archivedTerminalStopResult,
   followProjects,
+  loadArchivedProjectRuns,
   projectDirectoryBadge,
   projectRowView,
   projectWorkspaceSummary,
@@ -25,6 +33,7 @@ import {
   sortArchivedProjects,
   splitProjects,
   syncWindowTitle,
+  validateProjectNameDraft,
   validateProjectNameInput,
   windowTitle,
   type ProjectsHost,
@@ -263,6 +272,17 @@ function projectsHarness(initial: ProjectView[], currentId: string | null) {
       current = projectId;
       return structuredClone(target);
     },
+    selectWorkspace: async (workspaceId) => {
+      for (const proj of map.values()) {
+        const ws = proj.workspaces.find((w) => w.workspace.id === workspaceId);
+        if (!ws) continue;
+        if (proj.project.archivedAt !== null) throw new Error('该项目已归档，请先恢复后再切换工作目录');
+        proj.project.activeWorkspaceId = workspaceId;
+        proj.activeWorkspace = structuredClone(ws);
+        return structuredClone(proj);
+      }
+      throw new Error(`找不到工作目录 ${workspaceId}`);
+    },
     renameProject: async (projectId, name) => {
       const target = map.get(projectId);
       if (!target) throw new Error('找不到项目');
@@ -458,6 +478,7 @@ test('refreshArchivedResources never touches active projects and serializes agai
       };
     },
     switchProject: async () => active,
+    selectWorkspace: async () => active,
     renameProject: async () => active,
     pinProject: async () => active,
     archiveProject: async (projectId, confirmed) => {
@@ -582,4 +603,100 @@ test('unarchiveProject returns false on host failure without losing error and tr
   const ok = await h.controller.unarchiveProject('p1');
   assert.equal(ok, true);
   assert.equal(h.last().error, undefined);
+});
+
+test('Fix 1: followProjects.selectWorkspace switches active workspace, refreshes projects, and surfaces refusals', async () => {
+  const wsA = wsView('ws-a', 'p1', '/work/frontend');
+  const wsB = wsView('ws-b', 'p1', '/work/backend');
+  const p1 = projectView('p1', 'Fullstack', { activeWorkspaceId: 'ws-a' }, [wsA, wsB]);
+  const h = projectsHarness([p1], 'p1');
+  await h.controller.refresh();
+
+  assert.equal(h.last().current?.project.activeWorkspaceId, 'ws-a');
+  assert.equal(h.last().current?.activeWorkspace?.workspace.id, 'ws-a');
+
+  const ok = await h.controller.selectWorkspace('ws-b');
+  assert.equal(ok, true);
+  assert.equal(h.last().current?.project.activeWorkspaceId, 'ws-b');
+  assert.equal(h.last().current?.activeWorkspace?.workspace.id, 'ws-b');
+  assert.equal(h.last().projects[0]?.project.activeWorkspaceId, 'ws-b');
+  assert.match(h.last().notice?.text ?? '', /backend/);
+
+  const missing = await h.controller.selectWorkspace('ws-removed');
+  assert.equal(missing, false);
+  assert.match(h.last().error ?? '', /无法切换当前工作目录/);
+  assert.equal(h.last().current?.project.activeWorkspaceId, 'ws-b');
+});
+
+test('Fix 4: archived history inspector queries projectId (retaining soft-removed workspaces) and labels Workspace 已移除', async () => {
+  const calls: Array<{ projectId: string; workspaceId: null; after: null }> = [];
+  const activeRun: RunSummary = {
+    id: 'run-active',
+    taskId: 't1',
+    sessionId: 's1',
+    turnId: 'u1',
+    turnSeq: 1,
+    projectId: 'p-arch',
+    workspaceId: 'ws-active',
+    workspaceRoot: '/work/frontend',
+    workspaceLabel: 'frontend',
+    workspaceRemoved: false,
+    input: '构建前端',
+    status: { state: 'completed' },
+    output: 'ok',
+    traceGap: null,
+    acceptedAt: 1_700_000_000_000,
+    endedAt: 1_700_000_001_000,
+    modelRequestCount: 1,
+    pause: null,
+    stopRequest: null,
+    unsettledProcesses: 0,
+    reconciledAt: null,
+    lastAttemptUnreachable: false,
+    contentClearedAt: null,
+  };
+  const removedRun: RunSummary = {
+    ...activeRun,
+    id: 'run-removed',
+    turnSeq: 2,
+    workspaceId: 'ws-soft-removed',
+    workspaceRoot: '/work/legacy-api',
+    workspaceLabel: 'legacy-api',
+    workspaceRemoved: true,
+    input: '迁移接口',
+  };
+
+  const runs = await loadArchivedProjectRuns(async (args) => {
+    calls.push(args);
+    return { runs: [removedRun, activeRun], next: null };
+  }, 'p-arch');
+
+  assert.deepEqual(calls, [{ projectId: 'p-arch', workspaceId: null, after: null }]);
+  assert.equal(runs.length, 2);
+
+  const removedRow = archivedRunRow(removedRun);
+  assert.equal(removedRow.workspaceLabel, 'legacy-api');
+  assert.equal(removedRow.workspaceRemoved, true);
+  assert.equal(removedRow.removedBadge, 'Workspace 已移除');
+  assert.equal(removedRow.turnLabel, '第 2 轮');
+
+  const activeRow = archivedRunRow(activeRun);
+  assert.equal(activeRow.workspaceLabel, 'frontend');
+  assert.equal(activeRow.workspaceRemoved, false);
+  assert.equal(activeRow.removedBadge, undefined);
+
+  const sidebarSource = readFileSync(new URL('./ProjectSidebar.tsx', import.meta.url), 'utf8');
+  assert.match(sidebarSource, /loadArchivedProjectRuns\(/);
+  assert.match(sidebarSource, /archivedRunRow\(/);
+  assert.doesNotMatch(sidebarSource, /workspaceIds\.map\(/);
+});
+
+test('Fix 5: projectView and projectIdentificationView share the single project name validator', () => {
+  assert.equal(ID_MAX_PROJECT_NAME_CHARS, MAX_PROJECT_NAME_CHARS);
+  assert.equal(idValidateProjectNameDraft, validateProjectNameDraft);
+  assert.equal(validateProjectNameInput('bad\u0085name'), '项目名称不能包含控制字符');
+  assert.equal(
+    validateProjectNameInput('a'.repeat(MAX_PROJECT_NAME_CHARS + 1)),
+    `项目名称不能超过 ${MAX_PROJECT_NAME_CHARS} 个字符`,
+  );
 });

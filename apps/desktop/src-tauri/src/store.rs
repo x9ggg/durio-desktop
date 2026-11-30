@@ -81,7 +81,7 @@ pub use restore::{NewRestoreItem, RestoredWrite};
 pub(crate) use review::BatchWriters;
 pub(crate) use review::RecordedAcceptance;
 pub use review::{ReviewBatch, WrittenSave};
-pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
+pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun, RunScope};
 pub(crate) use terminals::workspace_label;
 pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;

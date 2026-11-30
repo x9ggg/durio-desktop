@@ -331,6 +331,14 @@ impl Workbench {
         Ok(project_view(record))
     }
 
+    /// 切换项目内当前选定的工作目录（票 141 §1.1、票 147）；不中断在途执行，拒绝未知、已软移除或归属已归档项目的目录。
+    pub fn select_workspace(&self, workspace_id: &str) -> Result<ProjectView, String> {
+        let record = CoreStore::lock(&self.store)?
+            .set_active_workspace(workspace_id)
+            .map_err(|e| e.to_string())?;
+        Ok(project_view(record))
+    }
+
     /// 重命名项目。
     pub fn rename_project(&self, project_id: &str, name: &str) -> Result<ProjectView, String> {
         let record = CoreStore::lock(&self.store)?
