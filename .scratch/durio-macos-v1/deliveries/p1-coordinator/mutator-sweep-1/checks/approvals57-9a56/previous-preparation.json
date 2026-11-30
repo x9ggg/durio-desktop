@@ -1,9 +1,0 @@
-{
-  "source_pin": "9a569dbeca10dec31ea7865307722a48147fd8fc",
-  "product_pin": "93e596a949f8928774d907c101f8b15f53918a01",
-  "old_preparation": "checks/approvals57-a4e",
-  "old_fixture_sha256": "58009e4bb0df6440965ec75050d4852e528aa6645ffba3350319475740ef45f1",
-  "old_materials_not_changed": true,
-  "new_obligation": "Actual dispatched ToolCall requires Collected unforced plus read-only finite exit observations for registered fixture-owned supervisor PIDs; no global enumeration or added signals.",
-  "runtime_authorized": false
-}

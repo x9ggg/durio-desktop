@@ -1,7 +1,0 @@
-=== start 20261105-190132-2558 2026-11-05 19:01:32 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop
-=== end 20261105-190132-2558 2026-11-05 19:09:33 481s rc=0 compile_errors=0 panicked=[]
-=== start 20261105-190935-93205 2026-11-05 19:09:35 cwd=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-3308309e-4e41-4c4b-a314-08ed302e0e1f/worker-0
-    @@ -321 +321 @@
-    -        if !open.contains_key(run_id) {
-    +        if open.contains_key(run_id) {
-=== cap-hit 20261105-190935-93205 2026-11-05 19:24:46 900s 上限已到，结束进程组 93205

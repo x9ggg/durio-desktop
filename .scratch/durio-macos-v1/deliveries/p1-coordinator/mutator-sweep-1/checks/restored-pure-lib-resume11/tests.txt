@@ -1,2 +1,0 @@
-tests::a_group_and_its_session_read_as_collected_only_when_both_are
-tests::only_a_group_with_no_running_member_reads_as_collected

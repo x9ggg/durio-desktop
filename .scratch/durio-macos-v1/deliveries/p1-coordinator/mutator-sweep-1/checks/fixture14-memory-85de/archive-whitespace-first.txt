@@ -1,9 +1,0 @@
-.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/mutants/m01-run_manager-151.diff:4: trailing whitespace.
-+ 
-.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/mutants/m09-files-63.diff:11: trailing whitespace.
-+ 
-.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/mutants/m09-files-63.diff:11: new blank line at EOF.
-.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/pure-memory.diff:4: trailing whitespace.
-+ 
-.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/pure-memory.diff:20: trailing whitespace.
-+ 

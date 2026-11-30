@@ -1,2 +1,0 @@
-# 只扫描 authorize_tool 中改动的 select!（1754–1766 行）
-Scan: 0 mutation sites in apps/desktop/src-tauri/src/run_manager.rs

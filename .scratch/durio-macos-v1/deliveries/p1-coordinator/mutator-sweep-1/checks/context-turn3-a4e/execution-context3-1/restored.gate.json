@@ -1,9 +1,0 @@
-{
-  "checked_at": "2026-11-06T13:16:39.060826+00:00",
-  "head": "1ae0f66e5d0594c0627f17a6648b5e70956c8cfb",
-  "available_bytes": 7390658560,
-  "available_GiB": 6.883087158203125,
-  "source_fixture_runtime_hashes_match": true,
-  "environment_sha256": "a77459b1c95cdfc8930ccdc3b8a4311f3d0571fb11bc22a4d7892d44287dd1eb",
-  "PATH_sha256": "d6bc6f88af6686270813381bdc6c17d75901dbcd156e960508379bd513b87b4d"
-}

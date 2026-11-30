@@ -1,7 +1,0 @@
-{
-  "receipt": "checks/restored-event-stream-resume9/baseline/receipt.json",
-  "sha256": "6452e264a56898c673b8c277547b4fe98da6a0a314847446c28277e49aab84e0",
-  "verdict": "PASS",
-  "expected_passed": 1,
-  "product_git_diff": "empty"
-}

@@ -1,1 +1,0 @@
-{"verdict":"KILLED","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/approved/a06-ask_user-2205.report.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}

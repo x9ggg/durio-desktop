@@ -1,7 +1,0 @@
-{
-  "case": "wire-output",
-  "runtime_authorized": false,
-  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
-  "activated_binding_sha256": "2d7a2877349f456aa5a75551d86489e5f02e9140ae97f83f20cf34f2832d3a30",
-  "raw_lease_unchanged_sha256": "85dd30fa9412abb13a553721a0e3d50a24c461972abcb301a4cb586e7c421ce3"
-}

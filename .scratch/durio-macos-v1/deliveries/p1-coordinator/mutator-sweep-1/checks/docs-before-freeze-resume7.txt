@@ -1,2 +1,0 @@
-$ node scripts/agent-checks/documents.mjs
-{"status":"SKIP","checked":[],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-7/README.md",".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-7/log.md"]}

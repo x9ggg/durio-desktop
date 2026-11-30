@@ -1,3 +1,0 @@
-baseline | 11.00 14.11 14.12 | 21s | dict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-lease-unit-resume6/baseline"} 
-write_lease-104-delete_not-1 | 9.71 13.56 13.92 | 21s | /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-lease-unit-resume6/write_lease-104-delete_not-1"} 
-  => write_lease-104-delete_not-1 KILLED | passing baseline, declared source mutation, expected test failure and diagnostics observed | ['write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases']

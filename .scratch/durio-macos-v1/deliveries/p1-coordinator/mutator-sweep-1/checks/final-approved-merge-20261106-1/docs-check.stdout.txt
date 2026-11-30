@@ -1,1 +1,0 @@
-{"status":"PASS","checked":[".scratch/durio-macos-v1/README.md",".scratch/durio-macos-v1/SYNC.md"],"failed":[],"excluded":[]}

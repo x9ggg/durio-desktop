@@ -1,7 +1,0 @@
-   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/crates/protocol)
-   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/apps/desktop/src-tauri)
-   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/crates/platform)
-   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/crates/supervisor)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.03s
-     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a)
-error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

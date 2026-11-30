@@ -1,7 +1,0 @@
-{
-  "at": "2026-11-06T17:20:19.944756+00:00",
-  "file": "apps/desktop/src-tauri/src/run_manager.rs",
-  "before": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
-  "mutant": "c897ecb37bbe3a99372917664fe35d090b75a39ae8e476ffb5fe73978c8d7da2",
-  "diffSha256": "dc31d41d09ee5cea0d38018f908e3e0b410cacc10e99e53c2cb6c45c568926c1"
-}

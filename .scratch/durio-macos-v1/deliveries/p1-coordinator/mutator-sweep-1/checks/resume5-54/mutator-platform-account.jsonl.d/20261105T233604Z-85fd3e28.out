@@ -1,6 +1,0 @@
-
-running 1 test
-error: test failed, to rerun pass `-p durio-platform --lib`
-
-Caused by:
-  process didn't exit successfully: `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_platform-151f9f7903cff4bb 'macos::tests' the_login_shell the_user_id --test-threads=4 --skip report_login_shell_child --quiet` (signal: 11, SIGSEGV: invalid memory reference)

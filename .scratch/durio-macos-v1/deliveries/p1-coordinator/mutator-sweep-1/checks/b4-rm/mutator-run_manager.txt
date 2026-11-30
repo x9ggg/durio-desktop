@@ -1,4 +1,0 @@
-# 票 53,55,56,57,58,59,60,62；apps/desktop/src-tauri/src/run_manager.rs；HEAD ff82a86ad7fca4aab7303ed7f9d21056be0c6b52；68 个位置、52 行
-# 口径：mutator --no-coverage --mutate-all --timeout-factor 60 --max-workers 1 --lines 140,306,308,316,327,332,334,341,348,356,357,359,365,369,426,715,740,845,926,984,1015,1046,1092,1118,1132,1148,1218,1225,1443,1445,1688,1694,1699,1895,1923,1924,2017,2023,2051,2057,2072,2073,2086,2139,2193,2320,2323,2345,2527,2545,2548,2563 --test-command "CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target-2 cargo test -q -p durio-desktop" apps/desktop/src-tauri/src/run_manager.rs
-# 开始 2:25  up 5 days,  7:21, 11 users, load averages: 1.72 3.41 5.82
-WARNING: 68 covered mutations selected in apps/desktop/src-tauri/src/run_manager.rs.

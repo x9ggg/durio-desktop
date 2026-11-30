@@ -1,8 +1,0 @@
-{
-  "original": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/scripts/agent-checks/evidence.mjs",
-  "original_file_sha256": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
-  "exact_exported_function_sha256": "3e42344950d972d7ff24b388cb427498e74dfd45b1aa1550016e87592916487d",
-  "only_exported_pure_function_isolated": true,
-  "worker_or_product_modified": false,
-  "initial_direct_cli_import": "exit1 usage; no Rust/test/source effects; corrected to isolate the exact original pure function"
-}

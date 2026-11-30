@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/sidecars/node/bin/node",
-    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/scripts/agent-checks/documents.mjs"
-  ],
-  "exit_code": 0,
-  "scope": "delivery archive documents excluded; no maintained Markdown changed",
-  "rust_runs": 0
-}

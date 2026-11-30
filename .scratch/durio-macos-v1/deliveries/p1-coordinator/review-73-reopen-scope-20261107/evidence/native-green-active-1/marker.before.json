@@ -1,9 +1,0 @@
-{
-  "accountHome": "/private/tmp/d73q2/account-home",
-  "appCache": "/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2",
-  "appData": "/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2",
-  "appSha256": "b40d1f07fec9b8f804ae666a560baa6e4aa33e827521f1551c3270e250aab9c6",
-  "enabled": false,
-  "supervisorSha256": "85fdda676018cf0a7e1d76ad12b8c0bea54072e56b8c4006b3870b49a9c13d98",
-  "testMarker": "durio-73-native-261107-q2"
-}

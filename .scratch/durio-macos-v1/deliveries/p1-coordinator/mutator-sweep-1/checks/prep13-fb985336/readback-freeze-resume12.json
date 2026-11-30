@@ -1,9 +1,0 @@
-{
-  "at": "2026-11-06T02:40:48.730067+00:00",
-  "commit": "299672adabddcfedf1c2641b9507bdb02a77fa43",
-  "manifest_blob_sha256": "758c584b8ee2cf34a0cb7174d3f4702538030564da5f4bcb86380d8b7bf60c46",
-  "manifest_blob_files_verified": 114,
-  "working_tree_clean": true,
-  "product_paths_equal_1122a57c": true,
-  "hook_first_line": "{\"status\":\"SKIP\",\"documents\":{\"status\":\"SKIP\",\"checked\":[],\"failed\":[],\"excluded\":[\".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/README.md\",\".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/completed-batches.md\",\".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/log.md\",\".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/remaining-sites.md\"]},\"checks\":\"no maintained content to check\"}"
-}

@@ -1,3 +1,0 @@
-
-running 14 tests
-.............test turn_context::tests::an_instruction_file_over_the_limit_is_cut_at_a_character_boundary_and_marked_truncated has been running for over 60 seconds

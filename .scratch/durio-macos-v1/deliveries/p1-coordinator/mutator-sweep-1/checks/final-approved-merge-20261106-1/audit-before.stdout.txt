@@ -1,1 +1,0 @@
-{"status": "PASS", "stage": "before", "source_additions": 297, "int_tracked_count": 20005, "receipts": 8, "raw_artifacts": 24, "compare_reports": 6, "product_files": 306}

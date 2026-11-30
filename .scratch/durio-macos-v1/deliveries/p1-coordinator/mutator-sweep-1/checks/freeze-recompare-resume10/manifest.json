@@ -1,7 +1,0 @@
-[
-  {
-    "report": "checks/manual-platform-pty-resume10/macos-555-lt_to_le-1.report.json",
-    "sha256": "3c40d9e98d6f636d40893a0ed4573e48464b12fc8d576d058ae3d11e7f3ddf25",
-    "verdict": "KILLED"
-  }
-]

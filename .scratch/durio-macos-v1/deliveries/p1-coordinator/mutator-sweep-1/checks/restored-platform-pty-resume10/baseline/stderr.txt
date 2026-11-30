@@ -1,2 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
-     Running tests/terminal.rs (target/mutator-target/debug/deps/terminal-156333c7ff40cab9)

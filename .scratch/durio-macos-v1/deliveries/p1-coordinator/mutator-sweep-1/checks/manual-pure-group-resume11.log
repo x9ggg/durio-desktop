@@ -1,3 +1,0 @@
-baseline | 13.87 12.82 14.34 | 4s | ict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/baseline"} 
-group-126-or_to_and-1 | 14.76 13.02 14.41 | 4s | out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-pure-group-resume11/group-126-or_to_and-1"} 
-  => group-126-or_to_and-1 KILLED | passing baseline, declared source mutation, expected test failure and diagnostics observed | ['group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected']

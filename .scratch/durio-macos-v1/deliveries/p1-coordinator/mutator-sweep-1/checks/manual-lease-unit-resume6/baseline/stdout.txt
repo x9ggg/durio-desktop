@@ -1,9 +1,0 @@
-
-running 4 tests
-test write_lease::tests::separate_directories_are_written_at_the_same_time ... ok
-test write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases ... ok
-test write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership ... ok
-test write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 696 filtered out; finished in 0.00s
-

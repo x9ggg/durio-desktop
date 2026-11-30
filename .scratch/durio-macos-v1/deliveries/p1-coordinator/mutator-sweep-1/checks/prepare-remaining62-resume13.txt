@@ -1,1 +1,0 @@
-{"rows": 62, "forms": 28, "unchanged_function_bodies": 28, "whole_source_unchanged": 4, "files": 7, "safety_buckets": {"PURE_DIRECT_FIXTURE_NEEDED": 10, "RUNMANAGER_FX_TEARDOWN_GATE": 46, "STATIC_COMPILE_INVALID_REUSE": 4, "SUPERVISOR_PROBE_BLOCKED": 1, "PURE_TEMP_BLOB_TIMEOUT_INVALID": 1}, "rust_compiles": 0, "mutants": 0}

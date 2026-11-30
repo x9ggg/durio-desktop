@@ -1,7 +1,0 @@
-baseline | 11.86 15.39 16.14 | 5s | "PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-account-resume5/baseline"} 
-macos-607-ne_to_eq-1 | 11.15 15.19 16.06 | 5s | :"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-account-resume5/macos-607-ne_to_eq-1"} 
-  => macos-607-ne_to_eq-1 KILLED | passing baseline, declared source mutation, expected test failure and diagnostics observed | ['the_login_shell_is_the_one_in_the_account_record']
-macos-607-0_to_1-1 | 10.66 15.02 16.00 | 5s | t":"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-account-resume5/macos-607-0_to_1-1"} 
-  => macos-607-0_to_1-1 KILLED | passing baseline, declared source mutation, expected test failure and diagnostics observed | ['the_login_shell_is_the_one_in_the_account_record']
-macos-610-delete_not-1 | 10.37 14.88 15.94 | 5s | /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-account-resume5/macos-610-delete_not-1"} 
-  => macos-610-delete_not-1 KILLED | passing baseline, declared source mutation, expected test failure and diagnostics observed | ['the_login_shell_is_the_one_in_the_account_record']

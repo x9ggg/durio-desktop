@@ -1,7 +1,0 @@
-{
-  "RLIMIT_CORE": [
-    0,
-    9223372036854775807
-  ],
-  "scope": "only macos::tests and account integration tests; no Keychain/open_externally/process_group/terminal; id/dscl read-only account metadata"
-}

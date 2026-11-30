@@ -1,1 +1,0 @@
-{"candidate": "65935cf00aea828eb946e307f59759d091f88335", "worker": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935", "fixture_sha256": "60c3414dd376c72658b71e279fdd93b1864937dbaa0ab78cffb92bec9d4cb67f", "mapped_sites": 4, "readonly_other_fx": 42, "original_diff_apply_check": 0, "rust_runs": 0}
