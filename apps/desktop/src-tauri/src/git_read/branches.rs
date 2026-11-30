@@ -211,10 +211,47 @@ fn differing_paths(
 /// index、工作区或未跟踪中有未提交内容的路径（忽略的文件除外）。
 fn uncommitted_paths(repo: &Repository) -> Result<std::collections::BTreeSet<String>, Error> {
     let mut options = git2::StatusOptions::new();
-    options.include_untracked(true).recurse_untracked_dirs(true);
+    options
+        .include_untracked(true)
+        .recurse_untracked_dirs(true)
+        .update_index(false);
     let statuses = repo.statuses(Some(&mut options))?;
     statuses
         .iter()
         .map(|entry| entry.path().map(str::to_owned))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::git::GitFixture;
+
+    /// 票 124／140 防御纵深：`switch_blockers` 读状态显式禁用 `update_index`，即便干净跟踪文件经原子替换后有新 inode／ctime 也不改写 `.git/index`。
+    #[test]
+    fn switch_blockers_never_rewrites_git_index_after_atomic_file_replace() {
+        let git = GitFixture::new();
+        git.write("clean.txt", "same content\n");
+        git.write("dirty.txt", "v1\n");
+        git.commit();
+        git.git(&["branch", "other"]);
+        git.write("dirty.txt", "v2\n");
+        git.commit();
+        git.write("dirty.txt", "working edit\n");
+
+        let root = git.root.canonicalize().unwrap();
+        let index_before = std::fs::read(root.join(".git/index")).unwrap();
+        // 原子替换为新 inode／ctime，但内容与 index 一致（复现 restore.rs 对干净跟踪文件的写入）。
+        let tmp = root.join(".clean.txt.tmp");
+        std::fs::write(&tmp, "same content\n").unwrap();
+        std::fs::rename(&tmp, root.join("clean.txt")).unwrap();
+
+        let blockers = switch_blockers(&root, "other").unwrap();
+        assert_eq!(blockers, ["dirty.txt"]);
+        let index_after = std::fs::read(root.join(".git/index")).unwrap();
+        assert_eq!(
+            index_after, index_before,
+            "uncommitted_paths must never rewrite .git/index"
+        );
+    }
 }

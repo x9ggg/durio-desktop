@@ -1445,3 +1445,34 @@ async fn a_result_entry_removed_during_checkpoint_diff_does_not_panic() {
         "removed result checkpoint entry & blob must yield DiffSide::Unreadable: {diff:?}"
     );
 }
+
+/// 票 140：`review_batches` 在做内存基线／结果 BTreeMap 比较前释放 `Mutex<CoreStore>`，不阻塞其他短操作。
+#[tokio::test]
+async fn settled_releases_core_store_lock_before_in_memory_checkpoint_diffing() {
+    let fx = fx().await;
+    fx.write("edit.txt", "before\n");
+    fx.write("keep.txt", "same\n");
+    let batch = fx.open_batch();
+    fx.write("edit.txt", "after\n");
+    fx.write("added.txt", "new\n");
+    fx.settle(&batch);
+
+    let store = fx.store.clone();
+    let probed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let probed_flag = probed.clone();
+    let _ = fx.review.before_diff.set(Box::new(move || {
+        probed_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(
+            store.try_lock().is_ok(),
+            "CoreStore mutex must be released before in-memory BTreeMap checkpoint diffing"
+        );
+    }));
+
+    let batches = fx.reviews();
+    assert!(
+        probed.load(std::sync::atomic::Ordering::SeqCst),
+        "before_diff probe must run during review_batches"
+    );
+    let paths: Vec<_> = batches[0].files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(paths, ["added.txt", "edit.txt"]);
+}

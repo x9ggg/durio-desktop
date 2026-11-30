@@ -418,6 +418,7 @@ function Workbench() {
         git={files.git}
         gitPanel={files.gitPanel}
         refreshGit={files.control.git.refresh}
+        rereadGit={files.control.git.reread}
         session={reviewSession}
         buffers={editor}
         draft={next}

@@ -22,7 +22,8 @@ struct UserState {
 }
 
 fn user_state(fx: &Fx, git: &GitFixture) -> UserState {
-    // 先读 index 原字节，再跑只读的 diff：diff 不写 index，读到的就是 Run 与恢复之后留下的。
+    // 必须先读 .git/index 原字节再跑 git diff：porcelain `git diff` 遇到原子恢复后 inode／ctime 更新的干净跟踪文件时
+    // 会刷新并原子重写 .git/index（即便设置了 GIT_OPTIONAL_LOCKS=0，见票 124 诊断）；先读到的才是 Run 与恢复留下的原字节。
     let index = std::fs::read(fx.workspace.join(".git/index")).unwrap();
     let mut files: Vec<_> = all_file_bytes(&fx.workspace)
         .into_iter()
