@@ -180,6 +180,15 @@ impl CoreStore {
                 json(&result),
             ],
         )?;
+        if !cleaned {
+            super::fts::upsert_verification_check(
+                &tx,
+                check.tool_call_id,
+                check.item_key,
+                &result,
+                check.ended_at,
+            )?;
+        }
         tx.commit()
     }
 

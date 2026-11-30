@@ -653,6 +653,9 @@ fn delete_project_leaf_to_root(
     let model_requests = json_array(&ids.model_requests);
     let restores = json_array(&ids.restores);
 
+    // 0. 核心库 FTS5 索引文档（触发器同步清理 fts_index，须先于所有父表删除以满足外键约束；票 153）
+    super::fts::delete_for_erased_project(tx, project_id, &ws, &tasks, &runs, &turns)?;
+
     // 1. 非外键关联表（幂等回执与进程恢复裁定）
     tx.execute(
         "DELETE FROM command_receipt
@@ -1078,6 +1081,11 @@ fn count_project_rows(
     )?;
     total += count_sql(
         conn,
+        "SELECT count(*) FROM fts_document WHERE project_id = ?1",
+        [project_id],
+    )?;
+    total += count_sql(
+        conn,
         "SELECT count(*) FROM process_recovery
          WHERE (kind = 'toolCall' AND holder_id IN (SELECT value FROM json_each(?1)))
             OR (kind = 'instance' AND holder_id IN (SELECT value FROM json_each(?2)))",
@@ -1121,7 +1129,11 @@ fn estimate_project_db_bytes(conn: &Connection, project_rows: u64) -> rusqlite::
     }
     let tables: Vec<String> = conn
         .prepare(
-            "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            "SELECT name FROM sqlite_schema
+             WHERE type = 'table'
+               AND name NOT LIKE 'sqlite_%'
+               AND name <> 'fts_index'
+               AND name NOT LIKE 'fts_index\\_%' ESCAPE '\\'",
         )?
         .query_map([], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;

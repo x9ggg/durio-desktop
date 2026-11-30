@@ -146,16 +146,20 @@ impl CoreStore {
         status: &RunStatus,
         output: Option<&str>,
     ) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
         let (state, stage, detail) = status_columns(status);
         let unfinished = run_unfinished("");
-        self.conn.execute(
+        let changed = tx.execute(
             &format!(
                 "UPDATE run SET status = ?2, failure_stage = ?3, status_detail = ?4, output = ?5, ended_at = ?6
                  WHERE id = ?1 AND {unfinished}"
             ),
             params![run_id, state, stage, detail, output, now_millis()],
         )?;
-        Ok(())
+        if changed == 1 {
+            super::fts::sync_run_output(&tx, run_id)?;
+        }
+        tx.commit()
     }
 
     /// 记下用户的停止请求（票 59）：只对尚未结束、尚未请求过停止的 Run 生效；它尚未结束的暂停同一事务里以 stopped
@@ -210,6 +214,9 @@ impl CoreStore {
             ),
             params![enum_text(&stage), detail, now_millis()],
         )?;
+        for run_id in &ids {
+            super::fts::sync_run_output(&tx, run_id)?;
+        }
         tx.commit()?;
         Ok(ids)
     }
@@ -1044,6 +1051,15 @@ fn insert_turn_and_run(
             b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now,
             b.model_source.as_ref().map(json), b.parameters.as_ref().map(json), b.service_id
         ],
+    )?;
+    super::fts::upsert_turn_input(
+        tx,
+        &turn_id,
+        project_id,
+        new.workspace_id,
+        &chain.task,
+        new.input,
+        now,
     )?;
     Ok(turn_id)
 }

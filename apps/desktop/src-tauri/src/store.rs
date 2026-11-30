@@ -31,6 +31,7 @@ mod erasure;
 mod events;
 mod export;
 mod file_ops;
+mod fts;
 mod git_effects;
 mod git_panel;
 mod model_settings;
@@ -65,6 +66,7 @@ pub use erasure::{ERASED_INPUT, Erasing};
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use export::{ENTITIES, Entity, ExportRow, TraceSnapshot};
+pub use fts::search_history_at;
 pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
@@ -1287,6 +1289,146 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     -- 票 148：Turn 上下文记录来源 Workspace（跨 Workspace 附件与非目标兄弟 Workspace 说明文件未加载归属）。
     -- 旧记录升级后 workspace_id 为 NULL，不猜造历史来源；新写入记录其实际来源 Workspace。
     ALTER TABLE turn_context ADD COLUMN workspace_id TEXT REFERENCES workspace(id);
+", "
+    -- 票 153：核心库 FTS5 全文检索与清除联动（票 19 Q19／Q22）。
+    -- 建立伴生内容表 fts_document、外部内容 FTS5 trigram 虚表 fts_index 与三条同步触发器，
+    -- 并在同一迁移事务内安全回填既有未清理记录（每条按 UTF-8 字符截断 ≤ 64 KiB，严格跳过已内容清理的 Run）。
+    CREATE TABLE fts_document (
+        id INTEGER PRIMARY KEY,
+        entity_kind TEXT NOT NULL CHECK (entity_kind IN (
+            'projectTitle', 'turnInput', 'runOutput',
+            'verificationCheck', 'verificationConfirmation', 'verificationGap'
+        )),
+        entity_id TEXT NOT NULL,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        workspace_id TEXT REFERENCES workspace(id),
+        task_id TEXT REFERENCES task(id),
+        run_id TEXT REFERENCES run(id),
+        turn_id TEXT REFERENCES turn(id),
+        recorded_at INTEGER NOT NULL,
+        body TEXT NOT NULL,
+        UNIQUE (entity_kind, entity_id)
+    ) STRICT;
+    CREATE INDEX fts_document_project ON fts_document(project_id, recorded_at DESC);
+    CREATE INDEX fts_document_run ON fts_document(run_id) WHERE run_id IS NOT NULL;
+    CREATE INDEX fts_document_task ON fts_document(task_id) WHERE task_id IS NOT NULL;
+    CREATE INDEX fts_document_turn ON fts_document(turn_id) WHERE turn_id IS NOT NULL;
+
+    CREATE VIRTUAL TABLE fts_index USING fts5(
+        body,
+        content='fts_document',
+        content_rowid='id',
+        tokenize='trigram'
+    );
+
+    CREATE TRIGGER fts_document_ai AFTER INSERT ON fts_document BEGIN
+        INSERT INTO fts_index(rowid, body) VALUES (new.id, new.body);
+    END;
+    CREATE TRIGGER fts_document_ad AFTER DELETE ON fts_document BEGIN
+        INSERT INTO fts_index(fts_index, rowid, body) VALUES ('delete', old.id, old.body);
+    END;
+    CREATE TRIGGER fts_document_au AFTER UPDATE ON fts_document BEGIN
+        INSERT INTO fts_index(fts_index, rowid, body) VALUES ('delete', old.id, old.body);
+        INSERT INTO fts_index(rowid, body) VALUES (new.id, new.body);
+    END;
+
+    INSERT INTO fts_document (entity_kind, entity_id, project_id, workspace_id, task_id, run_id, turn_id, recorded_at, body)
+    SELECT 'projectTitle', p.id, p.id, NULL, NULL, NULL, NULL, p.created_at,
+           substr(trim(p.name, char(9, 10, 13, 32)), 1, 16384)
+    FROM project p
+    WHERE trim(p.name, char(9, 10, 13, 32)) <> '';
+
+    INSERT INTO fts_document (entity_kind, entity_id, project_id, workspace_id, task_id, run_id, turn_id, recorded_at, body)
+    SELECT 'turnInput', t.id, s.project_id, r.workspace_id, r.task_id, NULL, t.id, t.accepted_at,
+           substr(trim(t.input, char(9, 10, 13, 32)), 1, 16384)
+    FROM turn t
+    JOIN session s ON s.id = t.session_id
+    LEFT JOIN run r ON r.rowid = (
+        SELECT min(r0.rowid) FROM run r0 WHERE r0.turn_id = t.id AND r0.content_cleared_at IS NULL
+    )
+    WHERE trim(t.input, char(9, 10, 13, 32)) <> ''
+      AND NOT EXISTS (
+          SELECT 1 FROM run r2 WHERE r2.turn_id = t.id AND r2.content_cleared_at IS NOT NULL
+      );
+
+    INSERT INTO fts_document (entity_kind, entity_id, project_id, workspace_id, task_id, run_id, turn_id, recorded_at, body)
+    SELECT 'runOutput', r.id, r.project_id, r.workspace_id, r.task_id, r.id, r.turn_id, coalesce(r.ended_at, r.accepted_at),
+           substr(trim(r.output, char(9, 10, 13, 32)), 1, 16384)
+    FROM run r
+    WHERE r.content_cleared_at IS NULL
+      AND r.output IS NOT NULL
+      AND trim(r.output, char(9, 10, 13, 32)) <> '';
+
+    INSERT INTO fts_document (entity_kind, entity_id, project_id, workspace_id, task_id, run_id, turn_id, recorded_at, body)
+    SELECT 'verificationCheck', c.tool_call_id, r.project_id, r.workspace_id, r.task_id, r.id, r.turn_id, c.ended_at,
+           substr(trim(
+               c.item_key
+               || coalesce(' ' || CASE json_extract(c.result, '$.conclusion')
+                      WHEN 'passed' THEN '通过 passed'
+                      WHEN 'failed' THEN '失败 failed'
+                      WHEN 'unverified' THEN '未验证 unverified'
+                      ELSE json_extract(c.result, '$.conclusion')
+                  END, '')
+               || coalesce(' ' || json_extract(c.result, '$.outcome.detail'), '')
+               || coalesce(' ' || (
+                   SELECT group_concat(
+                       trim(
+                           coalesce(json_extract(p.value, '$.path'), '')
+                           || ' '
+                           || coalesce(json_extract(p.value, '$.message'), ''),
+                           char(9, 10, 13, 32)
+                       ),
+                       ' '
+                   )
+                   FROM json_each(c.result, '$.problems') p
+               ), ''),
+               char(9, 10, 13, 32)
+           ), 1, 16384)
+    FROM verification_check c
+    JOIN tool_call tc ON tc.id = c.tool_call_id
+    JOIN run r ON r.id = tc.run_id
+    WHERE r.content_cleared_at IS NULL
+      AND json_valid(c.result)
+      AND trim(
+          c.item_key
+          || coalesce(' ' || json_extract(c.result, '$.conclusion'), '')
+          || coalesce(' ' || json_extract(c.result, '$.outcome.detail'), '')
+          || coalesce(' ' || (
+              SELECT group_concat(
+                  trim(
+                      coalesce(json_extract(p.value, '$.path'), '')
+                      || ' '
+                      || coalesce(json_extract(p.value, '$.message'), ''),
+                      char(9, 10, 13, 32)
+                  ),
+                  ' '
+              )
+              FROM json_each(c.result, '$.problems') p
+          ), ''),
+          char(9, 10, 13, 32)
+      ) <> '';
+
+    INSERT INTO fts_document (entity_kind, entity_id, project_id, workspace_id, task_id, run_id, turn_id, recorded_at, body)
+    SELECT 'verificationConfirmation', vc.id, tk.project_id, tk.workspace_id, vc.task_id, NULL, NULL, vc.confirmed_at,
+           substr(trim(vc.note, char(9, 10, 13, 32)), 1, 16384)
+    FROM verification_confirmation vc
+    JOIN task tk ON tk.id = vc.task_id
+    WHERE trim(vc.note, char(9, 10, 13, 32)) <> '';
+
+    INSERT INTO fts_document (entity_kind, entity_id, project_id, workspace_id, task_id, run_id, turn_id, recorded_at, body)
+    SELECT 'verificationGap', vg.id, tk.project_id, tk.workspace_id, vg.task_id, NULL, NULL, vg.accepted_at,
+           substr(trim(
+               CASE vg.conclusion
+                   WHEN 'failed' THEN '失败 failed'
+                   WHEN 'unverified' THEN '未验证 unverified'
+                   ELSE vg.conclusion
+               END
+               || ' ' || vg.reason,
+               char(9, 10, 13, 32)
+           ), 1, 16384)
+    FROM verification_gap_acceptance vg
+    JOIN task tk ON tk.id = vg.task_id
+    WHERE trim(vg.conclusion || ' ' || vg.reason, char(9, 10, 13, 32)) <> '';
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1479,9 +1621,22 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 148 的 Turn 上下文来源 Workspace 列（只用于尚未记录跨 Workspace 上下文的旧库升级测试夹具）。
+    /// 撤去票 153 的核心库 FTS5 索引表与同步触发器（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_fts_for_test(&self) {
+        self.inject_failure_for_test(
+            "DROP TRIGGER IF EXISTS fts_document_ai;
+             DROP TRIGGER IF EXISTS fts_document_ad;
+             DROP TRIGGER IF EXISTS fts_document_au;
+             DROP TABLE IF EXISTS fts_index;
+             DROP TABLE IF EXISTS fts_document;",
+        );
+    }
+
+    /// 撤去票 148 的 Turn 上下文来源 Workspace 列（连同其后票 153 的 FTS5 表；只用于尚未记录跨 Workspace 上下文的旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_turn_context_workspace_for_test(&self) {
+        self.revert_fts_for_test();
         self.inject_failure_for_test(
             "UPDATE turn_context SET workspace_id = NULL;
              ALTER TABLE turn_context DROP COLUMN workspace_id;",

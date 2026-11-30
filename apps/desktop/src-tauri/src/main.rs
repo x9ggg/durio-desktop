@@ -61,17 +61,17 @@ use durio_protocol::app::{
     CopyChoice, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, EraseProjectOutcome, FileDiff,
     FileOperation, FileOperationOutcome, FullBackupCreated, FullBackupInspection,
     FullBackupRestoreOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap,
-    ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
-    ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
-    PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState,
-    ProjectWorkspaceView, RecoveredDraft, RegisterToolchain, RelocateConfirmation,
-    RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome, RunAcceptance,
-    RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
-    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
-    SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored, StartupProgress,
-    StartupReport, StopAnswer, StorageUsage, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
-    ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace,
-    WorkspaceRules, WorkspaceView,
+    HistorySearchQuery, HistorySearchResult, ListDirectory, ListFiles, ModelServiceChange,
+    ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile,
+    OpenWorkspace, PriceBook, PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout,
+    ProjectView, ProjectWatchState, ProjectWorkspaceView, RecoveredDraft, RegisterToolchain,
+    RelocateConfirmation, RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome,
+    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
+    SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs,
+    SearchOutcome, SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored,
+    StartupProgress, StartupReport, StopAnswer, StorageUsage, ToolCallRecords, ToolCandidate,
+    ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState,
+    Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::identification::ProjectIdentification;
@@ -634,6 +634,23 @@ async fn erase_project(
 ) -> Result<EraseProjectOutcome, String> {
     let erasure = host.project_erasure.clone();
     off_main(move || erasure.erase_project(&project_id, &copies)).await?
+}
+
+/// 核心库历史全文检索（票 153、票 19 Q19、D1）：在阻塞线程经独立只读 WAL 连接执行，不占主写锁。
+#[tauri::command]
+async fn search_history(
+    host: State<'_, Host>,
+    query: HistorySearchQuery,
+) -> Result<HistorySearchResult, String> {
+    let store = host.workbench.store().clone();
+    off_main(move || {
+        let db_path = {
+            let guard = store::CoreStore::lock(&store)?;
+            guard.area().core_db()
+        };
+        store::search_history_at(&db_path, &query).map_err(|error| format!("历史搜索失败：{error}"))
+    })
+    .await?
 }
 
 #[tauri::command]
@@ -1775,6 +1792,7 @@ fn main() {
             storage_usage,
             preview_project_erasure,
             erase_project,
+            search_history,
             git_tree_status,
             git_panel_action,
             git_panel_records,

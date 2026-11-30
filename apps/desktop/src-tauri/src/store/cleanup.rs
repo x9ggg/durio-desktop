@@ -655,6 +655,7 @@ fn clear(
     })?;
     scrub_requirement(tx, &task, run_id, CLEARED_INPUT)?;
     scrub_check_problems(tx, run_id)?;
+    super::fts::delete_for_cleaned_run(tx, run_id)?;
     tx.execute(
         "UPDATE run SET output = NULL, content_cleared_at = ?2 WHERE id = ?1",
         params![run_id, now],

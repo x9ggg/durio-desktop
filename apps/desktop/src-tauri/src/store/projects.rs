@@ -352,6 +352,7 @@ impl CoreStore {
         if changed == 0 {
             return Err(ProjectError::NotFound(project_id.to_owned()));
         }
+        super::fts::upsert_project_title(&tx, project_id, &name, now_millis())?;
         let record = require_project_record(&tx, project_id)?;
         tx.commit()?;
         Ok(record)
@@ -1191,6 +1192,7 @@ fn create_project_workspace(
          VALUES (?1, ?2, ?3, ?4)",
         params![project_id, now, name, now],
     )?;
+    super::fts::upsert_project_title(tx, &project_id, &name, now)?;
     tx.execute(
         "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
