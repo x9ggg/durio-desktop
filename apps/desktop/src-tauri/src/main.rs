@@ -239,11 +239,9 @@ async fn create_full_backup(
         }
     };
     let app_version = app.package_info().version.to_string();
-    let (area, blobs, protected, _) = host.backup_parts();
-    off_main(move || {
-        full_backup::create_backup(&area, &blobs, &protected, &parent, &app_version).map(Some)
-    })
-    .await?
+    host.create_full_backup(&parent, &app_version)
+        .await
+        .map(Some)
 }
 
 /// 纯只读检验完整备份（票 151、票 19 Q12）：同时支持实时 `Host` 与 `BlockedStartup`（预留票 152）；
@@ -268,19 +266,13 @@ async fn inspect_full_backup(
             picked
         }
     };
-    let (area, model_sources) = if let Some(host) = app.try_state::<Host>() {
-        let (area, _, _, sources) = host.backup_parts();
-        (area, sources)
+    if let Some(host) = app.try_state::<Host>() {
+        host.inspect_full_backup(&dir).await.map(Some)
     } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
-        let (area, sources, _) = blocked.backup_parts();
-        (area, sources)
+        blocked.inspect_full_backup(&dir).await.map(Some)
     } else {
-        return Err("应用尚未取得数据区独占权，无法检验完整备份".into());
-    };
-    off_main(move || {
-        full_backup::inspect_backup(&dir, &area, store::SCHEMA_VERSION, &model_sources).map(Some)
-    })
-    .await?
+        Err("应用尚未取得数据区独占权，无法检验完整备份".into())
+    }
 }
 
 /// 从完整备份恢复（票 151、票 19 Q12）：支持实时 `Host`（先执行全局 Q6 拦截与停机关闭核心库）
@@ -294,19 +286,7 @@ async fn restore_from_full_backup(
     let outcome = if let Some(host) = app.try_state::<Host>() {
         host.restore_from_full_backup(&dir).await?
     } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
-        let (area, model_sources, corrupt_suffix) = blocked.backup_parts();
-        off_main(move || {
-            let blobs = blob_store::BlobStore::new(area.clone());
-            full_backup::restore_backup(
-                &area,
-                &blobs,
-                &dir,
-                store::SCHEMA_VERSION,
-                &model_sources,
-                corrupt_suffix,
-            )
-        })
-        .await??
+        blocked.restore_from_full_backup(&dir).await?
     } else {
         return Err("应用尚未取得数据区独占权，无法从完整备份恢复".into());
     };

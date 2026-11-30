@@ -1246,10 +1246,55 @@ async fn live_host_restore_refuses_active_execution_with_zero_mutation_and_succe
         (ws, ap_id, rules[0].id)
     };
 
-    let created = host.create_full_backup(out_dir.path(), "0.1.0").unwrap();
+    let created = host
+        .create_full_backup(out_dir.path(), "0.1.0")
+        .await
+        .unwrap();
     let backup_dir = PathBuf::from(&created.directory);
-    let inspected = host.inspect_full_backup(&backup_dir).unwrap();
+    let inspected = host.inspect_full_backup(&backup_dir).await.unwrap();
     assert!(inspected.valid, "{inspected:?}");
+
+    // 1. 宿主侧 create_full_backup 与 restore_from_full_backup 共用序列化互斥锁，并发请求必须以忙碌拒绝。
+    {
+        let _held = host.lock_full_backup_op_for_test();
+        let create_busy = host
+            .create_full_backup(out_dir.path(), "0.1.0")
+            .await
+            .unwrap_err();
+        assert!(create_busy.contains("正在进行"), "{create_busy}");
+        let restore_busy = host.restore_from_full_backup(&backup_dir).await.unwrap();
+        assert!(
+            matches!(
+                restore_busy,
+                FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::Busy { .. }
+                }
+            ),
+            "expected Busy refusal while full_backup_op is held, got: {restore_busy:?}"
+        );
+    }
+
+    // 2. 退出确认流程进行中（QuitPhase::Review）时，创建备份与恢复均被拒绝，取消退出后恢复可用。
+    {
+        let quit_view = host.request_quit().unwrap();
+        let quit_id = quit_view.id.expect("quit request should carry an id");
+        let create_during_quit = host
+            .create_full_backup(out_dir.path(), "0.1.0")
+            .await
+            .unwrap_err();
+        assert!(create_during_quit.contains("退出"), "{create_during_quit}");
+        let restore_during_quit = host.restore_from_full_backup(&backup_dir).await.unwrap();
+        assert!(
+            matches!(
+                restore_during_quit,
+                FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::Busy { .. }
+                }
+            ),
+            "expected Busy refusal during QuitPhase::Review, got: {restore_during_quit:?}"
+        );
+        host.cancel_quit(&quit_id).unwrap();
+    }
 
     // 制造全局 Q6 活跃阻塞项（在途 Git 操作，不受 Gateway 降级重试影响）-> 实时恢复必须拒绝且核心库零改动。
     let grant = durio_protocol::supervisor::ExecutionGrant {
@@ -1313,10 +1358,32 @@ async fn live_host_restore_refuses_active_execution_with_zero_mutation_and_succe
     host.runs.remove_workspace_rule(rule_id).unwrap();
     Host::change_model_service(&host.runs, &host.model, ModelServiceChange::Revoke).unwrap();
 
+    // 捕获恢复前的受理票据：恢复封锁受理后，旧票据提交、新受理与迟到退出请求均不得突破防线。
+    let pre_restore_admission = host.lifecycle.enter().unwrap();
+
     let outcome = host.restore_from_full_backup(&backup_dir).await.unwrap();
     let FullBackupRestoreOutcome::Restored { replaced, .. } = outcome else {
         panic!("expected live restore to succeed when idle, got: {outcome:?}");
     };
+    assert!(
+        pre_restore_admission.commit(|| Ok(())).is_err(),
+        "pre-restore admission must fail once restore seals lifecycle"
+    );
+    assert!(
+        host.lifecycle.enter().is_err(),
+        "new admissions must be rejected once restore seals lifecycle"
+    );
+    let late_quit = host.lifecycle.request(Vec::new());
+    assert!(
+        late_quit.id.is_none(),
+        "late quit request must not open a cancelable Review flow after restore seal: {late_quit:?}"
+    );
+    assert!(
+        host.create_full_backup(out_dir.path(), "0.1.0")
+            .await
+            .is_err(),
+        "create_full_backup must be refused after restore seals/shuts down host"
+    );
     assert!(Path::new(&replaced).join("core.db").is_file());
     assert!(Path::new(&replaced).join("providers.noindex").exists());
     drop(host);
@@ -1386,10 +1453,27 @@ async fn blocked_startup_inspects_and_restores_full_backup_with_corrupt_suffix_w
     let Launched::Blocked(blocked) = start_test_host(data.path(), credentials.clone()).await else {
         panic!("damaged store must block startup");
     };
-    let inspected = blocked.inspect_full_backup(&backup_dir).unwrap();
+    let inspected = blocked.inspect_full_backup(&backup_dir).await.unwrap();
     assert!(inspected.valid, "{inspected:?}");
 
-    let outcome = blocked.restore_from_full_backup(&backup_dir).unwrap();
+    // BlockedStartup 上 snapshot restore 与 full-backup restore 共用序列化互斥锁，并发调用必须拒绝。
+    {
+        let _held = blocked.lock_restore_for_test();
+        let busy_full = blocked.restore_from_full_backup(&backup_dir).await.unwrap();
+        assert!(
+            matches!(
+                busy_full,
+                FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::Busy { .. }
+                }
+            ),
+            "expected Busy refusal while BlockedStartup restore_lock is held: {busy_full:?}"
+        );
+        let busy_snap = blocked.restore_snapshot("core-v53.db").unwrap_err();
+        assert!(busy_snap.contains("正在进行"), "{busy_snap}");
+    }
+
+    let outcome = blocked.restore_from_full_backup(&backup_dir).await.unwrap();
     let FullBackupRestoreOutcome::Restored { replaced, .. } = outcome else {
         panic!("blocked startup restore must succeed: {outcome:?}");
     };
@@ -1410,4 +1494,109 @@ async fn blocked_startup_inspects_and_restores_full_backup_with_corrupt_suffix_w
         "restored run is readable"
     );
     restarted.shutdown().await;
+}
+
+#[test]
+fn inspect_backup_rejects_wal_mode_core_db_and_stray_sqlite_sidecars() {
+    let data = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let out_dir = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+    let _store = CoreStore::open(area.clone()).unwrap().0;
+    let blobs = BlobStore::new(area.clone());
+    let protected = ProtectedDirs::new(home.path(), area.root());
+    let sources = ModelSources::new(
+        Box::new(|_| None),
+        Arc::new(FakeCredentials::default()),
+        KEYCHAIN_SERVICE.into(),
+    );
+
+    let created = create_backup(&area, &blobs, &protected, out_dir.path(), "0.1.0").unwrap();
+    let base_dir = PathBuf::from(&created.directory);
+
+    // 1. 任意未受清单保护的 SQLite 附属文件（-wal / -shm / -journal）均须被拒绝。
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let dir = out_dir.path().join(format!("sidecar{suffix}"));
+        copy_dir_recursive(&base_dir, &dir);
+        std::fs::write(dir.join(format!("core.db{suffix}")), b"stray sidecar").unwrap();
+        let res = inspect_backup(&dir, &area, SCHEMA_VERSION, &sources).unwrap();
+        assert!(!res.valid, "sidecar {suffix} must be refused");
+        assert!(
+            res.refusal
+                .as_deref()
+                .unwrap_or("")
+                .contains("未受清单保护的 SQLite 附属文件"),
+            "unexpected refusal for {suffix}: {:?}",
+            res.refusal
+        );
+    }
+
+    // 2. 即使重新计算了 manifest 中的 SHA-256 且无附属文件，处于 WAL 模式（头字节 18/19 == 2）的 core.db 也必须被拒绝。
+    let wal_dir = out_dir.path().join("wal-mode-core-db");
+    copy_dir_recursive(&base_dir, &wal_dir);
+    let wal_db = wal_dir.join("core.db");
+    {
+        let conn = Connection::open(&wal_db).unwrap();
+        let mode: String = conn
+            .pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))
+            .unwrap();
+        assert_eq!(mode.to_ascii_lowercase(), "wal");
+    }
+    for suffix in ["-wal", "-shm"] {
+        let _ = std::fs::remove_file(wal_dir.join(format!("core.db{suffix}")));
+    }
+    let (new_bytes, new_sha) = super::hash_file(&wal_db).unwrap();
+    let manifest_path = wal_dir.join(MANIFEST_FILE);
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    manifest["coreDb"]["bytes"] = serde_json::json!(new_bytes);
+    manifest["coreDb"]["sha256"] = serde_json::json!(new_sha);
+    std::fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let res = inspect_backup(&wal_dir, &area, SCHEMA_VERSION, &sources).unwrap();
+    assert!(!res.valid, "WAL-mode core.db must be refused");
+    assert!(
+        res.refusal
+            .as_deref()
+            .unwrap_or("")
+            .contains("WAL 日志模式"),
+        "unexpected WAL refusal: {:?}",
+        res.refusal
+    );
+}
+
+#[test]
+fn lifecycle_seal_if_idle_enforces_atomic_admission_closure_and_cannot_be_reopened() {
+    let lifecycle = Arc::new(crate::lifecycle::Lifecycle::default());
+
+    // 1. 回调返回 Err（模拟 Q6 阻塞项）时不得封锁受理，后续 enter() 仍成功。
+    let blocked = lifecycle.seal_if_idle(|| Err::<(), &str>("active blocker"));
+    assert_eq!(blocked, Ok(Err("active blocker")));
+    assert!(lifecycle.is_idle_accepting());
+    assert!(lifecycle.enter().is_ok());
+
+    // 2. 处于 QuitPhase::Review 时拒绝封锁，取消退出后恢复可封锁。
+    let review = lifecycle.request(Vec::new());
+    let review_id = review.id.clone().expect("review should allocate quit id");
+    assert!(!lifecycle.is_idle_accepting());
+    assert!(lifecycle.seal_if_idle(|| Ok::<(), ()>(())).is_err());
+    lifecycle.cancel(&review_id).unwrap();
+    assert!(lifecycle.is_idle_accepting());
+
+    // 3. 预捕获的 Admission 在 seal_if_idle 成功后立刻失效，新 enter()/decide() 均被拒，
+    //    且后续 request()/cancel() 绝不能重新打开受理。
+    let pre_seal = lifecycle.enter().unwrap();
+    assert_eq!(lifecycle.seal_if_idle(|| Ok::<(), ()>(())), Ok(Ok(())));
+    assert!(!lifecycle.is_idle_accepting());
+    assert!(pre_seal.commit(|| Ok(())).is_err());
+    assert!(lifecycle.enter().is_err());
+    assert!(lifecycle.decide(|| ()).is_err());
+    let late = lifecycle.request(Vec::new());
+    assert!(late.id.is_none());
+    assert!(lifecycle.cancel(&review_id).is_err());
+    assert!(lifecycle.enter().is_err());
 }

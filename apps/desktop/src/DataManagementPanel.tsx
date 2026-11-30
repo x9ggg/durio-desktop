@@ -1,12 +1,13 @@
 // 全局「数据管理」面板（票 151；规格 150 §1、D3）：提供「创建完整备份」与「从完整备份恢复」入口，
 // 并预留清晰的独立分节供票 152 挂载「核心库完整性核对」。判断与文案投影全部位于 dataManagementView.ts。
 import { invoke } from '@tauri-apps/api/core';
-import { Fragment, useMemo, useReducer, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import type { FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome } from '@durio/protocol';
 import {
   describeBackupInspection,
   describeCreatedBackup,
   initialDataManagementState,
+  isDataManagementBusy,
   reduceDataManagement,
 } from './dataManagementView.ts';
 import { DOT, type Tone } from './runView.ts';
@@ -18,6 +19,15 @@ export type DataManagementPanelProps = {
 
 export function DataManagementPanel({ integritySection }: DataManagementPanelProps = {}) {
   const [state, dispatch] = useReducer(reduceDataManagement, undefined, initialDataManagementState);
+  const mountedRef = useRef(true);
+  const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const createdView = useMemo(
     () => (state.createdBackup ? describeCreatedBackup(state.createdBackup) : undefined),
@@ -28,39 +38,52 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
     [state.inspection],
   );
 
-  const busy = state.creatingBackup || state.inspectingBackup || state.restoringBackup || state.restored;
+  const busy = isDataManagementBusy(state);
 
   async function handleCreateBackup() {
+    if (busy || inFlightRef.current) return;
+    inFlightRef.current = true;
     dispatch({ type: 'beginCreate' });
     try {
       const created = await invoke<FullBackupCreated | null>('create_full_backup', { targetDir: null });
+      if (!mountedRef.current) return;
       if (created === null) dispatch({ type: 'cancelCreate' });
       else dispatch({ type: 'finishCreate', created });
     } catch (error) {
-      dispatch({ type: 'failCreate', error });
+      if (mountedRef.current) dispatch({ type: 'failCreate', error });
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
   async function handleInspectBackup() {
+    if (busy || inFlightRef.current) return;
+    inFlightRef.current = true;
     dispatch({ type: 'beginInspect' });
     try {
       const inspection = await invoke<FullBackupInspection | null>('inspect_full_backup', { backupDir: null });
+      if (!mountedRef.current) return;
       if (inspection === null) dispatch({ type: 'cancelInspect' });
       else dispatch({ type: 'finishInspect', inspection });
     } catch (error) {
-      dispatch({ type: 'failInspect', error });
+      if (mountedRef.current) dispatch({ type: 'failInspect', error });
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
   async function handleConfirmRestore() {
-    if (!state.inspection?.valid) return;
+    if (busy || inFlightRef.current || !state.inspection?.valid) return;
     const backupDir = state.inspection.directory;
+    inFlightRef.current = true;
     dispatch({ type: 'beginRestore' });
     try {
       const outcome = await invoke<FullBackupRestoreOutcome>('restore_from_full_backup', { backupDir });
-      dispatch({ type: 'finishRestore', outcome });
+      if (mountedRef.current) dispatch({ type: 'finishRestore', outcome });
     } catch (error) {
-      dispatch({ type: 'failRestore', error });
+      if (mountedRef.current) dispatch({ type: 'failRestore', error });
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
@@ -197,7 +220,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
               {inspectionView.canConfirm && (
                 <button
                   type="button"
-                  disabled={state.restoringBackup || state.restored}
+                  disabled={busy}
                   onClick={() => void handleConfirmRestore()}
                   className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
                 >
@@ -206,7 +229,7 @@ export function DataManagementPanel({ integritySection }: DataManagementPanelPro
               )}
               <button
                 type="button"
-                disabled={state.restoringBackup}
+                disabled={busy}
                 onClick={() => dispatch({ type: 'closeInspection' })}
                 className="rounded-md border border-line px-3 py-1.5 text-sm text-primary disabled:opacity-50"
               >

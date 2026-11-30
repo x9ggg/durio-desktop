@@ -6,6 +6,7 @@ import {
   describeCreatedBackup,
   describeRestoreOutcome,
   initialDataManagementState,
+  isDataManagementBusy,
   reduceDataManagement,
 } from './dataManagementView.ts';
 
@@ -274,4 +275,58 @@ test('reduceDataManagement handles create, cancel, inspect, Q6 refusal, and rest
   assert.equal(state.inspection, undefined);
   assert.equal(state.restoreBlockers.length, 0);
   assert.match(state.restoreNotice?.detail ?? '', /\/data\/replaced\/core-123/);
+});
+
+test('isDataManagementBusy and reduceDataManagement enforce mutual exclusion across create, inspect, and restore', () => {
+  let state = initialDataManagementState();
+  assert.equal(isDataManagementBusy(state), false);
+
+  // Open a valid inspection dialog first, then start creating a backup.
+  state = reduceDataManagement(state, { type: 'beginInspect' });
+  assert.equal(isDataManagementBusy(state), true);
+  assert.equal(
+    reduceDataManagement(state, { type: 'beginCreate' }).creatingBackup,
+    false,
+    'beginCreate must be ignored while inspectingBackup is true',
+  );
+  state = reduceDataManagement(state, { type: 'finishInspect', inspection: VALID_INSPECTION });
+  assert.equal(isDataManagementBusy(state), false);
+
+  // While creatingBackup is true, beginRestore, beginInspect, and closeInspection must all be ignored.
+  state = reduceDataManagement(state, { type: 'beginCreate' });
+  assert.equal(isDataManagementBusy(state), true);
+  const afterRestoreAttempt = reduceDataManagement(state, { type: 'beginRestore' });
+  assert.equal(afterRestoreAttempt.restoringBackup, false, 'beginRestore must be ignored while creatingBackup is true');
+  assert.equal(afterRestoreAttempt, state);
+  assert.equal(
+    reduceDataManagement(state, { type: 'beginInspect' }).inspectingBackup,
+    false,
+    'beginInspect must be ignored while creatingBackup is true',
+  );
+  assert.equal(
+    reduceDataManagement(state, { type: 'closeInspection' }).inspection,
+    VALID_INSPECTION,
+    'closeInspection must be ignored while creatingBackup is true',
+  );
+
+  // Finish create, run restore to completion, and confirm all operations stay locked once restored is true.
+  state = reduceDataManagement(state, { type: 'finishCreate', created: SAMPLE_CREATED });
+  assert.equal(isDataManagementBusy(state), false);
+  state = reduceDataManagement(state, { type: 'beginRestore' });
+  state = reduceDataManagement(state, {
+    type: 'finishRestore',
+    outcome: {
+      outcome: 'restored',
+      backup: VALID_INSPECTION.directory,
+      replaced: '/data/replaced/core-456',
+      restoredBlobs: 1,
+      keptBlobs: 0,
+      missingBlobs: [],
+      credentials: [],
+    },
+  });
+  assert.equal(isDataManagementBusy(state), true);
+  assert.equal(reduceDataManagement(state, { type: 'beginCreate' }), state);
+  assert.equal(reduceDataManagement(state, { type: 'beginInspect' }), state);
+  assert.equal(reduceDataManagement(state, { type: 'beginRestore' }), state);
 });

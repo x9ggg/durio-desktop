@@ -563,6 +563,7 @@ fn validate_backup(
         }
         SnapshotSchema::Version { .. } => {}
     }
+    reject_wal_and_sidecars(&core_db_path).map_err(fail_with_manifest)?;
 
     let snap_conn = Connection::open_with_flags(&core_db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(|e| fail_with_manifest(format!("无法以只读方式打开备份核心库：{e}")))?;
@@ -772,6 +773,34 @@ fn safe_relative_file(base: &Path, rel: &str) -> Result<PathBuf, String> {
         return Err(format!("路径 {rel} 不是普通文件"));
     }
     Ok(cur)
+}
+
+fn reject_wal_and_sidecars(core_db_path: &Path) -> Result<(), String> {
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let mut raw = core_db_path.as_os_str().to_os_string();
+        raw.push(suffix);
+        let sidecar = PathBuf::from(raw);
+        if sidecar.symlink_metadata().is_ok() {
+            let name = sidecar
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| format!("core.db{suffix}"));
+            return Err(format!(
+                "备份目录包含未受清单保护的 SQLite 附属文件 {name}，无法确认核心库自包含完整"
+            ));
+        }
+    }
+    let mut header = [0u8; 20];
+    let mut file =
+        File::open(core_db_path).map_err(|e| format!("无法读取备份核心库文件头：{e}"))?;
+    file.read_exact(&mut header)
+        .map_err(|e| format!("无法读取备份核心库文件头：{e}"))?;
+    // SQLite 文件头字节 18（写版本）与 19（读版本）：1 = rollback journal，2 = WAL。
+    // `VACUUM INTO` 生成的自包含快照必为非 WAL；含 WAL 标记的文件在只读打开或单文件复制时可能与附属日志分歧。
+    if header[18] == 2 || header[19] == 2 {
+        return Err("备份核心库处于 WAL 日志模式（非自包含快照），已拒绝恢复".into());
+    }
+    Ok(())
 }
 
 fn collect_referenced_blobs(conn: &Connection) -> Result<BTreeSet<String>, String> {

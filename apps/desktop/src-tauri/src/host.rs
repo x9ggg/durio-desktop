@@ -5,12 +5,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use durio_platform::Platform;
-#[cfg(test)]
-use durio_protocol::app::{FullBackupCreated, FullBackupInspection};
 use durio_protocol::app::{
-    FullBackupRestoreOutcome, FullBackupRestoreRefusal, GatewayStatusUpdate, ModelServiceChange,
-    ModelServiceChanged, SnapshotRestoreOptions, SnapshotRestored, StartupPhase, StartupReport,
-    StoreStartup, ToolchainStartup,
+    FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, FullBackupRestoreRefusal,
+    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, SnapshotRestoreOptions,
+    SnapshotRestored, StartupPhase, StartupReport, StoreStartup, ToolchainStartup,
 };
 use tokio::sync::watch;
 
@@ -59,6 +57,8 @@ pub struct BlockedStartup {
     pub report: StartupReport,
     area: Arc<AppDataArea>,
     model: Arc<ModelSources>,
+    /// 序列化快照恢复与完整备份恢复，防止并发写入 `core.db.partial` 与移旁竞态（票 151）。
+    restore_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl BlockedStartup {
@@ -66,7 +66,7 @@ impl BlockedStartup {
         self.area.exit_blocked();
     }
 
-    pub(crate) fn backup_parts(&self) -> (Arc<AppDataArea>, Arc<ModelSources>, bool) {
+    fn backup_parts(&self) -> (Arc<AppDataArea>, Arc<ModelSources>, bool) {
         let corrupt_suffix = matches!(
             self.report.store,
             StoreStartup::Damaged { .. }
@@ -76,26 +76,56 @@ impl BlockedStartup {
         (self.area.clone(), self.model.clone(), corrupt_suffix)
     }
 
-    #[cfg(test)]
-    pub fn inspect_full_backup(&self, backup_dir: &Path) -> Result<FullBackupInspection, String> {
-        crate::full_backup::inspect_backup(backup_dir, &self.area, SCHEMA_VERSION, &self.model)
+    /// 纯只读检验完整备份（票 151，供启动受阻页与票 152 恢复入口共用）。
+    pub async fn inspect_full_backup(
+        &self,
+        backup_dir: &Path,
+    ) -> Result<FullBackupInspection, String> {
+        let (area, model, _) = self.backup_parts();
+        let backup_path = backup_dir.to_path_buf();
+        tokio::task::spawn_blocking(move || {
+            crate::full_backup::inspect_backup(&backup_path, &area, SCHEMA_VERSION, &model)
+        })
+        .await
+        .map_err(|e| format!("检验完整备份任务未完成：{e}"))?
     }
 
-    #[cfg(test)]
-    pub fn restore_from_full_backup(
+    /// 从完整备份恢复（票 151）：与 `restore_snapshot` 共用序列化互斥锁，避免并发写 `core.db.partial`。
+    pub async fn restore_from_full_backup(
         &self,
         backup_dir: &Path,
     ) -> Result<FullBackupRestoreOutcome, String> {
+        let Ok(guard) = self.restore_lock.clone().try_lock_owned() else {
+            return Ok(FullBackupRestoreOutcome::Refused {
+                reason: FullBackupRestoreRefusal::Busy {
+                    detail: "已有一次恢复操作正在进行，请稍候".into(),
+                },
+            });
+        };
         let (area, model, corrupt_suffix) = self.backup_parts();
-        let blobs = BlobStore::new(area.clone());
-        crate::full_backup::restore_backup(
-            &area,
-            &blobs,
-            backup_dir,
-            SCHEMA_VERSION,
-            &model,
-            corrupt_suffix,
-        )
+        let backup_path = backup_dir.to_path_buf();
+        tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            let blobs = BlobStore::new(area.clone());
+            crate::full_backup::restore_backup(
+                &area,
+                &blobs,
+                &backup_path,
+                SCHEMA_VERSION,
+                &model,
+                corrupt_suffix,
+            )
+        })
+        .await
+        .map_err(|e| format!("从完整备份恢复任务未完成：{e}"))?
+    }
+
+    #[cfg(test)]
+    pub(crate) fn lock_restore_for_test(&self) -> tokio::sync::OwnedMutexGuard<()> {
+        self.restore_lock
+            .clone()
+            .try_lock_owned()
+            .expect("test restore lock should be uncontended")
     }
 
     fn offers_snapshot_restore(&self) -> Result<(), String> {
@@ -113,6 +143,9 @@ impl BlockedStartup {
 
     /// 恢复的结果追加到宿主日志；之后由调用者重新走启动流程。
     pub fn restore_snapshot(&self, name: &str) -> Result<SnapshotRestored, String> {
+        let Ok(_guard) = self.restore_lock.try_lock() else {
+            return Err("已有一次恢复操作正在进行，请稍候".into());
+        };
         self.offers_snapshot_restore()?;
         let result = crate::snapshot_restore::restore(&self.area, name, SCHEMA_VERSION);
         let mut record = serde_json::json!({
@@ -167,8 +200,8 @@ pub struct Host {
     area: Arc<AppDataArea>,
     /// 与后台维护作业共享的唯一 BlobStore 实例，保证备份与恢复持 `export_hold()` 同源协调（票 151）。
     blobs: Arc<BlobStore>,
-    /// 序列化完整备份恢复操作，防止并发恢复与退出交错（票 151）。
-    full_backup_restore: tokio::sync::Mutex<()>,
+    /// 序列化完整备份创建与恢复操作，防止 `VACUUM INTO` 快照、恢复移旁与退出交错（票 151）。
+    full_backup_op: Arc<tokio::sync::Mutex<()>>,
     /// 工作台的「打开文件夹」与当前 Workspace（票 49）；核心库经它与 Run 编排访问。
     pub workbench: Arc<Workbench>,
     /// 打开、编辑并保存当前 Workspace 的文件（票 50）。
@@ -366,6 +399,7 @@ impl Host {
                 report: startup,
                 area,
                 model,
+                restore_lock: Arc::new(tokio::sync::Mutex::new(())),
             })));
         };
         let blobs = Arc::new(BlobStore::new(area.clone()));
@@ -492,7 +526,7 @@ impl Host {
             startup,
             area,
             blobs,
-            full_backup_restore: tokio::sync::Mutex::new(()),
+            full_backup_op: Arc::new(tokio::sync::Mutex::new(())),
             editor: Arc::new(Editor::new(workbench.clone(), writes.clone())),
             project: Arc::new(ProjectFiles::new(
                 workbench.clone(),
@@ -710,49 +744,69 @@ impl Host {
         )
     }
 
-    /// 创建完整备份（票 151）。
-    #[cfg(test)]
-    pub fn create_full_backup(
+    /// 创建完整备份（票 151）：与 `restore_from_full_backup` 共用序列化锁，并核查退出／受理状态，
+    /// 避免只读快照 `VACUUM INTO` 期间被并发恢复或停机移旁 `core.db`。
+    pub async fn create_full_backup(
         &self,
         parent_dir: &Path,
         app_version: &str,
     ) -> Result<FullBackupCreated, String> {
-        crate::full_backup::create_backup(
-            &self.area,
-            &self.blobs,
-            self.workbench.protected(),
-            parent_dir,
-            app_version,
-        )
+        let Ok(guard) = self.full_backup_op.clone().try_lock_owned() else {
+            return Err("已有完整备份创建或恢复正在进行，请稍候再试".into());
+        };
+        if self.has_shutdown_started() || !self.lifecycle.is_idle_accepting() {
+            return Err("应用正在退出或重启，不能创建完整备份".into());
+        }
+        let (area, blobs, protected, _) = self.backup_parts();
+        let parent = parent_dir.to_path_buf();
+        let version = app_version.to_owned();
+        tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            crate::full_backup::create_backup(&area, &blobs, &protected, &parent, &version)
+        })
+        .await
+        .map_err(|e| format!("创建完整备份任务未完成：{e}"))?
     }
 
     /// 纯只读检验完整备份（票 151）。
+    pub async fn inspect_full_backup(
+        &self,
+        backup_dir: &Path,
+    ) -> Result<FullBackupInspection, String> {
+        let (area, _, _, sources) = self.backup_parts();
+        let backup_path = backup_dir.to_path_buf();
+        tokio::task::spawn_blocking(move || {
+            crate::full_backup::inspect_backup(&backup_path, &area, SCHEMA_VERSION, &sources)
+        })
+        .await
+        .map_err(|e| format!("检验完整备份任务未完成：{e}"))?
+    }
+
     #[cfg(test)]
-    pub fn inspect_full_backup(&self, backup_dir: &Path) -> Result<FullBackupInspection, String> {
-        crate::full_backup::inspect_backup(
-            backup_dir,
-            &self.area,
-            SCHEMA_VERSION,
-            self.model.sources(),
-        )
+    pub(crate) fn lock_full_backup_op_for_test(&self) -> tokio::sync::OwnedMutexGuard<()> {
+        self.full_backup_op
+            .clone()
+            .try_lock_owned()
+            .expect("test full_backup_op lock should be uncontended")
     }
 
     /// 实时宿主从完整备份恢复（票 151）：
     /// 序列化保护 → 校验备份 → 全局 Q6 活跃执行拦截（零改动）→ 预落盘 `core.db.partial` 与补齐／修复 Blob
-    /// → 复核全局 Q6 → 停机收束维护作业／Gateway／监督器 → 关闭 `CoreStore` 文件句柄 → 原子移旁原库与
-    /// `providers.noindex/` 到 `replaced/core-<ms>/` 并安装新核心库，写 `RULES_PENDING` 标记供重启重放账本。
+    /// → 在 `lifecycle.state` → `CoreStore` 临界区内原子复核全局 Q6 并永久封锁新受理 → 停机收束维护作业／
+    /// Gateway／监督器 → 关闭 `CoreStore` 文件句柄 → 原子移旁原库与 `providers.noindex/` 到
+    /// `replaced/core-<ms>/` 并安装新核心库，写 `RULES_PENDING` 标记供重启重放账本。
     pub async fn restore_from_full_backup(
         &self,
         backup_dir: &Path,
     ) -> Result<FullBackupRestoreOutcome, String> {
-        let Ok(_guard) = self.full_backup_restore.try_lock() else {
+        let Ok(_guard) = self.full_backup_op.try_lock() else {
             return Ok(FullBackupRestoreOutcome::Refused {
                 reason: FullBackupRestoreRefusal::Busy {
-                    detail: "已有一次完整备份恢复正在进行，请稍候".into(),
+                    detail: "已有完整备份创建或恢复正在进行，请稍候".into(),
                 },
             });
         };
-        if self.has_shutdown_started() {
+        if self.has_shutdown_started() || !self.lifecycle.is_idle_accepting() {
             return Ok(FullBackupRestoreOutcome::Refused {
                 reason: FullBackupRestoreRefusal::Busy {
                     detail: "应用正在退出或重启，不能开始恢复".into(),
@@ -761,21 +815,7 @@ impl Host {
         }
 
         // 1. 先纯只读检验备份（不改动任何文件）。
-        let (area, blobs, _, model_sources) = self.backup_parts();
-        let backup_path = backup_dir.to_path_buf();
-        let inspect_area = area.clone();
-        let inspect_sources = model_sources.clone();
-        let inspect_path = backup_path.clone();
-        let inspection = tokio::task::spawn_blocking(move || {
-            crate::full_backup::inspect_backup(
-                &inspect_path,
-                &inspect_area,
-                SCHEMA_VERSION,
-                &inspect_sources,
-            )
-        })
-        .await
-        .map_err(|e| format!("检验完整备份任务未完成：{e}"))??;
+        let inspection = self.inspect_full_backup(backup_dir).await?;
         if !inspection.valid {
             return Ok(FullBackupRestoreOutcome::Refused {
                 reason: FullBackupRestoreRefusal::InvalidBackup {
@@ -786,7 +826,7 @@ impl Host {
             });
         }
 
-        // 2. 核查全局 Q6 活跃执行（存在任意阻塞项直接拒绝，零文件改动）。
+        // 2. 预核查全局 Q6 活跃执行（存在任意阻塞项直接拒绝，零文件改动）。
         let blockers = {
             let store = CoreStore::lock(self.workbench.store())?;
             store
@@ -800,6 +840,8 @@ impl Host {
         }
 
         // 3. 在停机前于阻塞线程复制 core.db.partial 并补齐／修复缺失或损坏 Blob。
+        let (area, blobs, _, model_sources) = self.backup_parts();
+        let backup_path = backup_dir.to_path_buf();
         let prepared = tokio::task::spawn_blocking(move || {
             crate::full_backup::prepare_restore(
                 &area,
@@ -816,29 +858,49 @@ impl Host {
             Err(reason) => return Ok(FullBackupRestoreOutcome::Refused { reason }),
         };
 
-        // 4. 停机前再复核一次全局 Q6 与退出状态，封闭准备阶段的并发窗口。
-        if self.has_shutdown_started() {
-            prepared.discard();
-            return Ok(FullBackupRestoreOutcome::Refused {
-                reason: FullBackupRestoreRefusal::Busy {
-                    detail: "应用正在退出或重启，已取消本次恢复".into(),
-                },
-            });
+        // 4. 在与所有执行入口及退出流程共用的 `lifecycle.state` → `CoreStore` 锁序内原子复核全局 Q6
+        //    与退出状态；仅在确认空闲且无阻塞项时永久关闭受理并推进 epoch，彻底封闭 Q6 TOCTOU 窗口。
+        enum SealReject {
+            Busy(String),
+            Blockers(Vec<durio_protocol::app::ExecutionBlocker>),
+            Error(String),
         }
-        let blockers = {
-            let store = CoreStore::lock(self.workbench.store())?;
-            store
+        let sealed = self.lifecycle.seal_if_idle(|| {
+            if self.has_shutdown_started() {
+                return Err(SealReject::Busy(
+                    "应用正在退出或重启，已取消本次恢复".into(),
+                ));
+            }
+            let store = CoreStore::lock(self.workbench.store()).map_err(SealReject::Error)?;
+            let blockers = store
                 .all_execution_blockers()
-                .map_err(|e| format!("停机前复核活跃执行状态失败：{e}"))?
-        };
-        if !blockers.is_empty() {
-            prepared.discard();
-            return Ok(FullBackupRestoreOutcome::Refused {
-                reason: FullBackupRestoreRefusal::ActiveExecutions { blockers },
-            });
+                .map_err(|e| SealReject::Error(format!("停机前复核活跃执行状态失败：{e}")))?;
+            if !blockers.is_empty() {
+                return Err(SealReject::Blockers(blockers));
+            }
+            Ok(())
+        });
+        match sealed {
+            Err(detail) | Ok(Err(SealReject::Busy(detail))) => {
+                prepared.discard();
+                return Ok(FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::Busy { detail },
+                });
+            }
+            Ok(Err(SealReject::Blockers(blockers))) => {
+                prepared.discard();
+                return Ok(FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::ActiveExecutions { blockers },
+                });
+            }
+            Ok(Err(SealReject::Error(err))) => {
+                prepared.discard();
+                return Err(err);
+            }
+            Ok(Ok(())) => {}
         }
 
-        // 4. 停止维护作业、Gateway、监督器与后台任务，再关闭核心库文件句柄并原子移旁替换。
+        // 5. 停止维护作业、Gateway、监督器与后台任务，再关闭核心库文件句柄并原子移旁替换。
         self.shutdown().await;
         let area = self.area.clone();
         let store_arc = self.workbench.store().clone();
@@ -1800,6 +1862,7 @@ mod tests {
             },
             area,
             model: Arc::new(ModelSources::unconfigured()),
+            restore_lock: Arc::new(tokio::sync::Mutex::new(())),
         };
 
         let options = blocked.snapshot_restore_options().unwrap();

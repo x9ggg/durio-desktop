@@ -66,6 +66,35 @@ impl Lifecycle {
         unpoisoned(&self.state).view.clone()
     }
 
+    /// 是否处于空闲且开放新受理的状态（既无进行中的退出确认，也未被恢复／重启永久封锁）。
+    pub fn is_idle_accepting(&self) -> bool {
+        let state = unpoisoned(&self.state);
+        state.accepting && state.view.phase == QuitPhase::Idle && state.view.id.is_none()
+    }
+
+    /// 在与所有执行入口及退出流程共用的临界区内复核前提，确认空闲时永久封锁新受理（票 151）。
+    ///
+    /// 锁顺序固定为 `lifecycle.state` → 回调（如 `CoreStore`），与 `begin_stop_with` 和
+    /// `Admission::commit` 一致；仅当回调返回 `Ok(())` 才关闭 `accepting` 并推进 `epoch`。
+    pub fn seal_if_idle<E>(
+        &self,
+        check: impl FnOnce() -> Result<(), E>,
+    ) -> Result<Result<(), E>, String> {
+        let mut state = unpoisoned(&self.state);
+        if !state.accepting || state.view.phase != QuitPhase::Idle || state.view.id.is_some() {
+            return Err("应用正在退出或重启，不能开始恢复".into());
+        }
+        match check() {
+            Ok(()) => {
+                state.accepting = false;
+                state.epoch += 1;
+                self.epochs.send_replace(state.epoch);
+                Ok(Ok(()))
+            }
+            Err(refusal) => Ok(Err(refusal)),
+        }
+    }
+
     /// 同步最终判定与确认退出互斥；闭合后不再登记或交出新的执行活动。
     pub fn decide<T>(&self, work: impl FnOnce() -> T) -> Result<T, String> {
         let state = unpoisoned(&self.state);
@@ -88,7 +117,7 @@ impl Lifecycle {
 
     pub fn request(&self, resources: Vec<QuitResource>) -> QuitView {
         let mut state = unpoisoned(&self.state);
-        if state.view.id.is_some() {
+        if state.view.id.is_some() || !state.accepting {
             return state.view.clone();
         }
         state.view.revision += 1;

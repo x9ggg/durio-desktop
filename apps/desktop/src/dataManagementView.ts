@@ -294,10 +294,14 @@ export function initialDataManagementState(): DataManagementState {
   };
 }
 
+export function isDataManagementBusy(state: DataManagementState): boolean {
+  return state.creatingBackup || state.inspectingBackup || state.restoringBackup || state.restored;
+}
+
 export function reduceDataManagement(state: DataManagementState, action: DataManagementAction): DataManagementState {
   switch (action.type) {
     case 'beginCreate':
-      if (state.creatingBackup || state.restoringBackup) return state;
+      if (isDataManagementBusy(state)) return state;
       return {
         ...state,
         creatingBackup: true,
@@ -333,7 +337,7 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         },
       };
     case 'beginInspect':
-      if (state.inspectingBackup || state.restoringBackup) return state;
+      if (isDataManagementBusy(state)) return state;
       return {
         ...state,
         inspectingBackup: true,
@@ -369,14 +373,14 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         },
       };
     case 'closeInspection':
-      if (state.restoringBackup) return state;
+      if (isDataManagementBusy(state)) return state;
       return {
         ...state,
         inspection: undefined,
         restoreBlockers: [],
       };
     case 'beginRestore':
-      if (!state.inspection?.valid || state.restoringBackup) return state;
+      if (!state.inspection?.valid || isDataManagementBusy(state)) return state;
       return {
         ...state,
         restoringBackup: true,
