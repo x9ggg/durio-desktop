@@ -1389,3 +1389,7 @@ Standards 与 Spec 两路并行评审 `308b9e78a...4947c4982`：无硬违规、�
 ## 2026-11-30：审计急修与跟进票 133–139 集成分支（待用户接受）
 
 从 `main`（`09e824e4a`）新建集成分支 `int/audit-fixes-20261130`，将五条经独立核验通过的分支以 `--no-ff` 无冲突并入：`swarm/rust-sec-fix`（`3fd7f380c`，合并 `6581802f5`，`verifier-rust` #34）、`swarm/gateway-fix`（`e12266c54`，合并 `60592a8de`，`verifier-ts` #25）、`swarm/frontend-cleanup`（`c19ee27a8`，合并 `3ddf5c682`，`verifier-ts` #23）、`swarm/p2-followups`（`4c7aa119b`，合并 `3bedece9b`，`verifier-rust` #35）与 `swarm/tooling-docs`（`55ac31d85`，合并 `3708b74b8`，`verifier-ts` #22）。跟进票 [133](issues/133-cleanup-preview-lock-time.md)–[139](issues/139-erasure-title-when-the-whole-pick-is-refused.md) 的 State 更新为「已实现，待用户接受」，各票追加来源提交、核验记录与待补项（133／134／138 的 da-E 百万 Run 计时／原生复验及 139 原生界面复核按需补做；137 写入 SQLite CHECK 等价证明）。诊断票 [124](issues/124-index-writer-and-git-panel-refresh-after-restore.md) 追加根因诊断与最小修复方案评论，保持 `State: open`、`Status: needs-triage` 待用户分诊。`main` 维持在 `09e824e4a` 未改动。待同步：124 的诊断评论；133–139 的实现与核验评论。当前未推送、未写 GitHub。
+
+## 2026-11-30：用户接受审计急修与跟进票 133–139，本地快进合入 main
+
+用户回复「全按推荐推进」，接受 `int/audit-fixes-20261130`（`e716914c4`，完整 `pnpm check` exit 0：Node／TS 890 通过、Rust 1432 通过／0 失败／26 ignored、`build:check` 通过）。跟进票 [133](issues/133-cleanup-preview-lock-time.md)–[139](issues/139-erasure-title-when-the-whole-pick-is-refused.md) 本地置为 `closed`／`completed`，`main` 从 `09e824e4a` 以 `git merge --ff-only` 快进到 `e716914c4`（来源分支 `int/audit-fixes-20261130` 保留）。父规格 125 保持 open；诊断票 124 保持 open 待进入修复实施。待同步：133–139 的接受与关闭评论及状态变更；124 的诊断评论。当前未推送、未写 GitHub。

@@ -3,15 +3,16 @@
 ID: 138
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 125
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 实现并并入 `int/audit-fixes-20261130`，待用户接受；da-E 百万 Run 原生退出复验待按需补做；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（实现并入 `int/audit-fixes-20261130`，待用户接受）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；da-E 百万 Run 原生退出复验待按需补做；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[125：数据生命周期](125-data-lifecycle.md)；编号为本地编号。来源是[规格 125 原生验收](../deliveries/125-data-lifecycle/native-20261129/README.md)第 1 部分的新观察。相关：[票 73：窗口与退出](73-window-and-quit.md)。「退出时仍读全部 Run」此前由 GPT 6.2 Astra 代用户裁定记为现状，当时没有实测；有了实测后改判，另开本票。未批准实施。
 
@@ -36,3 +37,4 @@ Updated: 2026-11-30（实现并入 `int/audit-fixes-20261130`，待用户接受�
   - 改动：`host/quit.rs` 的 `work_targets` 改用定向 SQL 查询 `CoreStore::quit_work_runs`（`store/runs.rs`），仅读取未结束 Run、存在未了结工具调用／后台作业／开发服务器或存在在途／未落库 `Attempt` 的 Run，不再扫描已结束 Run 或逐条调用 `run_detail`；`CoreStore::runs` 改为 `#[cfg(test)]`。完整保留票 73 退出语义并新增自动回归测试。
   - 未验证项：da-E 100 万条已结束 Run 夹具上的原生 ⌘Q／菜单退出计时复验尚未运行，若用户要求需另跑原生复验。
   - 状态改为「已实现，待用户接受」；未并入 `main`，未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：用户回复「全按推荐推进」，批准接受本票并快进 `main`（`09e824e4a` → `e716914c4`，来源 `int/audit-fixes-20261130`）。本地状态置为 `closed`／`completed`；未推送、未写 GitHub。
