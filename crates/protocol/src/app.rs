@@ -505,6 +505,250 @@ pub enum RelocateWorkspaceRefusal {
     TargetChanged { expected_path: String },
 }
 
+/// 阻塞 Workspace 移除或项目彻底清除的活跃执行资源类别（票 149、Q6 裁定）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ExecutionBlockerKind {
+    /// 进行中的 Run（`accepted` 或 `running`，未暂停）。
+    Run,
+    /// 已暂停的 Run（存在未结束的暂停记录）。
+    PausedRun,
+    /// 运行中的终端（含开发服务器）。
+    Terminal,
+    /// 运行中的后台作业（Background Job）。
+    BackgroundJob,
+    /// 在途的 Git 面板操作（尚未记录结束且未核对）。
+    GitOperation,
+    /// 未确认收束的进程（工具调用、终端或后台作业的进程组收束仍未决且未经用户解除）。
+    UnsettledProcess,
+    /// 正在执行中的检查点恢复（尚未结束且未了结）。
+    RestoringBatch,
+}
+
+/// 阻塞 Workspace 移除或项目彻底清除的一条活跃执行资源（票 149、Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionBlocker {
+    pub kind: ExecutionBlockerKind,
+    pub id: String,
+    pub workspace_id: String,
+    pub workspace_root: String,
+    /// 简短可读描述（不暴露内部 UUID）。
+    pub label: String,
+    /// 阻塞原因与处理建议。
+    pub detail: String,
+}
+
+/// 拒绝从项目移除工作目录的原因（票 149、Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RemoveWorkspaceRefusal {
+    /// 目标 Workspace 不存在。
+    WorkspaceNotFound { workspace_id: String },
+    /// 目标 Workspace 此前已从项目移除。
+    AlreadyRemoved { workspace_id: String },
+    /// 存在活跃执行资源（Q6 裁定）：逐项列出阻塞资源，未产生任何变更。
+    ActiveExecutions { blockers: Vec<ExecutionBlocker> },
+}
+
+/// 从项目移除工作目录（`remove_workspace`）的结果（票 149、Q6 裁定）。
+/// 软移除保留历史记录（读回带 `workspace_removed: true`），清空草稿并清理应用内派生目录，绝不触碰磁盘文件。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RemoveWorkspace {
+    Removed {
+        workspace: Workspace,
+        #[ts(type = "number")]
+        removed_at: i64,
+        /// 移除后所属项目的最新视图（活动 Workspace 已切至下一个可用未移除 Workspace，无则 None）。
+        project: Box<ProjectView>,
+        #[ts(type = "number")]
+        deleted_drafts: u64,
+        /// 已删除的应用内派生目录路径（`providers.noindex/<provider>/<ws-id>/`、`index.noindex/<ws-id>/`、`copies/<ws-id>/`）。
+        cleaned_dirs: Vec<String>,
+        /// 提交后清理派生目录时遇到的非致命告警（如有）。
+        cleanup_warnings: Vec<String>,
+        notice: String,
+    },
+    Refused {
+        reason: RemoveWorkspaceRefusal,
+    },
+}
+
+/// 单个项目在核心库中的记录行数统计（票 149）。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectRowCounts {
+    #[ts(type = "number")]
+    pub workspaces: u64,
+    #[ts(type = "number")]
+    pub runs: u64,
+    #[ts(type = "number")]
+    pub sessions: u64,
+    #[ts(type = "number")]
+    pub tasks: u64,
+    #[ts(type = "number")]
+    pub change_batches: u64,
+    #[ts(type = "number")]
+    pub code_checkpoints: u64,
+    #[ts(type = "number")]
+    pub terminals: u64,
+    #[ts(type = "number")]
+    pub git_operations: u64,
+    #[ts(type = "number")]
+    pub drafts: u64,
+    #[ts(type = "number")]
+    pub total_rows: u64,
+}
+
+/// 单个项目的应用内存储占用分解（票 149）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectStorageBreakdown {
+    pub project_id: String,
+    pub project_name: String,
+    #[ts(type = "number")]
+    pub core_db_estimated_bytes: u64,
+    pub row_counts: ProjectRowCounts,
+    #[ts(type = "number")]
+    pub exclusive_blob_bytes: u64,
+    #[ts(type = "number")]
+    pub exclusive_blob_count: u64,
+    #[ts(type = "number")]
+    pub shared_blob_bytes: u64,
+    #[ts(type = "number")]
+    pub shared_blob_count: u64,
+    #[ts(type = "number")]
+    pub providers_bytes: u64,
+    #[ts(type = "number")]
+    pub index_bytes: u64,
+    #[ts(type = "number")]
+    pub copies_bytes: u64,
+}
+
+/// 全局应用数据区的存储占用分解（票 149）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalStorageBreakdown {
+    pub data_area: String,
+    #[ts(type = "number")]
+    pub core_db_bytes: u64,
+    #[ts(type = "number")]
+    pub blobs_bytes: u64,
+    #[ts(type = "number")]
+    pub providers_bytes: u64,
+    #[ts(type = "number")]
+    pub backups_bytes: u64,
+    #[ts(type = "number")]
+    pub backups_count: u64,
+    #[ts(type = "number")]
+    pub replaced_bytes: u64,
+    #[ts(type = "number")]
+    pub replaced_count: u64,
+    #[ts(type = "number")]
+    pub total_bytes: u64,
+}
+
+/// `storage_usage(project_id)` 返回的项目与全局应用数据区占用统计（票 149）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageUsage {
+    pub project: ProjectStorageBreakdown,
+    pub global: GlobalStorageBreakdown,
+    /// 统计期间未能读取的路径或目录告警；全部可读时为空。
+    pub warnings: Vec<String>,
+}
+
+/// 项目彻底清除的只读预演结果（`preview_project_erasure`，票 149、Q4／Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectErasurePreview {
+    pub project: Project,
+    /// 该项目下全部工作目录路径（含已软移除）。
+    pub workspace_paths: Vec<String>,
+    #[ts(type = "number")]
+    pub active_workspace_count: u64,
+    #[ts(type = "number")]
+    pub removed_workspace_count: u64,
+    pub row_counts: ProjectRowCounts,
+    #[ts(type = "number")]
+    pub core_db_estimated_bytes: u64,
+    #[ts(type = "number")]
+    pub exclusive_blob_bytes: u64,
+    #[ts(type = "number")]
+    pub exclusive_blob_count: u64,
+    #[ts(type = "number")]
+    pub shared_blob_bytes: u64,
+    #[ts(type = "number")]
+    pub shared_blob_count: u64,
+    /// 与其他项目共享的附件／检查点文件路径摘要（将被自动保留）。
+    pub shared_blob_paths: Vec<String>,
+    /// 提交后将删除的应用内派生目录路径。
+    pub derived_dirs: Vec<String>,
+    #[ts(type = "number")]
+    pub derived_bytes: u64,
+    /// 晚于该项目最早记录的应用内副本（迁移前快照、`.db.partial`、`replaced/`）；默认不勾选。
+    pub copies: Vec<InAppCopy>,
+    /// 无法读取副本目录时的诚实提示。
+    pub copies_unverified: Option<String>,
+    /// 阻塞彻底清除的活跃执行资源（Q6 裁定）；非空时禁止确认清除。
+    pub blockers: Vec<ExecutionBlocker>,
+}
+
+/// 拒绝彻底清除项目的原因（票 149、Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum EraseProjectRefusal {
+    /// 目标项目不存在。
+    ProjectNotFound { project_id: String },
+    /// 项目下存在活跃执行资源（Q6 裁定）：逐项列出阻塞资源，未产生任何部分删除。
+    ActiveExecutions { blockers: Vec<ExecutionBlocker> },
+}
+
+/// 彻底清除项目应用内数据（`erase_project`）的结果（票 149、Q4／Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum EraseProjectOutcome {
+    Erased {
+        project_id: String,
+        project_name: String,
+        #[ts(type = "number")]
+        erased_at: i64,
+        /// 清除后工作台的当前项目（若清除的是当前项目，已切至下一个活动项目；无则 None）。
+        current_project: Option<Box<ProjectView>>,
+        #[ts(type = "number")]
+        deleted_workspaces: u64,
+        #[ts(type = "number")]
+        released_blob_count: u64,
+        #[ts(type = "number")]
+        shared_blobs_kept_count: u64,
+        cleaned_dirs: Vec<String>,
+        copies: Vec<InAppCopy>,
+        copies_unverified: Option<String>,
+        cleanup_warnings: Vec<String>,
+        notice: String,
+    },
+    Refused {
+        reason: EraseProjectRefusal,
+    },
+}
+
 /// 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(

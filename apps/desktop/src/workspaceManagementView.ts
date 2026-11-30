@@ -3,6 +3,7 @@
 import type {
   AddWorkspace,
   AddWorkspaceRefusal,
+  GitTreeStatus,
   NotOpenedReason,
   Project,
   ProjectView,
@@ -11,8 +12,19 @@ import type {
   RelocateWorkspace,
   RelocateWorkspacePreview,
   RelocateWorkspaceRefusal,
+  RemoveWorkspace,
+  WatchState,
   WorkspaceRelocationState,
 } from '@durio/protocol';
+import { gitHeader } from './gitTreeView.ts';
+import type { FormattedBlocker, RemoveWorkspaceConfirmDialog } from './projectErasureView.ts';
+import { confirmWorkspaceRemoval, describeRemoveWorkspaceOutcome } from './projectErasureView.ts';
+import {
+  describeWatchStatus,
+  type ProjectWatchStatus,
+  watchStatusFromState,
+  type WatchStatusBadge,
+} from './projectIdentificationView.ts';
 import type { Tone } from './runView.ts';
 import { describeDirectory, problemText, type Notice } from './workspaceView.ts';
 
@@ -61,14 +73,20 @@ export type ProjectWorkspaceRowView = {
   relocationBadge?: { tone: Tone; label: string; detail: string };
 };
 
-export type WorkspaceManagementBusy = 'idle' | 'adding' | 'previewingRelocate' | 'confirmingRelocate';
+export type WorkspaceManagementBusy =
+  'idle' | 'adding' | 'previewingRelocate' | 'confirmingRelocate' | 'removing' | 'togglingInstructions';
 
 export type WorkspaceManagementState = {
   workspaces: ProjectWorkspaceView[];
   busy: WorkspaceManagementBusy;
+  /** 正在切换说明文件开关的 Workspace ID（避免按钮全部锁死）。 */
+  togglingWorkspaceId?: string;
   notice?: Notice;
   duplicateOwner?: DuplicateProjectDisclosure;
   relocateDialog?: RelocateConfirmDialog;
+  removeDialog?: RemoveWorkspaceConfirmDialog;
+  removeBlockers?: { workspaceName: string; blockers: FormattedBlocker[] };
+  removeWarnings?: string[];
 };
 
 export type WorkspaceManagementAction =
@@ -82,7 +100,16 @@ export type WorkspaceManagementAction =
   | { type: 'cancelRelocateDialog' }
   | { type: 'beginRelocateConfirm' }
   | { type: 'finishRelocateConfirm'; outcome: RelocateWorkspace }
-  | { type: 'failRelocate'; error: unknown };
+  | { type: 'failRelocate'; error: unknown }
+  | { type: 'openRemoveConfirm'; workspace: ProjectWorkspaceView }
+  | { type: 'cancelRemoveDialog' }
+  | { type: 'beginRemove' }
+  | { type: 'finishRemove'; outcome: RemoveWorkspace }
+  | { type: 'failRemove'; error: unknown }
+  | { type: 'dismissRemoveBlockers' }
+  | { type: 'beginToggleInstructions'; workspaceId: string }
+  | { type: 'finishToggleInstructions'; updated: ProjectWorkspaceView }
+  | { type: 'failToggleInstructions'; error: unknown };
 
 const RELOCATE_CONTINUITY_NOTE = '确认后延续原 Workspace 身份、会话历史与权限规则。';
 
@@ -367,7 +394,135 @@ export function reduceWorkspaceManagement(
         relocateDialog: state.relocateDialog ? { ...state.relocateDialog, confirming: false } : undefined,
         notice: { tone: 'err', text: `无法重新定位工作目录：${String(action.error)}` },
       };
+    case 'openRemoveConfirm':
+      return {
+        ...state,
+        notice: undefined,
+        removeBlockers: undefined,
+        removeWarnings: undefined,
+        removeDialog: confirmWorkspaceRemoval(action.workspace),
+      };
+    case 'cancelRemoveDialog':
+      return { ...state, busy: 'idle', removeDialog: undefined };
+    case 'beginRemove':
+      return {
+        ...state,
+        busy: 'removing',
+        notice: undefined,
+        removeBlockers: undefined,
+        removeWarnings: undefined,
+        removeDialog: state.removeDialog ? { ...state.removeDialog, removing: true } : undefined,
+      };
+    case 'finishRemove': {
+      const projected = describeRemoveWorkspaceOutcome(action.outcome);
+      const workspaceName = state.removeDialog?.workspaceName ?? '工作目录';
+      if (projected.ok) {
+        return {
+          ...state,
+          busy: 'idle',
+          removeDialog: undefined,
+          removeBlockers: undefined,
+          removeWarnings: projected.warnings,
+          notice: { tone: projected.tone, text: projected.text },
+        };
+      }
+      return {
+        ...state,
+        busy: 'idle',
+        removeDialog: undefined,
+        removeWarnings: undefined,
+        notice: { tone: projected.tone, text: projected.text },
+        ...(projected.blockers && projected.blockers.length > 0
+          ? { removeBlockers: { workspaceName, blockers: projected.blockers } }
+          : {}),
+      };
+    }
+    case 'failRemove':
+      return {
+        ...state,
+        busy: 'idle',
+        removeDialog: state.removeDialog ? { ...state.removeDialog, removing: false } : undefined,
+        notice: { tone: 'err', text: `无法移除工作目录：${String(action.error)}` },
+      };
+    case 'dismissRemoveBlockers':
+      return { ...state, removeBlockers: undefined };
+    case 'beginToggleInstructions':
+      return {
+        ...state,
+        busy: 'togglingInstructions',
+        togglingWorkspaceId: action.workspaceId,
+        notice: undefined,
+      };
+    case 'finishToggleInstructions': {
+      const enabled = !action.updated.instructionsDisabled;
+      const name = workspaceDisplayName(action.updated.workspace.rootPath);
+      return {
+        ...state,
+        busy: 'idle',
+        togglingWorkspaceId: undefined,
+        workspaces: state.workspaces.map((item) =>
+          item.workspace.id === action.updated.workspace.id ? action.updated : item,
+        ),
+        notice: {
+          tone: 'ok',
+          text: enabled
+            ? `已为工作目录「${name}」开启说明文件（AGENTS.md / CLAUDE.md）加载（对新 Run 生效）。`
+            : `已为工作目录「${name}」关闭说明文件（AGENTS.md / CLAUDE.md）加载（对新 Run 生效）。`,
+        },
+      };
+    }
+    case 'failToggleInstructions':
+      return {
+        ...state,
+        busy: 'idle',
+        togglingWorkspaceId: undefined,
+        notice: { tone: 'err', text: `无法更新说明文件加载开关：${String(action.error)}` },
+      };
   }
+}
+
+/** 单个 Workspace 说明文件加载开关的展示文案（票 148／149）。 */
+export function describeInstructionsToggle(instructionsDisabled: boolean): {
+  enabled: boolean;
+  label: string;
+  detail: string;
+} {
+  const enabled = !instructionsDisabled;
+  return {
+    enabled,
+    label: '加载说明文件（AGENTS.md / CLAUDE.md）',
+    detail: enabled
+      ? '已开启：以本目录为目标的新 Run 将按规则加载根目录说明文件。'
+      : '已关闭：以本目录为目标的新 Run 不加载说明文件，已在途 Run 不受影响。',
+  };
+}
+
+/** 单个 Workspace 的 Git 分支摘要（复用 `gitTreeView.gitHeader` 唯一格式）。 */
+export function describeWorkspaceGitSummary(
+  available: boolean,
+  status: GitTreeStatus | undefined,
+  error?: string,
+): string {
+  if (!available) return '目录不可用，未读取 Git 状态';
+  if (error) return `Git 读取失败：${error}`;
+  return gitHeader(status).text;
+}
+
+/** 单个 Workspace 的文件监听状态徽标（复用 `projectIdentificationView.describeWatchStatus`）。 */
+export function describeWorkspaceWatchState(
+  available: boolean,
+  watchState: WatchState | undefined,
+  overrideStatus?: ProjectWatchStatus,
+): WatchStatusBadge {
+  if (!available) {
+    return {
+      tone: 'muted',
+      label: '未监听',
+      detail: '目录不可用，未建立文件监听。',
+    };
+  }
+  const status = overrideStatus ?? watchStatusFromState(watchState);
+  return describeWatchStatus(status);
 }
 
 const CHOOSE_PROJECT_DIR = '请选择具体的项目文件夹。';

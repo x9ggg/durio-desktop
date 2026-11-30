@@ -1123,7 +1123,7 @@ fn open_notice(opened: &OpenedWorkspace) -> Option<String> {
     }
 }
 
-fn project_view(record: ProjectRecord) -> ProjectView {
+pub(crate) fn project_view(record: ProjectRecord) -> ProjectView {
     let workspaces: Vec<WorkspaceView> = record
         .workspaces
         .into_iter()

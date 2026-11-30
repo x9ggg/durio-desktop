@@ -21,12 +21,21 @@ const PREPARED_QUIT: &str = "prepared-quit:";
 const PROVIDERS_DIR: &str = "providers.noindex";
 const LEGACY_PROVIDERS_DIR: &str = "providers";
 const GATEWAY_HOME_DIR: &str = "gateway-home";
+const INDEX_DIR: &str = "index.noindex";
+const COPIES_DIR: &str = "copies";
 
 /// 清理升级前遗留的旧 `providers/gateway-home` 目录的结果（票 145）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LegacyProviderCleanup {
     NotPresent,
     Removed,
+}
+
+/// 清理单个 Workspace 应用内派生目录（`providers.noindex/*/<ws-id>/`、`index.noindex/<ws-id>/`、`copies/<ws-id>/`）的结果（票 149）。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct DerivedDirCleanup {
+    pub removed: Vec<String>,
+    pub warnings: Vec<String>,
 }
 #[cfg(test)]
 type MarkerObserver = Box<dyn FnOnce() + Send>;
@@ -285,6 +294,111 @@ impl AppDataArea {
         }
         Ok(outcome)
     }
+
+    /// 索引派生目录根（`<app_data_dir>/index.noindex/`；票 149 预留清理钩子）。
+    pub fn index_dir(&self) -> PathBuf {
+        self.root.join(INDEX_DIR)
+    }
+
+    /// 受管临时副本目录根（`<app_data_dir>/copies/`；票 149 预留清理钩子）。
+    pub fn copies_dir(&self) -> PathBuf {
+        self.root.join(COPIES_DIR)
+    }
+
+    /// 列出指定 Workspace 在应用数据区内已存在的派生目录路径（不跟随任何符号链接）：
+    /// - `providers.noindex/<adapter>/<workspace-id>/`（跳过 `gateway-home`）
+    /// - `index.noindex/<workspace-id>/`（若存在）
+    /// - `copies/<workspace-id>/`（若存在）
+    pub fn workspace_derived_dirs(&self, workspace_id: &str) -> (Vec<PathBuf>, Vec<String>) {
+        let mut found = Vec::new();
+        let mut warnings = Vec::new();
+        if let Err(err) = validate_dir_segment("workspace_id", workspace_id) {
+            warnings.push(err.to_string());
+            return (found, warnings);
+        }
+        let providers = self.providers_dir();
+        if is_real_dir(&providers, &mut warnings) {
+            match std::fs::read_dir(&providers) {
+                Ok(entries) => {
+                    for entry in entries {
+                        let entry = match entry {
+                            Ok(entry) => entry,
+                            Err(err) => {
+                                warnings.push(format!("无法读取 {}：{err}", providers.display()));
+                                continue;
+                            }
+                        };
+                        if entry.file_name() == GATEWAY_HOME_DIR {
+                            continue;
+                        }
+                        let adapter_dir = entry.path();
+                        if !is_real_dir(&adapter_dir, &mut warnings) {
+                            continue;
+                        }
+                        let candidate = adapter_dir.join(workspace_id);
+                        collect_if_present(&candidate, &mut found, &mut warnings);
+                    }
+                }
+                Err(err) => warnings.push(format!("无法读取 {}：{err}", providers.display())),
+            }
+        }
+        for root in [self.index_dir(), self.copies_dir()] {
+            if is_real_dir(&root, &mut warnings) {
+                let candidate = root.join(workspace_id);
+                collect_if_present(&candidate, &mut found, &mut warnings);
+            }
+        }
+        found.sort();
+        (found, warnings)
+    }
+
+    /// 安全删除指定 Workspace 的全部应用内派生目录（票 149）：
+    /// 不跟随任何父目录或叶节点符号链接，绝不触碰磁盘上的 Workspace 文件，也不因单项失败阻断其余清理。
+    pub fn remove_workspace_derived_dirs(&self, workspace_id: &str) -> DerivedDirCleanup {
+        let (targets, mut warnings) = self.workspace_derived_dirs(workspace_id);
+        let mut removed = Vec::new();
+        for path in targets {
+            match remove_entry_no_follow(&path) {
+                Ok(true) => removed.push(path.display().to_string()),
+                Ok(false) => {}
+                Err(err) => warnings.push(format!("无法删除派生目录 {}：{err}", path.display())),
+            }
+        }
+        DerivedDirCleanup { removed, warnings }
+    }
+}
+
+fn is_real_dir(path: &Path, warnings: &mut Vec<String>) -> bool {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) => !meta.file_type().is_symlink() && meta.is_dir(),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => false,
+        Err(err) => {
+            warnings.push(format!("无法检查 {}：{err}", path.display()));
+            false
+        }
+    }
+}
+
+fn collect_if_present(path: &Path, found: &mut Vec<PathBuf>, warnings: &mut Vec<String>) {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => found.push(path.to_path_buf()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => warnings.push(format!("无法检查 {}：{err}", path.display())),
+    }
+}
+
+fn remove_entry_no_follow(path: &Path) -> std::io::Result<bool> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(err) => return Err(err),
+    };
+    if meta.file_type().is_symlink() || !meta.is_dir() {
+        std::fs::remove_file(path)?;
+    } else {
+        std::fs::remove_dir_all(path)?;
+    }
+    Ok(true)
 }
 
 fn prepare_excluded_dir(platform: &impl Platform, dir: &Path) -> std::io::Result<()> {

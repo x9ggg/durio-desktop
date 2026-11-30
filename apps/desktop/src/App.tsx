@@ -452,14 +452,43 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
     return { state: 'notWatching' };
   }, [watchKind, watchWorkspaceId, watchDetail]);
 
+  const watchStatesByWorkspace = useMemo<Record<string, WatchState> | undefined>(() => {
+    const byWs = editor.state.syncByWorkspace;
+    if (!byWs) return undefined;
+    const mapped: Record<string, WatchState> = {};
+    for (const [id, entry] of Object.entries(byWs)) {
+      if (entry.kind === 'watching' || entry.kind === 'resyncing' || entry.kind === 'partial') {
+        mapped[id] = { state: 'watching', workspaceId: id };
+      } else if (entry.kind === 'unavailable') {
+        mapped[id] = { state: 'unavailable', workspaceId: id, detail: entry.detail };
+      } else {
+        mapped[id] = { state: 'notWatching' };
+      }
+    }
+    return mapped;
+  }, [editor.state.syncByWorkspace]);
+
   const projectPageRenderer =
     renderProjectPage ??
     ((project: ProjectView) => (
       <ProjectPage
         project={project}
         watchState={projectWatchState}
+        watchStatesByWorkspace={watchStatesByWorkspace}
         editor={editor.editor}
         onProjectRenamed={() => void projects.refresh()}
+        onProjectChanged={() => void projects.refresh()}
+        onSwitchProject={async (projectId) => {
+          await projects.switchProject(projectId);
+        }}
+        onUnarchiveProject={async (projectId) => {
+          await projects.unarchiveProject(projectId);
+          await projects.switchProject(projectId);
+        }}
+        onProjectErased={async () => {
+          setViewMode('workbench');
+          await projects.refresh();
+        }}
         onOpenVerification={() => setViewMode('workbench')}
       />
     ));

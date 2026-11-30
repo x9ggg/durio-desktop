@@ -164,13 +164,6 @@ impl FileWatch {
     }
 
     /// 仅卸载指定 Workspace 的监听器，保留同项目其余 Workspace（含共享 `.git` 的其他 worktree）。
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "票 146 单根卸载原语，供票 149 移除 Workspace 接入"
-        )
-    )]
     pub fn unwatch_workspace(&self, workspace_id: &str) {
         unpoisoned(&self.watchers).remove(workspace_id);
     }

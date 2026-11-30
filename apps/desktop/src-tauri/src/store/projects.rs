@@ -10,8 +10,8 @@ use std::path::Path;
 
 use durio_platform::DirectoryIdentity;
 use durio_protocol::app::{
-    DirectoryState, Project, ProjectActiveResource, ProjectActiveResourceKind, ProjectTab,
-    ProjectTabLayout, RelocationBatchContinuity, SaveProjectTabs, Workspace,
+    DirectoryState, ExecutionBlocker, Project, ProjectActiveResource, ProjectActiveResourceKind,
+    ProjectTab, ProjectTabLayout, RelocationBatchContinuity, SaveProjectTabs, Workspace,
     WorkspaceRelocationState,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
@@ -155,6 +155,20 @@ pub enum ArchiveStored {
         active_resources: Vec<ProjectActiveResource>,
         current_project: Option<ProjectRecord>,
     },
+}
+
+/// 从项目软移除 Workspace 在核心库层的结果（票 149、Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RemoveWorkspaceStored {
+    Removed {
+        workspace: Workspace,
+        removed_at: i64,
+        project: Box<ProjectRecord>,
+        deleted_drafts: u64,
+    },
+    WorkspaceNotFound,
+    AlreadyRemoved,
+    ActiveExecutions(Vec<ExecutionBlocker>),
 }
 
 /// 多项目核心库操作的边界错误。
@@ -899,6 +913,106 @@ impl CoreStore {
             relocation,
         }))
     }
+
+    /// 从项目软移除一个工作目录（票 149、规格 141 §2.5、Q6 裁定）：
+    /// - 在同一写事务内先按 Q6 活跃执行谓词核查阻塞资源；若存在任意阻塞，零变更返回 `ActiveExecutions`；
+    /// - 写入 `workspace.removed_at = now`、删除该 Workspace 的 `buffer_draft` 并清理项目标签布局中指向该 Workspace 的标签；
+    /// - 若被移除的是所属项目的 `active_workspace_id`，调用 `pick_next_active` 切至下一个可用未移除 Workspace（无则置 `NULL`）；
+    /// - 完整保留 `workspace` 行及全部历史 Run／Session／Task／Change Batch／Code Checkpoint／Verification 等记录。
+    pub fn remove_workspace(
+        &mut self,
+        workspace_id: &str,
+        pick_next_active: impl FnOnce(&[RegisteredWorkspace]) -> Option<String>,
+    ) -> rusqlite::Result<RemoveWorkspaceStored> {
+        let tx = self.conn.transaction()?;
+        let found: Option<(Workspace, Option<i64>)> = tx
+            .query_row(
+                "SELECT id, project_id, root_path, registered_at, removed_at
+                 FROM workspace WHERE id = ?1",
+                [workspace_id],
+                |row| Ok((workspace_row(row)?, row.get(4)?)),
+            )
+            .optional()?;
+        let (workspace, removed_at) = match found {
+            None => return Ok(RemoveWorkspaceStored::WorkspaceNotFound),
+            Some((_, Some(_))) => return Ok(RemoveWorkspaceStored::AlreadyRemoved),
+            Some((workspace, None)) => (workspace, now_millis()),
+        };
+        let blockers = super::project_erasure::execution_blockers(
+            &tx,
+            super::project_erasure::BlockerScope::Workspace(workspace_id),
+        )?;
+        if !blockers.is_empty() {
+            return Ok(RemoveWorkspaceStored::ActiveExecutions(blockers));
+        }
+
+        tx.execute(
+            "UPDATE workspace SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NULL",
+            params![workspace_id, removed_at],
+        )?;
+        let deleted_drafts = tx.execute(
+            "DELETE FROM buffer_draft WHERE workspace_id = ?1",
+            [workspace_id],
+        )? as u64;
+        prune_removed_workspace_tabs(&tx, &workspace.project_id, workspace_id, removed_at)?;
+
+        let project = load_project(&tx, &workspace.project_id)?
+            .expect("workspace.project_id 外键保证所属项目存在");
+        if project.active_workspace_id.as_deref() == Some(workspace_id) {
+            let remaining = project_active_workspaces(&tx, &workspace.project_id)?;
+            let next_active = pick_next_active(&remaining)
+                .filter(|chosen| remaining.iter().any(|(w, _)| w.id == *chosen))
+                .or_else(|| remaining.first().map(|(w, _)| w.id.clone()));
+            tx.execute(
+                "UPDATE project SET active_workspace_id = ?2 WHERE id = ?1",
+                params![workspace.project_id, next_active],
+            )?;
+        }
+        let record = load_project_record(&tx, &workspace.project_id)?.expect("所属项目存在");
+        tx.commit()?;
+        Ok(RemoveWorkspaceStored::Removed {
+            workspace,
+            removed_at,
+            project: Box::new(record),
+            deleted_drafts,
+        })
+    }
+}
+
+fn prune_removed_workspace_tabs(
+    tx: &Transaction<'_>,
+    project_id: &str,
+    workspace_id: &str,
+    now: i64,
+) -> rusqlite::Result<()> {
+    let existing: Option<(String, Option<String>)> = tx
+        .query_row(
+            "SELECT tabs_json, active_key FROM project_tab_layout WHERE project_id = ?1",
+            [project_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    let Some((raw_tabs, active_key)) = existing else {
+        return Ok(());
+    };
+    let Ok(tabs) = serde_json::from_str::<Vec<ProjectTab>>(&raw_tabs) else {
+        return Ok(());
+    };
+    let kept: Vec<ProjectTab> = tabs
+        .into_iter()
+        .filter(|tab| tab.workspace_id.as_deref() != Some(workspace_id))
+        .collect();
+    let next_active = active_key
+        .filter(|key| kept.iter().any(|tab| tab.key == *key))
+        .or_else(|| kept.first().map(|tab| tab.key.clone()));
+    let next_json = serde_json::to_string(&kept).expect("标签布局可序列化");
+    tx.execute(
+        "UPDATE project_tab_layout
+         SET tabs_json = ?2, active_key = ?3, updated_at = ?4
+         WHERE project_id = ?1",
+        params![project_id, next_json, next_active, now],
+    )?;
+    Ok(())
 }
 
 fn find_active_workspace_by_identity(
@@ -1084,13 +1198,20 @@ fn create_project_workspace(
 }
 
 fn switch_after_archive(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    switch_after_project_removal(tx, "")
+}
+
+pub(super) fn switch_after_project_removal(
+    tx: &Transaction<'_>,
+    excluding_project_id: &str,
+) -> rusqlite::Result<()> {
     let next: Option<String> = tx
         .query_row(
             "SELECT id FROM project
-             WHERE archived_at IS NULL
+             WHERE archived_at IS NULL AND id <> ?1
              ORDER BY last_opened_at DESC, rowid DESC
              LIMIT 1",
-            [],
+            [excluding_project_id],
             |row| row.get(0),
         )
         .optional()?;
@@ -1125,7 +1246,7 @@ fn set_current_project(
     Ok(())
 }
 
-fn current_project_id(conn: &Connection) -> rusqlite::Result<Option<String>> {
+pub(super) fn current_project_id(conn: &Connection) -> rusqlite::Result<Option<String>> {
     conn.query_row(
         "SELECT project_id FROM current_project WHERE id = 1",
         [],
@@ -1134,7 +1255,7 @@ fn current_project_id(conn: &Connection) -> rusqlite::Result<Option<String>> {
     .optional()
 }
 
-fn current_project_in(conn: &Connection) -> rusqlite::Result<Option<ProjectRecord>> {
+pub(super) fn current_project_in(conn: &Connection) -> rusqlite::Result<Option<ProjectRecord>> {
     let Some(project_id) = current_project_id(conn)? else {
         return Ok(None);
     };
@@ -1176,7 +1297,10 @@ fn project_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
     })
 }
 
-fn load_project(conn: &Connection, project_id: &str) -> rusqlite::Result<Option<Project>> {
+pub(super) fn load_project(
+    conn: &Connection,
+    project_id: &str,
+) -> rusqlite::Result<Option<Project>> {
     conn.query_row(
         "SELECT id, name, created_at, pinned_at, archived_at, last_opened_at, active_workspace_id
          FROM project WHERE id = ?1",
@@ -1361,7 +1485,7 @@ fn active_terminals_in(
         .collect()
 }
 
-fn compact_label(text: &str, fallback: &str) -> String {
+pub(super) fn compact_label(text: &str, fallback: &str) -> String {
     let first_line = text
         .lines()
         .map(str::trim)

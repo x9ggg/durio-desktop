@@ -37,6 +37,7 @@ mod model_settings;
 mod pauses;
 mod prices;
 mod process_release;
+mod project_erasure;
 mod projects;
 mod recovery;
 mod restore;
@@ -67,9 +68,11 @@ pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
+pub use project_erasure::{EraseProjectStored, ProjectErasing};
 pub use projects::{
-    AddWorkspaceStored, ArchiveStored, OpenedWorkspace, ProjectRecord, RelocateCommitStored,
-    RelocatePreviewStored, RelocateTarget, RunTargetLookup, StoredProjectWorkspace,
+    AddWorkspaceStored, ArchiveStored, OpenedWorkspace, ProjectRecord, RegisteredWorkspace,
+    RelocateCommitStored, RelocatePreviewStored, RelocateTarget, RemoveWorkspaceStored,
+    RunTargetLookup, StoredProjectWorkspace,
 };
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};

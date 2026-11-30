@@ -1,26 +1,44 @@
-// 项目页（票 144；规格 141 §1.4、票 22 Q4）：
+// 项目页（票 144、145、148、149；规格 141 §1.4／§2.1／§2.5、Q3／Q4／Q6）：
 // - 项目名编辑（调用宿主 `rename_project`）
 // - 带来源文件与识别时间的只读识别摘要（明确注明「识别出的包管理器将作为 Agent 安装依赖的默认选择」）
 // - 清单文件经 `FileWatch` 变更后通过 `watchCoalesce` 自动刷新
 // - 监听状态（监听中 / 正在重新同步 / 不可用原因）
 // - 验证命令分节入口（复用既有 VerificationPanel）
-// - 供票 149 接入的「工作目录」与「危险区」分节容器
+// - 「工作目录」分节：列出全部未移除 Workspace（路径、可用性／TCC、Git 分支摘要、监听状态、按 Workspace 说明文件开关），
+//   完整集成添加（票 145）、重复项目披露切换、不可用重新定位（Q3 预演＋确认）与软移除（票 149，Q6 活跃执行拒绝）
+// - 「危险区」分节：展示 `storage_usage` 项目＋全局占用分解，与「彻底清除项目应用内数据」预演／确认／执行流
+//   （明确删／不删范围、共享附件提示、应用内副本逐份勾选且默认全不勾、诚实披露外部副本／Time Machine／非安全擦除）
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   EVENT_FILE_WATCH,
+  type AddWorkspace,
+  type EraseProjectOutcome,
   type FileWatchEvent,
+  type GitTreeStatus,
+  type ProjectErasurePreview,
   type ProjectIdentification,
   type ProjectView,
+  type ProjectWatchState,
+  type ProjectWorkspaceView,
+  type RelocateWorkspace,
+  type RemoveWorkspace,
+  type StorageUsage,
   type WatchState,
 } from '@durio/protocol';
 import type { Editor } from './editorView.ts';
 import { LITERAL } from './literalInput.ts';
 import {
+  confirmProjectErasure,
+  describeStorageUsage,
+  initialProjectErasureState,
+  projectCopyChoice,
+  reduceProjectErasure,
+} from './projectErasureView.ts';
+import {
   buildProjectIdentificationView,
   createProjectIdentificationFeed,
-  describeProjectWorkspaces,
   describeWatchStatus,
   type ProjectWatchStatus,
   submitProjectRename,
@@ -29,8 +47,18 @@ import {
   watchStatusFromState,
 } from './projectIdentificationView.ts';
 import { VerificationPanel } from './VerificationPanel.tsx';
+import {
+  describeInstructionsToggle,
+  describeProjectWorkspace,
+  describeWorkspaceGitSummary,
+  describeWorkspaceWatchState,
+  initialWorkspaceManagementState,
+  reduceWorkspaceManagement,
+} from './workspaceManagementView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle disabled:opacity-40';
+const DANGER_BUTTON =
+  'rounded-md border border-err/50 px-2.5 py-1 text-xs font-medium text-err hover:bg-err/10 disabled:opacity-40';
 const TONE_TEXT: Record<ViewTone, string> = {
   ok: 'text-ok',
   err: 'text-err',
@@ -49,23 +77,38 @@ export type ProjectPageProps = {
   project: ProjectView | null | undefined;
   /** 可选：由外层工作台传入的监听状态；未传入时由项目页主动读取 `watch_workspace` 并订阅 `file-watch`。 */
   watchState?: WatchState;
+  /** 可选：由外层工作台传入的按 Workspace 文件监听状态；缺省时由工作目录分节读取 `watch_project`。 */
+  watchStatesByWorkspace?: Record<string, WatchState>;
   /** 可选：编辑器句柄；提供时在「验证命令」分节直接复用既有 `VerificationPanel`。 */
   editor?: Editor;
   /** 项目重命名成功后的回调，便于工作台同步侧栏名称与窗口标题。 */
   onProjectRenamed?: (updated: ProjectView) => void;
+  /** 工作目录发生添加、重新定位、说明文件开关变更或移除后的回调，便于工作台刷新项目视图。 */
+  onProjectChanged?: () => void | Promise<void>;
+  /** 重复目录归属其他活动项目时的切换回调。 */
+  onSwitchProject?: (projectId: string) => void | Promise<void>;
+  /** 重复目录归属已归档项目时的「恢复并切换」回调。 */
+  onUnarchiveProject?: (projectId: string) => void | Promise<void>;
+  /** 彻底清除项目应用内数据完成后的回调（宿主已切换或清空当前项目）。 */
+  onProjectErased?: (outcome: Extract<EraseProjectOutcome, { outcome: 'erased' }>) => void | Promise<void>;
   /** 可选：跳转到工作台 Verification 面板的入口回调。 */
   onOpenVerification?: () => void;
-  /** 预留给票 149 接入的「工作目录」分节内容（添加／重新定位／说明文件开关／移除）。 */
+  /** 可选：覆盖内置「工作目录」分节内容（便于测试或外层定制）。 */
   workspacesSection?: ReactNode;
-  /** 预留给票 149 接入的「危险区」分节内容（项目数据占用与彻底清除应用内数据）。 */
+  /** 可选：覆盖内置「危险区」分节内容（便于测试或外层定制）。 */
   dangerZoneSection?: ReactNode;
 };
 
 export function ProjectPage({
   project,
   watchState,
+  watchStatesByWorkspace,
   editor,
   onProjectRenamed,
+  onProjectChanged,
+  onSwitchProject,
+  onUnarchiveProject,
+  onProjectErased,
   onOpenVerification,
   workspacesSection,
   dangerZoneSection,
@@ -95,6 +138,7 @@ export function ProjectPage({
   const [nameDraft, setNameDraft] = useState(projectName);
   const [savingName, setSavingName] = useState(false);
   const [renameNotice, setRenameNotice] = useState<{ tone: ViewTone; text: string }>();
+  const [storageRevision, setStorageRevision] = useState(0);
 
   useEffect(() => {
     renameTokenRef.current += 1;
@@ -104,6 +148,7 @@ export function ProjectPage({
     setNameDraft(projectRef.current?.project.name ?? '');
     setIdentification(projectId ? undefined : null);
     setLoadError(undefined);
+    setStorageRevision(0);
   }, [projectId]);
 
   useEffect(() => {
@@ -174,6 +219,12 @@ export function ProjectPage({
     };
   }, [feed, hasExternalWatchState]);
 
+  const handleWorkspacesMutated = useCallback(async () => {
+    setStorageRevision((n) => n + 1);
+    feed?.refresh();
+    await onProjectChanged?.();
+  }, [feed, onProjectChanged]);
+
   const handleRenameSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!project || savingName) return;
@@ -215,7 +266,6 @@ export function ProjectPage({
 
   const view = buildProjectIdentificationView(identification);
   const watchBadge = describeWatchStatus(watchStatus);
-  const workspaceRows = describeProjectWorkspaces(project);
 
   return (
     <section aria-label="项目页" className="flex flex-col gap-5">
@@ -315,46 +365,864 @@ export function ProjectPage({
         </div>
         {editor ? (
           <div className="mt-3">
-            <VerificationPanel workspace={project.activeWorkspace} editor={editor} />
+            <VerificationPanel workspace={project.activeWorkspace} project={project} editor={editor} />
           </div>
         ) : (
           <p className="mt-3 text-xs text-muted">在工作台 Verification 面板中可查看与调整本项目的验证命令及证据。</p>
         )}
       </section>
 
-      {/* 工作目录分节容器（预留给票 149 整合添加／重定位／说明文件开关／移除） */}
+      {/* 工作目录分节（票 145、148、149）：添加／重复归属切换／重定位（Q3）／说明文件开关／移除（Q6） */}
       <section aria-label="工作目录" data-section="workspaces" className="rounded-xl border border-line bg-raised p-5">
-        <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
-        {workspacesSection ?? (
-          <ul className="mt-3 flex flex-col gap-2 text-xs">
-            {workspaceRows.length === 0 ? (
-              <li className="text-muted">当前项目尚未登记活动的工作目录。</li>
-            ) : (
-              workspaceRows.map((row) => (
-                <li key={row.id} className="rounded-md bg-subtle px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-primary">{row.label}</span>
-                    {row.isActive && (
-                      <span className="rounded border border-line px-1.5 py-0.5 text-[11px] text-body">当前选定</span>
-                    )}
-                    <span className={TONE_TEXT[row.status.tone]}>{row.status.label}</span>
-                  </div>
-                  <p className="mt-0.5 font-mono break-all text-muted">{row.rootPath}</p>
-                </li>
-              ))
-            )}
-          </ul>
+        {workspacesSection ? (
+          <>
+            <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
+            {workspacesSection}
+          </>
+        ) : (
+          <ProjectWorkspacesSection
+            key={project.project.id}
+            project={project}
+            watchStatesByWorkspace={watchStatesByWorkspace}
+            onWorkspacesMutated={handleWorkspacesMutated}
+            onSwitchProject={onSwitchProject}
+            onUnarchiveProject={onUnarchiveProject}
+          />
         )}
       </section>
 
-      {/* 危险区分节容器（预留给票 149 接入数据占用与彻底清除项目应用内数据） */}
+      {/* 危险区分节（票 149、Q4／Q6）：存储占用分解与彻底清除项目应用内数据 */}
       <section aria-label="危险区" data-section="danger-zone" className="rounded-xl border border-line bg-raised p-5">
-        <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
-        {dangerZoneSection ?? (
-          <p className="mt-2 text-xs text-muted">工作目录移除与项目应用内数据清除入口将在此分节呈现。</p>
+        {dangerZoneSection ? (
+          <>
+            <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
+            {dangerZoneSection}
+          </>
+        ) : (
+          <ProjectDangerZoneSection
+            key={project.project.id}
+            project={project}
+            refreshRevision={storageRevision}
+            onProjectErased={onProjectErased}
+          />
         )}
       </section>
     </section>
+  );
+}
+
+type GitSummaryMap = Record<string, { status?: GitTreeStatus; error?: string }>;
+
+function ProjectWorkspacesSection({
+  project,
+  watchStatesByWorkspace,
+  onWorkspacesMutated,
+  onSwitchProject,
+  onUnarchiveProject,
+}: {
+  project: ProjectView;
+  watchStatesByWorkspace?: Record<string, WatchState>;
+  onWorkspacesMutated: () => Promise<void>;
+  onSwitchProject?: (projectId: string) => void | Promise<void>;
+  onUnarchiveProject?: (projectId: string) => void | Promise<void>;
+}) {
+  const projectId = project.project.id;
+  const externalWorkspacesKey = project.workspaces
+    .map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`)
+    .join('|');
+  const [state, dispatch] = useReducer(reduceWorkspaceManagement, undefined, () => initialWorkspaceManagementState());
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState<string>();
+  const [gitByWorkspace, setGitByWorkspace] = useState<GitSummaryMap>({});
+  const [localWatchByWorkspace, setLocalWatchByWorkspace] = useState<Record<string, WatchState>>({});
+  const [watchOverrideByWorkspace, setWatchOverrideByWorkspace] = useState<Record<string, ProjectWatchStatus>>({});
+  const mountedRef = useRef(true);
+  const loadEpochRef = useRef(0);
+  const actionEpochRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const refreshWorkspaces = useCallback(async () => {
+    const epoch = ++loadEpochRef.current;
+    setLoading(true);
+    setListError(undefined);
+    try {
+      const items = await invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId });
+      if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+      dispatch({ type: 'setWorkspaces', workspaces: items });
+      setLoading(false);
+
+      // 并行读取每个可用 Workspace 的 Git 分支摘要（单目录失败不影响其他目录）。
+      const availableItems = items.filter((item) => item.directory.state === 'available');
+      const gitEntries = await Promise.all(
+        availableItems.map(async (item) => {
+          try {
+            const status = await invoke<GitTreeStatus>('git_tree_status', { workspaceId: item.workspace.id });
+            return [item.workspace.id, { status }] as const;
+          } catch (error: unknown) {
+            return [item.workspace.id, { error: String(error) }] as const;
+          }
+        }),
+      );
+      if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+      const nextGit: GitSummaryMap = {};
+      for (const [id, entry] of gitEntries) {
+        nextGit[id] = entry;
+      }
+      setGitByWorkspace(nextGit);
+
+      if (!watchStatesByWorkspace) {
+        try {
+          const watch = await invoke<ProjectWatchState>('watch_project', { projectId });
+          if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+          const nextWatch: Record<string, WatchState> = {};
+          for (const entry of watch.workspaces) {
+            nextWatch[entry.workspaceId] = entry.state;
+          }
+          setLocalWatchByWorkspace(nextWatch);
+        } catch {
+          // 监听状态查询失败不阻断目录管理，保持未监听／不可用显示。
+        }
+      }
+    } catch (error: unknown) {
+      if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+      setLoading(false);
+      setListError(`无法读取工作目录列表：${String(error)}`);
+    }
+  }, [projectId, watchStatesByWorkspace]);
+
+  useEffect(() => {
+    void externalWorkspacesKey;
+    void refreshWorkspaces();
+  }, [refreshWorkspaces, externalWorkspacesKey]);
+
+  // 订阅每个 Workspace 的实时监听事件（重同步／失效）
+  useEffect(() => {
+    let active = true;
+    const subscription = listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => {
+      if (!active) return;
+      if (payload.kind === 'changed') {
+        setWatchOverrideByWorkspace((prev) => {
+          if (prev[payload.workspaceId]?.kind === 'watching') return prev;
+          return { ...prev, [payload.workspaceId]: { kind: 'watching' } };
+        });
+        return;
+      }
+      const nextStatus: ProjectWatchStatus =
+        payload.cause.kind === 'failed' ? { kind: 'unavailable', detail: payload.cause.detail } : { kind: 'resyncing' };
+      setWatchOverrideByWorkspace((prev) => ({ ...prev, [payload.workspaceId]: nextStatus }));
+    });
+    return () => {
+      active = false;
+      void subscription.then(
+        (unlisten) => unlisten(),
+        () => {},
+      );
+    };
+  }, [projectId]);
+
+  const busyAny = state.busy !== 'idle';
+
+  const handleAddWorkspace = async () => {
+    if (busyAny) return;
+    const token = ++actionEpochRef.current;
+    dispatch({ type: 'beginAdd' });
+    try {
+      const outcome = await invoke<AddWorkspace>('add_workspace', { projectId });
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'finishAdd', outcome });
+      if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+        await refreshWorkspaces();
+        await onWorkspacesMutated();
+      }
+    } catch (error: unknown) {
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'failAdd', error });
+    }
+  };
+
+  const handleRelocatePreview = async (workspaceId: string) => {
+    if (busyAny) return;
+    const token = ++actionEpochRef.current;
+    dispatch({ type: 'beginRelocatePreview' });
+    try {
+      const outcome = await invoke<RelocateWorkspace>('relocate_workspace', { workspaceId, confirm: null });
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'finishRelocatePreview', outcome });
+    } catch (error: unknown) {
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'failRelocate', error });
+    }
+  };
+
+  const handleRelocateConfirm = async () => {
+    const dialog = state.relocateDialog;
+    if (!dialog || busyAny) return;
+    const token = ++actionEpochRef.current;
+    dispatch({ type: 'beginRelocateConfirm' });
+    try {
+      const outcome = await invoke<RelocateWorkspace>('relocate_workspace', {
+        workspaceId: dialog.workspaceId,
+        confirm: dialog.confirmation,
+      });
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'finishRelocateConfirm', outcome });
+      if (outcome.outcome === 'relocated') {
+        await refreshWorkspaces();
+        await onWorkspacesMutated();
+      }
+    } catch (error: unknown) {
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'failRelocate', error });
+    }
+  };
+
+  const handleToggleInstructions = async (workspaceId: string, enabled: boolean) => {
+    if (busyAny) return;
+    const token = ++actionEpochRef.current;
+    dispatch({ type: 'beginToggleInstructions', workspaceId });
+    try {
+      const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+        workspaceId,
+        enabled,
+      });
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'finishToggleInstructions', updated });
+      await onWorkspacesMutated();
+    } catch (error: unknown) {
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'failToggleInstructions', error });
+    }
+  };
+
+  const handleRemoveConfirm = async () => {
+    const dialog = state.removeDialog;
+    if (!dialog || busyAny) return;
+    const token = ++actionEpochRef.current;
+    dispatch({ type: 'beginRemove' });
+    try {
+      const outcome = await invoke<RemoveWorkspace>('remove_workspace', { workspaceId: dialog.workspaceId });
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'finishRemove', outcome });
+      if (outcome.outcome === 'removed') {
+        await refreshWorkspaces();
+        await onWorkspacesMutated();
+      }
+    } catch (error: unknown) {
+      if (!mountedRef.current || actionEpochRef.current !== token) return;
+      dispatch({ type: 'failRemove', error });
+    }
+  };
+
+  const effectiveWatchMap = watchStatesByWorkspace ?? localWatchByWorkspace;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            管理本项目下的全部活动工作目录；移除工作目录会保留历史记录且绝不触碰磁盘文件。
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={busyAny} onClick={() => void handleAddWorkspace()} className={BUTTON}>
+            {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
+          </button>
+          <button type="button" disabled={loading} onClick={() => void refreshWorkspaces()} className={BUTTON}>
+            刷新列表
+          </button>
+        </div>
+      </div>
+
+      {listError && (
+        <p role="alert" className="text-xs break-all text-err">
+          {listError}
+        </p>
+      )}
+      {state.notice && (
+        <p role="status" className={`text-xs break-all ${TONE_TEXT[state.notice.tone]}`}>
+          {state.notice.text}
+        </p>
+      )}
+      {state.removeWarnings && state.removeWarnings.length > 0 && (
+        <div role="status" className="rounded-md border border-line bg-subtle px-3 py-2 text-xs text-active">
+          <p className="font-medium">移除后目录清理提示</p>
+          <ul className="mt-1 list-disc pl-4">
+            {state.removeWarnings.map((warning) => (
+              <li key={warning} className="break-all">
+                {warning}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 目录已归属其他项目的披露卡片（票 145） */}
+      {state.duplicateOwner && (
+        <div role="alert" className="rounded-lg border border-line bg-subtle p-3 text-xs">
+          <p className="font-medium text-primary">{state.duplicateOwner.title}</p>
+          <p className="mt-1 text-body">{state.duplicateOwner.description}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {state.duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => {
+                  const id = state.duplicateOwner?.ownerProjectId;
+                  dispatch({ type: 'dismissDuplicateOwner' });
+                  if (id) void onSwitchProject(id);
+                }}
+              >
+                {state.duplicateOwner.actionLabel}
+              </button>
+            )}
+            {state.duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => {
+                  const id = state.duplicateOwner?.ownerProjectId;
+                  dispatch({ type: 'dismissDuplicateOwner' });
+                  if (id) void onUnarchiveProject(id);
+                }}
+              >
+                {state.duplicateOwner.actionLabel}
+              </button>
+            )}
+            <button type="button" className={BUTTON} onClick={() => dispatch({ type: 'dismissDuplicateOwner' })}>
+              关闭提示
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 活跃执行拒绝移除对话框（票 149、Q6） */}
+      {state.removeBlockers && (
+        <div
+          role="alertdialog"
+          aria-label={`无法移除工作目录「${state.removeBlockers.workspaceName}」`}
+          className="rounded-lg border border-err/50 bg-subtle p-4 text-xs"
+        >
+          <p className="font-medium text-err">
+            无法移除工作目录「{state.removeBlockers.workspaceName}」：存在 {state.removeBlockers.blockers.length}{' '}
+            项活跃执行资源
+          </p>
+          <p className="mt-1 text-muted">请先停止或收束以下资源后再重新尝试移除，当前未做任何修改：</p>
+          <ul className="mt-2 list-disc space-y-1 pl-4 text-primary">
+            {state.removeBlockers.blockers.map((blocker) => (
+              <li key={blocker.key} className="break-all">
+                {blocker.summaryLine}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3">
+            <button type="button" className={BUTTON} onClick={() => dispatch({ type: 'dismissRemoveBlockers' })}>
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 重新定位确认对话框（票 145、Q3） */}
+      {state.relocateDialog && (
+        <div
+          role="dialog"
+          aria-label={`确认重新定位工作目录「${state.relocateDialog.workspaceName}」`}
+          className="rounded-lg border border-line bg-base p-4 text-xs"
+        >
+          <p className="font-medium text-primary">确认重新定位工作目录「{state.relocateDialog.workspaceName}」</p>
+          <dl className="mt-2 grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1">
+            <dt className="text-muted">原路径</dt>
+            <dd className="font-mono break-all text-body">{state.relocateDialog.oldPath}</dd>
+            <dt className="text-muted">新路径</dt>
+            <dd className="font-mono break-all text-primary">{state.relocateDialog.newPath}</dd>
+            <dt className="text-muted">目录身份</dt>
+            <dd className="font-medium text-primary">{state.relocateDialog.identityBadge}</dd>
+          </dl>
+          <p className="mt-2 text-muted">{state.relocateDialog.continuityNote}</p>
+          <p className="mt-1 text-body">{state.relocateDialog.restoreSemanticsNote}</p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              disabled={state.relocateDialog.confirming}
+              onClick={() => void handleRelocateConfirm()}
+              className={BUTTON}
+            >
+              {state.relocateDialog.confirming ? '正在重新定位…' : state.relocateDialog.confirmLabel}
+            </button>
+            <button
+              type="button"
+              disabled={state.relocateDialog.confirming}
+              onClick={() => dispatch({ type: 'cancelRelocateDialog' })}
+              className={BUTTON}
+            >
+              {state.relocateDialog.cancelLabel}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 移除工作目录确认对话框（票 149） */}
+      {state.removeDialog && (
+        <div
+          role="dialog"
+          aria-label={state.removeDialog.title}
+          className="rounded-lg border border-line bg-base p-4 text-xs"
+        >
+          <p className="font-medium text-primary">{state.removeDialog.title}</p>
+          <p className="mt-1 font-mono break-all text-muted">{state.removeDialog.rootPath}</p>
+          <div className="mt-2 space-y-2">
+            <div>
+              <p className="font-medium text-primary">将清理以下内容：</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-body">
+                {state.removeDialog.deleteScope.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="font-medium text-primary">以下内容保持完整：</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted">
+                {state.removeDialog.preserveScope.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              disabled={state.removeDialog.removing}
+              onClick={() => void handleRemoveConfirm()}
+              className={DANGER_BUTTON}
+            >
+              {state.removeDialog.removing ? '正在移除…' : state.removeDialog.confirmLabel}
+            </button>
+            <button
+              type="button"
+              disabled={state.removeDialog.removing}
+              onClick={() => dispatch({ type: 'cancelRemoveDialog' })}
+              className={BUTTON}
+            >
+              {state.removeDialog.cancelLabel}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 工作目录列表 */}
+      {loading && state.workspaces.length === 0 ? (
+        <p className="text-xs text-muted">正在读取项目工作目录…</p>
+      ) : state.workspaces.length === 0 ? (
+        <p className="text-xs text-muted">当前项目尚未登记活动的工作目录。你可以点击「添加工作目录」重新加入文件夹。</p>
+      ) : (
+        <ul className="flex flex-col gap-3 text-xs">
+          {state.workspaces.map((item) => {
+            const row = describeProjectWorkspace(item);
+            const available = item.directory.state === 'available';
+            const gitEntry = gitByWorkspace[row.id];
+            const gitSummary = describeWorkspaceGitSummary(available, gitEntry?.status, gitEntry?.error);
+            const watchBadge = describeWorkspaceWatchState(
+              available,
+              effectiveWatchMap[row.id],
+              watchOverrideByWorkspace[row.id],
+            );
+            const instructions = describeInstructionsToggle(row.instructionsDisabled);
+            const togglingThis = state.busy === 'togglingInstructions' && state.togglingWorkspaceId === row.id;
+
+            return (
+              <li key={row.id} className="rounded-lg border border-line bg-subtle p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[row.status.tone]}`} />
+                    <span className="text-sm font-medium text-primary">{row.name}</span>
+                    {row.active && (
+                      <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] text-body">
+                        当前选定
+                      </span>
+                    )}
+                    <span className={`font-medium ${TONE_TEXT[row.status.tone]}`}>{row.status.label}</span>
+                    {row.relocationBadge && (
+                      <span
+                        title={row.relocationBadge.detail}
+                        className={`rounded border border-line px-1.5 py-0.5 text-[11px] ${TONE_TEXT[row.relocationBadge.tone]}`}
+                      >
+                        {row.relocationBadge.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {row.canRelocate && (
+                      <button
+                        type="button"
+                        disabled={busyAny}
+                        onClick={() => void handleRelocatePreview(row.id)}
+                        className={BUTTON}
+                      >
+                        重新定位…
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyAny}
+                      onClick={() => dispatch({ type: 'openRemoveConfirm', workspace: item })}
+                      className={DANGER_BUTTON}
+                    >
+                      移除…
+                    </button>
+                  </div>
+                </div>
+
+                <p className="mt-1 font-mono break-all text-muted">{row.rootPath}</p>
+                {row.status.detail && <p className="mt-1 text-muted">{row.status.detail}</p>}
+                {row.relocationBadge && <p className="mt-1 text-muted">{row.relocationBadge.detail}</p>}
+
+                <div className="mt-2 grid grid-cols-1 gap-2 rounded-md bg-raised px-3 py-2 sm:grid-cols-2">
+                  <div>
+                    <span className="text-muted">Git 状态：</span>
+                    <span className="font-mono text-primary">{gitSummary}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
+                    <span className="text-muted">文件监听：</span>
+                    <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>{watchBadge.label}</span>
+                  </div>
+                </div>
+
+                {/* 按 Workspace 持久化说明文件开关（票 148／149） */}
+                <label className="mt-2.5 flex cursor-pointer items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={instructions.enabled}
+                    disabled={busyAny}
+                    onChange={(e) => void handleToggleInstructions(row.id, e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-medium text-primary">
+                      {instructions.label}
+                      {togglingThis ? '（保存中…）' : ''}
+                    </span>
+                    <span className="text-muted">{instructions.detail}</span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ProjectDangerZoneSection({
+  project,
+  refreshRevision,
+  onProjectErased,
+}: {
+  project: ProjectView;
+  refreshRevision: number;
+  onProjectErased?: (outcome: Extract<EraseProjectOutcome, { outcome: 'erased' }>) => void | Promise<void>;
+}) {
+  const projectId = project.project.id;
+  const [state, dispatch] = useReducer(reduceProjectErasure, projectId, initialProjectErasureState);
+  const mountedRef = useRef(true);
+  const usageEpochRef = useRef(0);
+  const previewEpochRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    usageEpochRef.current += 1;
+    previewEpochRef.current += 1;
+    dispatch({ type: 'attach', projectId });
+  }, [projectId]);
+
+  const loadStorageUsage = useCallback(async () => {
+    const epoch = ++usageEpochRef.current;
+    dispatch({ type: 'beginUsage' });
+    try {
+      const usage = await invoke<StorageUsage>('storage_usage', { projectId });
+      if (!mountedRef.current || usageEpochRef.current !== epoch) return;
+      dispatch({ type: 'finishUsage', usage });
+    } catch (error: unknown) {
+      if (!mountedRef.current || usageEpochRef.current !== epoch) return;
+      dispatch({ type: 'failUsage', error });
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    void refreshRevision;
+    void loadStorageUsage();
+  }, [loadStorageUsage, refreshRevision]);
+
+  const handleOpenPreview = async () => {
+    if (state.loadingPreview || state.erasing) return;
+    const epoch = ++previewEpochRef.current;
+    dispatch({ type: 'beginPreview' });
+    try {
+      const preview = await invoke<ProjectErasurePreview>('preview_project_erasure', { projectId });
+      if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+      dispatch({ type: 'finishPreview', preview });
+    } catch (error: unknown) {
+      if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+      dispatch({ type: 'failPreview', error });
+    }
+  };
+
+  const handleConfirmErase = async () => {
+    const preview = state.preview;
+    if (!preview || state.erasing) return;
+    const epoch = ++previewEpochRef.current;
+    dispatch({ type: 'beginErase' });
+    try {
+      const copies = projectCopyChoice(preview, state.tickedCopies);
+      const outcome = await invoke<EraseProjectOutcome>('erase_project', { projectId, copies });
+      if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+      dispatch({ type: 'finishErase', outcome });
+      if (outcome.outcome === 'erased') {
+        await onProjectErased?.(outcome);
+      }
+    } catch (error: unknown) {
+      if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+      dispatch({ type: 'failErase', error });
+    }
+  };
+
+  const usageView = useMemo(() => (state.usage ? describeStorageUsage(state.usage) : undefined), [state.usage]);
+  const dialog = useMemo(() => (state.preview ? confirmProjectErasure(state.preview) : undefined), [state.preview]);
+  const displayedBlockers = state.refusalBlockers.length > 0 ? state.refusalBlockers : (dialog?.blockers ?? []);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            查看本项目与应用数据区的存储占用，或在确认边界后彻底清除本项目在 durio 内的全部应用数据。
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={state.loadingUsage || state.erasing}
+          onClick={() => void loadStorageUsage()}
+          className={BUTTON}
+        >
+          {state.loadingUsage ? '正在统计…' : '刷新占用'}
+        </button>
+      </div>
+
+      {/* 存储占用统计（票 149 AC2） */}
+      {state.usageError && (
+        <p role="alert" className="text-xs break-all text-err">
+          {state.usageError}
+        </p>
+      )}
+      {usageView ? (
+        <div className="grid grid-cols-1 gap-3 text-xs lg:grid-cols-2">
+          <div className="rounded-lg border border-line bg-subtle p-3.5">
+            <p className="font-medium text-primary">本项目存储占用（{usageView.projectName}）</p>
+            <dl className="mt-2 flex flex-col gap-2">
+              {usageView.projectRows.map((row) => (
+                <div key={row.label} className="flex flex-col gap-0.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt className="text-body">{row.label}</dt>
+                    <dd className="shrink-0 font-mono font-medium text-primary">{row.value}</dd>
+                  </div>
+                  <p className="text-[11px] text-muted">{row.detail}</p>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="rounded-lg border border-line bg-subtle p-3.5">
+            <p className="font-medium text-primary">应用数据区全局占用</p>
+            <dl className="mt-2 flex flex-col gap-2">
+              {usageView.globalRows.map((row) => (
+                <div key={row.label} className="flex flex-col gap-0.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt className="text-body">{row.label}</dt>
+                    <dd className="shrink-0 font-mono font-medium text-primary">{row.value}</dd>
+                  </div>
+                  <p className="font-mono text-[11px] break-all text-muted">{row.detail}</p>
+                </div>
+              ))}
+            </dl>
+          </div>
+          {usageView.warnings.length > 0 && (
+            <div className="rounded-md border border-line bg-subtle p-3 text-active lg:col-span-2">
+              <p className="font-medium">统计告警</p>
+              <ul className="mt-1 list-disc pl-4">
+                {usageView.warnings.map((w) => (
+                  <li key={w} className="break-all">
+                    {w}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      ) : (
+        !state.usageError && <p className="text-xs text-muted">正在统计本项目与应用数据区存储占用…</p>
+      )}
+
+      {/* 彻底清除项目应用内数据入口（票 149 AC3／AC4） */}
+      <div className="rounded-lg border border-err/40 bg-subtle p-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-medium text-primary">彻底清除项目应用内数据</p>
+            <p className="mt-0.5 text-muted">
+              删除该项目在核心库、独占附件与派生目录中的全部记录并写入账本防止复活；绝不删除磁盘上的项目代码与全局配置。
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={state.loadingPreview || state.erasing}
+            onClick={() => void handleOpenPreview()}
+            className={DANGER_BUTTON}
+          >
+            {state.loadingPreview ? '正在生成清除预演…' : '彻底清除项目应用内数据'}
+          </button>
+        </div>
+
+        {state.previewError && (
+          <p role="alert" className="mt-2 break-all text-err">
+            {state.previewError}
+          </p>
+        )}
+
+        {state.notice && (
+          <div
+            role={state.notice.tone === 'err' ? 'alert' : 'status'}
+            className="mt-3 rounded-md border border-line bg-raised p-3"
+          >
+            <p className={`font-medium ${TONE_TEXT[state.notice.tone]}`}>{state.notice.text}</p>
+            {state.notice.details && state.notice.details.length > 0 && (
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted">
+                {state.notice.details.map((line) => (
+                  <li key={line} className="break-all">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {/* 彻底清除确认对话框 */}
+        {dialog && (
+          <div
+            role="alertdialog"
+            aria-label={dialog.title}
+            className="mt-3 flex flex-col gap-3 rounded-lg border border-err/50 bg-base p-4"
+          >
+            <p className="text-sm font-semibold text-primary">{dialog.title}</p>
+
+            {/* Q6 活跃执行阻塞清单 */}
+            {displayedBlockers.length > 0 && (
+              <div role="alert" className="rounded-md border border-err/50 bg-subtle p-3">
+                <p className="font-medium text-err">
+                  检测到 {displayedBlockers.length} 项活跃执行资源，已禁止清除（未修改任何数据）：
+                </p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-primary">
+                  {displayedBlockers.map((blocker) => (
+                    <li key={blocker.key} className="break-all">
+                      {blocker.summaryLine}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div>
+              <p className="font-medium text-primary">将彻底删除以下应用内数据：</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-body">
+                {dialog.deleteScope.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-medium text-primary">以下内容保持完整、绝不删除：</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
+                {dialog.preserveScope.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+
+            <p className="rounded-md bg-subtle px-3 py-2 text-body">{dialog.sharedBlobNotice}</p>
+
+            {/* 应用内副本逐份勾选（默认一律不勾选） */}
+            <div className="rounded-md border border-line bg-subtle p-3">
+              <p className="font-medium text-primary">应用内副本处理（默认全部保留、不勾选）</p>
+              {dialog.copiesNote && <p className="mt-1 text-muted">{dialog.copiesNote}</p>}
+              {dialog.copiesUnverified && (
+                <p role="alert" className="mt-1 text-active">
+                  {dialog.copiesUnverified}
+                </p>
+              )}
+              {dialog.copies.length > 0 && (
+                <div className="mt-2 flex flex-col gap-1.5">
+                  {dialog.copies.map((copy) => (
+                    <label key={copy.path} className="flex cursor-pointer items-start gap-2 text-primary">
+                      <input
+                        type="checkbox"
+                        checked={state.tickedCopies.includes(copy.path)}
+                        disabled={state.erasing}
+                        onChange={(e) => dispatch({ type: 'toggleCopy', path: copy.path, checked: e.target.checked })}
+                        className="mt-0.5"
+                      />
+                      <span className="font-mono break-all">{copy.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 诚实披露：外部副本／Time Machine 与普通文件删除边界 */}
+            <div className="rounded-md bg-subtle px-3 py-2 text-muted">
+              <p className="font-medium text-body">范围边界说明</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {dialog.honestDisclosures.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={!dialog.canConfirm || state.erasing}
+                onClick={() => void handleConfirmErase()}
+                className={DANGER_BUTTON}
+              >
+                {state.erasing ? '正在彻底清除…' : dialog.confirmLabel}
+              </button>
+              <button
+                type="button"
+                disabled={state.erasing}
+                onClick={() => dispatch({ type: 'cancelDialog' })}
+                className={BUTTON}
+              >
+                {dialog.cancelLabel}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

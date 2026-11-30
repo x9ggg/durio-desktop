@@ -628,6 +628,114 @@ export type RelocateWorkspace = { "outcome": "cancelled" } | { "outcome": "needs
 export type RelocateWorkspaceRefusal = { "kind": "notOpened", reason: NotOpenedReason, } | { "kind": "workspaceNotFound", workspaceId: string, } | { "kind": "workspaceRemoved", workspaceId: string, } | { "kind": "projectArchived", project: Project, } | { "kind": "workspaceStillAvailable", rootPath: string, } | { "kind": "alreadyRegistered", workspace: Workspace, ownerProject: Project, ownerArchived: boolean, } | { "kind": "targetChanged", expectedPath: string, };
 
 /**
+ * 阻塞 Workspace 移除或项目彻底清除的活跃执行资源类别（票 149、Q6 裁定）。
+ */
+export type ExecutionBlockerKind = "run" | "pausedRun" | "terminal" | "backgroundJob" | "gitOperation" | "unsettledProcess" | "restoringBatch";
+
+/**
+ * 阻塞 Workspace 移除或项目彻底清除的一条活跃执行资源（票 149、Q6 裁定）。
+ */
+export type ExecutionBlocker = { kind: ExecutionBlockerKind, id: string, workspaceId: string, workspaceRoot: string, 
+/**
+ * 简短可读描述（不暴露内部 UUID）。
+ */
+label: string, 
+/**
+ * 阻塞原因与处理建议。
+ */
+detail: string, };
+
+/**
+ * 拒绝从项目移除工作目录的原因（票 149、Q6 裁定）。
+ */
+export type RemoveWorkspaceRefusal = { "kind": "workspaceNotFound", workspaceId: string, } | { "kind": "alreadyRemoved", workspaceId: string, } | { "kind": "activeExecutions", blockers: Array<ExecutionBlocker>, };
+
+/**
+ * 从项目移除工作目录（`remove_workspace`）的结果（票 149、Q6 裁定）。
+ * 软移除保留历史记录（读回带 `workspace_removed: true`），清空草稿并清理应用内派生目录，绝不触碰磁盘文件。
+ */
+export type RemoveWorkspace = { "outcome": "removed", workspace: Workspace, removedAt: number, 
+/**
+ * 移除后所属项目的最新视图（活动 Workspace 已切至下一个可用未移除 Workspace，无则 None）。
+ */
+project: ProjectView, deletedDrafts: number, 
+/**
+ * 已删除的应用内派生目录路径（`providers.noindex/<provider>/<ws-id>/`、`index.noindex/<ws-id>/`、`copies/<ws-id>/`）。
+ */
+cleanedDirs: Array<string>, 
+/**
+ * 提交后清理派生目录时遇到的非致命告警（如有）。
+ */
+cleanupWarnings: Array<string>, notice: string, } | { "outcome": "refused", reason: RemoveWorkspaceRefusal, };
+
+/**
+ * 单个项目在核心库中的记录行数统计（票 149）。
+ */
+export type ProjectRowCounts = { workspaces: number, runs: number, sessions: number, tasks: number, changeBatches: number, codeCheckpoints: number, terminals: number, gitOperations: number, drafts: number, totalRows: number, };
+
+/**
+ * 单个项目的应用内存储占用分解（票 149）。
+ */
+export type ProjectStorageBreakdown = { projectId: string, projectName: string, coreDbEstimatedBytes: number, rowCounts: ProjectRowCounts, exclusiveBlobBytes: number, exclusiveBlobCount: number, sharedBlobBytes: number, sharedBlobCount: number, providersBytes: number, indexBytes: number, copiesBytes: number, };
+
+/**
+ * 全局应用数据区的存储占用分解（票 149）。
+ */
+export type GlobalStorageBreakdown = { dataArea: string, coreDbBytes: number, blobsBytes: number, providersBytes: number, backupsBytes: number, backupsCount: number, replacedBytes: number, replacedCount: number, totalBytes: number, };
+
+/**
+ * `storage_usage(project_id)` 返回的项目与全局应用数据区占用统计（票 149）。
+ */
+export type StorageUsage = { project: ProjectStorageBreakdown, global: GlobalStorageBreakdown, 
+/**
+ * 统计期间未能读取的路径或目录告警；全部可读时为空。
+ */
+warnings: Array<string>, };
+
+/**
+ * 项目彻底清除的只读预演结果（`preview_project_erasure`，票 149、Q4／Q6 裁定）。
+ */
+export type ProjectErasurePreview = { project: Project, 
+/**
+ * 该项目下全部工作目录路径（含已软移除）。
+ */
+workspacePaths: Array<string>, activeWorkspaceCount: number, removedWorkspaceCount: number, rowCounts: ProjectRowCounts, coreDbEstimatedBytes: number, exclusiveBlobBytes: number, exclusiveBlobCount: number, sharedBlobBytes: number, sharedBlobCount: number, 
+/**
+ * 与其他项目共享的附件／检查点文件路径摘要（将被自动保留）。
+ */
+sharedBlobPaths: Array<string>, 
+/**
+ * 提交后将删除的应用内派生目录路径。
+ */
+derivedDirs: Array<string>, derivedBytes: number, 
+/**
+ * 晚于该项目最早记录的应用内副本（迁移前快照、`.db.partial`、`replaced/`）；默认不勾选。
+ */
+copies: Array<InAppCopy>, 
+/**
+ * 无法读取副本目录时的诚实提示。
+ */
+copiesUnverified: string | null, 
+/**
+ * 阻塞彻底清除的活跃执行资源（Q6 裁定）；非空时禁止确认清除。
+ */
+blockers: Array<ExecutionBlocker>, };
+
+/**
+ * 拒绝彻底清除项目的原因（票 149、Q6 裁定）。
+ */
+export type EraseProjectRefusal = { "kind": "projectNotFound", projectId: string, } | { "kind": "activeExecutions", blockers: Array<ExecutionBlocker>, };
+
+/**
+ * 彻底清除项目应用内数据（`erase_project`）的结果（票 149、Q4／Q6 裁定）。
+ */
+export type EraseProjectOutcome = { "outcome": "erased", projectId: string, projectName: string, erasedAt: number, 
+/**
+ * 清除后工作台的当前项目（若清除的是当前项目，已切至下一个活动项目；无则 None）。
+ */
+currentProject: ProjectView | null, deletedWorkspaces: number, releasedBlobCount: number, sharedBlobsKeptCount: number, cleanedDirs: Array<string>, copies: Array<InAppCopy>, copiesUnverified: string | null, cleanupWarnings: Array<string>, notice: string, } | { "outcome": "refused", reason: EraseProjectRefusal, };
+
+/**
  * 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
  */
 export type OpenFile = { "outcome": "opened", file: OpenedFile, } | { "outcome": "notOpened", path: string | null, reason: FileRefusal, };

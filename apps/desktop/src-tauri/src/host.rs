@@ -157,6 +157,8 @@ pub struct Host {
     pub prices: Arc<Prices>,
     /// 追踪内容清理（票 129）。
     pub cleanup: Arc<crate::trace_cleanup::TraceCleanup>,
+    /// Workspace 移除、项目存储占用统计与项目彻底清除（票 149）。
+    pub project_erasure: Arc<crate::project_erasure::ProjectErasure>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
     pub gateway: Arc<Mutex<Option<Gateway>>>,
@@ -401,6 +403,12 @@ impl Host {
             blobs.clone(),
             area.clone(),
         ));
+        let project_erasure = Arc::new(crate::project_erasure::ProjectErasure::new(
+            store.clone(),
+            blobs.clone(),
+            area.clone(),
+            files.clone(),
+        ));
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -456,6 +464,7 @@ impl Host {
             verification,
             prices,
             cleanup,
+            project_erasure,
             restore: Arc::new(Restore::new(
                 restore_parts.0,
                 restore_parts.1,

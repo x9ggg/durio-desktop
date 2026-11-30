@@ -201,6 +201,26 @@ impl CleanupSnapshot {
             held,
         )
     }
+
+    /// 只读统计指定项目在核心库中的占用、行数与独占／共享 Blob 分布（票 149）。
+    pub fn project_storage(
+        &self,
+        project_id: &str,
+    ) -> rusqlite::Result<Option<super::project_erasure::ProjectCoreStorage>> {
+        super::project_erasure::project_storage_on_conn(&self.conn, &self.blob_columns, project_id)
+    }
+
+    /// 只读预演项目彻底清除：占用统计、共享 Blob 与活跃执行阻塞资源（票 149）。
+    pub fn preview_project_erasure(
+        &self,
+        project_id: &str,
+    ) -> rusqlite::Result<Option<super::project_erasure::ProjectErasurePreviewCore>> {
+        super::project_erasure::preview_project_erasure_on_conn(
+            &self.conn,
+            &self.blob_columns,
+            project_id,
+        )
+    }
 }
 
 /// 保持首次出现顺序去重 `run_ids`（M4）。

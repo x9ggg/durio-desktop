@@ -10,11 +10,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::blob_store::BlobStore;
 use crate::data_area::AppDataArea;
-use crate::store::{Cleaning, CoreStore, Erasing};
+use crate::store::{Cleaning, CoreStore, EraseProjectStored, Erasing, ProjectErasing};
 
 const FILE: &str = "erasures.jsonl";
 
-/// 账本的一条：类别、Run 身份与时间。
+/// 账本的一条：类别、目标身份与时间。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
     tag = "kind",
@@ -30,6 +30,11 @@ pub enum Entry {
     Erasure {
         at: i64,
         run_ids: Vec<String>,
+    },
+    /// 项目彻底清除（票 149）：快照恢复及后续完整备份恢复后按此条目重放，确保已清除项目绝不复活。
+    ProjectErasure {
+        at: i64,
+        project_id: String,
     },
 }
 
@@ -108,6 +113,27 @@ pub fn replay(ledger: &Ledger, store: &mut CoreStore, blobs: &BlobStore) -> Resu
                 .done
                 .erased
                 .is_empty(),
+            Entry::ProjectErasure { at, project_id } => {
+                match store.erase_project(&project_id, at, ProjectErasing::Replay, || Ok(()))? {
+                    EraseProjectStored::Erased {
+                        candidate_blobs, ..
+                    } => {
+                        if let Ok(columns) = store.blob_reference_columns()
+                            && !columns.is_empty()
+                        {
+                            for blob_id in &candidate_blobs {
+                                let _ = blobs.collect(blob_id, i64::MAX, || {
+                                    store
+                                        .release_blob(blob_id, &columns, i64::MAX)
+                                        .map_err(|e| e.to_string())
+                                });
+                            }
+                        }
+                        true
+                    }
+                    EraseProjectStored::NotFound | EraseProjectStored::ActiveExecutions(_) => false,
+                }
+            }
         };
         if applied {
             replayed += 1;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {
   AddWorkspace,
+  GitTreeStatus,
   Project,
   ProjectView,
   ProjectWorkspaceView,
@@ -11,9 +12,12 @@ import type {
 } from '@durio/protocol';
 import {
   describeAddWorkspaceOutcome,
+  describeInstructionsToggle,
   describeProjectWorkspace,
   describeRelocateOutcome,
   describeRelocatePreview,
+  describeWorkspaceGitSummary,
+  describeWorkspaceWatchState,
   duplicateProjectDisclosure,
   initialWorkspaceManagementState,
   reduceWorkspaceManagement,
@@ -325,4 +329,136 @@ test('reduceWorkspaceManagement drives add, duplicate disclosure, and two-step r
   assert.equal(state.relocateDialog, undefined);
   assert.equal(state.notice?.tone, 'ok');
   assert.match(state.notice?.text ?? '', /同一目录对象/);
+});
+
+test('describeInstructionsToggle, describeWorkspaceGitSummary, and describeWorkspaceWatchState render ProjectPage facts', () => {
+  const on = describeInstructionsToggle(false);
+  assert.equal(on.enabled, true);
+  assert.match(on.label, /AGENTS\.md \/ CLAUDE\.md/);
+  assert.match(on.detail, /已开启/);
+
+  const off = describeInstructionsToggle(true);
+  assert.equal(off.enabled, false);
+  assert.match(off.detail, /已关闭/);
+  assert.match(off.detail, /已在途 Run 不受影响/);
+
+  assert.match(describeWorkspaceGitSummary(false, undefined), /目录不可用/);
+  assert.match(describeWorkspaceGitSummary(true, undefined, 'git 不可用'), /Git 读取失败：git 不可用/);
+  const gitStatus: GitTreeStatus = {
+    state: 'ready',
+    repository: {
+      root: '/Users/dev/repos/frontend',
+      rootAboveWorkspace: false,
+      writesUnavailable: null,
+      commitUnavailable: null,
+      linkedWorktree: false,
+      head: { kind: 'branch', name: 'feat/b5' },
+      branchCommit: 'abc1234',
+      upstream: { name: 'origin/feat/b5', ahead: 1, behind: 0 },
+      operation: null,
+      indexLocked: false,
+    },
+    entries: [],
+    changes: { staged: [], unstaged: [], untracked: [], conflicts: [] },
+    nested: [],
+  };
+  assert.match(describeWorkspaceGitSummary(true, gitStatus), /feat\/b5/);
+
+  const unavailableWatch = describeWorkspaceWatchState(false, { state: 'watching', workspaceId: 'ws-1' });
+  assert.equal(unavailableWatch.tone, 'muted');
+  assert.equal(unavailableWatch.label, '未监听');
+
+  const watching = describeWorkspaceWatchState(true, { state: 'watching', workspaceId: 'ws-1' });
+  assert.equal(watching.tone, 'ok');
+  assert.equal(watching.label, '监听中');
+
+  const resyncing = describeWorkspaceWatchState(
+    true,
+    { state: 'watching', workspaceId: 'ws-1' },
+    { kind: 'resyncing' },
+  );
+  assert.equal(resyncing.tone, 'active');
+  assert.equal(resyncing.label, '正在重新同步');
+});
+
+test('reduceWorkspaceManagement drives instructions toggle and workspace removal with active-blocker refusal', () => {
+  const ws = workspace();
+  const item: ProjectWorkspaceView = {
+    workspace: ws,
+    directory: { state: 'available', empty: false },
+    active: true,
+    instructionsDisabled: false,
+    relocation: null,
+  };
+  let state = initialWorkspaceManagementState([item]);
+
+  // 说明文件开关切换
+  state = reduceWorkspaceManagement(state, { type: 'beginToggleInstructions', workspaceId: ws.id });
+  assert.equal(state.busy, 'togglingInstructions');
+  assert.equal(state.togglingWorkspaceId, ws.id);
+
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishToggleInstructions',
+    updated: { ...item, instructionsDisabled: true },
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.togglingWorkspaceId, undefined);
+  assert.equal(state.workspaces[0]?.instructionsDisabled, true);
+  assert.match(state.notice?.text ?? '', /关闭说明文件/);
+
+  // 打开移除确认框 -> 活跃执行拒绝 -> 展示逐项阻塞弹窗
+  state = reduceWorkspaceManagement(state, { type: 'openRemoveConfirm', workspace: item });
+  assert.equal(state.removeDialog?.workspaceId, ws.id);
+  assert.equal(state.removeDialog?.removing, false);
+
+  state = reduceWorkspaceManagement(state, { type: 'beginRemove' });
+  assert.equal(state.busy, 'removing');
+  assert.equal(state.removeDialog?.removing, true);
+
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishRemove',
+    outcome: {
+      outcome: 'refused',
+      reason: {
+        kind: 'activeExecutions',
+        blockers: [
+          {
+            kind: 'run',
+            id: '01950000-0000-7000-8000-000000000088',
+            workspaceId: ws.id,
+            workspaceRoot: ws.rootPath,
+            label: 'Run：运行测试',
+            detail: 'Run 尚未结束，请先等待完成或取消',
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.removeDialog, undefined);
+  assert.equal(state.removeBlockers?.workspaceName, 'frontend');
+  assert.equal(state.removeBlockers?.blockers.length, 1);
+
+  state = reduceWorkspaceManagement(state, { type: 'dismissRemoveBlockers' });
+  assert.equal(state.removeBlockers, undefined);
+
+  // 空闲时重试移除成功并保留清理告警
+  state = reduceWorkspaceManagement(state, { type: 'openRemoveConfirm', workspace: item });
+  state = reduceWorkspaceManagement(state, { type: 'beginRemove' });
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishRemove',
+    outcome: {
+      outcome: 'removed',
+      workspace: ws,
+      removedAt: 1234,
+      project: projectView(project({ activeWorkspaceId: null }), ws),
+      deletedDrafts: 1,
+      cleanedDirs: ['/data/providers.noindex/pi-sdk/ws-1'],
+      cleanupWarnings: ['目录含符号链接，已跳过'],
+      notice: '已从项目移除工作目录 frontend',
+    },
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.notice?.tone, 'ok');
+  assert.deepEqual(state.removeWarnings, ['目录含符号链接，已跳过']);
 });

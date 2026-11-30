@@ -4323,3 +4323,135 @@ async fn start_run_frame_sends_per_workspace_provider_state_dir_over_control_cha
     }
     fx.shutdown().await;
 }
+
+/// 票 149 接缝 ②：真实 Gateway + 真实 Pi SDK + 假上游在同项目两个 Workspace 分别执行 Run，
+/// 随后通过 `ProjectErasure::remove_workspace` 移除 Workspace 1：
+/// 仅删除 `providers.noindex/pi-sdk/<ws-1>/`，保留 Workspace 2 的 provider 目录、Gateway HOME、
+/// Workspace 1 磁盘文件以及标记为 `workspace_removed = true` 的历史 Run。
+#[tokio::test]
+async fn removing_one_workspace_after_real_runs_deletes_only_its_provider_dir_and_preserves_sibling_and_disk()
+ {
+    let fx = fx().await;
+    let ws1_file = fx.workspace.join("keep-ws1.txt");
+    std::fs::write(&ws1_file, "ws1 disk content\n").unwrap();
+    let second_dir = tempfile::tempdir().unwrap();
+    let ws2_file = second_dir.path().join("keep-ws2.txt");
+    std::fs::write(&ws2_file, "ws2 disk content\n").unwrap();
+
+    let project_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+    let home = fx.data.join("synthetic-account-home");
+    let workbench = crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
+    );
+    let durio_protocol::app::AddWorkspace::Added { view: ws2, .. } = workbench
+        .add_workspace(&project_id, async {
+            Ok(Some(second_dir.path().to_path_buf()))
+        })
+        .await
+    else {
+        panic!("expected second workspace added to same project");
+    };
+
+    let run1 = match fx
+        .manager
+        .start_run(&new_turn(&fx.workspace_id, "run in workspace one", &key()))
+        .unwrap()
+    {
+        RunAcceptance::Accepted { run, .. } => run,
+        other => panic!("expected run1 accepted: {other:?}"),
+    };
+    let detail1 = fx.finished(&run1.id).await;
+    assert_eq!(detail1.run.status, RunStatus::Completed, "{detail1:?}");
+
+    let run2 = match fx
+        .manager
+        .start_run(&new_turn(&ws2.workspace.id, "run in workspace two", &key()))
+        .unwrap()
+    {
+        RunAcceptance::Accepted { run, .. } => run,
+        other => panic!("expected run2 accepted: {other:?}"),
+    };
+    let detail2 = fx.finished(&run2.id).await;
+    assert_eq!(detail2.run.status, RunStatus::Completed, "{detail2:?}");
+
+    let dir1 = fx
+        .area
+        .provider_dir_path("pi-sdk", &fx.workspace_id)
+        .unwrap();
+    let dir2 = fx
+        .area
+        .provider_dir_path("pi-sdk", &ws2.workspace.id)
+        .unwrap();
+    assert!(dir1.is_dir(), "ws1 provider dir must exist before removal");
+    assert!(dir2.is_dir(), "ws2 provider dir must exist before removal");
+
+    let erasure = crate::project_erasure::ProjectErasure::new(
+        fx.store.clone(),
+        fx.panel_parts.2.clone(),
+        fx.area.clone(),
+        Arc::new(crate::file_watch::FileWatch::new(Arc::new(|_| {}))),
+    );
+    let removed = erasure.remove_workspace(&fx.workspace_id).unwrap();
+    let durio_protocol::app::RemoveWorkspace::Removed {
+        project,
+        cleaned_dirs,
+        ..
+    } = removed
+    else {
+        panic!("expected workspace 1 removed cleanly: {removed:?}");
+    };
+    assert_eq!(
+        project.project.active_workspace_id.as_deref(),
+        Some(ws2.workspace.id.as_str()),
+        "project active workspace must shift to ws2"
+    );
+    assert!(
+        cleaned_dirs.contains(&dir1.display().to_string()),
+        "ws1 provider dir must be reported in cleaned_dirs: {cleaned_dirs:?}"
+    );
+    assert!(
+        !dir1.exists(),
+        "providers.noindex/pi-sdk/<ws-1>/ must be deleted"
+    );
+    assert!(
+        dir2.is_dir(),
+        "providers.noindex/pi-sdk/<ws-2>/ must remain intact"
+    );
+    assert!(
+        fx.area.gateway_home().is_dir(),
+        "providers.noindex/gateway-home must remain intact"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&ws1_file).unwrap(),
+        "ws1 disk content\n",
+        "workspace 1 files on disk must never be touched"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&ws2_file).unwrap(),
+        "ws2 disk content\n",
+        "workspace 2 files on disk must never be touched"
+    );
+
+    let page = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_page_for_project(&project_id, None, None)
+        .unwrap();
+    assert_eq!(page.runs.len(), 2);
+    let r1 = page.runs.iter().find(|r| r.id == run1.id).unwrap();
+    let r2 = page.runs.iter().find(|r| r.id == run2.id).unwrap();
+    assert!(r1.workspace_removed, "ws1 history kept with removed=true");
+    assert!(!r2.workspace_removed, "ws2 remains active");
+
+    fx.shutdown().await;
+}

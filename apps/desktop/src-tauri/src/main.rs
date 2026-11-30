@@ -22,6 +22,7 @@ mod model_settings;
 #[cfg(target_os = "macos")]
 mod native_quit;
 mod prices;
+mod project_erasure;
 mod project_files;
 mod redact;
 mod relay;
@@ -31,6 +32,7 @@ mod run_manager;
 mod shared;
 mod snapshot_restore;
 mod snapshot_retention;
+mod storage_usage;
 mod store;
 mod supervisor;
 mod terminal;
@@ -55,16 +57,17 @@ use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AddWorkspace, ApprovalAnswer, ApprovalDecision,
     ArchiveProjectOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup,
-    DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff, FileOperation,
-    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap, ListDirectory,
-    ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
-    NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
-    ProjectTabLayout, ProjectView, ProjectWatchState, ProjectWorkspaceView, RecoveredDraft,
-    RegisterToolchain, RelocateConfirmation, RelocateWorkspace, RestoreChanges, RestoreOutcome,
-    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
-    SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs,
-    SearchOutcome, SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored,
-    StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    CopyChoice, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, EraseProjectOutcome, FileDiff,
+    FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap,
+    ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
+    ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
+    PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState,
+    ProjectWorkspaceView, RecoveredDraft, RegisterToolchain, RelocateConfirmation,
+    RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome, RunAcceptance,
+    RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
+    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
+    SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored, StartupProgress,
+    StartupReport, StopAnswer, StorageUsage, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
     ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace,
     WorkspaceRules, WorkspaceView,
 };
@@ -501,6 +504,44 @@ async fn set_workspace_instructions_enabled(
 ) -> Result<ProjectWorkspaceView, String> {
     let workbench = host.workbench.clone();
     off_main(move || workbench.set_workspace_instructions_enabled(&workspace_id, enabled)).await?
+}
+
+/// 从项目软移除工作目录（票 149、Q6 裁定）：活跃执行拒绝；空闲移除保留历史、删除草稿与派生目录，绝不动磁盘文件。
+#[tauri::command]
+async fn remove_workspace(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<RemoveWorkspace, String> {
+    let erasure = host.project_erasure.clone();
+    off_main(move || erasure.remove_workspace(&workspace_id)).await?
+}
+
+/// 统计项目与全局应用数据区的存储占用（票 149）。
+#[tauri::command]
+async fn storage_usage(host: State<'_, Host>, project_id: String) -> Result<StorageUsage, String> {
+    let erasure = host.project_erasure.clone();
+    off_main(move || erasure.storage_usage(&project_id)).await?
+}
+
+/// 项目彻底清除的只读预演（票 149、Q4／Q6 裁定）：统计删除范围、共享 Blob、应用内副本与活跃阻塞资源。
+#[tauri::command]
+async fn preview_project_erasure(
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<ProjectErasurePreview, String> {
+    let erasure = host.project_erasure.clone();
+    off_main(move || erasure.preview_project_erasure(&project_id)).await?
+}
+
+/// 彻底清除项目应用内数据（票 149、Q4／Q6 裁定）：先写 `ProjectErasure` 账本落盘，再单事务叶到根删除全表记录。
+#[tauri::command]
+async fn erase_project(
+    host: State<'_, Host>,
+    project_id: String,
+    copies: CopyChoice,
+) -> Result<EraseProjectOutcome, String> {
+    let erasure = host.project_erasure.clone();
+    off_main(move || erasure.erase_project(&project_id, &copies)).await?
 }
 
 #[tauri::command]
@@ -1605,6 +1646,10 @@ fn main() {
             relocate_workspace,
             list_project_workspaces,
             set_workspace_instructions_enabled,
+            remove_workspace,
+            storage_usage,
+            preview_project_erasure,
+            erase_project,
             git_tree_status,
             git_panel_action,
             git_panel_records,
