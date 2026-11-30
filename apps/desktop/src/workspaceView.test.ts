@@ -164,12 +164,16 @@ test('an opened folder becomes the current workspace and the notice says whether
   assert.match(h.last()?.notice?.text ?? '', /已登记/);
 });
 
-test('openNotice displays host-provided switch and unarchive notices verbatim', () => {
+test('openNotice displays host-provided switch and unarchive notices verbatim and falls back to Q2 restore copy', () => {
   assert.deepEqual(openNotice(openedOutcome(a, true, { notice: '已切换到所属项目 a' })), {
     tone: 'ok',
     text: '已切换到所属项目 a',
   });
   assert.deepEqual(openNotice(openedOutcome(a, true, { unarchived: true, notice: '已从归档恢复项目 a' })), {
+    tone: 'ok',
+    text: '已从归档恢复项目 a',
+  });
+  assert.deepEqual(openNotice(openedOutcome(a, true, { unarchived: true, notice: null })), {
     tone: 'ok',
     text: '已从归档恢复项目 a',
   });
@@ -348,22 +352,33 @@ test('every reason a folder was not opened has its own message', () => {
   assert.equal(openNotice({ outcome: 'cancelled' }), undefined);
 });
 
-test('the current-workspace area shows a loading line, an invitation, or the folder with its identity', () => {
+test('the current-workspace area shows readable project and directory names without exposing internal UUIDs', () => {
   assert.deepEqual(currentView(undefined), { shown: false, message: '正在读取当前 Workspace…' });
   const none = currentView(null);
   assert.equal(none.shown, false);
   assert.match(none.shown ? '' : none.message, /尚未打开文件夹/);
 
-  const shown = currentView(view('w1', '/work/app', false));
+  const ws = view('01950000-0000-7000-8000-000000000001', '/work/app', false);
+  const project = { ...projectFor(ws), id: '01950000-0000-7000-8000-000000000002', name: 'Durio App' };
+  const shown = currentView(ws, project);
   assert.ok(shown.shown);
   assert.equal(shown.root, '/work/app');
   assert.deepEqual(shown.status, { tone: 'ok', label: '可用', detail: '文件夹非空' });
-  assert.deepEqual(shown.facts.slice(0, 2), [
-    ['Workspace', 'w1'],
-    ['Project', 'p-w1'],
+  assert.deepEqual(shown.facts, [
+    ['项目', 'Durio App'],
+    ['工作目录', 'app'],
+    ['登记于', new Date(1).toLocaleString('zh-CN')],
   ]);
-  assert.equal(shown.facts[2]?.[0], '登记于');
-  assert.equal(shown.facts[2]?.[1], new Date(1).toLocaleString('zh-CN'));
+  const serialized = JSON.stringify(shown);
+  assert.doesNotMatch(serialized, /01950000-0000-7000-8000-000000000001/, 'workspace.id must not be shown');
+  assert.doesNotMatch(serialized, /01950000-0000-7000-8000-000000000002/, 'projectId must not be shown');
+
+  const withoutProject = currentView(ws);
+  assert.ok(withoutProject.shown);
+  assert.deepEqual(withoutProject.facts, [
+    ['工作目录', 'app'],
+    ['登记于', new Date(1).toLocaleString('zh-CN')],
+  ]);
 });
 
 test('the workbench panel disables the button while opening and shows only the latest notice and error', () => {

@@ -1,15 +1,21 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
+  BufferDraft,
+  DiskState,
   FileContent,
   FileProblem,
   FileRefusal,
   FileVersion,
   OpenFile,
   OpenedFile,
+  ProjectTabLayout,
   ReadOnly,
+  RecoveredDraft,
   SaveFile,
   SaveOutcome,
+  SaveProjectTabs,
+  WatchState,
 } from '@durio/protocol';
 import {
   MAX_TABS,
@@ -20,6 +26,7 @@ import {
   headerView,
   modelPlan,
   nonTextView,
+  projectTabLayoutOf,
   readOnlyText,
   refusalText,
   saveProblem,
@@ -751,4 +758,350 @@ test('overwriting is only possible after a conflict that named the disk version'
   await h.editor.overwrite('/ws/a.ts', h.snapshot('/ws/a.ts', 'a', 2));
   await h.editor.overwrite('/ws/unknown', h.snapshot('/ws/unknown', 'a', 2));
   assert.equal(h.saves.length, 0);
+});
+
+// —— 票 143：按 project_id 隔离并持久化编辑器标签与草稿恢复 ——
+
+function projectEditorHarness(initialFiles: OpenedFile[] = []) {
+  const diskFiles = new Map(initialFiles.map((f) => [f.path, f]));
+  const savedLayouts = new Map<string, ProjectTabLayout>();
+  const savedLayoutCalls: SaveProjectTabs[] = [];
+  const drafts = new Map<string, Map<string, { draft: BufferDraft; revision: number }>>();
+  let nextDraftRevision = 10;
+  let putGate: Promise<void> | undefined;
+  let openRefusal: FileRefusal | undefined;
+
+  const states: EditorState[] = [];
+  const liveTexts = new Map<string, { text: string; revision: number; eol: 'lf' | 'crlf' }>();
+
+  const watch = async (): Promise<WatchState> => ({ state: 'watching', workspaceId: states.at(-1)?.workspaceId ?? '' });
+
+  const makeEditor = () => {
+    const editor = followEditor(
+      {
+        open: async (path) => {
+          if (openRefusal) return { outcome: 'notOpened', path, reason: openRefusal };
+          const found = diskFiles.get(path);
+          return found
+            ? { outcome: 'opened', file: structuredClone(found) }
+            : {
+                outcome: 'notOpened',
+                path,
+                reason: { kind: 'unreadable', problem: { kind: 'missing', detail: 'ENOENT' } },
+              };
+        },
+        save: async () => ({ outcome: 'saved', version: v('saved') }),
+        check: async (files) =>
+          files.map((item): DiskState => {
+            const found = diskFiles.get(item.path);
+            return found ? { state: 'present', version: found.version } : { state: 'deleted' };
+          }),
+        saveAs: async () => ({ outcome: 'outsideWorkspace', path: '/outside' }),
+        putDraft: async (draft) => {
+          if (putGate) await putGate;
+          const revision = ++nextDraftRevision;
+          let wsMap = drafts.get(draft.workspaceId);
+          if (!wsMap) {
+            wsMap = new Map();
+            drafts.set(draft.workspaceId, wsMap);
+          }
+          wsMap.set(draft.target, { draft: structuredClone(draft), revision });
+          return revision;
+        },
+        dropDraft: async (workspaceId, target) => {
+          drafts.get(workspaceId)?.delete(target);
+        },
+        recover: async (workspaceId): Promise<RecoveredDraft[]> => {
+          const wsMap = drafts.get(workspaceId);
+          if (!wsMap) return [];
+          return [...wsMap.values()].map(({ draft, revision }) => {
+            const diskFile = diskFiles.get(draft.path);
+            const disk: DiskState = diskFile ? { state: 'present', version: diskFile.version } : { state: 'deleted' };
+            return {
+              path: draft.path,
+              target: draft.target,
+              savedAt: revision,
+              content: {
+                state: 'intact',
+                file: {
+                  path: draft.path,
+                  target: draft.target,
+                  inWorkspace: diskFile?.inWorkspace ?? draft.target,
+                  version: draft.base,
+                  content: {
+                    kind: 'text',
+                    text: draft.text,
+                    encoding: draft.encoding,
+                    eol: draft.eol,
+                    mixedEol: false,
+                    readOnly: null,
+                  },
+                },
+              },
+              disk,
+            };
+          });
+        },
+        recordDecision: async () => 'd1',
+        answerGate: async () => {},
+        answerProbe: async () => {},
+        saveProjectTabs: async (layout) => {
+          savedLayoutCalls.push(structuredClone(layout));
+          const stored: ProjectTabLayout = { ...structuredClone(layout), updatedAt: Date.now() };
+          savedLayouts.set(layout.projectId, stored);
+          return stored;
+        },
+        loadProjectTabs: async (projectId) => structuredClone(savedLayouts.get(projectId) ?? null),
+      },
+      (s) => states.push(s),
+    );
+    return editor;
+  };
+
+  let editor = makeEditor();
+  const last = () => states.at(-1)!;
+  const tab = (key: string) => {
+    const found = last().tabs.find((t) => t.key === key);
+    assert.ok(found, `tab ${key} is open`);
+    return found;
+  };
+  const snapshot = (key: string): Snapshot => {
+    const current = last().tabs.find((t) => t.key === key);
+    const live = liveTexts.get(key);
+    return {
+      generation: current?.generation ?? -1,
+      text: live?.text ?? (current?.file.content.kind === 'text' ? current.file.content.text : ''),
+      eol: live?.eol ?? (current?.file.content.kind === 'text' ? current.file.content.eol : 'lf'),
+      revision: live?.revision ?? current?.current?.revision ?? 1,
+    };
+  };
+  const openAndLoad = async (path: string) => {
+    await editor.open(path);
+    const opened = tab(path);
+    const eol = opened.file.content.kind === 'text' ? opened.file.content.eol : 'lf';
+    const text = opened.file.content.kind === 'text' ? opened.file.content.text : '';
+    liveTexts.set(path, { text, revision: 1, eol });
+    editor.loaded(path, opened.generation, { revision: 1, eol });
+  };
+  const editLive = (key: string, text: string, revision = 2, eol: 'lf' | 'crlf' = 'lf') => {
+    liveTexts.set(key, { text, revision, eol });
+    editor.edited(key, tab(key).generation, { revision, eol });
+  };
+
+  const tabText = (key: string) => {
+    const content = tab(key).file.content;
+    return content.kind === 'text' ? content.text : '';
+  };
+  return {
+    get editor() {
+      return editor;
+    },
+    restart: () => {
+      editor = makeEditor();
+      return editor;
+    },
+    watch,
+    last,
+    tab,
+    tabText,
+    snapshot,
+    openAndLoad,
+    editLive,
+    diskFiles,
+    savedLayouts,
+    savedLayoutCalls,
+    drafts,
+    setPutGate: (gate: Promise<void> | undefined) => {
+      putGate = gate;
+    },
+    setOpenRefusal: (refusal: FileRefusal | undefined) => {
+      openRefusal = refusal;
+    },
+  };
+}
+
+test('ticket 143: switching A -> B -> A isolates tabs per project without blocking dialog and restores order, active tab, dirty text, and draft revision', async () => {
+  const a1 = file('/projA/one.ts', v('a1'), textContent('one\n'));
+  const a2 = file('/projA/two.ts', v('a2'), textContent('two-disk\n'));
+  const a3 = file('/projA/three.ts', v('a3'), textContent('three\n'));
+  const b1 = file('/projB/app.ts', v('b1'), textContent('b-disk\n'));
+  const h = projectEditorHarness([a1, a2, a3, b1]);
+
+  const projA = { projectId: 'pA', workspaceId: 'wA', workspaceIds: ['wA'] };
+  const projB = { projectId: 'pB', workspaceId: 'wB', workspaceIds: ['wB'] };
+
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  await h.openAndLoad('/projA/one.ts');
+  await h.openAndLoad('/projA/two.ts');
+  await h.openAndLoad('/projA/three.ts');
+  h.editor.activate('/projA/two.ts');
+  // Dirty edit on a2 without prior debounce write; switch must flush draft immediately without popping close/send gate.
+  h.editLive('/projA/two.ts', 'two-unsaved-edit\n', 2);
+  assert.equal(isDirty(h.tab('/projA/two.ts')), true);
+
+  // Switch to Project B -> NO save-blocking dialog, tabs isolated.
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  assert.equal(h.last().closing, undefined, 'project switch must never open a close-save blocking dialog');
+  assert.equal(h.last().sendGate, undefined, 'project switch must never open a send gate dialog');
+  assert.deepEqual(h.last().tabs, [], 'Project B starts isolated from Project A tabs');
+
+  const expectedDraftRev = h.drafts.get('wA')?.get('/projA/two.ts')?.revision;
+  assert.ok(expectedDraftRev !== undefined, 'Project A dirty buffer flushed to buffer_draft on leave');
+
+  // Edit in Project B.
+  await h.openAndLoad('/projB/app.ts');
+  h.editLive('/projB/app.ts', 'b-unsaved\n', 2);
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projB/app.ts'],
+  );
+
+  // Switch back to Project A -> exact order, active tab, dirty state, unsaved content, and buffer_draft revision restored.
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  assert.equal(h.last().closing, undefined);
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projA/one.ts', '/projA/two.ts', '/projA/three.ts'],
+  );
+  assert.equal(h.last().active, '/projA/two.ts');
+  assert.equal(isDirty(h.tab('/projA/one.ts')), false);
+  assert.equal(isDirty(h.tab('/projA/two.ts')), true);
+  assert.equal(isDirty(h.tab('/projA/three.ts')), false);
+  assert.equal(h.tab('/projA/two.ts').drafted, expectedDraftRev);
+  assert.equal(h.tabText('/projA/two.ts'), 'two-unsaved-edit\n');
+  assert.deepEqual(h.tab('/projA/two.ts').base, v('a2'));
+
+  // Project B's dirty tab is also preserved when returning to B.
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projB/app.ts'],
+  );
+  assert.equal(isDirty(h.tab('/projB/app.ts')), true);
+  assert.equal(h.tabText('/projB/app.ts'), 'b-unsaved\n');
+});
+
+test('ticket 143: crash recovery restores saved tab layout plus unlayouted buffer_drafts across workspaces', async () => {
+  const a1 = file('/projA/one.ts', v('a1'), textContent('one\n'));
+  const a2 = file('/projA/two.ts', v('a2'), textContent('two\n'));
+  const extra = file('/projA2/crash.ts', v('c1'), textContent('disk\n'));
+  const h = projectEditorHarness([a1, a2, extra]);
+
+  const projA = { projectId: 'pA', workspaceId: 'wA1', workspaceIds: ['wA1', 'wA2'] };
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  await h.openAndLoad('/projA/one.ts');
+  await h.openAndLoad('/projA/two.ts');
+  h.editor.activate('/projA/two.ts');
+  h.editLive('/projA/two.ts', 'unsaved-before-crash\n', 2);
+  await h.editor.persist('/projA/two.ts', h.snapshot('/projA/two.ts'));
+
+  // Simulate a draft in second workspace persisted right before crash before layout update.
+  h.drafts.set(
+    'wA2',
+    new Map([
+      [
+        '/projA2/crash.ts',
+        {
+          draft: {
+            workspaceId: 'wA2',
+            path: '/projA2/crash.ts',
+            target: '/projA2/crash.ts',
+            base: v('c1'),
+            encoding: 'utf8',
+            eol: 'lf',
+            text: 'recovered-from-second-ws\n',
+          },
+          revision: 99,
+        },
+      ],
+    ]),
+  );
+
+  // Cold restart with brand new editor instance.
+  const freshEditor = h.restart();
+  await freshEditor.projectChanged(projA, h.watch);
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projA/one.ts', '/projA/two.ts', '/projA2/crash.ts'],
+  );
+  assert.equal(h.last().active, '/projA/two.ts');
+  assert.equal(isDirty(h.tab('/projA/two.ts')), true);
+  assert.equal(isDirty(h.tab('/projA2/crash.ts')), true);
+  assert.equal(h.tab('/projA2/crash.ts').drafted, 99);
+  assert.equal(h.tab('/projA2/crash.ts').workspaceId, 'wA2');
+});
+
+test('ticket 143: undoing back to clean before switching drops stale draft and rapid A -> B -> A awaits outgoing flush', async () => {
+  const a1 = file('/projA/one.ts', v('a1'), textContent('one\n'));
+  const a2 = file('/projA/two.ts', v('a2'), textContent('two\n'));
+  const h = projectEditorHarness([a1, a2]);
+  const projA = { projectId: 'pA', workspaceId: 'wA', workspaceIds: ['wA'] };
+  const projB = { projectId: 'pB', workspaceId: 'wB', workspaceIds: ['wB'] };
+
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  await h.openAndLoad('/projA/one.ts');
+  h.editLive('/projA/one.ts', 'temp\n', 2);
+  await h.editor.persist('/projA/one.ts', h.snapshot('/projA/one.ts'));
+  assert.ok(h.drafts.get('wA')?.has('/projA/one.ts'));
+
+  // Undo back to saved revision 1 -> clean, switch immediately before debounce drops draft.
+  h.editLive('/projA/one.ts', 'one\n', 1);
+  assert.equal(isDirty(h.tab('/projA/one.ts')), false);
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  assert.equal(isDirty(h.tab('/projA/one.ts')), false, 'reverted file must not resurrect as dirty');
+
+  // Rapid A -> B -> A while A's putDraft is still slow -> returning to A awaits flush and sees latest text.
+  await h.openAndLoad('/projA/two.ts');
+  h.editLive('/projA/two.ts', 'slow-flush-edit\n', 2);
+  const gate = Promise.withResolvers<void>();
+  h.setPutGate(gate.promise);
+  const leavingA = h.editor.projectChanged(projB, h.watch, h.snapshot);
+  const returningA = h.editor.projectChanged(projA, h.watch, h.snapshot);
+  gate.resolve();
+  await Promise.all([leavingA, returningA]);
+  assert.equal(isDirty(h.tab('/projA/two.ts')), true);
+  assert.equal(h.tabText('/projA/two.ts'), 'slow-flush-edit\n');
+});
+
+test('ticket 143: unavailable workspace does not wipe saved tab layout and outside-workspace tabs save workspaceId as null', async () => {
+  const inside = file('/projA/in.ts', v('i1'), textContent('in\n'));
+  const outside: OpenedFile = {
+    path: '/elsewhere/ext.ts',
+    target: '/elsewhere/ext.ts',
+    inWorkspace: null,
+    version: v('e1'),
+    content: textContent('ext\n', { readOnly: { kind: 'outsideWorkspace' } }),
+  };
+  const h = projectEditorHarness([inside, outside]);
+  const projA = { projectId: 'pA', workspaceId: 'wA', workspaceIds: ['wA'] };
+  const projB = { projectId: 'pB', workspaceId: 'wB', workspaceIds: ['wB'] };
+
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  await h.openAndLoad('/projA/in.ts');
+  await h.openAndLoad('/elsewhere/ext.ts');
+
+  const layout = projectTabLayoutOf('pA', h.last().tabs, h.last().active);
+  assert.deepEqual(layout, {
+    projectId: 'pA',
+    tabs: [
+      { key: '/projA/in.ts', path: '/projA/in.ts', workspaceId: 'wA' },
+      { key: '/elsewhere/ext.ts', path: '/elsewhere/ext.ts', workspaceId: null },
+    ],
+    activeKey: '/elsewhere/ext.ts',
+  });
+
+  // Switch away to B, then simulate Project A directory becoming unavailable when visiting A and leaving again.
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  h.setOpenRefusal({ kind: 'workspaceUnavailable', problem: { kind: 'missing', detail: 'ENOENT' } });
+  const savesBefore = h.savedLayoutCalls.filter((c) => c.projectId === 'pA').length;
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  assert.deepEqual(h.last().tabs, []);
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  const savesAfter = h.savedLayoutCalls.filter((c) => c.projectId === 'pA').length;
+  assert.equal(
+    savesAfter,
+    savesBefore,
+    'temporarily unavailable workspace must not overwrite saved tab layout with empty',
+  );
 });
