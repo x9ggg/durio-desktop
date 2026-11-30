@@ -67,7 +67,10 @@ pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
-pub use projects::{ArchiveStored, OpenedWorkspace, ProjectRecord};
+pub use projects::{
+    AddWorkspaceStored, ArchiveStored, OpenedWorkspace, ProjectRecord, RelocateCommitStored,
+    RelocatePreviewStored, RelocateTarget, StoredProjectWorkspace,
+};
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
@@ -1265,6 +1268,16 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     UPDATE history_gap
     SET project_id = (SELECT w.project_id FROM workspace w WHERE w.id = history_gap.workspace_id);
     CREATE INDEX run_project ON run(project_id);
+", "
+    -- 票 145：Workspace 重新定位与目录对象身份连续性（规格 141 §2.1、Q3 裁定）。
+    -- workspace 记录最近一次重新定位的时刻，以及最近一次更换为不同目录对象（或原记录无身份）的时刻；
+    -- change_batch 记录该批次是否在重新定位到不同目录对象前捕获（1 表示只读审阅、禁止自动写回恢复；
+    -- 0 表示目录对象连续、可按新路径继续核对与恢复）。旧库没有重新定位事实，全部保持默认。
+    ALTER TABLE workspace ADD COLUMN relocated_at INTEGER;
+    ALTER TABLE workspace ADD COLUMN identity_changed_at INTEGER
+        CHECK (identity_changed_at IS NULL OR (relocated_at IS NOT NULL AND identity_changed_at <= relocated_at));
+    ALTER TABLE change_batch ADD COLUMN relocation_identity_broken INTEGER NOT NULL DEFAULT 0
+        CHECK (relocation_identity_broken IN (0, 1));
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1307,6 +1320,11 @@ impl CoreStore {
     ) -> Result<(Self, StoreStartup), StoreStartup> {
         let (conn, ready) = startup::open(&area, migrations, progress)?;
         Ok((Self { conn, _area: area }, ready))
+    }
+
+    /// 核心库所属的应用数据区（票 145：Run 编排据此按 Workspace 分配 `providers.noindex/`）。
+    pub fn area(&self) -> &Arc<AppDataArea> {
+        &self._area
     }
 
     /// 工作台当前打开的 Workspace 及其登记时的目录身份（旧记录为 None）；还没有打开过时为 None。
@@ -1446,11 +1464,22 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 142 的多项目迁移：恢复 `current_workspace` 表，移除 `current_project`、`project_tab_layout`、
+    /// 撤去票 145 的重新定位连续性列（只用于尚未发生重新定位的旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_workspace_relocation_for_test(&self) {
+        self.inject_failure_for_test(
+            "ALTER TABLE change_batch DROP COLUMN relocation_identity_broken;
+             ALTER TABLE workspace DROP COLUMN identity_changed_at;
+             ALTER TABLE workspace DROP COLUMN relocated_at;",
+        );
+    }
+
+    /// 撤去票 142 的多项目迁移（连同其后票 145 的重新定位列）：恢复 `current_workspace` 表，移除 `current_project`、`project_tab_layout`、
     /// `run_project`、`file_save.workspace_id`、`history_gap.project_id` 与 `project`／`workspace` 新列，
     /// 并将 `workspace_root_object` 还原为非部分唯一索引（只用于单目录／无软移除的旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_multi_project_for_test(&self) {
+        self.revert_workspace_relocation_for_test();
         assert_eq!(self.row_count_for_test("project_tab_layout"), 0);
         self.inject_failure_for_test(
             "CREATE TABLE current_workspace (

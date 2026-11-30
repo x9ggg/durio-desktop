@@ -30,7 +30,9 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
   let child: ReturnType<typeof spawn> | undefined;
   try {
     const out = join(work, 'relocated app/Resources/durio');
+    const providerStateDir = join(work, 'providers.noindex/pi-sdk/synthetic-ws');
     mkdirSync(join(work, 'isolated-home'), { recursive: true });
+    mkdirSync(providerStateDir, { recursive: true });
     await buildGateway(out);
     const socketPath = join(work, 'control.sock');
     let completed: unknown;
@@ -41,12 +43,13 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
           const frame = JSON.parse(line);
           if (frame.type === 'hello') {
             accept(frame);
-            send({ type: 'welcome', protocolVersion: 12, gatewayInstanceId: 'bundled-gateway' });
+            send({ type: 'welcome', protocolVersion: 13, gatewayInstanceId: 'bundled-gateway' });
             send({
               type: 'startRun',
               runId: 'synthetic-bundle-run',
               provider: 'pi-sdk',
               workspaceRoot: join(work, 'isolated-home'),
+              providerStateDir,
               input: 'hello bundled pi',
               context: { instructions: [], projectFacts: null, history: [] },
               model: {
@@ -92,7 +95,7 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
     ]);
     assert.deepEqual(frame, {
       type: 'hello',
-      protocolVersion: 12,
+      protocolVersion: 13,
       gatewayInstanceId: 'bundled-gateway',
       token: 'synthetic-token',
       nodeVersion: process.version,

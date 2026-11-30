@@ -4,10 +4,41 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
+use core_foundation::base::TCFType;
+use core_foundation::url::{CFURL, CFURLRef};
+
 use crate::{
     AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform,
     ProcessIdentity, RunningProcess, SystemLocation, Terminal,
 };
+
+#[link(name = "CoreServices", kind = "framework")]
+unsafe extern "C" {
+    fn CSBackupSetItemExcluded(item: CFURLRef, exclude: u8, exclude_by_path: u8) -> i32;
+    fn CSBackupIsItemExcluded(item: CFURLRef, exclude_by_path: *mut u8) -> u8;
+}
+
+pub(crate) fn is_excluded_from_backup(path: &Path) -> io::Result<bool> {
+    backup_exclusion_status(path).map(|(excluded, _)| excluded)
+}
+
+fn backup_exclusion_status(path: &Path) -> io::Result<(bool, bool)> {
+    let url = path_cfurl(path)?;
+    let mut by_path: u8 = 0;
+    // SAFETY: `url` 是有效 CFURLRef，`by_path` 是可写局部变量。
+    let excluded = unsafe { CSBackupIsItemExcluded(url.as_concrete_TypeRef(), &mut by_path) };
+    Ok((excluded != 0, by_path != 0))
+}
+
+fn path_cfurl(path: &Path) -> io::Result<CFURL> {
+    let metadata = std::fs::symlink_metadata(path)?;
+    CFURL::from_path(path, metadata.is_dir()).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("无法为路径构造 CFURL：{}", path.display()),
+        )
+    })
+}
 
 pub(crate) struct MacOs;
 
@@ -32,6 +63,21 @@ impl Platform for MacOs {
     fn create_private_dir(&self, dir: &Path) -> io::Result<()> {
         std::fs::create_dir_all(dir)?;
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+    }
+
+    fn exclude_from_backup(&self, path: &Path) -> io::Result<()> {
+        let url = path_cfurl(path)?;
+        // SAFETY: `url` 是刚构造的有效 CFURLRef；exclude=1（排除）、exclude_by_path=0（写项目级元数据，
+        // 无需 root 权限且随目录移动保留）。
+        let status = unsafe { CSBackupSetItemExcluded(url.as_concrete_TypeRef(), 1, 0) };
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(io::Error::other(format!(
+                "CSBackupSetItemExcluded 失败（OSStatus {status}）：{}",
+                path.display()
+            )))
+        }
     }
 
     fn own_process_group(&self, command: &mut tokio::process::Command) {
@@ -832,5 +878,52 @@ mod tests {
             ))
         );
         assert_eq!(present.unwrap(), Path::new("/Users/someone"));
+    }
+
+    #[test]
+    fn exclude_from_backup_marks_directory_and_file_and_csbackup_verifies_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir
+            .path()
+            .join("providers.noindex")
+            .join("pi-sdk")
+            .join("ws-1");
+        std::fs::create_dir_all(&nested).unwrap();
+        let child = nested.join("state.json");
+        std::fs::write(&child, "{}").unwrap();
+        let standalone = dir.path().join("standalone.json");
+        std::fs::write(&standalone, "{}").unwrap();
+
+        assert_eq!(
+            backup_exclusion_status(&nested).unwrap(),
+            (false, false),
+            "fresh directory is not excluded before calling exclude_from_backup"
+        );
+        MacOs.exclude_from_backup(&nested).unwrap();
+        assert_eq!(
+            backup_exclusion_status(&nested).unwrap(),
+            (true, false),
+            "CSBackupIsItemExcluded must report item-level exclusion (excludeByPath = false)"
+        );
+        assert!(
+            is_excluded_from_backup(&child).unwrap(),
+            "children inside an excluded directory inherit Time Machine exclusion"
+        );
+        // 再次调用保持幂等。
+        MacOs.exclude_from_backup(&nested).unwrap();
+        assert!(is_excluded_from_backup(&nested).unwrap());
+
+        // 对独立文件同样生效。
+        assert_eq!(
+            backup_exclusion_status(&standalone).unwrap(),
+            (false, false)
+        );
+        MacOs.exclude_from_backup(&standalone).unwrap();
+        assert_eq!(backup_exclusion_status(&standalone).unwrap(), (true, false));
+
+        // 不存在的路径不能静默成功。
+        let missing = dir.path().join("does-not-exist");
+        let err = MacOs.exclude_from_backup(&missing).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::NotFound);
     }
 }

@@ -1,0 +1,437 @@
+// 单项目多 Workspace 管理（添加、重复归属切换披露、重新定位确认）的纯视图文案与状态模型（票 145、规格 141 §2.1／Q3）。
+// 所有事实结论均来自宿主返回结果，视图层不自造状态，也不向用户暴露内部 UUID。
+import type {
+  AddWorkspace,
+  AddWorkspaceRefusal,
+  NotOpenedReason,
+  Project,
+  ProjectView,
+  ProjectWorkspaceView,
+  RelocateConfirmation,
+  RelocateWorkspace,
+  RelocateWorkspacePreview,
+  RelocateWorkspaceRefusal,
+  WorkspaceRelocationState,
+} from '@durio/protocol';
+import type { Tone } from './runView.ts';
+import { describeDirectory, problemText, type Notice } from './workspaceView.ts';
+
+/** 目录已归属其他项目时的披露卡片：区分活动项目（直接切换）与已归档项目（先恢复再切换）。 */
+export type DuplicateProjectDisclosure = {
+  workspacePath: string;
+  ownerProjectId: string;
+  ownerProjectName: string;
+  ownerArchived: boolean;
+  title: string;
+  description: string;
+  actionLabel: string;
+  actionKind: 'switchProject' | 'unarchiveAndSwitch';
+};
+
+/** 重新定位前的目录对象身份比对结论（Q3 裁定）。 */
+export type RelocateIdentityStatus = 'sameObject' | 'differentObject' | 'originalIdentityUnknown';
+
+/** 重新定位确认框的完整文案与确认指纹模型。 */
+export type RelocateConfirmDialog = {
+  workspaceId: string;
+  workspaceName: string;
+  oldPath: string;
+  newPath: string;
+  problemSummary: string;
+  identityStatus: RelocateIdentityStatus;
+  identityBadge: string;
+  continuityNote: string;
+  restoreSemanticsNote: string;
+  historicalBatchCount: number;
+  confirmation: RelocateConfirmation;
+  confirmLabel: string;
+  cancelLabel: string;
+  confirming: boolean;
+};
+
+/** 单个项目工作目录行的展示模型（不含内部 UUID）。 */
+export type ProjectWorkspaceRowView = {
+  id: string;
+  name: string;
+  rootPath: string;
+  active: boolean;
+  instructionsDisabled: boolean;
+  status: { tone: Tone; label: string; detail: string };
+  canRelocate: boolean;
+  relocationBadge?: { tone: Tone; label: string; detail: string };
+};
+
+export type WorkspaceManagementBusy = 'idle' | 'adding' | 'previewingRelocate' | 'confirmingRelocate';
+
+export type WorkspaceManagementState = {
+  workspaces: ProjectWorkspaceView[];
+  busy: WorkspaceManagementBusy;
+  notice?: Notice;
+  duplicateOwner?: DuplicateProjectDisclosure;
+  relocateDialog?: RelocateConfirmDialog;
+};
+
+export type WorkspaceManagementAction =
+  | { type: 'setWorkspaces'; workspaces: ProjectWorkspaceView[] }
+  | { type: 'beginAdd' }
+  | { type: 'finishAdd'; outcome: AddWorkspace }
+  | { type: 'failAdd'; error: unknown }
+  | { type: 'dismissDuplicateOwner' }
+  | { type: 'beginRelocatePreview' }
+  | { type: 'finishRelocatePreview'; outcome: RelocateWorkspace }
+  | { type: 'cancelRelocateDialog' }
+  | { type: 'beginRelocateConfirm' }
+  | { type: 'finishRelocateConfirm'; outcome: RelocateWorkspace }
+  | { type: 'failRelocate'; error: unknown };
+
+const RELOCATE_CONTINUITY_NOTE = '确认后延续原 Workspace 身份、会话历史与权限规则。';
+
+/** 从绝对路径提取可读的目录名（末级段），永不回退到内部 UUID。 */
+export function workspaceDisplayName(rootPath: string): string {
+  const trimmed = rootPath.replace(/\/+$/, '');
+  if (!trimmed) return rootPath || '未命名工作目录';
+  const lastSlash = trimmed.lastIndexOf('/');
+  const segment = lastSlash >= 0 ? trimmed.slice(lastSlash + 1) : trimmed;
+  return segment || rootPath;
+}
+
+/** 构造目录已归属其他项目时的披露与切换动作（活动项目直接切换；已归档项目先恢复并切换）。 */
+export function duplicateProjectDisclosure(
+  workspacePath: string,
+  ownerProject: Project,
+  ownerArchived: boolean,
+): DuplicateProjectDisclosure {
+  if (ownerArchived) {
+    return {
+      workspacePath,
+      ownerProjectId: ownerProject.id,
+      ownerProjectName: ownerProject.name,
+      ownerArchived: true,
+      title: `该目录已归属已归档项目「${ownerProject.name}」`,
+      description: `工作目录 ${workspacePath} 仍登记在已归档项目「${ownerProject.name}」中。为避免同一物理目录产生重复归属，无法重复添加到当前项目；你可以恢复并切换到该项目。`,
+      actionLabel: '恢复并切换到该项目',
+      actionKind: 'unarchiveAndSwitch',
+    };
+  }
+  return {
+    workspacePath,
+    ownerProjectId: ownerProject.id,
+    ownerProjectName: ownerProject.name,
+    ownerArchived: false,
+    title: `该目录已属于项目「${ownerProject.name}」`,
+    description: `工作目录 ${workspacePath} 已登记在活动项目「${ownerProject.name}」中，不能重复添加到当前项目。`,
+    actionLabel: '切换到该项目',
+    actionKind: 'switchProject',
+  };
+}
+
+/** 将 `ProjectWorkspaceView` 投影为展示行；只有目录处于 `unavailable` 时才允许重新定位。 */
+export function describeProjectWorkspace(item: ProjectWorkspaceView): ProjectWorkspaceRowView {
+  const status = describeDirectory(item.directory);
+  const relocationBadge = item.relocation ? describeRelocationState(item.relocation) : undefined;
+  return {
+    id: item.workspace.id,
+    name: workspaceDisplayName(item.workspace.rootPath),
+    rootPath: item.workspace.rootPath,
+    active: item.active,
+    instructionsDisabled: item.instructionsDisabled,
+    status,
+    canRelocate: item.directory.state === 'unavailable',
+    ...(relocationBadge ? { relocationBadge } : {}),
+  };
+}
+
+/** 描述已重新定位 Workspace 的 Q3 目录对象连续性状态徽标。 */
+export function describeRelocationState(relocation: WorkspaceRelocationState): {
+  tone: Tone;
+  label: string;
+  detail: string;
+} {
+  if (relocation.batchRestoreContinuity === 'preserved') {
+    return {
+      tone: 'ok',
+      label: '已重新定位（同一目录对象）',
+      detail: '目录对象身份与原登记一致，重新定位前的历史改动批次保持可核对恢复。',
+    };
+  }
+  const detail =
+    relocation.readOnlyBatchCount > 0
+      ? `重新定位到不同目录对象后，此前的 ${relocation.readOnlyBatchCount} 个历史改动批次仅保留只读审阅、禁止自动写回恢复；之后的批次可正常恢复。`
+      : '重新定位到不同目录对象后，此前的历史改动批次仅保留只读审阅、禁止自动写回恢复；之后的批次可正常恢复。';
+  return {
+    tone: 'active',
+    label: '已重新定位（目录对象已变更）',
+    detail,
+  };
+}
+
+/** 将重新定位预演投影为确认框文案，明确区分同对象移动与不同对象拷贝的 Q3 恢复语义。 */
+export function describeRelocatePreview(preview: RelocateWorkspacePreview): RelocateConfirmDialog {
+  const identityStatus: RelocateIdentityStatus = preview.sameDirectoryObject
+    ? 'sameObject'
+    : preview.originalIdentityKnown
+      ? 'differentObject'
+      : 'originalIdentityUnknown';
+
+  const countText =
+    preview.historicalBatchCount > 0 ? `${preview.historicalBatchCount} 个历史改动批次` : '定位前的历史改动批次';
+
+  let identityBadge: string;
+  let restoreSemanticsNote: string;
+  switch (identityStatus) {
+    case 'sameObject':
+      identityBadge = '同一目录对象';
+      restoreSemanticsNote = `新目录的卷与对象编号与原登记完全一致（同一目录被移动）。${countText}将保持可核对与可恢复能力，并按新路径核对磁盘状态。`;
+      break;
+    case 'differentObject':
+      identityBadge = '不同目录对象（拷贝或新建目录）';
+      restoreSemanticsNote = `新目录的卷或对象编号与原登记不同（例如拷贝后的目录或新建目录）。为避免把旧版本误写回不相关的目录，${countText}将仅保留只读审阅、禁止自动写回恢复；重新定位后新产生的批次可正常恢复。`;
+      break;
+    case 'originalIdentityUnknown':
+      identityBadge = '原记录缺少目录身份';
+      restoreSemanticsNote = `原登记来自较早版本且未保存目录对象身份，无法证实新目录为同一对象。${countText}将仅保留只读审阅、禁止自动写回恢复；重新定位后新产生的批次可正常恢复。`;
+      break;
+  }
+
+  return {
+    workspaceId: preview.workspace.id,
+    workspaceName: workspaceDisplayName(preview.oldPath),
+    oldPath: preview.oldPath,
+    newPath: preview.newPath,
+    problemSummary: problemText(preview.problem),
+    identityStatus,
+    identityBadge,
+    continuityNote: RELOCATE_CONTINUITY_NOTE,
+    restoreSemanticsNote,
+    historicalBatchCount: preview.historicalBatchCount,
+    confirmation: preview.confirmation,
+    confirmLabel: '确认重新定位',
+    cancelLabel: '取消',
+    confirming: false,
+  };
+}
+
+export type AddWorkspaceProjection = {
+  notice?: Notice;
+  duplicateOwner?: DuplicateProjectDisclosure;
+  focusedWorkspaceId?: string;
+  updatedProject?: ProjectView;
+};
+
+/** 解释 `add_workspace` 宿主结果。 */
+export function describeAddWorkspaceOutcome(outcome: AddWorkspace): AddWorkspaceProjection {
+  switch (outcome.outcome) {
+    case 'cancelled':
+      return {};
+    case 'added':
+      return {
+        notice: { tone: 'ok', text: outcome.notice },
+        updatedProject: outcome.project,
+        ...(outcome.becameActive ? { focusedWorkspaceId: outcome.view.workspace.id } : {}),
+      };
+    case 'alreadyInProject':
+      return {
+        notice: { tone: 'active', text: outcome.notice },
+        focusedWorkspaceId: outcome.view.workspace.id,
+        updatedProject: outcome.project,
+      };
+    case 'belongsToOtherProject':
+      return {
+        notice: { tone: 'err', text: outcome.notice },
+        duplicateOwner: duplicateProjectDisclosure(
+          outcome.workspace.rootPath,
+          outcome.ownerProject,
+          outcome.ownerArchived,
+        ),
+      };
+    case 'notAdded':
+      return {
+        notice: {
+          tone: 'err',
+          text: formatRefusal('没有添加工作目录', outcome.selected, outcome.resolved, addRefusalText(outcome.reason)),
+        },
+      };
+  }
+}
+
+export type RelocateWorkspaceProjection = {
+  notice?: Notice;
+  dialog?: RelocateConfirmDialog;
+  duplicateOwner?: DuplicateProjectDisclosure;
+  relocatedWorkspaceId?: string;
+};
+
+/** 解释 `relocate_workspace`（预演与确认两步）的宿主结果。 */
+export function describeRelocateOutcome(outcome: RelocateWorkspace): RelocateWorkspaceProjection {
+  switch (outcome.outcome) {
+    case 'cancelled':
+      return {};
+    case 'needsConfirmation':
+      return {
+        dialog: describeRelocatePreview(outcome.preview),
+      };
+    case 'relocated':
+      return {
+        notice: { tone: 'ok', text: outcome.notice },
+        relocatedWorkspaceId: outcome.view.workspace.id,
+      };
+    case 'notRelocated': {
+      const { reason } = outcome;
+      const duplicateOwner =
+        reason.kind === 'alreadyRegistered'
+          ? duplicateProjectDisclosure(reason.workspace.rootPath, reason.ownerProject, reason.ownerArchived)
+          : undefined;
+      return {
+        notice: {
+          tone: 'err',
+          text: formatRefusal('没有重新定位工作目录', outcome.selected, outcome.resolved, relocateRefusalText(reason)),
+        },
+        ...(duplicateOwner ? { duplicateOwner } : {}),
+      };
+    }
+  }
+}
+
+export function initialWorkspaceManagementState(workspaces: ProjectWorkspaceView[] = []): WorkspaceManagementState {
+  return { workspaces, busy: 'idle' };
+}
+
+/** 工作目录管理（添加／重复项目披露／重新定位预演与确认）的纯状态迁移函数。 */
+export function reduceWorkspaceManagement(
+  state: WorkspaceManagementState,
+  action: WorkspaceManagementAction,
+): WorkspaceManagementState {
+  switch (action.type) {
+    case 'setWorkspaces':
+      return { ...state, workspaces: action.workspaces };
+    case 'beginAdd':
+      return { ...state, busy: 'adding', notice: undefined, duplicateOwner: undefined };
+    case 'finishAdd': {
+      const projected = describeAddWorkspaceOutcome(action.outcome);
+      return {
+        ...state,
+        busy: 'idle',
+        notice: projected.notice,
+        duplicateOwner: projected.duplicateOwner,
+      };
+    }
+    case 'failAdd':
+      return {
+        ...state,
+        busy: 'idle',
+        notice: { tone: 'err', text: `无法添加工作目录：${String(action.error)}` },
+      };
+    case 'dismissDuplicateOwner':
+      return { ...state, duplicateOwner: undefined };
+    case 'beginRelocatePreview':
+      return {
+        ...state,
+        busy: 'previewingRelocate',
+        notice: undefined,
+        duplicateOwner: undefined,
+        relocateDialog: undefined,
+      };
+    case 'finishRelocatePreview': {
+      const projected = describeRelocateOutcome(action.outcome);
+      return {
+        ...state,
+        busy: 'idle',
+        notice: projected.notice,
+        duplicateOwner: projected.duplicateOwner,
+        relocateDialog: projected.dialog,
+      };
+    }
+    case 'cancelRelocateDialog':
+      return { ...state, busy: 'idle', relocateDialog: undefined };
+    case 'beginRelocateConfirm':
+      return {
+        ...state,
+        busy: 'confirmingRelocate',
+        notice: undefined,
+        relocateDialog: state.relocateDialog ? { ...state.relocateDialog, confirming: true } : undefined,
+      };
+    case 'finishRelocateConfirm': {
+      const projected = describeRelocateOutcome(action.outcome);
+      return {
+        ...state,
+        busy: 'idle',
+        notice: projected.notice,
+        duplicateOwner: projected.duplicateOwner,
+        relocateDialog: projected.dialog,
+      };
+    }
+    case 'failRelocate':
+      return {
+        ...state,
+        busy: 'idle',
+        relocateDialog: state.relocateDialog ? { ...state.relocateDialog, confirming: false } : undefined,
+        notice: { tone: 'err', text: `无法重新定位工作目录：${String(action.error)}` },
+      };
+  }
+}
+
+const CHOOSE_PROJECT_DIR = '请选择具体的项目文件夹。';
+
+function notOpenedText(reason: NotOpenedReason): string {
+  switch (reason.kind) {
+    case 'directory':
+      return problemText(reason.problem);
+    case 'unidentifiableVolume':
+      return `这个卷（${reason.fileSystem}）无法可靠识别其中的文件夹，之后不能确认打开的仍是同一个文件夹。请把项目放在 APFS 或 Mac OS 扩展格式的卷上。`;
+    case 'store':
+      return `核心库写入失败（${reason.detail}）。`;
+    case 'panelFailed':
+      return `系统面板未能打开（${reason.detail}）。`;
+    case 'rootVolume':
+      return `根卷不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
+    case 'homeDirectory':
+      return `用户主目录或它的上级不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
+    case 'systemDirectory':
+      return `macOS 系统目录不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
+    case 'controlData':
+      return `这里是（或包含）durio 的应用数据区或系统凭证库，不能作为工作目录，${CHOOSE_PROJECT_DIR}`;
+    case 'invalidPath':
+      return '路径无效：不是绝对路径，或不是有效的 UTF-8。';
+    case 'busy':
+      return '上一次目录选择还没有结束。';
+  }
+}
+
+function addRefusalText(reason: AddWorkspaceRefusal): string {
+  switch (reason.kind) {
+    case 'notOpened':
+      return notOpenedText(reason.reason);
+    case 'projectNotFound':
+      return '目标项目不存在，请刷新项目列表后重试。';
+    case 'projectArchived':
+      return `项目「${reason.project.name}」已归档，请先恢复项目后再添加工作目录。`;
+  }
+}
+
+function relocateRefusalText(reason: RelocateWorkspaceRefusal): string {
+  switch (reason.kind) {
+    case 'notOpened':
+      return notOpenedText(reason.reason);
+    case 'workspaceNotFound':
+      return '找不到要重新定位的工作目录记录。';
+    case 'workspaceRemoved':
+      return '该工作目录已从项目移除，不能重新定位。';
+    case 'projectArchived':
+      return `项目「${reason.project.name}」已归档，请先恢复项目后再重新定位工作目录。`;
+    case 'workspaceStillAvailable':
+      return `工作目录 ${reason.rootPath} 此刻仍可用；只有在目录不可用时才需要重新定位。`;
+    case 'alreadyRegistered':
+      return reason.ownerArchived
+        ? `所选目录已归属已归档项目「${reason.ownerProject.name}」，不能重复登记或覆盖。`
+        : `所选目录已登记在项目「${reason.ownerProject.name}」中，不能重复登记或覆盖。`;
+    case 'targetChanged':
+      return `预演与确认之间目录 ${reason.expectedPath} 发生了变化，请重新选择目录并确认。`;
+  }
+}
+
+function formatRefusal(prefixLabel: string, selected: string | null, resolved: string | null, detail: string): string {
+  const moved = resolved !== null && resolved !== selected;
+  const where = [selected, moved && `实际位置 ${resolved}`].filter(Boolean);
+  const prefix = where.length > 0 ? `${prefixLabel} ${where.join('，')}：` : `${prefixLabel}：`;
+  return `${prefix}${detail}`;
+}

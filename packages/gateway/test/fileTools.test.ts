@@ -216,6 +216,7 @@ test('aborting a run mid-step asks the host to stop that step and nothing follow
       provider: 'pi-sdk',
       context: NO_CONTEXT,
       workspaceRoot: home,
+      providerStateDir: join(home, 'providers.noindex', 'pi-sdk', 'ws-1'),
       input: 'durio-fake:fifo-read',
       model: {
         id: 'fake-model',

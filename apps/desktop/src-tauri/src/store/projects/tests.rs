@@ -248,7 +248,7 @@ fn migrating_v9_converges_current_workspace_into_current_project_and_drops_legac
 fn migrating_v51_backfills_history_gap_project_id_preserves_file_save_and_sets_partial_unique_index()
  {
     let data = tempfile::tempdir().unwrap();
-    let v51 = MIGRATIONS.len() - 1;
+    let v51 = 51;
     assert_eq!(v51, 51, "migration baseline before #142 is v51");
     build_store_at(
         data.path(),
@@ -912,4 +912,65 @@ fn project_tabs_persist_per_project_across_reopen_and_reject_invalid_layouts() {
     let cleared = reopened.project_tabs(&wa.project_id).unwrap().unwrap();
     assert!(cleared.tabs.is_empty());
     assert_eq!(cleared.active_key, None);
+}
+
+#[test]
+fn migrating_v52_to_v53_preserves_existing_batches_and_enforces_relocation_continuity_invariants() {
+    let data = tempfile::tempdir().unwrap();
+    build_store_at(
+        data.path(),
+        52,
+        "INSERT INTO project (id, created_at, name, last_opened_at) VALUES ('p1', 10, 'demo', 10);
+         INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+             VALUES ('w1', 'p1', '/work/demo', 11, X'0102030405060708090a0b0c0d0e0f10', 42);
+         UPDATE project SET active_workspace_id = 'w1' WHERE id = 'p1';
+         INSERT INTO current_project (id, project_id, opened_at) VALUES (1, 'p1', 12);
+         INSERT INTO session VALUES ('s1', 'p1', 13);
+         INSERT INTO task VALUES ('t1', 'p1', 'w1', 's1', 14);
+         INSERT INTO turn VALUES ('u1', 's1', 'edit', 15, NULL);
+         INSERT INTO agent_instance VALUES ('a1', 't1', 'pi-sdk', 16);
+         INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id,
+             workspace_root, agent_provider, sdk_package, sdk_version, adapter_version,
+             model_service, model_id, protocol, upstream_base_url, relay_endpoint, status,
+             output, accepted_at, ended_at)
+             VALUES ('r1', 't1', 'u1', 'a1', 'p1', 'w1', '/work/demo', 'pi-sdk', 'pkg',
+             '1.4.0', '0.1.0', 'svc', 'm', 'openai-responses', 'http://x/v1',
+             'http://y/runs/r1/v1', 'completed', 'ok', 17, 18);
+         INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at)
+             VALUES ('cp1', 'w1', '/work/demo', 18);
+         INSERT INTO change_batch (id, run_id, seq, workspace_id, state, baseline_id, opened_at, ended_at)
+             VALUES ('b1', 'r1', 1, 'w1', 'released', 'cp1', 18, 19);",
+    );
+
+    let (store, outcome) = CoreStore::open(area(data.path())).unwrap();
+    assert_eq!(snapshot_version(&outcome), (52, SCHEMA_VERSION, 52));
+    assert_eq!(store.workspace_relocation("w1").unwrap(), None);
+    assert_eq!(
+        store.batch_relocation_identity_broken("b1").unwrap(),
+        Some(false)
+    );
+    assert_eq!(
+        store.batch_relocation_identity_broken("missing").unwrap(),
+        None
+    );
+
+    // CHECK 约束：没有 relocated_at 不能写入 identity_changed_at，且 identity_changed_at 不能晚于 relocated_at。
+    assert!(
+        store
+            .conn
+            .execute(
+                "UPDATE workspace SET identity_changed_at = 100 WHERE id = 'w1'",
+                [],
+            )
+            .is_err()
+    );
+    assert!(
+        store
+            .conn
+            .execute(
+                "UPDATE workspace SET relocated_at = 50, identity_changed_at = 100 WHERE id = 'w1'",
+                [],
+            )
+            .is_err()
+    );
 }

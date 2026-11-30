@@ -53,13 +53,14 @@ use std::sync::Arc;
 use data_area::AppDataArea;
 use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
-    AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, ArchiveProjectOutcome,
-    AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup, DiskState,
-    EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff, FileOperation, FileOperationOutcome,
-    GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap, ListDirectory, ListFiles,
-    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate,
-    NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer, ProjectTabLayout,
-    ProjectView, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome, RunAcceptance,
+    AcceptChanges, AcceptOutcome, AddWorkspace, ApprovalAnswer, ApprovalDecision,
+    ArchiveProjectOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup,
+    DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff, FileOperation,
+    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap, ListDirectory,
+    ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
+    NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
+    ProjectTabLayout, ProjectView, ProjectWorkspaceView, RecoveredDraft, RegisterToolchain,
+    RelocateConfirmation, RelocateWorkspace, RestoreChanges, RestoreOutcome, RunAcceptance,
     RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
     SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
     SearchQuery, SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport,
@@ -285,6 +286,16 @@ async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
     choose_path(app, "打开文件夹", rfd::AsyncFileDialog::pick_folder).await
 }
 
+/// 向项目添加工作目录的系统目录面板（票 145）。
+async fn pick_add_workspace_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    choose_path(app, "添加工作目录", rfd::AsyncFileDialog::pick_folder).await
+}
+
+/// 重新定位不可用工作目录的系统目录面板（票 145）。
+async fn pick_relocate_workspace_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    choose_path(app, "重新定位工作目录", rfd::AsyncFileDialog::pick_folder).await
+}
+
 /// 系统面板在主线程上显示，在另一线程等用户选择后交回。
 async fn choose_path<F>(
     app: AppHandle,
@@ -432,6 +443,52 @@ async fn identify_project(
 ) -> Result<ProjectIdentification, String> {
     let workbench = host.workbench.clone();
     off_main(move || identification::identify_project(&workbench, &project_id)).await?
+}
+
+/// 向既有项目添加工作目录（票 145）：系统目录面板选目录并经 `workspace::check()` 校验后登记。
+#[tauri::command]
+async fn add_workspace(
+    app: AppHandle,
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<AddWorkspace, String> {
+    Ok(host
+        .workbench
+        .add_workspace(&project_id, pick_add_workspace_folder(app))
+        .await)
+}
+
+/// 重新定位不可用工作目录（票 145、Q3 裁定）：`confirm` 为 None 时选择新目录并返回预演信息，
+/// 传入预演返回的 `confirm` 后在单事务内原子更新路径与目录对象身份。
+#[tauri::command]
+async fn relocate_workspace(
+    app: AppHandle,
+    host: State<'_, Host>,
+    workspace_id: String,
+    confirm: Option<RelocateConfirmation>,
+) -> Result<RelocateWorkspace, String> {
+    Ok(match confirm {
+        Some(confirmation) => {
+            host.workbench
+                .confirm_relocate_workspace(&workspace_id, &confirmation)
+                .await
+        }
+        None => {
+            host.workbench
+                .preview_relocate_workspace(&workspace_id, pick_relocate_workspace_folder(app))
+                .await
+        }
+    })
+}
+
+/// 列出指定项目下的全部未移除 Workspace 及其目录状态与重新定位连续性（票 145）。
+#[tauri::command]
+async fn list_project_workspaces(
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<Vec<ProjectWorkspaceView>, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.list_project_workspaces(&project_id)).await?
 }
 
 #[tauri::command]
@@ -1462,6 +1519,9 @@ fn main() {
             save_project_tabs,
             project_tabs,
             identify_project,
+            add_workspace,
+            relocate_workspace,
+            list_project_workspaces,
             git_tree_status,
             git_panel_action,
             git_panel_records,

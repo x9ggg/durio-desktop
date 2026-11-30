@@ -231,6 +231,7 @@ pub struct RunDeps {
 
 pub struct RunManager {
     completion: Arc<completion::Completion>,
+    area: Arc<crate::data_area::AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
     /// 模型服务的来源（票 70）：每次受理按此刻的来源与最新设置修订选用，不在启动时固定。
@@ -702,6 +703,10 @@ impl RunManager {
     pub async fn start(deps: RunDeps) -> std::io::Result<Arc<Self>> {
         // 必要恢复记录没有可靠提交时，不开放一个没有恢复写入占用的执行管理器。
         let left = recovery::last_records(&deps.store)?;
+        let area = CoreStore::lock(&deps.store)
+            .map_err(std::io::Error::other)?
+            .area()
+            .clone();
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
         let relay = Relay::start(RelayDeps {
@@ -720,6 +725,7 @@ impl RunManager {
         let status = deps.gateway.status();
         let manager = Arc::new(Self {
             completion: Arc::default(),
+            area,
             store: deps.store,
             blobs: deps.blobs,
             sources: deps.model,
@@ -995,6 +1001,15 @@ impl RunManager {
         let relay = &self.relay;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
         let (prepared, plan) = self.prepare_turn(&root, submission, input)?;
+        // 按 Workspace 隔离 Provider 私有状态目录（票 19 Q2、票 145），受理前就绪并排除 Time Machine。
+        let provider_state_dir = self
+            .area
+            .provider_dir(&provider.id, workspace_id)
+            .map_err(|e| format!("无法准备 Provider 私有状态目录：{e}"))?;
+        let provider_state_dir = provider_state_dir
+            .to_str()
+            .ok_or_else(|| "Provider 私有状态目录路径不是有效的 UTF-8".to_owned())?
+            .to_owned();
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
@@ -1061,6 +1076,7 @@ impl RunManager {
                 run_id: run_id.clone(),
                 provider: PI_SDK_PROVIDER.into(),
                 workspace_root: accepted.workspace_root.clone(),
+                provider_state_dir,
                 input: prepared.prompt_text,
                 context: RunContext {
                     instructions: prepared.instructions,

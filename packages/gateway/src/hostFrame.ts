@@ -68,7 +68,9 @@ const frameProblem = {
     return rejectReasonValid[reason.kind](reason) ? undefined : '拒绝原因缺少字段';
   },
   startRun: (f: Fields) => {
-    if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'input', 'toolOutputToken'])) return 'startRun 缺少字段';
+    if (!allStrings(f, ['runId', 'provider', 'workspaceRoot', 'providerStateDir', 'input', 'toolOutputToken']))
+      return 'startRun 缺少字段';
+    if ((f.providerStateDir as string).trim() === '') return 'startRun 的 providerStateDir 不能为空';
     if (!contextValid(f.context)) return 'startRun 的上下文缺少字段';
     const model = f.model;
     return isFields(model) && allStrings(model, ['id', 'api', 'baseUrl', 'relayToken']) && limitsValid(model.limits)

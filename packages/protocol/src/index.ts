@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -271,6 +271,11 @@ export type HostFrame = { "type": "welcome", protocolVersion: number, gatewayIns
  */
 workspaceRoot: string, 
 /**
+ * 本 Run 所属 Workspace 的 Provider 私有状态目录（`<app_data_dir>/providers.noindex/<adapter>/<workspace-id>/`；
+ * 票 19 Q2、票 145）。由宿主创建并设置 `.noindex` 与 Time Machine 排除，不作为事实来源。
+ */
+providerStateDir: string, 
+/**
  * 本 Turn 交给 Provider 的用户消息：用户输入及其附件快照，由宿主组成并已保存（票 60）。
  */
 input: string, 
@@ -523,6 +528,104 @@ unarchived: boolean,
 notice: string | null, } | { "outcome": "notOpened", selected: string | null, resolved: string | null, reason: NotOpenedReason, };
 
 export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
+
+/**
+ * 重新定位后，定位前历史 Change Batch 的恢复连续性（票 145、Q3 裁定）。
+ */
+export type RelocationBatchContinuity = "preserved" | "readOnlyBeforeBreak";
+
+/**
+ * Workspace 重新定位后的目录对象身份连续性状态（票 145、Q3 裁定）。
+ */
+export type WorkspaceRelocationState = { 
+/**
+ * 最近一次重新定位的时刻（UTC 毫秒）。
+ */
+relocatedAt: number, 
+/**
+ * 最近一次目录对象身份变更（或原记录无身份）的重新定位时刻（UTC 毫秒）；未变更时为 None。
+ */
+identityChangedAt: number | null, 
+/**
+ * 定位前历史 Change Batch 的恢复连续性结论。
+ */
+batchRestoreContinuity: RelocationBatchContinuity, 
+/**
+ * 当前因目录对象变更而标为只读审阅（禁止自动写回恢复）的历史 Change Batch 数量。
+ */
+readOnlyBatchCount: number, };
+
+/**
+ * 项目内一个未移除 Workspace 的多根管理视图（票 145）。
+ */
+export type ProjectWorkspaceView = { workspace: Workspace, directory: DirectoryState, 
+/**
+ * 是否为所属 Project 当前选中的活动 Workspace。
+ */
+active: boolean, 
+/**
+ * 是否已按 Workspace 关闭说明文件（`AGENTS.md`/`CLAUDE.md`）加载。
+ */
+instructionsDisabled: boolean, 
+/**
+ * 重新定位后的目录对象身份连续性事实；从未重新定位时为 None。
+ */
+relocation: WorkspaceRelocationState | null, };
+
+/**
+ * 向已有项目添加工作目录（`add_workspace`）的结果（票 145、规格 141 §2.1）。
+ */
+export type AddWorkspace = { "outcome": "cancelled" } | { "outcome": "added", view: WorkspaceView, project: ProjectView, becameActive: boolean, notice: string, } | { "outcome": "alreadyInProject", view: WorkspaceView, project: ProjectView, notice: string, } | { "outcome": "belongsToOtherProject", workspace: Workspace, ownerProject: Project, ownerArchived: boolean, notice: string, } | { "outcome": "notAdded", selected: string | null, resolved: string | null, reason: AddWorkspaceRefusal, };
+
+/**
+ * 拒绝向项目添加工作目录的原因（票 145）。
+ */
+export type AddWorkspaceRefusal = { "kind": "notOpened", reason: NotOpenedReason, } | { "kind": "projectNotFound", projectId: string, } | { "kind": "projectArchived", project: Project, };
+
+/**
+ * 重新定位确认令牌（票 145）：确认步骤将预演得到的路径与目录对象指纹交回宿主，
+ * 宿主重新核对一致后才提交更新，防止预演与确认之间目录被替换。
+ */
+export type RelocateConfirmation = { newPath: string, 
+/**
+ * 预演时观测到的目录对象身份指纹（卷 UUID 与对象编号）。
+ */
+identityFingerprint: string, };
+
+/**
+ * 重新定位的确认预演信息（票 145、规格 141 §2.1、Q3 裁定）。
+ */
+export type RelocateWorkspacePreview = { workspace: Workspace, 
+/**
+ * 原目录此刻不可用的具体原因（由 `workspace::directory_state()` 判定）。
+ */
+problem: DirectoryProblem, oldPath: string, newPath: string, 
+/**
+ * 新目录的 `(root_volume, root_object)` 是否与原登记完全一致。
+ */
+sameDirectoryObject: boolean, 
+/**
+ * 原登记是否保存有目录对象身份（旧版 `Unverified` 记录为 false）。
+ */
+originalIdentityKnown: boolean, 
+/**
+ * 该 Workspace 当前已有的历史 Change Batch 数量（用于提示 Q3 恢复连续性影响）。
+ */
+historicalBatchCount: number, 
+/**
+ * 确认时原样交回宿主的预演指纹。
+ */
+confirmation: RelocateConfirmation, };
+
+/**
+ * 重新定位不可用工作目录（`relocate_workspace`）的结果（票 145、Q3 裁定）。
+ */
+export type RelocateWorkspace = { "outcome": "cancelled" } | { "outcome": "needsConfirmation", preview: RelocateWorkspacePreview, } | { "outcome": "relocated", view: WorkspaceView, oldPath: string, sameDirectoryObject: boolean, relocation: WorkspaceRelocationState, notice: string, } | { "outcome": "notRelocated", selected: string | null, resolved: string | null, reason: RelocateWorkspaceRefusal, };
+
+/**
+ * 拒绝重新定位工作目录的原因（票 145）。
+ */
+export type RelocateWorkspaceRefusal = { "kind": "notOpened", reason: NotOpenedReason, } | { "kind": "workspaceNotFound", workspaceId: string, } | { "kind": "workspaceRemoved", workspaceId: string, } | { "kind": "projectArchived", project: Project, } | { "kind": "workspaceStillAvailable", rootPath: string, } | { "kind": "alreadyRegistered", workspace: Workspace, ownerProject: Project, ownerArchived: boolean, } | { "kind": "targetChanged", expectedPath: string, };
 
 /**
  * 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。

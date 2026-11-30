@@ -324,6 +324,187 @@ pub enum NotOpenedReason {
     Busy,
 }
 
+/// 重新定位后，定位前历史 Change Batch 的恢复连续性（票 145、Q3 裁定）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RelocationBatchContinuity {
+    /// 历次重新定位均保持同一目录对象 `(root_volume, root_object)`：定位前批次可按新路径继续核对与恢复。
+    Preserved,
+    /// 曾重新定位到不同目录对象（或原记录无目录身份）：该时刻之前捕获的历史批次仅保留只读审阅、禁止自动写回恢复。
+    ReadOnlyBeforeBreak,
+}
+
+/// Workspace 重新定位后的目录对象身份连续性状态（票 145、Q3 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceRelocationState {
+    /// 最近一次重新定位的时刻（UTC 毫秒）。
+    #[ts(type = "number")]
+    pub relocated_at: i64,
+    /// 最近一次目录对象身份变更（或原记录无身份）的重新定位时刻（UTC 毫秒）；未变更时为 None。
+    #[ts(type = "number | null")]
+    pub identity_changed_at: Option<i64>,
+    /// 定位前历史 Change Batch 的恢复连续性结论。
+    pub batch_restore_continuity: RelocationBatchContinuity,
+    /// 当前因目录对象变更而标为只读审阅（禁止自动写回恢复）的历史 Change Batch 数量。
+    #[ts(type = "number")]
+    pub read_only_batch_count: u64,
+}
+
+/// 项目内一个未移除 Workspace 的多根管理视图（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectWorkspaceView {
+    pub workspace: Workspace,
+    pub directory: DirectoryState,
+    /// 是否为所属 Project 当前选中的活动 Workspace。
+    pub active: bool,
+    /// 是否已按 Workspace 关闭说明文件（`AGENTS.md`/`CLAUDE.md`）加载。
+    pub instructions_disabled: bool,
+    /// 重新定位后的目录对象身份连续性事实；从未重新定位时为 None。
+    pub relocation: Option<WorkspaceRelocationState>,
+}
+
+/// 向已有项目添加工作目录（`add_workspace`）的结果（票 145、规格 141 §2.1）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AddWorkspace {
+    /// 用户在系统目录面板中取消。
+    Cancelled,
+    /// 已成功作为新 Workspace 加入目标项目；若该项目原无活动 Workspace，已自动设为活动项。
+    Added {
+        view: WorkspaceView,
+        project: ProjectView,
+        became_active: bool,
+        notice: String,
+    },
+    /// 所选目录已属于当前项目：直接聚焦该 Workspace 并返回提示，不重复登记。
+    AlreadyInProject {
+        view: WorkspaceView,
+        project: ProjectView,
+        notice: String,
+    },
+    /// 所选目录已登记在其他项目（活动或已归档）：拒绝重复登记并如实返回所属项目信息以供切换或恢复切换。
+    BelongsToOtherProject {
+        workspace: Workspace,
+        owner_project: Project,
+        owner_archived: bool,
+        notice: String,
+    },
+    /// 没有添加。
+    NotAdded {
+        selected: Option<String>,
+        resolved: Option<String>,
+        reason: AddWorkspaceRefusal,
+    },
+}
+
+/// 拒绝向项目添加工作目录的原因（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AddWorkspaceRefusal {
+    /// 目录本身未通过 `workspace::check()`、面板失败、核心库失败或并发忙。
+    NotOpened { reason: NotOpenedReason },
+    /// 目标项目不存在。
+    ProjectNotFound { project_id: String },
+    /// 目标项目已归档，请先恢复后再添加工作目录。
+    ProjectArchived { project: Project },
+}
+
+/// 重新定位确认令牌（票 145）：确认步骤将预演得到的路径与目录对象指纹交回宿主，
+/// 宿主重新核对一致后才提交更新，防止预演与确认之间目录被替换。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RelocateConfirmation {
+    pub new_path: String,
+    /// 预演时观测到的目录对象身份指纹（卷 UUID 与对象编号）。
+    pub identity_fingerprint: String,
+}
+
+/// 重新定位的确认预演信息（票 145、规格 141 §2.1、Q3 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RelocateWorkspacePreview {
+    pub workspace: Workspace,
+    /// 原目录此刻不可用的具体原因（由 `workspace::directory_state()` 判定）。
+    pub problem: DirectoryProblem,
+    pub old_path: String,
+    pub new_path: String,
+    /// 新目录的 `(root_volume, root_object)` 是否与原登记完全一致。
+    pub same_directory_object: bool,
+    /// 原登记是否保存有目录对象身份（旧版 `Unverified` 记录为 false）。
+    pub original_identity_known: bool,
+    /// 该 Workspace 当前已有的历史 Change Batch 数量（用于提示 Q3 恢复连续性影响）。
+    #[ts(type = "number")]
+    pub historical_batch_count: u64,
+    /// 确认时原样交回宿主的预演指纹。
+    pub confirmation: RelocateConfirmation,
+}
+
+/// 重新定位不可用工作目录（`relocate_workspace`）的结果（票 145、Q3 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RelocateWorkspace {
+    /// 用户在系统目录面板中取消。
+    Cancelled,
+    /// 预演通过：返回确认信息（原路径 → 新真实路径、目录对象身份是否一致、Q3 恢复连续性影响），等待用户显式确认。
+    NeedsConfirmation { preview: RelocateWorkspacePreview },
+    /// 已确认并在单事务内完成更新，保留原 `workspace.id` 与全部历史不变。
+    Relocated {
+        view: WorkspaceView,
+        old_path: String,
+        same_directory_object: bool,
+        relocation: WorkspaceRelocationState,
+        notice: String,
+    },
+    /// 未重新定位。
+    NotRelocated {
+        selected: Option<String>,
+        resolved: Option<String>,
+        reason: RelocateWorkspaceRefusal,
+    },
+}
+
+/// 拒绝重新定位工作目录的原因（票 145）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RelocateWorkspaceRefusal {
+    /// 新目录未通过 `workspace::check()`、面板失败、核心库失败或并发忙。
+    NotOpened { reason: NotOpenedReason },
+    /// 要重新定位的 Workspace 不存在。
+    WorkspaceNotFound { workspace_id: String },
+    /// 该 Workspace 已从项目移除，不能重新定位。
+    WorkspaceRemoved { workspace_id: String },
+    /// 所属项目已归档，请先恢复后再重新定位。
+    ProjectArchived { project: Project },
+    /// 原目录此刻仍处于可用状态；只有目录不可用（`Unavailable`）时才允许重新定位。
+    WorkspaceStillAvailable { root_path: String },
+    /// 所选新目录已登记在另一个未移除的 Workspace 中（返回所属项目信息）。
+    AlreadyRegistered {
+        workspace: Workspace,
+        owner_project: Project,
+        owner_archived: bool,
+    },
+    /// 预演与确认之间新目录的路径或对象身份已发生变化，请重新选择确认。
+    TargetChanged { expected_path: String },
+}
+
 /// 编辑器打开一个文件的结果（票 50）。打开只读取，不写入。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(

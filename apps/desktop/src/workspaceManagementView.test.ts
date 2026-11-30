@@ -1,0 +1,328 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type {
+  AddWorkspace,
+  Project,
+  ProjectView,
+  ProjectWorkspaceView,
+  RelocateWorkspace,
+  RelocateWorkspacePreview,
+  Workspace,
+} from '@durio/protocol';
+import {
+  describeAddWorkspaceOutcome,
+  describeProjectWorkspace,
+  describeRelocateOutcome,
+  describeRelocatePreview,
+  duplicateProjectDisclosure,
+  initialWorkspaceManagementState,
+  reduceWorkspaceManagement,
+  workspaceDisplayName,
+} from './workspaceManagementView.ts';
+
+function project(overrides: Partial<Project> = {}): Project {
+  return {
+    id: '01950000-0000-7000-8000-000000000001',
+    name: '全栈工作台',
+    createdAt: 100,
+    pinnedAt: null,
+    archivedAt: null,
+    lastOpenedAt: 200,
+    activeWorkspaceId: '01950000-0000-7000-8000-000000000010',
+    ...overrides,
+  };
+}
+
+function workspace(overrides: Partial<Workspace> = {}): Workspace {
+  return {
+    id: '01950000-0000-7000-8000-000000000010',
+    projectId: '01950000-0000-7000-8000-000000000001',
+    rootPath: '/Users/dev/repos/frontend',
+    registeredAt: 100,
+    ...overrides,
+  };
+}
+
+function projectView(p: Project, ws: Workspace): ProjectView {
+  const view = { workspace: ws, directory: { state: 'available' as const, empty: false } };
+  return { project: p, workspaces: [view], activeWorkspace: view };
+}
+
+test('workspaceDisplayName extracts readable basename and never exposes internal UUID', () => {
+  assert.equal(workspaceDisplayName('/Users/dev/repos/backend/'), 'backend');
+  assert.equal(workspaceDisplayName('/Users/dev/repos/frontend'), 'frontend');
+  const row = describeProjectWorkspace({
+    workspace: workspace(),
+    directory: { state: 'available', empty: false },
+    active: true,
+    instructionsDisabled: false,
+    relocation: null,
+  });
+  assert.equal(row.name, 'frontend');
+  assert.equal(row.canRelocate, false);
+  assert.equal(row.relocationBadge, undefined);
+  assert.ok(!row.name.includes('01950000'), 'UI display name must not expose UUID');
+});
+
+test('describeProjectWorkspace enables relocate only when unavailable and shows Q3 continuity badges', () => {
+  const unavailableRow = describeProjectWorkspace({
+    workspace: workspace(),
+    directory: { state: 'unavailable', problem: { kind: 'missing', detail: 'No such file or directory' } },
+    active: false,
+    instructionsDisabled: true,
+    relocation: null,
+  });
+  assert.equal(unavailableRow.canRelocate, true);
+  assert.equal(unavailableRow.status.label, '目录不可用');
+
+  const preservedRow = describeProjectWorkspace({
+    workspace: workspace({ rootPath: '/Users/dev/moved/frontend' }),
+    directory: { state: 'available', empty: false },
+    active: true,
+    instructionsDisabled: false,
+    relocation: {
+      relocatedAt: 500,
+      identityChangedAt: null,
+      batchRestoreContinuity: 'preserved',
+      readOnlyBatchCount: 0,
+    },
+  });
+  assert.equal(preservedRow.canRelocate, false);
+  assert.equal(preservedRow.relocationBadge?.tone, 'ok');
+  assert.match(preservedRow.relocationBadge?.label ?? '', /同一目录对象/);
+  assert.match(preservedRow.relocationBadge?.detail ?? '', /保持可核对恢复/);
+
+  const brokenRow = describeProjectWorkspace({
+    workspace: workspace({ rootPath: '/Users/dev/copied/frontend' }),
+    directory: { state: 'available', empty: false },
+    active: true,
+    instructionsDisabled: false,
+    relocation: {
+      relocatedAt: 600,
+      identityChangedAt: 600,
+      batchRestoreContinuity: 'readOnlyBeforeBreak',
+      readOnlyBatchCount: 3,
+    },
+  });
+  assert.equal(brokenRow.relocationBadge?.tone, 'active');
+  assert.match(brokenRow.relocationBadge?.label ?? '', /目录对象已变更/);
+  assert.match(brokenRow.relocationBadge?.detail ?? '', /3 个历史改动批次仅保留只读审阅/);
+});
+
+test('add_workspace projection handles active/archived duplicate-project switch disclosures and in-project focus', () => {
+  const activeOwner = project({ id: 'p-other', name: '其他活动项目', archivedAt: null });
+  const archivedOwner = project({ id: 'p-arch', name: '旧归档项目', archivedAt: 333 });
+  const ws = workspace({ rootPath: '/Users/dev/repos/shared' });
+
+  const dupActive: AddWorkspace = {
+    outcome: 'belongsToOtherProject',
+    workspace: ws,
+    ownerProject: activeOwner,
+    ownerArchived: false,
+    notice: '该目录已登记在项目 其他活动项目 中，不能重复添加到当前项目',
+  };
+  const projActive = describeAddWorkspaceOutcome(dupActive);
+  assert.equal(projActive.notice?.tone, 'err');
+  assert.equal(projActive.duplicateOwner?.ownerProjectId, 'p-other');
+  assert.equal(projActive.duplicateOwner?.ownerArchived, false);
+  assert.equal(projActive.duplicateOwner?.actionKind, 'switchProject');
+  assert.equal(projActive.duplicateOwner?.actionLabel, '切换到该项目');
+  assert.match(projActive.duplicateOwner?.title ?? '', /其他活动项目/);
+
+  const dupArchived: AddWorkspace = {
+    outcome: 'belongsToOtherProject',
+    workspace: ws,
+    ownerProject: archivedOwner,
+    ownerArchived: true,
+    notice: '该目录已归属已归档项目 旧归档项目，请先恢复并切换到该项目，不重复登记',
+  };
+  const projArchived = describeAddWorkspaceOutcome(dupArchived);
+  assert.equal(projArchived.duplicateOwner?.ownerArchived, true);
+  assert.equal(projArchived.duplicateOwner?.actionKind, 'unarchiveAndSwitch');
+  assert.equal(projArchived.duplicateOwner?.actionLabel, '恢复并切换到该项目');
+  assert.match(projArchived.duplicateOwner?.description ?? '', /无法重复添加/);
+
+  const alreadyHere: AddWorkspace = {
+    outcome: 'alreadyInProject',
+    view: { workspace: ws, directory: { state: 'available', empty: false } },
+    project: projectView(project(), ws),
+    notice: '工作目录 /Users/dev/repos/shared 已在当前项目中，已定位到该目录',
+  };
+  const projHere = describeAddWorkspaceOutcome(alreadyHere);
+  assert.equal(projHere.notice?.tone, 'active');
+  assert.equal(projHere.focusedWorkspaceId, ws.id);
+  assert.equal(projHere.duplicateOwner, undefined);
+
+  const cancelled = describeAddWorkspaceOutcome({ outcome: 'cancelled' });
+  assert.deepEqual(cancelled, {});
+
+  const refused = describeAddWorkspaceOutcome({
+    outcome: 'notAdded',
+    selected: '/Users/dev/link',
+    resolved: '/Users/dev',
+    reason: { kind: 'notOpened', reason: { kind: 'homeDirectory' } },
+  });
+  assert.equal(refused.notice?.tone, 'err');
+  assert.match(refused.notice?.text ?? '', /实际位置 \/Users\/dev/);
+  assert.match(refused.notice?.text ?? '', /用户主目录/);
+});
+
+test('relocate preview explicitly differentiates same-object move vs different-object copy vs unverified per Q3', () => {
+  const basePreview: RelocateWorkspacePreview = {
+    workspace: workspace({ rootPath: '/Users/dev/old/api' }),
+    problem: { kind: 'missing', detail: 'ENOENT' },
+    oldPath: '/Users/dev/old/api',
+    newPath: '/Users/dev/new/api',
+    sameDirectoryObject: true,
+    originalIdentityKnown: true,
+    historicalBatchCount: 2,
+    confirmation: { newPath: '/Users/dev/new/api', identityFingerprint: '01:42' },
+  };
+
+  const sameMove = describeRelocatePreview(basePreview);
+  assert.equal(sameMove.identityStatus, 'sameObject');
+  assert.equal(sameMove.identityBadge, '同一目录对象');
+  assert.match(sameMove.continuityNote, /延续原 Workspace 身份、会话历史与权限规则/);
+  assert.match(sameMove.restoreSemanticsNote, /2 个历史改动批次/);
+  assert.match(sameMove.restoreSemanticsNote, /保持可核对与可恢复能力/);
+  assert.doesNotMatch(sameMove.restoreSemanticsNote, /禁止自动写回恢复/);
+
+  const diffCopy = describeRelocatePreview({
+    ...basePreview,
+    sameDirectoryObject: false,
+    originalIdentityKnown: true,
+  });
+  assert.equal(diffCopy.identityStatus, 'differentObject');
+  assert.match(diffCopy.identityBadge, /不同目录对象/);
+  assert.match(diffCopy.restoreSemanticsNote, /2 个历史改动批次/);
+  assert.match(diffCopy.restoreSemanticsNote, /仅保留只读审阅、禁止自动写回恢复/);
+  assert.match(diffCopy.restoreSemanticsNote, /重新定位后新产生的批次可正常恢复/);
+
+  const unknownOrig = describeRelocatePreview({
+    ...basePreview,
+    problem: { kind: 'unverified' },
+    sameDirectoryObject: false,
+    originalIdentityKnown: false,
+    historicalBatchCount: 0,
+  });
+  assert.equal(unknownOrig.identityStatus, 'originalIdentityUnknown');
+  assert.equal(unknownOrig.identityBadge, '原记录缺少目录身份');
+  assert.match(unknownOrig.restoreSemanticsNote, /未保存目录对象身份/);
+  assert.match(unknownOrig.restoreSemanticsNote, /仅保留只读审阅、禁止自动写回恢复/);
+});
+
+test('relocate refusal discloses already-registered owner project and targetChanged', () => {
+  const owner = project({ id: 'p2', name: '项目乙' });
+  const conflict: RelocateWorkspace = {
+    outcome: 'notRelocated',
+    selected: '/Users/dev/other',
+    resolved: '/Users/dev/other',
+    reason: {
+      kind: 'alreadyRegistered',
+      workspace: workspace({ projectId: 'p2', rootPath: '/Users/dev/other' }),
+      ownerProject: owner,
+      ownerArchived: false,
+    },
+  };
+  const projected = describeRelocateOutcome(conflict);
+  assert.equal(projected.notice?.tone, 'err');
+  assert.equal(projected.duplicateOwner?.ownerProjectId, 'p2');
+  assert.equal(projected.duplicateOwner?.actionKind, 'switchProject');
+
+  const swapped = describeRelocateOutcome({
+    outcome: 'notRelocated',
+    selected: '/Users/dev/new/api',
+    resolved: '/Users/dev/new/api',
+    reason: { kind: 'targetChanged', expectedPath: '/Users/dev/new/api' },
+  });
+  assert.equal(swapped.notice?.tone, 'err');
+  assert.match(swapped.notice?.text ?? '', /发生了变化/);
+  assert.equal(swapped.duplicateOwner, undefined);
+
+  // Verify standalone disclosure helper consistency
+  const direct = duplicateProjectDisclosure('/Users/dev/other', owner, false);
+  assert.deepEqual(projected.duplicateOwner, direct);
+});
+
+test('reduceWorkspaceManagement drives add, duplicate disclosure, and two-step relocate confirm cleanly', () => {
+  const ws = workspace();
+  const item: ProjectWorkspaceView = {
+    workspace: ws,
+    directory: { state: 'unavailable', problem: { kind: 'replaced' } },
+    active: true,
+    instructionsDisabled: false,
+    relocation: null,
+  };
+  let state = initialWorkspaceManagementState([item]);
+
+  state = reduceWorkspaceManagement(state, { type: 'beginAdd' });
+  assert.equal(state.busy, 'adding');
+
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishAdd',
+    outcome: {
+      outcome: 'belongsToOtherProject',
+      workspace: ws,
+      ownerProject: project({ id: 'p-owner', name: '项目甲' }),
+      ownerArchived: false,
+      notice: '该目录已登记在项目 项目甲 中，不能重复添加到当前项目',
+    },
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.duplicateOwner?.ownerProjectName, '项目甲');
+
+  state = reduceWorkspaceManagement(state, { type: 'dismissDuplicateOwner' });
+  assert.equal(state.duplicateOwner, undefined);
+
+  state = reduceWorkspaceManagement(state, { type: 'beginRelocatePreview' });
+  assert.equal(state.busy, 'previewingRelocate');
+
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishRelocatePreview',
+    outcome: {
+      outcome: 'needsConfirmation',
+      preview: {
+        workspace: ws,
+        problem: { kind: 'replaced' },
+        oldPath: ws.rootPath,
+        newPath: '/Users/dev/repos/frontend-moved',
+        sameDirectoryObject: true,
+        originalIdentityKnown: true,
+        historicalBatchCount: 1,
+        confirmation: { newPath: '/Users/dev/repos/frontend-moved', identityFingerprint: 'aa:7' },
+      },
+    },
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.relocateDialog?.identityStatus, 'sameObject');
+  assert.equal(state.relocateDialog?.confirming, false);
+
+  state = reduceWorkspaceManagement(state, { type: 'beginRelocateConfirm' });
+  assert.equal(state.busy, 'confirmingRelocate');
+  assert.equal(state.relocateDialog?.confirming, true);
+
+  state = reduceWorkspaceManagement(state, {
+    type: 'finishRelocateConfirm',
+    outcome: {
+      outcome: 'relocated',
+      view: {
+        workspace: { ...ws, rootPath: '/Users/dev/repos/frontend-moved' },
+        directory: { state: 'available', empty: false },
+      },
+      oldPath: ws.rootPath,
+      sameDirectoryObject: true,
+      relocation: {
+        relocatedAt: 999,
+        identityChangedAt: null,
+        batchRestoreContinuity: 'preserved',
+        readOnlyBatchCount: 0,
+      },
+      notice:
+        '已重新定位工作目录到 /Users/dev/repos/frontend-moved（同一目录对象，定位前的历史改动批次保持可核对恢复）',
+    },
+  });
+  assert.equal(state.busy, 'idle');
+  assert.equal(state.relocateDialog, undefined);
+  assert.equal(state.notice?.tone, 'ok');
+  assert.match(state.notice?.text ?? '', /同一目录对象/);
+});

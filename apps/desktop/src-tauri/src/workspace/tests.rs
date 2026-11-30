@@ -1267,3 +1267,692 @@ async fn workbench_archive_requires_confirmation_when_active_run_exists_and_keep
     assert_eq!(restored.project.archived_at, None);
     assert_eq!(fx.workbench.list_projects(false).unwrap().len(), 2);
 }
+
+fn seed_run_and_batch(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &str, batch_id: &str) {
+    let mut store = store.lock().unwrap();
+    store
+        .accept_run(NewRun {
+            run_id,
+            workspace_id,
+            input: "change file",
+            binding: &binding(),
+        })
+        .unwrap();
+    let (root_path, _) = store.workspace_root(workspace_id).unwrap().unwrap();
+    let cp_id = format!("cp-{batch_id}");
+    let now = crate::shared::now_millis();
+    store.inject_failure_for_test(&format!(
+        "INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at)
+             VALUES ('{cp_id}', '{workspace_id}', '{root_path}', {now});
+         INSERT INTO change_batch (id, run_id, seq, workspace_id, state, baseline_id, opened_at, ended_at)
+             VALUES ('{batch_id}', '{run_id}', 1, '{workspace_id}', 'released', '{cp_id}', {now}, {now});"
+    ));
+}
+
+#[tokio::test]
+async fn add_workspace_adds_multiple_git_and_non_git_dirs_handles_duplicates_and_auto_activates() {
+    use durio_protocol::app::{AddWorkspace, AddWorkspaceRefusal};
+
+    let fx = fx();
+    let git = crate::test_support::git::GitFixture::new();
+    let frontend = fx.project("frontend");
+    git.git_at(&frontend, &["init", "-b", "main"]);
+    let backend = fx.project("backend");
+    git.git_at(&backend, &["init", "-b", "main"]);
+    let docs = fx.project("docs-non-git");
+    std::fs::write(docs.join("README.md"), "# docs\n").unwrap();
+    let other_active = fx.project("other-active");
+    let other_archived = fx.project("other-archived");
+
+    let (va, _) = opened(fx.open(&frontend).await);
+    let project_id = va.workspace.project_id.clone();
+    fx.workbench
+        .rename_project(&project_id, "全栈工作台")
+        .unwrap();
+
+    // 1. 将第二个 Git 仓库与第三个非 Git 目录加入同一项目；已有 active_workspace_id 时不覆盖它。
+    let add_backend = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(backend.clone())) })
+        .await;
+    let AddWorkspace::Added {
+        view: vb,
+        project: p_after_b,
+        became_active: b_active,
+        ..
+    } = add_backend
+    else {
+        panic!("expected backend added: {add_backend:?}");
+    };
+    assert!(!b_active, "project already had an active workspace");
+    assert_eq!(vb.workspace.project_id, project_id);
+    assert_eq!(
+        p_after_b.project.active_workspace_id.as_deref(),
+        Some(va.workspace.id.as_str())
+    );
+
+    let add_docs = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(docs.clone())) })
+        .await;
+    let AddWorkspace::Added {
+        view: vd,
+        became_active: d_active,
+        ..
+    } = add_docs
+    else {
+        panic!("expected non-git docs dir added: {add_docs:?}");
+    };
+    assert!(!d_active);
+    assert_eq!(vd.workspace.project_id, project_id);
+
+    let listed = fx.workbench.list_project_workspaces(&project_id).unwrap();
+    assert_eq!(listed.len(), 3);
+    assert_eq!(
+        listed
+            .iter()
+            .map(|item| (item.workspace.id.as_str(), item.active))
+            .collect::<Vec<_>>(),
+        vec![
+            (va.workspace.id.as_str(), true),
+            (vb.workspace.id.as_str(), false),
+            (vd.workspace.id.as_str(), false),
+        ]
+    );
+    assert!(listed.iter().all(|item| item.relocation.is_none()));
+
+    // 2. 再次添加已在当前项目的目录：直接聚焦该 Workspace 并返回提示，不重复登记。
+    let refocus = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(backend.clone())) })
+        .await;
+    let AddWorkspace::AlreadyInProject {
+        view: focused,
+        project: p_focused,
+        notice,
+    } = refocus
+    else {
+        panic!("expected AlreadyInProject: {refocus:?}");
+    };
+    assert_eq!(focused.workspace.id, vb.workspace.id);
+    assert_eq!(
+        p_focused.project.active_workspace_id.as_deref(),
+        Some(vb.workspace.id.as_str())
+    );
+    assert!(notice.contains("已在当前项目中"), "{notice}");
+    assert_eq!(
+        fx.workbench
+            .list_project_workspaces(&project_id)
+            .unwrap()
+            .len(),
+        3
+    );
+
+    // 3. 添加已登记在其他活动项目的目录：拒绝重复登记，返回所属项目信息以供切换。
+    let (v_other, _) = opened(fx.open(&other_active).await);
+    fx.workbench
+        .rename_project(&v_other.workspace.project_id, "其他活动项目")
+        .unwrap();
+    let dup_active = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(other_active.clone())) })
+        .await;
+    let AddWorkspace::BelongsToOtherProject {
+        workspace: owner_ws,
+        owner_project,
+        owner_archived,
+        notice,
+    } = dup_active
+    else {
+        panic!("expected BelongsToOtherProject (active): {dup_active:?}");
+    };
+    assert_eq!(owner_ws.id, v_other.workspace.id);
+    assert_eq!(owner_project.id, v_other.workspace.project_id);
+    assert_eq!(owner_project.name, "其他活动项目");
+    assert!(!owner_archived);
+    assert!(notice.contains("其他活动项目"), "{notice}");
+
+    // 4. 添加已登记在已归档项目的目录：如实披露归属该已归档项目，不静默重复登记也不静默取消归档。
+    let (v_arch, _) = opened(fx.open(&other_archived).await);
+    fx.workbench
+        .rename_project(&v_arch.workspace.project_id, "归档旧项目")
+        .unwrap();
+    fx.workbench
+        .archive_project(&v_arch.workspace.project_id, false)
+        .unwrap();
+    let dup_archived = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(other_archived.clone())) })
+        .await;
+    let AddWorkspace::BelongsToOtherProject {
+        owner_project: arch_owner,
+        owner_archived: is_arch,
+        notice: arch_notice,
+        ..
+    } = dup_archived
+    else {
+        panic!("expected BelongsToOtherProject (archived): {dup_archived:?}");
+    };
+    assert_eq!(arch_owner.id, v_arch.workspace.project_id);
+    assert!(arch_owner.archived_at.is_some());
+    assert!(is_arch);
+    assert!(
+        arch_notice.contains("已归档项目 归档旧项目"),
+        "{arch_notice}"
+    );
+    assert_eq!(
+        fx.workbench.list_projects(false).unwrap().len(),
+        2,
+        "archived owner project was not silently unarchived"
+    );
+
+    // 5. 当目标项目原无 active_workspace_id 时，新加入目录自动成为活动 Workspace。
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "INSERT INTO project (id, created_at, name, last_opened_at, active_workspace_id)
+         VALUES ('empty-proj', 1, '空项目', 1, NULL);",
+    );
+    let fresh_dir = fx.project("first-dir");
+    let added_empty = fx
+        .workbench
+        .add_workspace("empty-proj", async { Ok(Some(fresh_dir.clone())) })
+        .await;
+    let AddWorkspace::Added {
+        view: v_first,
+        project: p_first,
+        became_active,
+        ..
+    } = added_empty
+    else {
+        panic!("expected Added on empty project: {added_empty:?}");
+    };
+    assert!(became_active);
+    assert_eq!(
+        p_first.project.active_workspace_id.as_deref(),
+        Some(v_first.workspace.id.as_str())
+    );
+
+    // 6. 禁区目录经 workspace::check() 拒绝；向已归档／不存在项目添加在弹出面板前即拒绝。
+    let refused_home = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(fx.home.clone())) })
+        .await;
+    assert!(matches!(
+        refused_home,
+        AddWorkspace::NotAdded {
+            reason: AddWorkspaceRefusal::NotOpened {
+                reason: NotOpenedReason::HomeDirectory
+            },
+            ..
+        }
+    ));
+    let mut panel_opened = false;
+    let refused_archived = fx
+        .workbench
+        .add_workspace(&v_arch.workspace.project_id, async {
+            panel_opened = true;
+            Ok(Some(fx.project("never-picked")))
+        })
+        .await;
+    assert!(!panel_opened, "panel must not open for an archived project");
+    assert!(matches!(
+        refused_archived,
+        AddWorkspace::NotAdded {
+            reason: AddWorkspaceRefusal::ProjectArchived { .. },
+            ..
+        }
+    ));
+}
+
+#[tokio::test]
+async fn relocate_workspace_distinguishes_same_object_move_and_different_object_copy_per_q3() {
+    use durio_protocol::app::{
+        RelocateWorkspace, RelocateWorkspaceRefusal, RelocationBatchContinuity,
+    };
+
+    let fx = fx();
+    let original_dir = fx.project("repo-orig");
+    std::fs::write(original_dir.join("main.ts"), "export const v = 1;\n").unwrap();
+    let other_dir = fx.project("other-proj");
+    let (vo, _) = opened(fx.open(&other_dir).await);
+    let (v1, _) = opened(fx.open(&original_dir).await);
+    let ws_id = v1.workspace.id.clone();
+    let project_id = v1.workspace.project_id.clone();
+    seed_run_and_batch(&fx.store, &ws_id, "run-before-move", "batch-before-move");
+
+    // 1. 目录仍可用时拒绝重新定位，且不打开目录面板。
+    let mut panel_opened = false;
+    let while_available = fx
+        .workbench
+        .preview_relocate_workspace(&ws_id, async {
+            panel_opened = true;
+            Ok(Some(fx.project("unused")))
+        })
+        .await;
+    assert!(!panel_opened, "available workspace must not open picker");
+    assert!(matches!(
+        while_available,
+        RelocateWorkspace::NotRelocated {
+            reason: RelocateWorkspaceRefusal::WorkspaceStillAvailable { .. },
+            ..
+        }
+    ));
+
+    // 2. 同一目录对象移动（mv）：原目录变为 Unavailable(Missing)。
+    let moved_dir = fx.projects.join("repo-moved");
+    std::fs::rename(&original_dir, &moved_dir).unwrap();
+
+    // 选择已登记在另一项目的目录时拒绝并返回所属项目信息。
+    let conflict = fx
+        .workbench
+        .preview_relocate_workspace(&ws_id, async { Ok(Some(other_dir.clone())) })
+        .await;
+    assert!(matches!(
+        conflict,
+        RelocateWorkspace::NotRelocated {
+            reason: RelocateWorkspaceRefusal::AlreadyRegistered {
+                ref owner_project,
+                owner_archived: false,
+                ..
+            },
+            ..
+        } if owner_project.id == vo.workspace.project_id
+    ));
+
+    // 选择移动后的同一目录对象：预演返回 same_directory_object == true。
+    let preview_move = fx
+        .workbench
+        .preview_relocate_workspace(&ws_id, async { Ok(Some(moved_dir.clone())) })
+        .await;
+    let RelocateWorkspace::NeedsConfirmation { preview } = preview_move else {
+        panic!("expected relocate preview: {preview_move:?}");
+    };
+    assert_eq!(preview.workspace.id, ws_id);
+    assert_eq!(preview.old_path, original_dir.to_str().unwrap());
+    assert_eq!(preview.new_path, moved_dir.to_str().unwrap());
+    assert!(
+        preview.same_directory_object,
+        "mv preserves (volume, object)"
+    );
+    assert!(preview.original_identity_known);
+    assert_eq!(preview.historical_batch_count, 1);
+
+    // 确认后原子更新路径，保留 workspace.id 与历史；历史批次保持可恢复（relocation_identity_broken == false）。
+    let relocated_move = fx
+        .workbench
+        .confirm_relocate_workspace(&ws_id, &preview.confirmation)
+        .await;
+    let RelocateWorkspace::Relocated {
+        view: moved_view,
+        old_path,
+        same_directory_object,
+        relocation,
+        ..
+    } = relocated_move
+    else {
+        panic!("expected Relocated after confirm: {relocated_move:?}");
+    };
+    assert_eq!(moved_view.workspace.id, ws_id);
+    assert_eq!(moved_view.workspace.root_path, moved_dir.to_str().unwrap());
+    assert_eq!(old_path, original_dir.to_str().unwrap());
+    assert!(same_directory_object);
+    assert_eq!(
+        relocation.batch_restore_continuity,
+        RelocationBatchContinuity::Preserved
+    );
+    assert_eq!(relocation.identity_changed_at, None);
+    assert_eq!(relocation.read_only_batch_count, 0);
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .batch_relocation_identity_broken("batch-before-move")
+            .unwrap(),
+        Some(false)
+    );
+
+    // 3. 不同目录对象拷贝：新建拷贝目录并删掉旧目录。
+    let copied_dir = fx.project("repo-copied");
+    std::fs::write(copied_dir.join("main.ts"), "export const v = 1;\n").unwrap();
+    std::fs::remove_dir_all(&moved_dir).unwrap();
+
+    let preview_copy = fx
+        .workbench
+        .preview_relocate_workspace(&ws_id, async { Ok(Some(copied_dir.clone())) })
+        .await;
+    let RelocateWorkspace::NeedsConfirmation {
+        preview: copy_preview,
+    } = preview_copy
+    else {
+        panic!("expected copy preview: {preview_copy:?}");
+    };
+    assert!(
+        !copy_preview.same_directory_object,
+        "a copied directory has a different object identity"
+    );
+    assert!(copy_preview.original_identity_known);
+    assert_eq!(copy_preview.historical_batch_count, 1);
+
+    let relocated_copy = fx
+        .workbench
+        .confirm_relocate_workspace(&ws_id, &copy_preview.confirmation)
+        .await;
+    let RelocateWorkspace::Relocated {
+        view: copied_view,
+        same_directory_object: copy_same,
+        relocation: copy_reloc,
+        ..
+    } = relocated_copy
+    else {
+        panic!("expected Relocated for copy: {relocated_copy:?}");
+    };
+    assert_eq!(copied_view.workspace.id, ws_id);
+    assert_eq!(
+        copied_view.workspace.root_path,
+        copied_dir.to_str().unwrap()
+    );
+    assert!(!copy_same);
+    assert_eq!(
+        copy_reloc.batch_restore_continuity,
+        RelocationBatchContinuity::ReadOnlyBeforeBreak
+    );
+    assert_eq!(
+        copy_reloc.identity_changed_at,
+        Some(copy_reloc.relocated_at)
+    );
+    assert_eq!(copy_reloc.read_only_batch_count, 1);
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .batch_relocation_identity_broken("batch-before-move")
+            .unwrap(),
+        Some(true),
+        "Q3: pre-relocation batch must be marked read-only / non-restorable"
+    );
+
+    // 4. 重新定位后新产生的批次保持可恢复；随后再做同对象移动时，旧断点与只读标记保持不变。
+    seed_run_and_batch(&fx.store, &ws_id, "run-after-copy", "batch-after-copy");
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .batch_relocation_identity_broken("batch-after-copy")
+            .unwrap(),
+        Some(false),
+        "batches created after relocation stay restorable"
+    );
+    let moved_again = fx.projects.join("repo-copied-moved");
+    std::fs::rename(&copied_dir, &moved_again).unwrap();
+    let RelocateWorkspace::NeedsConfirmation { preview: p3 } = fx
+        .workbench
+        .preview_relocate_workspace(&ws_id, async { Ok(Some(moved_again.clone())) })
+        .await
+    else {
+        panic!("expected preview for subsequent move");
+    };
+    assert!(p3.same_directory_object);
+    let RelocateWorkspace::Relocated {
+        relocation: r3,
+        same_directory_object: s3,
+        ..
+    } = fx
+        .workbench
+        .confirm_relocate_workspace(&ws_id, &p3.confirmation)
+        .await
+    else {
+        panic!("expected confirm for subsequent move");
+    };
+    assert!(s3);
+    assert_eq!(r3.identity_changed_at, copy_reloc.identity_changed_at);
+    assert!(r3.relocated_at > copy_reloc.relocated_at);
+    assert_eq!(r3.read_only_batch_count, 1);
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .batch_relocation_identity_broken("batch-before-move")
+            .unwrap(),
+        Some(true)
+    );
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .batch_relocation_identity_broken("batch-after-copy")
+            .unwrap(),
+        Some(false)
+    );
+    let listed = fx.workbench.list_project_workspaces(&project_id).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].relocation, Some(r3));
+}
+
+#[tokio::test]
+async fn relocate_never_auto_reuses_replaced_directory_and_detects_toctou_target_swap() {
+    use durio_protocol::app::{AddWorkspace, RelocateWorkspace, RelocateWorkspaceRefusal};
+
+    let fx = fx();
+    let dir = fx.project("repo-replaced");
+    let (v1, _) = opened(fx.open(&dir).await);
+    let ws_id = v1.workspace.id.clone();
+
+    // 原路径上的目录被替换：不可用原因为 Replaced，绝不自动复用旧身份。
+    let moved_orig = fx.projects.join("repo-original-away");
+    std::fs::rename(&dir, &moved_orig).unwrap();
+    std::fs::create_dir(&dir).unwrap();
+    assert_eq!(
+        unavailable(&fx.current().unwrap()),
+        &DirectoryProblem::Replaced
+    );
+
+    // 经 add_workspace 添加被替换路径上的新目录不会复用旧 workspace（分配全新 id）。
+    let (other_ws, _) = opened(fx.open(&fx.project("other")).await);
+    let added = fx
+        .workbench
+        .add_workspace(&other_ws.workspace.project_id, async {
+            Ok(Some(dir.clone()))
+        })
+        .await;
+    let AddWorkspace::Added {
+        view: replacement, ..
+    } = added
+    else {
+        panic!(
+            "replaced path at different object identity must register fresh workspace: {added:?}"
+        );
+    };
+    assert_ne!(replacement.workspace.id, ws_id);
+
+    // TOCTOU：预演和确认之间若新目录被调包成另一个目录对象，确认必须拒绝并报 TargetChanged。
+    let target = fx.project("relocate-target");
+    let RelocateWorkspace::NeedsConfirmation { preview } = fx
+        .workbench
+        .preview_relocate_workspace(&ws_id, async { Ok(Some(target.clone())) })
+        .await
+    else {
+        panic!("expected preview on unavailable replaced workspace");
+    };
+    assert!(!preview.same_directory_object);
+    let swapped_away = fx.projects.join("relocate-target-away");
+    std::fs::rename(&target, &swapped_away).unwrap();
+    std::fs::create_dir(&target).unwrap();
+
+    let after_swap = fx
+        .workbench
+        .confirm_relocate_workspace(&ws_id, &preview.confirmation)
+        .await;
+    assert!(matches!(
+        after_swap,
+        RelocateWorkspace::NotRelocated {
+            reason: RelocateWorkspaceRefusal::TargetChanged { .. },
+            ..
+        }
+    ));
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .workspace_root(&ws_id)
+            .unwrap()
+            .unwrap()
+            .0,
+        dir.to_str().unwrap(),
+        "failed confirmation leaves original workspace untouched"
+    );
+}
+
+#[tokio::test]
+async fn workbench_multi_root_primitives_resolve_and_publish_by_explicit_workspace_id() {
+    use durio_protocol::app::AddWorkspace;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let fx = fx();
+    let dir_a = fx.project("root-a");
+    let dir_b = fx.project("root-b");
+    let (va, _) = opened(fx.open(&dir_a).await);
+    let project_id = va.workspace.project_id.clone();
+    let AddWorkspace::Added { view: vb, .. } = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(dir_b.clone())) })
+        .await
+    else {
+        panic!("expected second workspace added");
+    };
+    // 当前活动 Workspace 仍是 A，但多根原语可以显式解析 B。
+    assert_eq!(fx.current().unwrap().workspace.id, va.workspace.id);
+    assert_eq!(
+        fx.workbench.root_of(&va.workspace.id).unwrap(),
+        Ok(dir_a.clone())
+    );
+    assert_eq!(
+        fx.workbench.root_of(&vb.workspace.id).unwrap(),
+        Ok(dir_b.clone())
+    );
+    assert_eq!(
+        fx.workbench.root_of("missing-ws").unwrap(),
+        Err(FileRefusal::NoWorkspace)
+    );
+
+    // 验证 begin_publication_for 绑定显式 workspace 的 WriteScope：
+    // 对 A 持有的基线捕获不阻塞对 B 的发布；对 B 持有的基线捕获会先让 B 发布等待。
+    let writes = WriteCoordinator::new();
+    let root_a = check(&dir_a, fx.workbench.protected()).unwrap();
+    let root_b = check(&dir_b, fx.workbench.protected()).unwrap();
+    let capture_a = writes
+        .protect_baseline(&WriteScope::new(root_a.path(), Some(root_a.identity())))
+        .await;
+    let (published_b, lease_b) = fx
+        .workbench
+        .begin_publication_for(&vb.workspace.id, &writes)
+        .unwrap()
+        .expect("capture on A does not block publication on non-overlapping B");
+    assert_eq!(published_b.id, vb.workspace.id);
+    drop(lease_b);
+    drop(capture_a);
+
+    let capture_b = writes
+        .protect_baseline(&WriteScope::new(root_b.path(), Some(root_b.identity())))
+        .await;
+    let workbench_b = Workbench::new(
+        fx.store.clone(),
+        ProtectedDirs::new(&fx.home, fx.area.root()),
+    );
+    let writes_b = writes.clone();
+    let wb_id = vb.workspace.id.clone();
+    let (done_tx, done_rx) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let res = workbench_b
+            .begin_publication_for(&wb_id, &writes_b)
+            .unwrap()
+            .unwrap();
+        done_tx.send(res.0.id).unwrap();
+    });
+    assert!(
+        done_rx.recv_timeout(Duration::from_millis(80)).is_err(),
+        "overlapping capture on B must hold begin_publication_for(B)"
+    );
+    drop(capture_b);
+    assert_eq!(
+        done_rx.recv_timeout(Duration::from_secs(2)).unwrap(),
+        vb.workspace.id
+    );
+    handle.join().unwrap();
+
+    // 软移除的 Workspace 不再被 root_of 或 begin_publication_for 接受；目录消失返回 WorkspaceUnavailable。
+    std::fs::remove_dir(&dir_b).unwrap();
+    assert!(matches!(
+        fx.workbench.root_of(&vb.workspace.id).unwrap(),
+        Err(FileRefusal::WorkspaceUnavailable {
+            problem: DirectoryProblem::Missing { .. }
+        })
+    ));
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE workspace SET removed_at = 123 WHERE id = '{}'",
+        vb.workspace.id
+    ));
+    assert_eq!(
+        fx.workbench.root_of(&vb.workspace.id).unwrap(),
+        Err(FileRefusal::NoWorkspace)
+    );
+    assert!(matches!(
+        fx.workbench
+            .begin_publication_for(&vb.workspace.id, &writes)
+            .unwrap(),
+        Err(FileRefusal::NoWorkspace)
+    ));
+}
+
+#[tokio::test]
+async fn relocating_an_unverified_legacy_workspace_treats_object_identity_as_broken() {
+    use durio_protocol::app::{RelocateWorkspace, RelocationBatchContinuity};
+
+    let fx = fx();
+    let dir = fx.project("legacy-dir");
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "INSERT INTO project (id, created_at, name, last_opened_at) VALUES ('p-legacy', 1, 'legacy', 1);
+         INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+             VALUES ('w-legacy', 'p-legacy', '{}', 1, NULL, NULL);
+         UPDATE project SET active_workspace_id = 'w-legacy' WHERE id = 'p-legacy';",
+        dir.to_str().unwrap()
+    ));
+    seed_run_and_batch(&fx.store, "w-legacy", "run-legacy", "batch-legacy");
+
+    let RelocateWorkspace::NeedsConfirmation { preview } = fx
+        .workbench
+        .preview_relocate_workspace("w-legacy", async { Ok(Some(dir.clone())) })
+        .await
+    else {
+        panic!("expected preview for unverified legacy workspace");
+    };
+    assert_eq!(preview.problem, DirectoryProblem::Unverified);
+    assert!(!preview.original_identity_known);
+    assert!(!preview.same_directory_object);
+    assert_eq!(preview.historical_batch_count, 1);
+
+    let RelocateWorkspace::Relocated {
+        same_directory_object,
+        relocation,
+        ..
+    } = fx
+        .workbench
+        .confirm_relocate_workspace("w-legacy", &preview.confirmation)
+        .await
+    else {
+        panic!("expected confirm to succeed");
+    };
+    assert!(!same_directory_object);
+    assert_eq!(
+        relocation.batch_restore_continuity,
+        RelocationBatchContinuity::ReadOnlyBeforeBreak
+    );
+    assert_eq!(relocation.read_only_batch_count, 1);
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .batch_relocation_identity_broken("batch-legacy")
+            .unwrap(),
+        Some(true)
+    );
+}

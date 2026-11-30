@@ -26,6 +26,10 @@ pub trait Platform {
     /// ① 创建目录（含上级）并限制为仅当前用户可访问，例如应用数据区 `run/`。
     fn create_private_dir(&self, dir: &Path) -> io::Result<()>;
 
+    /// ① 将已存在的目录或文件排除出系统备份（macOS 上经 CoreServices `CSBackupSetItemExcluded`
+    /// 写入项目级 Time Machine 排除标记，不依赖管理员权限；票 19 Q2、票 145）。
+    fn exclude_from_backup(&self, path: &Path) -> io::Result<()>;
+
     /// ② 让子进程成为独立进程组的组长，之后可以整组收束。
     fn own_process_group(&self, command: &mut tokio::process::Command);
 
@@ -217,6 +221,12 @@ pub fn current() -> impl Platform {
 #[cfg(target_os = "macos")]
 pub fn macos_version() -> io::Result<String> {
     macos::product_version()
+}
+
+/// 核实 `path` 是否已标记为排除出 macOS Time Machine 备份（`CSBackupIsItemExcluded`）。
+#[cfg(target_os = "macos")]
+pub fn is_excluded_from_backup(path: &Path) -> io::Result<bool> {
+    macos::is_excluded_from_backup(path)
 }
 
 /// ④ 凭证库：按服务名与账户名（命名凭证引用）读写一项秘密（票 15、票 21）。只由宿主进程使用；

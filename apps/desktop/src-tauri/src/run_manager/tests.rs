@@ -1600,10 +1600,15 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
         assert!(lines.contains(&expected.as_str()), "{expected} in {output}");
     }
     // Pi 把 Gateway 自身环境交给 BashOperations；这些不是秘密、不会被脱敏，出现在输出里就说明泄入了命令。
-    let gateway_home = fx.data.join("providers").join("gateway-home");
+    let gateway_home = fx.area.gateway_home();
+    let provider_state = fx
+        .area
+        .provider_dir_path("pi-sdk", &fx.workspace_id)
+        .unwrap();
     for canary in [
         fx.gateway_instance(),
         gateway_home.to_str().unwrap().to_owned(),
+        provider_state.to_str().unwrap().to_owned(),
         fx.data
             .join("run")
             .join("gateway.sock")
@@ -4110,5 +4115,211 @@ async fn an_ambiguous_git_operation_is_uncollected_without_blocking_the_tool() {
         reason.contains("rebase") && reason.contains("am"),
         "{reason}"
     );
+    fx.shutdown().await;
+}
+
+/// 票 145 接缝 ②：真实 Gateway + 真实 Pi SDK + 假上游在同项目两个 Workspace 分别执行 Run，
+/// 核实各自获得独立的 `<data>/providers.noindex/pi-sdk/<ws-id>/`（0o700 且排除 Time Machine），
+/// Gateway HOME 位于 `providers.noindex/gateway-home` 且不产生全局 `pi-agent`。
+#[tokio::test]
+async fn runs_across_two_workspaces_receive_isolated_excluded_provider_state_dirs() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fx = fx().await;
+    let second_dir = tempfile::tempdir().unwrap();
+    std::fs::write(second_dir.path().join("second.txt"), "ws2\n").unwrap();
+    let project_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+    let home = fx.data.join("synthetic-account-home");
+    let workbench = crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
+    );
+    let durio_protocol::app::AddWorkspace::Added { view: ws2, .. } = workbench
+        .add_workspace(&project_id, async {
+            Ok(Some(second_dir.path().to_path_buf()))
+        })
+        .await
+    else {
+        panic!("expected second workspace added to same project");
+    };
+
+    let run1 = match fx
+        .manager
+        .start_run(&new_turn(&fx.workspace_id, "hello workspace one", &key()))
+        .unwrap()
+    {
+        RunAcceptance::Accepted { run, .. } => run,
+        other => panic!("expected run1 accepted: {other:?}"),
+    };
+    let detail1 = fx.finished(&run1.id).await;
+    assert_eq!(detail1.run.status, RunStatus::Completed, "{detail1:?}");
+
+    let run2 = match fx
+        .manager
+        .start_run(&new_turn(&ws2.workspace.id, "hello workspace two", &key()))
+        .unwrap()
+    {
+        RunAcceptance::Accepted { run, .. } => run,
+        other => panic!("expected run2 accepted: {other:?}"),
+    };
+    let detail2 = fx.finished(&run2.id).await;
+    assert_eq!(detail2.run.status, RunStatus::Completed, "{detail2:?}");
+    assert_eq!(detail2.run.workspace_id, ws2.workspace.id);
+
+    let dir1 = fx
+        .area
+        .provider_dir_path("pi-sdk", &fx.workspace_id)
+        .unwrap();
+    let dir2 = fx
+        .area
+        .provider_dir_path("pi-sdk", &ws2.workspace.id)
+        .unwrap();
+    assert_ne!(dir1, dir2);
+    assert_eq!(
+        dir1,
+        fx.data
+            .join("providers.noindex")
+            .join("pi-sdk")
+            .join(&fx.workspace_id)
+    );
+    assert_eq!(
+        dir2,
+        fx.data
+            .join("providers.noindex")
+            .join("pi-sdk")
+            .join(&ws2.workspace.id)
+    );
+    for dir in [fx.area.providers_dir(), fx.area.gateway_home(), dir1, dir2] {
+        assert!(dir.is_dir(), "{} must exist", dir.display());
+        let mode = std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o700, "private permissions on {}", dir.display());
+        assert!(
+            durio_platform::is_excluded_from_backup(&dir).unwrap(),
+            "Time Machine exclusion on {}",
+            dir.display()
+        );
+    }
+    assert!(
+        !fx.area.gateway_home().join("pi-agent").exists(),
+        "global gateway-home/pi-agent must not be created"
+    );
+    assert!(
+        !fx.data.join("providers").join("gateway-home").exists(),
+        "legacy providers/gateway-home must not be created"
+    );
+    fx.shutdown().await;
+}
+
+/// 票 145 接缝 ②（线级核验）：核实宿主发给 Gateway 的 `StartRun.providerStateDir` 按 Workspace 精确区分，
+/// 且 Gateway 自身 `HOME` 指向 `providers.noindex/gateway-home`。
+#[tokio::test]
+async fn start_run_frame_sends_per_workspace_provider_state_dir_over_control_channel() {
+    let probe = tempfile::NamedTempFile::new().unwrap();
+    let probe_path = probe.path().to_str().unwrap().to_owned();
+    let on_connected = format!(
+        r"const fs = require('node:fs');
+          s.on('data', (d) => {{
+            for (const line of String(d).split('\n').filter(Boolean)) {{
+              const f = JSON.parse(line);
+              if (f.type === 'startRun') {{
+                fs.appendFileSync({probe_path:?}, JSON.stringify({{
+                  runId: f.runId,
+                  workspaceRoot: f.workspaceRoot,
+                  providerStateDir: f.providerStateDir,
+                  home: process.env.HOME
+                }}) + '\n');
+                ev(f.runId, {{ type: 'started' }});
+                ev(f.runId, {{ type: 'finished', outcome: {{ kind: 'completed', text: 'OK' }} }});
+              }}
+            }}
+          }});"
+    );
+    let providers =
+        r#"[{ id: 'pi-sdk', sdkPackage: 'pkg', sdkVersion: '1.4.0', adapterVersion: '0.1.0' }]"#;
+    let fx = fx_with(Model::Fake, move |area| {
+        fake_gateway(area, providers, &on_connected)
+    })
+    .await;
+
+    let second_dir = tempfile::tempdir().unwrap();
+    let project_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+    let home = fx.data.join("synthetic-account-home");
+    let workbench = crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
+    );
+    let durio_protocol::app::AddWorkspace::Added { view: ws2, .. } = workbench
+        .add_workspace(&project_id, async {
+            Ok(Some(second_dir.path().to_path_buf()))
+        })
+        .await
+    else {
+        panic!("expected second workspace added");
+    };
+
+    let run1 = match fx
+        .manager
+        .start_run(&new_turn(&fx.workspace_id, "first", &key()))
+        .unwrap()
+    {
+        RunAcceptance::Accepted { run, .. } => run,
+        other => panic!("run1: {other:?}"),
+    };
+    fx.finished(&run1.id).await;
+    let run2 = match fx
+        .manager
+        .start_run(&new_turn(&ws2.workspace.id, "second", &key()))
+        .unwrap()
+    {
+        RunAcceptance::Accepted { run, .. } => run,
+        other => panic!("run2: {other:?}"),
+    };
+    fx.finished(&run2.id).await;
+
+    let lines: Vec<serde_json::Value> = std::fs::read_to_string(probe.path())
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 2);
+    assert_eq!(
+        lines[0]["providerStateDir"].as_str().unwrap(),
+        fx.area
+            .provider_dir_path("pi-sdk", &fx.workspace_id)
+            .unwrap()
+            .to_str()
+            .unwrap()
+    );
+    assert_eq!(
+        lines[1]["providerStateDir"].as_str().unwrap(),
+        fx.area
+            .provider_dir_path("pi-sdk", &ws2.workspace.id)
+            .unwrap()
+            .to_str()
+            .unwrap()
+    );
+    assert_ne!(lines[0]["providerStateDir"], lines[1]["providerStateDir"]);
+    for row in &lines {
+        assert_eq!(
+            row["home"].as_str().unwrap(),
+            fx.area.gateway_home().to_str().unwrap()
+        );
+    }
     fx.shutdown().await;
 }
