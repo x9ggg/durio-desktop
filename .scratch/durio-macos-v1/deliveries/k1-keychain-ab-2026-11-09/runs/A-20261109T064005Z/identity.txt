@@ -1,5 +1,0 @@
-binary: target/debug/deps/keychain-ac01ad6165f82cab
-sha256: 2ed93d2fe4059d0d90de4f43730d249a2729c1528695ee38b77925f833225613
-expected: 2ed93d2fe4059d0d90de4f43730d249a2729c1528695ee38b77925f833225613
-security: /usr/bin/security
-login keychain: /Users/nineofour/Library/Keychains/login.keychain-db

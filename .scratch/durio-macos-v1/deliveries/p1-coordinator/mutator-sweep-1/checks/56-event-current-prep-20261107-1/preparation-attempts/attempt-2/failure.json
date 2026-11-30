@@ -1,8 +1,0 @@
-{
-  "stage": "static harness hashes",
-  "exit_code": 1,
-  "reason": "sha() expected bytes but harness comprehension supplied Path; source/runtime/short-TMP were already assembled and are retained",
-  "rust_or_fixture_run": false,
-  "runtime_authorized": false,
-  "resume": "resume_after_harness.py only reads retained current sources/runtime and completes absent harness/plans"
-}

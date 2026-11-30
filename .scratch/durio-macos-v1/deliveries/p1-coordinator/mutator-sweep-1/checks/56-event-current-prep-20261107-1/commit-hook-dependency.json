@@ -1,8 +1,0 @@
-{
-  "scope": "Read-only preparation-archive commit hook only, not measurement worker/runtime",
-  "prettier": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/prettier@3.9.10/node_modules/prettier",
-  "link": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/node_modules/prettier",
-  "node_link": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/apps/desktop/sidecars/node/bin/node",
-  "no_install_or_dependency_write": true,
-  "note": "Only .scratch archive is staged; pre-commit must choose documents-only/SKIP and never pnpm check."
-}

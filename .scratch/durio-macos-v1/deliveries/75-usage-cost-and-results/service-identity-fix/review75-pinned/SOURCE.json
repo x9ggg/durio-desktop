@@ -1,6 +1,0 @@
-{
-  "candidate": "5f48b50fc7c59b00c722a27407930c65f76bc388",
-  "baseline": "056f99be1e29767496b22c08879745ef75cf81c5",
-  "copiedPaths": 381,
-  "method": "git show SHA:path; no worktree content"
-}

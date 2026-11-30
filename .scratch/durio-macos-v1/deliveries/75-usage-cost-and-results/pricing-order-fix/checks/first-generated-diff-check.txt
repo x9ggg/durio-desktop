@@ -1,9 +1,0 @@
-exit 2
-packages/protocol/src/index.ts:990: trailing whitespace.
-+credentialVersion: string | null, 
-packages/protocol/src/index.ts:994: trailing whitespace.
-+priceBookRevision: number | null, httpStatus: number | null, endedAt: number | null, 
-packages/protocol/src/index.ts:2129: trailing whitespace.
-+note: string, savedAt: number, 
-packages/protocol/src/index.ts:2142: trailing whitespace.
-+version: number, rate: string, effectiveAt: number, note: string, savedAt: number, 

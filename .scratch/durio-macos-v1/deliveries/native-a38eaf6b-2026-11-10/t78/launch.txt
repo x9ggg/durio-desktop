@@ -1,9 +1,0 @@
-precheck 2026-11-10T13:18:30Z
-no durio process
-Identifier=app.durio.desktop.dev
-CDHash=f82df176b5c6bb84eaccc8f64b4e6f562832b576
-TeamIdentifier=4WSZ5T33CY
-launch 2026-11-10T13:18:31Z open <bundle>
-93933     1 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-desktop
-93948 93933 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Helpers/node
-Gateway 实例 01a1c59c-35f1-7523-ac0b-e4bcda544904 pid 93948 (启动诊断 AX/截图 shots/s0-launch.png): 核心库 v40 无需迁移; 单实例 ✓; 上次退出 正常退出; 隔离自检 ✓; Gateway ✓ 1 次 协议 v11 Node v26.13.0; 工具链核对 ✓

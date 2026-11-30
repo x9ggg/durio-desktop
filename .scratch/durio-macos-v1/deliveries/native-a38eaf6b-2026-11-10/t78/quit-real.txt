@@ -1,6 +1,0 @@
-# quit real-data A 2026-11-10T13:24:01Z: cmux ⌘Q (foreground) -> 「确认退出并停止活动」 (AX press)
---- durio processes after:
-none
-no A process
---- last host.log shutdown:
-{"at":1794317036305,"event":"shutdown","forced":false,"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 93948, collection: OnTerminate, log: Ok(()) }], problems: [] }","problems":[],"quit":{"id":"01a1c5a0-d3fd-7386-824e-74a32f6b97bb","phase":"committing","problems":[],"resources":[],"revision":4},"supervisors":"SupervisorReport { exits: [SupervisorExit { pid: 93942, collection: OnTerminate, cleanup: None }], logs: [SupervisorLog { pid: 93942, result: Ok(()) }], pending: [], problems: [] }"}

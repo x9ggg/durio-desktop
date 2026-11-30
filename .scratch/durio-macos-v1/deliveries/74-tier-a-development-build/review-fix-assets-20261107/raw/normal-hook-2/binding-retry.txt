@@ -1,1 +1,0 @@
-First binding attempt failed only while reading normal-hook-2/staged.patch (not produced there); normal-hook-1/staged.patch has the same staged tree and is byte-identical to the committed diff.

@@ -1,2 +1,0 @@
-final durio-probe exit=44
-final durio-acceptance-69 exit=44

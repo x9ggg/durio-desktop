@@ -1,7 +1,0 @@
-2026-11-09T16:03:04Z
-Identifier=app.durio.desktop.dev
-CDHash=bace870560fe3297f4c7af41a8268de1f21759cd
-Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
-TeamIdentifier=4WSZ5T33CY
-verify_exit=0
-11829753ca6480c6940ae30fd8d0174dceadbd91a86eb3b713f12e2073307556  /Users/nineofour/Durio-artifacts/2026-11-09/final-60014fae/signed/a/durio.app/Contents/MacOS/durio-desktop

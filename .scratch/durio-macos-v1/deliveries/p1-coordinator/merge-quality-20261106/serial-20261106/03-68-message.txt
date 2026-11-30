@@ -1,5 +1,0 @@
-merge: integrate ticket 68 current requirement judgment
-
-Merge the pinned requirement-plan view repair from 10246242 without conflicts. Both verification view files match the source exactly and ticket 68 remains open for coordinator acceptance. Preserve the current integration README/SYNC, 59/63/64 closeout and 72-A decision; no migration or protocol change.
-
-Reuse source RED/GREEN, coverage, CRAP/dryer and mutation evidence unchanged. Normal pre-commit runs project checks with RUST_TEST_THREADS=4, CARGO_INCREMENTAL=0 and CARGO_BUILD_JOBS=2.

@@ -1,1 +1,0 @@
-$ node scripts/agent-checks/documents.mjs --write .scratch/durio-macos-v1/issues/71-history-and-trace.md

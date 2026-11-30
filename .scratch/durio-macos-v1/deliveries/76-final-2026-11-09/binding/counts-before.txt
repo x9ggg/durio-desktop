@@ -1,7 +1,0 @@
-run|1
-model_request|31
-attempt|31
-tool_call|42
-task|1
-workspace|2
-model_settings|1

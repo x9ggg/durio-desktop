@@ -1,7 +1,0 @@
-{
-  "at": "2026-11-06T22:27:49.631796+00:00",
-  "free_bytes": 4425682944,
-  "method": "reuse and verify the one existing APFS clone; no cp/copy/new worker",
-  "rust_authorized": false,
-  "shared_target_accessed": false
-}

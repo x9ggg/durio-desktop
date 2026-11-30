@@ -1,7 +1,0 @@
-merge: integrate repaired process collection into requirement view repair
-
-Align requirement plan rows with the current report judgment while retaining
-confirmation basis, stale reasons and missing-judgment fallback.
-Preserve integration 65935cf0, the repaired group query, protocol v11 and
-all current tracker states. Reuse byte-applicable 85 view cases and typecheck;
-run the normal complete hook for this merge. Ticket 68 remains open for root.

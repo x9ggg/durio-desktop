@@ -1,5 +1,0 @@
-merge: integrate current P1 state into quality repairs
-
-Bring the verified isolated-session fix, 59/63/64 closeout and 72-A decision from codex/p1-remaining into the 50 child-report repair before serial integration of 71 and 68. No conflicts or behavioral changes beyond the two source histories.
-
-Existing source RED/GREEN, metrics and mutation evidence are preserved; normal pre-commit checks run with RUST_TEST_THREADS=4, CARGO_INCREMENTAL=0 and CARGO_BUILD_JOBS=2.

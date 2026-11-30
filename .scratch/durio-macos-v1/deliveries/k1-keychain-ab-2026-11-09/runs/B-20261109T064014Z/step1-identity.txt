@@ -1,9 +1,0 @@
-HEAD 0f1a7fd3079355eb3b7171301582db943ba8001c
-155649c547f7b5ce80340515f99470878a7819a3cf19b0cc624fc270c6c2b769  .scratch/durio-macos-v1/deliveries/k1-keychain-ab-2026-11-09/PLAN.md
-ba4e6d04a3843b2db3bf8bff80f373fb81b93c46d41da86985228eaf1ea95679  scripts/keychain-acceptance/product-item.sh
-63b80fbd82681261f038cabb014e0b9a3c688bb27e54be049804fd10be8c0415  target/debug/durio-desktop
-f6be8110e8aeb1e50ce43ea1f43515cabb209f237b4c8ae740e458fbc084ffd5  target/debug/durio-supervisor
-CDHash=3c664068d28b38d1f00052e3e730c896555fcbee
-DURIO_MODEL_ env count: 0
-ls: /private/tmp/durio-k1-b: No such file or directory
-listeners on 47069:        0

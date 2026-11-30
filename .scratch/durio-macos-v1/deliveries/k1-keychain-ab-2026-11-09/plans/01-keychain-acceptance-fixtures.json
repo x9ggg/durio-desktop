@@ -1,8 +1,0 @@
-{
-  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "scripts/keychain-acceptance/", "scripts/fake-upstream/serve.test.mjs"],
-  "parser": "command",
-  "phase": "check",
-  "inputs": ["scripts/keychain-acceptance", "scripts/fake-upstream"],
-  "timeoutMs": 600000,
-  "environment": "macOS arm64 27.x；HEAD 555cabe0；pinned Node sidecar；假 security 回放与临时目录，不访问真实钥匙串；umask 022"
-}

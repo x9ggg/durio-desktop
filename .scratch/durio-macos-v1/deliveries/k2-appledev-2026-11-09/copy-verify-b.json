@@ -1,9 +1,0 @@
-{
- "app": "/private/tmp/k2ad/b/durio.app.unsigned-copy",
- "files": 204,
- "match": true,
- "diff": [],
- "symlinks": {
-  "Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json": "../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json"
- }
-}

@@ -1,5 +1,0 @@
-2026-11-09T11:25:38Z
-no durio
-{"at":1794223507169,"event":"startup","startup":{"dataArea":"/Users/nineofour/Library/Application Support/app.durio.desktop.dev","gateway":{"attempts":1,"nodeVersion":"v26.13.0","protocolVersion":11,"state":"connected"},"isolation":{"state":"passed"},"previous
-{"at":1794223534726,"event":"shutdown","forced":false,"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 84379, collection: OnTerminate, log: Ok(()) }], problems: [] }","problems":[],"quit":{"id":"01a1c00e-5761-7606-b7e8-b6760c660cb7","phase":"committi
--rw-r--r--@ 1 nineofour  staff  0 Nov  9 19:25 /Users/nineofour/Library/Application Support/app.durio.desktop.dev/exit.marker

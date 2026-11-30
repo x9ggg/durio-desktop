@@ -1,1 +1,0 @@
-Gateway production ESM bundle: /Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/gateway

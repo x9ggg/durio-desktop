@@ -1,3 +1,0 @@
-a manifest 05ce5922316fae6a80c1c72c7cf7a6948ec989b8ea971a0822f970d9e72eb4c4 files=     205
-ba88d278c03f73e576305c95ccfa20f4c40d33aca9526f62c03df2997726e22e  a/durio.app/Contents/MacOS/durio-desktop
-0c48136d7a5b4a0f53d89c109c4af229bfc3acf029c54392694559a4b175f02d  a/durio.app/Contents/_CodeSignature/CodeResources

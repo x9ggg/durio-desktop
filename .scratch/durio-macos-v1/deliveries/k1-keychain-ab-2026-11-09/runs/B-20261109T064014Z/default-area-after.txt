@@ -1,3 +1,0 @@
-/Users/nineofour/Library/Application Support/app.durio.desktop.dev exists mtime=Nov  6 06:06:53 2026
-/Users/nineofour/Library/Caches/app.durio.desktop.dev exists mtime=Nov  3 14:41:59 2026
-stat: /Users/nineofour/Library/Logs/app.durio.desktop.dev: stat: No such file or directory

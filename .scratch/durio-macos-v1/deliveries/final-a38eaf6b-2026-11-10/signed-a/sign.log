@@ -1,9 +1,0 @@
-$ codesign --force --timestamp=none -s 97D3EFB6F2741CE2124928DD9DF16FD00071FA23 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node
-/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node: replacing existing signature
-$ codesign --force --timestamp=none -s 97D3EFB6F2741CE2124928DD9DF16FD00071FA23 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-supervisor
-/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-supervisor: replacing existing signature
-$ codesign --force --timestamp=none -s 97D3EFB6F2741CE2124928DD9DF16FD00071FA23 --identifier app.durio.desktop.dev.node --entitlements /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/base-ma38/src/apps/desktop/src-tauri/entitlements/node.plist /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Helpers/node
-/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Helpers/node: replacing existing signature
-$ codesign --force --timestamp=none -s 97D3EFB6F2741CE2124928DD9DF16FD00071FA23 --entitlements /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/base-ma38/src/apps/desktop/src-tauri/entitlements/host.plist /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app
-/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app: replacing existing signature
-OK

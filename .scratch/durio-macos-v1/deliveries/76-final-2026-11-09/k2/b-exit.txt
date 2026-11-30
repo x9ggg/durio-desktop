@@ -1,2 +1,0 @@
-procs-after-B:        0
-{"at":1794223284924,"event":"shutdown","forced":false,"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 81115, collection: OnTerminate, log: Ok(()) }], problems: [] }","problems":[],"quit":{"

@@ -1,5 +1,0 @@
-merge: integrate ticket 71 usage quality repair
-
-Merge the pinned usageSource refactor from 48a5fe95. Resolve only ticket metadata: retain the integration agent/branch assignment and claim history, preserve the source assignee text and complete quality/first-failure records, and leave the ticket open for coordinator closeout. runView.ts matches the source byte-for-byte; no protocol or migration changes.
-
-Reuse unchanged source metric/mutation evidence. Normal pre-commit performs project checks with RUST_TEST_THREADS=4, CARGO_INCREMENTAL=0 and CARGO_BUILD_JOBS=2.

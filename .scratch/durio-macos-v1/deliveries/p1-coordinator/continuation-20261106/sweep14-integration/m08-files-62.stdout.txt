@@ -1,1 +1,0 @@
-{"verdict":"KILLED","out":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/sweep14-integration/m08-files-62.report.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}

@@ -1,5 +1,0 @@
-releasedAt=2026-11-07T19:02:38Z
-product=1baa4951d3635974d9b87b359541f97ab0001755
-tree=5ec283fefa06242c1d7239a53e52bf5bf5e23cd4
-openTargetPaths=0
-freeBytes=27303403520

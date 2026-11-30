@@ -1,4 +1,0 @@
-  PID  PPID STARTED                      COMMAND
-10488     1 Mon Nov  9 16:58:35 2026     /private/tmp/k2t1-bundles/b/durio.app/Contents/MacOS/durio-desktop /private/tmp/dk2-163358/project
-10520 10488 Mon Nov  9 16:58:39 2026     /private/tmp/k2t1-bundles/b/durio.app/Contents/Helpers/node /private/tmp/k2t1-bundles/b/durio.app/Contents/Resources/durio/gateway/dist/main.mjs
-10525     1 Mon Nov  9 16:58:39 2026     /System/Library/Frameworks/Security.framework/Versions/A/MachServices/SecurityAgent.bundle/Contents/MacOS/SecurityAgent

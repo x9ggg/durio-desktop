@@ -1,9 +1,0 @@
-{
-  "binary": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/target/debug/deps/durio_desktop-4d1bc2ff95fbd69d",
-  "binarySha256": "450e9e6257e698755a58d91539ebe0db3e4402b529d08f5c79c791069be760f7",
-  "lcovSha256": "0e4ae42ac2a774f888af4fc40be4fc555e55af3dad7b2433afa4dc88f117152d",
-  "rawFiles": [
-    "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/target/coverage/rust-75/25001-9312408760407939945_0.profraw"
-  ],
-  "profile": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/target/coverage/rust-75/host.profdata"
-}

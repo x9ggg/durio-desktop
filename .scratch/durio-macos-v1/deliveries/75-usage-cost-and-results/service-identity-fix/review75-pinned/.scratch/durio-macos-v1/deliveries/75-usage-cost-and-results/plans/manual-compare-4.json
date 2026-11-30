@@ -1,1 +1,0 @@
-{"baseline":".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/manual-baseline/receipt.json","mutant":".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/manual-mutant-4/receipt.json","changedInputs":["apps/desktop/src-tauri/src/store/verification.rs"],"failureContains":["one entry per task of this workspace"]}

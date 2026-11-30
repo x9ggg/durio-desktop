@@ -1,6 +1,0 @@
-{
-  "axIdentical": true,
-  "before": "s1-continuing",
-  "after": "s1b-horizontal-probe",
-  "method": "CUA scroll right 1 page on native scroll area; screenshot and AX observation, not DOM scrollWidth measurement"
-}

@@ -1,4 +1,0 @@
-head=60014faec01d83b429ed7feee6cf6af824660595
-dirty=0
-endedAt=2026-11-09T15:50:35Z
-/dev/disk3s3s1   460Gi    13Gi    17Gi    44%    490k  180M    0%   /

@@ -1,7 +1,0 @@
-{
-  "reason": "Authored diff --check caught one extra blank line at EOF before git commit; normalize only the new v2 controller and refresh its current draft binding.",
-  "old_sha256": "674c289ec41ad00e970e2a4625e51d98d8a378a1232df3a3dd5f124aa5c41052",
-  "new_sha256": "5ea8a1752cfe86390abcf79bda48989b28d7fd98209c9fdff1d22025dcac1b1a",
-  "source_runtime_fixture_changed": false,
-  "rust_run": false
-}

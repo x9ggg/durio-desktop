@@ -1,3 +1,0 @@
-captured_at: 2026-11-09T09:54:10Z
-repo_head: fa7a15fb2afd37440cff05fa01c1e40c523dbc60
-repo_status_lines: 0

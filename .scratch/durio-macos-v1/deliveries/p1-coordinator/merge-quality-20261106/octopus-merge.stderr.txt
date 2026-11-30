@@ -1,3 +1,0 @@
-ERROR: content conflict in .scratch/durio-macos-v1/issues/71-history-and-trace.md
-fatal: merge program failed
-Merge with strategy octopus failed.

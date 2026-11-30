@@ -1,6 +1,0 @@
-{
-  "state": "PRECHECK_INVOCATION_STOPPED",
-  "reason": "mkdir without exist_ok found the already prepared empty parent execution-root-1; failed before binding backup, target access, runtime or any mutation",
-  "originalException": "FileExistsError: [Errno 17] File exists",
-  "qualification": "Summary of tool stderr, not a raw-command receipt; empty parent readback confirmed before continuing"
-}

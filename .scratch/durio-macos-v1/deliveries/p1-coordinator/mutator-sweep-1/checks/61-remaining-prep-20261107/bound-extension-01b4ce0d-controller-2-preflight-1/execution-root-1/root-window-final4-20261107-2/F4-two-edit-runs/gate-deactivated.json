@@ -1,7 +1,0 @@
-{
-  "case": "F4-two-edit-runs",
-  "runtime_authorized": false,
-  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
-  "activated_binding_sha256": "521d4ced6ccbb76e3c4cbd7130a64bdb9d3b05e820cb00f19352783352827bd4",
-  "raw_lease_unchanged_sha256": "e6b5cce56c0fbe4d9cc8969026c34e85fde158d5014617d2e903b5d14445a03f"
-}

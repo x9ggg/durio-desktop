@@ -1,6 +1,0 @@
-{
-  "at": "2026-11-06T18:15:04.345818+00:00",
-  "exit": 1,
-  "noCargoOrFixtureStarted": true,
-  "earlierAttempt": "verify_static failed before capture was written; exception retained in tool output, original captured stderr unavailable; this is a NEW read-only recheck"
-}

@@ -1,3 +1,0 @@
-Synthetic SQLite only, using migrations extracted from t72 f8ecb20c and integration 1d17fb81. No access to default development data.
-32 shared migrations; v33 differs. T72 v33 has process_started and no price_rule; applying the unmodified 72 migration at v34 on that fork failed: duplicate column name: process_started
-Starting from preserved synthetic v7 backup, applying canonical 75 then 72 as v33/v34 retained sentinel and passed quick_check. This does not check the user's backup, later writes or actual data.

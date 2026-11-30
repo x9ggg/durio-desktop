@@ -1,7 +1,0 @@
-{
-  "not_repeated": true,
-  "from": "/private/tmp/durio-p1-56-event-measurement-prep-20261107/abi-self-check-1/receipt.json",
-  "receipt_sha256": "19cd6da91b5b9e9b6d1b633d198bcdbd98e768cd5c97175ab319b73d3604e990",
-  "command_bytes_identical": true,
-  "limit": "Observer self ABI only; never watchdog lifecycle/timeout proof."
-}

@@ -1,6 +1,0 @@
-merge: integrate current P1 candidate into requirement view repair
-
-Keep ticket 68 current report judgments aligned with plan requirement rows.
-Preserve integration 85defb3a, protocol v11 and migrations 34/35 unchanged.
-Validate 85 combined view cases and desktop typecheck; normal full hook retained.
-Keep tickets 59, 68 and 75 open; old EPERM evidence remains unresolved.

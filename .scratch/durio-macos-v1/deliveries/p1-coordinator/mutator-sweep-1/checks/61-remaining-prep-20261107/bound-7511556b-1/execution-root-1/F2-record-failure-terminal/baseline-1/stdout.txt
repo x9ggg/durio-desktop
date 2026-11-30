@@ -1,1 +1,0 @@
-{"measurement_61": "binding_invalid", "reason": "less than 4 GiB free before build"}

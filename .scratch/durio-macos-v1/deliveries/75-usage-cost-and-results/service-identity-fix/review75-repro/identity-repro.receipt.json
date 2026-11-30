@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "node",
-    "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/review75-repro/repro.mjs"
-  ],
-  "exitCode": 0,
-  "stdout": "identity-repro.stdout.txt",
-  "stderr": "identity-repro.stderr.txt"
-}

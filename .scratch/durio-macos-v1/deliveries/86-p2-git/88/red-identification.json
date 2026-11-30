@@ -1,9 +1,0 @@
-{
-  "argv": ["cargo", "test", "-p", "durio-desktop", "git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it", "--", "--color", "never"],
-  "parser": "cargo",
-  "phase": "red",
-  "inputs": ["apps/desktop/src-tauri/src", "crates", "Cargo.toml", "Cargo.lock", "apps/desktop/src-tauri/Cargo.toml"],
-  "expectedTests": ["git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it"],
-  "timeoutMs": 1200000,
-  "environment": "macOS arm64；真实临时 Git 仓库，独立全局配置，无真实凭证"
-}

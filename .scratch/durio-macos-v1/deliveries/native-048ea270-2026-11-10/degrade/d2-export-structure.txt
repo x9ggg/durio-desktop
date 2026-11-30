@@ -1,9 +1,0 @@
-file /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/direct/durio-diagnostics.jsonl bytes 501 sha256 1b2e93345f2bbe1a96c90bbf3f1205484b5e985026dde6e04395503c5ac622d4
-{"application": {"identifier": "app.durio.desktop.dev", "version": "0.1.0"}, "exportedAt": 1794248353646, "formatVersion": 1, "gatewayProtocolVersion": 11, "logsAvailable": false, "startup": "…", "supportMatrix": {"platform": "未验证", "tierA": "待具体构建验收"}, "system": {"architecture": "aarch64", "macOS": "27.3"}, "type": "metadata"}
-{"invalidLogRecords": 0, "logsTruncated": false, "type": "summary"}
-scan sk 0
-scan authorization 0
-scan bearer 0
-scan api_key 0
-scan secret 0
-scan long40 0

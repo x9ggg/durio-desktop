@@ -1,7 +1,0 @@
-{
-  "case": "wire-second",
-  "runtime_authorized": false,
-  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
-  "activated_binding_sha256": "3834771c87b2d020eda49be128c31230f224845c5f4babdf090a2ed3de2e599c",
-  "raw_lease_unchanged_sha256": "a210ed91fa592d12ee36e38c7e8c62664a68b2c33004ac4fcc2a38a9b008585e"
-}

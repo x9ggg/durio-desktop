@@ -1,8 +1,0 @@
-{:candidates [
- {:score 1.0
-  :language "rust"
-  :left {:file "apps/desktop/src-tauri/src/main.rs", :start-line 513, :end-line 516}
-  :right {:file "apps/desktop/src-tauri/src/main.rs", :start-line 538, :end-line 541}
-  :left-nodes 93
-  :right-nodes 93}
-]}

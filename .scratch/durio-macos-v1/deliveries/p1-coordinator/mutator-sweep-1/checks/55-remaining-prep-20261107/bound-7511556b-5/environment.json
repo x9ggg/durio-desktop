@@ -1,9 +1,0 @@
-{
-  "TMPDIR": "/private/tmp/d55m-7xhzqgx3",
-  "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
-  "CARGO_BUILD_JOBS": "2",
-  "CARGO_INCREMENTAL": "0",
-  "CARGO_NET_OFFLINE": "true",
-  "RUST_BACKTRACE": "0",
-  "PATH": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/nineofour/.cargo/bin"
-}

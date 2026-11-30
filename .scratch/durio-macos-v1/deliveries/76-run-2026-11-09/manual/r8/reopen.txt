@@ -1,4 +1,0 @@
-{'kind': 'clean'} ready connected passed checked
-1
-31
-42

@@ -1,5 +1,0 @@
-docs(56): preserve finite event-conflict mutation evidence
-
-Record current-source baselines, two behavioral mutation failures and restored checks through the real Gateway control socket. Preserve original receipts, process ownership observations and artifact bindings without changing product code.
-
-Validation: six exact checks, two KILLED comparisons, stable inputs and normal resource shutdown; archive-only normal commit hook.

@@ -1,7 +1,0 @@
-{
-  "case": "F5-halted-edit-result",
-  "runtime_authorized": false,
-  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
-  "activated_binding_sha256": "9f53b78d87baade29f07ddcba6479cb898b7079dfc7913dccfbab0ed99fd1001",
-  "raw_lease_unchanged_sha256": "5b15ea454d52bb45717b4e1ea045a32d34ee08b99fba355b98c97f7a9511212d"
-}

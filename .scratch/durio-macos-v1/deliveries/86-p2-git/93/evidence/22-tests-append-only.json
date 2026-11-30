@@ -1,6 +1,0 @@
-{
-  "priorSha256": "174a83d3d19abc36e16015d54c8db557a7083cc1fdd1cb75a6b75131948b90a8",
-  "currentSha256": "058b17b19b753a9532dc1e4d2b20fbadd2bc94ade4b4509ab8b0fe3df2c39a9a",
-  "oldFileExactPrefix": true,
-  "newTest": "git_panel::tests::repository_fsmonitor_programs_observe_end_of_input_for_noninteractive_panel_commands"
-}

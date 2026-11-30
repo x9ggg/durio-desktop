@@ -1,2 +1,0 @@
-verified pinned runtimes at /Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars
-exit=0

@@ -1,4 +1,0 @@
-2026-11-09T11:49:37Z
-5173 free
--rw-r--r--@ 1 nineofour  staff  0 Nov  9 19:49 /Users/nineofour/Library/Application Support/app.durio.desktop.dev/exit.marker
-{"at":1794224972139,"event":"shutdown","forced":false,"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 84978, collection: OnTerminate, log: Ok(()) }], problems: [] }","problems":[],"quit":{"id":"01a1c024-2137-7098-867d-1fa4f98fba6b","phase":"committing","problems":[],"resources":[{"detail":"实例实际结局与收束结果已登记","id":"01a1c01c-6699-77f7-8d32-a464db174a0f","kind":"terminal","label":"终端：npm run 

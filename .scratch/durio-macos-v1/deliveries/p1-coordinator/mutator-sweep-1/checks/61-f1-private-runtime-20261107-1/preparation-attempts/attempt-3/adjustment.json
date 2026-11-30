@@ -1,6 +1,0 @@
-{
-  "kind": "STATIC_TOP_LEVEL_DEPENDENCY_LINK_LAYOUT_ADJUSTMENT",
-  "reason": "Git directory-only ignores do not hide top-level symlink entries. Use actual ignored directories with inner read-only dependency links so normal docs hook works and status stays clean.",
-  "worker_source_or_fixture_changed": false,
-  "rust_or_fixture_executed": false
-}
