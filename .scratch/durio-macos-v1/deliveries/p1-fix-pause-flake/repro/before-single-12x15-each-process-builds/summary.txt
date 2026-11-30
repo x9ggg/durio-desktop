@@ -1,2 +1,0 @@
-uptime:  3:29  up 4 days,  8:25, 8 users, load averages: 30.06 47.33 37.04
-pass:      178 fail:        2

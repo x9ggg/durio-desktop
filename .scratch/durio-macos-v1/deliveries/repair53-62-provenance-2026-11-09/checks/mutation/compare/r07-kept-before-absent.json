@@ -1,1 +1,0 @@
-{"baseline":".scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/r00-baseline/receipt.json","mutant":".scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/r07-kept-before-absent/receipt.json","changedInputs":["apps/desktop/src-tauri/src/restore.rs"],"failureContains":["n/a"]}

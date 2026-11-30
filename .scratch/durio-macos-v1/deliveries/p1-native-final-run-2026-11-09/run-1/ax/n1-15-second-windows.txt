@@ -1,6 +1,0 @@
-normal-1 step 6 (pid 15084, window 248 "durio")
-after cmd+W (foreground hotkey): list_windows pid=15084 -> window 248 is_on_screen=false (hidden, process alive)
-controller.py second -> second-1.json: second pid 20558 exit 0 (Forwarded), primaryAfter = same pid 15084 / lstart "Mon Nov  9 08:52:39 2026"
-controller.py alive -> exit 0 (same identity)
-after second: list_windows pid=15084 -> window 248 is_on_screen=true (z_index 42); screenshot /private/tmp/dnfshots1109/n1-15-after-second.png
-note: is_on_screen restored = main window re-shown; whether it became frontmost app is not asserted by list_windows

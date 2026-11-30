@@ -1,9 +1,0 @@
-$ codesign --force --timestamp=none -s EFC2B5B7F91074669E864535CF3863AA27F75C2A /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node
-/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node: replacing existing signature
-$ codesign --force --timestamp=none -s EFC2B5B7F91074669E864535CF3863AA27F75C2A /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/MacOS/durio-supervisor
-/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/MacOS/durio-supervisor: replacing existing signature
-$ codesign --force --timestamp=none -s EFC2B5B7F91074669E864535CF3863AA27F75C2A --identifier app.durio.desktop.dev.node --entitlements /private/tmp/r3b/src/apps/desktop/src-tauri/entitlements/node.plist /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/Helpers/node
-/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/Helpers/node: replacing existing signature
-$ codesign --force --timestamp=none -s EFC2B5B7F91074669E864535CF3863AA27F75C2A --entitlements /private/tmp/r3b/src/apps/desktop/src-tauri/entitlements/host.plist /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app
-/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app: replacing existing signature
-OK

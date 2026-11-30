@@ -1,4 +1,0 @@
-a2f88180453766fc26535b3f87c566e4889d79ef07448d910a75629d89040413  /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/a/durio.app/Contents/MacOS/durio-desktop
-c83b55686201f3a4e411298191479f38584787cf83afffe42f6cb15ebef7651a  /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/MacOS/durio-desktop
-1ed834119e2aca85e2c218e892db85dd9e628eb5bb428506a3149281b4bd7cb0  /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/a/durio.app/Contents/_CodeSignature/CodeResources
-1ed834119e2aca85e2c218e892db85dd9e628eb5bb428506a3149281b4bd7cb0  /Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/b/durio.app/Contents/_CodeSignature/CodeResources

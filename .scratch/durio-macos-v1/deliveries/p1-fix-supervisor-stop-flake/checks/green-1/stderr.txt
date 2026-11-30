@@ -1,3 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
-     Running tests/supervisor.rs (target/debug/deps/supervisor-ac6428d5df39e1e4)
-[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令

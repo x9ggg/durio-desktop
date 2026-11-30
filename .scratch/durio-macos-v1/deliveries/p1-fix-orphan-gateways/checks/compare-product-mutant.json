@@ -1,6 +1,0 @@
-{
-  "baseline": ".scratch/durio-macos-v1/deliveries/p1-fix-orphan-gateways/checks/product-green/receipt.json",
-  "mutant": ".scratch/durio-macos-v1/deliveries/p1-fix-orphan-gateways/checks/product-mutant-no-exit/receipt.json",
-  "changedInputs": ["packages/gateway/src/main.ts"],
-  "failureContains": ["the gateway should not outlive its host"]
-}

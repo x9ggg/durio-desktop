@@ -1,7 +1,0 @@
-flood n=5495 median=0.025 p95=0.058 max=0.901
-1 load 52.87 [diag] frame after 968.729292ms: {"type":"finish  exit=0
-2 load 52.87 [diag] frame after 782.562791ms: {"type":"finish  exit=0
-3 load 59.77 [diag] frame after 780.046ms: {"type":"finished"  exit=0
-4 load 59.77 [diag] frame after 796.428875ms: {"type":"finish  exit=0
-5 load 59.77 [diag] frame after 776.310667ms: {"type":"finish  exit=0
-6 load 59.77 [diag] frame after 759.393333ms: {"type":"finish  exit=0

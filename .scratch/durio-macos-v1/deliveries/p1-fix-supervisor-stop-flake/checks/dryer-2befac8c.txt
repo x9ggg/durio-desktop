@@ -1,5 +1,0 @@
-# 候选 2befac8c
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=0.82
-  crates/supervisor/tests/supervisor.rs:302-324
-  crates/supervisor/tests/supervisor.rs:329-357

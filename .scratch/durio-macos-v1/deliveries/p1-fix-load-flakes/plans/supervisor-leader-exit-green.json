@@ -1,9 +1,0 @@
-{
-  "argv": ["cargo", "test", "-p", "durio-supervisor", "--test", "supervisor", "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit", "--", "--color", "never"],
-  "parser": "cargo",
-  "phase": "green",
-  "inputs": ["crates/supervisor/src", "crates/supervisor/tests", "crates/platform/src", "crates/protocol/src", "Cargo.toml", "Cargo.lock"],
-  "expectedTests": ["a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"],
-  "timeoutMs": 300000,
-  "environment": "macOS arm64；真实监督器进程、sandbox-exec 与 /usr/bin/perl；合成 token"
-}

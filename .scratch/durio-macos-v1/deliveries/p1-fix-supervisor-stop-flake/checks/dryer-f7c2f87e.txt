@@ -1,3 +1,0 @@
-# 候选 f7c2f87e
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/.metrics/dry.edn
-No duplicate candidates found.

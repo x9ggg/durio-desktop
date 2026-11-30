@@ -1,4 +1,0 @@
-total=      40 pass=      17 symptom(Completed+未写入)=       8 isolation-failed-at-setup=      15
-symptom details:
-   2 执行监督器不可用，命令未执行：无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-fix-pause-flake/Durio-desktop/target/debug/durio-supervisor：No such file or directory (os error 2)
-   6 执行监督器不可用，命令未执行：执行监督器在握手前退出（Ok(ExitStatus(unix_wait_status(9)))）

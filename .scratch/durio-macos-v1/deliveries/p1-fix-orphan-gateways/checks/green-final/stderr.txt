@@ -1,7 +1,0 @@
-   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-orphans/Durio-desktop/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.49s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-9a6c1ab48096fe37)
-kill: 66965: No such process
-kill: 66966: No such process
-kill: 66963: No such process
-kill: 66970: No such process

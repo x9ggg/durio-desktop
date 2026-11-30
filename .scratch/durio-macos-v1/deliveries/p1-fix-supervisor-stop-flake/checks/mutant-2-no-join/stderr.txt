@@ -1,5 +1,0 @@
-   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-supervisor-stop/Durio-desktop/crates/supervisor)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
-     Running tests/supervisor.rs (target/debug/deps/supervisor-ac6428d5df39e1e4)
-[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
-error: test failed, to rerun pass `-p durio-supervisor --test supervisor`

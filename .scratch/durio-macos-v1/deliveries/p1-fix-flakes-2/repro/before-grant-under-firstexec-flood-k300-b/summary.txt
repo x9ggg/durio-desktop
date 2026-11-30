@@ -1,5 +1,0 @@
-flood n=3571 median=9.442 p95=12.350 max=14.251
-1 load 15.88 a frame in time: Elapsed after 22.49116425s; dia  exit=101
-2 load 17.51 [diag] frame after 19.75326975s: {"type":"finish  exit=0
-3 load 14.25 [diag] frame after 18.555492625s: {"type":"finis  exit=0
-4 load 11.83 a frame in time: Elapsed after 22.4951815s; diag  exit=101

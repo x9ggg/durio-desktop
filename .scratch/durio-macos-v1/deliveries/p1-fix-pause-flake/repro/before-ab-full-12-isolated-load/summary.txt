@@ -1,7 +1,0 @@
-subject runs:       12  failed runs:        4
-subject runs with supervisor-start failures:        0
-subject failing tests:
-   4 test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... FAILED
-load runs:       26  with supervisor-start failures:        0
-load failing tests:
-   1 test run_manager::tests::when_the_host_cannot_record_run_status_it_shows_the_gap_and_stops_the_run ... FAILED

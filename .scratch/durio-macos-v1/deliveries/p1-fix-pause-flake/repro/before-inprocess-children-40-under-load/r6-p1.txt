@@ -1,9 +1,0 @@
-
-running 3 tests
-test run_manager::tests::replay::an_accepted_submission_survives_a_forced_exit_of_the_host ... ok
-test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
-test run_manager::tests::a_fake_gateway_does_not_outlive_a_killed_test_process ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 473 filtered out; finished in 8.35s
-
-exit=0

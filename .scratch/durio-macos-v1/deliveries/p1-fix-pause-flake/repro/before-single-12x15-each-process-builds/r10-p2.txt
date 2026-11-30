@@ -1,7 +1,0 @@
-
-running 1 test
-test run_manager::tests::pause::a_resume_whose_checks_fail_keeps_the_run_paused_until_they_pass ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 2.78s
-
-exit=0

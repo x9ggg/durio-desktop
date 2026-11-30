@@ -1,4 +1,0 @@
-binary=/Users/nineofour/.codex/worktrees/durio-p1-fix-pause-flake/Durio-desktop/target/debug/deps/durio_desktop-9a6c1ab48096fe37
-r1: exit=0 duration=23.1s replacements=1 missing-observed=0 at=1.64s
-r2: exit=0 duration=28.2s replacements=1 missing-observed=0 at=1.60s
-r3: exit=0 duration=24.4s replacements=1 missing-observed=0 at=1.58s

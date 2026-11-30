@@ -1,1 +1,0 @@
-total=      60 pass=      60 target-symptom=       0 ran3=      60

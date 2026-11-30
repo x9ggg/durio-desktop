@@ -1,9 +1,0 @@
-    Blocking waiting for file lock on package cache
-   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-shutdown/Durio-desktop/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.70s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-9a6c1ab48096fe37)
-kill: 7771: No such process
-kill: 7781: No such process
-kill: 7783: No such process
-kill: 7805: No such process
-kill: 7787: No such process

@@ -1,8 +1,0 @@
---- a/apps/desktop/src-tauri/src/run_manager.rs（诊断用，未提交；施加在基线 5e74db47 的 authorize_tool 上）
-+++ b/apps/desktop/src-tauri/src/run_manager.rs
-@@ authorize_tool：select! 之后
-+        if let Err(e) = &spawned {
-+            let halted = self.halted(&unpoisoned(&self.gate.tools), key);
-+            eprintln!("[diag] spawn failure won the select: {e}; halted at that moment: {halted:?}");
-+        }
-         let supervisor = spawned.map_err(|e| {
