@@ -3,15 +3,16 @@
 ID: 140
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 114
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 本地新建并完成实现，待验证与用户接受；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（基于票 124 诊断建票并完成 4 步修复与回归测试）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；中样本原生 C-1 复验留待原生验收；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[114：P2 近通过行收尾](114-p2-near-pass-rows.md)；根因诊断来源：[124：既有项目恢复后 index 写入者与 Git 面板刷新](124-index-writer-and-git-panel-refresh-after-restore.md)。编号为本地编号。
 
@@ -47,3 +48,4 @@ Updated: 2026-11-30（基于票 124 诊断建票并完成 4 步修复与回归�
   - 前端：`apps/desktop/src/watchCoalesce.ts`（新增 75ms 防抖＋单飞合流器）、`apps/desktop/src/reviewRestore.ts`（新增恢复后磁盘变动判定与执行封装）、`apps/desktop/src/gitTreeView.ts`（拆分 `session`／`cleared` 并复用 `WATCH_COALESCE_MS`）、`apps/desktop/src/App.tsx`、`apps/desktop/src/ReviewPanel.tsx`、`apps/desktop/src/VerificationPanel.tsx`。新增回归测试：`gitTreeView.test.ts`（+2 用例，先 RED 后 GREEN）、`watchCoalesce.test.ts`（7 用例）、`reviewRestore.test.ts`（3 用例）。
   - 宿主：`apps/desktop/src-tauri/src/verification.rs`（无证据／确认时跳过 `manifest`，`task_results` 按 `RegisteredRoot` 缓存复用单次 `manifest` 且跳过进行中任务，`view` 锁外执行改动影响 diff）、`apps/desktop/src-tauri/src/review.rs`（`read_batch_snapshot`／`diff_batch_snapshot` 拆分，`settled` 释放 `Mutex<CoreStore>` 后再 diff）、`apps/desktop/src-tauri/src/git_read/branches.rs`（显式 `.update_index(false)`＋单测）、`apps/desktop/src-tauri/src/run_manager/tests/existing_project.rs`（修正 `:25` 注释）。新增 Rust 回归测试：`verification::tests::unverified_plans_skip_manifest_walks_while_verified_plans_still_detect_drift`、`verification::tests::verification_view_releases_core_store_lock_before_impact_diffing`、`review::tests::settled_releases_core_store_lock_before_in_memory_checkpoint_diffing`、`git_read::branches::tests::switch_blockers_never_rewrites_git_index_after_atomic_file_replace`。
   - 未验证项：中样本原生 UI 复验 C-1 尚未在本分支运行。未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：用户回复「接受合入 main，顺带 gc，然后直接按波次推进 #142–#149」，接受 `int/wave2-20261130`（`c0c0d80ce`，完整 `pnpm check` exit 0）并快进 `main`（`062e77882` → `c0c0d80ce`）。本地状态置为 `closed`／`completed`；中样本原生验收 C-1 复验条目保持未勾选，留待后续原生验收轮复核。未推送、未写 GitHub。
