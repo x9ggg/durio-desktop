@@ -3,15 +3,16 @@
 ID: 147
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-multi-workspace-141，待用户接受）
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: 145
 Parent: 141
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[141：多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -46,3 +47,4 @@ Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验
 
 - 2026-11-30：从[父规格 141](141-multi-project-and-multi-workspace.md)拆出，`Status: ready-for-agent`，`State: open`，尚未批准实施。
 - 2026-11-30，实现与核验（分支 `ticket/147-multi-ws-terminals-git-review` @ `039c49ec6`，合并 `654507d97` ＋ Wave-3 集成接线 `b84bddf73`，Wave 3，已集成于 `int/p2-multi-workspace-141`，待用户接受）：完成显式 `workspace_id` 终端启停／项目分组列表与重启前工作目录校验、解除 `git_read`／`git_panel` 单例限制（双 Git 仓＋非 Git 并发读取互不报错，`b84bddf73` 接通 `FileWatch::refresh_git_metadata_for` 与 `App.tsx` 的 `TerminalPanel`/`ReviewPanel` props），以及两种审阅范围（`review_batches_for_session`／`review_batches_for_project` 跨根聚合、`w.id = b.workspace_id` 连接与 Q3 恢复保护、仓库未提交改动与提交／切分支严格限于选定根）。双路独立核验通过：`verifier-ts`（#119，复核 `039c49ec6` 全部 #110 修复，Biome `lint:ts` 240 文件 0/0、desktop TS 726/726 与 `build` 通过）与 `verifier-rust`（#121，复核 `039c49ec6` 全部 #109 修复，clippy 0 警告、`git_read::`／`store::terminals::`／`review::`／Q3 `restore::` 96/96 及 supervisor 隔离测试 3/3 通过）。保持 `State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`；未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：`int/p2-multi-workspace-141` 完成双轴 `code-review` 修复（`934e28684`、`d1aa8a4ee`，含 `select_workspace` 切换当前工作目录），独立复审获准（`review-spec` 0 findings #166、`review-standards` 0 hard violations #172），完整 `pnpm check` exit 0（986 JS／TS ＋ 1,508 Rust）。按用户授权（「没问题就合入」），`main` 从 `da6290dab` 快进至 `d1aa8a4ee`；本地状态置为 `closed`／`completed`；未推送、未写 GitHub。

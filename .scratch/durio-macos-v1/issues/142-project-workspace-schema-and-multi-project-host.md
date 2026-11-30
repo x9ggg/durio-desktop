@@ -3,15 +3,16 @@
 ID: 142
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-multi-workspace-141，待用户接受）
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 141
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[141：多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -48,3 +49,4 @@ Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验
 
 - 2026-11-30：从[父规格 141](141-multi-project-and-multi-workspace.md)拆出，`Status: ready-for-agent`，`State: open`，尚未批准实施。
 - 2026-11-30，实现与核验（分支 `ticket/142-multi-project-schema-host` @ `3efaa57d1`，Wave 1，已集成于 `int/p2-multi-workspace-141`，待用户接受）：完成 SQLite v52 原子前向迁移（含 `revert_multi_project_for_test` 降级链与 v1／v7／v9／v51 升级测试）、`store/projects.rs` 多项目存储与 Q1／Q2／Q6 契约、升级后 `open_workspace` 路径身份匹配与全部 9 项 `off_main` 多项目宿主命令及协议生成物。独立核验通过：`verifier-rust`（#70，`cargo fmt --check`、`protocol:check`、desktop `typecheck`、Biome `lint:ts` 232 文件 0 问题、desktop TS 688/688、targeted Rust 174/174 含 5 ignored 全部通过）。保持 `State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`；未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：`int/p2-multi-workspace-141` 完成双轴 `code-review` 修复（`934e28684`、`d1aa8a4ee`），独立复审获准（`review-spec` 0 findings #166、`review-standards` 0 hard violations #172），完整 `pnpm check` exit 0（986 JS／TS ＋ 1,508 Rust）。按用户授权（「没问题就合入」），`main` 从 `da6290dab` 快进至 `d1aa8a4ee`；本地状态置为 `closed`／`completed`；未推送、未写 GitHub。

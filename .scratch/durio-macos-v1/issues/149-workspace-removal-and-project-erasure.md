@@ -3,15 +3,16 @@
 ID: 149
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-multi-workspace-141，待用户接受）
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: 144, 148
 Parent: 141
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[141：多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -49,3 +50,4 @@ Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验
 
 - 2026-11-30：从[父规格 141](141-multi-project-and-multi-workspace.md)拆出，`Status: ready-for-agent`，`State: open`，尚未批准实施。
 - 2026-11-30，实现与核验（分支 `ticket/149-workspace-removal-project-erasure` @ `ff1168a79`，Wave 5，线性快进集成于 `int/p2-multi-workspace-141`，待用户接受）：完成 `remove_workspace`（复用同源 Q6 阻塞谓词 `UNSETTLED_WRITERS`／`UNSETTLED_TOOL_CALL`、软移除保留历史、删除草稿与 `providers.noindex/` 等派生目录、磁盘不动）、`storage_usage`、`preview_project_erasure`（含去重 `warnings`）与 `erase_project`（46 张项目表严格外键叶到根原子删除 `rows_holding_for_test == 0`、共享 `GRACE_MS` 与按 Blob 引用检查保留共享 Blob、`Entry::ProjectErasure` 两段账本耐久与 `snapshot_restore` 后重放不复活、符号链接安全派生目录与可选副本清理），以及 `ProjectPage.tsx` 完整「工作目录」与「危险区」整合和 `projectErasureView.ts`（含 `WORKSPACE_INSTRUCTIONS_CHANGED` 同步与可关闭清除结果横幅）。双路独立核验通过：`verifier-ts`（#147，复核 `ff1168a79` 全部 #142 修复，Biome `lint:ts` 242 文件 0/0、desktop TS 754/754 与 `build` 通过）与 `verifier-rust`（#148，复核 `ff1168a79` 全部 #143 修复，clippy 0 警告、targeted Rust 32/32 及接缝 ② 双 Workspace Gateway/Pi-SDK E2E＋macOS CSBackup 3/3 通过）。保持 `State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`；未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：`int/p2-multi-workspace-141` 完成双轴 `code-review` 修复（`934e28684`、`d1aa8a4ee`，含软移除工作目录归档历史展示与 `prune_removed_workspace_tabs` 严格 JSON 报错），独立复审获准（`review-spec` 0 findings #166、`review-standards` 0 hard violations #172），完整 `pnpm check` exit 0（986 JS／TS ＋ 1,508 Rust）。按用户授权（「没问题就合入」），`main` 从 `da6290dab` 快进至 `d1aa8a4ee`；本地状态置为 `closed`／`completed`；未推送、未写 GitHub。

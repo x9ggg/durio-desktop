@@ -3,15 +3,16 @@
 ID: 148
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-multi-workspace-141，待用户接受）
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: 146, 147
 Parent: 141
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[141：多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -46,3 +47,4 @@ Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验
 
 - 2026-11-30：从[父规格 141](141-multi-project-and-multi-workspace.md)拆出，`Status: ready-for-agent`，`State: open`，尚未批准实施。
 - 2026-11-30，实现与核验（分支 `ticket/148-cross-workspace-task-instructions` @ `6196261b7`，Wave 4，线性快进集成于 `int/p2-multi-workspace-141`，待用户接受）：完成 Schema v54（`turn_context.workspace_id` 及降级钩子）、同 Project 跨 Workspace 续作 Task（`AcceptError::{WorkspaceRemoved, TaskElsewhere}`）、走 `run_project` 索引的异步项目级 `list_runs` 分页与筛选、Composer 目标 Workspace 选择片与 Q5 跨根附件及精准脏缓冲门控、按 Workspace 开关与目标独占 `AGENTS.md`／`CLAUDE.md` 注入（含接缝 ② 真实双仓中继回读 E2E 测试，确认 Turn 1／Turn 2 仅注入各自目标根说明且写权限严限目标根），以及跨 Workspace Verification 对齐。双路独立核验通过：`verifier-ts`（#136，复核 `6196261b7` 全部 #132 修复，Biome `lint:ts` 240 文件 0/0、desktop TS 744/744 与 `build` 通过）与 `verifier-rust`（#137，复核 `6196261b7` 修复 #133 `fx.shutdown().await`，clippy 0 警告、targeted Rust 94/94 及接缝 ② 双仓 E2E 1/1 通过）。保持 `State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`；未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：`int/p2-multi-workspace-141` 完成双轴 `code-review` 修复（`934e28684`、`d1aa8a4ee`，含全项目 `RunScope` 计数／清理／清除／导出对齐），独立复审获准（`review-spec` 0 findings #166、`review-standards` 0 hard violations #172），完整 `pnpm check` exit 0（986 JS／TS ＋ 1,508 Rust）。按用户授权（「没问题就合入」），`main` 从 `da6290dab` 快进至 `d1aa8a4ee`；本地状态置为 `closed`／`completed`；未推送、未写 GitHub。

@@ -3,15 +3,16 @@
 ID: 145
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-multi-workspace-141，待用户接受）
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: 142
 Parent: 141
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受；远端恢复并获授权后创建真实映射并回读）
-Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 父规格：[141：多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -41,3 +42,4 @@ Updated: 2026-11-30（已在 int/p2-multi-workspace-141 实现并经独立核验
 
 - 2026-11-30：从[父规格 141](141-multi-project-and-multi-workspace.md)拆出，`Status: ready-for-agent`，`State: open`，尚未批准实施。
 - 2026-11-30，实现与核验（分支 `ticket/145-multi-workspace-host` @ `71024c537`，合并 `d38e77732`，Wave 2，已集成于 `int/p2-multi-workspace-141`，待用户接受）：交付 `add_workspace`、两段式 TOCTOU 保护 `relocate_workspace` 与 Schema v53 Q3 目录对象连续性列、`Workbench` 多根解析原语、`Platform::exclude_from_backup`（实测 `CSBackupIsItemExcluded`）、`providers.noindex/<adapter>/<ws-id>/` 与符号链接安全旧目录清理、Gateway 协议 v13 `provider_state_dir`／`piRuns.ts` 路由（含接缝 ② 双 Workspace 真实 Run 隔离测试）及 `workspaceManagementView.ts`。双路独立核验通过：`verifier-ts`（#89，核验 `49d8e4840` TS／Gateway／Protocol-TS，Biome 234 文件 0/0、desktop TS 694/694、gateway 63/63、bundle 4/4 通过，后续 `71024c537` 仅改 Rust 故结转通过）与 `verifier-rust`（#94，复核 `71024c537` 修复 #90 `data_area.rs` 父目录 symlink 边界，clippy 全工作区 0 警告、`durio-platform` 84/84、projects／workspace 49/49、接缝 ② 双 Workspace 隔离 5/5 全部通过）。保持 `State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`；未推送、未写 GitHub。
+- 2026-11-30，用户接受并本地合入 `main`：`int/p2-multi-workspace-141` 完成双轴 `code-review` 修复（`934e28684`、`d1aa8a4ee`），独立复审获准（`review-spec` 0 findings #166、`review-standards` 0 hard violations #172），完整 `pnpm check` exit 0（986 JS／TS ＋ 1,508 Rust）。按用户授权（「没问题就合入」），`main` 从 `da6290dab` 快进至 `d1aa8a4ee`；本地状态置为 `closed`／`completed`；未推送、未写 GitHub。

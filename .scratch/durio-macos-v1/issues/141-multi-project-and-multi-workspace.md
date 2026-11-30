@@ -3,16 +3,17 @@
 ID: 141
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-30 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-30 全部 8 张子票 142–149 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受与合入 main；远端恢复后创建真实映射）
+Sync: pending（2026-11-30 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 062e77882
-Updated: 2026-11-30（子票 142–149 已在 int/p2-multi-workspace-141 实现并核验，待用户接受）
+Updated: 2026-11-30（用户接受并快进合入 main）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中「工作台 P2（票 22，Split A+B）」以及「持久化 P2（票 19）」内 Workspace 移除与项目彻底清除部分的实施规格，使用实现票分诊角色。范围与依据来自 [P2 缺口盘点](../p2-gap-audit-2026-11-26.md)、[票 03](03-domain-identities.md#answer)、[票 19](19-storage.md#answer)、[票 22](22-project-workbench.md#answer)、[票 41](41-git-operations-surface.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[规格 125 数据生命周期](125-data-lifecycle.md)，以及 2026-11-30 用户确认的 Q1–Q7 裁定（见 Comments）。前置决策票均已解决，本票无阻塞。
 
@@ -393,3 +394,4 @@ flowchart LR
   - Wave 4：[148](148-cross-workspace-task-target-selector-and-instructions.md)（`ticket/148-cross-workspace-task-instructions` @ `6196261b7`，线性快进，`verifier-ts` #136 ＋ `verifier-rust` #137）。
   - Wave 5：[149](149-workspace-removal-and-project-erasure.md)（`ticket/149-workspace-removal-project-erasure` @ `ff1168a79`，线性快进，`verifier-ts` #147 ＋ `verifier-rust` #148）。
   - 当前状态：父规格 `141` 保持 `State: open`，子票 `142`–`149` 均保持 `Status: ready-for-agent`、`State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`（均未关闭）。原生界面验收尚未执行；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)的 Q7 收口与结果登记留待用户接受后执行；`main` 保持在 `da6290dab` 未改动；未推送、未写 GitHub。
+- 2026-11-30，双轴独立代码评审通过、用户接受并快进合入 `main`：在 `int/p2-multi-workspace-141` 完成双轴 `code-review` 修复提交 `934e28684` 与 `d1aa8a4ee`（完整 SHA `d1aa8a4eecd043ba23381536d39f09f9c39f455c`），经独立复审通过：`review-spec` 0 项问题（#166）、`review-standards` 0 项硬违规（#172）；完整 `pnpm check` exit 0（JS／TS 986 通过、Rust 1,508 通过／0 失败／26 ignored）。按用户授权（「没问题就合入」），`main` 从 `da6290dab` 以 `git merge --ff-only` 快进至 `d1aa8a4ee`（来源分支 `int/p2-multi-workspace-141` 保留），父规格 `141` 与全部子票 `142`–`149` 正式置为本地 `closed`／`completed`（原生界面验收与 P2 结果表登记留待后续验收轮；未推送、未写 GitHub）。
