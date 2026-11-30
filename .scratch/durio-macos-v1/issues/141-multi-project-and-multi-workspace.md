@@ -10,9 +10,9 @@ Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射）
+Sync: pending（2026-11-30 全部 8 张子票 142–149 已在 int/p2-multi-workspace-141 实现并经独立核验，待用户接受与合入 main；远端恢复后创建真实映射）
 Implementation baseline: 062e77882
-Updated: 2026-11-30
+Updated: 2026-11-30（子票 142–149 已在 int/p2-multi-workspace-141 实现并核验，待用户接受）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中「工作台 P2（票 22，Split A+B）」以及「持久化 P2（票 19）」内 Workspace 移除与项目彻底清除部分的实施规格，使用实现票分诊角色。范围与依据来自 [P2 缺口盘点](../p2-gap-audit-2026-11-26.md)、[票 03](03-domain-identities.md#answer)、[票 19](19-storage.md#answer)、[票 22](22-project-workbench.md#answer)、[票 41](41-git-operations-surface.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[规格 125 数据生命周期](125-data-lifecycle.md)，以及 2026-11-30 用户确认的 Q1–Q7 裁定（见 Comments）。前置决策票均已解决，本票无阻塞。
 
@@ -386,3 +386,10 @@ flowchart LR
   - **Q6（移除／清除遇活跃执行）**：采用推荐 A——与票 130 同源，存在未结束 Run、运行中终端／后台作业、在途 Git 操作或未确认收束进程时拒绝移除／清除并逐项列出阻塞资源；归档仍保持提示后允许、不停止执行并保留监督入口。
   - **Q7（`p2.md` 的 `@` 与受管临时副本列表收口）**：采用推荐 A——从 `p2.md` 删去已移出初版的 `@` 符号模式，并将「受管临时副本列表」移入 P3 与子 Agent worktree（票 14）一并落地。
 - 2026-11-30：正式发布父规格 `141` 及 8 张子实现票 [142](142-project-workspace-schema-and-multi-project-host.md)–[149](149-workspace-removal-and-project-erasure.md)（`Parent: 141`、`Stage: P2`、`Status: ready-for-agent`、`State: open`，按 5 波次 DAG 组织，尚未批准实施）。未实现产品、未推送、未写 GitHub。
+- 2026-11-30，五波次集成（`int/p2-multi-workspace-141`，基于 `main` `da6290dab`，产品提交止于 `ff1168a79`，待用户接受）：按用户批准推进全部 8 张子票 [142](142-project-workspace-schema-and-multi-project-host.md)–[149](149-workspace-removal-and-project-erasure.md) 的 5 波次实施、独立核验（Rust／Protocol 与 TS／React／Gateway 双路核验）与集成接线，并在本分支执行最终完整 `pnpm check` 门禁：
+  - Wave 1：[142](142-project-workspace-schema-and-multi-project-host.md)（`ticket/142-multi-project-schema-host` @ `3efaa57d1`，`verifier-rust` #70）。
+  - Wave 2：[143](143-project-sidebar-quickopen-archive-and-tab-isolation.md)（`ticket/143-project-sidebar-tabs` @ `e8f4306da`，合并 `67ca587b4`，`verifier-ts` #86）、[144](144-project-identification-and-project-page.md)（`ticket/144-project-identification` @ `f9249ee57`，合并 `7ef9957ed`，`verifier-rust` #80 ＋ `verifier-ts` #82）＋ Wave-2 集成接线 `6475b6c46`；[145](145-multi-workspace-host-and-provider-private-dirs.md)（`ticket/145-multi-workspace-host` @ `71024c537`，合并 `d38e77732`，`verifier-ts` #89 ＋ `verifier-rust` #94）。
+  - Wave 3：[146](146-multi-root-watch-editor-tree-and-search.md)（`ticket/146-multi-root-files-editor-search` @ `3bc6ea528`，合并 `1dbd5ef76`，`verifier-ts` #114 ＋ `verifier-rust` #118）、[147](147-per-workspace-terminals-git-read-and-review-scopes.md)（`ticket/147-multi-ws-terminals-git-review` @ `039c49ec6`，合并 `654507d97`，`verifier-ts` #119 ＋ `verifier-rust` #121）＋ Wave-3 集成接线 `b84bddf73`。
+  - Wave 4：[148](148-cross-workspace-task-target-selector-and-instructions.md)（`ticket/148-cross-workspace-task-instructions` @ `6196261b7`，线性快进，`verifier-ts` #136 ＋ `verifier-rust` #137）。
+  - Wave 5：[149](149-workspace-removal-and-project-erasure.md)（`ticket/149-workspace-removal-project-erasure` @ `ff1168a79`，线性快进，`verifier-ts` #147 ＋ `verifier-rust` #148）。
+  - 当前状态：父规格 `141` 保持 `State: open`，子票 `142`–`149` 均保持 `Status: ready-for-agent`、`State: open（已实现于 int/p2-multi-workspace-141，待用户接受）`（均未关闭）。原生界面验收尚未执行；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)的 Q7 收口与结果登记留待用户接受后执行；`main` 保持在 `da6290dab` 未改动；未推送、未写 GitHub。
