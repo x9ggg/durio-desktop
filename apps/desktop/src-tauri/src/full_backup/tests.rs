@@ -7,8 +7,9 @@ use std::sync::{Arc, Mutex};
 use durio_platform::CredentialFailure;
 use durio_protocol::app::{
     ApprovalDecision, ApprovalState, CredentialProblem, CredentialState, ExecutionBlockerKind,
-    FullBackupRestoreOutcome, FullBackupRestoreRefusal, ModelServiceChange, ModelServiceState,
-    ModelSettings, ProviderBinding, RuleDisabled, RunSelection,
+    FullBackupRestoreOutcome, FullBackupRestoreRefusal, HistoryEntityKind, HistorySearchQuery,
+    ModelServiceChange, ModelServiceState, ModelSettings, ProviderBinding, RuleDisabled,
+    RunSelection,
 };
 use durio_protocol::control::AccessAction;
 use rusqlite::Connection;
@@ -31,6 +32,7 @@ use crate::snapshot_restore::{
 };
 use crate::store::{
     CoreStore, NewApproval, NewRun, NewToolCall, SCHEMA_VERSION, ToolCallEnd, ToolEnd,
+    search_history_at,
 };
 use crate::supervisor::SupervisorLaunch;
 use crate::test_support::{FakeCredentials, all_file_bytes, contains, file_digests, sha256};
@@ -898,6 +900,57 @@ fn full_backup_restore_and_ledger_replay_close_all_revocation_and_erasure_resurr
 
     // 5. 模拟重启：打开恢复出的 core.db → 执行账本重放与停用剩余规则。
     let (mut reopened, _) = CoreStore::open(area.clone()).unwrap();
+    // 票 151 ↔ 票 153 接缝：重放前备份恢复出的旧核心库仍含已清理／已清除实体及 FTS5 索引词项。
+    let proj_b_name = reopened
+        .list_projects(true)
+        .unwrap()
+        .into_iter()
+        .find(|p| p.project.id == ws_b.project_id)
+        .expect("project B present in backup before replay")
+        .project
+        .name;
+    let search_terms = |term: &str| {
+        search_history_at(
+            &area.core_db(),
+            &HistorySearchQuery {
+                query: term.into(),
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .hits
+    };
+    let search_proj_b_title = || {
+        search_history_at(
+            &area.core_db(),
+            &HistorySearchQuery {
+                query: proj_b_name.clone(),
+                project_id: Some(ws_b.project_id.clone()),
+                entity_kinds: Some(vec![HistoryEntityKind::ProjectTitle]),
+                limit: None,
+            },
+        )
+        .unwrap()
+        .hits
+    };
+    for term in [
+        "prompt-to-clean",
+        "reply-clean",
+        "prompt-to-erase",
+        "reply-erase",
+        "prompt-proj-b",
+        "reply-projb",
+    ] {
+        assert!(
+            !search_terms(term).is_empty(),
+            "expected restored backup to contain FTS5 hit for {term:?} before ledger replay"
+        );
+    }
+    assert!(
+        !search_proj_b_title().is_empty(),
+        "expected restored backup to contain ProjectTitle FTS5 hit before ledger replay"
+    );
+
     let replayed = replay_ledger_after_restore(&area, &mut reopened, &blobs).unwrap();
     assert_eq!(replayed, Some(6), "all 6 ledger entries must replay");
     disable_rules_after_restore(&area, &mut reopened).unwrap();
@@ -917,6 +970,32 @@ fn full_backup_restore_and_ledger_replay_close_all_revocation_and_erasure_resurr
             .all(|p| p.project.id != ws_b.project_id),
         "erased project must not resurrect"
     );
+    // (a–c FTS5 同步断言，票 151 ↔ 票 153)：重放 ContentCleanup／Erasure／ProjectErasure 后，
+    // 独立只读 WAL 检索对全部已清理／已清除 Run 及已清除项目返回 0 命中，存活 Run 保持可检索且索引零漂移。
+    for term in [
+        "prompt-to-clean",
+        "reply-clean",
+        "prompt-to-erase",
+        "reply-erase",
+        "prompt-proj-b",
+        "reply-projb",
+    ] {
+        assert!(
+            search_terms(term).is_empty(),
+            "FTS5 must return 0 hits for cleaned/erased term {term:?} after full backup restore + replay"
+        );
+    }
+    assert!(
+        search_proj_b_title().is_empty(),
+        "FTS5 must return 0 hits for erased project title after full backup restore + replay"
+    );
+    for surviving in ["prompt-surviving", "reply-keep"] {
+        assert!(
+            !search_terms(surviving).is_empty(),
+            "FTS5 must preserve surviving run term {surviving:?} after ledger replay"
+        );
+    }
+    reopened.verify_fts_integrity_for_test().unwrap();
     // (d) ApprovalRevocation
     assert!(matches!(
         reopened.approval(&ap1_id).unwrap().unwrap().state,
