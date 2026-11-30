@@ -52,6 +52,13 @@ impl CoreStore {
                 confirmation.confirmed_at,
             ],
         )?;
+        super::super::fts::upsert_verification_confirmation(
+            &tx,
+            &confirmation.id,
+            task_id,
+            note,
+            confirmation.confirmed_at,
+        )?;
         tx.commit()?;
         Ok(confirmation)
     }
@@ -81,11 +88,13 @@ impl CoreStore {
         plan_id: &str,
         acceptance: &GapAcceptance,
     ) -> rusqlite::Result<()> {
-        self.conn.execute(
+        let tx = self.conn.transaction()?;
+        let id = uuid::Uuid::now_v7().to_string();
+        tx.execute(
             "INSERT INTO verification_gap_acceptance (id, task_id, plan_id, reason, conclusion, gaps, accepted_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
-                uuid::Uuid::now_v7().to_string(),
+                id,
                 acceptance.task_id,
                 plan_id,
                 acceptance.reason,
@@ -94,7 +103,15 @@ impl CoreStore {
                 acceptance.accepted_at,
             ],
         )?;
-        Ok(())
+        super::super::fts::upsert_verification_gap(
+            &tx,
+            &id,
+            &acceptance.task_id,
+            acceptance.conclusion,
+            &acceptance.reason,
+            acceptance.accepted_at,
+        )?;
+        tx.commit()
     }
 
     /// Task 的带缺口结束记录，按时间。

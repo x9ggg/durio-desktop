@@ -1,6 +1,7 @@
 //! 端到端：宿主 RunManager → 真实 Gateway（钉住的 Node）内的真实 Pi SDK 1.4.0 → 宿主中继 → 假上游进程。
 //! 不使用模拟的 Pi 事件；只用合成凭证。
 
+mod fts;
 mod git_effects;
 mod git_environment;
 mod git_log;

@@ -3964,3 +3964,90 @@ pub enum PriceBookAnswer {
     Saved { book: PriceBook },
     Refused { reason: String },
 }
+
+// —— 票 153：核心库 FTS5 历史全文检索（票 19 Q19／Q22、D1 确认默认）——
+
+/// 核心库 FTS5 全文检索覆盖的实体类型。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum HistoryEntityKind {
+    ProjectTitle,
+    TurnInput,
+    RunOutput,
+    VerificationCheck,
+    VerificationConfirmation,
+    VerificationGap,
+}
+
+/// 历史全文检索实际执行的查询模式（D1 确认默认）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum HistorySearchMode {
+    /// ≥ 3 个 Unicode 字符（或空查询）：经核心库 FTS5 `trigram` 虚表检索。
+    Fts5Trigram,
+    /// 1–2 个 Unicode 字符：经 `fts_document.body LIKE` 受限子串扫描（上限 50 条）。
+    ShortQueryFallback,
+}
+
+/// 历史全文检索请求。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistorySearchQuery {
+    /// 检索文本；宿主边界做裁剪与安全转义，特殊符号与 FTS 保留词均按字面匹配。
+    pub query: String,
+    /// 可选：仅检索指定项目；省略或为 None 时跨全部项目检索。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub project_id: Option<String>,
+    /// 可选：限定实体类型；省略或为空时不限类型。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub entity_kinds: Option<Vec<HistoryEntityKind>>,
+    /// 可选：最多返回条数（FTS5 模式默认 50、上限 100；短词回退模式上限 50）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub limit: Option<u32>,
+}
+
+/// 摘录文本中的一段命中高亮区间（按 UTF-16 码元偏移，与 JS `String.prototype.slice` 对齐）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistorySnippetRange {
+    pub start: u32,
+    pub end: u32,
+}
+
+/// 一条历史全文检索命中记录。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistorySearchHit {
+    pub entity_kind: HistoryEntityKind,
+    pub entity_id: String,
+    pub project_id: String,
+    pub project_name: String,
+    pub project_archived: bool,
+    pub workspace_id: Option<String>,
+    pub workspace_label: Option<String>,
+    pub workspace_removed: bool,
+    pub task_id: Option<String>,
+    pub run_id: Option<String>,
+    pub turn_id: Option<String>,
+    #[ts(type = "number")]
+    pub recorded_at: i64,
+    /// 带上下文的安全摘录（不含原始 Blob 与未脱敏凭证）。
+    pub snippet: String,
+    /// `snippet` 中的命中高亮区间（UTF-16 偏移）。
+    pub matches: Vec<HistorySnippetRange>,
+}
+
+/// 一次历史全文检索的结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistorySearchResult {
+    /// 经宿主首尾裁剪后的实际查询词。
+    pub query: String,
+    pub mode: HistorySearchMode,
+    pub hits: Vec<HistorySearchHit>,
+    /// 结果是否因条数上限而被截断。
+    pub truncated: bool,
+}

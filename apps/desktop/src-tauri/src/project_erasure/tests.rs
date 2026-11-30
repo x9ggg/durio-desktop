@@ -72,6 +72,7 @@ const PROJECT_TABLES: &[&str] = &[
     "command_receipt",
     "file_operation",
     "file_save",
+    "fts_document",
     "git_panel_operation",
     "history_gap",
     "model_request",
@@ -187,7 +188,16 @@ fn workbench_for(area: &Arc<AppDataArea>, store: &Arc<Mutex<CoreStore>>) -> Work
     Workbench::new(store.clone(), ProtectedDirs::new(&home, area.root()))
 }
 
-/// 核实当前核心库（迁移 v54）里的每一张表都在 `GLOBAL_TABLES` 或 `PROJECT_TABLES` 中明确登记，无漏表。
+/// FTS5 虚表及其 SQLite 自动维护的 4 张影子表（由 `fts_document` 触发器同事务维护，票 153）。
+const FTS_VIRTUAL_AND_SHADOW_TABLES: &[&str] = &[
+    "fts_index",
+    "fts_index_config",
+    "fts_index_data",
+    "fts_index_docsize",
+    "fts_index_idx",
+];
+
+/// 核实当前核心库（迁移 v55）里的每一张表都在 `GLOBAL_TABLES`、`PROJECT_TABLES` 或 `FTS_VIRTUAL_AND_SHADOW_TABLES` 中明确登记，无漏表。
 #[test]
 fn all_core_tables_accounted_for_in_project_erasure() {
     let (_data, area, _store, _blobs, _files, _svc) = open_fixture();
@@ -202,6 +212,7 @@ fn all_core_tables_accounted_for_in_project_erasure() {
     let known: BTreeSet<String> = GLOBAL_TABLES
         .iter()
         .chain(PROJECT_TABLES.iter())
+        .chain(FTS_VIRTUAL_AND_SHADOW_TABLES.iter())
         .map(|s| (*s).to_owned())
         .collect();
     let missing: Vec<_> = actual.difference(&known).collect();

@@ -735,6 +735,7 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
             [&run.turn_id],
         )?;
     }
+    super::fts::delete_for_erased_run(tx, id, (!shared_turn).then_some(run.turn_id.as_str()))?;
     tx.execute("DELETE FROM run WHERE id = ?1", [id])?;
     // 共享 Turn 的数据（如压测夹具或迁移数据）只在再无 Run 引用时删除 Turn，避免外键报错（M4）。
     tx.execute(
@@ -760,6 +761,7 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
 
 /// 最后一个 Run 清除后，Task 的计划、检查、确认、带缺口结束与修复延长随 Task 删除。
 fn erase_task(tx: &Transaction<'_>, task_id: &str) -> rusqlite::Result<()> {
+    super::fts::delete_for_erased_task(tx, task_id)?;
     let plans = "(SELECT id FROM verification_plan WHERE task_id = ?1)";
     for sql in [
         format!("DELETE FROM verification_check WHERE plan_id IN {plans}"),

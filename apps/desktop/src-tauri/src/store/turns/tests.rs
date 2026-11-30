@@ -937,10 +937,14 @@ fn turn_context_workspace_id_persists_and_upgrades_legacy_rows_without_guessing(
     assert_eq!(items[3].workspace_label, None);
 
     // Migration v53 -> v54 keeps legacy turn_context rows readable with workspace_id = NULL (no guessing).
+    let before = crate::store::MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("ALTER TABLE turn_context ADD COLUMN workspace_id"))
+        .unwrap();
     fx.store.revert_turn_context_workspace_for_test();
     fx.store
         .conn
-        .pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 1)
+        .pragma_update(None, "user_version", before)
         .unwrap();
     drop(fx.store);
     let reopened = crate::store::CoreStore::open(area).unwrap().0;

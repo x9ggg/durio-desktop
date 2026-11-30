@@ -3025,6 +3025,68 @@ export type NewExchangeRate = { fromCurrency: string, toCurrency: string, rate: 
 export type PriceBookAnswer = { "kind": "saved", book: PriceBook, } | { "kind": "refused", reason: string, };
 
 /**
+ * 核心库 FTS5 全文检索覆盖的实体类型。
+ */
+export type HistoryEntityKind = "projectTitle" | "turnInput" | "runOutput" | "verificationCheck" | "verificationConfirmation" | "verificationGap";
+
+/**
+ * 历史全文检索实际执行的查询模式（D1 确认默认）。
+ */
+export type HistorySearchMode = "fts5Trigram" | "shortQueryFallback";
+
+/**
+ * 历史全文检索请求。
+ */
+export type HistorySearchQuery = { 
+/**
+ * 检索文本；宿主边界做裁剪与安全转义，特殊符号与 FTS 保留词均按字面匹配。
+ */
+query: string, 
+/**
+ * 可选：仅检索指定项目；省略或为 None 时跨全部项目检索。
+ */
+projectId?: string, 
+/**
+ * 可选：限定实体类型；省略或为空时不限类型。
+ */
+entityKinds?: Array<HistoryEntityKind>, 
+/**
+ * 可选：最多返回条数（FTS5 模式默认 50、上限 100；短词回退模式上限 50）。
+ */
+limit?: number, };
+
+/**
+ * 摘录文本中的一段命中高亮区间（按 UTF-16 码元偏移，与 JS `String.prototype.slice` 对齐）。
+ */
+export type HistorySnippetRange = { start: number, end: number, };
+
+/**
+ * 一条历史全文检索命中记录。
+ */
+export type HistorySearchHit = { entityKind: HistoryEntityKind, entityId: string, projectId: string, projectName: string, projectArchived: boolean, workspaceId: string | null, workspaceLabel: string | null, workspaceRemoved: boolean, taskId: string | null, runId: string | null, turnId: string | null, recordedAt: number, 
+/**
+ * 带上下文的安全摘录（不含原始 Blob 与未脱敏凭证）。
+ */
+snippet: string, 
+/**
+ * `snippet` 中的命中高亮区间（UTF-16 偏移）。
+ */
+matches: Array<HistorySnippetRange>, };
+
+/**
+ * 一次历史全文检索的结果。
+ */
+export type HistorySearchResult = { 
+/**
+ * 经宿主首尾裁剪后的实际查询词。
+ */
+query: string, mode: HistorySearchMode, hits: Array<HistorySearchHit>, 
+/**
+ * 结果是否因条数上限而被截断。
+ */
+truncated: boolean, };
+
+/**
  * Workspace 识别归属的生态分类（票 22 Q4：初版只承诺 TS/JS 生态）。
  */
 export type ProjectEcosystem = "tsJs" | "other";

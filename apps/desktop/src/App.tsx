@@ -17,6 +17,7 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { HistorySearchPanel } from './HistorySearchPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
@@ -375,7 +376,7 @@ export type WorkbenchProps = {
 /** 工作台：多项目侧栏、当前项目与主 Workspace（宿主读回）、窗口标题同步，以及按项目隔离的编辑与执行面板。 */
 export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {}) {
   const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
-  const [viewMode, setViewMode] = useState<'workbench' | 'project'>('workbench');
+  const [viewMode, setViewMode] = useState<'workbench' | 'project' | 'history'>('workbench');
   const [erasureBanner, setErasureBanner] = useState<EraseProjectProjection>();
   const projects = useMemo(
     () =>
@@ -406,8 +407,8 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
   }, [currentProject]);
 
   useEffect(() => {
-    if (!currentProject) setViewMode('workbench');
-  }, [currentProject]);
+    if (!currentProject && viewMode === 'project') setViewMode('workbench');
+  }, [currentProject, viewMode]);
 
   const currentWorkspace =
     currentProject === undefined
@@ -470,6 +471,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
       />
     ));
   const showProjectPage = viewMode === 'project' && !!currentProject;
+  const showHistorySearch = viewMode === 'history';
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
@@ -497,28 +499,36 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
               >
                 切换项目（⌘P #）
               </button>
-              {currentProject && (
-                <div role="tablist" aria-label="工作台视图" className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={!showProjectPage}
-                    onClick={() => setViewMode('workbench')}
-                    className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
-                  >
-                    工作台
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={showProjectPage}
-                    onClick={() => setViewMode('project')}
-                    className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
-                  >
-                    项目页
-                  </button>
-                </div>
-              )}
+              <div role="tablist" aria-label="工作台视图" className="flex items-center gap-1">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showProjectPage && !showHistorySearch}
+                  onClick={() => setViewMode('workbench')}
+                  className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
+                >
+                  工作台
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showProjectPage}
+                  disabled={!currentProject}
+                  onClick={() => setViewMode('project')}
+                  className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle disabled:opacity-40"
+                >
+                  项目页
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showHistorySearch}
+                  onClick={() => setViewMode('history')}
+                  className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
+                >
+                  历史搜索
+                </button>
+              </div>
               {topBarExtra}
             </div>
             <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
@@ -554,7 +564,27 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           <CurrentWorkspace view={panel.current} />
         </Panel>
         {showProjectPage && currentProject && projectPageRenderer(currentProject)}
-        <div hidden={showProjectPage} className="flex min-w-0 flex-col gap-6">
+        {showHistorySearch && (
+          <HistorySearchPanel
+            currentProject={currentProject}
+            onOpenHit={async (hit) => {
+              if (hit.projectArchived) {
+                if (!(await projects.unarchiveProject(hit.projectId))) return;
+                if (!(await projects.switchProject(hit.projectId))) return;
+              } else if (hit.projectId !== currentProject?.project.id) {
+                if (!(await projects.switchProject(hit.projectId))) return;
+              }
+              if (hit.workspaceId && !hit.workspaceRemoved) {
+                await projects.selectWorkspace(hit.workspaceId);
+              }
+              if (hit.taskId) {
+                setSelectedTask({ projectId: hit.projectId, taskId: hit.taskId });
+              }
+              setViewMode('workbench');
+            }}
+          />
+        )}
+        <div hidden={showProjectPage || showHistorySearch} className="flex min-w-0 flex-col gap-6">
           <FilesPanel
             files={files}
             editor={editor.editor}
