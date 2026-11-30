@@ -7,9 +7,11 @@ import type {
   ProjectActiveResource,
   ProjectActiveResourceKind,
   ProjectView,
+  StopAnswer,
+  TerminalAnswer,
   WorkspaceView,
 } from '@durio/protocol';
-import type { Tone } from './runView.ts';
+import { stopAnswerLine, type Tone } from './runView.ts';
 import { describeDirectory, openNotice, type Notice } from './workspaceView.ts';
 
 export const ARCHIVE_CONTINUES_NOTE = '归档不会停止这些执行，可在监督入口／已归档视图继续查看与停止。';
@@ -230,6 +232,26 @@ export function archivedResourceActions(resource: ProjectActiveResource): {
   return { canStop: false };
 }
 
+export type ArchivedStopOutcome = { ok: boolean; tone: Tone; text: string };
+
+/** 已归档视图停止 Run 的结果说明（复用 runView.stopAnswerLine 唯一判定源）。 */
+export function archivedRunStopResult(label: string, answer: StopAnswer): ArchivedStopOutcome {
+  const line = stopAnswerLine(answer);
+  return {
+    ok: true,
+    tone: answer.kind === 'ended' ? 'active' : line.tone,
+    text: `${label}：${line.text}`,
+  };
+}
+
+/** 已归档视图停止终端的结果说明：宿主拒绝时如实报错，不伪报成功。 */
+export function archivedTerminalStopResult(label: string, answer: TerminalAnswer): ArchivedStopOutcome {
+  if (answer.kind === 'refused') {
+    return { ok: false, tone: 'err', text: `无法停止终端「${label}」：${answer.detail}` };
+  }
+  return { ok: true, tone: 'ok', text: `已请求停止终端：${label}` };
+}
+
 export type ArchiveConfirmation = {
   project: Project;
   activeResources: ProjectActiveResource[];
@@ -274,10 +296,27 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
   let state: ProjectsState = initialProjectsState();
   let seq = 0;
   let requested = false;
+  const transitioning = new Set<string>();
+  const archivedReads = new Map<string, Promise<void>>();
 
   const update = (change: Partial<ProjectsState>) => {
     state = { ...state, ...change };
     render(state);
+  };
+
+  const isArchived = (projectId: string) =>
+    state.projects.some((item) => item.project.id === projectId && item.project.archivedAt !== null);
+
+  const waitForArchivedReads = async (projectId?: string) => {
+    if (projectId !== undefined) {
+      while (archivedReads.has(projectId)) {
+        await archivedReads.get(projectId);
+      }
+      return;
+    }
+    while (archivedReads.size > 0) {
+      await Promise.all([...archivedReads.values()]);
+    }
   };
 
   const syncList = async (token: number) => {
@@ -308,6 +347,7 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
     if (state.opening) return;
     update({ opening: true });
     try {
+      await waitForArchivedReads();
       while (requested) {
         requested = false;
         for (let outcome = await take(); outcome; outcome = await take()) {
@@ -336,6 +376,7 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
     if (state.opening) return;
     update({ opening: true, notice: undefined, error: undefined });
     try {
+      await waitForArchivedReads();
       await acceptOpen(await host.openFolder());
     } catch (error) {
       update({ notice: { tone: 'err', text: `无法打开文件夹：${String(error)}` } });
@@ -432,9 +473,11 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
   };
 
   const unarchiveProject = async (projectId: string) => {
+    transitioning.add(projectId);
     const token = ++seq;
     update({ busy: true, error: undefined });
     try {
+      await waitForArchivedReads(projectId);
       const restored = await host.unarchiveProject(projectId);
       if (token !== seq) return;
       const archivedActive = { ...state.archivedActive };
@@ -447,20 +490,38 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
       await syncList(token);
     } catch (error) {
       if (token === seq) update({ busy: false, error: `无法恢复项目：${String(error)}` });
+    } finally {
+      transitioning.delete(projectId);
     }
   };
 
-  const refreshArchivedResources = async (projectId: string) => {
-    try {
-      const outcome = await host.archiveProject(projectId, false);
-      const resources = outcome.activeResources;
-      const archivedActive = { ...state.archivedActive };
-      if (resources.length > 0) archivedActive[projectId] = resources;
-      else delete archivedActive[projectId];
-      update({ archivedActive });
-    } catch (error) {
-      update({ error: `无法读取已归档项目的活跃执行：${String(error)}` });
+  const refreshArchivedResources = (projectId: string): Promise<void> => {
+    if (!isArchived(projectId) || transitioning.has(projectId) || state.opening) {
+      return Promise.resolve();
     }
+    const run = async () => {
+      if (!isArchived(projectId) || transitioning.has(projectId) || state.opening) return;
+      try {
+        const outcome = await host.archiveProject(projectId, false);
+        if (!isArchived(projectId) || transitioning.has(projectId) || state.opening) return;
+        if (outcome.project.archivedAt === null) return;
+        const resources = outcome.activeResources;
+        const archivedActive = { ...state.archivedActive };
+        if (resources.length > 0) archivedActive[projectId] = resources;
+        else delete archivedActive[projectId];
+        update({ archivedActive });
+      } catch (error) {
+        if (!isArchived(projectId) || transitioning.has(projectId) || state.opening) return;
+        update({ error: `无法读取已归档项目的活跃执行：${String(error)}` });
+      }
+    };
+    const previous = archivedReads.get(projectId);
+    const task = previous ? previous.then(run) : run();
+    archivedReads.set(projectId, task);
+    void task.finally(() => {
+      if (archivedReads.get(projectId) === task) archivedReads.delete(projectId);
+    });
+    return task;
   };
 
   return {

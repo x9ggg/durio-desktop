@@ -767,8 +767,11 @@ function projectEditorHarness(initialFiles: OpenedFile[] = []) {
   const savedLayouts = new Map<string, ProjectTabLayout>();
   const savedLayoutCalls: SaveProjectTabs[] = [];
   const drafts = new Map<string, Map<string, { draft: BufferDraft; revision: number }>>();
+  const damagedDrafts = new Map<string, Array<{ target: string; detail: string }>>();
+  const dropCalls: Array<{ workspaceId: string; target: string }> = [];
   let nextDraftRevision = 10;
   let putGate: Promise<void> | undefined;
+  let loadLayoutGate: Promise<void> | undefined;
   let openRefusal: FileRefusal | undefined;
 
   const states: EditorState[] = [];
@@ -809,38 +812,50 @@ function projectEditorHarness(initialFiles: OpenedFile[] = []) {
           return revision;
         },
         dropDraft: async (workspaceId, target) => {
+          dropCalls.push({ workspaceId, target });
           drafts.get(workspaceId)?.delete(target);
         },
         recover: async (workspaceId): Promise<RecoveredDraft[]> => {
           const wsMap = drafts.get(workspaceId);
-          if (!wsMap) return [];
-          return [...wsMap.values()].map(({ draft, revision }) => {
-            const diskFile = diskFiles.get(draft.path);
-            const disk: DiskState = diskFile ? { state: 'present', version: diskFile.version } : { state: 'deleted' };
-            return {
-              path: draft.path,
-              target: draft.target,
-              savedAt: revision,
-              content: {
-                state: 'intact',
-                file: {
+          const intact: RecoveredDraft[] = wsMap
+            ? [...wsMap.values()].map(({ draft, revision }) => {
+                const diskFile = diskFiles.get(draft.path);
+                const disk: DiskState = diskFile
+                  ? { state: 'present', version: diskFile.version }
+                  : { state: 'deleted' };
+                return {
                   path: draft.path,
                   target: draft.target,
-                  inWorkspace: diskFile?.inWorkspace ?? draft.target,
-                  version: draft.base,
+                  savedAt: revision,
                   content: {
-                    kind: 'text',
-                    text: draft.text,
-                    encoding: draft.encoding,
-                    eol: draft.eol,
-                    mixedEol: false,
-                    readOnly: null,
+                    state: 'intact',
+                    file: {
+                      path: draft.path,
+                      target: draft.target,
+                      inWorkspace: diskFile?.inWorkspace ?? draft.target,
+                      version: draft.base,
+                      content: {
+                        kind: 'text',
+                        text: draft.text,
+                        encoding: draft.encoding,
+                        eol: draft.eol,
+                        mixedEol: false,
+                        readOnly: null,
+                      },
+                    },
                   },
-                },
-              },
-              disk,
-            };
-          });
+                  disk,
+                };
+              })
+            : [];
+          const damaged: RecoveredDraft[] = (damagedDrafts.get(workspaceId) ?? []).map((item) => ({
+            path: item.target,
+            target: item.target,
+            savedAt: 1,
+            content: { state: 'damaged', detail: item.detail },
+            disk: { state: 'deleted' },
+          }));
+          return [...intact, ...damaged];
         },
         recordDecision: async () => 'd1',
         answerGate: async () => {},
@@ -851,7 +866,14 @@ function projectEditorHarness(initialFiles: OpenedFile[] = []) {
           savedLayouts.set(layout.projectId, stored);
           return stored;
         },
-        loadProjectTabs: async (projectId) => structuredClone(savedLayouts.get(projectId) ?? null),
+        loadProjectTabs: async (projectId) => {
+          if (loadLayoutGate) {
+            const gate = loadLayoutGate;
+            loadLayoutGate = undefined;
+            await gate;
+          }
+          return structuredClone(savedLayouts.get(projectId) ?? null);
+        },
       },
       (s) => states.push(s),
     );
@@ -911,8 +933,13 @@ function projectEditorHarness(initialFiles: OpenedFile[] = []) {
     savedLayouts,
     savedLayoutCalls,
     drafts,
+    damagedDrafts,
+    dropCalls,
     setPutGate: (gate: Promise<void> | undefined) => {
       putGate = gate;
+    },
+    setLoadLayoutGate: (gate: Promise<void> | undefined) => {
+      loadLayoutGate = gate;
     },
     setOpenRefusal: (refusal: FileRefusal | undefined) => {
       openRefusal = refusal;
@@ -1104,4 +1131,88 @@ test('ticket 143: unavailable workspace does not wipe saved tab layout and outsi
     savesBefore,
     'temporarily unavailable workspace must not overwrite saved tab layout with empty',
   );
+});
+
+test('ticket 143: partial unavailable visit (draft recovers while clean tab fails) does not clobber saved layout on leave', async () => {
+  const clean = file('/projA/clean.ts', v('c1'), textContent('clean\n'));
+  const dirty = file('/projA/dirty.ts', v('d1'), textContent('dirty\n'));
+  const h = projectEditorHarness([clean, dirty]);
+  const projA = { projectId: 'pA', workspaceId: 'wA', workspaceIds: ['wA'] };
+  const projB = { projectId: 'pB', workspaceId: 'wB', workspaceIds: ['wB'] };
+
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  await h.openAndLoad('/projA/clean.ts');
+  await h.openAndLoad('/projA/dirty.ts');
+  h.editLive('/projA/dirty.ts', 'unsaved\n', 2);
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  assert.deepEqual(
+    h.savedLayouts.get('pA')?.tabs.map((t) => t.key),
+    ['/projA/clean.ts', '/projA/dirty.ts'],
+  );
+
+  // Visit A while directory is unavailable: clean.ts fails to open, dirty.ts still recovers from buffer_draft.
+  h.setOpenRefusal({ kind: 'workspaceUnavailable', problem: { kind: 'missing', detail: 'ENOENT' } });
+  await h.editor.projectChanged(projA, h.watch, h.snapshot);
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projA/dirty.ts'],
+  );
+
+  // Leaving A without mutating tabs must preserve clean.ts in saved layout!
+  await h.editor.projectChanged(projB, h.watch, h.snapshot);
+  assert.deepEqual(
+    h.savedLayouts.get('pA')?.tabs.map((t) => t.key),
+    ['/projA/clean.ts', '/projA/dirty.ts'],
+    'clean.ts must not be dropped from saved layout after a partial unavailable visit',
+  );
+});
+
+test('ticket 143: same-project retry and active-workspace change while empty supersede prior restore and restore full layout', async () => {
+  const a1 = file('/projA/one.ts', v('a1'), textContent('one\n'));
+  const h = projectEditorHarness([a1]);
+  h.savedLayouts.set('pA', {
+    projectId: 'pA',
+    tabs: [{ key: '/projA/one.ts', path: '/projA/one.ts', workspaceId: 'wA2' }],
+    activeKey: '/projA/one.ts',
+    updatedAt: 1,
+  });
+
+  // First attempt starts with slow layout load while unavailable; second same-project call updates workspaceId & succeeds.
+  const slowFirst = Promise.withResolvers<void>();
+  h.setLoadLayoutGate(slowFirst.promise);
+  h.setOpenRefusal({ kind: 'workspaceUnavailable', problem: { kind: 'missing', detail: 'ENOENT' } });
+  const first = h.editor.projectChanged({ projectId: 'pA', workspaceId: 'wA1', workspaceIds: ['wA1', 'wA2'] }, h.watch);
+
+  h.setOpenRefusal(undefined);
+  const second = h.editor.projectChanged(
+    { projectId: 'pA', workspaceId: 'wA2', workspaceIds: ['wA1', 'wA2'] },
+    h.watch,
+  );
+  await second;
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projA/one.ts'],
+    'same-project switch while empty must restore saved tab layout',
+  );
+
+  slowFirst.resolve();
+  await first;
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/projA/one.ts'],
+    'superseded first restore must not race or duplicate tabs',
+  );
+  assert.equal(h.last().workspaceId, 'wA2');
+});
+
+test('ticket 143: discarding a damaged draft from a non-primary workspace targets that exact workspace', async () => {
+  const h = projectEditorHarness();
+  h.damagedDrafts.set('wM2', [{ target: '/projM2/bad.ts', detail: '摘要不符' }]);
+  await h.editor.projectChanged({ projectId: 'pM', workspaceId: 'wM1', workspaceIds: ['wM1', 'wM2'] }, h.watch);
+
+  assert.equal(h.last().recovery?.damaged.length, 1);
+  assert.equal(h.last().recovery?.damaged[0]?.workspaceId, 'wM2');
+  await h.editor.discardDraft('/projM2/bad.ts');
+  assert.deepEqual(h.dropCalls, [{ workspaceId: 'wM2', target: '/projM2/bad.ts' }]);
+  assert.deepEqual(h.last().recovery?.damaged, []);
 });

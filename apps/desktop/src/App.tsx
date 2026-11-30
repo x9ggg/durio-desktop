@@ -17,7 +17,7 @@ import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
-import { FilesPanel, useFiles } from './FilesPanel.tsx';
+import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ProjectSidebar } from './ProjectSidebar.tsx';
 import {
@@ -482,14 +482,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
         </Panel>
         {showProjectPage && currentProject && renderProjectPage(currentProject)}
         <div hidden={showProjectPage} className="flex min-w-0 flex-col gap-6">
-          <FilesPanel
-            files={files}
-            editor={editor.editor}
-            onAttach={next.attach}
-            currentProjectId={currentProject?.project.id}
-            onSwitchProject={(projectId) => void projects.switchProject(projectId)}
-            onOpenFolder={() => void projects.openFolder()}
-          />
+          <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
           <EditorPanel workspace={currentWorkspace} {...editor} />
           <RunsPanel
             workspace={currentWorkspace}
@@ -512,6 +505,15 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           />
           <VerificationPanel workspace={currentWorkspace} editor={editor.editor} />
         </div>
+        <QuickOpenDialog
+          state={files.quick}
+          files={files}
+          editor={editor.editor}
+          currentProjectId={currentProject?.project.id}
+          onSwitchProject={(projectId) => void projects.switchProject(projectId)}
+          onOpenFolder={() => void projects.openFolder()}
+          onOpenFile={() => setViewMode('workbench')}
+        />
         <QuitPanel {...editor} />
       </div>
     </div>

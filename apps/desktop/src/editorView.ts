@@ -120,7 +120,7 @@ export type EditorState = {
   savingAs?: { key: string; decision?: string; problem?: string };
   sendGate?: { problem?: string; purpose?: GatePurpose };
   hostGate?: { request: BufferGateRequest; problem?: string };
-  recovery?: { damaged: Array<{ target: string; detail: string }>; error?: string };
+  recovery?: { damaged: Array<{ target: string; detail: string; workspaceId?: string }>; error?: string };
   reveal?: Reveal;
   /** 本次退出中已明确处理的具体缓冲版本；不关闭标签或伪造磁盘状态。 */
   quit?: { id: string; choices: Record<string, QuitBufferApproval> };
@@ -738,7 +738,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
       chooseQuit(s, id, key, choice, snapshot),
     prepareQuit: (id: string, snapshot: (key: string) => Snapshot) => prepareQuit(s, id, snapshot),
     quitDiscards: (id: string, snapshot: (key: string) => Snapshot) => quitDiscards(s, id, snapshot),
-    discardDraft: (target: string) => discardDraft(s, target),
+    discardDraft: (target: string, workspaceId?: string) => discardDraft(s, target, workspaceId),
     /** 发送任务前：没有未保存缓冲时返回 true；否则打开门控等用户选择。 */
     askSend: () => askSend(s),
     /** 门控的选择；返回是否可以发送。 */
@@ -1066,13 +1066,14 @@ export function hostGateView(state: EditorState): { files: string[]; run: string
 /** 恢复时损坏的材料与读取失败。 */
 export function recoveryView(state: EditorState): {
   shown: boolean;
-  items: Array<{ target: string; text: string }>;
+  items: Array<{ target: string; text: string; workspaceId?: string }>;
   error?: string;
 } {
   const recovery = state.recovery;
   const items = (recovery?.damaged ?? []).map((d) => ({
     target: d.target,
     text: `${baseName(d.target)}：上次未保存的内容已损坏，未恢复（${d.detail}）。磁盘上的文件没有改动。`,
+    ...(d.workspaceId !== undefined ? { workspaceId: d.workspaceId } : {}),
   }));
   return { shown: !!recovery?.error || items.length > 0, items, error: recovery?.error };
 }
@@ -1176,7 +1177,8 @@ function flushOutgoingProject(s: Session, outgoingId: string, snapshot: ((key: s
   const outgoingTabs = s.state.tabs;
   const outgoingActive = s.state.active;
   const outgoingAllowed = new Set(s.projectWorkspaces);
-  const shouldSaveLayout = s.projectDirty || outgoingTabs.length > 0;
+  // 仅在当前项目发生过用户标签变更或无损合并新崩溃草稿时才写回布局，避免目录暂不可用时抹掉未打开的洁净标签。
+  const shouldSaveLayout = s.projectDirty;
   const draftOps: Promise<unknown>[] = [];
 
   for (const tab of outgoingTabs) {
@@ -1232,11 +1234,25 @@ async function projectChanged(
       await updateWatch(s, watch, s.workspaceEpoch);
       return;
     }
+    if (s.state.tabs.length === 0 && !s.projectDirty) {
+      s.workspaceEpoch += 1;
+      const epoch = s.workspaceEpoch;
+      s.pendingSend = undefined;
+      update(s, {
+        workspaceId: target.workspaceId,
+        recovery: undefined,
+        opening: false,
+        sendGate: undefined,
+        savingAs: undefined,
+        hostGate: gateFor(s, target.workspaceId),
+      });
+      await restoreProject(s, target, epoch);
+      if (epoch !== s.workspaceEpoch) return;
+      await updateWatch(s, watch, epoch);
+      return;
+    }
     if (target.workspaceId !== s.state.workspaceId) {
       await attach(s, target.workspaceId);
-    } else if (s.state.tabs.length === 0 && !s.projectDirty) {
-      const epoch = s.workspaceEpoch;
-      await restoreProject(s, target, epoch);
     }
     await updateWatch(s, watch, s.workspaceEpoch);
     return;
@@ -1295,7 +1311,7 @@ async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: nu
 
   const workspaceIds = [...new Set([...target.workspaceIds, ...(target.workspaceId ? [target.workspaceId] : [])])];
   const intactDrafts = new Map<string, { workspaceId: string; draft: RecoveredDraft; file: OpenedFile }>();
-  const damaged: Array<{ target: string; detail: string }> = [];
+  const damaged: Array<{ target: string; detail: string; workspaceId: string }> = [];
   let recoveryError: string | undefined;
 
   for (const wsId of workspaceIds) {
@@ -1304,7 +1320,7 @@ async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: nu
       if (epoch !== s.workspaceEpoch) return;
       for (const draft of drafts) {
         if (draft.content.state === 'damaged') {
-          damaged.push({ target: draft.target, detail: draft.content.detail });
+          damaged.push({ target: draft.target, detail: draft.content.detail, workspaceId: wsId });
         } else if (!intactDrafts.has(draft.content.file.target)) {
           intactDrafts.set(draft.content.file.target, {
             workspaceId: wsId,
@@ -1322,6 +1338,7 @@ async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: nu
   const restored: Tab[] = [];
   const consumedDrafts = new Set<string>();
   const savedTabs = layout?.tabs ?? [];
+  let failedSavedOpens = 0;
 
   for (const entry of savedTabs) {
     if (restored.length >= MAX_TABS) break;
@@ -1349,15 +1366,20 @@ async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: nu
             ...fresh(s, opened, owner),
           });
         }
+      } else {
+        failedSavedOpens += 1;
       }
     } catch {
       if (epoch !== s.workspaceEpoch) return;
+      failedSavedOpens += 1;
     }
   }
 
+  let appendedUnlayoutedDrafts = false;
   for (const [key, recovered] of intactDrafts) {
     if (consumedDrafts.has(key) || restored.length >= MAX_TABS) continue;
     if (restored.some((t) => t.key === key)) continue;
+    appendedUnlayoutedDrafts = true;
     restored.push({
       key: recovered.file.target,
       ...fresh(s, recovered.file, recovered.workspaceId),
@@ -1382,6 +1404,7 @@ async function restoreProject(s: Session, target: ProjectEditorTarget, epoch: nu
       const active =
         s.state.active ??
         (desiredActive && merged.some((t) => t.key === desiredActive) ? desiredActive : merged[0]?.key);
+      if (appendedUnlayoutedDrafts && failedSavedOpens === 0) s.projectDirty = true;
       update(s, {
         tabs: merged,
         active,
@@ -1422,10 +1445,11 @@ async function attach(s: Session, workspaceId: string | undefined) {
 }
 
 function adoptDrafts(s: Session, workspaceId: string, epoch: number, drafts: RecoveredDraft[]) {
-  const damaged: Array<{ target: string; detail: string }> = [];
+  const damaged: Array<{ target: string; detail: string; workspaceId: string }> = [];
   for (const draft of drafts) {
-    if (draft.content.state === 'damaged') damaged.push({ target: draft.target, detail: draft.content.detail });
-    else {
+    if (draft.content.state === 'damaged') {
+      damaged.push({ target: draft.target, detail: draft.content.detail, workspaceId });
+    } else {
       const { file } = draft.content;
       void afterEditorWrites(
         s,
@@ -1608,13 +1632,18 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
   }
 }
 
-async function discardDraft(s: Session, target: string) {
-  const workspaceId = s.state.workspaceId;
+async function discardDraft(s: Session, target: string, explicitWorkspaceId?: string) {
+  const matched = s.state.recovery?.damaged.find(
+    (d) => d.target === target && (explicitWorkspaceId === undefined || d.workspaceId === explicitWorkspaceId),
+  );
+  const workspaceId = explicitWorkspaceId ?? matched?.workspaceId ?? s.state.workspaceId;
   const epoch = s.workspaceEpoch;
   if (!workspaceId) return;
   await s.host.dropDraft(workspaceId, target);
   if (epoch !== s.workspaceEpoch) return;
-  const damaged = (s.state.recovery?.damaged ?? []).filter((d) => d.target !== target);
+  const damaged = (s.state.recovery?.damaged ?? []).filter(
+    (d) => !(d.target === target && (d.workspaceId ?? s.state.workspaceId) === workspaceId),
+  );
   update(s, { recovery: { ...s.state.recovery, damaged } });
 }
 

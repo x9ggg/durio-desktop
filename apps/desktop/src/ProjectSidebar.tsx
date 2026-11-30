@@ -1,7 +1,7 @@
 // 侧栏项目列表与「已归档的项目与会话」只读视图（票 143；规格 141 §1.3、Q2、Q6）。
 // 排序、路径摘要、目录徽标与归档确认文案全部取自 projectView.ts 纯函数，不在界面暴露内部 UUID。
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   ProjectActiveResource,
   ProjectView,
@@ -11,13 +11,15 @@ import type {
   TerminalAnswer,
 } from '@durio/protocol';
 import { LITERAL } from './literalInput.ts';
-import { describeRun } from './runView.ts';
+import { describeRun, type Tone } from './runView.ts';
 import { describeDirectory } from './workspaceView.ts';
 import {
   ARCHIVE_CONTINUES_NOTE,
   ACTIVE_RESOURCE_KIND_LABEL,
   archiveConfirmView,
   archivedResourceActions,
+  archivedRunStopResult,
+  archivedTerminalStopResult,
   formatLastOpened,
   projectRowView,
   splitProjects,
@@ -409,10 +411,20 @@ function ArchivedHistoryInspector({
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
-  const [stopNotice, setStopNotice] = useState<string>();
+  const [stopNotice, setStopNotice] = useState<{ tone: Tone; text: string }>();
+  const [stoppingKeys, setStoppingKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const stoppingRef = useRef(new Set<string>());
+  const aliveRef = useRef(true);
 
   const projectId = project.project.id;
   const workspaceKey = project.workspaces.map((w) => w.workspace.id).join(',');
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -442,19 +454,32 @@ function ArchivedHistoryInspector({
 
   async function stopResource(resource: ProjectActiveResource) {
     const action = archivedResourceActions(resource);
-    if (!action.canStop) return;
+    const resourceKey = `${resource.kind}:${resource.id}`;
+    if (!action.canStop || stoppingRef.current.has(resourceKey)) return;
+    stoppingRef.current.add(resourceKey);
+    setStoppingKeys(new Set(stoppingRef.current));
+    setError(undefined);
     setStopNotice(undefined);
     try {
       if (action.stopKind === 'run') {
-        await invoke<StopAnswer>('stop_run', { runId: resource.id });
-        setStopNotice(`已请求停止 Run：${resource.label}`);
+        const answer = await invoke<StopAnswer>('stop_run', { runId: resource.id });
+        if (!aliveRef.current) return;
+        const outcome = archivedRunStopResult(resource.label, answer);
+        setStopNotice({ tone: outcome.tone, text: outcome.text });
       } else if (action.stopKind === 'terminal') {
-        await invoke<TerminalAnswer>('stop_terminal', { instanceId: resource.id });
-        setStopNotice(`已请求停止终端：${resource.label}`);
+        const answer = await invoke<TerminalAnswer>('stop_terminal', { instanceId: resource.id });
+        if (!aliveRef.current) return;
+        const outcome = archivedTerminalStopResult(resource.label, answer);
+        if (!outcome.ok) setError(outcome.text);
+        else setStopNotice({ tone: outcome.tone, text: outcome.text });
       }
+      if (!aliveRef.current) return;
       await controller.refreshArchivedResources(projectId);
     } catch (err) {
-      setError(`停止执行失败：${String(err)}`);
+      if (aliveRef.current) setError(`停止执行失败：${String(err)}`);
+    } finally {
+      stoppingRef.current.delete(resourceKey);
+      if (aliveRef.current) setStoppingKeys(new Set(stoppingRef.current));
     }
   }
 
@@ -467,8 +492,8 @@ function ArchivedHistoryInspector({
         </p>
       )}
       {stopNotice && (
-        <p role="status" className="text-ok">
-          {stopNotice}
+        <p role="status" className={TONE_TEXT[stopNotice.tone]}>
+          {stopNotice.text}
         </p>
       )}
 
@@ -494,18 +519,22 @@ function ArchivedHistoryInspector({
           <ul className="mt-1 flex flex-col gap-1">
             {activeResources.map((resource) => {
               const action = archivedResourceActions(resource);
+              const resourceKey = `${resource.kind}:${resource.id}`;
+              const stopping = stoppingKeys.has(resourceKey);
               return (
-                <li
-                  key={`${resource.kind}:${resource.id}`}
-                  className="flex flex-col gap-1 rounded border border-line bg-base p-2"
-                >
+                <li key={resourceKey} className="flex flex-col gap-1 rounded border border-line bg-base p-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-primary">
                       {ACTIVE_RESOURCE_KIND_LABEL[resource.kind]} · {resource.label}
                     </span>
                     {action.canStop && (
-                      <button type="button" onClick={() => void stopResource(resource)} className={BUTTON}>
-                        停止
+                      <button
+                        type="button"
+                        disabled={stopping}
+                        onClick={() => void stopResource(resource)}
+                        className={BUTTON}
+                      >
+                        {stopping ? '停止中…' : '停止'}
                       </button>
                     )}
                   </div>

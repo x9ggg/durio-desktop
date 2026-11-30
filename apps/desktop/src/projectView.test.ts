@@ -8,12 +8,15 @@ import type {
   Project,
   ProjectActiveResource,
   ProjectView,
+  RunSummary,
   WorkspaceView,
 } from '@durio/protocol';
 import {
   ARCHIVE_CONTINUES_NOTE,
   archiveConfirmView,
   archivedResourceActions,
+  archivedRunStopResult,
+  archivedTerminalStopResult,
   followProjects,
   projectDirectoryBadge,
   projectRowView,
@@ -417,4 +420,153 @@ test('opening a folder that hits an archived project shows the Q2 restore notice
   assert.equal(h.last().notice?.tone, 'ok');
   assert.equal(h.last().notice?.text, '已从归档恢复项目 LegacyApp');
   assert.equal(splitProjects(h.last().projects).active.length, 1);
+});
+
+test('refreshArchivedResources never touches active projects and serializes against unarchive and openFolder', async () => {
+  const active = projectView('p-active', 'ActiveApp');
+  const events: string[] = [];
+  const readGate = Promise.withResolvers<void>();
+  let holdNextArchiveCall = false;
+  let archivedFlag: number | null = 500;
+  let activeResources: ProjectActiveResource[] = [
+    {
+      kind: 'terminal',
+      id: 'inst-1',
+      workspaceId: 'ws-p-arch',
+      workspaceRoot: '/work/p-arch',
+      label: '终端：dev',
+      detail: '终端运行中',
+    },
+  ];
+  const states: ProjectsState[] = [];
+
+  const currentProjectView = (): ProjectView => projectView('p-arch', 'ArchivedApp', { archivedAt: archivedFlag });
+
+  const host: ProjectsHost = {
+    list: async () => [active, currentProjectView()],
+    current: async () => active,
+    openFolder: async () => {
+      events.push('openFolder:start');
+      archivedFlag = null;
+      return {
+        outcome: 'opened',
+        view: currentProjectView().workspaces[0]!,
+        reused: true,
+        project: currentProjectView().project,
+        unarchived: true,
+        notice: '已从归档恢复项目 ArchivedApp',
+      };
+    },
+    switchProject: async () => active,
+    renameProject: async () => active,
+    pinProject: async () => active,
+    archiveProject: async (projectId, confirmed) => {
+      events.push(`archiveProject:${projectId}:${confirmed}`);
+      if (holdNextArchiveCall) {
+        holdNextArchiveCall = false;
+        await readGate.promise;
+      }
+      // Mirror real #142 SQLite behavior: calling archiveProject(id, false) on an unarchived project with 0 active resources re-archives it!
+      if (projectId === 'p-arch' && archivedFlag === null && activeResources.length === 0) {
+        archivedFlag = 999;
+      }
+      return {
+        outcome: 'archived',
+        project: currentProjectView().project,
+        activeResources: [...activeResources],
+        currentProject: active,
+      };
+    },
+    unarchiveProject: async (projectId) => {
+      events.push(`unarchiveProject:${projectId}`);
+      archivedFlag = null;
+      return currentProjectView();
+    },
+  };
+
+  const controller = followProjects(host, (s) => states.push(s));
+  await controller.refresh();
+
+  // 1. Active project must never invoke archiveProject.
+  await controller.refreshArchivedResources('p-active');
+  assert.equal(events.length, 0, 'refreshArchivedResources must not call archiveProject on an active project');
+
+  // 2. While refreshArchivedResources('p-arch') is in flight, unarchiveProject waits for it first and blocks concurrent reads.
+  activeResources = [];
+  holdNextArchiveCall = true;
+  const reading = controller.refreshArchivedResources('p-arch');
+  const unarchiving = controller.unarchiveProject('p-arch');
+  // Attempting a second read while unarchive is transitioning must be ignored.
+  await controller.refreshArchivedResources('p-arch');
+  assert.deepEqual(
+    events,
+    ['archiveProject:p-arch:false'],
+    'unarchive must wait for in-flight archived read before mutating',
+  );
+  readGate.resolve();
+  await Promise.all([reading, unarchiving]);
+  assert.deepEqual(events, ['archiveProject:p-arch:false', 'unarchiveProject:p-arch']);
+  assert.equal(archivedFlag, null, 'project must remain unarchived and never be silently re-archived');
+  assert.equal(
+    states.at(-1)?.archivedActive['p-arch'],
+    undefined,
+    'stale archivedActive must not remain after unarchive',
+  );
+
+  // 3. Same protection for openFolder (Q2 auto-unarchive): waits for in-flight archived read first.
+  archivedFlag = 600;
+  activeResources = [
+    {
+      kind: 'run',
+      id: 'r1',
+      workspaceId: 'ws-p-arch',
+      workspaceRoot: '/work/p-arch',
+      label: 'Run',
+      detail: '执行进行中',
+    },
+  ];
+  await controller.refresh();
+  events.length = 0;
+  const openGate = Promise.withResolvers<void>();
+  let holdSecond = true;
+  const origArchive = host.archiveProject;
+  host.archiveProject = async (id, confirmed) => {
+    events.push(`archive2:${id}`);
+    if (holdSecond) {
+      holdSecond = false;
+      await openGate.promise;
+    }
+    return origArchive(id, confirmed);
+  };
+  const reading2 = controller.refreshArchivedResources('p-arch');
+  const opening = controller.openFolder();
+  await controller.refreshArchivedResources('p-arch');
+  assert.deepEqual(events, ['archive2:p-arch'], 'openFolder must wait for in-flight archived read');
+  openGate.resolve();
+  await Promise.all([reading2, opening]);
+  assert.equal(archivedFlag, null);
+  assert.equal(states.at(-1)?.archivedActive['p-arch'], undefined);
+});
+
+test('archived stop outcome helpers surface terminal refusals as errors and distinguish run stop kinds', () => {
+  assert.deepEqual(archivedTerminalStopResult('pnpm dev', { kind: 'accepted' }), {
+    ok: true,
+    tone: 'ok',
+    text: '已请求停止终端：pnpm dev',
+  });
+  const refused = archivedTerminalStopResult('pnpm dev', { kind: 'refused', detail: '终端已结束' });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.tone, 'err');
+  assert.match(refused.text, /终端已结束/);
+
+  const dummyRun = {} as RunSummary;
+  assert.deepEqual(archivedRunStopResult('构建', { kind: 'stopping', run: dummyRun }), {
+    ok: true,
+    tone: 'ok',
+    text: '构建：已停止派发，正在收束在途工作',
+  });
+  assert.equal(archivedRunStopResult('构建', { kind: 'repeated', run: dummyRun }).tone, 'ok');
+  const ended = archivedRunStopResult('构建', { kind: 'ended', run: dummyRun });
+  assert.equal(ended.tone, 'active');
+  assert.match(ended.text, /已结束/);
 });

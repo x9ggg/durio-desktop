@@ -172,9 +172,13 @@ function Recovery({ state, editor }: { state: EditorState; editor: Editor }) {
     <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-sm text-err">
       <p className="empty:hidden">{view.error}</p>
       {view.items.map((item) => (
-        <p key={item.target} className="flex items-start gap-2">
+        <p key={`${item.workspaceId ?? ''}:${item.target}`} className="flex items-start gap-2">
           <span className="break-all">{item.text}</span>
-          <button type="button" onClick={() => void editor.discardDraft(item.target)} className={BUTTON}>
+          <button
+            type="button"
+            onClick={() => void editor.discardDraft(item.target, item.workspaceId)}
+            className={BUTTON}
+          >
             丢弃这份恢复内容
           </button>
         </p>

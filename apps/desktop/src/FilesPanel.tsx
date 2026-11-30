@@ -179,16 +179,10 @@ export function FilesPanel({
   files,
   editor,
   onAttach,
-  currentProjectId,
-  onSwitchProject,
-  onOpenFolder,
 }: {
   files: Files;
   editor: Editor;
   onAttach: (attachment: AttachmentRequest) => void;
-  currentProjectId?: string;
-  onSwitchProject?: (projectId: string) => void;
-  onOpenFolder?: () => void;
 }) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
   const view = filesPanelView(files.tree, page);
@@ -219,14 +213,6 @@ export function FilesPanel({
       <div hidden={!view.search}>
         <SearchPanel state={files.search} files={files} editor={editor} />
       </div>
-      <QuickOpenDialog
-        state={files.quick}
-        files={files}
-        editor={editor}
-        currentProjectId={currentProjectId}
-        onSwitchProject={onSwitchProject}
-        onOpenFolder={onOpenFolder}
-      />
     </section>
   );
 }
@@ -558,13 +544,15 @@ function MatchList({ group, editor }: { group: MatchGroup; editor: Editor }) {
 
 // —— 快速打开 ——
 
-function QuickOpenDialog({
+/** 快速打开对话框（文件查找与 # 切换项目）；挂载在工作台顶层以避免被子视图 hidden 遮蔽。 */
+export function QuickOpenDialog({
   state,
   files,
   editor,
   currentProjectId,
   onSwitchProject,
   onOpenFolder,
+  onOpenFile,
 }: {
   state: QuickOpenState;
   files: Files;
@@ -572,6 +560,7 @@ function QuickOpenDialog({
   currentProjectId?: string;
   onSwitchProject?: (projectId: string) => void;
   onOpenFolder?: () => void;
+  onOpenFile?: () => void;
 }) {
   if (!state.shown) return null;
   return (
@@ -582,6 +571,7 @@ function QuickOpenDialog({
       currentProjectId={currentProjectId}
       onSwitchProject={onSwitchProject}
       onOpenFolder={onOpenFolder}
+      onOpenFile={onOpenFile}
     />
   );
 }
@@ -593,6 +583,7 @@ function QuickOpenBody({
   currentProjectId,
   onSwitchProject,
   onOpenFolder,
+  onOpenFile,
 }: {
   state: QuickOpenState;
   files: Files;
@@ -600,11 +591,13 @@ function QuickOpenBody({
   currentProjectId?: string;
   onSwitchProject?: (projectId: string) => void;
   onOpenFolder?: () => void;
+  onOpenFile?: () => void;
 }) {
   const view = quickOpenView(state, currentProjectId);
   const quick = files.control.quick;
   const open = (path: string) => {
     quick.hide();
+    onOpenFile?.();
     void editor.navigate(path);
   };
   const selectProject = (projectId: string) => {
