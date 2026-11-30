@@ -26,7 +26,9 @@ pub use inputs::{Manifest, drift};
 use inputs::{file_version, manifest};
 pub use judge::{Confirmation, Current, report, stale};
 pub use outcome::{classify, conclusion, expected_report, located};
-pub use plan::{Impact, adjust, brief, discover, matching, select};
+#[cfg(test)]
+pub use plan::discover;
+pub use plan::{Impact, adjust, brief, matching, select};
 pub use repair::{GRANT as REPAIR_GRANT, held, started, state};
 
 #[cfg(test)]
@@ -34,7 +36,7 @@ mod judgment_tests;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -51,7 +53,7 @@ use sha2::{Digest, Sha256};
 use crate::blob_store::{BlobRef, BlobStore, hex};
 use crate::redact::Redactor;
 use crate::shared::now_millis;
-use crate::store::{CoreStore, NewCheck};
+use crate::store::{CoreStore, NewCheck, workspace_label};
 use crate::toolchain::Toolchain;
 use crate::workspace_files::{Directory, RegisteredRoot};
 
@@ -63,12 +65,25 @@ pub struct Draft {
 }
 
 /// 受理一个 Turn 前的计划条目：该 Task 的需求（此前各 Turn 的输入与这次的输入）与上一版本（沿用用户调整）。
+#[cfg(test)]
 pub fn draft(
     store: &Mutex<CoreStore>,
     root: &Path,
     task_id: Option<&str>,
     input: &str,
     redactor: &Redactor,
+) -> Result<Draft, String> {
+    draft_with_options(store, root, task_id, input, redactor, true)
+}
+
+/// 同 [`draft`]，支持按目标 Workspace 说明文件加载开关决定是否读取 `AGENTS.md`/`CLAUDE.md`（票 148）。
+pub fn draft_with_options(
+    store: &Mutex<CoreStore>,
+    root: &Path,
+    task_id: Option<&str>,
+    input: &str,
+    redactor: &Redactor,
+    include_instructions: bool,
 ) -> Result<Draft, String> {
     let (turns, previous) = match task_id {
         None => (Vec::new(), None),
@@ -90,7 +105,13 @@ pub fn draft(
         .collect();
     let previous = previous.map(|p| p.items);
     Ok(Draft {
-        items: discover(root, &requirement, previous.as_deref(), redactor),
+        items: plan::discover_with_options(
+            root,
+            &requirement,
+            previous.as_deref(),
+            redactor,
+            include_instructions,
+        ),
         basis,
     })
 }
@@ -158,6 +179,7 @@ pub fn start(
         &plan,
         &item,
         workspace_id,
+        &root.path,
         &before,
         &environment,
     ) {
@@ -174,24 +196,29 @@ pub fn start(
 }
 
 /// 这一检查此刻不应重跑的原因（见 [`held`]）；读不到判断依据时不拦（只报告）。
+#[expect(clippy::too_many_arguments)]
 fn gate(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,
     plan: &VerificationPlan,
     item: &PlanItem,
     workspace_id: &str,
+    root_path: &str,
     now: &Manifest,
     environment: &CheckEnvironment,
 ) -> Option<String> {
     let facts = Facts::read(store, &plan.task_id, workspace_id)
         .map_err(|e| eprintln!("[durio] 读取 Task {} 的修复依据失败：{e}", plan.task_id))
         .ok()?;
+    let label = workspace_label(root_path);
     let current = Current {
+        workspace_id: Some(workspace_id),
+        workspace_label: Some(&label),
         manifest: now,
         tools: Ok(&environment.tools),
         restored: &facts.restored,
     };
-    let latest = facts.checks.iter().rev().find(|c| c.item_key == item.key);
+    let latest = judge::pick_evidence(&facts.checks, &item.key, Some(workspace_id), |c| c);
     let stale = latest
         .map(|evidence| {
             let manifest = tested(blobs, &evidence.inputs.blob_id);
@@ -425,22 +452,64 @@ impl Verification {
     }
 
     /// Workspace 最近一个 Run 所属 Task 的 Verification；还没有 Run 时为 None。
+    #[cfg(test)]
     pub fn view(&self, workspace_id: &str) -> Result<Option<VerificationView>, String> {
+        self.view_for(None, Some(workspace_id), None)
+    }
+
+    /// 项目／指定 Task／单 Workspace 的 Verification（票 148 跨 Workspace Task 对齐）：
+    /// - 优先按 `task_id`（若同时给出 `project_id` 则核对同项目归属）；
+    /// - 否则按 `project_id` 取项目下最近一个 Run 所属 Task；
+    /// - 否则按 `workspace_id` 取该 Workspace 最近一个 Run 所属 Task。
+    ///
+    /// 每份检查证据与其问题条目按各自来源 Workspace 核对磁盘与未保存缓冲，不跨根错配。
+    pub fn view_for(
+        &self,
+        project_id: Option<&str>,
+        workspace_id: Option<&str>,
+        task_id: Option<&str>,
+    ) -> Result<Option<VerificationView>, String> {
         let store = self.store()?;
-        let Some((task_id, run_id, root)) = store.latest_run_in(workspace_id).map_err(unread)?
-        else {
+        let scope = match (task_id, project_id, workspace_id) {
+            (Some(task_id), project_id, _) => store
+                .latest_run_scope_for_task(task_id)
+                .map_err(unread)?
+                .filter(|found| project_id.is_none_or(|pid| found.project_id == pid)),
+            (None, Some(project_id), _) => store
+                .latest_run_scope_in_project(project_id)
+                .map_err(unread)?,
+            (None, None, Some(workspace_id)) => store
+                .latest_run_scope_in_workspace(workspace_id)
+                .map_err(unread)?,
+            (None, None, None) => None,
+        };
+        let Some(scope) = scope else {
             return Ok(None);
         };
-        let root = registered_root(&store, workspace_id, &root)?;
-        let plan = store.latest_plan(&task_id).map_err(unread)?;
-        let checks = store.checks(&task_id).map_err(unread)?;
-        let impact_inputs = read_impact_snapshots(&store, workspace_id, &run_id);
-        let unsaved: HashSet<String> = store
-            .drafts(workspace_id)
-            .map_err(unread)?
-            .into_iter()
-            .map(|d| d.target)
-            .collect();
+        let root = registered_root(&store, &scope.workspace_id, &scope.workspace_root)?;
+        let plan = store.latest_plan(&scope.task_id).map_err(unread)?;
+        let checks = store.checks(&scope.task_id).map_err(unread)?;
+        let impact_inputs = read_impact_snapshots(&store, &scope.workspace_id, &scope.run_id);
+
+        // 收集当前目标 Workspace 与各证据所属 Workspace 的根目录及未保存草稿，锁内一次读完。
+        let mut roots_by_ws: HashMap<String, RegisteredRoot> = HashMap::new();
+        roots_by_ws.insert(scope.workspace_id.clone(), root.clone());
+        for evidence in &checks {
+            if let Some(ws_id) = &evidence.workspace_id
+                && !roots_by_ws.contains_key(ws_id)
+            {
+                roots_by_ws.insert(
+                    ws_id.clone(),
+                    registered_root(&store, ws_id, &evidence.cwd)?,
+                );
+            }
+        }
+        let mut unsaved: HashSet<String> = HashSet::new();
+        for ws_id in roots_by_ws.keys() {
+            for draft in store.drafts(ws_id).map_err(unread)? {
+                unsaved.insert(draft.target);
+            }
+        }
         drop(store);
         #[cfg(test)]
         if let Some(probe) = self.before_impact_diff.get() {
@@ -460,22 +529,37 @@ impl Verification {
             .as_ref()
             .map(|p| select(&p.items, &impact))
             .unwrap_or_default();
-        let facts = Facts::read(&self.store, &task_id, workspace_id)?;
+        let facts = Facts::read(&self.store, &scope.task_id, &scope.workspace_id)?;
         let report = plan
             .as_ref()
-            .map(|plan| self.report(plan, &facts, &root, &unsaved))
+            .map(|plan| self.report(plan, &facts, &scope.workspace_id, &root, &unsaved))
             .transpose()?;
         let latest = latest(checks);
-        let dir = root.open().ok();
+        let dirs: HashMap<String, Option<Directory>> = roots_by_ws
+            .iter()
+            .map(|(ws_id, ws_root)| (ws_id.clone(), ws_root.open().ok()))
+            .collect();
         let problems = latest
             .iter()
             .flat_map(|evidence| {
-                self.problems(evidence, plan.as_ref(), &root.path, dir.as_ref(), &unsaved)
+                let ws_id = evidence
+                    .workspace_id
+                    .as_deref()
+                    .unwrap_or(&scope.workspace_id);
+                let ev_root = roots_by_ws
+                    .get(ws_id)
+                    .map_or(root.path.as_str(), |r| r.path.as_str());
+                let ev_dir = dirs.get(ws_id).and_then(Option::as_ref);
+                self.problems(evidence, plan.as_ref(), ev_root, ev_dir, &unsaved)
             })
             .collect();
         Ok(Some(VerificationView {
-            task_id,
-            run_id,
+            task_id: scope.task_id,
+            run_id: scope.run_id,
+            project_id: Some(scope.project_id),
+            workspace_id: Some(scope.workspace_id),
+            workspace_label: Some(workspace_label(&scope.workspace_root)),
+            workspace_removed: Some(scope.workspace_removed),
             plan,
             selection,
             latest,
@@ -491,16 +575,25 @@ impl Verification {
         &self,
         plan: &VerificationPlan,
         facts: &Facts,
+        workspace_id: &str,
         root: &RegisteredRoot,
         unsaved: &HashSet<String>,
     ) -> Result<VerifyReport, String> {
-        self.report_with(plan, facts, root, unsaved, &mut ManifestCache::default())
+        self.report_with(
+            plan,
+            facts,
+            workspace_id,
+            root,
+            unsaved,
+            &mut ManifestCache::default(),
+        )
     }
 
     fn report_with(
         &self,
         plan: &VerificationPlan,
         facts: &Facts,
+        workspace_id: &str,
         root: &RegisteredRoot,
         unsaved: &HashSet<String>,
         manifests: &mut ManifestCache,
@@ -520,7 +613,10 @@ impl Verification {
         } else {
             manifests.get(root, |root| self.capture_manifest(root))
         };
+        let label = workspace_label(&root.path);
         let current = Current {
+            workspace_id: Some(workspace_id),
+            workspace_label: Some(&label),
             manifest: now,
             tools: tools.as_deref().map_err(String::as_str),
             restored: &facts.restored,
@@ -562,11 +658,8 @@ impl Verification {
             now_millis(),
         );
         for judged in &mut report.items {
-            let latest = facts
-                .checks
-                .iter()
-                .rev()
-                .find(|c| c.item_key == judged.item_key);
+            let latest =
+                judge::pick_evidence(&facts.checks, &judged.item_key, Some(workspace_id), |c| c);
             judged.held = held(latest, &judged.stale, &facts.repair);
         }
         Ok(report)
@@ -588,7 +681,7 @@ impl Verification {
             return refused("Run 仍在进行：等它结束或停止之后再结束任务");
         }
         let facts = Facts::read(&self.store, &plan.task_id, &workspace_id)?;
-        let report = self.report(&plan, &facts, &root, &HashSet::new())?;
+        let report = self.report(&plan, &facts, &workspace_id, &root, &HashSet::new())?;
         if report.gaps.is_empty() {
             return refused("所有必需条件都已通过，没有缺口可以接受");
         }
@@ -732,6 +825,9 @@ impl Verification {
                 };
                 VerificationProblem {
                     problem: problem.clone(),
+                    workspace_id: evidence.workspace_id.clone(),
+                    workspace_label: evidence.workspace_label.clone(),
+                    workspace_removed: evidence.workspace_removed,
                     item_key: evidence.item_key.clone(),
                     kind,
                     command: evidence.command.clone(),
@@ -777,27 +873,59 @@ impl Verification {
 
     /// 票 75：Workspace 全部 Task 的结果归类（按受理时间）。每个 Task 计一次；结论按当前计划、此刻的磁盘与工具链
     /// 重算（与 [`Self::view`] 同一判断），Run 完成、HTTP 成功或 Run 的次数都不参与。
+    #[cfg(test)]
     pub fn task_results(&self, workspace_id: &str) -> Result<TaskResults, String> {
+        self.task_results_for(None, Some(workspace_id))
+    }
+
+    /// 票 75／票 148：项目（跨 Workspace）或单 Workspace 全部 Task 的结果归类。
+    /// 跨 Workspace Task 按其最近一个 Run 所在目标 Workspace 核对，不因起始 Workspace 与目标不同而错配。
+    pub fn task_results_for(
+        &self,
+        project_id: Option<&str>,
+        workspace_id: Option<&str>,
+    ) -> Result<TaskResults, String> {
         let store = self.store()?;
-        let tasks = store.workspace_tasks(workspace_id).map_err(unread)?;
-        let unsaved: HashSet<String> = store
-            .drafts(workspace_id)
-            .map_err(unread)?
-            .into_iter()
-            .map(|d| d.target)
-            .collect();
+        let tasks = match (project_id, workspace_id) {
+            (Some(project_id), _) => store.project_tasks(project_id).map_err(unread)?,
+            (None, Some(workspace_id)) => store.workspace_tasks(workspace_id).map_err(unread)?,
+            (None, None) => Vec::new(),
+        };
+        let mut unsaved_by_ws: HashMap<String, HashSet<String>> = HashMap::new();
+        for task in &tasks {
+            if !unsaved_by_ws.contains_key(&task.workspace_id) {
+                let drafts: HashSet<String> = store
+                    .drafts(&task.workspace_id)
+                    .map_err(unread)?
+                    .into_iter()
+                    .map(|d| d.target)
+                    .collect();
+                unsaved_by_ws.insert(task.workspace_id.clone(), drafts);
+            }
+        }
         drop(store);
+        let empty_unsaved = HashSet::new();
         let mut manifests = ManifestCache::default();
         let mut results = Vec::with_capacity(tasks.len());
         for task in tasks {
             let plan = self.store()?.latest_plan(&task.id).map_err(unread)?;
-            let facts = Facts::read(&self.store, &task.id, workspace_id)?;
+            let facts = Facts::read(&self.store, &task.id, &task.workspace_id)?;
+            let unsaved = unsaved_by_ws
+                .get(&task.workspace_id)
+                .unwrap_or(&empty_unsaved);
             let report = if task.active {
                 None
             } else {
                 plan.as_ref()
                     .map(|plan| {
-                        self.report_with(plan, &facts, &task.root, &unsaved, &mut manifests)
+                        self.report_with(
+                            plan,
+                            &facts,
+                            &task.workspace_id,
+                            &task.root,
+                            unsaved,
+                            &mut manifests,
+                        )
                     })
                     .transpose()?
             };
@@ -808,10 +936,13 @@ impl Verification {
                 task_id: task.id,
                 created_at: task.created_at,
                 run_count: task.runs,
+                workspace_labels: (!task.workspace_labels.is_empty())
+                    .then_some(task.workspace_labels),
             });
         }
         Ok(TaskResults {
-            workspace_id: workspace_id.to_owned(),
+            workspace_id: workspace_id.unwrap_or_default().to_owned(),
+            project_id: project_id.map(str::to_owned),
             tasks: results,
             judged_at: now_millis(),
         })
@@ -862,11 +993,14 @@ fn unread(e: rusqlite::Error) -> String {
     format!("读取 Verification 记录失败：{e}")
 }
 
-/// 每个条目最近的一份证据，按条目最近一次检查的先后。
+/// 每个 `(条目, 目标 Workspace)` 最近的一份证据，按最近一次检查的先后（票 148 跨根 Task 不互相覆盖）。
 fn latest(checks: Vec<CheckEvidence>) -> Vec<CheckEvidence> {
     let mut latest: Vec<CheckEvidence> = Vec::new();
     for evidence in checks.into_iter().rev() {
-        if !latest.iter().any(|e| e.item_key == evidence.item_key) {
+        if !latest
+            .iter()
+            .any(|e| e.item_key == evidence.item_key && e.workspace_id == evidence.workspace_id)
+        {
             latest.push(evidence);
         }
     }

@@ -974,3 +974,57 @@ fn migrating_v52_to_v53_preserves_existing_batches_and_enforces_relocation_conti
             .is_err()
     );
 }
+
+/// 票 148 Seam ①：`set_workspace_instructions_enabled` 持久化 `instructions_disabled`，并拒绝未知或已移除 Workspace。
+#[test]
+fn set_workspace_instructions_enabled_persists_and_rejects_unknown_or_removed_workspace() {
+    let data = tempfile::tempdir().unwrap();
+    let repo = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let area_arc = area(data.path());
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), area_arc.root());
+    let root = crate::workspace::check(repo.path(), &protected).unwrap();
+
+    let (mut store, _) = CoreStore::open(area_arc.clone()).unwrap();
+    let opened = store.open_workspace(&root).unwrap();
+    let ws_id = opened.workspace.id.clone();
+
+    let disabled = store
+        .set_workspace_instructions_enabled(&ws_id, false)
+        .unwrap();
+    assert!(disabled.instructions_disabled);
+    assert_eq!(disabled.workspace.id, ws_id);
+
+    // 重开核心库验证持久化。
+    drop(store);
+    drop(area_arc);
+    let (mut store, _) = CoreStore::open(area(data.path())).unwrap();
+    let listed = store.project_workspaces(&opened.project.id).unwrap();
+    assert!(listed[0].instructions_disabled);
+
+    let enabled = store
+        .set_workspace_instructions_enabled(&ws_id, true)
+        .unwrap();
+    assert!(!enabled.instructions_disabled);
+
+    // 未知 Workspace 明确拒绝。
+    assert!(
+        store
+            .set_workspace_instructions_enabled("missing-ws", false)
+            .is_err()
+    );
+
+    // 已软移除 Workspace 明确拒绝，且不改写字段。
+    store
+        .conn
+        .execute(
+            "UPDATE workspace SET removed_at = 1000 WHERE id = ?1",
+            [&ws_id],
+        )
+        .unwrap();
+    assert!(
+        store
+            .set_workspace_instructions_enabled(&ws_id, false)
+            .is_err()
+    );
+}

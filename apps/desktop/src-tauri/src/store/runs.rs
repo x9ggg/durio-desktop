@@ -81,11 +81,13 @@ impl From<rusqlite::Error> for BeginError {
 #[derive(Debug, PartialEq, Eq)]
 pub enum AcceptError {
     UnknownWorkspace,
+    /// 目标 Workspace 已从项目软移除（票 148）：拒绝发起或继续 Run。
+    WorkspaceRemoved,
     /// 幂等键已被此前受理的命令占用（与之并发的同键提交）：调用方按回执重新核对。
     KeyTaken,
     /// 要继续的 Task 不存在。
     UnknownTask,
-    /// 要继续的 Task 属于另一个 Workspace。
+    /// 要继续的 Task 属于另一个 Project（票 148）。
     TaskElsewhere,
     /// 要继续的 Task 仍有未结束的 Run。
     TaskBusy(String),
@@ -398,7 +400,7 @@ impl CoreStore {
     /// 一个 Workspace 的 Run 列表的一页（票 132）：新的在前，从 `after` 之后（更早的一侧）接着读。键集翻页：
     /// 翻页期间受理的 Run 排在已读位置之前，不会混进后面的页，也不会挤掉其中的 Run。
     pub fn run_page(&self, workspace_id: &str, after: Option<i64>) -> rusqlite::Result<RunPage> {
-        let mut rows: Vec<(RunSummary, i64)> = self
+        let rows: Vec<(RunSummary, i64)> = self
             .conn
             .prepare(&format!(
                 "{SUMMARY_SELECT} WHERE r.workspace_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT ?3"
@@ -408,13 +410,39 @@ impl CoreStore {
                 |row| Ok((summary_row(row)?, row.get(24)?)),
             )?
             .collect::<rusqlite::Result<_>>()?;
-        let more = rows.len() > RUN_PAGE;
-        rows.truncate(RUN_PAGE);
-        let next = rows.last().filter(|_| more).map(|(_, position)| *position);
-        Ok(RunPage {
-            runs: rows.into_iter().map(|(run, _)| run).collect(),
-            next,
-        })
+        Ok(paginate_runs(rows))
+    }
+
+    /// 一个 Project 的 Run 列表的一页（票 148）：复用 `run_project` 索引按 `rowid` 倒序键集翻页，
+    /// 可按 `workspace_id` 过滤单个 Workspace 或留空查看项目全部 Workspace（含已软移除 Workspace 的历史 Run）。
+    pub fn run_page_for_project(
+        &self,
+        project_id: &str,
+        workspace_id: Option<&str>,
+        after: Option<i64>,
+    ) -> rusqlite::Result<RunPage> {
+        let cursor = after.unwrap_or(i64::MAX);
+        let rows: Vec<(RunSummary, i64)> = match workspace_id {
+            None => self
+                .conn
+                .prepare(&format!(
+                    "{SUMMARY_SELECT} WHERE r.project_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT ?3"
+                ))?
+                .query_map(params![project_id, cursor, RUN_PAGE + 1], |row| {
+                    Ok((summary_row(row)?, row.get(24)?))
+                })?
+                .collect::<rusqlite::Result<_>>()?,
+            Some(ws_id) => self
+                .conn
+                .prepare(&format!(
+                    "{SUMMARY_SELECT} WHERE r.project_id = ?1 AND r.workspace_id = ?2 AND r.rowid < ?3 ORDER BY r.rowid DESC LIMIT ?4"
+                ))?
+                .query_map(params![project_id, ws_id, cursor, RUN_PAGE + 1], |row| {
+                    Ok((summary_row(row)?, row.get(24)?))
+                })?
+                .collect::<rusqlite::Result<_>>()?,
+        };
+        Ok(paginate_runs(rows))
     }
 
     /// 选择对应的 Run 集合（票 132），新的在前：选中的若干 Run 只留本 Workspace 里存在的；「某时刻之前的全部」
@@ -531,9 +559,20 @@ impl CoreStore {
 /// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
 /// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）；
 /// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）；第 23 列：最后一个模型调用的最后一次 Attempt 是否连不上上游；
-/// 第 24 列：Run 列表翻页的位置（票 132）；第 25 列：内容清理的时刻（票 129）。
+/// 第 24 列：Run 列表翻页的位置（票 132）；第 25 列：内容清理的时刻（票 129）；
+/// 第 26 列：所属 Project ID；第 27 列：目标 Workspace 是否已软移除（票 148）。
 /// Run 列表每页的条数（票 132）。
 const RUN_PAGE: usize = 100;
+
+fn paginate_runs(mut rows: Vec<(RunSummary, i64)>) -> RunPage {
+    let more = rows.len() > RUN_PAGE;
+    rows.truncate(RUN_PAGE);
+    let next = rows.last().filter(|_| more).map(|(_, position)| *position);
+    RunPage {
+        runs: rows.into_iter().map(|(run, _)| run).collect(),
+        next,
+    }
+}
 
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
@@ -547,8 +586,10 @@ const SUMMARY_SELECT: &str =
         AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at,
     coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
         WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0),
-    r.rowid, r.content_cleared_at
-    FROM run r JOIN turn t ON t.id = r.turn_id
+    r.rowid, r.content_cleared_at, r.project_id, w.removed_at
+    FROM run r
+    JOIN turn t ON t.id = r.turn_id
+    JOIN workspace w ON w.id = r.workspace_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
 const ATTEMPT_COLUMNS: &str = "a.id, a.attempt_no, a.method, a.path, a.state, a.recorded_at, a.sent_at, a.http_status,
@@ -635,14 +676,20 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     let (output, trace_gap, accepted_at, ended_at, model_request_count) = record_columns(r)?;
     let (task_id, session_id, turn_id, turn_seq) = turn_columns(r)?;
     let (reconciled_at, last_attempt_unreachable) = closing_columns(r)?;
+    let project_id: String = r.get(26)?;
+    let workspace_removed = r.get::<_, Option<i64>>(27)?.is_some();
+    let workspace_label = super::terminals::workspace_label(&workspace_root);
     Ok(RunSummary {
         id,
         task_id,
         session_id,
         turn_id,
         turn_seq,
+        project_id,
         workspace_id,
         workspace_root,
+        workspace_label,
+        workspace_removed,
         input,
         status: run_status(r)?,
         output,
@@ -789,19 +836,24 @@ pub(super) fn store_error(e: rusqlite::Error) -> AcceptError {
     AcceptError::Store(e.to_string())
 }
 
-/// 输入所指 Workspace 的 Project 与根目录。
+/// 输入所指 Workspace 的 Project 与根目录；已从项目软移除的 Workspace 不受理新 Run（票 148）。
 fn workspace_target(
     tx: &rusqlite::Transaction<'_>,
     workspace_id: &str,
 ) -> Result<(String, String), AcceptError> {
-    tx.query_row(
-        "SELECT project_id, root_path FROM workspace WHERE id = ?1",
-        [workspace_id],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )
-    .optional()
-    .map_err(store_error)?
-    .ok_or(AcceptError::UnknownWorkspace)
+    let found: Option<(String, String, Option<i64>)> = tx
+        .query_row(
+            "SELECT project_id, root_path, removed_at FROM workspace WHERE id = ?1",
+            [workspace_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .map_err(store_error)?;
+    match found {
+        None => Err(AcceptError::UnknownWorkspace),
+        Some((_, _, Some(_))) => Err(AcceptError::WorkspaceRemoved),
+        Some((project_id, root_path, None)) => Ok((project_id, root_path)),
+    }
 }
 
 /// 受理事务的内容：回执、身份链、Turn、Run 与上下文记录。
@@ -834,7 +886,7 @@ fn claim_key(
     }
 }
 
-/// 本次输入落到的 Session、Task 与 AgentInstance：继续的目标沿用已有的，新目标另建。
+/// 本次输入落到的 Session、Task 与 AgentInstance：继续的目标沿用已有的（同 Project 内允许跨 Workspace），新目标另建。
 fn chain_for(
     tx: &rusqlite::Transaction<'_>,
     new: &NewRun<'_>,
@@ -842,12 +894,9 @@ fn chain_for(
     project_id: &str,
 ) -> Result<Chain, AcceptError> {
     match turn.task {
-        Some(continuation) => turns::continued_chain(
-            tx,
-            continuation,
-            new.workspace_id,
-            &new.binding.agent_provider,
-        ),
+        Some(continuation) => {
+            turns::continued_chain(tx, continuation, project_id, &new.binding.agent_provider)
+        }
         None => new_chain(tx, new, project_id).map_err(store_error),
     }
 }

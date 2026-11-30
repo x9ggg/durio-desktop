@@ -16,6 +16,7 @@ import type {
 } from '@durio/protocol';
 import {
   adjustRequest,
+  crossWorkspaceEvidenceRows,
   decisionForms,
   decisionRequest,
   itemRows,
@@ -807,4 +808,82 @@ test('票 75: with no task that has a verdict the rate says there is no usable r
   assert.deepEqual(resultRate(results([task('failed')])).gaps, []);
   assert.equal(resultRate(results([task('failed')])).heading, 'Task 结果率：0 / 1（0%）');
   assert.equal(resultRate(null).heading, 'Task 结果率：尚未读取');
+});
+
+// —— 票 148：跨 Workspace Task 的 Verification 视图对齐 ——
+
+test('票 148: cross-workspace VerificationView surfaces workspace labels, sibling evidence, problem workspaceIds, and project-scoped result rate', () => {
+  const evA = evidence({
+    toolCallId: 'tc-repo-a',
+    runId: 'run-repo-a',
+    workspaceId: 'wA',
+    workspaceLabel: 'repo-a',
+    workspaceRemoved: false,
+    command: 'sh check-a.sh',
+  });
+  const evB = evidence({
+    toolCallId: 'tc-repo-b',
+    runId: 'run-repo-b',
+    workspaceId: 'wB',
+    workspaceLabel: 'repo-b',
+    workspaceRemoved: false,
+    command: 'sh check-b.sh',
+    execution: { kind: 'exited', exitCode: 0, signal: null },
+    result: { ...evidence().result, conclusion: 'passed', outcome: { kind: 'passed', counts: null } },
+  });
+  const probA: VerificationProblem = {
+    itemKey: 'script:test',
+    kind: 'test',
+    command: 'sh check-a.sh',
+    toolCallId: 'tc-repo-a',
+    workspaceId: 'wA',
+    workspaceLabel: 'repo-a',
+    workspaceRemoved: true,
+    tested: { sha256: sha('aaaa'), size: 12 },
+    state: 'current',
+    problem: { path: 'src/a.ts', line: 7, column: 3, message: 'assertion failed in repo-a' },
+  };
+  const crossView = view({
+    projectId: 'p1',
+    workspaceId: 'wB',
+    workspaceLabel: 'repo-b',
+    workspaceRemoved: false,
+    latest: [evB, evA],
+    problems: [probA],
+    report: report({
+      conclusion: 'passed',
+      items: [
+        judgment({ itemKey: 'requirement', kind: 'requirement', basis: '用户确认：ok', evidence: 'c1' }),
+        judgment({ itemKey: 'script:test', basis: 'repo-b passed', evidence: 'tc-repo-b' }),
+      ],
+    }),
+  });
+
+  assert.equal(
+    planHeading(crossView),
+    'Task task-123 · 工作目录 repo-b · 计划 v2（用户调整 script:test：run the check script）',
+  );
+  const rows = itemRows(crossView);
+  assert.match(rows[1]!.evidence.facts, /采用的证据：.*工作目录 repo-b.*ToolCall tc-repo-/);
+
+  const crossRows = crossWorkspaceEvidenceRows(crossView);
+  assert.equal(crossRows.length, 1);
+  assert.equal(crossRows[0]!.workspaceLabel, 'repo-a');
+  assert.equal(crossRows[0]!.command, 'sh check-a.sh');
+  assert.match(crossRows[0]!.facts, /^历史证据（来自其他工作目录）：/);
+
+  const probs = verificationProblems(crossView);
+  assert.equal(probs.badge, 1);
+  assert.equal(probs.items[0]!.where, '[repo-a（已移除）] src/a.ts:7:3');
+  assert.equal(probs.items[0]!.workspaceId, 'wA');
+  assert.equal(probs.items[0]!.workspaceRemoved, true);
+
+  const projectRate = resultRate({
+    projectId: 'p1',
+    workspaceId: 'wB',
+    tasks: [task('passed', { taskId: 't1', workspaceLabels: ['repo-a', 'repo-b'] })],
+    judgedAt: Date.UTC(2026, 10, 6),
+  });
+  assert.equal(projectRate.heading, 'Task 结果率：1 / 1（100%）');
+  assert.match(projectRate.scope, /^对象：当前项目（跨工作目录）的 1 个 Task/);
 });

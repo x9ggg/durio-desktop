@@ -233,3 +233,147 @@ fn upgrading_keeps_each_existing_run_at_its_turn_in_its_task() {
         .collect();
     assert_eq!(turns, [("r3", 2), ("r2", 1), ("r1", 1)]);
 }
+
+/// 票 148 Seam ①：`run_page_for_project` 复用 `run_project` 索引键集翻页，支持全部／单 Workspace 筛选，
+/// 且软移除 Workspace 的历史 Run 仍按不可变根展示名称并带 `workspace_removed = true`。
+#[test]
+fn project_run_page_uses_run_project_index_filters_workspaces_and_marks_removed() {
+    let mut fx = fx();
+    let repo_b_dir = tempfile::tempdir().unwrap();
+    let other_proj_dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), fx.store.area().root());
+
+    let project_id: String = fx
+        .store
+        .conn
+        .query_row(
+            "SELECT project_id FROM workspace WHERE id = ?1",
+            [&fx.workspace_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let root_b = crate::workspace::check(repo_b_dir.path(), &protected).unwrap();
+    let crate::store::AddWorkspaceStored::Added {
+        workspace: ws_b, ..
+    } = fx
+        .store
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    else {
+        panic!("repo B must be added to project");
+    };
+    let other_ws = fx
+        .store
+        .register_workspace(other_proj_dir.path().to_str().unwrap())
+        .unwrap();
+
+    // 验证 SQLite 查询计划走 run_project 索引（不扫描全表）。
+    let plan: Vec<String> = fx
+        .store
+        .conn
+        .prepare(
+            "EXPLAIN QUERY PLAN SELECT r.id FROM run r WHERE r.project_id = ?1 AND r.rowid < ?2 ORDER BY r.rowid DESC LIMIT 101",
+        )
+        .unwrap()
+        .query_map(rusqlite::params![&project_id, i64::MAX], |r| r.get(3))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert!(
+        plan.iter().any(|line| line.contains("run_project")),
+        "expected run_project index in query plan: {plan:?}"
+    );
+
+    // 交错写入 105 条本项目 Run（Repo A 与 Repo B）与 2 条其他项目 Run。
+    for i in 1..=105 {
+        let ws = if i % 2 == 0 {
+            &ws_b.id
+        } else {
+            &fx.workspace_id
+        };
+        let run_id = format!("p-run-{i:03}");
+        fx.store
+            .accept_run(NewRun {
+                run_id: &run_id,
+                workspace_id: ws,
+                input: "work",
+                binding: &binding(&run_id),
+            })
+            .unwrap();
+    }
+    for i in 1..=2 {
+        let run_id = format!("other-run-{i}");
+        fx.store
+            .accept_run(NewRun {
+                run_id: &run_id,
+                workspace_id: &other_ws.id,
+                input: "elsewhere",
+                binding: &binding(&run_id),
+            })
+            .unwrap();
+    }
+
+    // 软移除 Repo B，历史 Run 仍应在项目列表里出现且标记 workspace_removed = true。
+    fx.store
+        .conn
+        .execute(
+            "UPDATE workspace SET removed_at = 99999 WHERE id = ?1",
+            [&ws_b.id],
+        )
+        .unwrap();
+
+    // 全部工作目录键集翻页：第 1 页 100 条，第 2 页 5 条，无其他项目 Run 泄漏。
+    let p1 = fx
+        .store
+        .run_page_for_project(&project_id, None, None)
+        .unwrap();
+    assert_eq!(p1.runs.len(), 100);
+    assert!(p1.next.is_some());
+    assert!(p1.runs.iter().all(|r| r.project_id == project_id));
+    let p2 = fx
+        .store
+        .run_page_for_project(&project_id, None, p1.next)
+        .unwrap();
+    assert_eq!(p2.runs.len(), 5);
+    assert_eq!(p2.next, None);
+    let mut all_ids: Vec<String> = p1
+        .runs
+        .iter()
+        .chain(&p2.runs)
+        .map(|r| r.id.clone())
+        .collect();
+    assert_eq!(all_ids.len(), 105);
+    assert_eq!(all_ids.first().map(String::as_str), Some("p-run-105"));
+    assert_eq!(all_ids.last().map(String::as_str), Some("p-run-001"));
+    all_ids.sort();
+    all_ids.dedup();
+    assert_eq!(all_ids.len(), 105, "no duplicates across keyset pages");
+
+    // 检查已移除 Repo B 的标记与不可变标签。
+    let b_run = p1.runs.iter().find(|r| r.workspace_id == ws_b.id).unwrap();
+    assert!(b_run.workspace_removed);
+    assert_eq!(
+        b_run.workspace_label,
+        crate::store::workspace_label(&ws_b.root_path)
+    );
+    let a_run = p1
+        .runs
+        .iter()
+        .find(|r| r.workspace_id == fx.workspace_id)
+        .unwrap();
+    assert!(!a_run.workspace_removed);
+
+    // 按单个 Workspace 筛选：仅返回 Repo B 的 52 条（偶数 2..=104）。
+    let only_b = fx
+        .store
+        .run_page_for_project(&project_id, Some(&ws_b.id), None)
+        .unwrap();
+    assert_eq!(only_b.runs.len(), 52);
+    assert!(
+        only_b
+            .runs
+            .iter()
+            .all(|r| r.workspace_id == ws_b.id && r.workspace_removed)
+    );
+}

@@ -1,16 +1,27 @@
 // 票 60：下一 Turn 的附件、继续的任务，以及 Trace 中 Turn 上下文记录的展示。
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { AttachmentRequest, ContextItem, RunSummary, TurnView } from '@durio/protocol';
+import type {
+  AttachmentRequest,
+  ContextItem,
+  ProjectWorkspaceView,
+  RunSummary,
+  TurnView,
+  WorkspaceView,
+} from '@durio/protocol';
 import type { Tab } from './editorView.ts';
 import {
   addAttachment,
   attachmentLabel,
   composerTask,
+  composerWorkspaceSelector,
   contentText,
+  inProjectScope,
   inWorkspace,
+  instructionsToggleView,
   resetTaskSelection,
   removeAttachment,
+  runWorkspaceFilterOptions,
   pickSelection,
   selectionAttachment,
   selectionFrom,
@@ -97,8 +108,11 @@ const run = (over: Partial<RunSummary>): RunSummary => ({
   sessionId: 's1',
   turnId: 'u1',
   turnSeq: 1,
+  projectId: 'p1',
   workspaceId: 'w1',
   workspaceRoot: '/ws',
+  workspaceLabel: 'ws',
+  workspaceRemoved: false,
   input: 'build a todo app',
   status: { state: 'completed' },
   output: null,
@@ -298,4 +312,261 @@ test('adding the editor selection uses the active tab, and without one says ther
   assert.equal(picked.attachment?.kind, 'selection');
   assert.match(pickSelection({ ...state, active: undefined }, undefined).problem ?? '', /没有打开/);
   assert.deepEqual(addAttachment([file('a.md')], undefined), [file('a.md')], 'nothing picked, nothing added');
+});
+
+// —— 票 148：Composer 目标 Workspace 选择器、跨根附件、NotLoaded 渲染与 Run 列表筛选 ——
+
+const wsView = (id: string, projectId: string, rootPath: string, available = true): WorkspaceView => ({
+  workspace: { id, projectId, rootPath, registeredAt: 1 },
+  directory: available
+    ? { state: 'available', empty: false }
+    : { state: 'unavailable', problem: { kind: 'missing', detail: 'ENOENT' } },
+});
+
+const projectRun = (over: Partial<RunSummary> = {}): RunSummary => ({
+  id: 'r1',
+  taskId: 't1',
+  sessionId: 's1',
+  turnId: 'u1',
+  turnSeq: 1,
+  projectId: 'p1',
+  workspaceId: 'wA',
+  workspaceRoot: '/repos/repo-a',
+  workspaceLabel: 'repo-a',
+  workspaceRemoved: false,
+  input: 'first turn',
+  status: { state: 'running' },
+  output: null,
+  traceGap: null,
+  acceptedAt: 1,
+  endedAt: null,
+  modelRequestCount: 0,
+  stopRequest: null,
+  unsettledProcesses: 0,
+  reconciledAt: null,
+  lastAttemptUnreachable: false,
+  contentClearedAt: null,
+  pause: null,
+  ...over,
+});
+
+test('票 148: composer target Workspace selector hides for 1 root, shows for multi-root, and switching only changes the next Run target', () => {
+  const wA = wsView('wA', 'p1', '/repos/repo-a');
+  const wB = wsView('wB', 'p1', '/repos/repo-b');
+
+  const single = composerWorkspaceSelector([wA], undefined, wA);
+  assert.equal(single.visible, false);
+  assert.equal(single.target?.workspace.id, 'wA');
+
+  // Multi-root project: switching target to wB affects only the selector target, never mutating an in-flight Run on wA.
+  const inFlight = projectRun({ id: 'r-live', workspaceId: 'wA', workspaceRoot: '/repos/repo-a' });
+  const multi = composerWorkspaceSelector([wA, wB], 'wB', wA);
+  assert.equal(multi.visible, true);
+  assert.equal(multi.target?.workspace.id, 'wB');
+  assert.deepEqual(
+    multi.options.map((o) => [o.id, o.label, o.available]),
+    [
+      ['wA', 'repo-a', true],
+      ['wB', 'repo-b', true],
+    ],
+  );
+  assert.equal(inFlight.workspaceId, 'wA');
+  assert.equal(inFlight.workspaceRoot, '/repos/repo-a');
+
+  // If the previously selected Workspace is no longer in the project, fall back to the fallback/available root.
+  const afterRemove = composerWorkspaceSelector([wA], 'wB', wA);
+  assert.equal(afterRemove.visible, false);
+  assert.equal(afterRemove.target?.workspace.id, 'wA');
+});
+
+test('票 148: inProjectScope keeps continuing Task across sibling Workspaces, isolates other Projects, and filters runs', () => {
+  const rA = projectRun({ id: 'r1', taskId: 't1', turnSeq: 1, projectId: 'p1', workspaceId: 'wA' });
+  const rB = projectRun({
+    id: 'r2',
+    taskId: 't1',
+    turnSeq: 2,
+    projectId: 'p1',
+    workspaceId: 'wB',
+    workspaceRoot: '/repos/repo-b',
+    workspaceLabel: 'repo-b',
+  });
+  const rGone = projectRun({
+    id: 'r0',
+    taskId: 't0',
+    turnSeq: 1,
+    projectId: 'p1',
+    workspaceId: 'wGone',
+    workspaceRoot: '/repos/repo-gone',
+    workspaceLabel: 'repo-gone',
+    workspaceRemoved: true,
+  });
+  const rOtherProject = projectRun({ id: 'r9', taskId: 't9', projectId: 'p2', workspaceId: 'wOther' });
+
+  const pickedInP1 = { workspaceId: 'wA', projectId: 'p1', task: 't1', run: 'r1' };
+  const allP1 = inProjectScope([rB, rA, rGone, rOtherProject], 'p1', null, pickedInP1, new Set(['wA', 'wB']));
+  assert.deepEqual(
+    allP1.runs.map((r) => r.id),
+    ['r2', 'r1', 'r0'],
+  );
+  assert.equal(allP1.task, 't1', 'same-project Task continuation survives across sibling Workspaces');
+
+  const onlyB = inProjectScope([rB, rA, rGone, rOtherProject], 'p1', 'wB', pickedInP1, new Set(['wA', 'wB']));
+  assert.deepEqual(
+    onlyB.runs.map((r) => r.id),
+    ['r2'],
+  );
+  assert.equal(onlyB.task, 't1');
+
+  const inP2 = inProjectScope([rB, rA, rOtherProject], 'p2', null, pickedInP1, new Set(['wOther']));
+  assert.deepEqual(
+    inP2.runs.map((r) => r.id),
+    ['r9'],
+  );
+  assert.equal(inP2.task, null, 'other Project must never inherit p1 Task continuation');
+  assert.equal(inP2.run, undefined);
+
+  const filter = runWorkspaceFilterOptions(
+    [wsView('wA', 'p1', '/repos/repo-a'), wsView('wB', 'p1', '/repos/repo-b')],
+    [rB, rA, rGone],
+  );
+  assert.equal(filter.shown, true);
+  assert.deepEqual(filter.options, [
+    { value: '', label: '全部工作目录', removed: false },
+    { value: 'wA', label: 'repo-a', removed: false },
+    { value: 'wB', label: 'repo-b', removed: false },
+    { value: 'wGone', label: 'repo-gone（已移除）', removed: true },
+  ]);
+});
+
+test('票 148: multi-root tree/selection attachments record source workspaceId and format with workspace labels', () => {
+  const multiTree: TreeState = {
+    listings: {
+      'wB:': {
+        kind: 'listed',
+        entries: [{ name: 'api.ts', path: 'api.ts', kind: 'file', ignored: false, object: 'o1' }],
+        total: 1,
+        unnamed: 0,
+      },
+    },
+    expanded: ['wB:'],
+    working: false,
+    busy: [],
+    selected: 'api.ts',
+    selectedWorkspaceId: 'wB',
+    roots: [
+      { workspaceId: 'wA', label: 'repo-a', rootPath: '/repos/repo-a', available: true },
+      { workspaceId: 'wB', label: 'repo-b', rootPath: '/repos/repo-b', available: true },
+    ],
+  };
+  const attachedFile = treeAttachment(multiTree);
+  assert.deepEqual(attachedFile, { kind: 'file', path: 'api.ts', workspaceId: 'wB' });
+
+  const labels = new Map([
+    ['wA', 'repo-a'],
+    ['wB', 'repo-b'],
+  ]);
+  assert.equal(attachmentLabel(attachedFile!, labels), '[repo-b] api.ts');
+
+  const tabB: Tab = { ...tab(), key: '/repos/repo-b/src/a.ts', workspaceId: 'wB' };
+  const picked = pickSelection(
+    { tabs: [tabB], active: tabB.key, workspaceId: 'wA' },
+    { generation: 0, startLine: 2, endLine: 3, endColumn: 2, text: 'b\nc' },
+    true,
+  );
+  assert.deepEqual(picked.attachment, {
+    kind: 'selection',
+    path: 'src/a.ts',
+    workspaceId: 'wB',
+    startLine: 2,
+    endLine: 3,
+    text: 'b\nc',
+    base: 'disk-sha',
+  });
+  assert.equal(attachmentLabel(picked.attachment!, labels), '[repo-b] src/a.ts 第 2–3 行');
+});
+
+test('票 148: turnContextView renders workspace attribution, disabled instructions, and sibling NotLoaded rows', () => {
+  const items: ContextItem[] = [
+    {
+      ordinal: 1,
+      role: 'instructionFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: 'AGENTS.md',
+      lines: null,
+      version: null,
+      state: { state: 'notLoaded', reason: '已按 Workspace 关闭说明文件加载' },
+    },
+    {
+      ordinal: 2,
+      role: 'instructionFile',
+      workspaceId: 'wB',
+      workspaceLabel: 'repo-b',
+      path: 'AGENTS.md',
+      lines: null,
+      version: null,
+      state: { state: 'notLoaded', reason: '非本次目标工作目录，需要时读取' },
+    },
+    {
+      ordinal: 3,
+      role: 'attachment',
+      workspaceId: 'wB',
+      workspaceLabel: 'repo-b',
+      path: 'src/schema.ts',
+      lines: { start: 1, end: 5 },
+      version: { sha256: '1234567890abcdef', size: 80 },
+      state: { state: 'sent', snapshot: 'blob-1', bytes: 80, truncated: false },
+    },
+  ];
+  const turn: TurnView = { id: 'u1', gateChoice: null, context: items };
+  const view = turnContextView(turn, false, 'wA');
+  assert.deepEqual(view.rows, [
+    {
+      ordinal: 1,
+      title: '说明文件 · [repo-a] AGENTS.md',
+      detail: '未加载：已按 Workspace 关闭说明文件加载',
+      tone: 'active',
+      viewable: false,
+    },
+    {
+      ordinal: 2,
+      title: '说明文件 · [repo-b] AGENTS.md',
+      detail: '未加载：非本次目标工作目录，需要时读取',
+      tone: 'active',
+      viewable: false,
+    },
+    {
+      ordinal: 3,
+      title: '附件 · [repo-b] src/schema.ts 第 1–5 行',
+      detail: '已交给模型 · 80 字节 · 版本 12345678（80 字节）',
+      tone: 'ok',
+      viewable: true,
+    },
+  ]);
+
+  const wA = wsView('wA', 'p1', '/repos/repo-a');
+  const wB = wsView('wB', 'p1', '/repos/repo-b');
+  const projectWorkspaces: ProjectWorkspaceView[] = [
+    {
+      workspace: wA.workspace,
+      directory: wA.directory,
+      active: true,
+      instructionsDisabled: true,
+      relocation: null,
+    },
+    {
+      workspace: wB.workspace,
+      directory: wB.directory,
+      active: false,
+      instructionsDisabled: false,
+      relocation: null,
+    },
+  ];
+  const toggleA = instructionsToggleView(wA, projectWorkspaces, false);
+  const toggleB = instructionsToggleView(wB, projectWorkspaces, false);
+  assert.equal(toggleA.shown, true);
+  assert.equal(toggleA.enabled, false);
+  assert.match(toggleA.statusText, /已关闭/);
+  assert.equal(toggleB.enabled, true);
+  assert.match(toggleB.statusText, /已开启/);
 });

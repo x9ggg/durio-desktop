@@ -288,12 +288,15 @@ export function turnText(turnSeq: number): string {
   return `第 ${turnSeq} 轮`;
 }
 
-/** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态。 */
-export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
+/** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态；多根项目展示目标 Workspace 名称与「已移除」标识（票 148）。 */
+export function runRow(run: RunSummary, live: string | undefined, selected: boolean, showWorkspace = false) {
   const shown = pauseLine(run) ?? describeRun(run.status, run.lastAttemptUnreachable);
   const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
   const stop = stopView(run);
   const cleared = run.contentClearedAt !== null;
+  const workspaceLabel = run.workspaceLabel || run.workspaceRoot.split('/').filter(Boolean).at(-1) || run.workspaceRoot;
+  const workspaceBadge =
+    showWorkspace || run.workspaceRemoved ? { label: workspaceLabel, removed: run.workspaceRemoved } : undefined;
   return {
     label: shown.label,
     dot: DOT[shown.tone],
@@ -302,6 +305,7 @@ export function runRow(run: RunSummary, live: string | undefined, selected: bool
     note: [shown.detail, gap, stop.note].filter(Boolean).join(' · '),
     selected,
     canStop: stop.canStop,
+    workspaceBadge,
   };
 }
 

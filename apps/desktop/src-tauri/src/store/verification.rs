@@ -183,16 +183,19 @@ impl CoreStore {
         tx.commit()
     }
 
-    /// Task 的全部检查证据，按开始时间。
+    /// Task 的全部检查证据，按开始时间（含每份证据所在目标 Workspace 归属，票 148）。
     pub fn checks(&self, task_id: &str) -> rusqlite::Result<Vec<CheckEvidence>> {
         self.conn
             .prepare(
                 "SELECT c.tool_call_id, t.run_id, p.version, c.item_key, c.necessity, t.command, c.cwd,
                      c.environment, c.inputs, c.unsaved, t.state, t.exit_code, t.signal, t.detail,
-                     t.output_blob, c.started_at, c.ended_at, c.result
+                     t.output_blob, c.started_at, c.ended_at, c.result,
+                     r.workspace_id, r.workspace_root, w.removed_at
                  FROM verification_check c
                  JOIN verification_plan p ON p.id = c.plan_id
                  JOIN tool_call t ON t.id = c.tool_call_id
+                 JOIN run r ON r.id = t.run_id
+                 JOIN workspace w ON w.id = r.workspace_id
                  WHERE p.task_id = ?1 ORDER BY c.started_at, c.rowid",
             )?
             .query_map([task_id], evidence)?
@@ -200,6 +203,7 @@ impl CoreStore {
     }
 
     /// Workspace 最近一个 Run：(Task, Run, Workspace 根目录)。
+    #[cfg(test)]
     pub fn latest_run_in(
         &self,
         workspace_id: &str,
@@ -214,37 +218,172 @@ impl CoreStore {
             .optional()
     }
 
-    /// 票 75：Workspace 的全部 Task，按受理时间：各自的 Run 数、是否有 Run 仍在受理或执行中，以及 Workspace 根目录。
+    /// 单个 Workspace 最近一个 Run 的完整范围（票 148）。
+    pub fn latest_run_scope_in_workspace(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Option<TaskRunScope>> {
+        self.conn
+            .query_row(
+                "SELECT r.project_id, r.task_id, r.id, r.workspace_id, r.workspace_root, w.removed_at
+                 FROM run r JOIN workspace w ON w.id = r.workspace_id
+                 WHERE r.workspace_id = ?1 ORDER BY r.rowid DESC LIMIT 1",
+                [workspace_id],
+                task_run_scope,
+            )
+            .optional()
+    }
+
+    /// 项目下跨 Workspace 最近一个 Run 的完整范围（票 148）。
+    pub fn latest_run_scope_in_project(
+        &self,
+        project_id: &str,
+    ) -> rusqlite::Result<Option<TaskRunScope>> {
+        self.conn
+            .query_row(
+                "SELECT r.project_id, r.task_id, r.id, r.workspace_id, r.workspace_root, w.removed_at
+                 FROM run r JOIN workspace w ON w.id = r.workspace_id
+                 WHERE r.project_id = ?1 ORDER BY r.rowid DESC LIMIT 1",
+                [project_id],
+                task_run_scope,
+            )
+            .optional()
+    }
+
+    /// 指定 Task 最近一个 Run 的完整范围（票 148）。
+    pub fn latest_run_scope_for_task(
+        &self,
+        task_id: &str,
+    ) -> rusqlite::Result<Option<TaskRunScope>> {
+        self.conn
+            .query_row(
+                "SELECT r.project_id, r.task_id, r.id, r.workspace_id, r.workspace_root, w.removed_at
+                 FROM run r JOIN workspace w ON w.id = r.workspace_id
+                 WHERE r.task_id = ?1 ORDER BY r.rowid DESC LIMIT 1",
+                [task_id],
+                task_run_scope,
+            )
+            .optional()
+    }
+
+    /// 票 75／票 148：Workspace 相关的全部 Task（含跨 Workspace 续作进入此 Workspace 的 Task），
+    /// 按受理时间；每个 Task 的目标 Workspace 与根目录取自其最近一个 Run（无 Run 时回退 `task.workspace_id`）。
     pub fn workspace_tasks(&self, workspace_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT t.id, t.created_at, w.root_path, count(r.id),
+            "SELECT t.id, t.created_at,
+                    coalesce(lr.workspace_id, t.workspace_id) AS eff_ws_id,
+                    coalesce(lr.workspace_root, w.root_path) AS eff_root,
+                    count(r.id),
                     coalesce(max({}), 0),
                     w.root_volume, w.root_object
-             FROM task t JOIN workspace w ON w.id = t.workspace_id
+             FROM task t
+             LEFT JOIN run lr ON lr.rowid = (
+                 SELECT max(r2.rowid) FROM run r2 WHERE r2.task_id = t.id
+             )
+             JOIN workspace w ON w.id = coalesce(lr.workspace_id, t.workspace_id)
              LEFT JOIN run r ON r.task_id = t.id
-             WHERE t.workspace_id = ?1 GROUP BY t.id ORDER BY t.created_at, t.rowid",
+             WHERE t.workspace_id = ?1
+                OR EXISTS (SELECT 1 FROM run r0 WHERE r0.task_id = t.id AND r0.workspace_id = ?1)
+             GROUP BY t.id ORDER BY t.created_at, t.rowid",
             run_unfinished("r")
         ))?;
-        stmt.query_map([workspace_id], |r| {
-            Ok(WorkspaceTask {
-                id: r.get(0)?,
-                created_at: r.get(1)?,
-                root: checkpoint_root(r, 2, 5)?,
-                runs: r.get(3)?,
-                active: r.get(4)?,
-            })
-        })?
-        .collect()
+        let mut tasks = stmt
+            .query_map([workspace_id], workspace_task_row)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        self.populate_task_workspace_labels(&mut tasks)?;
+        Ok(tasks)
+    }
+
+    /// 票 148：项目下全部 Task（跨 Workspace 汇总，每个 Task 只计一次），按受理时间。
+    pub fn project_tasks(&self, project_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT t.id, t.created_at,
+                    coalesce(lr.workspace_id, t.workspace_id) AS eff_ws_id,
+                    coalesce(lr.workspace_root, w.root_path) AS eff_root,
+                    count(r.id),
+                    coalesce(max({}), 0),
+                    w.root_volume, w.root_object
+             FROM task t
+             LEFT JOIN run lr ON lr.rowid = (
+                 SELECT max(r2.rowid) FROM run r2 WHERE r2.task_id = t.id
+             )
+             JOIN workspace w ON w.id = coalesce(lr.workspace_id, t.workspace_id)
+             LEFT JOIN run r ON r.task_id = t.id
+             WHERE t.project_id = ?1
+             GROUP BY t.id ORDER BY t.created_at, t.rowid",
+            run_unfinished("r")
+        ))?;
+        let mut tasks = stmt
+            .query_map([project_id], workspace_task_row)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        self.populate_task_workspace_labels(&mut tasks)?;
+        Ok(tasks)
+    }
+
+    fn populate_task_workspace_labels(&self, tasks: &mut [WorkspaceTask]) -> rusqlite::Result<()> {
+        let mut stmt = self.conn.prepare(
+            "SELECT r.workspace_root FROM run r WHERE r.task_id = ?1 ORDER BY r.rowid ASC",
+        )?;
+        for task in tasks {
+            let roots: Vec<String> = stmt
+                .query_map([&task.id], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            let mut labels = Vec::new();
+            for root in roots {
+                let label = super::terminals::workspace_label(&root);
+                if !labels.contains(&label) {
+                    labels.push(label);
+                }
+            }
+            task.workspace_labels = labels;
+        }
+        Ok(())
     }
 }
 
-/// [`CoreStore::workspace_tasks`] 的一行。
+/// 单个 Verification 视图选中的 Task 与其最近一个 Run 的归属范围（票 148）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskRunScope {
+    pub project_id: String,
+    pub task_id: String,
+    pub run_id: String,
+    pub workspace_id: String,
+    pub workspace_root: String,
+    pub workspace_removed: bool,
+}
+
+fn task_run_scope(r: &rusqlite::Row<'_>) -> rusqlite::Result<TaskRunScope> {
+    Ok(TaskRunScope {
+        project_id: r.get(0)?,
+        task_id: r.get(1)?,
+        run_id: r.get(2)?,
+        workspace_id: r.get(3)?,
+        workspace_root: r.get(4)?,
+        workspace_removed: r.get::<_, Option<i64>>(5)?.is_some(),
+    })
+}
+
+fn workspace_task_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<WorkspaceTask> {
+    Ok(WorkspaceTask {
+        id: r.get(0)?,
+        created_at: r.get(1)?,
+        workspace_id: r.get(2)?,
+        root: checkpoint_root(r, 3, 6)?,
+        runs: r.get(4)?,
+        active: r.get(5)?,
+        workspace_labels: Vec::new(),
+    })
+}
+
+/// [`CoreStore::workspace_tasks`] 与 [`CoreStore::project_tasks`] 的一行。
 pub struct WorkspaceTask {
     pub id: String,
     pub created_at: i64,
+    pub workspace_id: String,
     pub root: RegisteredRoot,
     pub runs: u32,
     pub active: bool,
+    pub workspace_labels: Vec<String>,
 }
 
 fn latest(conn: &Connection, task_id: &str) -> rusqlite::Result<Option<VerificationPlan>> {
@@ -338,9 +477,15 @@ fn evidence(row: &rusqlite::Row<'_>) -> rusqlite::Result<CheckEvidence> {
     let (tool_call_id, run_id, plan_version, item_key, command, cwd) = identity(row)?;
     let (necessity, environment, inputs, unsaved, result) = recorded(row)?;
     let (output_blob, started_at, ended_at) = (row.get(14)?, row.get(15)?, row.get(16)?);
+    let workspace_id: String = row.get(18)?;
+    let workspace_root: String = row.get(19)?;
+    let workspace_removed = row.get::<_, Option<i64>>(20)?.is_some();
     Ok(CheckEvidence {
         tool_call_id,
         run_id,
+        workspace_id: Some(workspace_id),
+        workspace_label: Some(super::terminals::workspace_label(&workspace_root)),
+        workspace_removed: Some(workspace_removed),
         plan_version,
         item_key,
         necessity,

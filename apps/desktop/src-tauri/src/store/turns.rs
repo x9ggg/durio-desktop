@@ -39,6 +39,8 @@ pub struct Continuation<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContextRecord {
     pub role: ContextRole,
+    /// 本项上下文的来源 Workspace ID（票 148）；项目事实或未区分来源的旧记录可为 None。
+    pub workspace_id: Option<String>,
     pub path: Option<String>,
     pub lines: Option<LineRange>,
     pub version: Option<FileVersion>,
@@ -96,15 +98,16 @@ pub(super) struct Chain {
 }
 
 /// 继续 `continuation` 所指的 Task（见模块说明）：沿用它的 Session 与同一 Provider 的 AgentInstance
-/// （该 Provider 还没有参与过时为它新建一个）。
+/// （该 Provider 还没有参与过时为它新建一个）。支持同 Project 内跨未移除 Workspace 续作（票 148）；
+/// 跨 Project 仍返回 [`AcceptError::TaskElsewhere`]。
 pub(super) fn continued_chain(
     tx: &rusqlite::Transaction<'_>,
     continuation: Continuation<'_>,
-    workspace_id: &str,
+    target_project_id: &str,
     provider: &str,
 ) -> Result<Chain, AcceptError> {
     let task = continuation.task_id;
-    let session = task_session(tx, task, workspace_id)?;
+    let session = task_session(tx, task, target_project_id)?;
     can_take_next_turn(tx, continuation).map_err(|refused| match refused {
         Refused::Store(e) => store_error(e),
         Refused::Why(why) => why,
@@ -117,22 +120,22 @@ pub(super) fn continued_chain(
     })
 }
 
-/// Task 的 Session；Task 不存在或属于另一 Workspace 时不受理。
+/// Task 的 Session；Task 不存在或属于另一 Project 时不受理（票 148：允许同 Project 跨 Workspace 续作）。
 fn task_session(
     tx: &rusqlite::Transaction<'_>,
     task: &str,
-    workspace_id: &str,
+    target_project_id: &str,
 ) -> Result<String, AcceptError> {
-    let (session, owner): (String, String) = tx
+    let (session, owner_project): (String, String) = tx
         .query_row(
-            "SELECT session_id, workspace_id FROM task WHERE id = ?1",
+            "SELECT session_id, project_id FROM task WHERE id = ?1",
             [task],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()
         .map_err(store_error)?
         .ok_or(AcceptError::UnknownTask)?;
-    if owner != workspace_id {
+    if owner_project != target_project_id {
         return Err(AcceptError::TaskElsewhere);
     }
     Ok(session)
@@ -242,13 +245,14 @@ fn insert_context(
     let version = record.version.as_ref();
     let lines = record.lines.as_ref();
     tx.execute(
-        "INSERT INTO turn_context (turn_id, ordinal, role, path, start_line, end_line, sha256, size,
+        "INSERT INTO turn_context (turn_id, ordinal, role, workspace_id, path, start_line, end_line, sha256, size,
              state, snapshot_blob, truncated, detail)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             turn_id,
             ordinal,
             enum_text(&record.role),
+            record.workspace_id,
             record.path,
             lines.map(|l| l.start),
             lines.map(|l| l.end),
@@ -301,8 +305,10 @@ pub(super) fn turn_view(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::
 fn context_items(conn: &rusqlite::Connection, turn_id: &str) -> rusqlite::Result<Vec<ContextItem>> {
     conn.prepare(
         "SELECT c.ordinal, c.role, c.path, c.start_line, c.end_line, c.sha256, c.size, c.state,
-             c.snapshot_blob, b.byte_len, c.truncated, c.detail
-         FROM turn_context c LEFT JOIN blob b ON b.id = c.snapshot_blob
+             c.snapshot_blob, b.byte_len, c.truncated, c.detail, c.workspace_id, w.root_path
+         FROM turn_context c
+         LEFT JOIN blob b ON b.id = c.snapshot_blob
+         LEFT JOIN workspace w ON w.id = c.workspace_id
          WHERE c.turn_id = ?1 ORDER BY c.ordinal",
     )?
     .query_map([turn_id], context_row)?
@@ -310,9 +316,13 @@ fn context_items(conn: &rusqlite::Connection, turn_id: &str) -> rusqlite::Result
 }
 
 fn context_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ContextItem> {
+    let workspace_id: Option<String> = r.get(12)?;
+    let workspace_root: Option<String> = r.get(13)?;
     Ok(ContextItem {
         ordinal: r.get(0)?,
         role: parse_enum(&r.get::<_, String>(1)?)?,
+        workspace_id,
+        workspace_label: workspace_root.map(|root| super::terminals::workspace_label(&root)),
         path: r.get(2)?,
         lines: paired(r, 3, |start, end| LineRange { start, end })?,
         version: paired(r, 5, |sha256, size| FileVersion { sha256, size })?,

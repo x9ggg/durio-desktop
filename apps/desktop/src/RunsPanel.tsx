@@ -13,6 +13,8 @@ import {
   type ChangeBatchView,
   type ModelRequestView,
   type PriceBook,
+  type ProjectView,
+  type ProjectWorkspaceView,
   type RunDetail,
   type RunAcceptance,
   type RunControlAnswer,
@@ -119,38 +121,54 @@ import { requestUsage } from './usageView.ts';
 import {
   attachmentLabel,
   composerTask,
+  composerWorkspaceSelector,
   contentText,
+  inProjectScope,
+  instructionsToggleView,
   inWorkspace,
   resetTaskSelection,
   pickSelection,
+  runWorkspaceFilterOptions,
   turnContextView,
+  type ComposerWorkspaceSelector,
   type ContextRow,
+  type InstructionsToggleView,
   type NextTurn,
   type Picked,
 } from './turnContextView.ts';
 
-/** 当前 Workspace 的 Run 列表按页读取（票 132）：宿主有变化时从头重读已显示的页数，滚到底时读下一页。 */
-function useRunList(workspaceId: string | undefined, revision: number, setError: (error: string) => void) {
+/** 当前 Project 或 Workspace 的 Run 列表按页读取（票 132、票 148）：宿主有变化时从头重读已显示的页数，滚到底时读下一页。 */
+function useRunList(
+  projectId: string | undefined,
+  workspaceId: string | undefined,
+  workspaceFilter: string | null,
+  revision: number,
+  setError: (error: string) => void,
+) {
   const [list, setList] = useState<RunList>(EMPTY_RUN_LIST);
   const shown = useRef(list);
   shown.current = list;
   const reads = useMemo(() => latestOnly<RunList>(), []);
+  const scopeKey = projectId !== undefined ? `p:${projectId}:${workspaceFilter ?? ''}` : `w:${workspaceId ?? ''}`;
   const read = useCallback(
-    (after: number | null) => invoke<RunPage>('list_runs', { workspaceId, after }),
-    [workspaceId],
+    (after: number | null) =>
+      projectId !== undefined
+        ? invoke<RunPage>('list_runs', { projectId, workspaceId: workspaceFilter, after })
+        : invoke<RunPage>('list_runs', { projectId: null, workspaceId, after }),
+    [projectId, workspaceId, workspaceFilter],
   );
   const pages = useRef(1);
   useEffect(() => {
     pages.current = 1;
     setList(EMPTY_RUN_LIST);
-  }, [workspaceId]);
+  }, [scopeKey]);
   useEffect(() => {
-    if (workspaceId === undefined) return;
+    if (projectId === undefined && workspaceId === undefined) return;
     reads(() => rereadRunList(read, pages.current), setList).catch((e: unknown) => setError(String(e)));
-  }, [workspaceId, revision, read, reads, setError]);
+  }, [projectId, workspaceId, workspaceFilter, revision, read, reads, setError]);
   const more = useCallback(() => {
     const current = shown.current;
-    if (workspaceId === undefined || current.next === null) return;
+    if ((projectId === undefined && workspaceId === undefined) || current.next === null) return;
     reads(
       () => readNextPage(current, read),
       (next) => {
@@ -158,8 +176,50 @@ function useRunList(workspaceId: string | undefined, revision: number, setError:
         setList(next);
       },
     ).catch((e: unknown) => setError(String(e)));
-  }, [workspaceId, read, reads, setError]);
+  }, [projectId, workspaceId, read, reads, setError]);
   return { runs: list.runs, more };
+}
+
+/** 票 148：项目内未移除 Workspace 的说明文件加载开关状态，支持在 TurnContext 区域即时切换并持久化。 */
+function useProjectWorkspaceInstructions(projectId: string | undefined, revision: number) {
+  const [items, setItems] = useState<ProjectWorkspaceView[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const reads = useMemo(() => latestOnly<ProjectWorkspaceView[]>(), []);
+
+  useEffect(() => {
+    setError(undefined);
+    if (!projectId) {
+      setItems([]);
+      return;
+    }
+    void reads(() => invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId }), setItems).catch(
+      (e: unknown) => setError(String(e)),
+    );
+  }, [projectId, revision, reads]);
+
+  const toggle = useCallback(async (workspaceId: string, enabled: boolean) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+        workspaceId,
+        enabled,
+      });
+      setItems((current) => {
+        const exists = current.some((w) => w.workspace.id === updated.workspace.id);
+        return exists
+          ? current.map((w) => (w.workspace.id === updated.workspace.id ? updated : w))
+          : [...current, updated];
+      });
+    } catch (e: unknown) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  return { items, busy, error, toggle };
 }
 
 /** 一个 Task 的全部 Run（票 132），按 Task 向宿主读取：续作说明与本会话批次不依赖列表读到了哪一页。 */
@@ -214,31 +274,76 @@ export type Buffers = { state: EditorState; editor: Editor; binding: MonacoBindi
 
 export function RunsPanel({
   workspace,
+  project,
   buffers,
   next,
   onRefused,
   onReviewSession,
+  onSelectedTask,
 }: {
   workspace: WorkspaceView | null | undefined;
+  project?: ProjectView | null;
   buffers: Buffers;
   next: NextTurn;
   onRefused: () => void;
   onReviewSession: (session: ReviewSession) => void;
+  onSelectedTask?: (taskId: string | null) => void;
 }) {
   const { live, readiness, revision, error, setError, refresh } = useHostRuns();
-  // 下一输入继续的 Task（票 60）：选中或刚发送的 Run 所在的 Task；「新任务」清除。
+  // 下一输入继续的 Task（票 60、票 148）：同 Project 内跨 Workspace 续作保持选中，切换 Project 自动隔离。
   const [picked, setPicked] = useState<Picked>();
-  const workspaceId = workspace?.workspace.id;
-  const list = useRunList(workspaceId, revision, setError);
-  // 只显示当前 Workspace 的 Run；别的 Workspace 的 Task 与选中 Run 不在这里生效（票 77）。
-  const { runs, task, run: selected } = inWorkspace(list.runs, workspaceId, picked);
+  const projectId = project?.project.id;
+  const workspaces = useMemo(
+    () => project?.workspaces ?? (workspace ? [workspace] : []),
+    [project?.workspaces, workspace],
+  );
+  const projectWorkspaceIds = useMemo(() => new Set(workspaces.map((w) => w.workspace.id)), [workspaces]);
+  // Composer 目标 Workspace 选择（票 148）：按 Project 隔离，切换只作用于下一 Run，不影响已在途 Run。
+  const [targetChoice, setTargetChoice] = useState<{ projectId?: string; workspaceId?: string }>({});
+  const selectedTargetId = targetChoice.projectId === projectId ? targetChoice.workspaceId : undefined;
+  const selector = useMemo(
+    () => composerWorkspaceSelector(workspaces, selectedTargetId, workspace),
+    [workspaces, selectedTargetId, workspace],
+  );
+  const targetWorkspace = selector.target;
+  // Run 列表按工作目录筛选（全部 / 单 Workspace，票 148）。
+  const [filterChoice, setFilterChoice] = useState<{ projectId?: string; workspaceId: string | null }>({
+    workspaceId: null,
+  });
+  const workspaceFilter = filterChoice.projectId === projectId ? filterChoice.workspaceId : null;
+  const list = useRunList(projectId, targetWorkspace?.workspace.id, workspaceFilter, revision, setError);
+  const wsInstructions = useProjectWorkspaceInstructions(projectId, revision);
+  const instructionsToggle = useMemo(
+    () =>
+      instructionsToggleView(
+        targetWorkspace,
+        wsInstructions.items,
+        wsInstructions.busy,
+        wsInstructions.error,
+        selector.labels,
+      ),
+    [targetWorkspace, wsInstructions.items, wsInstructions.busy, wsInstructions.error, selector.labels],
+  );
+  const filterView = useMemo(() => runWorkspaceFilterOptions(workspaces, list.runs), [workspaces, list.runs]);
+  const showWorkspaceBadge = selector.visible || filterView.shown;
+
+  const {
+    runs,
+    task,
+    run: selected,
+  } = projectId !== undefined
+    ? inProjectScope(list.runs, projectId, workspaceFilter, picked, projectWorkspaceIds)
+    : inWorkspace(list.runs, targetWorkspace?.workspace.id, picked);
+  useEffect(() => onSelectedTask?.(task), [onSelectedTask, task]);
+
   const taskRuns = useTaskRuns(task, revision, setError);
   const reviewSession = useMemo(
-    () => selectedReviewSession(taskRuns, workspaceId, task),
-    [taskRuns, workspaceId, task],
+    () => selectedReviewSession(taskRuns, targetWorkspace?.workspace.id, task, projectWorkspaceIds),
+    [taskRuns, targetWorkspace?.workspace.id, task, projectWorkspaceIds],
   );
   useEffect(() => onReviewSession(reviewSession), [onReviewSession, reviewSession]);
-  const select = (owner: string, run: string, task: string | null) => setPicked({ workspaceId: owner, run, task });
+  const select = (owner: string, run: string, nextTask: string | null, ownerProjectId?: string) =>
+    setPicked({ workspaceId: owner, projectId: ownerProjectId ?? projectId, run, task: nextTask });
   // 提交历史与「操作记录」的跳转（票 100）：选中该 Run 与 Task，并把该 ToolCall 滚到视野内。
   const [focus, setFocus] = useState<string>();
   useEffect(
@@ -253,8 +358,12 @@ export function RunsPanel({
       ),
     [],
   );
+  const workspaceId = workspaceFilter ?? targetWorkspace?.workspace.id;
   // 将选法绑定到 workspaceId：切 Workspace 的同一帧立即归零，避免旧日期短暂落到新 Workspace 上。
-  const [pickState, setPickState] = useState<{ workspaceId?: string; pick: RunPick }>({ workspaceId, pick: NO_PICK });
+  const [pickState, setPickState] = useState<{ workspaceId?: string; pick: RunPick }>({
+    workspaceId,
+    pick: NO_PICK,
+  });
   const pick = pickState.workspaceId === workspaceId ? pickState.pick : NO_PICK;
   const setPick = useCallback(
     (next: RunPick | ((current: RunPick) => RunPick)) => {
@@ -271,15 +380,38 @@ export function RunsPanel({
       <h2 className="mb-3 text-[15px] font-semibold text-primary">发送一句话</h2>
       <Composer
         readiness={readiness}
-        workspace={workspace}
+        workspace={targetWorkspace}
+        selector={selector}
+        onSelectWorkspace={(wsId) => setTargetChoice({ projectId, workspaceId: wsId })}
+        instructionsToggle={instructionsToggle}
+        onToggleInstructions={(wsId, enabled) => void wsInstructions.toggle(wsId, enabled)}
         buffers={buffers}
         next={next}
         task={{ id: task, line: composerTask(taskRuns, task), reset: () => setPicked(resetTaskSelection) }}
-        onStarted={select}
+        onStarted={(wsId, runId, startedTaskId) => select(wsId, runId, startedTaskId, projectId)}
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
       <RulesList workspaceId={workspaceId} revision={revision} />
+      {filterView.shown && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-body">
+          <label className="flex items-center gap-2">
+            工作目录筛选
+            <select
+              aria-label="按工作目录筛选 Run"
+              value={workspaceFilter ?? ''}
+              onChange={(e) => setFilterChoice({ projectId, workspaceId: e.target.value || null })}
+              className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary"
+            >
+              {filterView.options.map((opt) => (
+                <option key={opt.value || '__all__'} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <RunPickBar workspaceId={workspaceId} pick={pick} onPick={setPick} />
       <ContentCleanupBar
         key={workspaceId ?? ''}
@@ -298,15 +430,23 @@ export function RunsPanel({
         {runs.map((run) => (
           <RunRow
             key={run.id}
-            row={runRow(run, live[run.id], run.id === selected)}
+            row={runRow(run, live[run.id], run.id === selected, showWorkspaceBadge)}
             run={run}
             picked={isPicked(pick, run)}
             onPick={() => setPick((current) => togglePick(current, run.id))}
-            onSelect={() => select(run.workspaceId, run.id, run.taskId)}
+            onSelect={() => select(run.workspaceId, run.id, run.taskId, run.projectId || projectId)}
           />
         ))}
       </ul>
-      <RunTrace runId={selected} revision={revision} focus={focus} />
+      <RunTrace
+        runId={selected}
+        revision={revision}
+        focus={focus}
+        projectWorkspaces={wsInstructions.items}
+        instructionsBusy={wsInstructions.busy}
+        instructionsError={wsInstructions.error}
+        onToggleInstructions={(wsId, enabled) => void wsInstructions.toggle(wsId, enabled)}
+      />
     </section>
   );
 }
@@ -342,13 +482,27 @@ type ComposerTask = { id: string | null; line: ReturnType<typeof composerTask>; 
 function Composer(props: {
   readiness?: RunReadiness;
   workspace: WorkspaceView | null | undefined;
+  selector: ComposerWorkspaceSelector;
+  onSelectWorkspace: (workspaceId: string) => void;
+  instructionsToggle: InstructionsToggleView;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
   buffers: Buffers;
   next: NextTurn;
   task: ComposerTask;
   onStarted: (workspaceId: string, runId: string, taskId: string) => void;
   onRefused: () => void;
 }) {
-  const { readiness, workspace, buffers, next, task } = props;
+  const {
+    readiness,
+    workspace,
+    selector,
+    onSelectWorkspace,
+    instructionsToggle,
+    onToggleInstructions,
+    buffers,
+    next,
+    task,
+  } = props;
   const { input, edit: setInput } = next;
   const [error, setError] = useState<string>();
   // 没有收到受理答复的提交：重试同一内容时沿用它的幂等键。
@@ -369,10 +523,13 @@ function Composer(props: {
       props.onRefused();
     }
   };
-  // 有未保存缓冲时先由用户选择（票 51）；没有选择就不发送。
+  // 票 148 Q5：只检查目标 Workspace 与显式附件的未保存缓冲，不拦无关兄弟 Workspace 的脏草稿。
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void buffers.editor.send(send);
+    void buffers.editor.send(send, undefined, {
+      targetWorkspaceId: target.id,
+      attachments: next.attachments,
+    });
   };
   const choose = (choice: 'save' | 'diskOnly' | 'cancel') =>
     buffers.editor.resolveSend(choice, (key) => buffers.binding.snapshot(key));
@@ -382,8 +539,39 @@ function Composer(props: {
       <SendGate buffers={buffers} choose={(choice) => void choose(choice)} />
       <p className="rounded-md bg-subtle px-3 py-2 text-xs text-body">{readinessLine(readiness)}</p>
       <IsolationLine readiness={readiness} />
-      <p className="font-mono text-xs break-all text-muted">工作目录 · {target.line}</p>
-      <NextTurnLine next={next} task={task} buffers={buffers} />
+      {selector.visible ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-body">
+          <label className="flex items-center gap-2">
+            目标工作目录
+            <select
+              aria-label="下一 Run 的目标工作目录"
+              value={target.id ?? ''}
+              onChange={(e) => onSelectWorkspace(e.target.value)}
+              className="rounded-md border border-line bg-base px-2 py-1 font-mono text-xs text-primary"
+            >
+              {selector.options.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                  {opt.available ? '' : '（不可用）'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="font-mono break-all text-muted">{target.line}</span>
+          <span className="text-muted">切换仅影响下一 Run，不打断已在途执行</span>
+        </div>
+      ) : (
+        <p className="font-mono text-xs break-all text-muted">工作目录 · {target.line}</p>
+      )}
+      <NextTurnLine
+        next={next}
+        task={task}
+        buffers={buffers}
+        multiWorkspace={selector.visible}
+        workspaceLabels={selector.labels}
+        instructionsToggle={instructionsToggle}
+        onToggleInstructions={onToggleInstructions}
+      />
       <div className="flex gap-2">
         <input
           value={input}
@@ -407,11 +595,27 @@ function Composer(props: {
   );
 }
 
-/** 下一 Turn：继续哪个任务、加入的附件（可移除），以及把当前编辑器选区加入（票 60）。 */
-function NextTurnLine({ next, task, buffers }: { next: NextTurn; task: ComposerTask; buffers: Buffers }) {
+/** 下一 Turn：继续哪个任务、加入的附件（可移除）、Turn 上下文说明文件开关，以及把当前编辑器选区加入（票 60、票 148）。 */
+function NextTurnLine({
+  next,
+  task,
+  buffers,
+  multiWorkspace,
+  workspaceLabels,
+  instructionsToggle,
+  onToggleInstructions,
+}: {
+  next: NextTurn;
+  task: ComposerTask;
+  buffers: Buffers;
+  multiWorkspace: boolean;
+  workspaceLabels: ReadonlyMap<string, string>;
+  instructionsToggle: InstructionsToggleView;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
+}) {
   const [problem, setProblem] = useState<string>();
   const addSelection = () => {
-    const picked = pickSelection(buffers.state, buffers.binding.selection());
+    const picked = pickSelection(buffers.state, buffers.binding.selection(), multiWorkspace);
     setProblem(picked.problem);
     next.attach(picked.attachment);
   };
@@ -427,15 +631,36 @@ function NextTurnLine({ next, task, buffers }: { next: NextTurn; task: ComposerT
           加入编辑器选区
         </button>
       </p>
+      {instructionsToggle.shown && instructionsToggle.workspaceId && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md bg-subtle px-2.5 py-1.5 text-xs text-body">
+          <label className="flex items-center gap-1.5 font-medium text-primary">
+            <input
+              type="checkbox"
+              aria-label={`为工作目录 ${instructionsToggle.label} 加载说明文件`}
+              checked={instructionsToggle.enabled}
+              disabled={instructionsToggle.busy}
+              onChange={(e) => onToggleInstructions(instructionsToggle.workspaceId!, e.target.checked)}
+            />
+            Turn 上下文 · {instructionsToggle.label} 说明文件（AGENTS.md / CLAUDE.md）
+          </label>
+          <span className="text-muted">{instructionsToggle.statusText}</span>
+          <span className="text-muted">{instructionsToggle.note}</span>
+          <ErrorLine error={instructionsToggle.error} />
+        </div>
+      )}
       <ul aria-label="下一 Turn 的附件" className="flex flex-wrap gap-1 font-mono">
-        {next.attachments.map((attachment, index) => (
-          <li key={attachmentLabel(attachment)} className="flex items-center gap-1 rounded bg-subtle px-2 py-0.5">
-            <span className="break-all">{attachmentLabel(attachment)}</span>
-            <button type="button" aria-label="移除" onClick={() => next.remove(index)} className="text-muted">
-              ×
-            </button>
-          </li>
-        ))}
+        {next.attachments.map((attachment, index) => {
+          const label = attachmentLabel(attachment, multiWorkspace ? workspaceLabels : undefined);
+          const wsKey = attachment.kind === 'gitConflicts' ? '' : (attachment.workspaceId ?? '');
+          return (
+            <li key={`${wsKey}:${label}`} className="flex items-center gap-1 rounded bg-subtle px-2 py-0.5">
+              <span className="break-all">{label}</span>
+              <button type="button" aria-label="移除" onClick={() => next.remove(index)} className="text-muted">
+                ×
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <ErrorLine error={problem} />
     </div>
@@ -577,6 +802,12 @@ function RunRow(props: {
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
         <span className="shrink-0 font-medium text-primary">{row.label}</span>
         <span className="shrink-0 text-xs text-muted">{turnText(run.turnSeq)}</span>
+        {row.workspaceBadge && (
+          <span className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-xs text-body">
+            {row.workspaceBadge.label}
+            {row.workspaceBadge.removed ? ' · 已移除' : ''}
+          </span>
+        )}
         <span className="truncate text-muted">{row.input}</span>
         <StopButton runId={run.id} canStop={row.canStop} />
       </p>
@@ -617,7 +848,23 @@ function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
 }
 
 /** 选中 Run 的 Provider Binding 与逐次模型调用；Run 有变化时重新从宿主读取。 */
-function RunTrace({ runId, revision, focus }: { runId?: string; revision: number; focus?: string }) {
+function RunTrace({
+  runId,
+  revision,
+  focus,
+  projectWorkspaces,
+  instructionsBusy,
+  instructionsError,
+  onToggleInstructions,
+}: {
+  runId?: string;
+  revision: number;
+  focus?: string;
+  projectWorkspaces: ProjectWorkspaceView[];
+  instructionsBusy: boolean;
+  instructionsError?: string;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
+}) {
   const [detail, setDetail] = useState<RunDetail | null>();
   const [detailError, setDetailError] = useState<string>();
   const read = useMemo(() => latestOnly<RunDetail | null>(), []);
@@ -644,7 +891,18 @@ function RunTrace({ runId, revision, focus }: { runId?: string; revision: number
   return (
     <>
       <ErrorLine error={detailError ?? bookError} />
-      {shown ? <TraceDetail detail={shown} revision={revision} book={book} focus={focus} /> : null}
+      {shown ? (
+        <TraceDetail
+          detail={shown}
+          revision={revision}
+          book={book}
+          focus={focus}
+          projectWorkspaces={projectWorkspaces}
+          instructionsBusy={instructionsBusy}
+          instructionsError={instructionsError}
+          onToggleInstructions={onToggleInstructions}
+        />
+      ) : null}
     </>
   );
 }
@@ -685,16 +943,25 @@ function TraceDetail({
   revision,
   book,
   focus,
+  projectWorkspaces,
+  instructionsBusy,
+  instructionsError,
+  onToggleInstructions,
 }: {
   detail: RunDetail;
   revision: number;
   book: PriceBook;
   focus?: string;
+  projectWorkspaces: ProjectWorkspaceView[];
+  instructionsBusy: boolean;
+  instructionsError?: string;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
 }) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
   const scope = detail.binding;
   // 票 129：内容已清理的 Run 只剩骨架，原内容处显示「内容已清理」，不再提供查看。
   const cleared = detail.run.contentClearedAt !== null;
+  const runWorkspace = projectWorkspaces.find((w) => w.workspace.id === detail.run.workspaceId);
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
       <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} />
@@ -702,7 +969,18 @@ function TraceDetail({
       <h3 className="text-sm font-semibold text-primary">Trace · {traceState(detail.run, attempts)}</h3>
       <Facts facts={bindingFacts(detail.binding)} />
       <TaskUsageCard run={detail.run} revision={revision} book={book} />
-      <TurnContextCard runId={detail.run.id} turn={detail.turn} cleared={cleared} />
+      <TurnContextCard
+        runId={detail.run.id}
+        targetWorkspaceId={detail.run.workspaceId}
+        targetWorkspaceLabel={detail.run.workspaceLabel}
+        targetWorkspaceRemoved={detail.run.workspaceRemoved}
+        instructionsEnabled={runWorkspace ? !runWorkspace.instructionsDisabled : undefined}
+        instructionsBusy={instructionsBusy}
+        instructionsError={instructionsError}
+        onToggleInstructions={onToggleInstructions}
+        turn={detail.turn}
+        cleared={cleared}
+      />
       {detail.approvals.map((approval) => (
         <ApprovalCard key={approval.id} approval={approval} tools={detail.toolCalls} run={detail.run} />
       ))}
@@ -742,12 +1020,52 @@ function TraceDetail({
   );
 }
 
-/** 触发本 Run 的 Turn 的上下文记录：来源、版本与是否交给了模型；交出的内容从宿主读回（票 60）。 */
-function TurnContextCard({ runId, turn, cleared }: { runId: string; turn: TurnView; cleared: boolean }) {
-  const view = turnContextView(turn, cleared);
+/** 触发本 Run 的 Turn 的上下文记录：来源、版本与是否交给了模型；交出的内容从宿主读回（票 60、票 148）。 */
+function TurnContextCard({
+  runId,
+  targetWorkspaceId,
+  targetWorkspaceLabel,
+  targetWorkspaceRemoved,
+  instructionsEnabled,
+  instructionsBusy,
+  instructionsError,
+  onToggleInstructions,
+  turn,
+  cleared,
+}: {
+  runId: string;
+  targetWorkspaceId: string;
+  targetWorkspaceLabel: string;
+  targetWorkspaceRemoved: boolean;
+  instructionsEnabled?: boolean;
+  instructionsBusy: boolean;
+  instructionsError?: string;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
+  turn: TurnView;
+  cleared: boolean;
+}) {
+  const view = turnContextView(turn, cleared, targetWorkspaceId);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
-      <p className="font-medium text-primary">Turn 上下文</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium text-primary">
+          Turn 上下文
+          {targetWorkspaceLabel ? ` · ${targetWorkspaceLabel}${targetWorkspaceRemoved ? '（已移除）' : ''}` : ''}
+        </p>
+        {!targetWorkspaceRemoved && instructionsEnabled !== undefined && (
+          <label className="flex items-center gap-1.5 text-body">
+            <input
+              type="checkbox"
+              aria-label={`Trace 中切换 ${targetWorkspaceLabel} 说明文件加载`}
+              checked={instructionsEnabled}
+              disabled={instructionsBusy}
+              onChange={(e) => onToggleInstructions(targetWorkspaceId, e.target.checked)}
+            />
+            下一 Run 加载该工作目录说明文件
+          </label>
+        )}
+      </div>
+      <ErrorLine error={instructionsError} />
       {view.notes.map((note) => (
         <p key={note} className="text-muted">
           {note}

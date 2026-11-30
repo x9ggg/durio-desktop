@@ -249,6 +249,18 @@ pub enum CheckExecution {
 pub struct CheckEvidence {
     pub tool_call_id: String,
     pub run_id: String,
+    /// 本份证据所在 Run 的目标 Workspace ID（票 148 跨 Workspace Task 对齐）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
+    /// 本份证据所在目标 Workspace 的展示名称（末级目录名，票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_label: Option<String>,
+    /// 本份证据所在目标 Workspace 是否已软移除（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_removed: Option<bool>,
     pub plan_version: u32,
     pub item_key: String,
     /// 检查时条目的必需性。
@@ -284,6 +296,18 @@ pub enum ProblemState {
 #[serde(rename_all = "camelCase")]
 pub struct VerificationProblem {
     pub problem: LocatedProblem,
+    /// 问题所在文件所属的 Workspace ID（票 148 跨 Workspace 导航定位）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
+    /// 问题所在 Workspace 的展示名称（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_label: Option<String>,
+    /// 问题所在 Workspace 是否已软移除（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_removed: Option<bool>,
     pub item_key: String,
     pub kind: CheckKind,
     pub command: String,
@@ -447,6 +471,22 @@ pub struct VerificationView {
     pub task_id: String,
     /// 最近一个 Run（选择依据它的改动）。
     pub run_id: String,
+    /// 本 Task 所属 Project ID（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub project_id: Option<String>,
+    /// 最近一个 Run 的目标 Workspace ID（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
+    /// 最近一个 Run 的目标 Workspace 展示名称（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_label: Option<String>,
+    /// 最近一个 Run 的目标 Workspace 是否已软移除（票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_removed: Option<bool>,
     /// None：该 Task 还没有计划（早于票 67 的 Task，或计划没能保存）。
     pub plan: Option<VerificationPlan>,
     pub selection: Vec<ItemSelection>,
@@ -486,13 +526,21 @@ pub struct TaskResult {
     /// 归类依据的计划版本；没有计划时为 None。
     pub plan_version: Option<u32>,
     pub ended_with_gaps: bool,
+    /// 该 Task 涉及的各目标 Workspace 展示名称（去重、按 Run 顺序，票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_labels: Option<Vec<String>>,
 }
 
-/// 一个 Workspace 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
+/// 一个 Workspace 或 Project 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskResults {
     pub workspace_id: String,
+    /// 按项目查询时的 Project ID（票 148）；按单 Workspace 查询时为 None。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub project_id: Option<String>,
     pub tasks: Vec<TaskResult>,
     #[ts(type = "number")]
     pub judged_at: i64,

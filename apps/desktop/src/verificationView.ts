@@ -75,7 +75,10 @@ const head = (id: string) => id.slice(0, 8);
 
 export function planHeading(view: VerificationView | null): string {
   if (!view) return '还没有 Run：发出任务后显示 Verification Plan。';
-  const task = `Task ${head(view.taskId)}`;
+  const workspace = view.workspaceLabel
+    ? ` · 工作目录 ${view.workspaceLabel}${view.workspaceRemoved ? '（已移除）' : ''}`
+    : '';
+  const task = `Task ${head(view.taskId)}${workspace}`;
   const plan = view.plan;
   if (!plan) return `${task}：没有 Verification Plan（早于票 67 的任务，或计划没能保存）。`;
   const origin =
@@ -92,6 +95,10 @@ export function itemRows(view: VerificationView | null): ItemRow[] {
   return view.plan.items.map((item) => {
     const selected = view.selection.find((s) => s.itemKey === item.key);
     const judgment = view.report?.items.find((j) => j.itemKey === item.key);
+    const matchedEvidence =
+      (view.workspaceId
+        ? view.latest.find((e) => e.itemKey === item.key && e.workspaceId === view.workspaceId)
+        : undefined) ?? view.latest.find((e) => e.itemKey === item.key);
     return {
       key: item.key,
       kind: KIND[item.kind],
@@ -101,15 +108,50 @@ export function itemRows(view: VerificationView | null): ItemRow[] {
       selection: selected ? `${selected.selected ? '选入' : '未选'}：${selected.reason}` : '',
       sources: item.sources.map(sourceText),
       adjustment: adjustmentText(item),
-      evidence:
-        item.kind === 'requirement'
-          ? requirementCell(judgment)
-          : checkCell(
-              judgment,
-              view.latest.find((e) => e.itemKey === item.key),
-            ),
+      evidence: item.kind === 'requirement' ? requirementCell(judgment) : checkCell(judgment, matchedEvidence),
     };
   });
+}
+
+/** 票 148：同一跨 Workspace Task 在其他工作目录留下的检查证据（不随切根而遗漏）。 */
+export type CrossWorkspaceEvidenceRow = {
+  key: string;
+  workspaceLabel: string;
+  workspaceRemoved: boolean;
+  itemKey: string;
+  command: string;
+  conclusion: string;
+  tone: Tone;
+  facts: string;
+  notes: string[];
+};
+
+export function crossWorkspaceEvidenceRows(view: VerificationView | null): CrossWorkspaceEvidenceRow[] {
+  if (!view?.workspaceId) return [];
+  return view.latest
+    .filter((e) => e.workspaceId !== undefined && e.workspaceId !== view.workspaceId)
+    .map((e) => {
+      const [conclusion, tone] = CONCLUSION[e.result.conclusion];
+      const workspaceLabel = e.workspaceLabel ?? e.workspaceId ?? '';
+      return {
+        key: `${e.workspaceId}:${e.itemKey}:${e.toolCallId}`,
+        workspaceLabel,
+        workspaceRemoved: e.workspaceRemoved ?? false,
+        itemKey: e.itemKey,
+        command: e.command,
+        conclusion,
+        tone,
+        facts: [
+          `历史证据（来自其他工作目录）：${outcomeText(e.result.outcome)}`,
+          executionText(e.execution),
+          `计划 v${e.planVersion}`,
+          `Run ${head(e.runId)}`,
+          `ToolCall ${head(e.toolCallId)}`,
+          `被测输入 ${e.inputs.files} 个文件`,
+        ].join(' · '),
+        notes: notes(e),
+      };
+    });
 }
 
 function commandText(item: PlanItem): string {
@@ -164,14 +206,20 @@ function checkCell(judgment: ItemJudgment | undefined, evidence: CheckEvidence |
   const current = judgment ? judgedCell(judgment) : UNJUDGED;
   if (!evidence) return current;
   const label = judgment?.evidence === evidence.toolCallId ? '采用的证据' : '历史证据（不计入当前结论）';
+  const workspace = evidence.workspaceLabel
+    ? `工作目录 ${evidence.workspaceLabel}${evidence.workspaceRemoved ? '（已移除）' : ''}`
+    : '';
   const facts = [
     `${label}：${outcomeText(evidence.result.outcome)}`,
+    workspace,
     executionText(evidence.execution),
     `计划 v${evidence.planVersion}`,
     `Run ${head(evidence.runId)}`,
     `ToolCall ${head(evidence.toolCallId)}`,
     `被测输入 ${evidence.inputs.files} 个文件`,
-  ].join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return { ...current, facts, notes: [...current.notes, ...notes(evidence)] };
 }
 
@@ -239,6 +287,9 @@ export type ProblemRow = {
   color: 'text-muted' | 'text-body';
   path: string;
   at: Position;
+  workspaceId?: string;
+  workspaceLabel?: string;
+  workspaceRemoved?: boolean;
 };
 
 export function verificationProblems(view: VerificationView | null): {
@@ -259,9 +310,10 @@ export function verificationProblems(view: VerificationView | null): {
 function problemRow(p: VerificationProblem, index: number): ProblemRow {
   const { path, line, column, message } = p.problem;
   const tested = p.tested ? head(p.tested.sha256) : '未知';
+  const wsPrefix = p.workspaceLabel ? `[${p.workspaceLabel}${p.workspaceRemoved ? '（已移除）' : ''}] ` : '';
   return {
     key: `${p.toolCallId}:${index}`,
-    where: `${path}:${line}${column === null ? '' : `:${column}`}`,
+    where: `${wsPrefix}${path}:${line}${column === null ? '' : `:${column}`}`,
     message,
     source: `${KIND[p.kind]} · ${p.command} · 被测版本 ${tested}`,
     state: PROBLEM_STATE[p.state],
@@ -269,6 +321,9 @@ function problemRow(p: VerificationProblem, index: number): ProblemRow {
     color: p.state === 'current' ? 'text-body' : 'text-muted',
     path,
     at: { line, column: column === null ? 1 : column, ...(p.tested && { version: p.tested }) },
+    ...(p.workspaceId !== undefined ? { workspaceId: p.workspaceId } : {}),
+    ...(p.workspaceLabel !== undefined ? { workspaceLabel: p.workspaceLabel } : {}),
+    ...(p.workspaceRemoved !== undefined ? { workspaceRemoved: p.workspaceRemoved } : {}),
   };
 }
 
@@ -510,12 +565,13 @@ export function resultRate(results: TaskResults | null): ResultRateCell {
   return { heading, scope: resultScope(results), basis: RESULT_BASIS, gaps };
 }
 
-function resultScope({ tasks, judgedAt }: TaskResults): string {
-  if (tasks.length === 0) return '对象：当前 Workspace 还没有 Task';
+function resultScope({ tasks, judgedAt, projectId }: TaskResults): string {
+  const unit = projectId ? '当前项目（跨工作目录）' : '当前 Workspace ';
+  if (tasks.length === 0) return `对象：${unit}还没有 Task`;
   const at = (ms: number) => new Date(ms).toISOString();
   const times = tasks.map((t) => t.createdAt);
   return (
-    `对象：当前 Workspace 的 ${tasks.length} 个 Task，每个 Task 计一次，不按 Run 数计 · ` +
+    `对象：${unit}的 ${tasks.length} 个 Task，每个 Task 计一次，不按 Run 数计 · ` +
     `时间：受理于 ${at(Math.min(...times))} 至 ${at(Math.max(...times))} · 判断于 ${at(judgedAt)}`
   );
 }

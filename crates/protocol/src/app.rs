@@ -1848,7 +1848,7 @@ pub struct TurnSubmission {
     pub idempotency_key: String,
 }
 
-/// 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」）。路径相对当前 Workspace 根目录。
+/// 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」、票 148 跨 Workspace 附件）。路径相对所属 Workspace 根目录。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -1858,12 +1858,21 @@ pub struct TurnSubmission {
 pub enum AttachmentRequest {
     /// 发送时由宿主读取的合并冲突清单与进行中的 Git 操作；用于普通 Run 的辅助解决。
     GitConflicts,
-    /// 整个文件：发送时读取的磁盘版本。
-    File { path: String },
+    /// 整个文件：发送时读取的磁盘版本。`workspace_id` 省略时默认使用本次 Run 的目标 Workspace；
+    /// 显式提供时允许引用同 Project 内其他可用的 Workspace（跨 Project／已移除／不可用均拒绝）。
+    File {
+        path: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        workspace_id: Option<String>,
+    },
     /// 已保存文件中的一段选区（行号从 1 开始，含两端）。`text` 是用户选中的文本，`base` 是选区所在缓冲依据的
-    /// 磁盘版本（SHA-256）；发送时磁盘仍是该版本且包含这段文本，才作为附件。
+    /// 磁盘版本（SHA-256）；发送时磁盘仍是该版本且包含这段文本，才作为附件。`workspace_id` 省略时默认目标 Workspace。
     Selection {
         path: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        workspace_id: Option<String>,
         start_line: u32,
         end_line: u32,
         text: String,
@@ -1904,8 +1913,17 @@ pub struct RunSummary {
     pub turn_id: String,
     #[ts(type = "number")]
     pub turn_seq: i64,
+    /// 本 Run 所属 Project（票 148）；同一 Task 跨同项目 Workspace 续作时保持不变。
+    #[serde(default)]
+    pub project_id: String,
     pub workspace_id: String,
     pub workspace_root: String,
+    /// 目标 Workspace 的展示名称（取自本 Run 不可变的历史根路径末级目录名，票 148）。
+    #[serde(default)]
+    pub workspace_label: String,
+    /// 目标 Workspace 是否已从项目软移除（`workspace.removed_at IS NOT NULL`，票 148）。
+    #[serde(default)]
+    pub workspace_removed: bool,
     /// 本次已接受的用户输入（Turn）。
     pub input: String,
     pub status: RunStatus,
@@ -2283,7 +2301,15 @@ pub struct ContextItem {
     #[ts(type = "number")]
     pub ordinal: i64,
     pub role: ContextRole,
-    /// 相对 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+    /// 本项上下文的来源 Workspace ID（票 148）；早于票 148 的旧记录或无单一 Workspace 来源时为 None。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
+    /// 本项上下文的来源 Workspace 展示名称（末级目录名，票 148）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_label: Option<String>,
+    /// 相对来源 Workspace 根目录的路径；项目事实没有单一路径，为 None。
     pub path: Option<String>,
     /// 选区的行范围（含两端）；整个文件为 None。
     pub lines: Option<LineRange>,

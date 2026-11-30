@@ -71,13 +71,25 @@ static MENTION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b(npm|pnpm|yarn|bun)\s+(?:run\s+)?([A-Za-z][\w:.-]*)").unwrap());
 
 /// 从 `root` 的项目材料与当前需求发现计划；`previous` 是该 Task 上一个版本的条目（沿用其中的用户调整）。
+#[cfg(test)]
 pub fn discover(
     root: &Path,
     requirement: &[Requirement],
     previous: Option<&[PlanItem]>,
     redactor: &Redactor,
 ) -> Vec<PlanItem> {
-    let material = Material::read(root, redactor);
+    discover_with_options(root, requirement, previous, redactor, true)
+}
+
+/// 同 [`discover`]，支持按 Workspace 说明文件加载开关跳过 `AGENTS.md`/`CLAUDE.md`（票 148）。
+pub fn discover_with_options(
+    root: &Path,
+    requirement: &[Requirement],
+    previous: Option<&[PlanItem]>,
+    redactor: &Redactor,
+    include_instructions: bool,
+) -> Vec<PlanItem> {
+    let material = Material::read(root, redactor, include_instructions);
     let mut items = Vec::new();
     if !requirement.is_empty() {
         items.push(requirement_item(requirement, redactor));
@@ -200,13 +212,17 @@ struct Material {
 }
 
 impl Material {
-    fn read(root: &Path, redactor: &Redactor) -> Self {
+    fn read(root: &Path, redactor: &Redactor, include_instructions: bool) -> Self {
         let package = package(root, redactor);
-        let instruction = match read_in(root, AGENTS) {
-            Found::Absent => CLAUDE,
-            _ => AGENTS,
+        let mut found = if include_instructions {
+            let instruction = match read_in(root, AGENTS) {
+                Found::Absent => CLAUDE,
+                _ => AGENTS,
+            };
+            mentions(root, instruction, true, redactor)
+        } else {
+            Vec::new()
         };
-        let mut found = mentions(root, instruction, true, redactor);
         found.extend(mentions(root, README, false, redactor));
         let tsconfig = match read_in(root, TSCONFIG) {
             Found::Bytes(_, version) => Some(version),

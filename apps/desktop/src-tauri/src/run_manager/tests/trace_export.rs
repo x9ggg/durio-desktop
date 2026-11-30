@@ -28,6 +28,7 @@ async fn a_real_run_exports_its_trace_tool_output_and_attachment_without_the_ups
     let submission = TurnSubmission {
         attachments: vec![AttachmentRequest::File {
             path: "notes.md".into(),
+            workspace_id: None,
         }],
         ..new_turn(&fx.workspace_id, "durio-fake:shell-ok", &key())
     };

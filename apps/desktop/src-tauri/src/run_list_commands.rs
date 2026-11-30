@@ -234,3 +234,32 @@ fn list_runs_waiting_on_a_busy_store_leaves_the_async_runtime_free_for_other_com
     );
     assert_eq!(listed, workers);
 }
+
+#[test]
+fn list_runs_by_project_stays_off_delivering_thread_and_filters_workspaces() {
+    let fx = fx();
+    let project_id = fx.app.state::<Host>().runs.runs().unwrap()[0]
+        .project_id
+        .clone();
+    let (free, all_page) = deliver_while_the_store_is_busy(
+        &fx,
+        "list_runs",
+        serde_json::json!({ "projectId": project_id, "workspaceId": null, "after": null }),
+    );
+    assert!(
+        free,
+        "project list_runs must stay off the delivering thread"
+    );
+    let all_page: RunPage = serde_json::from_value(all_page.unwrap()).unwrap();
+    assert_eq!(all_page.runs.len(), 2);
+    assert_eq!(all_page.runs[0].project_id, project_id);
+
+    let (free_filtered, filtered_page) = deliver_while_the_store_is_busy(
+        &fx,
+        "list_runs",
+        serde_json::json!({ "projectId": project_id, "workspaceId": fx.workspace_id, "after": null }),
+    );
+    assert!(free_filtered);
+    let filtered_page: RunPage = serde_json::from_value(filtered_page.unwrap()).unwrap();
+    assert_eq!(filtered_page.runs.len(), 2);
+}

@@ -1211,9 +1211,9 @@ attachments: Array<AttachmentRequest>,
 gateDecision: string | null, idempotencyKey: string, };
 
 /**
- * 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」）。路径相对当前 Workspace 根目录。
+ * 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」、票 148 跨 Workspace 附件）。路径相对所属 Workspace 根目录。
  */
-export type AttachmentRequest = { "kind": "gitConflicts" } | { "kind": "file", path: string, } | { "kind": "selection", path: string, startLine: number, endLine: number, text: string, base: string, };
+export type AttachmentRequest = { "kind": "gitConflicts" } | { "kind": "file", path: string, workspaceId?: string, } | { "kind": "selection", path: string, workspaceId?: string, startLine: number, endLine: number, text: string, base: string, };
 
 /**
  * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
@@ -1232,7 +1232,19 @@ taskId: string, sessionId: string,
 /**
  * 本 Run 由哪个 Turn 触发，以及它是该 Task 的第几个 Turn（从 1 开始，按受理顺序）。
  */
-turnId: string, turnSeq: number, workspaceId: string, workspaceRoot: string, 
+turnId: string, turnSeq: number, 
+/**
+ * 本 Run 所属 Project（票 148）；同一 Task 跨同项目 Workspace 续作时保持不变。
+ */
+projectId: string, workspaceId: string, workspaceRoot: string, 
+/**
+ * 目标 Workspace 的展示名称（取自本 Run 不可变的历史根路径末级目录名，票 148）。
+ */
+workspaceLabel: string, 
+/**
+ * 目标 Workspace 是否已从项目软移除（`workspace.removed_at IS NOT NULL`，票 148）。
+ */
+workspaceRemoved: boolean, 
 /**
  * 本次已接受的用户输入（Turn）。
  */
@@ -1519,7 +1531,15 @@ export type ContextItem = {
  */
 ordinal: number, role: ContextRole, 
 /**
- * 相对 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+ * 本项上下文的来源 Workspace ID（票 148）；早于票 148 的旧记录或无单一 Workspace 来源时为 None。
+ */
+workspaceId?: string, 
+/**
+ * 本项上下文的来源 Workspace 展示名称（末级目录名，票 148）。
+ */
+workspaceLabel?: string, 
+/**
+ * 相对来源 Workspace 根目录的路径；项目事实没有单一路径，为 None。
  */
 path: string | null, 
 /**
@@ -1983,7 +2003,19 @@ export type CheckExecution = { "kind": "exited", exitCode: number, signal: numbe
 /**
  * 一份检查证据：对应计划版本与条目、关联的 ToolCall、实际命令、cwd、环境、被测输入、未保存缓冲与执行事实及结果。
  */
-export type CheckEvidence = { toolCallId: string, runId: string, planVersion: number, itemKey: string, 
+export type CheckEvidence = { toolCallId: string, runId: string, 
+/**
+ * 本份证据所在 Run 的目标 Workspace ID（票 148 跨 Workspace Task 对齐）。
+ */
+workspaceId?: string, 
+/**
+ * 本份证据所在目标 Workspace 的展示名称（末级目录名，票 148）。
+ */
+workspaceLabel?: string, 
+/**
+ * 本份证据所在目标 Workspace 是否已软移除（票 148）。
+ */
+workspaceRemoved?: boolean, planVersion: number, itemKey: string, 
 /**
  * 检查时条目的必需性。
  */
@@ -2005,7 +2037,19 @@ export type ProblemState = "current" | "changed" | "removed" | "unsaved";
 /**
  * 问题面板中来自验证输出的一条：来源命令、证据、被测版本与此刻状态。只有 `Current` 计入徽标。
  */
-export type VerificationProblem = { problem: LocatedProblem, itemKey: string, kind: CheckKind, command: string, toolCallId: string, tested: FileVersion | null, state: ProblemState, };
+export type VerificationProblem = { problem: LocatedProblem, 
+/**
+ * 问题所在文件所属的 Workspace ID（票 148 跨 Workspace 导航定位）。
+ */
+workspaceId?: string, 
+/**
+ * 问题所在 Workspace 的展示名称（票 148）。
+ */
+workspaceLabel?: string, 
+/**
+ * 问题所在 Workspace 是否已软移除（票 148）。
+ */
+workspaceRemoved?: boolean, itemKey: string, kind: CheckKind, command: string, toolCallId: string, tested: FileVersion | null, state: ProblemState, };
 
 /**
  * 完成判断中的一项：当前计划条目此刻的条件结论、依据，以及最近的证据为何不再适用。
@@ -2124,6 +2168,22 @@ export type VerificationView = { taskId: string,
  */
 runId: string, 
 /**
+ * 本 Task 所属 Project ID（票 148）。
+ */
+projectId?: string, 
+/**
+ * 最近一个 Run 的目标 Workspace ID（票 148）。
+ */
+workspaceId?: string, 
+/**
+ * 最近一个 Run 的目标 Workspace 展示名称（票 148）。
+ */
+workspaceLabel?: string, 
+/**
+ * 最近一个 Run 的目标 Workspace 是否已软移除（票 148）。
+ */
+workspaceRemoved?: boolean, 
+/**
  * None：该 Task 还没有计划（早于票 67 的 Task，或计划没能保存）。
  */
 plan: VerificationPlan | null, selection: Array<ItemSelection>, 
@@ -2153,12 +2213,20 @@ export type TaskResult = { taskId: string, createdAt: number, runCount: number, 
 /**
  * 归类依据的计划版本；没有计划时为 None。
  */
-planVersion: number | null, endedWithGaps: boolean, };
+planVersion: number | null, endedWithGaps: boolean, 
+/**
+ * 该 Task 涉及的各目标 Workspace 展示名称（去重、按 Run 顺序，票 148）。
+ */
+workspaceLabels?: Array<string>, };
 
 /**
- * 一个 Workspace 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
+ * 一个 Workspace 或 Project 全部 Task 的结果（按受理时间），在 `judged_at` 重算。
  */
-export type TaskResults = { workspaceId: string, tasks: Array<TaskResult>, judgedAt: number, };
+export type TaskResults = { workspaceId: string, 
+/**
+ * 按项目查询时的 Project ID（票 148）；按单 Workspace 查询时为 None。
+ */
+projectId?: string, tasks: Array<TaskResult>, judgedAt: number, };
 
 /**
  * 命令授权中默认范围之外的一项资源及其来源（票 08「执行授权」、票 57）。

@@ -69,7 +69,7 @@ pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
 pub use projects::{
     AddWorkspaceStored, ArchiveStored, OpenedWorkspace, ProjectRecord, RelocateCommitStored,
-    RelocatePreviewStored, RelocateTarget, StoredProjectWorkspace,
+    RelocatePreviewStored, RelocateTarget, RunTargetLookup, StoredProjectWorkspace,
 };
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
@@ -79,6 +79,7 @@ pub(crate) use review::BatchWriters;
 pub(crate) use review::RecordedAcceptance;
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
+pub(crate) use terminals::workspace_label;
 pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
@@ -1278,6 +1279,10 @@ pub(crate) const MIGRATIONS: &[&str] = &["
         CHECK (identity_changed_at IS NULL OR (relocated_at IS NOT NULL AND identity_changed_at <= relocated_at));
     ALTER TABLE change_batch ADD COLUMN relocation_identity_broken INTEGER NOT NULL DEFAULT 0
         CHECK (relocation_identity_broken IN (0, 1));
+", "
+    -- 票 148：Turn 上下文记录来源 Workspace（跨 Workspace 附件与非目标兄弟 Workspace 说明文件未加载归属）。
+    -- 旧记录升级后 workspace_id 为 NULL，不猜造历史来源；新写入记录其实际来源 Workspace。
+    ALTER TABLE turn_context ADD COLUMN workspace_id TEXT REFERENCES workspace(id);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1464,9 +1469,19 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 145 的重新定位连续性列（只用于尚未发生重新定位的旧库升级测试夹具）。
+    /// 撤去票 148 的 Turn 上下文来源 Workspace 列（只用于尚未记录跨 Workspace 上下文的旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_turn_context_workspace_for_test(&self) {
+        self.inject_failure_for_test(
+            "UPDATE turn_context SET workspace_id = NULL;
+             ALTER TABLE turn_context DROP COLUMN workspace_id;",
+        );
+    }
+
+    /// 撤去票 145 的重新定位连续性列（连同其后票 148 的 turn_context 列；只用于尚未发生重新定位的旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_workspace_relocation_for_test(&self) {
+        self.revert_turn_context_workspace_for_test();
         self.inject_failure_for_test(
             "ALTER TABLE change_batch DROP COLUMN relocation_identity_broken;
              ALTER TABLE workspace DROP COLUMN identity_changed_at;

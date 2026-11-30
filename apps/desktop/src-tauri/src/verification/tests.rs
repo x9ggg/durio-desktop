@@ -2259,3 +2259,281 @@ fn verification_view_releases_core_store_lock_before_impact_diffing() {
         "code change in settled batch must select script:test: {test_sel:?}"
     );
 }
+
+/// 票 148 Seam ①：跨 Workspace Task（Turn 1 Repo A → Turn 2 Repo B）的 Verification 对齐：
+/// - 项目级 `view_for` 与 `task_results_for` 准确返回最新目标 Workspace、保留两根证据且不互相覆盖；
+/// - 切到 Repo B 后，Repo A 的检查证据不误复用为 Repo B 通过（标明目标工作目录已切换），且不拦截 Repo B 跑检查；
+/// - Repo A 证据的问题条目仍按 Repo A 的磁盘与草稿核对，并携带 Repo A 的 `workspace_id` / `workspace_label`。
+#[tokio::test]
+async fn cross_workspace_task_verification_aligns_plans_evidence_problems_and_project_task_results()
+{
+    let mut s = service();
+    let tc_dir = tempfile::tempdir().unwrap();
+    let area = s.store.lock().unwrap().area().clone();
+    let toolchain = crate::test_support::registered_toolchain(
+        tc_dir.path(),
+        &area,
+        &tc_dir.path().join("exec"),
+        &s.store,
+    )
+    .await;
+    s.verification = Verification::new(s.store.clone(), s.blobs.clone(), toolchain);
+    let repo_b = sample();
+    repo_b.write(
+        "package.json",
+        r#"{"scripts":{"test":"node --test","build":"node build.js"}}"#,
+    );
+    repo_b.write("src/b.js", "export const b = 1;\n");
+
+    let project_id = s
+        .store
+        .lock()
+        .unwrap()
+        .workspaces()
+        .unwrap()
+        .into_iter()
+        .find(|w| w.id == s.workspace_id)
+        .unwrap()
+        .project_id;
+    let home = tempfile::tempdir().unwrap();
+    let protected =
+        crate::workspace::ProtectedDirs::new(home.path(), s.store.lock().unwrap().area().root());
+    let root_b = crate::workspace::check(&repo_b.root, &protected).unwrap();
+    let crate::store::AddWorkspaceStored::Added {
+        workspace: ws_b, ..
+    } = s
+        .store
+        .lock()
+        .unwrap()
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    else {
+        panic!("repo B must be added to project");
+    };
+
+    let register_call = |run_id: &str, root: &str, command: &str, exit_code: i32| -> String {
+        let mut store = s.store.lock().unwrap();
+        let req_id = format!("{run_id}-req");
+        let model_call_id = format!("{run_id}-call");
+        store.inject_failure_for_test(&format!(
+            "INSERT OR IGNORE INTO model_request VALUES ('{req_id}', '{run_id}', 1, 'agent', 1);
+             INSERT INTO tool_call_proposal VALUES ('{run_id}', '{model_call_id}', '{req_id}');"
+        ));
+        let id = store
+            .register_tool_call(&crate::store::NewToolCall {
+                run_id,
+                provider_call_id: &format!("{model_call_id}|fc"),
+                model_call_id: &model_call_id,
+                tool: "bash",
+                command,
+                workspace_root: root,
+                executor: "executionSupervisor",
+                proposed_by: &req_id,
+            })
+            .unwrap();
+        let output = s.blobs.put(b"check output\n", "text/plain").unwrap();
+        store
+            .finish_tool_call(
+                &id,
+                &crate::store::ToolCallEnd {
+                    git_effects: None,
+                    state: &crate::store::ToolEnd::Exited {
+                        exit_code,
+                        signal: None,
+                    },
+                    output: Some(&output),
+                    stop_requested: false,
+                    host_stop: None,
+                    process: None,
+                },
+            )
+            .unwrap();
+        id
+    };
+    let current_env = || {
+        let (_, tools) = s.verification.toolchain.checked_execution().unwrap();
+        CheckEnvironment {
+            variables: vec![],
+            tools: super::tool_lines(&tools),
+        }
+    };
+
+    // Turn 1 在 Repo A：发现计划并跑出一条含定位问题的失败检查。
+    s.project.write("src/a.js", "export const a = 1;\n");
+    let task_id = s.run("r1-a");
+    let cmd_a = s
+        .store
+        .lock()
+        .unwrap()
+        .latest_plan(&task_id)
+        .unwrap()
+        .unwrap()
+        .items
+        .into_iter()
+        .find(|i| i.key == "script:test")
+        .unwrap()
+        .command
+        .unwrap();
+    let fail_out = "src/a.js:1:1: error TS2322: broken in repo A\nnot ok 1 - repo A test\n";
+    let started_a = super::start(
+        &s.store,
+        &s.blobs,
+        "r1-a",
+        &s.workspace_id,
+        s.project.root.to_str().unwrap(),
+        &cmd_a,
+        current_env(),
+    )
+    .unwrap()
+    .expect("matched script:test in repo A");
+    let call_a = register_call("r1-a", s.project.root.to_str().unwrap(), &cmd_a, 1);
+    super::finish(
+        &s.store,
+        started_a,
+        &call_a,
+        CheckExecution::Exited {
+            exit_code: 1,
+            signal: None,
+        },
+        Some(fail_out),
+    );
+    s.finish("r1-a");
+
+    // Turn 2 续作同一 Task 到 Repo B。
+    let r1_detail = s.store.lock().unwrap().run_detail("r1-a").unwrap().unwrap();
+    let draft_b = super::draft(
+        &s.store,
+        &repo_b.root,
+        Some(&task_id),
+        "continue in repo B",
+        &Redactor::default(),
+    )
+    .unwrap();
+    let r2 = s.bare_run(&ws_b.id, "r2-b", Some(&r1_detail.run));
+    super::save(&s.store, &r2.task_id, &r2.turn_id, &draft_b);
+    let cmd_b = s
+        .store
+        .lock()
+        .unwrap()
+        .latest_plan(&task_id)
+        .unwrap()
+        .unwrap()
+        .items
+        .into_iter()
+        .find(|i| i.key == "script:test")
+        .unwrap()
+        .command
+        .unwrap();
+
+    // 切到 Repo B 后（Repo B 尚未跑测试）：项目级 view 应显示 Repo B 目标，
+    // Repo A 的旧证据因目标工作目录已切换而失效，且问题条目仍指向 Repo A 且状态为 Current。
+    let before_b_check = s
+        .verification
+        .view_for(Some(&project_id), None, None)
+        .unwrap()
+        .expect("project view exists");
+    assert_eq!(before_b_check.task_id, task_id);
+    assert_eq!(
+        before_b_check.workspace_id.as_deref(),
+        Some(ws_b.id.as_str())
+    );
+    let test_judge = before_b_check
+        .report
+        .as_ref()
+        .unwrap()
+        .items
+        .iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap();
+    assert_eq!(test_judge.conclusion, Conclusion::Unverified);
+    assert!(
+        test_judge
+            .stale
+            .iter()
+            .any(|reason| reason.contains("目标工作目录已切换")),
+        "expected workspace switch staleness: {:?}",
+        test_judge.stale
+    );
+    assert_eq!(before_b_check.problems.len(), 1);
+    assert_eq!(
+        before_b_check.problems[0].workspace_id.as_deref(),
+        Some(s.workspace_id.as_str())
+    );
+    assert_eq!(
+        before_b_check.problems[0].state,
+        ProblemState::Current,
+        "Repo A problem must be checked against Repo A disk, not Repo B"
+    );
+
+    // 在 Repo B 运行 script:test（门控绝不被 Repo A 的证据挡住）并通过。
+    let started_b = super::start(
+        &s.store,
+        &s.blobs,
+        "r2-b",
+        &ws_b.id,
+        &ws_b.root_path,
+        &cmd_b,
+        current_env(),
+    )
+    .unwrap()
+    .expect("repo B check is not held by repo A evidence");
+    let call_b = register_call("r2-b", &ws_b.root_path, &cmd_b, 0);
+    super::finish(
+        &s.store,
+        started_b,
+        &call_b,
+        CheckExecution::Exited {
+            exit_code: 0,
+            signal: None,
+        },
+        Some(
+            "ℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 10.0\n",
+        ),
+    );
+    s.finish("r2-b");
+
+    let after_b_check = s
+        .verification
+        .view_for(Some(&project_id), None, None)
+        .unwrap()
+        .unwrap();
+    // 两个 Workspace 的最新 script:test 证据均保留，互不覆盖。
+    assert_eq!(after_b_check.latest.len(), 2);
+    assert!(
+        after_b_check
+            .latest
+            .iter()
+            .any(|e| e.workspace_id.as_deref() == Some(s.workspace_id.as_str()))
+    );
+    assert!(
+        after_b_check
+            .latest
+            .iter()
+            .any(|e| e.workspace_id.as_deref() == Some(ws_b.id.as_str()))
+    );
+    // Repo B 的 script:test 结论为通过。
+    let b_judge = after_b_check
+        .report
+        .as_ref()
+        .unwrap()
+        .items
+        .iter()
+        .find(|i| i.item_key == "script:test")
+        .unwrap();
+    assert_eq!(b_judge.conclusion, Conclusion::Passed);
+    assert_eq!(b_judge.evidence.as_deref(), Some(call_b.as_str()));
+
+    // 项目级 task_results 只计该跨根 Task 一次，run_count == 2，并列出两个涉及的工作目录。
+    let results = s
+        .verification
+        .task_results_for(Some(&project_id), None)
+        .unwrap();
+    assert_eq!(results.project_id.as_deref(), Some(project_id.as_str()));
+    assert_eq!(results.tasks.len(), 1);
+    assert_eq!(results.tasks[0].task_id, task_id);
+    assert_eq!(results.tasks[0].run_count, 2);
+    assert_eq!(
+        results.tasks[0].workspace_labels.as_ref().map(Vec::len),
+        Some(2)
+    );
+}

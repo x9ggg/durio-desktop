@@ -359,12 +359,16 @@ fn the_verification_plan_reaches_the_model_with_the_project_facts_and_is_recorde
 }
 
 fn file(p: &str) -> AttachmentRequest {
-    AttachmentRequest::File { path: p.into() }
+    AttachmentRequest::File {
+        path: p.into(),
+        workspace_id: None,
+    }
 }
 
 fn selection(p: &str, start: u32, end: u32, text: &str, base: &[u8]) -> AttachmentRequest {
     AttachmentRequest::Selection {
         path: p.into(),
+        workspace_id: None,
         start_line: start,
         end_line: end,
         text: text.into(),
@@ -587,5 +591,232 @@ fn a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_b
         fx.prepare("go", &[selection("s.txt", 0, 1, "a", base)])
             .is_err(),
         "lines start at 1"
+    );
+}
+
+/// 票 148 Seam ①：说明文件目标独占、按 Workspace 关闭开关、非目标兄弟 Workspace 绝不注入且显式记为 NotLoaded，
+/// 以及外部修改说明文件后下一次准备自动重新读取。
+#[test]
+fn target_exclusive_instructions_toggle_sibling_not_loaded_and_external_reload() {
+    let fx = fx();
+    let repo_b = tempfile::tempdir().unwrap();
+    fx.write("AGENTS.md", "SYNTHETIC_TARGET_A_V1");
+    std::fs::write(
+        repo_b.path().join("AGENTS.md"),
+        "SYNTHETIC_SIBLING_B_AGENTS",
+    )
+    .unwrap();
+    std::fs::write(
+        repo_b.path().join("CLAUDE.md"),
+        "SYNTHETIC_SIBLING_B_CLAUDE",
+    )
+    .unwrap();
+
+    let siblings = [SiblingWorkspace {
+        id: "ws-b".into(),
+        label: "repo-b".into(),
+        root: repo_b.path().canonicalize().unwrap(),
+        available: true,
+    }];
+
+    // 1. 默认开启：仅注入目标 Repo A 的 AGENTS.md；兄弟 Repo B 绝不注入，并显式记入 NotLoaded。
+    let first = prepare_in_project(
+        TargetContext {
+            workspace_id: Some("ws-a"),
+            root: &fx.root,
+            instructions_disabled: false,
+            siblings: &siblings,
+        },
+        "hello",
+        &[],
+        &Redactor::new([]),
+        &fx.blobs,
+        None,
+    )
+    .unwrap();
+    assert_eq!(first.instructions.len(), 1);
+    assert_eq!(first.instructions[0].content, "SYNTHETIC_TARGET_A_V1");
+    assert!(
+        !first
+            .instructions
+            .iter()
+            .any(|i| i.content.contains("SYNTHETIC_SIBLING_B"))
+    );
+
+    let sibling_records: Vec<_> = first
+        .records
+        .iter()
+        .filter(|r| {
+            r.role == ContextRole::InstructionFile && r.workspace_id.as_deref() == Some("ws-b")
+        })
+        .collect();
+    assert_eq!(
+        sibling_records.len(),
+        2,
+        "records both AGENTS.md and CLAUDE.md of sibling"
+    );
+    for rec in sibling_records {
+        assert_eq!(
+            rec.outcome,
+            ContextOutcome::NotLoaded(SIBLING_INSTRUCTIONS_NOT_LOADED_REASON.into())
+        );
+    }
+
+    // 2. 外部编辑 Repo A 的 AGENTS.md 后，下一次准备自动读取新内容。
+    fx.write("AGENTS.md", "SYNTHETIC_TARGET_A_V2");
+    let reloaded = prepare_in_project(
+        TargetContext {
+            workspace_id: Some("ws-a"),
+            root: &fx.root,
+            instructions_disabled: false,
+            siblings: &siblings,
+        },
+        "hello again",
+        &[],
+        &Redactor::new([]),
+        &fx.blobs,
+        None,
+    )
+    .unwrap();
+    assert_eq!(reloaded.instructions[0].content, "SYNTHETIC_TARGET_A_V2");
+
+    // 3. 关闭目标 Repo A 说明文件开关：不注入任何说明文件，并记录 NotLoaded("已按 Workspace 关闭说明文件加载")。
+    let disabled = prepare_in_project(
+        TargetContext {
+            workspace_id: Some("ws-a"),
+            root: &fx.root,
+            instructions_disabled: true,
+            siblings: &siblings,
+        },
+        "no instructions",
+        &[],
+        &Redactor::new([]),
+        &fx.blobs,
+        None,
+    )
+    .unwrap();
+    assert!(
+        disabled.instructions.is_empty(),
+        "disabled target must not inject any instruction file"
+    );
+    let target_record = disabled
+        .records
+        .iter()
+        .find(|r| {
+            r.role == ContextRole::InstructionFile && r.workspace_id.as_deref() == Some("ws-a")
+        })
+        .expect("disabled target instruction is recorded");
+    assert_eq!(
+        target_record.outcome,
+        ContextOutcome::NotLoaded(INSTRUCTIONS_DISABLED_REASON.into())
+    );
+    let sibling_still_recorded = disabled.records.iter().any(|r| {
+        r.role == ContextRole::InstructionFile
+            && r.workspace_id.as_deref() == Some("ws-b")
+            && r.outcome == ContextOutcome::NotLoaded(SIBLING_INSTRUCTIONS_NOT_LOADED_REASON.into())
+    });
+    assert!(sibling_still_recorded);
+}
+
+/// 票 148 Seam ①：跨 Workspace 附件允许同项目可用兄弟目录（记录来源 `workspace_id` + 相对路径），
+/// 拒绝不可用、已移除或跨项目目录。
+#[test]
+fn cross_workspace_attachments_accept_available_sibling_and_reject_unavailable_or_foreign() {
+    let fx = fx();
+    let repo_b = tempfile::tempdir().unwrap();
+    let repo_off = tempfile::tempdir().unwrap();
+    let b_source = "line1\nexport const B = 42;\nline3\n";
+    std::fs::create_dir_all(repo_b.path().join("src")).unwrap();
+    std::fs::write(repo_b.path().join("src/b.ts"), b_source).unwrap();
+
+    let siblings = [
+        SiblingWorkspace {
+            id: "ws-b".into(),
+            label: "backend".into(),
+            root: repo_b.path().canonicalize().unwrap(),
+            available: true,
+        },
+        SiblingWorkspace {
+            id: "ws-off".into(),
+            label: "offline-repo".into(),
+            root: repo_off.path().canonicalize().unwrap(),
+            available: false,
+        },
+    ];
+    let target = TargetContext {
+        workspace_id: Some("ws-a"),
+        root: &fx.root,
+        instructions_disabled: false,
+        siblings: &siblings,
+    };
+
+    // 同项目可用兄弟的文件与选区附件均受理并记录来源 workspace_id。
+    let ok = prepare_in_project(
+        target,
+        "inspect backend",
+        &[
+            AttachmentRequest::File {
+                path: "src/b.ts".into(),
+                workspace_id: Some("ws-b".into()),
+            },
+            AttachmentRequest::Selection {
+                path: "src/b.ts".into(),
+                workspace_id: Some("ws-b".into()),
+                start_line: 2,
+                end_line: 2,
+                text: "export const B = 42;".into(),
+                base: crate::editor::version(b_source.as_bytes()).sha256,
+            },
+        ],
+        &Redactor::new([]),
+        &fx.blobs,
+        None,
+    )
+    .unwrap();
+    let attached: Vec<_> = ok
+        .records
+        .iter()
+        .filter(|r| r.role == ContextRole::Attachment)
+        .collect();
+    assert_eq!(attached.len(), 2);
+    assert_eq!(attached[0].workspace_id.as_deref(), Some("ws-b"));
+    assert_eq!(attached[0].path.as_deref(), Some("src/b.ts"));
+    assert_eq!(attached[1].workspace_id.as_deref(), Some("ws-b"));
+    assert!(ok.prompt_text.contains(r#"workspace="backend""#));
+    assert!(ok.prompt_text.contains(r#"workspaceId="ws-b""#));
+
+    // 不可用兄弟目录明确拒绝。
+    let unavailable_err = prepare_in_project(
+        target,
+        "try offline",
+        &[AttachmentRequest::File {
+            path: "a.ts".into(),
+            workspace_id: Some("ws-off".into()),
+        }],
+        &Redactor::new([]),
+        &fx.blobs,
+        None,
+    )
+    .err()
+    .expect("unavailable sibling must be rejected");
+    assert!(unavailable_err.contains("不可用"), "{unavailable_err}");
+
+    // 跨项目／未知／已移除目录明确拒绝。
+    let foreign_err = prepare_in_project(
+        target,
+        "try foreign",
+        &[AttachmentRequest::File {
+            path: "secret.ts".into(),
+            workspace_id: Some("ws-other-project".into()),
+        }],
+        &Redactor::new([]),
+        &fx.blobs,
+        None,
+    )
+    .err()
+    .expect("foreign workspace must be rejected");
+    assert!(
+        foreign_err.contains("不属于当前项目") || foreign_err.contains("已移除"),
+        "{foreign_err}"
     );
 }

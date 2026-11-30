@@ -4,7 +4,7 @@
 // 用户决定。展示的一切都经宿主读回；判断都在 verificationView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_RUN_CHANGED,
@@ -12,6 +12,7 @@ import {
   type DecisionOutcome,
   type FileWatchEvent,
   type Necessity,
+  type ProjectView,
   type TaskResults,
   type VerificationView,
   type WorkspaceView,
@@ -21,6 +22,7 @@ import { LITERAL } from './literalInput.ts';
 import { composerTarget } from './runView.ts';
 import { createWatchCoalescer } from './watchCoalesce.ts';
 import {
+  crossWorkspaceEvidenceRows,
   itemRows,
   NECESSITY,
   decisionForms,
@@ -41,19 +43,33 @@ import {
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 const TONE = { ok: 'text-ok', err: 'text-err', active: 'text-active', muted: 'text-muted' } as const;
 
-/** 当前 Workspace 的 Verification；Run 变化、文件变化与回到窗口时经防抖单飞合流重新读取。 */
-function useVerification(workspaceId: string | undefined, onError: (e: unknown) => void) {
+/** 当前 Project／Task／Workspace 的 Verification；Run 变化、项目任意根文件变化与回到窗口时经防抖单飞合流重新读取。 */
+function useVerification(
+  projectId: string | undefined,
+  workspaceId: string | undefined,
+  taskId: string | null | undefined,
+  watchedWorkspaceIds: ReadonlySet<string>,
+  onError: (e: unknown) => void,
+) {
   const [view, setView] = useState<VerificationView | null>(null);
+  const watchedRef = useRef(watchedWorkspaceIds);
+  watchedRef.current = watchedWorkspaceIds;
+  const hasScope = Boolean(projectId || workspaceId || taskId);
   const coalescer = useMemo(
     () =>
-      workspaceId
+      hasScope
         ? createWatchCoalescer<VerificationView | null>({
-            read: () => invoke<VerificationView | null>('verification_view', { workspaceId }),
+            read: () =>
+              invoke<VerificationView | null>('verification_view', {
+                projectId: projectId ?? null,
+                workspaceId: workspaceId ?? null,
+                taskId: taskId ?? null,
+              }),
             onValue: setView,
             onError,
           })
         : undefined,
-    [workspaceId, onError],
+    [hasScope, projectId, workspaceId, taskId, onError],
   );
   const refresh = useCallback(() => {
     if (!coalescer) return setView(null);
@@ -66,7 +82,7 @@ function useVerification(workspaceId: string | undefined, onError: (e: unknown) 
     }
     let active = true;
     const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
-      if (active && payload.workspaceId === workspaceId) coalescer.schedule();
+      if (active && watchedRef.current.has(payload.workspaceId)) coalescer.schedule();
     };
     const onEvent = () => {
       if (active) coalescer.schedule();
@@ -80,20 +96,32 @@ function useVerification(workspaceId: string | undefined, onError: (e: unknown) 
       subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
       window.removeEventListener('focus', onEvent);
     };
-  }, [coalescer, workspaceId]);
+  }, [coalescer]);
   return { view, refresh };
 }
 
 export function VerificationPanel({
   workspace,
+  project,
+  taskId,
   editor,
 }: {
   workspace: WorkspaceView | null | undefined;
+  project?: ProjectView | null;
+  taskId?: string | null;
   editor: Editor;
 }) {
   const [error, setError] = useState<string>();
   const failed = useCallback((e: unknown) => setError(String(e)), []);
-  const { view, refresh } = useVerification(composerTarget(workspace).id, failed);
+  const projectId = project?.project.id;
+  const workspaceId = composerTarget(workspace).id;
+  const watchedWorkspaceIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const w of project?.workspaces ?? []) ids.add(w.workspace.id);
+    if (workspaceId) ids.add(workspaceId);
+    return ids;
+  }, [project?.workspaces, workspaceId]);
+  const { view, refresh } = useVerification(projectId, workspaceId, taskId, watchedWorkspaceIds, failed);
   const adjust = (key: string, form: AdjustForm) =>
     void submitAdjust((request) => invoke<AdjustOutcome>('adjust_verification', { request }), view, key, form)
       .then(setError, failed)
@@ -103,6 +131,7 @@ export function VerificationPanel({
       .then(setError, failed)
       .finally(refresh);
   const problems = verificationProblems(view);
+  const crossWorkspaceEvidence = crossWorkspaceEvidenceRows(view);
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-1 text-[15px] font-semibold text-primary">Verification</h2>
@@ -112,12 +141,37 @@ export function VerificationPanel({
         {error}
       </p>
       <ReportSection view={view} decide={decide} />
-      <ResultRateSection workspaceId={composerTarget(workspace).id} view={view} onError={failed} />
+      <ResultRateSection projectId={projectId} workspaceId={workspaceId} view={view} onError={failed} />
       <ul className="mt-3 flex flex-col gap-3">
         {itemRows(view).map((row) => (
           <ItemView key={row.key} row={row} adjust={adjust} />
         ))}
       </ul>
+      {crossWorkspaceEvidence.length > 0 && (
+        <div className="mt-4 flex flex-col gap-1 text-xs">
+          <p className="font-medium text-primary">同任务其他工作目录的检查证据</p>
+          <ul className="flex flex-col gap-2">
+            {crossWorkspaceEvidence.map((row) => (
+              <li key={row.key} className="rounded-md bg-subtle p-2.5">
+                <p className="flex flex-wrap items-baseline gap-2">
+                  <span className="rounded border border-line px-1 font-mono text-body">
+                    {row.workspaceLabel}
+                    {row.workspaceRemoved ? ' · 已移除' : ''}
+                  </span>
+                  <span className="font-mono break-all text-primary">{row.command}</span>
+                  <span className={TONE[row.tone]}>{row.conclusion}</span>
+                </p>
+                <p className="mt-1 font-mono break-all text-muted">{row.facts}</p>
+                {row.notes.map((note) => (
+                  <p key={note} className="text-active">
+                    {note}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mt-4 flex flex-col gap-1 text-xs">
         <p className="font-medium text-primary">
           {problems.heading}（{problems.badge}）
@@ -128,7 +182,7 @@ export function VerificationPanel({
             <li key={item.key}>
               <button
                 type="button"
-                onClick={() => void editor.navigate(item.path, item.at)}
+                onClick={() => void editor.navigate(item.path, item.at, item.workspaceId)}
                 className={`text-left break-all ${item.color}`}
               >
                 {item.where} {item.message}{' '}
@@ -144,24 +198,30 @@ export function VerificationPanel({
   );
 }
 
-/** 票 75：当前 Workspace 的 Task 结果率；Verification 重新读取后随之重读。 */
+/** 票 75／148：当前项目（跨工作目录）或单 Workspace 的 Task 结果率；Verification 重新读取后随之重读。 */
 function ResultRateSection(props: {
+  projectId: string | undefined;
   workspaceId: string | undefined;
   view: VerificationView | null;
   onError: (e: unknown) => void;
 }) {
-  const { workspaceId, view, onError } = props;
+  const { projectId, workspaceId, view, onError } = props;
   const [results, setResults] = useState<TaskResults | null>(null);
+  const hasScope = Boolean(projectId || workspaceId);
   const coalescer = useMemo(
     () =>
-      workspaceId
+      hasScope
         ? createWatchCoalescer<TaskResults>({
-            read: () => invoke<TaskResults>('task_results', { workspaceId }),
+            read: () =>
+              invoke<TaskResults>('task_results', {
+                projectId: projectId ?? null,
+                workspaceId: workspaceId ?? null,
+              }),
             onValue: setResults,
             onError,
           })
         : undefined,
-    [workspaceId, onError],
+    [hasScope, projectId, workspaceId, onError],
   );
   useEffect(() => () => coalescer?.cancel(), [coalescer]);
   useEffect(() => {

@@ -1,10 +1,18 @@
-// 下一 Turn 的附件、继续的任务与 Turn 上下文记录的展示规则（票 60，纯函数）。附件的内容与版本只由宿主在发送时
+// 下一 Turn 的附件、继续的任务与 Turn 上下文记录的展示规则（票 60、票 148，纯函数）。附件的内容与版本只由宿主在发送时
 // 读取并记录；这里只决定加入什么、怎样显示宿主记下的事实。
-import type { AttachmentRequest, ContextItem, RunSummary, TurnView } from '@durio/protocol';
+import type {
+  AttachmentRequest,
+  ContextItem,
+  ProjectWorkspaceView,
+  RunSummary,
+  TurnView,
+  WorkspaceView,
+} from '@durio/protocol';
 import type { Tone } from './runView.ts';
 import { isDirty, type EditorState, type Tab } from './editorView.ts';
-import { selectedEntry, type TreeState } from './fileTreeView.ts';
+import { isMultiRootTree, selectedEntry, workspaceRootLabels, type TreeState } from './fileTreeView.ts';
 import { CLEARED } from './contentCleanupView.ts';
+import { workspaceDirName } from './projectView.ts';
 
 /** 下一 Turn 的附件及其操作（工作台持有，文件树、编辑器与发送框共用）。 */
 export type TurnDraft = { input: string; attachments: AttachmentRequest[] };
@@ -42,9 +50,11 @@ export function removeAttachment(list: AttachmentRequest[], index: number): Atta
 
 const linesText = (start: number, end: number) => (start === end ? `第 ${start} 行` : `第 ${start}–${end} 行`);
 
-export function attachmentLabel(item: AttachmentRequest): string {
+export function attachmentLabel(item: AttachmentRequest, workspaceLabels?: ReadonlyMap<string, string>): string {
   if (item.kind === 'gitConflicts') return 'Git 合并冲突（发送时快照）';
-  return item.kind === 'file' ? item.path : `${item.path} ${linesText(item.startLine, item.endLine)}`;
+  const base = item.kind === 'file' ? item.path : `${item.path} ${linesText(item.startLine, item.endLine)}`;
+  const wsLabel = item.workspaceId ? workspaceLabels?.get(item.workspaceId) : undefined;
+  return wsLabel ? `[${wsLabel}] ${base}` : base;
 }
 
 /** Monaco 选区的最小形状（便于在没有 Monaco 的环境里测试）。 */
@@ -64,19 +74,24 @@ export function selectionFrom<R extends EditorRange>(
   };
 }
 
-/** 把当前标签的选区加入下一 Turn：没有打开的标签时说明。 */
+/** 把当前标签的选区加入下一 Turn：没有打开的标签时说明。多 Workspace 项目始终记录来源 `workspaceId`。 */
 export function pickSelection(
-  state: Pick<EditorState, 'tabs' | 'active'>,
+  state: Pick<EditorState, 'tabs' | 'active' | 'workspaceId'>,
   selection: Selection | undefined,
+  multiWorkspace = false,
 ): { attachment?: AttachmentRequest; problem?: string } {
   const tab = state.tabs.find((t) => t.key === state.active);
-  return tab ? selectionAttachment(tab, selection) : { problem: '没有打开的文件' };
+  if (!tab) return { problem: '没有打开的文件' };
+  const includeWorkspaceId = multiWorkspace || (tab.workspaceId !== undefined && tab.workspaceId !== state.workspaceId);
+  return selectionAttachment(tab, selection, includeWorkspaceId);
 }
 
-/** 文件树中选中的文件作为附件；没有选中或选中的不是文件时为 undefined。 */
+/** 文件树中选中的文件作为附件；多根树自动附带来源 `workspaceId`，单根保持省略（默认目标 Workspace）。 */
 export function treeAttachment(state: TreeState): AttachmentRequest | undefined {
   const entry = selectedEntry(state);
-  return entry?.kind === 'file' ? { kind: 'file', path: entry.path } : undefined;
+  if (entry?.kind !== 'file') return undefined;
+  const workspaceId = isMultiRootTree(state) ? state.selectedWorkspaceId : undefined;
+  return workspaceId ? { kind: 'file', path: entry.path, workspaceId } : { kind: 'file', path: entry.path };
 }
 
 /**
@@ -86,6 +101,7 @@ export function treeAttachment(state: TreeState): AttachmentRequest | undefined 
 export function selectionAttachment(
   tab: Tab,
   selection: Selection | undefined,
+  includeWorkspaceId = false,
 ): { attachment?: AttachmentRequest; problem?: string } {
   const path = tab.file.inWorkspace;
   if (path === null) return { problem: '不在当前 Workspace 内的文件不能加入下一 Turn' };
@@ -97,7 +113,15 @@ export function selectionAttachment(
   const endLine = atLineStart ? selection.endLine - 1 : selection.endLine;
   const text = atLineStart ? selection.text.replace(/\r?\n$/, '') : selection.text;
   return {
-    attachment: { kind: 'selection', path, startLine: selection.startLine, endLine, text, base: tab.base.sha256 },
+    attachment: {
+      kind: 'selection',
+      path,
+      ...(includeWorkspaceId && tab.workspaceId ? { workspaceId: tab.workspaceId } : {}),
+      startLine: selection.startLine,
+      endLine,
+      text,
+      base: tab.base.sha256,
+    },
   };
 }
 
@@ -113,8 +137,8 @@ export function composerTask(runs: RunSummary[], taskId: string | null): { line:
   return { line: `继续任务「${first.input}」· 这次是第 ${latest.turnSeq + 1} 轮`, continuing: true };
 }
 
-/** 用户选中或刚受理的 Run、下一输入续作的 Task（「新任务」清除后为 null），以及二者所属的 Workspace。 */
-export type Picked = { workspaceId: string; task: string | null; run?: string };
+/** 用户选中或刚受理的 Run、下一输入续作的 Task（「新任务」清除后为 null），以及二者所属的 Workspace／Project。 */
+export type Picked = { workspaceId: string; projectId?: string; task: string | null; run?: string };
 
 export function resetTaskSelection(picked: Picked | undefined): Picked | undefined {
   return picked && { ...picked, task: null };
@@ -134,6 +158,150 @@ export function inWorkspace(
   return { runs: here, task: mine?.task ?? null, run: mine?.run };
 }
 
+/**
+ * 票 148：多 Workspace 项目的 Run 与续作选择：
+ * - 同一 Project 内切换 Composer 目标 Workspace 保留当前续作 Task（Turn 1 在 Repo A → Turn 2 切到 Repo B 续作同一 Task）；
+ * - 切换至另一 Project 时不沿用旧项目的选择；
+ * - Run 列表支持全部 Workspace 或单 Workspace 筛选。
+ */
+export function inProjectScope(
+  runs: RunSummary[],
+  projectId: string | undefined,
+  workspaceFilter: string | null,
+  picked: Picked | undefined,
+  projectWorkspaceIds?: ReadonlySet<string>,
+): { runs: RunSummary[]; task: string | null; run?: string } {
+  const inProject = (r: RunSummary) =>
+    projectId !== undefined
+      ? r.projectId
+        ? r.projectId === projectId
+        : (projectWorkspaceIds?.has(r.workspaceId) ?? true)
+      : false;
+  const visible = runs.filter((r) => inProject(r) && (workspaceFilter === null || r.workspaceId === workspaceFilter));
+  const mine =
+    picked &&
+    projectId !== undefined &&
+    (picked.projectId !== undefined
+      ? picked.projectId === projectId
+      : (projectWorkspaceIds?.has(picked.workspaceId) ?? false))
+      ? picked
+      : undefined;
+  return { runs: visible, task: mine?.task ?? null, run: mine?.run };
+}
+
+/** 票 148：Composer 目标 Workspace 选择器模型（单 Workspace 隐藏，多 Workspace 展示；切换只作用于下一 Run）。 */
+export type ComposerWorkspaceOption = {
+  id: string;
+  label: string;
+  rootPath: string;
+  available: boolean;
+};
+
+export type ComposerWorkspaceSelector = {
+  visible: boolean;
+  target: WorkspaceView | null | undefined;
+  options: ComposerWorkspaceOption[];
+  labels: ReadonlyMap<string, string>;
+};
+
+export function composerWorkspaceSelector(
+  workspaces: WorkspaceView[],
+  selectedWorkspaceId: string | undefined,
+  fallbackWorkspace: WorkspaceView | null | undefined,
+): ComposerWorkspaceSelector {
+  if (workspaces.length === 0) {
+    return { visible: false, target: fallbackWorkspace, options: [], labels: new Map() };
+  }
+  const labels = workspaceRootLabels(workspaces.map((w) => ({ id: w.workspace.id, rootPath: w.workspace.rootPath })));
+  const options: ComposerWorkspaceOption[] = workspaces.map((w) => ({
+    id: w.workspace.id,
+    label: labels.get(w.workspace.id) ?? workspaceDirName(w.workspace.rootPath),
+    rootPath: w.workspace.rootPath,
+    available: w.directory.state === 'available',
+  }));
+  const chosen =
+    workspaces.find((w) => w.workspace.id === selectedWorkspaceId) ??
+    workspaces.find((w) => w.workspace.id === fallbackWorkspace?.workspace.id) ??
+    workspaces.find((w) => w.directory.state === 'available') ??
+    workspaces[0];
+  return {
+    visible: workspaces.length > 1,
+    target: chosen,
+    options,
+    labels,
+  };
+}
+
+/** 票 148：Run 列表的 Workspace 筛选选项（全部工作目录 / 单个工作目录，含历史已移除目录）。 */
+export type RunFilterOption = { value: string; label: string; removed: boolean };
+
+export function runWorkspaceFilterOptions(
+  workspaces: WorkspaceView[],
+  runs: RunSummary[],
+): { shown: boolean; options: RunFilterOption[] } {
+  const labels = workspaceRootLabels(workspaces.map((w) => ({ id: w.workspace.id, rootPath: w.workspace.rootPath })));
+  const seen = new Set<string>();
+  const options: RunFilterOption[] = [{ value: '', label: '全部工作目录', removed: false }];
+  for (const w of workspaces) {
+    seen.add(w.workspace.id);
+    options.push({
+      value: w.workspace.id,
+      label: labels.get(w.workspace.id) ?? workspaceDirName(w.workspace.rootPath),
+      removed: false,
+    });
+  }
+  for (const run of runs) {
+    if (seen.has(run.workspaceId)) continue;
+    seen.add(run.workspaceId);
+    const base = run.workspaceLabel || workspaceDirName(run.workspaceRoot);
+    options.push({
+      value: run.workspaceId,
+      label: run.workspaceRemoved ? `${base}（已移除）` : base,
+      removed: run.workspaceRemoved,
+    });
+  }
+  return { shown: options.length > 2, options };
+}
+
+/** 票 148：TurnContext 区域内按 Workspace 切换 `AGENTS.md`/`CLAUDE.md` 加载开关的视图模型。 */
+export type InstructionsToggleView = {
+  shown: boolean;
+  workspaceId?: string;
+  label: string;
+  enabled: boolean;
+  busy: boolean;
+  statusText: string;
+  note: string;
+  error?: string;
+};
+
+export function instructionsToggleView(
+  target: WorkspaceView | null | undefined,
+  projectWorkspaces: ProjectWorkspaceView[],
+  busy: boolean,
+  error?: string,
+  labels?: ReadonlyMap<string, string>,
+): InstructionsToggleView {
+  if (!target) {
+    return { shown: false, label: '', enabled: true, busy: false, statusText: '', note: '', error };
+  }
+  const entry = projectWorkspaces.find((w) => w.workspace.id === target.workspace.id);
+  const enabled = entry ? !entry.instructionsDisabled : true;
+  const label = labels?.get(target.workspace.id) ?? workspaceDirName(target.workspace.rootPath);
+  return {
+    shown: true,
+    workspaceId: target.workspace.id,
+    label,
+    enabled,
+    busy,
+    statusText: enabled
+      ? '说明文件加载：已开启（AGENTS.md 优先，回退 CLAUDE.md）'
+      : '说明文件加载：已关闭（下一 Run 不注入，记为未加载）',
+    note: '仅作用于目标工作目录与下一 Run，不修改已在途的 Run；非目标工作目录绝不注入。',
+    error,
+  };
+}
+
 export type ContextRow = { ordinal: number; title: string; detail: string; tone: Tone; viewable: boolean };
 
 const ROLE: Record<ContextItem['role'], string> = {
@@ -148,10 +316,20 @@ const GATE: Partial<Record<NonNullable<TurnView['gateChoice']>, string>> = {
   diskOnly: '发送前未保存门控：只用磁盘版发送，未保存的修改没有包含在内',
 };
 
-/** 角色、路径与选区行范围，没有的部分略去。 */
-function itemTitle({ role, path, lines }: ContextItem): string {
+/** 角色、来源 Workspace（多根或跨根项）、路径与选区行范围，没有的部分略去。 */
+function itemTitle(
+  { role, workspaceId, workspaceLabel, path, lines }: ContextItem,
+  targetWorkspaceId?: string,
+): string {
+  const showWorkspace =
+    workspaceLabel &&
+    (targetWorkspaceId === undefined ||
+      workspaceId !== targetWorkspaceId ||
+      role === 'instructionFile' ||
+      role === 'attachment');
+  const target = [showWorkspace ? `[${workspaceLabel}]` : '', path ?? ''].filter(Boolean).join(' ');
   const range = lines && linesText(lines.start, lines.end);
-  return [[ROLE[role], path].filter(Boolean).join(' · '), range].filter(Boolean).join(' ');
+  return [[ROLE[role], target].filter(Boolean).join(' · '), range].filter(Boolean).join(' ');
 }
 
 function itemState(item: ContextItem): { detail: string; tone: Tone } {
@@ -178,7 +356,11 @@ function itemState(item: ContextItem): { detail: string; tone: Tone } {
  * Turn 的上下文记录：来源、版本，以及内容是否交给了模型；没有记录时如实说明。内容已清理（票 129）时来源与版本
  * 照常列出，交给模型的内容不能再查看。
  */
-export function turnContextView(turn: TurnView, cleared = false): { notes: string[]; rows: ContextRow[] } {
+export function turnContextView(
+  turn: TurnView,
+  cleared = false,
+  targetWorkspaceId?: string,
+): { notes: string[]; rows: ContextRow[] } {
   const notes: string[] = [];
   const gate = turn.gateChoice === null ? undefined : GATE[turn.gateChoice];
   if (gate) notes.push(gate);
@@ -188,7 +370,7 @@ export function turnContextView(turn: TurnView, cleared = false): { notes: strin
   }
   const rows = turn.context.map((item) => ({
     ordinal: item.ordinal,
-    title: itemTitle(item),
+    title: itemTitle(item, targetWorkspaceId),
     ...(cleared ? { detail: CLEARED, tone: 'active' as Tone } : itemState(item)),
     viewable: !cleared && item.state.state === 'sent',
   }));

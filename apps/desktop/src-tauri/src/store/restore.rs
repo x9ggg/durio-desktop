@@ -215,7 +215,7 @@ impl CoreStore {
             .collect()
     }
 
-    /// 某个 Task 最近一次 Turn 受理之后，其 Workspace 中由恢复写入的路径与改动（按记下结局的先后）。
+    /// 某个 Task 最近一次 Turn 受理之后，该 Task 涉及的各 Workspace 中由恢复写入的路径与改动（按记下结局的先后）。
     pub fn restored_since_task(
         &self,
         task_id: &str,
@@ -226,7 +226,7 @@ impl CoreStore {
                  JOIN checkpoint_restore x ON x.id = i.restore_id
                  JOIN change_batch b ON b.id = x.batch_id
                  WHERE json_extract(i.outcome, '$.outcome') = 'restored'
-                   AND b.workspace_id = (SELECT workspace_id FROM run WHERE task_id = ?1 LIMIT 1)
+                   AND b.workspace_id IN (SELECT DISTINCT workspace_id FROM run WHERE task_id = ?1)
                    AND i.ended_at >= (SELECT max(accepted_at) FROM run WHERE task_id = ?1)
                  ORDER BY i.ended_at, i.rowid",
             )?

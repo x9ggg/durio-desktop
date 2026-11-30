@@ -1,6 +1,7 @@
 // 编辑器的展示规则与打开／保存流程（票 50）。文件内容、版本与保存结果全部来自宿主；
 // 缓冲是否未保存只按 Monaco 模型的修订号与行尾判断。
 import type {
+  AttachmentRequest,
   BufferDraft,
   BufferGateEvent,
   BufferGateRequest,
@@ -49,6 +50,11 @@ type QuitBufferApproval = BufferVersion & { choice: QuitBufferChoice };
 export type Send = (decision: string | undefined) => Promise<void>;
 /** 未保存门控放行的操作：默认是发送任务；票 97 的切换分支沿用同一门控。 */
 export type GatePurpose = 'switch';
+/** 票 148 Q5 定向门控范围：只检查目标 Workspace 内与显式附带文件的脏缓冲，不拦无关兄弟 Workspace 的草稿。 */
+export type SendGateScope = {
+  targetWorkspaceId?: string;
+  attachments?: AttachmentRequest[];
+};
 export type SaveAction = 'overwrite' | 'reload';
 /** 最近一次没有成功的保存：说明、可选的操作，以及「覆盖」所依据的那个磁盘版本。 */
 export type SaveProblem = { tone: Tone; text: string; actions: SaveAction[]; overwriteBase?: string };
@@ -127,7 +133,7 @@ export type EditorState = {
   syncByWorkspace?: Record<string, SyncState>;
   comparing?: { key: string; disk: OpenedFile };
   savingAs?: { key: string; decision?: string; problem?: string };
-  sendGate?: { problem?: string; purpose?: GatePurpose };
+  sendGate?: { problem?: string; purpose?: GatePurpose; scope?: SendGateScope };
   hostGate?: { request: BufferGateRequest; problem?: string };
   recovery?: { damaged: Array<{ target: string; detail: string; workspaceId?: string }>; error?: string };
   reveal?: Reveal;
@@ -735,8 +741,8 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
       watch: () => Promise<AnyWatchState>,
       snapshot?: (key: string) => Snapshot,
     ) => projectChanged(s, target, watch, snapshot),
-    /** 发送任务：没有未保存缓冲时直接发送；否则等门控的选择，保存成功或只用磁盘版才发送。 */
-    send: (go: Send, purpose?: GatePurpose) => sendTask(s, go, purpose),
+    /** 发送任务（票 51／148 Q5）：只核对目标 Workspace 与显式附件的脏缓冲；没有时直接发送，否则等门控选择。 */
+    send: (go: Send, purpose?: GatePurpose, scope?: SendGateScope) => sendTask(s, go, purpose, scope),
     /** 票 97：Git 切换等面板操作完成后，按真实读取核对全部打开的标签。 */
     recheck: async () =>
       void (await verify(
@@ -1060,7 +1066,7 @@ const GATE_TEXT = {
 /** 未保存门控：列出的文件、说明与三个选择；只在门控为 `purpose` 打开时显示。 */
 export function sendGateView(state: EditorState, purpose?: GatePurpose) {
   if (!state.sendGate || state.sendGate.purpose !== purpose) return undefined;
-  const files = unsavedInWorkspace(state).map((t) => ({ key: t.key, name: shownName(t) }));
+  const files = unsavedForSendGate(state, state.sendGate.scope).map((t) => ({ key: t.key, name: shownName(t) }));
   return { files, problem: state.sendGate.problem, ...GATE_TEXT[purpose ?? 'task'] };
 }
 
@@ -1128,8 +1134,22 @@ export function saveAsProblem(outcome: Exclude<SaveAsOutcome, { outcome: 'saved'
 // —— 票 51 的流程 ——
 
 const unsavedTabs = (state: EditorState) => state.tabs.filter((t) => editable(t) && isDirty(t));
-const unsavedInWorkspace = (state: EditorState) =>
-  unsavedTabs(state).filter((t) => t.workspaceId === state.workspaceId);
+
+/** 票 148 Q5 定向门控：只筛出属于目标 Workspace 的脏缓冲，以及被显式附加的同项目跨 Workspace 文件的脏缓冲。 */
+export function unsavedForSendGate(state: EditorState, scope?: SendGateScope): Tab[] {
+  const targetWorkspaceId = scope?.targetWorkspaceId ?? state.workspaceId;
+  const attached: Array<{ workspaceId: string | undefined; path: string }> = [];
+  for (const item of scope?.attachments ?? []) {
+    if (item.kind === 'file' || item.kind === 'selection') {
+      attached.push({ workspaceId: item.workspaceId ?? targetWorkspaceId, path: item.path });
+    }
+  }
+  return unsavedTabs(state).filter((tab) => {
+    if (tab.workspaceId === targetWorkspaceId) return true;
+    if (tab.file.inWorkspace === null) return false;
+    return attached.some((item) => item.workspaceId === tab.workspaceId && item.path === tab.file.inWorkspace);
+  });
+}
 
 function externalOf(disk: DiskState, base: FileVersion): External | undefined {
   switch (disk.state) {
@@ -1833,9 +1853,9 @@ function moveTab(s: Session, tab: Tab, file: OpenedFile, workspaceId: string | u
   persistCurrentProjectTabs(s);
 }
 
-async function sendTask(s: Session, go: Send, purpose?: GatePurpose) {
+async function sendTask(s: Session, go: Send, purpose?: GatePurpose, scope?: SendGateScope) {
   s.pendingSend = go;
-  if (askSend(s, purpose)) await go(undefined);
+  if (askSend(s, purpose, scope)) await go(undefined);
 }
 
 /** 门控的选择允许发送时发送等着的任务，并把放行它的决定交给发送（票 60：受理时绑定到这个 Turn）。 */
@@ -1845,15 +1865,20 @@ async function chooseSend(s: Session, choice: 'save' | 'diskOnly' | 'cancel', sn
   return decision !== undefined;
 }
 
-function askSend(s: Session, purpose?: GatePurpose): boolean {
-  if (unsavedInWorkspace(s.state).length === 0) return true;
-  update(s, { sendGate: { purpose } });
+function askSend(s: Session, purpose?: GatePurpose, scope?: SendGateScope): boolean {
+  if (unsavedForSendGate(s.state, scope).length === 0) return true;
+  update(s, { sendGate: { purpose, scope } });
   return false;
 }
 
 /** 记下发送门控的决定；记不下时说明原因，返回 undefined（不保存也不发送）。 */
-async function decide(s: Session, choice: GateChoice, tabs: Tab[]): Promise<string | undefined> {
-  const workspaceId = s.state.workspaceId ?? '';
+async function decide(
+  s: Session,
+  choice: GateChoice,
+  tabs: Tab[],
+  targetWorkspaceId?: string,
+): Promise<string | undefined> {
+  const workspaceId = targetWorkspaceId ?? s.state.workspaceId ?? '';
   const epoch = s.workspaceEpoch;
   const files = tabs.map((t) => ({ target: t.key, base: t.base.sha256 }));
   try {
@@ -1876,8 +1901,9 @@ async function resolveSend(
 ): Promise<string | undefined> {
   const epoch = s.workspaceEpoch;
   const purpose = s.state.sendGate?.purpose;
-  const tabs = unsavedInWorkspace(s.state);
-  const decision = await decide(s, choice, tabs);
+  const scope = s.state.sendGate?.scope;
+  const tabs = unsavedForSendGate(s.state, scope);
+  const decision = await decide(s, choice, tabs, scope?.targetWorkspaceId);
   if (decision === undefined) return undefined;
   if (choice === 'cancel') {
     update(s, { sendGate: undefined });
@@ -1908,9 +1934,10 @@ async function saveAll(s: Session, tabs: Tab[], snapshot: (key: string) => Snaps
 }
 
 async function gateSaveAs(s: Session, key: string) {
-  const tab = find(s, key);
-  if (tab?.workspaceId !== s.state.workspaceId) return;
-  const decision = tab && (await decide(s, 'saveAs', [tab]));
+  const scope = s.state.sendGate?.scope;
+  const tab = unsavedForSendGate(s.state, scope).find((t) => t.key === key);
+  if (!tab) return;
+  const decision = await decide(s, 'saveAs', [tab], scope?.targetWorkspaceId ?? tab.workspaceId);
   if (decision) update(s, { savingAs: { key, decision } });
 }
 

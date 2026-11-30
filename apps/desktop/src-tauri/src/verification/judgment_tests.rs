@@ -116,6 +116,9 @@ fn evidence(
     CheckEvidence {
         tool_call_id: format!("call-{key}-{at}"),
         run_id: "run-1".into(),
+        workspace_id: None,
+        workspace_label: None,
+        workspace_removed: None,
         plan_version: 1,
         item_key: key.into(),
         necessity: Necessity::Required,
@@ -179,6 +182,8 @@ fn evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_
         .insert("docs/notes.md".into(), version("notes"));
     for (what, now) in [("unchanged", project()), ("only documents", readme)] {
         let current = Current {
+            workspace_id: None,
+            workspace_label: None,
             manifest: &now,
             tools: Ok(&tools),
             restored: &[("README.md".into(), 20)],
@@ -197,6 +202,8 @@ fn evidence_whose_command_differs_only_in_unquoted_whitespace_still_applies() {
     let tested = project();
     let tools = tools();
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &tested,
         tools: Ok(&tools),
         restored: &[],
@@ -340,6 +347,8 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
     ];
     for (what, item, tested, now, tools, restored, words) in cases {
         let current = Current {
+            workspace_id: None,
+            workspace_label: None,
             manifest: &now,
             tools: Ok(tools),
             restored,
@@ -351,6 +360,8 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
     for (what, at) in [("before", 9), ("as it started", 10)] {
         let restored = [("src/a.js".to_owned(), at)];
         let current = Current {
+            workspace_id: None,
+            workspace_label: None,
             manifest: &now,
             tools: Ok(&tools),
             restored: &restored,
@@ -370,6 +381,8 @@ fn changed_inputs_are_named_by_kind_and_long_lists_are_cut_short() {
     let tools = tools();
     let reason = |now: Manifest| {
         let current = Current {
+            workspace_id: None,
+            workspace_label: None,
             manifest: &now,
             tools: Ok(&tools),
             restored: &[],
@@ -423,6 +436,8 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     let same = requirement(&["Build a todo app"]);
     let now = project();
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &now,
         tools: Ok(&tools),
         restored: &[],
@@ -438,6 +453,8 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     ));
     let docs = with("README.md", Some("# todo v2"));
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &docs,
         tools: Ok(&tools),
         restored: &[],
@@ -451,6 +468,8 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     );
     let restored = [("src/a.js".to_owned(), 11)];
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &now,
         tools: Ok(&tools),
         restored: &restored,
@@ -475,6 +494,8 @@ fn a_requirement_confirmation_whose_source_input_was_erased_cannot_be_verified()
     let tools = tools();
     let now = project();
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &now,
         tools: Ok(&tools),
         restored: &[],
@@ -536,6 +557,8 @@ fn the_report_passes_only_when_every_required_item_has_applicable_passing_eviden
     let tools = tools();
     let now = project();
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &now,
         tools: Ok(&tools),
         restored: &[],
@@ -649,6 +672,8 @@ fn the_report_passes_only_when_every_required_item_has_applicable_passing_eviden
 
     let changed = with("src/a.js", Some("export const a = 2;"));
     let later = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &changed,
         tools: Ok(&tools),
         restored: &[],
@@ -919,6 +944,8 @@ fn a_requirement_confirmation_whose_source_input_was_cleaned_cannot_be_verified(
     let tools = tools();
     let now = project();
     let current = Current {
+        workspace_id: None,
+        workspace_label: None,
         manifest: &now,
         tools: Ok(&tools),
         restored: &[],

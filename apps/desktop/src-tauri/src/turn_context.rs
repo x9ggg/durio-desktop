@@ -11,7 +11,7 @@
 //!   附件不能按原样发送，整次提交不受理（不显示为已发送）。
 //! - 交给模型的每份内容先落盘为 Blob，再由受理事务引用（ADR 0001）；之后文件怎么变都不改写它们。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use durio_protocol::app::{AttachmentRequest, ContextRole, FileVersion, LineRange};
 use durio_protocol::control::InstructionText;
@@ -31,6 +31,10 @@ mod git_conflicts;
 
 /// 说明文件与项目事实各自的注入上限（票 23：说明文件注入 ≤ 32 KiB）。
 pub const INJECTION_LIMIT: usize = 32 * 1024;
+/// 目标 Workspace 关闭说明文件加载时记录的未加载原因（票 148）。
+pub const INSTRUCTIONS_DISABLED_REASON: &str = "已按 Workspace 关闭说明文件加载";
+/// 同项目非目标活动 Workspace 的说明文件不自动注入，显式记录的未加载原因（票 148）。
+pub const SIBLING_INSTRUCTIONS_NOT_LOADED_REASON: &str = "非本次目标工作目录，需要时读取";
 /// 单个文件的读取上限，也是单个附件的上限（票 11：附件单个 ≤ 32 MB）。测试中缩小，只核对边界。
 #[cfg(not(test))]
 const READ_LIMIT: u64 = 32 * 1024 * 1024;
@@ -60,9 +64,28 @@ pub struct Prepared {
     pub project_facts: Option<String>,
 }
 
+/// 同项目内非目标的活动（未软移除）兄弟 Workspace（票 148）。
+#[derive(Debug, Clone)]
+pub struct SiblingWorkspace {
+    pub id: String,
+    pub label: String,
+    pub root: PathBuf,
+    pub available: bool,
+}
+
+/// 准备一个 Turn 上下文时的目标 Workspace 与同项目兄弟 Workspace 范围（票 148）。
+#[derive(Debug, Clone, Copy)]
+pub struct TargetContext<'a> {
+    pub workspace_id: Option<&'a str>,
+    pub root: &'a Path,
+    pub instructions_disabled: bool,
+    pub siblings: &'a [SiblingWorkspace],
+}
+
 /// 准备 `root`（Workspace 根目录）下一个 Turn 的上下文。附件不能按原样发送或内容没能保存时为 Err（原因）；
 /// 说明文件与清单的问题只记为缺口。先读取、核对全部附件，再保存任何内容。`plan` 是宿主的 Verification Plan
 /// 摘要（票 67），接在项目事实之后交给模型并一同记为项目事实。
+#[cfg(test)]
 pub fn prepare(
     root: &Path,
     input: &str,
@@ -71,9 +94,37 @@ pub fn prepare(
     blobs: &BlobStore,
     plan: Option<&str>,
 ) -> Result<Prepared, String> {
+    prepare_in_project(
+        TargetContext {
+            workspace_id: None,
+            root,
+            instructions_disabled: false,
+            siblings: &[],
+        },
+        input,
+        attachments,
+        redactor,
+        blobs,
+        plan,
+    )
+}
+
+/// 在多 Workspace 项目上下文中准备下一个 Turn 的上下文（票 148）：
+/// - 附件允许引用同项目内其他可用兄弟 Workspace（记录来源 `workspace_id` + 相对路径），跨项目／已移除／不可用均拒绝；
+/// - 说明文件只加载目标 Workspace 的 `AGENTS.md`（优先）或 `CLAUDE.md`（回退，32 KiB 截断）；
+/// - 目标已关闭说明文件时记录 `NotLoaded("已按 Workspace 关闭说明文件加载")` 且不注入；
+/// - 同项目其他未移除兄弟 Workspace 的说明文件绝不注入，显式记录为 `NotLoaded("非本次目标工作目录，需要时读取")` 并带来源 `workspace_id`。
+pub fn prepare_in_project(
+    target: TargetContext<'_>,
+    input: &str,
+    attachments: &[AttachmentRequest],
+    redactor: &Redactor,
+    blobs: &BlobStore,
+    plan: Option<&str>,
+) -> Result<Prepared, String> {
     let attached = attachments
         .iter()
-        .map(|request| attachment(root, request, redactor))
+        .map(|request| attachment(target, request, redactor))
         .collect::<Result<Vec<_>, _>>()?;
     let total: usize = attached
         .iter()
@@ -85,9 +136,10 @@ pub fn prepare(
             "附件合计 {total} 字节，超过一个 Turn 的上限 {TURN_LIMIT} 字节"
         ));
     }
-    let instructions = instruction_files(root, redactor);
-    let (manifests, facts) = project_manifests(root, plan, redactor);
-    let prompt_text = compose(input, &attached);
+    let mut instructions = instruction_files(target, redactor);
+    instructions.extend(sibling_instruction_files(target.siblings));
+    let (manifests, facts) = project_manifests(target.root, target.workspace_id, plan, redactor);
+    let prompt_text = compose(input, &attached, target.workspace_id);
     let prompt = save(blobs, &redactor.redact(&prompt_text))?;
     let injected = injected_instructions(&instructions, attachments);
     let project_facts = facts
@@ -134,6 +186,8 @@ fn injected_instructions(
 /// 尚未保存内容的一项记录。
 struct Pending {
     role: ContextRole,
+    workspace_id: Option<String>,
+    workspace_label: Option<String>,
     path: Option<String>,
     lines: Option<LineRange>,
     version: Option<FileVersion>,
@@ -152,11 +206,19 @@ impl Pending {
     fn at(role: ContextRole, path: &str, version: Option<FileVersion>, outcome: Outcome) -> Self {
         Self {
             role,
+            workspace_id: None,
+            workspace_label: None,
             path: Some(path.to_owned()),
             lines: None,
             version,
             outcome,
         }
+    }
+
+    fn with_workspace(mut self, workspace_id: Option<&str>, workspace_label: Option<&str>) -> Self {
+        self.workspace_id = workspace_id.map(str::to_owned);
+        self.workspace_label = workspace_label.map(str::to_owned);
+        self
     }
 
     fn sent_text(&self) -> Option<&str> {
@@ -180,6 +242,7 @@ impl Pending {
         };
         Ok(ContextRecord {
             role: self.role,
+            workspace_id: self.workspace_id,
             path: self.path,
             lines: self.lines,
             version: self.version,
@@ -248,19 +311,23 @@ fn text_of(bytes: &[u8], redactor: &Redactor) -> Result<String, String> {
 
 // —— 说明文件 ——
 
-/// 按优先级的说明文件记录（见模块说明）。
-fn instruction_files(root: &Path, redactor: &Redactor) -> Vec<Pending> {
-    let agents = instruction(root, AGENTS, redactor);
+/// 按优先级的目标 Workspace 说明文件记录（见模块说明与票 148）。
+fn instruction_files(target: TargetContext<'_>, redactor: &Redactor) -> Vec<Pending> {
+    if target.instructions_disabled {
+        return disabled_instruction_files(target.root, target.workspace_id);
+    }
+    let agents = instruction(target.root, target.workspace_id, AGENTS, redactor);
     let shadowed = match agents.outcome {
-        Outcome::Absent => return vec![agents, instruction(root, CLAUDE, redactor)],
+        Outcome::Absent => {
+            return vec![
+                agents,
+                instruction(target.root, target.workspace_id, CLAUDE, redactor),
+            ];
+        }
         Outcome::Missing(_) => "AGENTS.md 存在但没能读取，不改用 CLAUDE.md",
         _ => "Workspace 根目录已有 AGENTS.md，按优先级不加载",
     };
-    let claude = match read_in(root, CLAUDE) {
-        Found::Absent => None,
-        Found::Bytes(_, v) => Some(Some(v)),
-        Found::Problem(_) => Some(None),
-    };
+    let claude = probe_instruction_file(target.root, CLAUDE);
     let not_loaded = claude.map(|version| {
         Pending::at(
             ContextRole::InstructionFile,
@@ -268,11 +335,80 @@ fn instruction_files(root: &Path, redactor: &Redactor) -> Vec<Pending> {
             version,
             Outcome::NotLoaded(shadowed.into()),
         )
+        .with_workspace(target.workspace_id, None)
     });
     std::iter::once(agents).chain(not_loaded).collect()
 }
 
-fn instruction(root: &Path, name: &str, redactor: &Redactor) -> Pending {
+/// 目标 Workspace 关闭说明文件加载时，不注入任何说明文件，显式记录 `NotLoaded`（票 148）。
+fn disabled_instruction_files(root: &Path, workspace_id: Option<&str>) -> Vec<Pending> {
+    let mut records = Vec::new();
+    for name in [AGENTS, CLAUDE] {
+        if let Some(version) = probe_instruction_file(root, name) {
+            records.push(
+                Pending::at(
+                    ContextRole::InstructionFile,
+                    name,
+                    version,
+                    Outcome::NotLoaded(INSTRUCTIONS_DISABLED_REASON.into()),
+                )
+                .with_workspace(workspace_id, None),
+            );
+        }
+    }
+    if records.is_empty() {
+        records.push(
+            Pending::at(
+                ContextRole::InstructionFile,
+                AGENTS,
+                None,
+                Outcome::NotLoaded(INSTRUCTIONS_DISABLED_REASON.into()),
+            )
+            .with_workspace(workspace_id, None),
+        );
+    }
+    records
+}
+
+/// 同项目非目标活动 Workspace 的说明文件绝不注入，显式记录为未加载并携带来源 `workspace_id`（票 148）。
+fn sibling_instruction_files(siblings: &[SiblingWorkspace]) -> Vec<Pending> {
+    let mut records = Vec::new();
+    for sibling in siblings {
+        if !sibling.available {
+            continue;
+        }
+        for name in [AGENTS, CLAUDE] {
+            if let Some(version) = probe_instruction_file(&sibling.root, name) {
+                records.push(
+                    Pending::at(
+                        ContextRole::InstructionFile,
+                        name,
+                        version,
+                        Outcome::NotLoaded(SIBLING_INSTRUCTIONS_NOT_LOADED_REASON.into()),
+                    )
+                    .with_workspace(Some(&sibling.id), Some(&sibling.label)),
+                );
+            }
+        }
+    }
+    records
+}
+
+/// 探测根目录下是否存在说明文件：存在时返回 `Some(Option<FileVersion>)`，不存在返回 `None`。
+fn probe_instruction_file(root: &Path, name: &str) -> Option<Option<FileVersion>> {
+    match read_in(root, name) {
+        Found::Absent => None,
+        Found::Bytes(_, v) => Some(Some(v)),
+        Found::Problem(_) => Some(None),
+    }
+}
+
+fn instruction(
+    root: &Path,
+    workspace_id: Option<&str>,
+    name: &str,
+    redactor: &Redactor,
+) -> Pending {
     let (version, outcome) = match read_in(root, name) {
         Found::Absent => (None, Outcome::Absent),
         Found::Problem(reason) => (None, Outcome::Missing(reason)),
@@ -285,6 +421,7 @@ fn instruction(root: &Path, name: &str, redactor: &Redactor) -> Pending {
         },
     };
     Pending::at(ContextRole::InstructionFile, name, version, outcome)
+        .with_workspace(workspace_id, None)
 }
 
 /// 不超过注入上限的前缀（落在字符边界上），以及是否截断。
@@ -305,26 +442,33 @@ fn truncated(mut text: String) -> (String, bool) {
 /// 清单的记录，以及由它们得出的项目事实与其后的 Verification Plan 摘要（票 67；两者都没有时为 None）。
 fn project_manifests(
     root: &Path,
+    workspace_id: Option<&str>,
     plan: Option<&str>,
     redactor: &Redactor,
 ) -> (Vec<Pending>, Option<Pending>) {
-    let (package_record, package) = package_json(root);
+    let (package_record, package) = package_json(root, workspace_id);
     let mut records = vec![package_record];
     let lock_entries = scan_lockfiles(root);
     for entry in &lock_entries {
         match &entry.outcome {
-            LockfileOutcome::Present(version) => records.push(Pending::at(
-                ContextRole::ProjectManifest,
-                entry.name,
-                Some(version.clone()),
-                Outcome::Read,
-            )),
-            LockfileOutcome::Problem(reason) => records.push(Pending::at(
-                ContextRole::ProjectManifest,
-                entry.name,
-                None,
-                Outcome::Missing(reason.clone()),
-            )),
+            LockfileOutcome::Present(version) => records.push(
+                Pending::at(
+                    ContextRole::ProjectManifest,
+                    entry.name,
+                    Some(version.clone()),
+                    Outcome::Read,
+                )
+                .with_workspace(workspace_id, None),
+            ),
+            LockfileOutcome::Problem(reason) => records.push(
+                Pending::at(
+                    ContextRole::ProjectManifest,
+                    entry.name,
+                    None,
+                    Outcome::Missing(reason.clone()),
+                )
+                .with_workspace(workspace_id, None),
+            ),
         }
     }
     let locks = present_lockfiles(&lock_entries);
@@ -341,6 +485,8 @@ fn project_manifests(
     };
     let facts = Pending {
         role: ContextRole::ProjectFacts,
+        workspace_id: workspace_id.map(str::to_owned),
+        workspace_label: None,
         path: None,
         lines: None,
         version: None,
@@ -350,9 +496,10 @@ fn project_manifests(
 }
 
 /// `package.json` 的记录与它的内容（读到且是 JSON 对象时），复用 `identification::read_package_json`。
-fn package_json(root: &Path) -> (Pending, Option<Map<String, Value>>) {
+fn package_json(root: &Path, workspace_id: Option<&str>) -> (Pending, Option<Map<String, Value>>) {
     let at = |version, outcome| {
         Pending::at(ContextRole::ProjectManifest, PACKAGE_JSON, version, outcome)
+            .with_workspace(workspace_id, None)
     };
     match read_package_json(root) {
         PackageJsonRead::Absent => (at(None, Outcome::Absent), None),
@@ -411,34 +558,73 @@ fn package_manager(package: Option<&Map<String, Value>>, locks: &[(&str, &str)])
 
 // —— 附件 ——
 
+/// 解析附件的来源 Workspace：省略或与目标一致时落在目标根；显式指向同项目其他可用兄弟 Workspace 时允许只读附加；
+/// 跨项目、不存在、已软移除或目录不可用均明确拒绝（票 148）。
+fn resolve_attachment_source<'a>(
+    target: TargetContext<'a>,
+    requested_workspace_id: Option<&'a str>,
+    path: &str,
+) -> Result<(&'a Path, Option<&'a str>, Option<&'a str>), String> {
+    match requested_workspace_id {
+        None => Ok((target.root, target.workspace_id, None)),
+        Some(id) if target.workspace_id == Some(id) => Ok((target.root, Some(id), None)),
+        Some(other_id) => {
+            let Some(sibling) = target.siblings.iter().find(|s| s.id == other_id) else {
+                return Err(format!(
+                    "附件 {path} 所属的工作目录（{other_id}）不属于当前项目、不存在或已移除，无法附加"
+                ));
+            };
+            if !sibling.available {
+                return Err(format!(
+                    "附件 {path} 所属的工作目录（{}）当前不可用，无法附加",
+                    sibling.label
+                ));
+            }
+            Ok((
+                sibling.root.as_path(),
+                Some(sibling.id.as_str()),
+                Some(sibling.label.as_str()),
+            ))
+        }
+    }
+}
+
 fn attachment(
-    root: &Path,
+    target: TargetContext<'_>,
     request: &AttachmentRequest,
     redactor: &Redactor,
 ) -> Result<Pending, String> {
     match request {
-        AttachmentRequest::GitConflicts => git_conflicts::attachment(root, redactor),
-        AttachmentRequest::File { path } => {
+        AttachmentRequest::GitConflicts => git_conflicts::attachment(target.root, redactor)
+            .map(|pending| pending.with_workspace(target.workspace_id, None)),
+        AttachmentRequest::File { path, workspace_id } => {
+            let (root, source_id, source_label) =
+                resolve_attachment_source(target, workspace_id.as_deref(), path)?;
             let (bytes, v) = existing(root, path)?;
             let text = text_of(&bytes, redactor).map_err(|r| format!("附件 {path}：{r}"))?;
             let outcome = Outcome::Send {
                 text,
                 truncated: false,
             };
-            Ok(Pending::at(ContextRole::Attachment, path, Some(v), outcome))
+            Ok(Pending::at(ContextRole::Attachment, path, Some(v), outcome)
+                .with_workspace(source_id, source_label))
         }
         AttachmentRequest::Selection {
             path,
+            workspace_id,
             start_line,
             end_line,
             text,
             base,
         } => {
+            let (root, source_id, source_label) =
+                resolve_attachment_source(target, workspace_id.as_deref(), path)?;
             let lines = LineRange {
                 start: *start_line,
                 end: *end_line,
             };
             selection(root, path, lines, text, base, redactor)
+                .map(|pending| pending.with_workspace(source_id, source_label))
         }
     }
 }
@@ -494,19 +680,33 @@ fn covers(disk: &str, lines: LineRange, text: &str) -> bool {
 }
 
 /// 交给 Provider 的用户消息：按加入顺序的附件快照，然后是输入。没有附件时就是输入本身。
-fn compose(input: &str, attached: &[Pending]) -> String {
+/// 跨 Workspace 附件显式标出 `workspace` 与 `workspaceId`，避免模型与目标根内的同名路径混淆（票 148）。
+fn compose(input: &str, attached: &[Pending], target_workspace_id: Option<&str>) -> String {
     let mut prompt = String::new();
     for item in attached {
         let (Some(path), Some(text), Some(v)) = (&item.path, item.sent_text(), &item.version)
         else {
             continue;
         };
+        let workspace = match (&item.workspace_id, &item.workspace_label) {
+            (Some(ws_id), Some(label)) if target_workspace_id != Some(ws_id.as_str()) => {
+                format!(
+                    " workspace=\"{}\" workspaceId=\"{}\"",
+                    label.replace('"', "&quot;"),
+                    ws_id.replace('"', "&quot;"),
+                )
+            }
+            (Some(ws_id), None) if target_workspace_id != Some(ws_id.as_str()) => {
+                format!(" workspaceId=\"{}\"", ws_id.replace('"', "&quot;"))
+            }
+            _ => String::new(),
+        };
         let lines = item
             .lines
             .map(|l| format!(" lines=\"{}-{}\"", l.start, l.end))
             .unwrap_or_default();
         prompt.push_str(&format!(
-            "<attachment path=\"{}\"{lines} version=\"sha256:{}\">\n{text}\n</attachment>\n\n",
+            "<attachment{workspace} path=\"{}\"{lines} version=\"sha256:{}\">\n{text}\n</attachment>\n\n",
             path.replace('"', "&quot;"),
             v.sha256
         ));

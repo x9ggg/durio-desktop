@@ -41,7 +41,10 @@ fn turn(
 }
 
 fn file(path: &str) -> AttachmentRequest {
-    AttachmentRequest::File { path: path.into() }
+    AttachmentRequest::File {
+        path: path.into(),
+        workspace_id: None,
+    }
 }
 
 fn conflicted_repository(fx: &Fx, text_path: &str) -> crate::test_support::git::GitFixture {
@@ -878,9 +881,10 @@ fn a_retry_is_the_same_submission_whatever_gate_decision_it_carries() {
 fn each_refused_acceptance_reads_as_its_own_reason() {
     for (refused, expected) in [
         (AcceptError::UnknownWorkspace, "Workspace 不存在"),
+        (AcceptError::WorkspaceRemoved, "已从项目移除"),
         (AcceptError::KeyTaken, "幂等键"),
         (AcceptError::UnknownTask, "任务不存在"),
-        (AcceptError::TaskElsewhere, "另一个 Workspace"),
+        (AcceptError::TaskElsewhere, "另一个项目"),
         (AcceptError::TaskBusy("r7".into()), "Run r7 尚未结束"),
         (AcceptError::TaskMoved, "重新发送"),
         (AcceptError::GateDecision, "门控"),
@@ -892,4 +896,280 @@ fn each_refused_acceptance_reads_as_its_own_reason() {
         let reason = refusal(refused);
         assert!(reason.contains(expected), "{reason}");
     }
+}
+
+/// 票 148 Seam ②（真实双仓库假上游端到端）：
+/// 真实双 Git 仓库项目（Repo A 与 Repo B）在同一 Task 上执行 Turn 1（Repo A）→ Turn 2（Repo B，带 Repo A 跨根附件）
+/// → Turn 3（关闭 Repo B 说明文件开关），读回模型中继落盘的 `ModelRequest` 载荷与 ToolCall 授权边界，证明：
+/// - Turn 1 仅含 Repo A `AGENTS.md`，不含 Repo B `AGENTS.md`，且记录 Repo B 为 `NotLoaded("非本次目标工作目录，需要时读取")`；
+/// - Turn 2 仅含 Repo B `AGENTS.md`，不含 Repo A `AGENTS.md`，携带 Turn 1 历史与 Repo A 跨根附件，
+///   且记录 Repo A 为 `NotLoaded("非本次目标工作目录，需要时读取")`；
+/// - 每轮命令执行与可写边界（Seatbelt `read_write`、`workspace_root`、`provider_state_dir`）严格锁在当轮目标根目录；
+/// - 关闭 Repo B 说明文件开关后，Turn 3 既不含 Repo A 也不含 Repo B 的 `AGENTS.md`，并记录 `"已按 Workspace 关闭说明文件加载"`；
+/// - 跨 Project 续作与跨 Project 附件均被拒绝。
+#[tokio::test]
+async fn two_repo_project_cross_workspace_task_isolates_instructions_attachments_and_write_boundary()
+ {
+    let fx = fx().await;
+    let git = crate::test_support::git::GitFixture::new();
+    let repo_b_dir = tempfile::tempdir().unwrap();
+    let repo_b = repo_b_dir.path().canonicalize().unwrap();
+    let repo_c_dir = tempfile::tempdir().unwrap();
+
+    // 初始化两个真实 Git 仓库（通过 GitFixture 清除 GIT_INDEX_FILE/GIT_DIR/GIT_WORK_TREE）。
+    fx.write("AGENTS.md", "SYNTHETIC_REPO_A_RULES_ONLY\n");
+    fx.write("shared-from-a.txt", "SYNTHETIC_CROSS_ROOT_ATTACHMENT_A\n");
+    git.git_at(&fx.workspace, &["init", "-b", "main"]);
+    git.git_at(&fx.workspace, &["config", "user.name", "Fixture"]);
+    git.git_at(
+        &fx.workspace,
+        &["config", "user.email", "f@example.invalid"],
+    );
+    git.git_at(&fx.workspace, &["add", "."]);
+    git.git_at(&fx.workspace, &["commit", "-m", "init repo A"]);
+
+    std::fs::write(repo_b.join("AGENTS.md"), "SYNTHETIC_REPO_B_RULES_ONLY\n").unwrap();
+    std::fs::write(
+        repo_b.join("durio-marker.txt"),
+        "DURIO_WORKSPACE_MARKER REPO_B_MARKER\n",
+    )
+    .unwrap();
+    git.git_at(&repo_b, &["init", "-b", "main"]);
+    git.git_at(&repo_b, &["config", "user.name", "Fixture"]);
+    git.git_at(&repo_b, &["config", "user.email", "f@example.invalid"]);
+    git.git_at(&repo_b, &["add", "."]);
+    git.git_at(&repo_b, &["commit", "-m", "init repo B"]);
+
+    // 把 Repo B 加入与 Repo A 相同的 Project；把 Repo C 登记为另一个独立 Project。
+    let home = tempfile::tempdir().unwrap();
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), fx.area.root());
+    let project_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .workspaces()
+        .unwrap()
+        .into_iter()
+        .find(|w| w.id == fx.workspace_id)
+        .unwrap()
+        .project_id;
+    let root_b = crate::workspace::check(&repo_b, &protected).unwrap();
+    let crate::store::AddWorkspaceStored::Added {
+        workspace: ws_b, ..
+    } = fx
+        .store
+        .lock()
+        .unwrap()
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    else {
+        panic!("repo B must be added to the same project");
+    };
+    let ws_c = fx
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(repo_c_dir.path().to_str().unwrap())
+        .unwrap();
+
+    // ── Turn 1：在 Repo A 发起新 Task（执行真实 shell 工具以验证 Seatbelt 可写边界）──
+    let run1 = fx.accepted(&turn(&fx, None, "durio-fake:shell-ok", vec![]));
+    let detail1 = fx.finished(&run1.id).await;
+    assert_eq!(detail1.run.status, RunStatus::Completed, "{detail1:?}");
+    assert_eq!(detail1.run.workspace_id, fx.workspace_id);
+    assert_eq!(detail1.run.workspace_root, fx.workspace.to_str().unwrap());
+
+    let req1 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail1)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    assert!(
+        req1.body.contains("SYNTHETIC_REPO_A_RULES_ONLY"),
+        "Turn 1 ModelRequest must include Repo A AGENTS.md: {}",
+        req1.body
+    );
+    assert!(
+        !req1.body.contains("SYNTHETIC_REPO_B_RULES_ONLY"),
+        "Turn 1 ModelRequest must NEVER include sibling Repo B AGENTS.md: {}",
+        req1.body
+    );
+    let ctx1 = detail1.turn.context.as_ref().unwrap();
+    assert!(
+        ctx1.iter().any(|item| {
+            item.role == ContextRole::InstructionFile
+                && item.workspace_id.as_deref() == Some(ws_b.id.as_str())
+                && item.path.as_deref() == Some("AGENTS.md")
+                && matches!(
+                    &item.state,
+                    ContextState::NotLoaded { reason }
+                        if reason == turn_context::SIBLING_INSTRUCTIONS_NOT_LOADED_REASON
+                )
+        }),
+        "Turn 1 trace must explicitly record sibling Repo B AGENTS.md as NotLoaded: {ctx1:?}"
+    );
+    let tool1 = detail1.tool_calls.first().expect("Turn 1 executed shell");
+    let grant1 = tool1.grant.as_ref().expect("Turn 1 Seatbelt grant");
+    assert!(
+        grant1
+            .read_write
+            .iter()
+            .any(|p| p == fx.workspace.to_str().unwrap()),
+        "Turn 1 read_write must include Repo A: {:?}",
+        grant1.read_write
+    );
+    assert!(
+        !grant1
+            .read_write
+            .iter()
+            .any(|p| p == repo_b.to_str().unwrap()),
+        "Turn 1 read_write must NEVER include sibling Repo B: {:?}",
+        grant1.read_write
+    );
+
+    // ── Turn 2：切到 Repo B 续作同一 Task，并显式附加来自 Repo A 的跨 Workspace 文件 ──
+    let sub2 = TurnSubmission {
+        task_id: Some(run1.task_id.clone()),
+        attachments: vec![AttachmentRequest::File {
+            path: "shared-from-a.txt".into(),
+            workspace_id: Some(fx.workspace_id.clone()),
+        }],
+        ..new_turn(&ws_b.id, "durio-fake:shell-ok", &key())
+    };
+    let run2 = fx.accepted(&sub2);
+    let detail2 = fx.finished(&run2.id).await;
+    assert_eq!(detail2.run.status, RunStatus::Completed, "{detail2:?}");
+    assert_eq!(detail2.run.task_id, run1.task_id);
+    assert_eq!(detail2.run.session_id, run1.session_id);
+    assert_eq!(detail2.run.turn_seq, 2);
+    assert_eq!(detail2.run.workspace_id, ws_b.id);
+    assert_eq!(detail2.run.workspace_root, repo_b.to_str().unwrap());
+
+    let req2 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail2)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    assert!(
+        req2.body.contains("SYNTHETIC_REPO_B_RULES_ONLY"),
+        "Turn 2 ModelRequest must include Repo B AGENTS.md: {}",
+        req2.body
+    );
+    assert!(
+        !req2.body.contains("SYNTHETIC_REPO_A_RULES_ONLY"),
+        "Turn 2 ModelRequest must NEVER include sibling Repo A AGENTS.md: {}",
+        req2.body
+    );
+    assert!(
+        req2.body.contains("SYNTHETIC_CROSS_ROOT_ATTACHMENT_A"),
+        "Turn 2 ModelRequest must include cross-workspace attachment from Repo A: {}",
+        req2.body
+    );
+    let ctx2 = detail2.turn.context.as_ref().unwrap();
+    assert!(
+        ctx2.iter().any(|item| {
+            item.role == ContextRole::InstructionFile
+                && item.workspace_id.as_deref() == Some(fx.workspace_id.as_str())
+                && item.path.as_deref() == Some("AGENTS.md")
+                && matches!(
+                    &item.state,
+                    ContextState::NotLoaded { reason }
+                        if reason == turn_context::SIBLING_INSTRUCTIONS_NOT_LOADED_REASON
+                )
+        }),
+        "Turn 2 trace must explicitly record sibling Repo A AGENTS.md as NotLoaded: {ctx2:?}"
+    );
+    assert!(
+        ctx2.iter().any(|item| {
+            item.role == ContextRole::Attachment
+                && item.workspace_id.as_deref() == Some(fx.workspace_id.as_str())
+                && item.path.as_deref() == Some("shared-from-a.txt")
+                && matches!(&item.state, ContextState::Sent { .. })
+        }),
+        "Turn 2 trace must record cross-workspace attachment with Repo A workspace_id: {ctx2:?}"
+    );
+    let tool2 = detail2.tool_calls.first().expect("Turn 2 executed shell");
+    let grant2 = tool2.grant.as_ref().expect("Turn 2 Seatbelt grant");
+    assert!(
+        grant2
+            .read_write
+            .iter()
+            .any(|p| p == repo_b.to_str().unwrap()),
+        "Turn 2 read_write must include Repo B: {:?}",
+        grant2.read_write
+    );
+    assert!(
+        !grant2
+            .read_write
+            .iter()
+            .any(|p| p == fx.workspace.to_str().unwrap()),
+        "Turn 2 read_write must NEVER include sibling Repo A: {:?}",
+        grant2.read_write
+    );
+
+    // ── Turn 3：按 Workspace 关闭 Repo B 说明文件加载，验证不注入并记为 NotLoaded ──
+    fx.store
+        .lock()
+        .unwrap()
+        .set_workspace_instructions_enabled(&ws_b.id, false)
+        .unwrap();
+    let sub3 = TurnSubmission {
+        task_id: Some(run1.task_id.clone()),
+        ..new_turn(&ws_b.id, "hello without instructions", &key())
+    };
+    let run3 = fx.accepted(&sub3);
+    let detail3 = fx.finished(&run3.id).await;
+    assert_eq!(detail3.run.status, RunStatus::Completed, "{detail3:?}");
+    let req3 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail3)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    assert!(!req3.body.contains("SYNTHETIC_REPO_A_RULES_ONLY"));
+    assert!(!req3.body.contains("SYNTHETIC_REPO_B_RULES_ONLY"));
+    let ctx3 = detail3.turn.context.as_ref().unwrap();
+    assert!(
+        ctx3.iter().any(|item| {
+            item.role == ContextRole::InstructionFile
+                && item.workspace_id.as_deref() == Some(ws_b.id.as_str())
+                && matches!(
+                    &item.state,
+                    ContextState::NotLoaded { reason }
+                        if reason == turn_context::INSTRUCTIONS_DISABLED_REASON
+                )
+        }),
+        "Turn 3 trace must record disabled Repo B instructions: {ctx3:?}"
+    );
+
+    // ── 跨 Project 续作与跨 Project 附件均被拒绝 ──
+    let cross_project_err = fx
+        .manager
+        .start_run(&TurnSubmission {
+            task_id: Some(run1.task_id.clone()),
+            ..new_turn(&ws_c.id, "cross project blocked", &key())
+        })
+        .expect_err("cross-project continuation must fail");
+    assert!(
+        cross_project_err.contains("另一个项目"),
+        "{cross_project_err}"
+    );
+
+    let cross_project_att_err = fx
+        .manager
+        .start_run(&TurnSubmission {
+            attachments: vec![AttachmentRequest::File {
+                path: "any.txt".into(),
+                workspace_id: Some(ws_c.id.clone()),
+            }],
+            ..new_turn(&ws_b.id, "cross project attachment blocked", &key())
+        })
+        .expect_err("cross-project attachment must fail");
+    assert!(
+        cross_project_att_err.contains("不属于当前项目")
+            || cross_project_att_err.contains("已移除"),
+        "{cross_project_att_err}"
+    );
 }

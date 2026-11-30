@@ -18,8 +18,10 @@ use crate::turn_context::{LOCKFILES, PACKAGE_JSON};
 /// 原因中至多列出的路径数。
 const LISTED: usize = 5;
 
-/// 此刻的对象：磁盘清单、重新核对的工具链（或不可用原因）、恢复写入过的路径及时刻。
+/// 此刻的对象：目标 Workspace（可选）、磁盘清单、重新核对的工具链（或不可用原因）、恢复写入过的路径及时刻。
 pub struct Current<'a> {
+    pub workspace_id: Option<&'a str>,
+    pub workspace_label: Option<&'a str>,
     pub manifest: &'a Manifest,
     pub tools: Result<&'a [String], &'a str>,
     pub restored: &'a [(String, i64)],
@@ -46,6 +48,17 @@ pub fn stale(
 ) -> Vec<String> {
     let relevant = |path: &str| !is_document(path);
     let mut reasons = Vec::new();
+    if let (Some(current_ws), Some(evidence_ws)) =
+        (now.workspace_id, evidence.workspace_id.as_deref())
+        && current_ws != evidence_ws
+    {
+        let ev_label = evidence.workspace_label.as_deref().unwrap_or(evidence_ws);
+        let cur_label = now.workspace_label.unwrap_or(current_ws);
+        reasons.push(format!(
+            "目标工作目录已切换：证据运行在 {ev_label}，当前目标工作目录为 {cur_label}"
+        ));
+        return reasons;
+    }
     if item.command.as_deref().map(command_identity) != Some(command_identity(&evidence.command)) {
         reasons.push(match &item.command {
             Some(command) => format!(
@@ -293,13 +306,36 @@ fn confirmed(item: &PlanItem, confirmations: &[Confirmation], now: &Current) -> 
     }
 }
 
+/// 在 `checks` 中寻找条目 `item_key` 对应的最近一份证据：优先匹配当前目标 Workspace（票 148 跨根 Task），
+/// 目标 Workspace 尚无该条目证据时回退到最近一份历史证据以便诚实展示切换失效原因。
+pub(super) fn pick_evidence<'a, T>(
+    checks: &'a [T],
+    item_key: &str,
+    workspace_id: Option<&str>,
+    as_evidence: impl Fn(&T) -> &CheckEvidence,
+) -> Option<&'a T> {
+    if let Some(ws) = workspace_id
+        && let Some(matched) = checks.iter().rev().find(|entry| {
+            let e = as_evidence(entry);
+            e.item_key == item_key && e.workspace_id.as_deref() == Some(ws)
+        })
+    {
+        return Some(matched);
+    }
+    checks
+        .iter()
+        .rev()
+        .find(|entry| as_evidence(entry).item_key == item_key)
+}
+
 /// 命令条目：最近一份检查证据，仍适用时按它的结论。
 fn checked(
     item: &PlanItem,
     checks: &[(CheckEvidence, Option<Manifest>)],
     now: &Current,
 ) -> ItemJudgment {
-    let Some((evidence, tested)) = checks.iter().rev().find(|(e, _)| e.item_key == item.key) else {
+    let Some((evidence, tested)) = pick_evidence(checks, &item.key, now.workspace_id, |(e, _)| e)
+    else {
         let basis = match item.command {
             Some(_) => "尚未检查".to_owned(),
             None => item.reason.clone(),

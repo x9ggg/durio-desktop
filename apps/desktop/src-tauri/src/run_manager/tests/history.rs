@@ -38,6 +38,7 @@ async fn history_reads_back_after_a_restart_while_offline_and_later_edits_change
     let submission = TurnSubmission {
         attachments: vec![AttachmentRequest::File {
             path: "notes.md".into(),
+            workspace_id: None,
         }],
         ..new_turn(&fx.workspace_id, "durio-fake:shell-ok", &key())
     };

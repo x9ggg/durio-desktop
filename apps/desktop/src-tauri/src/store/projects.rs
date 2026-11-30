@@ -49,6 +49,23 @@ pub struct ProjectRecord {
     pub workspaces: Vec<RegisteredWorkspace>,
 }
 
+/// Run 受理前读取的目标 Workspace 与同项目活动兄弟 Workspace（票 148）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunTargetWorkspace {
+    pub workspace: Workspace,
+    pub identity: Option<DirectoryIdentity>,
+    pub instructions_disabled: bool,
+    pub siblings: Vec<RegisteredWorkspace>,
+}
+
+/// 核查 Run 目标 Workspace 在核心库中的资格（票 148）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunTargetLookup {
+    Ready(RunTargetWorkspace),
+    Removed,
+    NotFound,
+}
+
 /// 项目内一个未移除 Workspace 的核心库记录（含活动标记、说明文件开关与重新定位连续性，不含磁盘核对；票 145）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoredProjectWorkspace {
@@ -460,6 +477,123 @@ impl CoreStore {
                 |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
             )
             .optional()
+    }
+
+    /// 按 Workspace 切换 `AGENTS.md`/`CLAUDE.md` 说明文件加载开关（票 148；`enabled == true` 表示加载，
+    /// 对应 `instructions_disabled = 0`；`enabled == false` 表示关闭，对应 `instructions_disabled = 1`）。
+    /// 不存在或已软移除的 Workspace 明确拒绝，不修改任何记录。
+    pub fn set_workspace_instructions_enabled(
+        &mut self,
+        workspace_id: &str,
+        enabled: bool,
+    ) -> Result<StoredProjectWorkspace, ProjectError> {
+        let tx = self.conn.transaction()?;
+        let found: Option<(String, Option<i64>)> = tx
+            .query_row(
+                "SELECT project_id, removed_at FROM workspace WHERE id = ?1",
+                [workspace_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let project_id = match found {
+            None => return Err(ProjectError::NotFound(format!("Workspace {workspace_id}"))),
+            Some((_, Some(_))) => {
+                return Err(ProjectError::InvalidName(
+                    "该工作目录已从项目移除，不能修改说明文件加载设置".into(),
+                ));
+            }
+            Some((project_id, None)) => project_id,
+        };
+        let disabled: i64 = if enabled { 0 } else { 1 };
+        tx.execute(
+            "UPDATE workspace SET instructions_disabled = ?2 WHERE id = ?1 AND removed_at IS NULL",
+            params![workspace_id, disabled],
+        )?;
+        let active_id: Option<String> = tx
+            .query_row(
+                "SELECT active_workspace_id FROM project WHERE id = ?1",
+                [&project_id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .flatten();
+        let stored = tx.query_row(
+            "SELECT w.id, w.project_id, w.root_path, w.registered_at,
+                    w.root_volume, w.root_object,
+                    w.instructions_disabled, w.relocated_at, w.identity_changed_at,
+                    (SELECT count(*) FROM change_batch b
+                     WHERE b.workspace_id = w.id AND b.relocation_identity_broken = 1)
+             FROM workspace w
+             WHERE w.id = ?1 AND w.removed_at IS NULL",
+            [workspace_id],
+            |row| {
+                let workspace = workspace_row(row)?;
+                let identity = recorded_identity(row, 4)?;
+                let instructions_disabled: bool = row.get(6)?;
+                let relocated_at: Option<i64> = row.get(7)?;
+                let identity_changed_at: Option<i64> = row.get(8)?;
+                let read_only_batch_count: i64 = row.get(9)?;
+                let active = active_id.as_deref() == Some(workspace.id.as_str());
+                Ok(StoredProjectWorkspace {
+                    workspace,
+                    identity,
+                    active,
+                    instructions_disabled,
+                    relocation: relocation_state(
+                        relocated_at,
+                        identity_changed_at,
+                        read_only_batch_count,
+                    ),
+                })
+            },
+        )?;
+        tx.commit()?;
+        Ok(stored)
+    }
+
+    /// 查询 Run 目标 Workspace 及其同项目其他未移除兄弟 Workspace（票 148）。
+    pub fn run_target_workspace(&self, workspace_id: &str) -> rusqlite::Result<RunTargetLookup> {
+        let row: Option<(Workspace, Option<DirectoryIdentity>, Option<i64>, bool)> = self
+            .conn
+            .query_row(
+                "SELECT id, project_id, root_path, registered_at, root_volume, root_object,
+                        removed_at, instructions_disabled
+                 FROM workspace WHERE id = ?1",
+                [workspace_id],
+                |row| {
+                    Ok((
+                        workspace_row(row)?,
+                        recorded_identity(row, 4)?,
+                        row.get(6)?,
+                        row.get(7)?,
+                    ))
+                },
+            )
+            .optional()?;
+        let Some((workspace, identity, removed_at, instructions_disabled)) = row else {
+            return Ok(RunTargetLookup::NotFound);
+        };
+        if removed_at.is_some() {
+            return Ok(RunTargetLookup::Removed);
+        }
+        let siblings = self
+            .conn
+            .prepare(
+                "SELECT id, project_id, root_path, registered_at, root_volume, root_object
+                 FROM workspace
+                 WHERE project_id = ?1 AND id <> ?2 AND removed_at IS NULL
+                 ORDER BY rowid ASC",
+            )?
+            .query_map(params![workspace.project_id, workspace.id], |row| {
+                Ok((workspace_row(row)?, recorded_identity(row, 4)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(RunTargetLookup::Ready(RunTargetWorkspace {
+            workspace,
+            identity,
+            instructions_disabled,
+            siblings,
+        }))
     }
 
     /// 列出指定项目下全部未移除的 Workspace 及其活动状态、说明文件开关与重新定位连续性（票 145）。

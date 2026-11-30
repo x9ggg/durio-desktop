@@ -1,12 +1,14 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
+  AttachmentRequest,
   BufferDraft,
   DiskState,
   FileContent,
   FileProblem,
   FileRefusal,
   FileVersion,
+  GateDecision,
   OpenFile,
   OpenedFile,
   ProjectTabLayout,
@@ -33,8 +35,10 @@ import {
   readOnlyText,
   refusalText,
   saveProblem,
+  sendGateView,
   syncView,
   tabsView,
+  unsavedForSendGate,
   followEditor,
   isDirty,
   languageFor,
@@ -1556,4 +1560,147 @@ test('ticket 146: switching projects clears syncByWorkspace immediately so stale
   slowLoadLayout.resolve(null);
   await switching;
   assert.deepEqual(states.at(-1)!.syncByWorkspace, { w2: { kind: 'watching' } });
+});
+
+// —— 票 148 Q5：定向未保存缓冲门控（仅拦截目标 Workspace 与显式附带文件的脏缓冲） ——
+
+test('ticket 148 Q5: unrelated sibling dirty buffer does not block send; target Workspace or explicitly attached dirty buffer triggers targeted gate', async () => {
+  const decisions: GateDecision[] = [];
+  const saves: SaveFile[] = [];
+  const states: EditorState[] = [];
+  const filesByPath = new Map<string, OpenedFile>([
+    [
+      '/repo-a/main.ts',
+      {
+        workspaceId: 'wA',
+        path: '/repo-a/main.ts',
+        target: '/repo-a/main.ts',
+        inWorkspace: 'main.ts',
+        version: v('a1'),
+        content: textContent('a\n'),
+      },
+    ],
+    [
+      '/repo-b/lib.ts',
+      {
+        workspaceId: 'wB',
+        path: '/repo-b/lib.ts',
+        target: '/repo-b/lib.ts',
+        inWorkspace: 'lib.ts',
+        version: v('b1'),
+        content: textContent('b\n'),
+      },
+    ],
+    [
+      '/repo-b/draft.ts',
+      {
+        workspaceId: 'wB',
+        path: '/repo-b/draft.ts',
+        target: '/repo-b/draft.ts',
+        inWorkspace: 'draft.ts',
+        version: v('b2'),
+        content: textContent('draft\n'),
+      },
+    ],
+  ]);
+
+  const editor = followEditor(
+    {
+      open: async (path) => ({ outcome: 'opened', file: structuredClone(filesByPath.get(path)!) }),
+      save: async (request) => {
+        saves.push(request);
+        const current = filesByPath.get(request.target)!;
+        const nextVersion = v(`saved-${saves.length}`);
+        filesByPath.set(request.target, { ...current, version: nextVersion });
+        return { outcome: 'saved', version: nextVersion };
+      },
+      check: async (files) => files.map((f) => ({ state: 'present', version: filesByPath.get(f.target)!.version })),
+      saveAs: async () => ({ outcome: 'exists', path: '' }),
+      putDraft: async () => 1,
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async (decision) => {
+        decisions.push(decision);
+        return `dec-${decisions.length}`;
+      },
+      answerProbe: async () => {},
+      answerGate: async () => {},
+    },
+    (s) => states.push(s),
+  );
+
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'wA', workspaceIds: ['wA', 'wB'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [
+        { workspaceId: 'wA', state: { state: 'watching', workspaceId: 'wA' } },
+        { workspaceId: 'wB', state: { state: 'watching', workspaceId: 'wB' } },
+      ],
+    }),
+  );
+
+  const openAndEdit = async (path: string, workspaceId: string, dirty: boolean) => {
+    await editor.open(path, false, workspaceId);
+    const tab = states.at(-1)!.tabs.find((t) => t.key === path)!;
+    editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+    if (dirty) editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+    return tab;
+  };
+  await openAndEdit('/repo-a/main.ts', 'wA', false);
+  await openAndEdit('/repo-b/lib.ts', 'wB', true);
+  await openAndEdit('/repo-b/draft.ts', 'wB', true);
+
+  // 1) Sending to wA with NO attachments when ONLY sibling wB has dirty buffers -> MUST NOT block!
+  const sentDecisions: Array<string | undefined> = [];
+  const recordSent = async (decision: string | undefined) => {
+    sentDecisions.push(decision);
+  };
+  await editor.send(recordSent, undefined, { targetWorkspaceId: 'wA', attachments: [] });
+  assert.deepEqual([...sentDecisions], [undefined], 'unrelated sibling dirty buffers must never block sending');
+  assert.equal(states.at(-1)!.sendGate, undefined);
+  assert.equal(decisions.length, 0);
+
+  // 2) Explicitly attaching dirty sibling file wB/lib.ts -> gate lists ONLY lib.ts (NOT wB/draft.ts), saves wB/lib.ts with workspaceId='wB', records GateDecision on targetWorkspaceId='wA'.
+  const siblingAttachment: AttachmentRequest[] = [{ kind: 'file', path: 'lib.ts', workspaceId: 'wB' }];
+  assert.deepEqual(
+    unsavedForSendGate(states.at(-1)!, { targetWorkspaceId: 'wA', attachments: siblingAttachment }).map((t) => t.key),
+    ['/repo-b/lib.ts'],
+  );
+  await editor.send(recordSent, undefined, { targetWorkspaceId: 'wA', attachments: siblingAttachment });
+  assert.deepEqual(sendGateView(states.at(-1)!)?.files, [{ key: '/repo-b/lib.ts', name: 'lib.ts' }]);
+
+  const snapshot = (key: string): Snapshot => {
+    const tab = states.at(-1)!.tabs.find((t) => t.key === key)!;
+    return { generation: tab.generation, text: 'updated\n', eol: 'lf', revision: tab.current?.revision ?? 2 };
+  };
+  assert.equal(await editor.resolveSend('save', snapshot), true);
+  assert.equal(decisions.length, 1);
+  assert.equal(decisions[0]!.workspaceId, 'wA');
+  assert.deepEqual(
+    decisions[0]!.files.map((f) => f.target),
+    ['/repo-b/lib.ts'],
+  );
+  assert.equal(saves.length, 1);
+  assert.equal(saves[0]!.workspaceId, 'wB', 'saving an attached sibling file uses its own workspaceId');
+  assert.equal(saves[0]!.target, '/repo-b/lib.ts');
+  assert.deepEqual([...sentDecisions], [undefined, 'dec-1']);
+  assert.equal(
+    isDirty(states.at(-1)!.tabs.find((t) => t.key === '/repo-b/draft.ts')!),
+    true,
+    'unrelated sibling draft.ts stays untouched and dirty',
+  );
+
+  // 3) Dirtying wA/main.ts and sending to wA -> gate lists ONLY wA/main.ts (still excludes wB/draft.ts).
+  const tabA = states.at(-1)!.tabs.find((t) => t.key === '/repo-a/main.ts')!;
+  editor.edited(tabA.key, tabA.generation, { revision: 2, eol: 'lf' });
+  await editor.send(recordSent, undefined, { targetWorkspaceId: 'wA', attachments: [] });
+  assert.deepEqual(sendGateView(states.at(-1)!)?.files, [{ key: '/repo-a/main.ts', name: 'main.ts' }]);
+  assert.equal(await editor.resolveSend('diskOnly', snapshot), true);
+  assert.equal(decisions.at(-1)!.workspaceId, 'wA');
+  assert.deepEqual(
+    decisions.at(-1)!.files.map((f) => f.target),
+    ['/repo-a/main.ts'],
+  );
+  assert.deepEqual([...sentDecisions], [undefined, 'dec-1', 'dec-2']);
 });

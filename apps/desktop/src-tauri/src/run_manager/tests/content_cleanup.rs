@@ -29,6 +29,7 @@ impl Fx {
         let submission = TurnSubmission {
             attachments: vec![AttachmentRequest::File {
                 path: "notes.md".into(),
+                workspace_id: None,
             }],
             ..new_turn(&self.workspace_id, input, &key())
         };

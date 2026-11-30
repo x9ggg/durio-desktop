@@ -492,6 +492,17 @@ async fn list_project_workspaces(
     off_main(move || workbench.list_project_workspaces(&project_id)).await?
 }
 
+/// 按 Workspace 切换 `AGENTS.md`/`CLAUDE.md` 说明文件加载开关并持久化（票 148）。
+#[tauri::command]
+async fn set_workspace_instructions_enabled(
+    host: State<'_, Host>,
+    workspace_id: String,
+    enabled: bool,
+) -> Result<ProjectWorkspaceView, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.set_workspace_instructions_enabled(&workspace_id, enabled)).await?
+}
+
 #[tauri::command]
 async fn git_tree_status(
     host: State<'_, Host>,
@@ -826,15 +837,17 @@ async fn start_run(
     off_main(move || runs.start_run(&submission)).await?
 }
 
-/// 当前 Workspace 的 Run 列表的一页（票 132）。百万条 Run 时读库也不占主线程。
+/// 当前 Project 或 Workspace 的 Run 列表的一页（票 132、票 148）。百万条 Run 时读库也不占主线程。
 #[tauri::command]
 async fn list_runs(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
     after: Option<i64>,
 ) -> Result<RunPage, String> {
     let runs = host.runs.clone();
-    off_main(move || runs.run_page(&workspace_id, after)).await?
+    off_main(move || runs.run_page_for(project_id.as_deref(), workspace_id.as_deref(), after))
+        .await?
 }
 
 /// 选择对应的 Run 个数（票 132、票 134）：「某日期之前的全部」由宿主直接 `SELECT count(*)` 求出，不读出身份集合。
@@ -1224,22 +1237,36 @@ async fn earliest_restorable(
     off_main(move || review.earliest_restorable(&workspace_id)).await?
 }
 
-/// 当前 Workspace 最近一个 Task 的 Verification：计划、按改动影响的选择、各条目最近的证据与问题条目（票 67）。
+/// 当前项目／指定 Task／当前 Workspace 最近一个 Task 的 Verification（票 67、票 148）。
 /// 读文件系统，不在主线程上做。
 #[tauri::command]
 async fn verification_view(
     host: State<'_, Host>,
-    workspace_id: String,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
+    task_id: Option<String>,
 ) -> Result<Option<VerificationView>, String> {
     let verification = host.verification.clone();
-    off_main(move || verification.view(&workspace_id)).await?
+    off_main(move || {
+        verification.view_for(
+            project_id.as_deref(),
+            workspace_id.as_deref(),
+            task_id.as_deref(),
+        )
+    })
+    .await?
 }
 
-/// 当前 Workspace 全部 Task 按 Verification 的结果归类（票 75），供结果率使用。逐个重算判断要读文件系统。
+/// 当前项目（跨 Workspace）或单 Workspace 全部 Task 按 Verification 的结果归类（票 75、票 148），供结果率使用。
 #[tauri::command]
-async fn task_results(host: State<'_, Host>, workspace_id: String) -> Result<TaskResults, String> {
+async fn task_results(
+    host: State<'_, Host>,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
+) -> Result<TaskResults, String> {
     let verification = host.verification.clone();
-    off_main(move || verification.task_results(&workspace_id)).await?
+    off_main(move || verification.task_results_for(project_id.as_deref(), workspace_id.as_deref()))
+        .await?
 }
 
 /// 票 75：用户维护的参考价格规则与汇率（全部版本）。
@@ -1577,6 +1604,7 @@ fn main() {
             add_workspace,
             relocate_workspace,
             list_project_workspaces,
+            set_workspace_instructions_enabled,
             git_tree_status,
             git_panel_action,
             git_panel_records,

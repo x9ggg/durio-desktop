@@ -74,7 +74,7 @@ use crate::store::ServiceUnchanged;
 use crate::store::{
     AcceptError, ApprovalEnd, CommandReceipt, Continuation, CoreStore, Decided, EventRecord,
     NewApproval, NewRun, NewToolCall, PriorTurnRecord, Receipted, RegisterError, ResultRequest,
-    ToolCallBlobs, ToolCallEnd, ToolEnd, TurnInput,
+    RunTargetLookup, ToolCallBlobs, ToolCallEnd, ToolEnd, TurnInput, workspace_label,
 };
 use crate::supervisor::{
     Authorized, ExecOutcome, KILL_WAIT, STOP_GRACE, Supervisor, SupervisorHub,
@@ -302,6 +302,15 @@ type BaselineAfterRead = Arc<dyn Fn(&std::path::Path) + Send + Sync>;
 
 #[cfg(test)]
 type FileBaselineCaptured = Box<dyn Fn(&baseline::Capture) + Send + Sync>;
+
+/// 一次 Run 受理核对通过后的目标 Workspace 上下文（票 148）。
+struct UsableWorkspace {
+    id: String,
+    root: String,
+    identity: Option<durio_platform::DirectoryIdentity>,
+    instructions_disabled: bool,
+    siblings: Vec<turn_context::SiblingWorkspace>,
+}
 
 /// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
 struct Continued {
@@ -996,11 +1005,12 @@ impl RunManager {
                 service: model,
                 provider,
             },
-            (root, identity),
+            target,
         ) = self.admit(&selected, workspace_id, &status)?;
+        let identity = target.identity;
         let relay = &self.relay;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
-        let (prepared, plan) = self.prepare_turn(&root, submission, input)?;
+        let (prepared, plan) = self.prepare_turn(&target, submission, input)?;
         // 按 Workspace 隔离 Provider 私有状态目录（票 19 Q2、票 145），受理前就绪并排除 Time Machine。
         let provider_state_dir = self
             .area
@@ -1107,22 +1117,34 @@ impl RunManager {
         })
     }
 
-    /// 这个 Turn 交给 Provider 的上下文（票 60）与受理前发现的 Verification Plan（票 67，摘要随项目事实交给模型）。
+    /// 这个 Turn 交给 Provider 的上下文（票 60、票 148）与受理前发现的 Verification Plan（票 67，摘要随项目事实交给模型）。
     fn prepare_turn(
         &self,
-        root: &str,
+        target: &UsableWorkspace,
         submission: &TurnSubmission,
         input: &str,
     ) -> Result<(turn_context::Prepared, verification::Draft), String> {
-        let root = std::path::Path::new(root);
+        let root = std::path::Path::new(&target.root);
         let task = submission.task_id.as_deref();
         // 上一个 Turn 之后有改动被拒绝（恢复）时，先告诉 Provider 哪些路径已过时（票 63）；记录的输入不变。
         let notice = restore::provider_notice(&self.store, task)?;
         let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
         let redactor = self.redactor();
-        let plan = verification::draft(&self.store, root, task, input, &redactor)?;
-        let prepared = turn_context::prepare(
+        let plan = verification::draft_with_options(
+            &self.store,
             root,
+            task,
+            input,
+            &redactor,
+            !target.instructions_disabled,
+        )?;
+        let prepared = turn_context::prepare_in_project(
+            turn_context::TargetContext {
+                workspace_id: Some(&target.id),
+                root,
+                instructions_disabled: target.instructions_disabled,
+                siblings: &target.siblings,
+            },
             &sent,
             &submission.attachments,
             &redactor,
@@ -1195,34 +1217,56 @@ impl RunManager {
         model: &'a Result<Option<ModelService>, String>,
         workspace_id: &str,
         status: &'a GatewayStatus,
-    ) -> Result<
-        (
-            Route<'a>,
-            (String, Option<durio_platform::DirectoryIdentity>),
-        ),
-        String,
-    > {
+    ) -> Result<(Route<'a>, UsableWorkspace), String> {
         let route = route(model, status)?;
         self.execution_basis()?;
         Ok((route, self.workspace_usable(workspace_id)?))
     }
 
-    /// 目录不可用（票 22／49）的 Workspace 不开始新 Run：受理前由宿主读取目录，不依赖界面是否禁用发送。
-    /// 返回根目录（上下文从这里读取）与登记时的目录身份（写入归属据此识别同一目录）。
-    fn workspace_usable(
-        &self,
-        workspace_id: &str,
-    ) -> Result<(String, Option<durio_platform::DirectoryIdentity>), String> {
-        let root = self
+    /// 目录不可用（票 22／49）或已软移除（票 148）的 Workspace 不开始新 Run：受理前由宿主核对，不依赖界面禁用。
+    /// 返回目标根目录、目录身份、说明文件开关及同项目未移除兄弟 Workspace 列表（供跨根附件与未加载记录使用）。
+    fn workspace_usable(&self, workspace_id: &str) -> Result<UsableWorkspace, String> {
+        let target = match self
             .store()?
-            .workspace_root(workspace_id)
-            .map_err(|e| format!("读取 Workspace 失败：{e}"))?;
-        let (root, recorded) = root.ok_or("Workspace 不存在")?;
-        match crate::workspace::directory_state(&root, recorded) {
-            DirectoryState::Available { .. } => Ok((root, recorded)),
-            DirectoryState::Unavailable { problem } => {
-                Err(format!("目录不可用，未开始新 Run：{root}（{problem:?}）"))
+            .run_target_workspace(workspace_id)
+            .map_err(|e| format!("读取 Workspace 失败：{e}"))?
+        {
+            RunTargetLookup::NotFound => return Err("Workspace 不存在".into()),
+            RunTargetLookup::Removed => {
+                return Err("目标工作目录已从项目移除，未开始新 Run".into());
             }
+            RunTargetLookup::Ready(target) => target,
+        };
+        match crate::workspace::directory_state(&target.workspace.root_path, target.identity) {
+            DirectoryState::Available { .. } => {
+                let siblings = target
+                    .siblings
+                    .into_iter()
+                    .map(|(ws, identity)| {
+                        let available = matches!(
+                            crate::workspace::directory_state(&ws.root_path, identity),
+                            DirectoryState::Available { .. }
+                        );
+                        turn_context::SiblingWorkspace {
+                            id: ws.id,
+                            label: workspace_label(&ws.root_path),
+                            root: std::path::PathBuf::from(ws.root_path),
+                            available,
+                        }
+                    })
+                    .collect();
+                Ok(UsableWorkspace {
+                    id: target.workspace.id,
+                    root: target.workspace.root_path,
+                    identity: target.identity,
+                    instructions_disabled: target.instructions_disabled,
+                    siblings,
+                })
+            }
+            DirectoryState::Unavailable { problem } => Err(format!(
+                "目录不可用，未开始新 Run：{}（{problem:?}）",
+                target.workspace.root_path
+            )),
         }
     }
 
@@ -1510,12 +1554,24 @@ impl RunManager {
         Ok(runs.into_iter().map(|run| self.with_gap(run)).collect())
     }
 
-    /// Run 列表的一页（票 132）；由命令放到阻塞线程上调用。
-    pub fn run_page(&self, workspace_id: &str, after: Option<i64>) -> Result<RunPage, String> {
-        let page = self
-            .store()?
-            .run_page(workspace_id, after)
-            .map_err(|e| format!("读取 Run 失败：{e}"))?;
+    /// 按 Project（可选叠加 Workspace 过滤）或单 Workspace 分页读取 Run 列表（票 148）。
+    pub fn run_page_for(
+        &self,
+        project_id: Option<&str>,
+        workspace_id: Option<&str>,
+        after: Option<i64>,
+    ) -> Result<RunPage, String> {
+        let page = match (project_id, workspace_id) {
+            (Some(project_id), workspace_id) => self
+                .store()?
+                .run_page_for_project(project_id, workspace_id, after)
+                .map_err(|e| format!("读取 Run 失败：{e}"))?,
+            (None, Some(workspace_id)) => self
+                .store()?
+                .run_page(workspace_id, after)
+                .map_err(|e| format!("读取 Run 失败：{e}"))?,
+            (None, None) => return Err("读取 Run 失败：缺少 projectId 或 workspaceId".into()),
+        };
         Ok(RunPage {
             runs: page
                 .runs
@@ -3637,9 +3693,10 @@ fn route<'a>(
 fn refusal(refused: AcceptError) -> String {
     match refused {
         AcceptError::UnknownWorkspace => "Workspace 不存在".to_owned(),
+        AcceptError::WorkspaceRemoved => "目标工作目录已从项目移除，未开始新 Run".to_owned(),
         AcceptError::KeyTaken => "幂等键已被占用".to_owned(),
         AcceptError::UnknownTask => UNKNOWN_TASK.to_owned(),
-        AcceptError::TaskElsewhere => "要继续的任务属于另一个 Workspace".to_owned(),
+        AcceptError::TaskElsewhere => "要继续的任务属于另一个项目".to_owned(),
         AcceptError::TaskBusy(run) => format!("这个任务的 Run {run} 尚未结束，结束后再继续"),
         AcceptError::TaskMoved => "这个任务在准备期间有了新的输入，请重新发送".to_owned(),
         AcceptError::GateDecision => "未保存门控的决定无效或已用于另一次发送，没有发送".to_owned(),

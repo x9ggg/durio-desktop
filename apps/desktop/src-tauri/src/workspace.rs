@@ -599,6 +599,19 @@ impl Workbench {
         Ok(stored.into_iter().map(project_workspace_view).collect())
     }
 
+    /// 切换指定 Workspace 的 `AGENTS.md`/`CLAUDE.md` 说明文件加载开关并持久化（票 148）。
+    /// 只影响之后受理的新 Run，不修改已在途的 Run；不存在或已移除的 Workspace 明确拒绝。
+    pub fn set_workspace_instructions_enabled(
+        &self,
+        workspace_id: &str,
+        enabled: bool,
+    ) -> Result<ProjectWorkspaceView, String> {
+        let stored = CoreStore::lock(&self.store)?
+            .set_workspace_instructions_enabled(workspace_id, enabled)
+            .map_err(|e| e.to_string())?;
+        Ok(project_workspace_view(stored))
+    }
+
     /// 将一次用户磁盘操作绑定到指定 Workspace（票 145）。等已有的重叠基线扫描结束，再核对仍是登记的目录。
     pub(crate) fn begin_publication_for(
         &self,

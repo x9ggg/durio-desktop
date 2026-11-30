@@ -415,8 +415,9 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
 
   const editor = useEditor(currentProject);
   const files = useFiles(currentProject, editor.state, editor.editor, editor.binding);
-  const next = useNextTurn(currentWorkspace?.workspace.id);
+  const next = useNextTurn(currentProject?.project.id);
   const [reviewSession, setReviewSession] = useState<ReviewSession>({ state: 'none' });
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const panel = workbenchPanel(
     {
       current: currentWorkspace,
@@ -543,10 +544,12 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           />
           <RunsPanel
             workspace={currentWorkspace}
+            project={currentProject}
             buffers={editor}
             next={next}
             onRefused={() => void projects.refresh()}
             onReviewSession={setReviewSession}
+            onSelectedTask={setSelectedTaskId}
           />
           <TerminalPanel
             workspace={currentWorkspace}
@@ -566,7 +569,12 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
             draft={next}
             resolve={next.prefill}
           />
-          <VerificationPanel workspace={currentWorkspace} editor={editor.editor} />
+          <VerificationPanel
+            workspace={currentWorkspace}
+            project={currentProject}
+            taskId={selectedTaskId}
+            editor={editor.editor}
+          />
         </div>
         <QuickOpenDialog
           state={files.quick}
@@ -601,11 +609,11 @@ function useWorkspaceEvents(projects: ProjectsController) {
   }, [projects]);
 }
 
-/** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */
-function useNextTurn(workspaceId: string | undefined): NextTurn {
+/** 加入下一 Turn 的附件（票 60、票 148），随当前 Project 清空；同 Project 内切目标 Workspace 时保留跨根附件。 */
+function useNextTurn(projectId: string | undefined): NextTurn {
   const [draft, setDraft] = useState<TurnDraft>({ input: '', attachments: [] });
   const clear = () => setDraft({ input: '', attachments: [] });
-  useEffect(() => setDraft((current) => ({ ...current, attachments: [] })), [workspaceId]);
+  useEffect(() => setDraft((current) => ({ ...current, attachments: [] })), [projectId]);
   return {
     ...draft,
     edit: (input) => setDraft((current) => ({ ...current, input })),

@@ -193,6 +193,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
     let records = [
         ContextRecord {
             role: ContextRole::InstructionFile,
+            workspace_id: None,
             path: Some("AGENTS.md".into()),
             lines: None,
             version: version("a1", 40_000),
@@ -200,6 +201,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         },
         ContextRecord {
             role: ContextRole::InstructionFile,
+            workspace_id: None,
             path: Some("CLAUDE.md".into()),
             lines: None,
             version: version("c1", 3),
@@ -207,6 +209,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         },
         ContextRecord {
             role: ContextRole::ProjectManifest,
+            workspace_id: None,
             path: Some("package.json".into()),
             lines: None,
             version: version("p1", 10),
@@ -214,6 +217,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         },
         ContextRecord {
             role: ContextRole::ProjectManifest,
+            workspace_id: None,
             path: Some("pnpm-lock.yaml".into()),
             lines: None,
             version: None,
@@ -221,6 +225,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         },
         ContextRecord {
             role: ContextRole::ProjectFacts,
+            workspace_id: None,
             path: None,
             lines: None,
             version: None,
@@ -228,6 +233,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         },
         ContextRecord {
             role: ContextRole::Attachment,
+            workspace_id: None,
             path: Some("src/a.ts".into()),
             lines: Some(LineRange { start: 3, end: 4 }),
             version: version("s1", 99),
@@ -235,6 +241,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         },
         ContextRecord {
             role: ContextRole::InstructionFile,
+            workspace_id: None,
             path: Some("README.md".into()),
             lines: None,
             version: None,
@@ -267,6 +274,8 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
     let item = |ordinal, role, path: Option<&str>, lines, version, state| ContextItem {
         ordinal,
         role,
+        workspace_id: None,
+        workspace_label: None,
         path: path.map(str::to_owned),
         lines,
         version,
@@ -674,5 +683,279 @@ fn a_send_gate_decision_whose_turn_was_erased_stays_used() {
         submit(&mut fx, "r2", "go", &gated(&save)),
         Err(AcceptError::GateDecision),
         "an erased turn does not hand its decision to another"
+    );
+}
+
+#[test]
+fn same_project_cross_workspace_task_continuation_keeps_immutable_roots_and_rejects_removed_or_other_project()
+ {
+    let mut fx = fx();
+    let dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let repo_b = dir.path().join("repo-b");
+    let repo_other = dir.path().join("repo-other");
+    let repo_removed = dir.path().join("repo-removed");
+    std::fs::create_dir_all(&repo_b).unwrap();
+    std::fs::create_dir_all(&repo_other).unwrap();
+    std::fs::create_dir_all(&repo_removed).unwrap();
+
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), fx.store.area().root());
+    let project_id = fx
+        .store
+        .workspaces()
+        .unwrap()
+        .into_iter()
+        .find(|w| w.id == fx.workspace_id)
+        .unwrap()
+        .project_id;
+    let root_b = crate::workspace::check(&repo_b, &protected).unwrap();
+    let crate::store::AddWorkspaceStored::Added {
+        workspace: ws_b, ..
+    } = fx
+        .store
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    else {
+        panic!("repo B must be added to project");
+    };
+    let root_removed = crate::workspace::check(&repo_removed, &protected).unwrap();
+    let crate::store::AddWorkspaceStored::Added {
+        workspace: ws_removed,
+        ..
+    } = fx
+        .store
+        .add_workspace_to_project(&project_id, &root_removed)
+        .unwrap()
+    else {
+        panic!("repo removed must be added to project");
+    };
+    fx.store
+        .conn
+        .execute(
+            "UPDATE workspace SET removed_at = 1000 WHERE id = ?1",
+            [&ws_removed.id],
+        )
+        .unwrap();
+    let ws_other = fx
+        .store
+        .register_workspace(repo_other.to_str().unwrap())
+        .unwrap();
+
+    // Turn 1 in Repo A
+    let first = submit(&mut fx, "r1", "cross-root task", &TurnInput::default()).unwrap();
+    completed(&mut fx, "r1", "done in repo A");
+
+    // Turn 2 in Repo B (same Project) continues the exact same Task & Session
+    let second = fx
+        .store
+        .accept_run_once(
+            NewRun {
+                run_id: "r2",
+                workspace_id: &ws_b.id,
+                input: "continue in repo B",
+                binding: &binding("r2"),
+            },
+            &follow_up(&first),
+            &CommandReceipt {
+                scope: "startRun",
+                key: "r2",
+                content_sha256: "r2",
+            },
+        )
+        .unwrap();
+
+    assert_eq!(second.task_id, first.task_id);
+    assert_eq!(second.session_id, first.session_id);
+    assert_eq!(second.project_id, project_id);
+    assert_eq!(second.turn_seq, 2);
+    assert_eq!(first.workspace_id, fx.workspace_id);
+    assert_eq!(second.workspace_id, ws_b.id);
+    assert_eq!(second.workspace_root, ws_b.root_path);
+    assert_ne!(first.workspace_root, second.workspace_root);
+
+    // Re-reading Run 1 proves its (project_id, workspace_id, workspace_root) remained immutable
+    let r1_after = fx.store.run_detail("r1").unwrap().unwrap().run;
+    assert_eq!(r1_after.project_id, project_id);
+    assert_eq!(r1_after.workspace_id, fx.workspace_id);
+    assert_eq!(r1_after.workspace_root, first.workspace_root);
+    assert_eq!(agent_of(&fx, "r2"), agent_of(&fx, "r1"));
+
+    // Cross-Project continuation MUST still fail with AcceptError::TaskElsewhere
+    let cross_project = fx.store.accept_run_once(
+        NewRun {
+            run_id: "r-other",
+            workspace_id: &ws_other.id,
+            input: "wrong project",
+            binding: &binding("r-other"),
+        },
+        &follow_up(&second),
+        &CommandReceipt {
+            scope: "startRun",
+            key: "r-other",
+            content_sha256: "r-other",
+        },
+    );
+    assert_eq!(cross_project, Err(AcceptError::TaskElsewhere));
+
+    // Soft-removed Workspace in same Project MUST fail with AcceptError::WorkspaceRemoved
+    let removed_target = fx.store.accept_run_once(
+        NewRun {
+            run_id: "r-removed",
+            workspace_id: &ws_removed.id,
+            input: "removed workspace",
+            binding: &binding("r-removed"),
+        },
+        &follow_up(&second),
+        &CommandReceipt {
+            scope: "startRun",
+            key: "r-removed",
+            content_sha256: "r-removed",
+        },
+    );
+    assert_eq!(removed_target, Err(AcceptError::WorkspaceRemoved));
+}
+
+#[test]
+fn turn_context_workspace_id_persists_and_upgrades_legacy_rows_without_guessing() {
+    let mut fx = fx();
+    let dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let repo_b = dir.path().join("repo-b");
+    std::fs::create_dir_all(&repo_b).unwrap();
+    let protected = crate::workspace::ProtectedDirs::new(home.path(), fx.store.area().root());
+    let project_id = fx
+        .store
+        .workspaces()
+        .unwrap()
+        .into_iter()
+        .find(|w| w.id == fx.workspace_id)
+        .unwrap()
+        .project_id;
+    let root_b = crate::workspace::check(&repo_b, &protected).unwrap();
+    let crate::store::AddWorkspaceStored::Added {
+        workspace: ws_b, ..
+    } = fx
+        .store
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    else {
+        panic!("repo B must be added to project");
+    };
+
+    let area = fx.store.area().clone();
+    let blobs = crate::blob_store::BlobStore::new(area.clone());
+    let prompt_blob = blobs
+        .put(b"check context\n", "text/plain; charset=utf-8")
+        .unwrap();
+    let att_blob = blobs
+        .put(b"fn shared() {}\n", "text/plain; charset=utf-8")
+        .unwrap();
+    let facts_blob = blobs.put(b"facts\n", "text/plain; charset=utf-8").unwrap();
+
+    let records = vec![
+        ContextRecord {
+            role: ContextRole::InstructionFile,
+            workspace_id: Some(fx.workspace_id.clone()),
+            path: Some("AGENTS.md".into()),
+            lines: None,
+            version: None,
+            outcome: ContextOutcome::Absent,
+        },
+        ContextRecord {
+            role: ContextRole::InstructionFile,
+            workspace_id: Some(ws_b.id.clone()),
+            path: Some("AGENTS.md".into()),
+            lines: None,
+            version: None,
+            outcome: ContextOutcome::NotLoaded("非本次目标工作目录，需要时读取".into()),
+        },
+        ContextRecord {
+            role: ContextRole::Attachment,
+            workspace_id: Some(ws_b.id.clone()),
+            path: Some("src/shared.rs".into()),
+            lines: Some(LineRange { start: 2, end: 4 }),
+            version: Some(FileVersion {
+                sha256: "deadbeef".into(),
+                size: 15,
+            }),
+            outcome: ContextOutcome::Sent {
+                snapshot: att_blob,
+                truncated: false,
+            },
+        },
+        // Legacy-equivalent row with workspace_id = None
+        ContextRecord {
+            role: ContextRole::ProjectFacts,
+            workspace_id: None,
+            path: None,
+            lines: None,
+            version: None,
+            outcome: ContextOutcome::Sent {
+                snapshot: facts_blob,
+                truncated: false,
+            },
+        },
+    ];
+
+    submit(
+        &mut fx,
+        "r-ctx",
+        "check context",
+        &TurnInput {
+            prompt: Some(&prompt_blob),
+            context: &records,
+            ..TurnInput::default()
+        },
+    )
+    .unwrap();
+
+    let items = fx
+        .store
+        .run_detail("r-ctx")
+        .unwrap()
+        .unwrap()
+        .turn
+        .context
+        .unwrap();
+    assert_eq!(items.len(), 4);
+    assert_eq!(
+        items[0].workspace_id.as_deref(),
+        Some(fx.workspace_id.as_str())
+    );
+    assert!(items[0].workspace_label.is_some());
+    assert_eq!(items[1].workspace_id.as_deref(), Some(ws_b.id.as_str()));
+    assert_eq!(items[1].workspace_label.as_deref(), Some("repo-b"));
+    assert_eq!(
+        items[1].state,
+        ContextState::NotLoaded {
+            reason: "非本次目标工作目录，需要时读取".into(),
+        }
+    );
+    assert_eq!(items[2].workspace_id.as_deref(), Some(ws_b.id.as_str()));
+    assert_eq!(items[2].workspace_label.as_deref(), Some("repo-b"));
+    assert_eq!(items[3].workspace_id, None);
+    assert_eq!(items[3].workspace_label, None);
+
+    // Migration v53 -> v54 keeps legacy turn_context rows readable with workspace_id = NULL (no guessing).
+    fx.store.revert_turn_context_workspace_for_test();
+    fx.store
+        .conn
+        .pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 1)
+        .unwrap();
+    drop(fx.store);
+    let reopened = crate::store::CoreStore::open(area).unwrap().0;
+    let upgraded = reopened
+        .run_detail("r-ctx")
+        .unwrap()
+        .unwrap()
+        .turn
+        .context
+        .unwrap();
+    assert_eq!(upgraded.len(), 4);
+    assert!(
+        upgraded
+            .iter()
+            .all(|item| item.workspace_id.is_none() && item.workspace_label.is_none()),
+        "upgraded legacy rows must keep workspace_id = None instead of guessing: {upgraded:?}"
     );
 }

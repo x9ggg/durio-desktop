@@ -49,8 +49,11 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   sessionId: 's1',
   turnId: 'u1',
   turnSeq: 1,
+  projectId: 'p1',
   workspaceId: 'w1',
   workspaceRoot: '/ws',
+  workspaceLabel: 'ws',
+  workspaceRemoved: false,
   input: 'hi',
   status: { state: 'completed' },
   output: 'reply',
@@ -961,4 +964,23 @@ test('票 127: a pinned batch offers to unpin and a cleared one says its checkpo
 test('票 127: the batch area says how far back the Workspace can still be restored', () => {
   assert.equal(earliestRestorableLine(Date.UTC(2026, 10, 3, 8, 0, 0)), '最早可恢复到 2026-11-03T08:00:00.000Z');
   assert.equal(earliestRestorableLine(null), '当前 Workspace 没有可以恢复的检查点');
+});
+
+test('票 148: runRow hides Workspace badge in single-root active view and shows label / 已移除 in multi-root or removed runs', () => {
+  const activeRun = run({ workspaceId: 'w-a', workspaceRoot: '/repos/repo-a', workspaceLabel: 'repo-a' });
+  assert.equal(runRow(activeRun, undefined, false, false).workspaceBadge, undefined);
+  assert.deepEqual(runRow(activeRun, undefined, false, true).workspaceBadge, { label: 'repo-a', removed: false });
+
+  const removedRun = run({
+    workspaceId: 'w-gone',
+    workspaceRoot: '/repos/repo-gone',
+    workspaceLabel: 'repo-gone',
+    workspaceRemoved: true,
+  });
+  assert.deepEqual(
+    runRow(removedRun, undefined, false, false).workspaceBadge,
+    { label: 'repo-gone', removed: true },
+    'removed Workspace badge must remain visible even when only one active Workspace remains',
+  );
+  assert.deepEqual(runRow(removedRun, undefined, true, true).workspaceBadge, { label: 'repo-gone', removed: true });
 });
