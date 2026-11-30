@@ -140,6 +140,10 @@ export function TerminalPanel({
         onSize={setSize}
         workspaces={availableWorkspaces}
         targetWorkspaceId={targetWorkspaceId}
+        showTargetSelector={
+          availableWorkspaces.length > 1 ||
+          (targetWorkspaceId !== undefined && targetWorkspaceId !== workspace?.workspace.id)
+        }
         onTargetWorkspace={setSelectedTarget}
         onSubmit={(wsId, command, mode, port) => void panel.submit(wsId, command, mode, port)}
       />
@@ -203,6 +207,7 @@ function StartForm({
   onSize,
   workspaces,
   targetWorkspaceId,
+  showTargetSelector,
   onTargetWorkspace,
   onSubmit,
 }: {
@@ -210,6 +215,7 @@ function StartForm({
   onSize: (size: TermSize) => void;
   workspaces: WorkspaceView[];
   targetWorkspaceId: string | undefined;
+  showTargetSelector: boolean;
   onTargetWorkspace: (workspaceId: string) => void;
   onSubmit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string) => void;
 }) {
@@ -222,7 +228,7 @@ function StartForm({
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
-      {workspaces.length > 1 && (
+      {showTargetSelector && workspaces.length > 0 && (
         <select
           aria-label="目标工作目录"
           value={targetWorkspaceId ?? ''}

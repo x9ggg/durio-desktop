@@ -226,7 +226,9 @@ export function terminalGroups(
     let group = groups.get(key);
     if (!group) {
       const removed = terminal.workspaceRemoved;
-      const badge = removed ? 'Workspace 已移除' : otherProject ? '其他项目 · 活跃终端' : '';
+      const badge = [otherProject ? '其他项目 · 活跃终端' : '', removed ? 'Workspace 已移除' : '']
+        .filter(Boolean)
+        .join(' · ');
       group = {
         workspaceId: terminal.workspaceId,
         label: terminal.workspaceLabel || terminal.workspaceId,

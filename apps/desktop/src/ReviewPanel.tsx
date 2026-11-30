@@ -117,7 +117,15 @@ function useSessionReviews(
   projectWorkspaceIds: ReadonlySet<string>,
   onError: (e: unknown) => void,
 ) {
-  const [batches, setBatches] = useState<BatchReview[]>([]);
+  const [state, setState] = useState<{ sessionId: string | undefined; batches: BatchReview[] }>({
+    sessionId: undefined,
+    batches: [],
+  });
+  const batches = state.sessionId === sessionId ? state.batches : [];
+  const workspaceIdRef = useRef(workspaceId);
+  workspaceIdRef.current = workspaceId;
+  const projectWorkspaceIdsRef = useRef(projectWorkspaceIds);
+  projectWorkspaceIdsRef.current = projectWorkspaceIds;
   const seenWorkspacesRef = useRef<Set<string>>(new Set());
   seenWorkspacesRef.current = new Set(batches.map((b) => b.workspaceId));
   const coalescer = useMemo(
@@ -125,27 +133,27 @@ function useSessionReviews(
       sessionId
         ? createWatchCoalescer<BatchReview[]>({
             read: () => invoke<BatchReview[]>('review_batches_for_session', { sessionId }),
-            onValue: setBatches,
+            onValue: (next) => setState({ sessionId, batches: next }),
             onError,
           })
         : undefined,
     [sessionId, onError],
   );
   const refresh = useCallback(() => {
-    if (!coalescer) return setBatches([]);
+    if (!coalescer) return setState({ sessionId: undefined, batches: [] });
     coalescer.refresh();
   }, [coalescer]);
   useEffect(() => {
     if (!coalescer) {
-      setBatches([]);
+      setState({ sessionId: undefined, batches: [] });
       return;
     }
     let active = true;
     const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
       if (
         active &&
-        (payload.workspaceId === workspaceId ||
-          projectWorkspaceIds.has(payload.workspaceId) ||
+        (payload.workspaceId === workspaceIdRef.current ||
+          projectWorkspaceIdsRef.current.has(payload.workspaceId) ||
           seenWorkspacesRef.current.has(payload.workspaceId))
       ) {
         coalescer.schedule();
@@ -163,7 +171,7 @@ function useSessionReviews(
       subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
       window.removeEventListener('focus', onEvent);
     };
-  }, [coalescer, workspaceId, projectWorkspaceIds]);
+  }, [coalescer]);
   return { batches, refresh };
 }
 
@@ -262,7 +270,7 @@ export function ReviewPanel({
       ),
     [performRestore],
   );
-  useEffect(() => precheck.cancel, [precheck, workspaceId]);
+  useEffect(() => precheck.cancel, [precheck, workspaceId, sessionId]);
   const restore = (request: RestoreChanges) => void precheck.request(request).catch(failed);
   const merge = (batchId: string, path: string) => {
     const batch = batches.find((b) => b.batchId === batchId);

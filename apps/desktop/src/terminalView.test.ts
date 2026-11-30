@@ -871,6 +871,13 @@ test('票 147: terminals group by Workspace, mark removed Workspaces without res
     workspaceId: 'w-other',
     workspaceLabel: 'other-app',
   };
+  const otherRemovedActive: TerminalView = {
+    ...terminal({ instanceId: 'i-other-rem' }),
+    sessionId: 's-other-rem',
+    workspaceId: 'w-other-rem',
+    workspaceLabel: 'other-legacy',
+    workspaceRemoved: true,
+  };
 
   // Removed Workspace running terminal can still be stopped, but cannot be restarted.
   const removedControls = terminalControls(removedRunning);
@@ -878,12 +885,12 @@ test('票 147: terminals group by Workspace, mark removed Workspaces without res
   assert.equal(removedControls.restart, false, 'removed Workspace terminal cannot be restarted');
 
   // Merge deduplicates shared active session and tags only foreign-project active sessions.
-  const merged = mergeProjectAndActiveTerminals([wsA, wsB, removedRunning], [wsA, otherActive]);
+  const merged = mergeProjectAndActiveTerminals([wsA, wsB, removedRunning], [wsA, otherActive, otherRemovedActive]);
   assert.deepEqual(
     merged.terminals.map((t) => t.sessionId),
-    ['s-a', 's-b', 's-rem', 's-other'],
+    ['s-a', 's-b', 's-rem', 's-other', 's-other-rem'],
   );
-  assert.deepEqual([...merged.otherProjectIds], ['s-other']);
+  assert.deepEqual([...merged.otherProjectIds], ['s-other', 's-other-rem']);
 
   const groups = terminalGroups(merged.terminals, {
     activeWorkspaceId: 'w-b',
@@ -902,6 +909,13 @@ test('票 147: terminals group by Workspace, mark removed Workspaces without res
       { workspaceId: 'w-a', label: 'web', badge: '', removed: false, otherProject: false },
       { workspaceId: 'w-rem', label: 'legacy', badge: 'Workspace 已移除', removed: true, otherProject: false },
       { workspaceId: 'w-other', label: 'other-app', badge: '其他项目 · 活跃终端', removed: false, otherProject: true },
+      {
+        workspaceId: 'w-other-rem',
+        label: 'other-legacy',
+        badge: '其他项目 · 活跃终端 · Workspace 已移除',
+        removed: true,
+        otherProject: true,
+      },
     ],
   );
 

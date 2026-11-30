@@ -2290,6 +2290,15 @@ async fn q3_relocation_same_object_restores_while_different_object_and_removed_w
             "same-object relocation must resolve relocated path and verify volume/object identity: {:?}",
             review.files[0].current
         );
+        assert!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap()
+                .is_some(),
+            "same-object relocation must preserve earliest_restorable watermark"
+        );
 
         assert_eq!(
             fx.restore.precheck(&batch).unwrap(),
@@ -2311,6 +2320,14 @@ async fn q3_relocation_same_object_restores_while_different_object_and_removed_w
         let batch = fx.r.open_batch();
         fx.r.write("edit.txt", "after\n");
         fx.r.settle(&batch);
+        assert!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap()
+                .is_some()
+        );
 
         let copied = fx.r.ws.with_file_name("ws-copied");
         fs::create_dir_all(&copied).unwrap();
@@ -2338,6 +2355,15 @@ async fn q3_relocation_same_object_restores_while_different_object_and_removed_w
             panic!("expected relocation confirmed");
         };
         assert!(!same_directory_object);
+        assert_eq!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap(),
+            None,
+            "Q3 different-object relocation must clear earliest_restorable watermark"
+        );
 
         let [review] = &fx.r.reviews()[..] else {
             panic!("expected one batch after different-object relocation");
@@ -2386,11 +2412,28 @@ async fn q3_relocation_same_object_restores_while_different_object_and_removed_w
         let batch = fx.r.open_batch();
         fx.r.write("edit.txt", "after\n");
         fx.r.settle(&batch);
+        assert!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap()
+                .is_some()
+        );
 
         fx.r.store.lock().unwrap().inject_failure_for_test(&format!(
             "UPDATE workspace SET removed_at = 77777 WHERE id = '{}'",
             fx.r.workspace_id
         ));
+        assert_eq!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap(),
+            None,
+            "soft-removed Workspace must clear earliest_restorable watermark"
+        );
 
         let [review] = &fx.r.reviews()[..] else {
             panic!("expected historical batch to remain readable");

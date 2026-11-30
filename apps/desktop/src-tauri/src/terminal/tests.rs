@@ -1993,3 +1993,114 @@ async fn explicit_workspace_id_runs_in_target_root_refuses_removed_and_keeps_act
             .is_empty()
     );
 }
+
+/// 票 147（审查回归）：Workspace 已软移除或目录不可用时，restart 必须在停止旧实例之前拒绝，不得误杀仍在运行的终端。
+#[tokio::test]
+async fn restart_refuses_removed_and_unavailable_workspace_without_killing_live_terminal() {
+    use durio_protocol::app::AddWorkspace;
+
+    let fx = fx().await;
+    let project_id = fx
+        .terminals
+        .workbench
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+
+    let extra = tempfile::tempdir().unwrap();
+    let dir_removed = extra.path().join("ws-removed");
+    let dir_gone = extra.path().join("ws-gone");
+    std::fs::create_dir_all(&dir_removed).unwrap();
+    std::fs::create_dir_all(&dir_gone).unwrap();
+    let AddWorkspace::Added {
+        view: v_removed, ..
+    } = fx
+        .terminals
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(dir_removed.clone())) })
+        .await
+    else {
+        panic!("expected ws-removed added");
+    };
+    let AddWorkspace::Added { view: v_gone, .. } = fx
+        .terminals
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(dir_gone.clone())) })
+        .await
+    else {
+        panic!("expected ws-gone added");
+    };
+
+    // 1. Soft-removed Workspace: live terminal stays alive after restart refusal.
+    let live_removed = fx
+        .terminals
+        .start(&pipes_in(
+            &v_removed.workspace.id,
+            "printf 'READY\\n'; exec /bin/sleep 30",
+        ))
+        .await
+        .unwrap();
+    fx.until_output(
+        &live_removed.instance.instance_id,
+        OutputStream::Stdout,
+        "READY",
+    )
+    .await;
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE workspace SET removed_at = 99999 WHERE id = '{}'",
+        v_removed.workspace.id
+    ));
+    let err = fx
+        .terminals
+        .restart(&live_removed.session_id, None)
+        .await
+        .expect_err("restart on soft-removed Workspace must be refused");
+    assert!(err.contains("不存在或已移除"), "{err}");
+    let still_live = fx
+        .terminals
+        .instance_view(&live_removed.instance.instance_id)
+        .unwrap();
+    assert!(still_live.instance.ended_at.is_none(), "{still_live:?}");
+    assert!(still_live.instance.stop_reason.is_none(), "{still_live:?}");
+    assert_eq!(
+        fx.terminals.stop(&live_removed.instance.instance_id),
+        TerminalAnswer::Accepted
+    );
+    fx.ended(&live_removed.session_id).await;
+
+    // 2. Unavailable Workspace (directory deleted): live terminal stays alive after restart refusal.
+    let live_gone = fx
+        .terminals
+        .start(&pipes_in(
+            &v_gone.workspace.id,
+            "printf 'READY\\n'; exec /bin/sleep 30",
+        ))
+        .await
+        .unwrap();
+    fx.until_output(
+        &live_gone.instance.instance_id,
+        OutputStream::Stdout,
+        "READY",
+    )
+    .await;
+    std::fs::remove_dir(&dir_gone).unwrap();
+    let err = fx
+        .terminals
+        .restart(&live_gone.session_id, None)
+        .await
+        .expect_err("restart on unavailable Workspace must be refused");
+    assert!(err.contains("不可用"), "{err}");
+    let still_live = fx
+        .terminals
+        .instance_view(&live_gone.instance.instance_id)
+        .unwrap();
+    assert!(still_live.instance.ended_at.is_none(), "{still_live:?}");
+    assert!(still_live.instance.stop_reason.is_none(), "{still_live:?}");
+    assert_eq!(
+        fx.terminals.stop(&live_gone.instance.instance_id),
+        TerminalAnswer::Accepted
+    );
+    fx.ended(&live_gone.session_id).await;
+}

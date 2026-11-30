@@ -328,6 +328,7 @@ impl Terminals {
         let admission = self.supervisors.lifecycle.enter()?;
         let previous = self.record(session_id)?;
         user_owned(&previous.view.instance.owner)?;
+        self.verify_active_workspace(&previous.view.workspace_id)?;
         let previous_id = &previous.view.instance.instance_id;
         self.settled(previous_id).await?;
         let launch = Launch {
