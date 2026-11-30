@@ -992,7 +992,9 @@ for (const arrival of ['with', 'after'] as const) {
       },
       arrival,
     );
-    const locked = (status: ReadyStatus) => void (status.repository.indexLocked = true);
+    const locked = (status: ReadyStatus) => {
+      status.repository.indexLocked = true;
+    };
     await operate(view, { kind: 'stage', path: 'deleted.txt' }, onMain(B, locked));
     assert.match(gitPanelNotice(view.shown.panel, 'changes') ?? '', /index\.lock': File exists/);
     await rereadOutside(
@@ -1018,7 +1020,9 @@ for (const arrival of ['with', 'after'] as const) {
     assert.match(gitPanelNotice(view.shown.panel, 'panel') ?? '', /已完成/);
     await rereadOutside(
       view,
-      onMain(B, (status) => void (status.repository.operation = 'merge')),
+      onMain(B, (status) => {
+        status.repository.operation = 'merge';
+      }),
     );
     assert.equal(gitPanelNotice(view.shown.panel, 'panel'), undefined, 'a merge started');
   });

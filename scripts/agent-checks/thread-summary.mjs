@@ -33,7 +33,7 @@ export function summarizeThreadResult(result, options = {}) {
     payload = undefined;
     if (result.content !== undefined && !Array.isArray(result.content)) return error('unexpected tool content shape');
     for (const item of result.content ?? []) {
-      if (!item || item.type !== 'text' || typeof item.text !== 'string') continue;
+      if (item?.type !== 'text' || typeof item.text !== 'string') continue;
       try {
         const candidate = JSON.parse(item.text);
         if (Array.isArray(candidate?.turns)) {

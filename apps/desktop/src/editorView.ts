@@ -1382,7 +1382,9 @@ async function resolveSend(
     return undefined;
   }
   if (choice === 'diskOnly') {
-    if (!purpose) tabs.forEach((t) => patch(s, t.key, { diskOnly: true }));
+    if (!purpose) {
+      for (const t of tabs) patch(s, t.key, { diskOnly: true });
+    }
     update(s, { sendGate: undefined });
     return decision;
   }

@@ -14,6 +14,7 @@ const panels = readdirSync(here)
 const PROSE = [
   ['RunsPanel.tsx', 'placeholder="对 Pi 说一句话"'],
   ['VerificationPanel.tsx', '调整理由'],
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: asserts literal source-code pattern in VerificationPanel.tsx
   ['VerificationPanel.tsx', '${label}：${hint}'],
   ['RecoveryPanel.tsx', 'value={note}'],
 ] as const;

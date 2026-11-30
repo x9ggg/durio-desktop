@@ -29,7 +29,7 @@ export function confirmSnapshotRestore(
   name: string,
 ): SnapshotRestoreConfirm | undefined {
   const snapshot = options.snapshots.find((s) => s.name === name);
-  if (!snapshot || snapshot.schema.kind !== 'version' || snapshot.refusal !== null) return undefined;
+  if (snapshot?.schema.kind !== 'version' || snapshot.refusal !== null) return undefined;
   const savedAt = formatSavedAt(snapshot.savedAt);
   return {
     title: '用迁移前快照替换当前核心库？',

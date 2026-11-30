@@ -90,7 +90,7 @@ test('anything short of the exact referenced bytes is a failure, never partial c
     ['an ok header missing fields', (_r, s) => void s.end('{"kind":"ok"}\n'), /blobId|byteLen/],
     [
       'an ok header with negative byteLen',
-      (r, s) => void s.end(JSON.stringify({ kind: 'ok', blobId: r.blobId, byteLen: -1 }) + '\n'),
+      (r, s) => void s.end(`${JSON.stringify({ kind: 'ok', blobId: r.blobId, byteLen: -1 })}\n`),
       /blobId|byteLen/,
     ],
     ['no header at all', (_r, s) => void s.end(), /回复头之前/],
@@ -126,7 +126,7 @@ test('streaming output aborts immediately when body exceeds ref.byteLen even bef
     );
     await assert.rejects(Promise.race([readToolOutput(source, 'call_1|fc_1', ref), deadline]), /长度不符/);
   } finally {
-    openSockets.forEach((s) => s.destroy());
+    for (const s of openSockets) s.destroy();
     await host.close();
   }
 });
@@ -149,7 +149,7 @@ test('a stalled output peer times out cleanly instead of hanging forever', async
     const source = { socketPath: host.socketPath, instanceId: 'gateway-1', runId: 'run-1', readToken: OUTPUT_TOKEN };
     await assert.rejects(readToolOutput(source, 'call_1|fc_1', ref, { timeoutMs: 50 }), /超时/);
   } finally {
-    openSockets.forEach((s) => s.destroy());
+    for (const s of openSockets) s.destroy();
     await host.close();
   }
 });
@@ -171,7 +171,7 @@ test('an oversized header without newline is rejected immediately and chunked va
     const deadline = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('header cap hung')), 300));
     await assert.rejects(Promise.race([readToolOutput(source, 'call_1|fc_1', ref), deadline]), /回复头超过长度上限/);
   } finally {
-    openSockets.forEach((s) => s.destroy());
+    for (const s of openSockets) s.destroy();
     await oversized.close();
   }
 

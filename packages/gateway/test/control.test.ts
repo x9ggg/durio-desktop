@@ -10,7 +10,9 @@ import { readControlConfig, runControlChannel, type ControlConfig } from '../src
 import { parseHostFrame } from '../src/hostFrame.ts';
 
 const dirs: string[] = [];
-afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
 
 /** 假宿主：收到 Gateway 首帧后交给 `respond`。 */
 async function fakeHost(respond: (hello: GatewayFrame, socket: Socket) => void): Promise<ControlConfig> {
@@ -300,7 +302,7 @@ test('control frames exceeding maxFrameBytes are rejected immediately, even with
     openSockets.push(socket);
     sendRaw(socket, JSON.stringify(welcome));
     // Stream an unterminated line exceeding maxFrameBytes and keep socket open.
-    socket.write('{"type":"abortRun","runId":"r","reason":"' + 'a'.repeat(400));
+    socket.write(`{"type":"abortRun","runId":"r","reason":"${'a'.repeat(400)}`);
   });
 
   try {
@@ -314,7 +316,7 @@ test('control frames exceeding maxFrameBytes are rejected immediately, even with
     assert.equal(outcome.kind, 'protocolError');
     if (outcome.kind === 'protocolError') assert.match(outcome.detail, /长度上限/);
   } finally {
-    openSockets.forEach((s) => s.destroy());
+    for (const s of openSockets) s.destroy();
   }
 
   // A valid frame within the limit still passes cleanly.

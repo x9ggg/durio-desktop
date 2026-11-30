@@ -589,7 +589,7 @@ test('every refusal, file problem and read-only reason has its own message', () 
   ];
   const texts = problems.map(fileProblemText);
   assert.equal(new Set(texts).size, 4);
-  texts.forEach((t, i) => assert.ok(t.includes(`d${i + 1}`), t));
+  for (const [i, t] of texts.entries()) assert.ok(t.includes(`d${i + 1}`), t);
   const refusals: FileRefusal[] = [
     { kind: 'noWorkspace' },
     { kind: 'workspaceUnavailable', problem: { kind: 'missing', detail: 'gone' } },

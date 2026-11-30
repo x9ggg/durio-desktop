@@ -236,12 +236,12 @@ function TerminalRow({
 function ServiceLine({ status }: { status: ServiceStatus | undefined }) {
   if (!status) return null;
   return (
-    <p className="mt-1 flex items-start gap-2 text-xs text-muted" aria-label="开发服务器状态">
+    <section className="mt-1 flex items-start gap-2 text-xs text-muted" aria-label="开发服务器状态">
       <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
       <span>
         <span className="font-medium text-primary">开发服务器{status.label}</span> · {status.detail}
       </span>
-    </p>
+    </section>
   );
 }
 
@@ -249,9 +249,9 @@ function ServiceLine({ status }: { status: ServiceStatus | undefined }) {
 function JobLine({ status }: { status: JobStatus | undefined }) {
   if (!status) return null;
   return (
-    <p className="mt-1 text-xs text-muted" aria-label="后台作业">
+    <section className="mt-1 text-xs text-muted" aria-label="后台作业">
       <span className="font-medium text-primary">{status.label}</span> · {status.detail}
-    </p>
+    </section>
   );
 }
 
@@ -294,9 +294,8 @@ function TerminalScreen({
   size: TermSize;
   onNotice: (text: string) => void;
 }) {
-  const host = useRef<HTMLDivElement>(null);
   const [dropped, setDropped] = useState(0);
-  const view = useScreen(host, terminal, size, onNotice, setDropped);
+  const { host, view } = useScreen(terminal, size, onNotice, setDropped);
   const truncated = droppedNotice(dropped);
   return (
     <div className="mt-3 flex flex-col gap-2">
@@ -304,7 +303,7 @@ function TerminalScreen({
       <p role="status" className="text-xs text-active empty:hidden">
         {truncated}
       </p>
-      <div ref={host} aria-label="终端输出" className="overflow-auto rounded-md bg-black p-1" />
+      <section ref={host} aria-label="终端输出" className="overflow-auto rounded-md bg-black p-1" />
       <PipesInput lines={view?.lines} />
     </div>
   );
@@ -312,43 +311,49 @@ function TerminalScreen({
 
 /** 在 `host` 里创建 xterm 并交给 followScreen 接线；尺寸变化时跟随。每个实例一个视图（key 为实例身份）。 */
 function useScreen(
-  host: React.RefObject<HTMLDivElement | null>,
   terminal: TerminalView,
   size: TermSize,
   onNotice: (text: string) => void,
   onDropped: (droppedBytes: number) => void,
-): ScreenView | undefined {
+): { host: React.RefObject<HTMLElement | null>; view: ScreenView | undefined } {
+  const host = useRef<HTMLElement>(null);
+  const initialSize = useRef(size);
+  const callbacks = useRef({ onNotice, onDropped });
+  callbacks.current = { onNotice, onDropped };
   const [view, setView] = useState<ScreenView>();
   const instanceId = terminal.instance.instanceId;
+  const pty = terminal.pty;
   useEffect(() => {
+    const container = host.current;
+    if (!container) return;
     const term = new Terminal({
-      rows: size.rows,
-      cols: size.cols,
-      disableStdin: !terminal.pty,
+      rows: initialSize.current.rows,
+      cols: initialSize.current.cols,
+      disableStdin: !pty,
       fontFamily: codeFont(),
     });
-    term.open(host.current!);
-    const next = followScreen(instanceId, terminal.pty, {
+    term.open(container);
+    const next = followScreen(instanceId, pty, {
       write: (bytes) => term.write(bytes),
       listen: (onChunk) => listen<TerminalChunk>(EVENT_TERMINAL_OUTPUT, (event) => onChunk(event.payload)),
       output: () => invoke<TerminalOutput>('terminal_output', { instanceId }),
       onData: (onData) => term.onData(onData),
       send: (data, close) => invoke<TerminalAnswer>('terminal_input', { instanceId, data, close }),
       resize: (next) => invoke<TerminalAnswer>('resize_terminal', { instanceId, size: next }),
-      notice: onNotice,
+      notice: (text) => callbacks.current.onNotice(text),
       fit: (next) => term.resize(next.cols, next.rows),
-      onDropped,
+      onDropped: (bytes) => callbacks.current.onDropped(bytes),
     });
     setView(next);
     return () => {
       next.dispose();
       term.dispose();
     };
-  }, [instanceId]);
+  }, [instanceId, pty]);
   useEffect(() => {
     view?.resize(size);
   }, [view, size]);
-  return view;
+  return { host, view };
 }
 
 function PipesInput({ lines }: { lines: ScreenView['lines'] }) {

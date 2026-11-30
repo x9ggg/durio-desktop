@@ -119,8 +119,8 @@ export class MonacoBinding {
   /** 模型跟随标签，编辑器显示当前标签。 */
   follow(state: EditorState) {
     const plan = modelPlan(state.tabs, this.generations(), languages());
-    plan.dispose.forEach((key) => this.release(key));
-    plan.create.forEach((spec) => this.create(spec));
+    for (const key of plan.dispose) this.release(key);
+    for (const spec of plan.create) this.create(spec);
     this.show(activeView(state, languages()));
     this.reveal(state.reveal);
     this.refreshConflicts();
@@ -208,7 +208,7 @@ export class MonacoBinding {
 
   private setReadOnly() {
     this.instance?.updateOptions(this.optionsFor(this.active, this.readOnly));
-    this.comparisons.forEach((key, diff) => diff.updateOptions(this.optionsFor(key)));
+    for (const [diff, key] of this.comparisons) diff.updateOptions(this.optionsFor(key));
     this.refreshConflicts();
   }
 

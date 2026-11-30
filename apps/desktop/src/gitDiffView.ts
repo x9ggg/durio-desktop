@@ -136,7 +136,8 @@ export function followComparison(
   // 再次打开同一比较是仓库状态变化后的重读（票 113）：读取期间保留当前内容；内容没变时保留原对象，Inline Diff 不重新挂载。
   async function open(request: ComparisonRequest | undefined) {
     if (!request) return clear();
-    const mine = (revision = Symbol());
+    const mine = Symbol();
+    revision = mine;
     const key = JSON.stringify(request);
     if (key !== opened) show({ loading: true });
     opened = key;

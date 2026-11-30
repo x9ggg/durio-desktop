@@ -65,7 +65,8 @@ export function branchFlow(read: () => Promise<GitBranches>, render: (read: Bran
   let latest = latestOnly(render);
   function refresh() {
     latest.cancel();
-    const mine = (latest = latestOnly(render));
+    const mine = latestOnly(render);
+    latest = mine;
     return read().then(
       (branches) => mine.show({ branches }),
       (e) => mine.show({ error: `分支读取失败：${String(e)}` }),

@@ -233,12 +233,30 @@ function deps(over: Partial<TerminalDeps> = {}): TerminalDeps & { calls: string[
   const views = [terminal()];
   return {
     calls,
-    list: async () => (calls.push('list'), views),
-    start: async (request) => (calls.push(`start ${request.command}`), terminal()),
-    restart: async (sessionId) => (calls.push(`restart ${sessionId}`), terminal({ instanceId: 'i2', seq: 2 })),
-    stop: async (instanceId) => (calls.push(`stop ${instanceId}`), { kind: 'accepted' }),
-    openService: async (instanceId) => (calls.push(`open ${instanceId}`), { kind: 'accepted' }),
-    keep: async (instanceId) => (calls.push(`keep ${instanceId}`), terminal()),
+    list: async () => {
+      calls.push('list');
+      return views;
+    },
+    start: async (request) => {
+      calls.push(`start ${request.command}`);
+      return terminal();
+    },
+    restart: async (sessionId) => {
+      calls.push(`restart ${sessionId}`);
+      return terminal({ instanceId: 'i2', seq: 2 });
+    },
+    stop: async (instanceId) => {
+      calls.push(`stop ${instanceId}`);
+      return { kind: 'accepted' };
+    },
+    openService: async (instanceId) => {
+      calls.push(`open ${instanceId}`);
+      return { kind: 'accepted' };
+    },
+    keep: async (instanceId) => {
+      calls.push(`keep ${instanceId}`);
+      return terminal();
+    },
     ...over,
   };
 }
@@ -332,11 +350,23 @@ function screenDeps(output: TerminalOutput) {
   let disposed = 0;
   const screen: ScreenDeps = {
     write: (bytes) => written.push(Buffer.from(bytes).toString()),
-    listen: async (handler) => ((onChunk = handler), () => unlistened++),
+    listen: async (handler) => {
+      onChunk = handler;
+      return () => unlistened++;
+    },
     output: async () => output,
-    onData: (handler) => ((typed = handler), { dispose: () => disposed++ }),
-    send: async (data, close) => (sent.push([data, close]), { kind: 'refused', detail: '不是当前实例' }),
-    resize: async (size) => (resized.push(size), { kind: 'accepted' }),
+    onData: (handler) => {
+      typed = handler;
+      return { dispose: () => disposed++ };
+    },
+    send: async (data, close) => {
+      sent.push([data, close]);
+      return { kind: 'refused', detail: '不是当前实例' };
+    },
+    resize: async (size) => {
+      resized.push(size);
+      return { kind: 'accepted' };
+    },
     notice: (text) => notices.push(text),
     fit: (size) => fitted.push(size),
   };
@@ -448,7 +478,12 @@ test('a port in the run form makes a dev server; a port outside 1–65535 is ref
 });
 
 test('opening the browser goes to the host for that instance; a refusal is shown', async () => {
-  const d = deps({ openService: async (id) => (d.calls.push(`open ${id}`), { kind: 'refused', detail: '未就绪' }) });
+  const d = deps({
+    openService: async (id) => {
+      d.calls.push(`open ${id}`);
+      return { kind: 'refused', detail: '未就绪' };
+    },
+  });
   const states: TerminalsState[] = [];
   const panel = followTerminals(
     d,
@@ -462,7 +497,12 @@ test('opening the browser goes to the host for that instance; a refusal is shown
 
 test('the run form starts a dev server with its port; an invalid port is only shown and never sent', async () => {
   const requests: unknown[] = [];
-  const d = deps({ start: async (request) => (requests.push(request), terminal()) });
+  const d = deps({
+    start: async (request) => {
+      requests.push(request);
+      return terminal();
+    },
+  });
   const states: TerminalsState[] = [];
   const panel = followTerminals(
     d,

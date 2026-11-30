@@ -108,7 +108,8 @@ export function emptyLogView(): LogView {
 export function operationLogFlow(read: () => Promise<GitOperationLog>, render: (view: LogView) => void) {
   let revision = Symbol();
   async function refresh() {
-    const mine = (revision = Symbol());
+    const mine = Symbol();
+    revision = mine;
     let next: LogView;
     try {
       next = { log: await read() };

@@ -207,10 +207,12 @@ function panelWork(action: GitPanelRequest, inspect: GitPanelPort['inspect']): P
 }
 
 /** 执行并呈现了结果时交回这次的记录；预览、确认、被取代、请求失败或经门控的切换没有记录。 */
-function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined): Promise<GitPanelRecord | void> {
-  if (!action) return Promise.resolve();
+function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined): Promise<GitPanelRecord | undefined> {
+  if (!action) return Promise.resolve(undefined);
   const submit = () => submitPanel(s, panelWork(action, s.port.inspect));
-  return GATED.has(action.kind) && s.port.gate ? s.port.gate(async () => void (await submit())) : submit();
+  return GATED.has(action.kind) && s.port.gate
+    ? s.port.gate(async () => void (await submit())).then(() => undefined)
+    : submit();
 }
 
 function askPanel(s: FollowingPanel, confirm: GitConfirm | undefined) {
@@ -231,7 +233,7 @@ function confirmedAction(state: GitPanelState): GitPanelAction | undefined {
   return state.confirm?.action;
 }
 
-async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanelRecord | void> {
+async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanelRecord | undefined> {
   const workspaceId = s.state.workspaceId;
   if (!workspaceId || s.state.working) return;
   const request = Symbol();
