@@ -1,6 +1,0 @@
-   Compiling security-framework v3.7.0
-   Compiling tokio v1.54.1
-   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/crates/platform)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.83s
-     Running tests/session_members.rs (target/debug/deps/session_members-b8b4002afa7ad0c9)
-error: test failed, to rerun pass `-p durio-platform --test session_members`

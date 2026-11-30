@@ -1,1 +1,0 @@
-# 抽样复核 s65-macos-469-listen：crates/platform/src/macos.rs 中「    if int(KIND) != SOCKINFO_TCP || int(TCP_STATE) != TSI_S_LISTEN {」→「    if int(KIND) != SOCKINFO_TCP && int(TCP_STATE) != TSI_S_LISTEN {」（修正口径报告 KILLED）

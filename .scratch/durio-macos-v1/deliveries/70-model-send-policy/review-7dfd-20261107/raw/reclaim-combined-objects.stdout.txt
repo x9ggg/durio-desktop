@@ -1,1 +1,0 @@
-{"removed": 16, "protected": 170, "outside": 19879, "freeBefore": 4188205056, "freeAfter": 4401664000}

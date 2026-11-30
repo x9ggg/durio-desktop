@@ -1,8 +1,0 @@
-positive-pid-filter baseline PASS
-positive-pid-filter mutant TEST_FAILED
-positive-pid-filter KILLED ['the_callers_session_lists_the_caller_as_a_positive_process']
-positive-pid-filter restored PASS
-esrch-false-to-true baseline PASS
-esrch-false-to-true mutant TEST_FAILED
-esrch-false-to-true KILLED ['macos::tests::a_signal_error_proves_absence_only_for_esrch']
-esrch-false-to-true restored PASS

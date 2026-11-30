@@ -1,1 +1,0 @@
-# 手工变异 m65c-changed-run：apps/desktop/src-tauri/src/run_manager/services.rs 中「        self.changed(&key.0);」→「        self.changed(&key.1);」

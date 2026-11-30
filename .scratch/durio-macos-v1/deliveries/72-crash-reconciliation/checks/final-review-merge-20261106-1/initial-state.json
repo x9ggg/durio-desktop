@@ -1,9 +1,0 @@
-{
-  "refs": {
-    "ticket": "3492eec65a96938b1427e5ba2f2588b70020f075",
-    "integration": "498c764e583f77412498b5899bcb25b0d0b0bf39",
-    "tested": "593148ee4e3ad4715edf36e6ed3f459da1c35937"
-  },
-  "ticketStatus": "",
-  "gitVersion": "git version 2.54.0 (Apple Git-157)"
-}

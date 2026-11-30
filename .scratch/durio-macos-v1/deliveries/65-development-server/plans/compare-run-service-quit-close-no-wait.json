@@ -1,6 +1,0 @@
-{
-  "baseline": ".scratch/durio-macos-v1/deliveries/65-development-server/checks/green-run-service-quit/receipt.json",
-  "mutant": ".scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-run-service-quit-close-no-wait/receipt.json",
-  "changedInputs": ["apps/desktop/src-tauri/src/terminal.rs"],
-  "failureContains": ["outlived the host"]
-}

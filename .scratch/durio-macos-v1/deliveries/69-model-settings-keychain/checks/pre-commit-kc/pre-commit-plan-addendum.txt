@@ -1,5 +1,0 @@
-{"status":"PASS","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/69-model-settings-keychain.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/keychain-acceptance/README.md"]},"checks":"documents only"}
-[codex/p1-69-model-settings-keychain 9327dc6d] docs(69): note B's stop, the locale fix and the re-pinning in the plan
- 3 files changed, 792 insertions(+), 1 deletion(-)
- create mode 100644 .scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/pre-commit-kc/pre-commit-kc-scripts-locale.txt
-EXIT 0

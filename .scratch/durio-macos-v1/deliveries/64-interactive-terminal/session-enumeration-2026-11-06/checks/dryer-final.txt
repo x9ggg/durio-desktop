@@ -1,7 +1,0 @@
-DUPLICATE score=1.00
-  crates/supervisor/tests/supervisor.rs:445-451
-  crates/supervisor/tests/supervisor.rs:1249-1255
-
-DUPLICATE score=1.00
-  crates/supervisor/tests/supervisor.rs:1166-1181
-  crates/supervisor/tests/supervisor.rs:1184-1199

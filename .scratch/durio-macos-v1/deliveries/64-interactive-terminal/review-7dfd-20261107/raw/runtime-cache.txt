@@ -1,9 +1,0 @@
-APFS cloned locked Codex asset: vendor/aarch64-apple-darwin/bin/codex
-APFS cloned locked Codex asset: vendor/aarch64-apple-darwin/bin/codex-code-mode-host
-APFS cloned locked Codex asset: vendor/aarch64-apple-darwin/codex-path/rg
-APFS cloned locked Codex asset: vendor/aarch64-apple-darwin/codex-package.json
-APFS cloned locked Codex asset: package.json
-APFS cloned locked Codex asset: LICENSE
-APFS cloned locked Codex asset: NOTICE
-APFS cloned locked Codex asset: RIPGREP-LICENSE-MIT
-destination runtime files, licenses and font match the pinned hashes

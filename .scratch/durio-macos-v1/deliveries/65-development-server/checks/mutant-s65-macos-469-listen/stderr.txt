@@ -1,8 +1,0 @@
-   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t65-kill/crates/platform)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.07s
-     Running unittests src/lib.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/durio_platform-05bcf2c792262e9b)
-     Running tests/account.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/account-3e2aa85492ce440b)
-     Running tests/file_operations.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/file_operations-f275d8a5078e01cb)
-     Running tests/keychain.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/keychain-85779ec80c696945)
-     Running tests/listening.rs (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/target/debug/deps/listening-a7c3464f2ccc84dd)
-error: test failed, to rerun pass `-p durio-platform --test listening`

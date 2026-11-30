@@ -1,4 +1,0 @@
-   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/crates/platform)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
-     Running tests/listening.rs (target/debug/deps/listening-a7c3464f2ccc84dd)
-error: test failed, to rerun pass `-p durio-platform --test listening`

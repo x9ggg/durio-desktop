@@ -1,8 +1,0 @@
-command|seq|id|process_leader|stop_reason|end_state|exit_code|signal|detail|collection|access
-tty; stty size; read -p ‘name? ‘ line; stty size; echo “got:$line”; exit 3|1|01a1a3b3-e483-73bd-9688-d5f557d5f03a|96743||exited|3|||{"state":"collected","forced":false}|[]
-stty size; read a; stty size; read b; echo got:$a; sleep 300|1|01a1a3b4-ba42-7432-a263-be130c03b43a|800|用户重启|exited||15||{"state":"collected","forced":false}|[]
-stty size; read a; stty size; read b; echo got:$a; sleep 300|2|01a1a3b5-f796-7001-9c58-09f4ab2218a9|6368|用户请求停止|exited||15||{"state":"collected","forced":false}|[]
-echo out; echo err >&2; cat; echo done; exit 5|1|01a1a3b6-d275-72c9-801e-edebb3051406|9771||exited|5|||{"state":"collected","forced":false}|[]
-sleep 600|1|01a1a3b7-b992-7561-94d6-ccd99acc5773|13696|用户重启|exited||15||{"state":"collected","forced":false}|[]
-sleep 600|2|01a1a3b8-383c-7121-847f-165acaeb77c6|15843||lost|||Run 已结束，执行监督器已收束；命令结果未知|{"state":"collected","forced":false}|[{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64g/extra","action":"write","source":{"kind":"rule","ruleId":1,"ruleVersion":1}}]
-echo x > ../extra/w.txt; echo rc=$?|1|01a1a3b7-ff00-761e-ad23-6ac59191c3d2|14881||exited|0|||{"state":"collected","forced":false}|[{"path":"/private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t64g/extra","action":"write","source":{"kind":"rule","ruleId":1,"ruleVersion":1}}]

@@ -1,5 +1,0 @@
-info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-259892bbead69c5d)
-
-    Finished report saved to target/coverage/rust/apps__desktop__src-tauri/lcov.info

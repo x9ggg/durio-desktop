@@ -1,4 +1,0 @@
-/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/scripts/signal-spy.c:2:10: fatal error: 'dlfcn.h' file not found
-    2 | #include <dlfcn.h>
-      |          ^~~~~~~~~
-1 error generated.

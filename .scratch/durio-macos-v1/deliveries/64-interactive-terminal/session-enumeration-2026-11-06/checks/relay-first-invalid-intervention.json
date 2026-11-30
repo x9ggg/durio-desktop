@@ -1,8 +1,0 @@
-{
-  "at": "2026-11-06T03:05:23.360401+00:00",
-  "pid": 56260,
-  "ps": "56260 55376 Fri Nov  6 11:01:31 2026     R    /Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/deps/supervisor-405c762ec475a6ac",
-  "cwd_observation": "p56260\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/mutation-workers/run-bfa185ed-9683-4e28-b823-4f4138f4dc74/worker-0/crates/supervisor\n",
-  "signal": "TERM",
-  "reason": "relay1to0 emits endless empty frames in boundary-failure fixture; stop exact known descendant, retain run as INVALID, strengthen frame assertion before retry; no group/KILL"
-}

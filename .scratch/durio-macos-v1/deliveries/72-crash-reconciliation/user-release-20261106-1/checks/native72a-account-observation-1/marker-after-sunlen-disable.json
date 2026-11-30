@@ -1,9 +1,0 @@
-{
-  "testMarker": "durio-t72a-native-20261106-1-v2-account",
-  "enabled": false,
-  "accountHome": "/private/tmp/durio-t72-user-release-20261106-1/account-home",
-  "appData": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106",
-  "appCache": "/private/tmp/durio-t72-user-release-20261106-1/home/Library/Caches/app.durio.desktop.dev.native72a20261106",
-  "appSha256": "a28e3fe7f50f8f23290176dae19349e84ea109b5b39427db16f16ba00fb753dd",
-  "supervisorSha256": "ceab3e528a391c897587ff847c9d0f8512cf923ff4605ede68429bd33c0fbcaf"
-}

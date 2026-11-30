@@ -1,3 +1,0 @@
-
-thread 'tokio-rt-worker' (541789803) has overflowed its stack
-fatal runtime error: stack overflow, aborting

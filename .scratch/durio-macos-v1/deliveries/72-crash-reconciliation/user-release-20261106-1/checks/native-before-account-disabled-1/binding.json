@@ -1,8 +1,0 @@
-{
-  "path": "/private/tmp/durio-t72-user-release-20261106-1/native72a-marker.json",
-  "originalSha256": "2bd6cef2c0a96ef5963965111b221b615408c03d7ae23c30e4e3d1715e87b3fc",
-  "disabledSha256": "c8d717ab907f67e2b8b556421836454ecf6d04e13ee13a18458bbf5f7c37f243",
-  "originalBinding": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/native-bundle-prepared-1/binding.json",
-  "oldBundleStillUntouched": true,
-  "launched": false
-}

@@ -1,9 +1,0 @@
-test_absent_or_disabled_marker_is_refused (__main__.LauncherBoundary.test_absent_or_disabled_marker_is_refused) ... ok
-test_an_alias_or_home_escaping_the_fixed_base_is_refused (__main__.LauncherBoundary.test_an_alias_or_home_escaping_the_fixed_base_is_refused) ... ok
-test_inherited_home_and_provider_variables_are_ignored (__main__.LauncherBoundary.test_inherited_home_and_provider_variables_are_ignored) ... ok
-test_replaced_binary_is_refused_before_exec (__main__.LauncherBoundary.test_replaced_binary_is_refused_before_exec) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.012s
-
-OK

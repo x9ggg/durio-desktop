@@ -1,9 +1,0 @@
-sizeof socket_fdinfo=792 proc_fdinfo=8
-soi_kind=256
-soi_family=184
-tcpsi_state=344
-insi_lport=268
-insi_vflag=288
-insi_laddr=312
-laddr4=324
-SOCKINFO_TCP=2 TSI_S_LISTEN=1 PROX_FDTYPE_SOCKET=2 PROC_PIDFDSOCKETINFO=3 INI_IPV4=1 INI_IPV6=2

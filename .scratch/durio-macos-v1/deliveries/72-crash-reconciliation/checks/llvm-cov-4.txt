@@ -1,4 +1,0 @@
-test result: ok. 126 passed; 0 failed; 4 ignored; 0 measured; 584 filtered out; finished in 24.85s
-
-
-    Finished report saved to ../../../target/coverage/rust/apps__desktop__src-tauri/lcov.info

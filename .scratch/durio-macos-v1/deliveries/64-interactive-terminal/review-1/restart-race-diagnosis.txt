@@ -1,9 +1,0 @@
-首次失败（mutator 副本 6dfb1342 的基线运行，见 mutator-rust-terminal-2.txt）后的诊断：本工作区加了临时诊断输出，连续运行 terminal:: 套件
-DEBUG 旧实例的进程组收束未确认，未启动新实例: Some(TerminalInstanceView { instance_id: "01a1a3f1-bfc1-771e-b53d-cf427874303e", seq: 1, state: StartFailed { detail: "无法进入执行边界，命令未运行" }, started_at: 1793751891950, leader: Some(87389), stop_requested_at: Some(1793751891981), stop_reason: Some("用户重启"), ended_at: Some(1793751891999), collection: None, access: [], restart_pending: false })
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 507 filtered out; finished in 1.62s
-DEBUG 旧实例的进程组收束未确认，未启动新实例: Some(TerminalInstanceView { instance_id: "01a1a3f1-c74a-77c6-812a-8e9c590163f4", seq: 1, state: StartFailed { detail: "无法进入执行边界，命令未运行" }, started_at: 1793751893857, leader: Some(98959), stop_requested_at: Some(1793751893898), stop_reason: Some("用户重启"), ended_at: Some(1793751893906), collection: None, access: [], restart_pending: false })
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 507 filtered out; finished in 1.53s
-DEBUG 旧实例的进程组收束未确认，未启动新实例: Some(TerminalInstanceView { instance_id: "01a1a3f1-cf98-72c5-ae8b-e5315155d5df", seq: 1, state: StartFailed { detail: "无法进入执行边界，命令未运行" }, started_at: 1793751895979, leader: Some(12262), stop_requested_at: Some(1793751896013), stop_reason: Some("用户重启"), ended_at: Some(1793751896023), collection: None, access: [], restart_pending: false })
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 507 filtered out; finished in 1.75s
-DEBUG 旧实例的进程组收束未确认，未启动新实例: Some(TerminalInstanceView { instance_id: "01a1a3f1-d738-75fc-a0ce-387e98871c87", seq: 1, state: StartFailed { detail: "无法进入执行边界，命令未运行" }, started_at: 1793751897952, leader: Some(23172), stop_requested_at: Some(1793751897987), stop_reason: Some("用户重启"), ended_at: Some(1793751898001), collection: None, access: [], restart_pending: false })
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 507 filtered out; finished in 1.66s

@@ -1,9 +1,0 @@
-600093890a7a429e79bce369c128e06414736cd333b14584d4164163f52b7230  64-01-pty-input-exit-3.png
-4c751f79872513fb9503ad1daf3747d4840a10c7bcf857ff865f42c6aa541bf4  64-02-pty-resize-and-input.png
-ec30a237ec8ca0c801300b207d95aab9db595e020169f2b918e1e649d188e68c  64-03-view-closed-still-running.png
-f88bb18d51f3a6ea46dc1f50bd2e6fc1805925971fa65ecf2917c25119276c37  64-04-view-reopened-same-instance.png
-10b0e4c019544ff3b1fb23bf3d06ec6a8c541fc9c774a6a0bc0593617174d1e8  64-05-restart-new-instance.png
-7b13ffa26023a9fcf4b88b4f5764ea76ff53fc0f8a2e4b9e275d9564d4856b98  64-06-stopped-signal-and-request.png
-5823ce682d0201eec963785fc12e8fc633a3048b216504622fb9fad77558c659  64-07-pipes-stdout-stderr-eof-exit-5.png
-11ac99c4cdaede1210739341ac7ca4b4a53b85784225bddd31816146dbeadd60  64-08-rule-widened-restart-pending.png
-643cae7619466649e98aa5cde27365f18f3b70615aac9563979b7e24e5f29faf  64-09-restarted-under-new-grant.png

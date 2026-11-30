@@ -1,6 +1,0 @@
-{
-  "baseline": ".scratch/durio-macos-v1/deliveries/65-development-server/checks/green-run-service-deadline/receipt.json",
-  "mutant": ".scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-run-service-deadline-ignored/receipt.json",
-  "changedInputs": ["apps/desktop/src-tauri/src/terminal/service.rs"],
-  "failureContains": ["never ended"]
-}

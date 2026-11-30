@@ -1,9 +1,0 @@
-{
-  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/verificationView.test.ts"],
-  "parser": "tap",
-  "phase": "red",
-  "inputs": ["apps/desktop/src", "packages/protocol/src", "pnpm-lock.yaml", "scripts/agent-checks/evidence.mjs"],
-  "expectedTests": ["an adjustment preserves exact command bytes, uses the version shown and needs a reason"],
-  "timeoutMs": 20000,
-  "environment": "macOS arm64, private pinned Node 26.13.0 and local fixture, no model or credential access"
-}

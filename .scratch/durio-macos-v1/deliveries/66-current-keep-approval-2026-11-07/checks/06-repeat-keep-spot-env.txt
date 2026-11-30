@@ -1,7 +1,0 @@
-head=5dd165f25845ebce0b5655cfc04203e685e98bb6
-stagedTree=903d358e295e6c386227d35d711cf7c2fbb239a6
-desktop=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-d82841afdd36f566
-supervisor=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor
-tmp=/private/tmp/d66s.KwQXiC
-start=2026-11-07T18:05:32Z
-end=2026-11-07T18:05:33Z

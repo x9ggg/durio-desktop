@@ -1,6 +1,0 @@
-# 诊断变体：Terminals::close() 后在运行时内等 3 s 再丢弃运行时（同一测试其余不变）
-test terminal::tests::a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned ... ok
-test terminal::tests::a_dev_server_still_running_when_the_host_runtime_is_dropped_is_collected_not_orphaned ... FAILED
-thread 'terminal::tests::a_dev_server_still_running_when_the_host_runtime_is_dropped_is_collected_not_orphaned' (42997499) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:1430:5:
-the server 83917 outlived the host
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 548 filtered out; finished in 4.27s

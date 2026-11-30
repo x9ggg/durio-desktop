@@ -1,5 +1,0 @@
-# 手工变异 s65-approvals-122-timeout：apps/desktop/src-tauri/src/approvals.rs 中「        return true;
-    }
-    real_path(&workspace_root.join(&resource.requested))」→「        return false;
-    }
-    real_path(&workspace_root.join(&resource.requested))」

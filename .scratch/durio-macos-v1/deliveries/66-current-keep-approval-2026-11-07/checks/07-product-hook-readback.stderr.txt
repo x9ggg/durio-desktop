@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/private/tmp/durio66-resume.ahgga6/read-product-hook.py", line 69, in <module>
-    for name in [re.search(r"extra-filename=([^ ]+)", line)[1]]
-                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
-TypeError: 'NoneType' object is not subscriptable

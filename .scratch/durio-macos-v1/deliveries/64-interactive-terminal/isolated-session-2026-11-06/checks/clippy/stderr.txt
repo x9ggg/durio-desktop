@@ -1,4 +1,0 @@
-    Checking security-framework v3.7.0
-    Checking tokio v1.54.1
-    Checking durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/crates/platform)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.03s

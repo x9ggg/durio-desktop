@@ -1,9 +1,0 @@
---- apps/desktop/src-tauri/src/review.rs
-+++ apps/desktop/src-tauri/src/review.rs
-@@ -497,5 +497,5 @@
-     let save = writes.saves.iter().rfind(|s| s.ended_at >= captured_at);
-     let restore = writes.restores.iter().rfind(|r| r.ended_at >= captured_at);
--    let save_is_latest = save.map(|s| s.ended_at) >= restore.map(|r| r.ended_at);
-+    let save_is_latest = save.map(|s| s.ended_at) > restore.map(|r| r.ended_at);
-     match (save, restore) {
-         (Some(save), _) if save_is_latest => {

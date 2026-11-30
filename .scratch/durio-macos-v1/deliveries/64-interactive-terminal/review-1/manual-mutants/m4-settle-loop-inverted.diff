@@ -1,4 +1,0 @@
-597c597
-<             while !settled(&platform, group) {
----
->             while settled(&platform, group) {

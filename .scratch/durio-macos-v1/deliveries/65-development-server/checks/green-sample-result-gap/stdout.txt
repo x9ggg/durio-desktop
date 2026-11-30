@@ -1,7 +1,0 @@
-
-running 2 tests
-test run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone ... ok
-test run_manager::tests::when_the_tool_result_cannot_be_saved_it_is_not_released_to_pi_or_the_model ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 601 filtered out; finished in 1.24s
-

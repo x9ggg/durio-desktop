@@ -1,7 +1,0 @@
-{
-  "originalPath": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/deps/durio_desktop_native72a-24281964719c33fc",
-  "preservedPath": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/native72a-short-id-harness-1/durio_desktop_native72a-24281964719c33fc",
-  "sha256": "acc40e8ea518c72640b546d93d5ea4bb710ed3fbbfed3db75502cc12ba06cdca",
-  "original6ffPreserved": true,
-  "nativeEarlierHarnessDeviation": "The native guard driver did not clone earlier 1a43/65e artifacts before the next cargo test at the same package binary path; hashes/source/receipts remain, but those exact old harness bytes are not claimed preserved. The 65e seed had finished and was not rerun. All original product harnesses/clones remain."
-}

@@ -1,9 +1,0 @@
-{
-  "copy": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/review-gate-manual-copy",
-  "root": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop",
-  "sources": {
-    "apps/desktop/src-tauri/src/review.rs": "7e7dd2ae1adccdb5a66111d1c808f29cd3e009039081b4c8b7fd2dc74f144b25",
-    "apps/desktop/src-tauri/src/restore.rs": "cf9939f0f46b56f1af8d9f49d44f0dac1e128854c6af80926a56e3c91d521241"
-  },
-  "regularSourceFiles": true
-}

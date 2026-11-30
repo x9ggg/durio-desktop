@@ -1,7 +1,0 @@
-
-running 2 tests
-test term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit ... ok
-test a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
-

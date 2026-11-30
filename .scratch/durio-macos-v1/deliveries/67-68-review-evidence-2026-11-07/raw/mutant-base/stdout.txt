@@ -1,8 +1,0 @@
-
-running 3 tests
-test run_manager::tests::verification::review_evidence::a_supplementary_skip_stays_historical_when_the_same_check_becomes_required ... ok
-test run_manager::tests::verification::review_evidence::replaced_and_reregistered_tools_cannot_keep_a_historical_pass_in_reports_or_results ... ok
-test verification::tests::every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 919 filtered out; finished in 3.90s
-

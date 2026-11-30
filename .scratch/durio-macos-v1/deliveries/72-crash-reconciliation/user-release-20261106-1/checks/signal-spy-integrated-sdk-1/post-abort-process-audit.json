@@ -1,6 +1,0 @@
-{
-  "at": "2026-11-06T11:34:26.596354+00:00",
-  "ownWorktreeProcessCandidates": [],
-  "signalsSentByAudit": 0,
-  "scope": "Read-only ps + cwd queries of processes whose executable argv names this exact worktree; no default data or cleanup action"
-}

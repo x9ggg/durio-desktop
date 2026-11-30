@@ -1,7 +1,0 @@
-
-running 2 tests
-test run_manager::tests::recovery::a_run_cut_off_by_a_gateway_crash_stays_failed_after_the_restart_and_new_runs_use_the_new_instance ... ok
-test run_manager::tests::recovery::events_received_before_a_disconnect_take_effect_before_the_disconnect_is_handled ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 701 filtered out; finished in 2.24s
-

@@ -1,3 +1,0 @@
- M apps/desktop/src-tauri/src/run_manager/tests/recovery.rs
-?? .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/final-merge-20261106-1/
-?? .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/

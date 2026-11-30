@@ -1,5 +1,0 @@
-[native72] before Host::launch checked resolved data=/private/tmp/t72n1/home/Library/Application Support/app.durio.desktop.dev.native72 cache=/private/tmp/t72n1/home/Library/Caches/app.durio.desktop.dev.native72
-[durio] 隔离自检：Passed
-[durio] 执行监督器进程组 2226 收束（Run 已结束，执行监督器已收束）：OnTerminate
-[durio] gateway status: Connected { gateway_instance_id: "01a1adc8-d9a2-7317-92a7-8a5ebf8f1fcf", pid: 2227, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
-2026-11-06 06:16:55.442 durio-desktop[1693:440265440] error messaging the mach port for IMKCFRunLoopWakeUpReliable

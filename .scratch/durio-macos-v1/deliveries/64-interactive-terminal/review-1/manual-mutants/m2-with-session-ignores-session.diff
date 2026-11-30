@@ -1,4 +1,0 @@
-513c513
-<         Some(ProcessCollection::Collected { .. }) if !session_empty(&platform, leader) => {
----
->         Some(ProcessCollection::Collected { .. }) if session_empty(&platform, leader) => {

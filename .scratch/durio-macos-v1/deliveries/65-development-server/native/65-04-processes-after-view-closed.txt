@@ -1,5 +1,0 @@
-Wed Nov  4 11:51:40 CST 2026
-  PID  PGID   SESS COMMAND
-10376 10376      0 node server.mjs 41735
-COMMAND   PID      USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
-node    10376 nineofour   15u  IPv6 0xb4dd5bbf226e9ae5      0t0  TCP [::1]:41735 (LISTEN)

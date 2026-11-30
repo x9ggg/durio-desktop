@@ -1,7 +1,0 @@
-
-running 2 tests
-test an_absent_group_has_no_members_and_a_positive_init_leader_is_retained ... ok
-test the_callers_session_lists_the_caller_as_a_positive_process ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-

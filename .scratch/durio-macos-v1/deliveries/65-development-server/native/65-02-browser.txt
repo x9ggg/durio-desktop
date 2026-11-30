@@ -1,5 +1,0 @@
-# 2026-11-04 点击「在浏览器中打开」之后（只看窗口列表，不读取浏览器数据）
-frontmost application: Google Chrome（osascript System Events）
-cmux list_windows pid 44351 on_screen: {"app_name":"Google Chrome","title":"durio 65 sample","window_id":4159}
-（"durio 65 sample" 是合成服务 server.mjs 返回页面的 <title>，只由实例 10376 在 [::1]:41735 提供）
-lsof -iTCP:41735 -sTCP:LISTEN: node 10376 TCP [::1]:41735 (LISTEN)

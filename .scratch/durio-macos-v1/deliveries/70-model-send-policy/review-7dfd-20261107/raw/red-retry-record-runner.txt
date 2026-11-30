@@ -1,3 +1,0 @@
-$ node scripts/agent-checks/evidence.mjs run /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/red-retry-record-plan.json /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/red-retry-record
-{"verdict":"COMPILE_ERROR","out":"/Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/red-retry-record"}
-[ELIFECYCLE] Command failed with exit code 1.

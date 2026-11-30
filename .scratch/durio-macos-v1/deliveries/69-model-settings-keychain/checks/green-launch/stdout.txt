@@ -1,8 +1,0 @@
-
-running 3 tests
-test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
-test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
-test run_manager::tests::a_credential_from_the_keychain_reaches_only_the_upstream_and_the_run_records_its_source ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 0.82s
-

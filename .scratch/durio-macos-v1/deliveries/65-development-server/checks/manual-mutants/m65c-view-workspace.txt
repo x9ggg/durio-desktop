@@ -1,1 +1,0 @@
-# 手工变异 m65c-view-workspace：apps/desktop/src-tauri/src/store/terminals.rs 中「        workspace_id: row.get(1)?,」→「        workspace_id: row.get(0)?,」

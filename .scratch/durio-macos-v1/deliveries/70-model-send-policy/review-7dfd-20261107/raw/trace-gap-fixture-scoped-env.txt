@@ -1,2 +1,0 @@
-TMPDIR=/tmp/d70gap2.9nvtT6
-Available KiB=5224440

@@ -1,1 +1,0 @@
-{"verdict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/raw/final-coverage"}

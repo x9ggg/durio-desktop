@@ -1,5 +1,0 @@
-2026-11-07T14:42:40Z
-4951355392 bytes available
-RED evidence process exited; its private TMPDIR was removed, and captured fixture PIDs are absent.
-18bb585c3675909d077b2bc3c77c678d183f8ae1
-e04d4009c3b5152189b2857aa63b88ec11188974

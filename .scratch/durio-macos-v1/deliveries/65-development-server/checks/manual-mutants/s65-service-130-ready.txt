@@ -1,1 +1,0 @@
-# 抽样复核 s65-service-130-ready：apps/desktop/src-tauri/src/terminal/service.rs 中「                ready = true;」→「                ready = false;」（修正口径报告 KILLED）

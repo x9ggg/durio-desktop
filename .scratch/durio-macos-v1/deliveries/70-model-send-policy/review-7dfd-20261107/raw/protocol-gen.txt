@@ -1,1 +1,0 @@
-$ cargo run -q -p durio-protocol --bin gen-ts -- packages/protocol/src/index.ts

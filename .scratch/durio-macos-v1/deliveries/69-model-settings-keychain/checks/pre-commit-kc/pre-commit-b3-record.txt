@@ -1,1 +1,0 @@
-{"status":"PASS","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/69-model-settings-keychain.md"],"failed":[],"excluded":[]},"checks":"documents only"}

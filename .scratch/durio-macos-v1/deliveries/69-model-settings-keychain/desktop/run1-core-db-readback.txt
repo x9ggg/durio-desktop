@@ -1,6 +1,0 @@
-# 运行 1 退出后回读隔离核心库（sqlite3 -readonly）
-12
-model_settings rows|0
-credential_source
-# 合成凭证 sk-synthetic-ui-69 是否出现在数据区任何文件中：
-无

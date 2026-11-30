@@ -1,9 +1,0 @@
-{
-  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/approvalView.test.ts"],
-  "parser": "tap",
-  "phase": "red",
-  "inputs": ["apps/desktop/src", "packages/protocol/src"],
-  "expectedTests": ["票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule"],
-  "timeoutMs": 120000,
-  "environment": "macOS arm64；随包 Node（apps/desktop/sidecars）；纯视图测试"
-}

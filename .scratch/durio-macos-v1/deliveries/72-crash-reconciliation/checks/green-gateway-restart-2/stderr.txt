@@ -1,3 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-259892bbead69c5d)
-kill: 49634: No such process

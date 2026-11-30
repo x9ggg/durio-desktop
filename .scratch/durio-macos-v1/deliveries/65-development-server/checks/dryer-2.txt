@@ -1,5 +1,0 @@
-# 输入：提交 62ff1f5f 之上的工作区（approve_access 拆分）；阈值 0.8
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/run_manager/tests/controls.rs:94-104
-  apps/desktop/src-tauri/src/run_manager/tests/services.rs:284-294

@@ -1,7 +1,0 @@
-{
-  "at": "2026-11-06T21:34:47.011627+00:00",
-  "availableBytes": 4094812160,
-  "minimumBytes": 4294967296,
-  "nextRedStarted": false,
-  "qualification": "first artifact list PASS; guard below4 after actual build, hold before next Cargo/test or helper build, preserve list/worker/source"
-}

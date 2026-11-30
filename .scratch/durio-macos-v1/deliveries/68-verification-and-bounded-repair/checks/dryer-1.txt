@@ -1,5 +1,0 @@
-# 第一轮：dryer --threshold 0.8；票 68 新增／改动的 Rust 与 TS 文件（含测试）
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t68/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/verification/tests.rs:910-915
-  apps/desktop/src-tauri/src/verification/tests.rs:961-966

@@ -1,8 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-90a560e97911c52e)
-
-running 1 test
-test run_manager::tests::a_command_runs_inside_the_boundary_with_the_registered_tools_and_nothing_else ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 537 filtered out; finished in 1.49s
-

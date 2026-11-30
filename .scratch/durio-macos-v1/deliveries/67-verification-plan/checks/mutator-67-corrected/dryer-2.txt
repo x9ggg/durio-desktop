@@ -1,5 +1,0 @@
-# dryer 第二次：dryer-1 无效——zsh 不对 $F 分词，三个路径被当成一个参数，没有分析任何文件（其表头「已暂存待提交」也有误：当时 tests.rs 已提交为 0a795dc7）。
-# 本次：HEAD 0a795dc74aed109822921f39bdf8b4a7b92675d4；tests.rs、outcome.rs、plan.rs；--threshold 0.8（简报要求相似度 ≥ 0.8）
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-67-mutants-2/Durio-desktop/.metrics/dry.edn
-No duplicate candidates found.
-exit 0

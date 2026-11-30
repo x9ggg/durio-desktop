@@ -1,3 +1,0 @@
-run_manager::tests::recovery::user_release::a_user_release_emits_no_signals_even_when_an_unrelated_pid_is_recorded_without_identity: test
-
-1 test, 0 benchmarks

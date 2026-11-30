@@ -1,3 +1,0 @@
-run_manager::tests::recovery::user_release::confirmation_is_unavailable_until_its_real_lease_is_acquired_and_an_event_announces_readiness: test
-
-1 test, 0 benchmarks

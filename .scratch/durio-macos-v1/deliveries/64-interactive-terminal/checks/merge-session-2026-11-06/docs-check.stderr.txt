@@ -1,1 +1,0 @@
-$ node scripts/agent-checks/documents.mjs .scratch/durio-macos-v1/issues/64-interactive-terminal.md

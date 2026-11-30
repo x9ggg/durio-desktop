@@ -1,8 +1,0 @@
-test(64): isolate session checks and pin signal error semantics
-
-让公开自身 session 回归在 setsid 后 exec 的受控 Child 中调用真实 API，
-以 SID/PID 证明排除环境会话权限假设并保留有限子会话阳性。
-两条真实信号入口共用私有 errno 分类，ESRCH=false，其余错误保留。
-
-验证：10 项定向覆盖、3 个标准变异 K；CRAP<10、dryer0.8 无重复，
-clippy/fmt/docs 通过。正常 pre-commit 完整 pnpm check 随本提交执行。

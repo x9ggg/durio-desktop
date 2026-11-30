@@ -1,2 +1,0 @@
-Scan: 0 mutation sites in apps/desktop/src-tauri/src/restore.rs
-Scan: 0 mutation sites in apps/desktop/src-tauri/src/review.rs

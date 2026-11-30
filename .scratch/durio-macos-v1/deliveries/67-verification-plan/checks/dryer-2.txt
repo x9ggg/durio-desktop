@@ -1,3 +1,0 @@
-# 第二轮：两处测试写文件改用 test_support::put_file 之后；dryer --threshold 0.8，同一组文件（另加 test_support.rs）
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t67/Durio-desktop/.metrics/dry.edn
-No duplicate candidates found.

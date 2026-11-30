@@ -1,1 +1,0 @@
-First audit reconstruction was in .metrics under the Git worktree. Git apply treated that path as a worktree subdirectory and did not replay root-relative patch targets, so the reconstructed input hash assertion failed. Original receipts and source artifacts were unchanged. The correction reconstructs the same bytes outside the Git worktree in a private temporary directory.

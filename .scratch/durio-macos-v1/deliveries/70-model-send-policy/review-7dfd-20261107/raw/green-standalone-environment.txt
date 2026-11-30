@@ -1,5 +1,0 @@
-TMPDIR=/tmp/d70g.i22bYY
-CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
-CARGO_BUILD_JOBS=2
-CARGO_INCREMENTAL=0
-Available before build KiB=4654080

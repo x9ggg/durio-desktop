@@ -1,6 +1,0 @@
-{
-  "baseline": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/userinfo-baseline/receipt.json",
-  "mutant": ".scratch/durio-macos-v1/deliveries/69-model-settings-keychain/checks/mutator-69-corrected/userinfo-mutant/receipt.json",
-  "changedInputs": ["apps/desktop/src-tauri/src/model_settings.rs"],
-  "failureContains": ["expected the settings to be refused: Saved", "https://user@api.example.test/v1"]
-}

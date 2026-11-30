@@ -1,7 +1,0 @@
-{
-  "commit": "d5c0920e68a43c66c2a50fd456271460bcb7b9ba",
-  "commitTree": "8882c015f6d5eb54e04846be78bdbc4d55ebbde3",
-  "sourceFilesMatchCoveredAndCommittedBytes": true,
-  "noCoAuthoredBy": true,
-  "codeSubject": "test(64): isolate session checks and pin signal error semantics"
-}

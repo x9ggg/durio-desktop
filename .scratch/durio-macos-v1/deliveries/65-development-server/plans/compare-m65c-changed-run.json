@@ -1,6 +1,0 @@
-{
-  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/green-kills-2-desktop/receipt.json",
-  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t65/Durio-desktop/.scratch/durio-macos-v1/deliveries/65-development-server/checks/mutant-m65c-changed-run/receipt.json",
-  "changedInputs": ["apps/desktop/src-tauri/src/run_manager/services.rs"],
-  "failureContains": ["a run notice named something else"]
-}

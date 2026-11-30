@@ -1,8 +1,0 @@
-
-running 3 tests
-test store::process_release::tests::a_saved_user_release_is_history_only_when_the_original_object_binding_changes ... ok
-test store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure ... ok
-test store::process_release::tests::upgrading_the_actual_previous_schema_preserves_records_and_does_not_invent_a_user_confirmation ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 808 filtered out; finished in 0.33s
-

@@ -1,4 +1,0 @@
-Exact M1–M37 match the fixed base in both branches.
-Local static SQL composition: M38 quit_completion, M39 attempt.credential_version.
-Before-M39 synthetic sent row keeps sent_at=42 and credential_version=NULL.
-SQLite 3.53.4 in-memory, without Host or Rust; only SQL shape and compatibility.

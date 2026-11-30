@@ -1,2 +1,0 @@
-root read-only, existing shard writable: request still saved
-root and existing shard read-only: request write denied

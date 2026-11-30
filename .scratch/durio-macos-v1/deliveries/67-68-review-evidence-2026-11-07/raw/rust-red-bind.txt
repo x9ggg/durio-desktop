@@ -1,5 +1,0 @@
-free_kib=4682096
-target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
-tmp=/private/tmp/dv67-red.CJJCRG
-cargo 1.99.1 (5f94df478 2026-08-27)
-rustc 1.99.1 (58cf8f9c3 2026-10-13)

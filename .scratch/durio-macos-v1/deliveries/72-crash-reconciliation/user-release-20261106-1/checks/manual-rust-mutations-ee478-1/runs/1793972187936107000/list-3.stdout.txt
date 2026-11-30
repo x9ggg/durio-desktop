@@ -1,3 +1,0 @@
-run_manager::tests::recovery::user_release::double_clicks_are_idempotent_and_releasing_one_of_two_objects_keeps_the_other_write_hold: test
-
-1 test, 0 benchmarks

@@ -1,8 +1,0 @@
-
-running 3 tests
-test native72_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start ... ok
-test native72_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start ... ok
-test native72_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 714 filtered out; finished in 0.02s
-

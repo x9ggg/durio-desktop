@@ -1,6 +1,0 @@
-[native72a] before Host::launch checked resolved data=/private/tmp/t72a1/home/Library/Application Support/app.durio.desktop.dev.native72a20261106 cache=/private/tmp/t72a1/home/Library/Caches/app.durio.desktop.dev.native72a20261106 synthetic_account=/private/tmp/durio-t72-user-release-20261106-1/account-home
-
-thread 'main' (554883347) panicked at /Users/nineofour/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-2.12.5/src/app.rs:1444:11:
-Failed to setup app: error encountered during setup hook: 无法建立执行监督器控制 socket：path must be shorter than SUN_LEN
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-libc++abi: terminating due to uncaught foreign exception

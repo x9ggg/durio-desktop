@@ -1,1 +1,0 @@
-{"verdict":"TEST_FAILED","out":"/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/gateway-adaptation-20261106-1/handshake-reaps"}

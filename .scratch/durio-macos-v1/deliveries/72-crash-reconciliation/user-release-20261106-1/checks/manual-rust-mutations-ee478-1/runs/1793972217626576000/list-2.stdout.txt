@@ -1,3 +1,0 @@
-store::process_release::tests::the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failure: test
-
-1 test, 0 benchmarks

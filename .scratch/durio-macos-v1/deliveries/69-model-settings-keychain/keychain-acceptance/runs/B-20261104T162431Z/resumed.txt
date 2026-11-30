@@ -1,9 +1,0 @@
-用户授权在原现场续跑第 8 步并收尾（2026-11-05，B 第三轮续）。HEAD 60a6a52b6b14817f9c06e7dc20beb1b99d163827、pinned-identities-2.txt、设置修订 1、本轮合成条目与假上游 http://127.0.0.1:47069/v1 均沿用；第一条请求、05/07/08 截图与 stopped.txt 保留不改。
-- 第 8 步续：经产品输入框发送 "Check durio-fake:echo-key-stream" 一次（08b-typed.png 为发送前输入框）。假上游累计 2 条请求，新增第 2 条 url=/v1/responses、authOk=true、scenario=echo-key-stream（fake-upstream-requests-2.txt，只含 URL／authOk／场景）。新 Run 01a1a7b6-ec1e-76b6-a70b-85c764616eca 已完成，界面输出 "echo Bearer [REDACTED]"，Trace 凭证来源「登录钥匙串 durio-acceptance-69（设置修订 1）」，Attempt 1 HTTP 200（08b-sent-echo.png）。本轮模型请求累计 2 条，未使用完整粘贴补发。
-- 第 9 步：⌘Q 退出 durio（宿主与 Gateway 均已退出）；假上游终端 Ctrl-D，fake-upstream.exit.txt 为 "fake upstream exited: 0"，47069 无监听；GUI 锁已释放。
-- 第 10 步：$BASE/app.log 复制为 app.log；截图均在本目录。
-- 第 11 步：grep -rlF 合成凭证值于 $BASE 与 $RUN，退出码 1、redaction.txt 为空（redaction.exit.txt）。
-- 删除前只读复核条目属性（predelete-attrs.txt，不含值）：svce/acct 为计划对象，cdat=mdat=20261104162954Z，与 keychain/created-confirmed 一致。
-- 第 12 步：product-item.sh delete 退出 0（cleanup.exit.txt），delete.exit 0、postcheck.exit 44（明确不存在），生成 keychain/cleanup-confirmed。
-- 第 13 步：rm -rf /private/tmp/durio-t69-b-3，已确认不存在。前两轮 /private/tmp/durio-t69-b 保留。
-- 期间未出现钥匙串授权或解锁对话框。

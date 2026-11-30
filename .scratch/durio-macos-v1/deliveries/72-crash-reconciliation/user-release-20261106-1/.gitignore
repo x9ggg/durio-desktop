@@ -1,3 +1,0 @@
-# Local compiler artifacts remain preserved with SHA/source metadata; keep large APFS harness clones out of Git.
-**/__pycache__/
-checks/manual-rust-mutations-ee478-1/runs/*/durio_desktop-*

@@ -1,6 +1,0 @@
-{
-  "recordedAt": "2026-11-06T04:23:38.505060+00:00",
-  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop",
-  "scope": "第4轮完整正常hook主体PASS和产品提交产生后；仅 PPID=1 且 cwd 位于本工作树／其 mutation-workers；本次只审计，未发送信号",
-  "processes": []
-}

@@ -1,7 +1,0 @@
-{
-  "verdict": "INVALID_NO_RECEIPT",
-  "rootCause": "symlink脚本路径不等于import.meta.url，自带CLI guard未进入main；exit 0但没有测试/回执",
-  "originalPlan": "checks/canonical/positive-pid-filter/baseline.plan.json",
-  "raw": "checks/canonical-runner.txt",
-  "fix": "仅复制相同原字节evidence.mjs，改用canonical-2新目录；不修改产品代码"
-}

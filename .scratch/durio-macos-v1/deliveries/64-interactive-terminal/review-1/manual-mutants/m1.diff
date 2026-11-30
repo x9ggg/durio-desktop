@@ -1,4 +1,0 @@
-132c132
-<                 "(allow file-read* file-write* file-ioctl (literal {}))\n(allow file-read-data (literal \"/dev\"))",
----
->                 "(allow file-read* file-write* (literal {}))\n(allow file-read-data (literal \"/dev\"))",

@@ -1,9 +1,0 @@
-   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.37s
-     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a)
-
-running 1 test
-test run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 881 filtered out; finished in 1.07s
-

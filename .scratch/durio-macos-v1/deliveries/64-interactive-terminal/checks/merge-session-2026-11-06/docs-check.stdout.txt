@@ -1,1 +1,0 @@
-{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/64-interactive-terminal.md"],"failed":[],"excluded":[]}

@@ -1,3 +1,0 @@
-argv: cargo test -p durio-desktop --lib -- restore:: review:: --test-threads=1 --color never --list
-error: no library targets found in package `durio-desktop`
-exit 101；目标选择错误，无测试运行，不是有效 RED 或变异。

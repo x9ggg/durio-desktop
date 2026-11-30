@@ -1,8 +1,0 @@
-fix: show current requirement judgment in verification plan
-
-Use the host's current requirement judgment for plan rows so confirmations
-and invalidation reasons agree with VerifyReport. Keep command evidence and
-missing-report behavior distinct.
-
-Verified with a real failing view regression, 17 view tests, the complete
-326-test frontend coverage run, CRAP/dryer, and targeted mutation checks.

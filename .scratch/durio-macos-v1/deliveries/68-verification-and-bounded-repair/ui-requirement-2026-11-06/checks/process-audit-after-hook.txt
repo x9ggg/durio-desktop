@@ -1,6 +1,0 @@
-UTC: 2026-11-06T04:15:49.264963+00:00
-Owned worktree: /Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop
-Read-only PPID=1 cwd audit; no signal sent.
-Matches: 1
-PID: 74359 cwd: /Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop/crates/platform
-74359     1 sleep 60

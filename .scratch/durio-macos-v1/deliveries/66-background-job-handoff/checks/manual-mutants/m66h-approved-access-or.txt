@@ -1,4 +1,0 @@
-file: apps/desktop/src-tauri/src/run_manager.rs
-old: r.action != AccessAction::Keep && approvals::still_same(r, root)
-new: r.action != AccessAction::Keep || approvals::still_same(r, root)
-sha256 before: 5219119b5d149c8a9bc99e8ef9a06d7e1edc954016ddd86ec0392438e2531efe

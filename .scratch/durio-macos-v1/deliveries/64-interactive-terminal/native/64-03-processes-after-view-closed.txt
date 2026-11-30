@@ -1,5 +1,0 @@
-Wed Nov  4 07:19:20 CST 2026
-视图关闭后（64-03）进程组 800：
-  PID  PGID  PPID STAT COMMAND
-  800   800   791 Ss+  /bin/bash -c printf . >&3; exec 3>&-\012stty size; read a; stty size; read b; echo got:$a; sleep 300
- 3558   800   800 S+   sleep 300

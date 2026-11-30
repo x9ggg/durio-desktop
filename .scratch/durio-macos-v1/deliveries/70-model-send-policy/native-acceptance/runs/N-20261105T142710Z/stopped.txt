@@ -1,5 +1,0 @@
-第 7 步与方案期望不符，协调者按用户规则停止（2026-11-05，原生验收第 1 次）。
-- 已满足：第 1–6 步全部通过（固定值一致；precheck 明确不存在；seed SEEDED 且宿主哈希未变；假上游前台运行、就绪行 {"port":47069}；保存后为设置修订 1、凭证可用、状态启用、三个按钮齐全，见 05-saved.png；verify-created 退出 0，created-confirmed 20261105143220）。⌘Q 后重开，模型服务读回设置修订 1、凭证可用、状态启用、三个按钮在（AX 读回）。
-- 不符：Run 面板显示「不可派发 Run：项目工具链未登记（需要 Node 与包管理器）」，不是方案期望的「可派发」（07-reopened-run.png）。方案没有包含工具链登记步骤：69 B 第三轮所用的构建早于此项派发前提。
-- 未执行：7b 正对照、第 8 步状态变更与两次被拒尝试、第 9 步收尾。经产品输入框发送的消息为 0 条；假上游请求为 0 个（requests-07.txt）。
-- 现场保留：钥匙串条目 app.durio.desktop.dev.model-service / durio-acceptance-70 已确认由本轮创建（keychain/created-confirmed）；durio-desktop 运行中；假上游 pid 14841 在独立终端前台运行；/private/tmp/durio-t70-native-1 保留；GUI 锁由协调者持有。没有重试。

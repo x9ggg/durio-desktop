@@ -1,1 +1,0 @@
-# 手工变异 s65-run-manager-2522：apps/desktop/src-tauri/src/run_manager.rs 中「        match self.record_tool_end(&key.0, ready.tool_call_id, fact, ready.redactor) {」→「        match self.record_tool_end(&key.1, ready.tool_call_id, fact, ready.redactor) {」

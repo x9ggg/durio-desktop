@@ -1,4 +1,0 @@
-file: apps/desktop/src-tauri/src/terminal.rs
-old: let _ = self.stop_live(&instance_id, why, Unrecorded::StopAnyway);
-new: let _ = self.stop_live(&instance_id, why, Unrecorded::Refuse);
-sha256 before: 8e0d951f8ed021b58bc7aefbb01a4dbab4de61b6428327cca2de3d408d82c6ac

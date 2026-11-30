@@ -1,5 +1,0 @@
-file: apps/desktop/src-tauri/src/terminal.rs
-old:         entry.approvals.clear();
-
-new: 
-sha256 before: 8e0d951f8ed021b58bc7aefbb01a4dbab4de61b6428327cca2de3d408d82c6ac

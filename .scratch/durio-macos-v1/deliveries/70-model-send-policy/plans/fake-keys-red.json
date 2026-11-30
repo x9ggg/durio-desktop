@@ -1,9 +1,0 @@
-{
-  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "--test-name-pattern=comma-separated", "scripts/fake-upstream/fake-model.test.mjs"],
-  "parser": "tap",
-  "phase": "red",
-  "inputs": ["scripts/fake-upstream"],
-  "expectedTests": ["accepts each of several comma-separated synthetic keys and refuses any other"],
-  "timeoutMs": 60000,
-  "environment": "macOS arm64；钉住的 Node；合成凭证"
-}

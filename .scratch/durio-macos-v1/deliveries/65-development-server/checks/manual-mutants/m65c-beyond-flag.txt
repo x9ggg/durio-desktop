@@ -1,1 +1,0 @@
-# 手工变异 m65c-beyond-flag：apps/desktop/src-tauri/src/terminal/service.rs 中「            beyond: true,」→「            beyond: false,」

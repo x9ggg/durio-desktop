@@ -1,7 +1,0 @@
-{
-  "fullArchiveDiffCheckExit": 2,
-  "flagsOnlyImmutableRawEvidence": true,
-  "rawEvidenceChangedToSilenceWhitespace": false,
-  "maintainedIssueDiffCheckExit": 0,
-  "note": "首次暂存完整归档后git diff --check只报告Rust原始stdout尾空行、精确diff空白及父测试原始panic尾空格；保留原字节。同输入复查输出另存，此非产品/维护正文格式失败。"
-}

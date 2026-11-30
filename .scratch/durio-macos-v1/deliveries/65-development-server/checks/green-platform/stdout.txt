@@ -1,7 +1,0 @@
-
-running 2 tests
-test a_process_lists_exactly_its_listening_tcp_sockets_with_their_local_addresses ... ok
-test a_process_that_has_gone_lists_nothing ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-

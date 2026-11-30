@@ -1,7 +1,0 @@
-
-running 2 tests
-test run_manager::tests::a_damaged_record_that_still_reads_as_a_record_is_reported_not_shown ... ok
-test run_manager::tests::a_missing_record_reads_as_missing_but_a_damaged_one_is_reported ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 687 filtered out; finished in 4.57s
-

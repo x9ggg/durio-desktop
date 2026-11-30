@@ -1,3 +1,0 @@
-[durio] gateway status: Connected { gateway_instance_id: "01a1a766-a32d-70ed-8880-cc75c8ec8d08", pid: 21900, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
-2026-11-05 00:32:13.395 durio-desktop[21895:50759004] error messaging the mach port for IMKCFRunLoopWakeUpReliable
-[durio] gateway 进程组 21900 收束：OnTerminate

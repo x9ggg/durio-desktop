@@ -1,5 +1,0 @@
-[native72a] before Host::launch checked resolved data=/private/tmp/t72a1/home/Library/Application Support/app.durio.t72a1106 cache=/private/tmp/t72a1/home/Library/Caches/app.durio.t72a1106 synthetic_account=/private/tmp/durio-t72-user-release-20261106-1/account-home
-[durio] 隔离自检：Passed
-[durio] 执行监督器进程组 40091 收束（Run 已结束，执行监督器已收束）：OnTerminate
-[durio] gateway status: Connected { gateway_instance_id: "01a1b10d-b40a-77e9-9eac-66508825e698", pid: 40090, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
-[durio] gateway 进程组 40090 收束：OnTerminate

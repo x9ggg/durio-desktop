@@ -1,3 +1,0 @@
-$ node scripts/agent-checks/evidence.mjs run /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/green-standalone-plan.json /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/green-standalone
-{"verdict":"TEST_FAILED","out":"/Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/green-standalone"}
-[ELIFECYCLE] Command failed with exit code 1.

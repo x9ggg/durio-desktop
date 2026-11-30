@@ -1,3 +1,0 @@
-   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.92s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-259892bbead69c5d)

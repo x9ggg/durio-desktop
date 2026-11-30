@@ -1,4 +1,0 @@
-file: apps/desktop/src-tauri/src/terminal.rs
-old: entry.approvals = granted_by.map(str::to_owned).into_iter().collect();
-new: entry.approvals.clear();
-sha256 before: 672f0a65e60bbc16a3d243a6ffe0a982bfe8ec4c3aa6668b1db51a0185afafaa

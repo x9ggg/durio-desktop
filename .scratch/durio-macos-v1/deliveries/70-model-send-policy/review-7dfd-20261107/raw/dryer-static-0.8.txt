@@ -1,3 +1,0 @@
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/main.rs:338-341
-  apps/desktop/src-tauri/src/main.rs:363-366

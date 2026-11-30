@@ -1,8 +1,0 @@
-baseline | 7.64 7.20 6.81 | 12s | {"verdict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-1/baseline"} 
-relay-108-div_to_mul-1 | 7.38 7.16 6.81 | 600s | erdict":"TIMEOUT","out":"/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-1/relay-108-div_to_mul-1"} 
-  => relay-108-div_to_mul-1 INVALID | mutant run is TIMEOUT, not a test assertion failure | []
-relay-416-1_to_0-1 | 7.35 6.47 6.61 | 600s | {"verdict":"TIMEOUT","out":"/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-1/relay-416-1_to_0-1"} 
-  => relay-416-1_to_0-1 INVALID | mutant run is TIMEOUT, not a test assertion failure | []
-relay-502-delete_not-1 | 7.81 7.38 6.96 | 601s | erdict":"TIMEOUT","out":"/Users/nineofour/.codex/worktrees/durio-p1-t70/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/checks/mutator-70-timeouts/pass-1/relay-502-delete_not-1"} 
-  => relay-502-delete_not-1 INVALID | mutant run is TIMEOUT, not a test assertion failure | []
-EXIT 0

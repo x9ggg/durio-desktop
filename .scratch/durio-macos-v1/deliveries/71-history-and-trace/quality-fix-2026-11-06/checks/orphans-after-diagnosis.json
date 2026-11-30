@@ -1,6 +1,0 @@
-{
-  "recordedAt": "2026-11-06T04:08:08.990092+00:00",
-  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop",
-  "scope": "第三轮失败及 child/父用例集中诊断后；仅 PPID=1 且 cwd 位于本工作树／其 mutation-workers；只审计，未发送信号",
-  "processes": []
-}
