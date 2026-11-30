@@ -1176,8 +1176,15 @@ async fn every_save_records_its_intent_and_then_what_actually_reached_the_disk()
     assert!(matches!(stale, SaveOutcome::Conflict { .. }));
     assert!(matches!(copy, SaveAsOutcome::Saved { .. }));
     assert_eq!(std::fs::read(&path).unwrap(), b"two\n");
+    let workspace_id = fx.workbench.current().unwrap().unwrap().workspace.id;
     let saves = fx.saves();
     assert_eq!(saves.len(), 3, "{saves:?}");
+    assert!(
+        saves
+            .iter()
+            .all(|save| save.workspace_id.as_deref() == Some(workspace_id.as_str())),
+        "new saves and save-as rows record workspace_id: {saves:?}"
+    );
     assert_eq!(saves[0].kind, "save");
     assert_eq!(saves[0].base.as_deref(), Some(file.version.sha256.as_str()));
     assert_eq!(saves[0].written.as_deref(), Some(written.sha256.as_str()));

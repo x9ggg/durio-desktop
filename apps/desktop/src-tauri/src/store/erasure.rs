@@ -206,6 +206,7 @@ pub(super) fn refusal_text(reason: CleanupRefusal) -> &'static str {
 /// 被清除的一个 Run 的身份与关系。
 struct Doomed {
     run_id: String,
+    project_id: String,
     workspace_id: String,
     task_id: String,
     turn_id: String,
@@ -259,7 +260,7 @@ fn classify_erasure(
     );
     let unfinished = run_unfinished("r");
     let select = format!(
-        "SELECT r.id, r.workspace_id, r.task_id, r.turn_id, t.accepted_at,
+        "SELECT r.id, r.project_id, r.workspace_id, r.task_id, r.turn_id, t.accepted_at,
                 p.run_id IS NOT NULL, {unfinished}, rp.run_id IS NOT NULL,
                 u.run_id IS NOT NULL, pin.run_id IS NOT NULL, res.run_id IS NOT NULL"
     );
@@ -273,20 +274,21 @@ fn classify_erasure(
     let mut visit = |r: &rusqlite::Row<'_>| -> rusqlite::Result<()> {
         let run = Doomed {
             run_id: r.get(0)?,
-            workspace_id: r.get(1)?,
-            task_id: r.get(2)?,
-            turn_id: r.get(3)?,
-            accepted_at: r.get(4)?,
+            project_id: r.get(1)?,
+            workspace_id: r.get(2)?,
+            task_id: r.get(3)?,
+            turn_id: r.get(4)?,
+            accepted_at: r.get(5)?,
         };
         let refusal = if erasing == Erasing::Replay {
             None
         } else {
-            let paused: bool = r.get(5)?;
-            let is_unfinished: bool = r.get(6)?;
-            let proc_running: bool = r.get(7)?;
-            let proc_unsettled: bool = r.get(8)?;
-            let pinned: bool = r.get(9)?;
-            let restoring: bool = r.get(10)?;
+            let paused: bool = r.get(6)?;
+            let is_unfinished: bool = r.get(7)?;
+            let proc_running: bool = r.get(8)?;
+            let proc_unsettled: bool = r.get(9)?;
+            let pinned: bool = r.get(10)?;
+            let restoring: bool = r.get(11)?;
             match () {
                 () if paused => Some(CleanupRefusal::Paused),
                 () if is_unfinished => Some(CleanupRefusal::Running),
@@ -892,7 +894,7 @@ pub(super) fn parse<T: serde::de::DeserializeOwned>(text: &str) -> rusqlite::Res
     })
 }
 
-/// 每个 Workspace 一行历史缺口：所涉 Task 与受理时间范围。
+/// 每个 Workspace 一行历史缺口：所属 Project、所涉 Task 与受理时间范围（票 142 补齐 `project_id`）。
 fn record_gaps(tx: &Transaction<'_>, doomed: &[Doomed], now: i64) -> rusqlite::Result<()> {
     let workspaces: BTreeSet<&str> = doomed.iter().map(|d| d.workspace_id.as_str()).collect();
     for workspace in workspaces {
@@ -900,14 +902,19 @@ fn record_gaps(tx: &Transaction<'_>, doomed: &[Doomed], now: i64) -> rusqlite::R
             .iter()
             .filter(|d| d.workspace_id == workspace)
             .collect();
+        let project_id = runs
+            .first()
+            .map(|r| r.project_id.as_str())
+            .expect("每个 Workspace 组至少含一条被清除的 Run");
         let tasks: BTreeSet<&str> = runs.iter().map(|d| d.task_id.as_str()).collect();
         let from = runs.iter().map(|d| d.accepted_at).min().unwrap_or(now);
         let to = runs.iter().map(|d| d.accepted_at).max().unwrap_or(now);
         tx.execute(
-            "INSERT INTO history_gap (workspace_id, task_ids, from_at, to_at, erased_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO history_gap (workspace_id, project_id, task_ids, from_at, to_at, erased_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 workspace,
+                project_id,
                 serde_json::to_string(&tasks).expect("Task 身份可以序列化"),
                 from,
                 to,

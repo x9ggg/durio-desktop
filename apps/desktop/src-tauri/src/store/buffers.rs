@@ -270,9 +270,10 @@ impl CoreStore {
         Ok(updated > 0)
     }
 
-    /// 第一段：登记一次保存的意图，返回记录的序号。
+    /// 第一段：登记一次保存的意图，返回记录的序号（票 142 起记录所属 Workspace）。
     pub fn begin_save(
         &mut self,
+        workspace_id: Option<&str>,
         kind: SaveKind,
         path: &str,
         base: Option<&str>,
@@ -283,9 +284,9 @@ impl CoreStore {
             SaveKind::SaveAs => "saveAs",
         };
         self.conn.execute(
-            "INSERT INTO file_save (kind, path, base_sha256, decision_id, requested_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![kind, path, base, decision, now_millis()],
+            "INSERT INTO file_save (workspace_id, kind, path, base_sha256, decision_id, requested_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![workspace_id, kind, path, base, decision, now_millis()],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -337,6 +338,7 @@ pub struct DecisionRow {
 #[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SaveRow {
+    pub workspace_id: Option<String>,
     pub kind: String,
     pub path: String,
     pub base: Option<String>,
@@ -370,18 +372,19 @@ impl CoreStore {
     pub fn saves_for_test(&self) -> Vec<SaveRow> {
         self.conn
             .prepare(
-                "SELECT kind, path, base_sha256, decision_id, outcome, written_sha256
+                "SELECT workspace_id, kind, path, base_sha256, decision_id, outcome, written_sha256
                  FROM file_save ORDER BY id",
             )
             .unwrap()
             .query_map([], |row| {
                 Ok(SaveRow {
-                    kind: row.get(0)?,
-                    path: row.get(1)?,
-                    base: row.get(2)?,
-                    decision: row.get(3)?,
-                    outcome: row.get(4)?,
-                    written: row.get(5)?,
+                    workspace_id: row.get(0)?,
+                    kind: row.get(1)?,
+                    path: row.get(2)?,
+                    base: row.get(3)?,
+                    decision: row.get(4)?,
+                    outcome: row.get(5)?,
+                    written: row.get(6)?,
                 })
             })
             .unwrap()

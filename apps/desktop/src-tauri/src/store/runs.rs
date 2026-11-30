@@ -1113,10 +1113,13 @@ pub(super) mod tests {
         let mut store = CoreStore::open_migrating(area.clone(), migrations)
             .unwrap()
             .0;
-        let workspace_id = store
-            .register_workspace(project.path().to_str().unwrap())
-            .unwrap()
-            .id;
+        let workspace_id = if migrations.len() == MIGRATIONS.len() {
+            store.register_workspace(project.path().to_str().unwrap())
+        } else {
+            store.register_legacy_workspace_for_test(project.path().to_str().unwrap())
+        }
+        .unwrap()
+        .id;
         Fx {
             _data: data,
             _project: project,

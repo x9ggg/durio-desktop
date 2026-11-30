@@ -17,11 +17,9 @@ use durio_platform::DirectoryIdentity;
 use durio_protocol::app::{MigrationProgress, StoreStartup, Workspace};
 
 use crate::data_area::AppDataArea;
-use crate::shared::now_millis;
-use crate::workspace::WorkspaceRoot;
 use crate::workspace_files::RegisteredRoot;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension};
 
 mod approvals;
 mod batches;
@@ -39,6 +37,7 @@ mod model_settings;
 mod pauses;
 mod prices;
 mod process_release;
+mod projects;
 mod recovery;
 mod restore;
 mod review;
@@ -68,6 +67,7 @@ pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
+pub use projects::{ArchiveStored, OpenedWorkspace, ProjectRecord};
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
@@ -1189,6 +1189,82 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     -- 评审修复 D-1（票 127／130）：中断的恢复被了结的时刻。这次执行从错误路径退出时当场了结，硬退出的在下次启动
     -- 核对时了结；了结只解除「恢复中」，结束时间与未记下的结局都不补。旧记录升级后为 NULL，下次启动照样了结。
     ALTER TABLE checkpoint_restore ADD COLUMN settled_at INTEGER;
+", "
+    -- 票 142：多项目与多 Workspace 底座（规格 141 §1.1、Q1／Q2）。
+    -- 1. 扩展 project 元数据与活动 Workspace，既有单目录项目保持独立不合并（Q1），默认名回填首个 workspace 末级目录名。
+    -- 2. 扩展 workspace 软移除与说明文件开关，并将 workspace_root_object 重建为 WHERE removed_at IS NULL 的部分唯一索引。
+    -- 3. 建立 current_project 单例表并将工作台当前状态权威收敛至 current_project＋project.active_workspace_id，
+    --    旧库无打开记录时不猜造当前项目；移除旧 current_workspace 表避免双写漂移。
+    -- 4. 建立 project_tab_layout、补齐 file_save.workspace_id、history_gap.project_id 与 run_project 索引。
+    ALTER TABLE project ADD COLUMN name TEXT NOT NULL DEFAULT '';
+    ALTER TABLE project ADD COLUMN pinned_at INTEGER;
+    ALTER TABLE project ADD COLUMN archived_at INTEGER;
+    ALTER TABLE project ADD COLUMN last_opened_at INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE project ADD COLUMN active_workspace_id TEXT REFERENCES workspace(id);
+    WITH RECURSIVE first_ws(project_id, tail) AS (
+        SELECT p.id,
+               rtrim(coalesce(
+                   (SELECT w.root_path FROM workspace w WHERE w.project_id = p.id ORDER BY w.rowid ASC LIMIT 1),
+                   ''
+               ), '/')
+        FROM project p
+        UNION ALL
+        SELECT project_id, substr(tail, instr(tail, '/') + 1)
+        FROM first_ws
+        WHERE instr(tail, '/') > 0
+    )
+    UPDATE project SET name = coalesce(
+        (SELECT CASE WHEN tail IN ('', '.', '..') THEN NULL ELSE tail END
+         FROM first_ws
+         WHERE project_id = project.id AND instr(tail, '/') = 0
+         LIMIT 1),
+        '未命名项目'
+    );
+    UPDATE project SET last_opened_at = coalesce(
+        (SELECT cw.opened_at FROM current_workspace cw
+         JOIN workspace w ON w.id = cw.workspace_id
+         WHERE w.project_id = project.id
+         LIMIT 1),
+        created_at
+    );
+    UPDATE project SET active_workspace_id = coalesce(
+        (SELECT cw.workspace_id FROM current_workspace cw
+         JOIN workspace w ON w.id = cw.workspace_id
+         WHERE w.project_id = project.id
+         LIMIT 1),
+        (SELECT w.id FROM workspace w
+         WHERE w.project_id = project.id
+         ORDER BY w.rowid ASC
+         LIMIT 1)
+    );
+    ALTER TABLE workspace ADD COLUMN removed_at INTEGER;
+    ALTER TABLE workspace ADD COLUMN instructions_disabled INTEGER NOT NULL DEFAULT 0 CHECK (instructions_disabled IN (0, 1));
+    DROP INDEX workspace_root_object;
+    CREATE UNIQUE INDEX workspace_root_object
+        ON workspace (root_path, root_volume, root_object)
+        WHERE removed_at IS NULL;
+    CREATE TABLE current_project (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        project_id TEXT NOT NULL REFERENCES project(id),
+        opened_at INTEGER NOT NULL
+    ) STRICT;
+    INSERT INTO current_project (id, project_id, opened_at)
+    SELECT 1, w.project_id, cw.opened_at
+    FROM current_workspace cw
+    JOIN workspace w ON w.id = cw.workspace_id
+    WHERE cw.id = 1;
+    DROP TABLE current_workspace;
+    CREATE TABLE project_tab_layout (
+        project_id TEXT PRIMARY KEY REFERENCES project(id),
+        tabs_json TEXT NOT NULL CHECK (json_valid(tabs_json)),
+        active_key TEXT,
+        updated_at INTEGER NOT NULL
+    ) STRICT;
+    ALTER TABLE file_save ADD COLUMN workspace_id TEXT REFERENCES workspace(id);
+    ALTER TABLE history_gap ADD COLUMN project_id TEXT REFERENCES project(id);
+    UPDATE history_gap
+    SET project_id = (SELECT w.project_id FROM workspace w WHERE w.id = history_gap.workspace_id);
+    CREATE INDEX run_project ON run(project_id);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -1233,42 +1309,18 @@ impl CoreStore {
         Ok((Self { conn, _area: area }, ready))
     }
 
-    /// 「打开文件夹」的持久部分（票 49）：同一真实路径上的同一个目录沿用已有记录，否则为它建立
-    /// Project 与 Workspace；再把它设为当前 Workspace。没有保存目录身份的旧记录不与任何目录匹配。
-    /// 全部在一个事务里，失败时什么都不留下。返回记录与是否沿用。
-    pub fn open_workspace(&mut self, root: &WorkspaceRoot) -> rusqlite::Result<(Workspace, bool)> {
-        let tx = self.conn.transaction()?;
-        let (volume, object) = identity_columns(root.identity());
-        let existing = tx
-            .query_row(
-                "SELECT id, project_id, root_path, registered_at FROM workspace
-                 WHERE root_path = ?1 AND root_volume = ?2 AND root_object = ?3",
-                params![root.path(), volume, object],
-                workspace_row,
-            )
-            .optional()?;
-        let reused = existing.is_some();
-        let workspace = match existing {
-            Some(found) => found,
-            None => insert_workspace(&tx, root)?,
-        };
-        tx.execute(
-            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (1, ?1, ?2)
-             ON CONFLICT (id) DO UPDATE SET workspace_id = excluded.workspace_id, opened_at = excluded.opened_at",
-            params![workspace.id, now_millis()],
-        )?;
-        tx.commit()?;
-        Ok((workspace, reused))
-    }
-
     /// 工作台当前打开的 Workspace 及其登记时的目录身份（旧记录为 None）；还没有打开过时为 None。
+    /// 兼容读取辅助：权威状态收敛至 `current_project`＋`project.active_workspace_id`（票 142），避免双写漂移。
     pub fn current_workspace(
         &self,
     ) -> rusqlite::Result<Option<(Workspace, Option<DirectoryIdentity>)>> {
         self.conn
             .query_row(
                 "SELECT w.id, w.project_id, w.root_path, w.registered_at, w.root_volume, w.root_object
-                 FROM current_workspace c JOIN workspace w ON w.id = c.workspace_id",
+                 FROM current_project cp
+                 JOIN project p ON p.id = cp.project_id
+                 JOIN workspace w ON w.id = p.active_workspace_id
+                 WHERE cp.id = 1 AND w.removed_at IS NULL",
                 [],
                 |row| Ok((workspace_row(row)?, recorded_identity(row, 4)?)),
             )
@@ -1292,16 +1344,65 @@ impl CoreStore {
     /// 测试用：经与「打开文件夹」相同的核对登记目录并设为当前 Workspace（禁区按本机用户的主目录与本数据区）。
     #[cfg(test)]
     pub fn register_workspace(&mut self, input: &str) -> Result<Workspace, String> {
+        let root = self.check_test_workspace(input)?;
+        self.open_workspace(&root)
+            .map(|opened| opened.workspace)
+            .map_err(|e| e.to_string())
+    }
+
+    /// 测试用：在停于票 142 之前（v10–v51，含 `current_workspace` 与目录身份列）的旧核心库夹具中登记目录。
+    #[cfg(test)]
+    pub(in crate::store) fn register_legacy_workspace_for_test(
+        &mut self,
+        input: &str,
+    ) -> Result<Workspace, String> {
+        let root = self.check_test_workspace(input)?;
+        let now = crate::shared::now_millis();
+        let workspace = Workspace {
+            id: uuid::Uuid::now_v7().to_string(),
+            project_id: uuid::Uuid::now_v7().to_string(),
+            root_path: root.path().to_owned(),
+            registered_at: now,
+        };
+        let (volume, object) = identity_columns(root.identity());
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        tx.execute(
+            "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
+            rusqlite::params![workspace.project_id, now],
+        )
+        .map_err(|e| e.to_string())?;
+        tx.execute(
+            "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            rusqlite::params![
+                workspace.id,
+                workspace.project_id,
+                workspace.root_path,
+                now,
+                volume,
+                object,
+            ],
+        )
+        .map_err(|e| e.to_string())?;
+        tx.execute(
+            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (1, ?1, ?2)
+             ON CONFLICT (id) DO UPDATE SET workspace_id = excluded.workspace_id, opened_at = excluded.opened_at",
+            rusqlite::params![workspace.id, now],
+        )
+        .map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(workspace)
+    }
+
+    #[cfg(test)]
+    fn check_test_workspace(&self, input: &str) -> Result<crate::workspace::WorkspaceRoot, String> {
         use durio_platform::Platform;
         let home = durio_platform::current()
             .user_home()
             .map_err(|e| e.to_string())?;
         let protected = crate::workspace::ProtectedDirs::new(&home, self._area.root());
-        let root = crate::workspace::check(std::path::Path::new(input), &protected)
-            .map_err(|refused| format!("{refused:?}"))?;
-        self.open_workspace(&root)
-            .map(|(workspace, _)| workspace)
-            .map_err(|e| e.to_string())
+        crate::workspace::check(std::path::Path::new(input), &protected)
+            .map_err(|refused| format!("{refused:?}"))
     }
 
     /// 测试用的持久化故障注入接缝：在核心库上执行给定 SQL（例如让某类写入失败的触发器）。
@@ -1345,10 +1446,48 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 130 的迁移（连同其后评审修复 D-1 的列）：历史缺口表、门控决定的清除标记，规则与计划回到原结构（只用于
+    /// 撤去票 142 的多项目迁移：恢复 `current_workspace` 表，移除 `current_project`、`project_tab_layout`、
+    /// `run_project`、`file_save.workspace_id`、`history_gap.project_id` 与 `project`／`workspace` 新列，
+    /// 并将 `workspace_root_object` 还原为非部分唯一索引（只用于单目录／无软移除的旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_multi_project_for_test(&self) {
+        assert_eq!(self.row_count_for_test("project_tab_layout"), 0);
+        self.inject_failure_for_test(
+            "CREATE TABLE current_workspace (
+                 id INTEGER PRIMARY KEY CHECK (id = 1),
+                 workspace_id TEXT NOT NULL REFERENCES workspace(id),
+                 opened_at INTEGER NOT NULL
+             ) STRICT;
+             INSERT INTO current_workspace (id, workspace_id, opened_at)
+             SELECT 1, p.active_workspace_id, cp.opened_at
+             FROM current_project cp
+             JOIN project p ON p.id = cp.project_id
+             WHERE cp.id = 1 AND p.active_workspace_id IS NOT NULL;
+             DROP TABLE current_project;
+             DROP TABLE project_tab_layout;
+             DROP INDEX run_project;
+             UPDATE history_gap SET project_id = NULL;
+             ALTER TABLE history_gap DROP COLUMN project_id;
+             UPDATE file_save SET workspace_id = NULL;
+             ALTER TABLE file_save DROP COLUMN workspace_id;
+             DROP INDEX workspace_root_object;
+             CREATE UNIQUE INDEX workspace_root_object ON workspace (root_path, root_volume, root_object);
+             ALTER TABLE workspace DROP COLUMN removed_at;
+             ALTER TABLE workspace DROP COLUMN instructions_disabled;
+             UPDATE project SET active_workspace_id = NULL;
+             ALTER TABLE project DROP COLUMN active_workspace_id;
+             ALTER TABLE project DROP COLUMN last_opened_at;
+             ALTER TABLE project DROP COLUMN archived_at;
+             ALTER TABLE project DROP COLUMN pinned_at;
+             ALTER TABLE project DROP COLUMN name;",
+        );
+    }
+
+    /// 撤去票 130 的迁移（连同其后评审修复 D-1 与票 142 的迁移）：历史缺口表、门控决定的清除标记，规则与计划回到原结构（只用于
     /// 没有清除过的库）。
     #[cfg(test)]
     pub(crate) fn revert_trace_erasure_for_test(&self) {
+        self.revert_multi_project_for_test();
         assert_eq!(self.row_count_for_test("history_gap"), 0);
         // 评审修复 D-1 的列排在票 130 之后。
         self.inject_failure_for_test("ALTER TABLE checkpoint_restore DROP COLUMN settled_at;");
@@ -1559,38 +1698,6 @@ fn recorded_identity(
         }))
 }
 
-/// 为一个新目录建立 Project 与它的首个 Workspace，连同目录身份。
-fn insert_workspace(
-    tx: &rusqlite::Transaction<'_>,
-    root: &WorkspaceRoot,
-) -> rusqlite::Result<Workspace> {
-    let now = now_millis();
-    let workspace = Workspace {
-        id: uuid::Uuid::now_v7().to_string(),
-        project_id: uuid::Uuid::now_v7().to_string(),
-        root_path: root.path().to_owned(),
-        registered_at: now,
-    };
-    let (volume, object) = identity_columns(root.identity());
-    tx.execute(
-        "INSERT INTO project (id, created_at) VALUES (?1, ?2)",
-        params![workspace.project_id, now],
-    )?;
-    tx.execute(
-        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-        params![
-            workspace.id,
-            workspace.project_id,
-            workspace.root_path,
-            now,
-            volume,
-            object
-        ],
-    )?;
-    Ok(workspace)
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -1695,23 +1802,23 @@ mod tests {
     }
 
     #[test]
-    fn the_current_workspace_is_a_single_row_naming_a_registered_workspace() {
+    fn the_current_project_is_a_single_row_naming_a_registered_project() {
         let data = tempfile::tempdir().unwrap();
         let project = tempfile::tempdir().unwrap();
         let mut store = open(data.path());
         let registered = store.register_workspace(path(project.path())).unwrap();
 
         let dangling = store.conn.execute(
-            "UPDATE current_workspace SET workspace_id = 'missing' WHERE id = 1",
+            "UPDATE current_project SET project_id = 'missing' WHERE id = 1",
             [],
         );
         let second = store.conn.execute(
-            "INSERT INTO current_workspace (id, workspace_id, opened_at) VALUES (2, ?1, 0)",
-            [&registered.id],
+            "INSERT INTO current_project (id, project_id, opened_at) VALUES (2, ?1, 0)",
+            [&registered.project_id],
         );
 
-        assert!(dangling.is_err(), "it names a registered workspace");
-        assert!(second.is_err(), "there is at most one current workspace");
+        assert!(dangling.is_err(), "it names a registered project");
+        assert!(second.is_err(), "there is at most one current project");
         assert_eq!(
             store
                 .current_workspace()
@@ -1747,8 +1854,7 @@ mod tests {
         );
         let rows = || {
             let store = store.lock().unwrap();
-            ["project", "workspace", "current_workspace", "run"]
-                .map(|t| store.row_count_for_test(t))
+            ["project", "workspace", "current_project", "run"].map(|t| store.row_count_for_test(t))
         };
         let before = rows();
 
@@ -1892,7 +1998,7 @@ mod tests {
 
         let chosen = project.clone();
         let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
-        let OpenWorkspace::Opened { view, reused } = reopened else {
+        let OpenWorkspace::Opened { view, reused, .. } = reopened else {
             panic!("expected the folder to open: {reopened:?}");
         };
         assert!(!reused, "an unrecorded identity is never matched");
@@ -1967,7 +2073,7 @@ mod tests {
         );
         let chosen = project.clone();
         let reopened = workbench.open(async move { Ok(Some(chosen)) }).await;
-        let OpenWorkspace::Opened { view, reused } = reopened else {
+        let OpenWorkspace::Opened { view, reused, .. } = reopened else {
             panic!("expected the folder to open: {reopened:?}");
         };
         assert!(!reused, "a record without its volume is never matched");

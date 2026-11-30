@@ -9,11 +9,12 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::{AccessFailure, DirectoryIdentity, Identified, Platform, SystemLocation};
 use durio_protocol::app::{
-    DirectoryProblem, DirectoryState, FileProblem, FileRefusal, NotOpenedReason, OpenWorkspace,
-    Workspace, WorkspaceView,
+    ArchiveProjectOutcome, DirectoryProblem, DirectoryState, FileProblem, FileRefusal,
+    NotOpenedReason, OpenWorkspace, ProjectTabLayout, ProjectView, SaveProjectTabs, Workspace,
+    WorkspaceView,
 };
 
-use crate::store::CoreStore;
+use crate::store::{ArchiveStored, CoreStore, OpenedWorkspace, ProjectRecord};
 use crate::write_lease::{DiskPhaseLease, WriteCoordinator, WriteScope};
 
 /// 不能作为 Workspace 根目录、也不能被 Workspace 包含的位置：用户主目录与宿主控制数据。
@@ -271,29 +272,127 @@ impl Workbench {
             Err(refused) => return not_opened(Some(shown), refused),
         };
         match self.save(&root) {
-            Ok((workspace, reused, empty)) => OpenWorkspace::Opened {
-                view: WorkspaceView {
-                    workspace,
-                    directory: DirectoryState::Available { empty },
-                },
-                reused,
-            },
+            Ok((opened, empty)) => {
+                let notice = open_notice(&opened);
+                OpenWorkspace::Opened {
+                    view: WorkspaceView {
+                        workspace: opened.workspace,
+                        directory: DirectoryState::Available { empty },
+                    },
+                    reused: opened.reused,
+                    project: opened.project,
+                    unarchived: opened.unarchived,
+                    notice,
+                }
+            }
             Err(reason) => not_opened(Some(shown), Refused::at(Some(root.path()), reason)),
         }
     }
 
-    /// 登记核对过的目录并设为当前 Workspace，返回记录、是否沿用与此刻是否为空。核对在另一线程完成，
+    /// 登记核对过的目录并设为当前 Project／Workspace，返回持久结果与此刻是否为空。核对在另一线程完成，
     /// 此后目录可能已被移走、替换或变得不可读：取得核心库后、写入前，按与查询相同的规则（[`usable`]）
     /// 再确认并读取一次，否则不写；结果呈现这次读取到的状态。这只保证到这次确认为止：文件系统与核心库
     /// 没有共同的事务，确认之后、提交之前及之后的变化由下一次读取反映。
-    fn save(&self, root: &WorkspaceRoot) -> Result<(Workspace, bool, bool), NotOpenedReason> {
+    fn save(&self, root: &WorkspaceRoot) -> Result<(OpenedWorkspace, bool), NotOpenedReason> {
         let failed = |detail| NotOpenedReason::Store { detail };
         let mut store = CoreStore::lock(&self.store).map_err(failed)?;
         let empty = usable(root.path(), Some(root.identity)).map_err(directory)?;
-        let (workspace, reused) = store
+        let opened = store
             .open_workspace(root)
             .map_err(|e| failed(e.to_string()))?;
-        Ok((workspace, reused, empty))
+        Ok((opened, empty))
+    }
+
+    /// 全部项目（`include_archived` 为 false 时仅活动项目，置顶优先＋最近打开倒序），每个项目附带目录核对结果。
+    pub fn list_projects(&self, include_archived: bool) -> Result<Vec<ProjectView>, String> {
+        let records = CoreStore::lock(&self.store)?
+            .list_projects(include_archived)
+            .map_err(|e| format!("读取项目列表失败：{e}"))?;
+        Ok(records.into_iter().map(project_view).collect())
+    }
+
+    /// 当前打开的 Project 及其未移除 Workspace 的目录核对结果；没有当前项目时为 None。
+    pub fn current_project(&self) -> Result<Option<ProjectView>, String> {
+        let record = CoreStore::lock(&self.store)?
+            .current_project()
+            .map_err(|e| format!("读取当前项目失败：{e}"))?;
+        Ok(record.map(project_view))
+    }
+
+    /// 切换当前项目，不中断任何在途执行。
+    pub fn switch_project(&self, project_id: &str) -> Result<ProjectView, String> {
+        let record = CoreStore::lock(&self.store)?
+            .switch_project(project_id)
+            .map_err(|e| e.to_string())?;
+        Ok(project_view(record))
+    }
+
+    /// 重命名项目。
+    pub fn rename_project(&self, project_id: &str, name: &str) -> Result<ProjectView, String> {
+        let record = CoreStore::lock(&self.store)?
+            .rename_project(project_id, name)
+            .map_err(|e| e.to_string())?;
+        Ok(project_view(record))
+    }
+
+    /// 置顶或取消置顶项目。
+    pub fn pin_project(&self, project_id: &str, pinned: bool) -> Result<ProjectView, String> {
+        let record = CoreStore::lock(&self.store)?
+            .pin_project(project_id, pinned)
+            .map_err(|e| e.to_string())?;
+        Ok(project_view(record))
+    }
+
+    /// 归档项目：存在活跃执行且 `confirmed == false` 时先返回活跃资源清单供界面确认；
+    /// 确认（或无活跃资源）后写入 `archived_at` 且不中断在途执行，归档当前项目时切至最近活动项目。
+    pub fn archive_project(
+        &self,
+        project_id: &str,
+        confirmed: bool,
+    ) -> Result<ArchiveProjectOutcome, String> {
+        let stored = CoreStore::lock(&self.store)?
+            .archive_project(project_id, confirmed)
+            .map_err(|e| e.to_string())?;
+        Ok(match stored {
+            ArchiveStored::NeedsConfirmation {
+                project,
+                active_resources,
+            } => ArchiveProjectOutcome::NeedsConfirmation {
+                project,
+                active_resources,
+            },
+            ArchiveStored::Archived {
+                project,
+                active_resources,
+                current_project,
+            } => ArchiveProjectOutcome::Archived {
+                project,
+                active_resources,
+                current_project: current_project.map(|record| Box::new(project_view(record))),
+            },
+        })
+    }
+
+    /// 恢复已归档项目至活动列表。
+    pub fn unarchive_project(&self, project_id: &str) -> Result<ProjectView, String> {
+        let record = CoreStore::lock(&self.store)?
+            .unarchive_project(project_id)
+            .map_err(|e| e.to_string())?;
+        Ok(project_view(record))
+    }
+
+    /// 持久化一个项目的编辑器标签布局。
+    pub fn save_project_tabs(&self, request: &SaveProjectTabs) -> Result<ProjectTabLayout, String> {
+        CoreStore::lock(&self.store)?
+            .save_project_tabs(request)
+            .map_err(|e| e.to_string())
+    }
+
+    /// 读取一个项目的编辑器标签布局；尚未保存时为 None。
+    pub fn project_tabs(&self, project_id: &str) -> Result<Option<ProjectTabLayout>, String> {
+        CoreStore::lock(&self.store)?
+            .project_tabs(project_id)
+            .map_err(|e| format!("读取项目标签布局失败：{e}"))
     }
 
     /// 禁区规则；编辑器按它拒绝控制数据中的文件。
@@ -351,6 +450,39 @@ impl Workbench {
         CoreStore::lock(&self.store)?
             .current_workspace()
             .map_err(|e| format!("读取当前 Workspace 失败：{e}"))
+    }
+}
+
+fn open_notice(opened: &OpenedWorkspace) -> Option<String> {
+    if opened.unarchived {
+        Some(format!("已从归档恢复项目 {}", opened.project.name))
+    } else if opened.switched_project {
+        Some(format!("已切换到所属项目 {}", opened.project.name))
+    } else {
+        None
+    }
+}
+
+fn project_view(record: ProjectRecord) -> ProjectView {
+    let workspaces: Vec<WorkspaceView> = record
+        .workspaces
+        .into_iter()
+        .map(|(workspace, recorded)| workspace_view(workspace, recorded))
+        .collect();
+    let active_workspace = record
+        .project
+        .active_workspace_id
+        .as_deref()
+        .and_then(|active_id| {
+            workspaces
+                .iter()
+                .find(|view| view.workspace.id == active_id)
+                .cloned()
+        });
+    ProjectView {
+        project: record.project,
+        workspaces,
+        active_workspace,
     }
 }
 

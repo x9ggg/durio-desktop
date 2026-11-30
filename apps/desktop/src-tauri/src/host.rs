@@ -1014,7 +1014,11 @@ mod tests {
              ALTER TABLE run DROP COLUMN content_cleared_at;",
         )
         .unwrap();
-        conn.pragma_update(None, "user_version", crate::store::SCHEMA_VERSION - 4)
+        let before_cleanup = crate::store::MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("-- 票 129："))
+            .unwrap() as u32;
+        conn.pragma_update(None, "user_version", before_cleanup)
             .unwrap();
         area.exit_cleanly().unwrap();
         (workspace_id, run.id)

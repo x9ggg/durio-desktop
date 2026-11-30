@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { DirectoryProblem, NotOpenedReason, OpenWorkspace, WorkspaceView } from '@durio/protocol';
+import type { DirectoryProblem, NotOpenedReason, OpenWorkspace, Project, WorkspaceView } from '@durio/protocol';
 import {
   currentView,
   activeWorkbench,
@@ -14,6 +14,27 @@ import {
 const view = (id: string, rootPath: string, empty = true): WorkspaceView => ({
   workspace: { id, projectId: `p-${id}`, rootPath, registeredAt: 1 },
   directory: { state: 'available', empty },
+});
+const projectFor = (ws: WorkspaceView): Project => ({
+  id: ws.workspace.projectId,
+  name: ws.workspace.rootPath.split('/').at(-1) || '未命名项目',
+  createdAt: 1,
+  pinnedAt: null,
+  archivedAt: null,
+  lastOpenedAt: 1,
+  activeWorkspaceId: ws.workspace.id,
+});
+const openedOutcome = (
+  ws: WorkspaceView,
+  reused: boolean,
+  options?: { unarchived?: boolean; notice?: string | null },
+): OpenWorkspace => ({
+  outcome: 'opened',
+  view: ws,
+  reused,
+  project: projectFor(ws),
+  unarchived: options?.unarchived ?? false,
+  notice: options?.notice ?? null,
 });
 const a = view('a', '/work/a');
 const b = view('b', '/work/b');
@@ -67,7 +88,7 @@ function host() {
 const tick = () => new Promise((r) => setImmediate(r));
 
 test('workbench startup receives a folder forwarded before its window started listening', async () => {
-  const responses: OpenWorkspace[] = [{ outcome: 'opened', view: b, reused: true }];
+  const responses: OpenWorkspace[] = [openedOutcome(b, true)];
   const renders: WorkbenchState[] = [];
   const adapter = {
     current: async () => a,
@@ -92,7 +113,7 @@ test('workbench startup receives a folder forwarded before its window started li
 test('a forwarded folder waits for the open panel and becomes current after it closes', async () => {
   const panel = Promise.withResolvers<OpenWorkspace>();
   const renders: WorkbenchState[] = [];
-  let forwarded: OpenWorkspace | null = { outcome: 'opened', view: b, reused: true };
+  let forwarded: OpenWorkspace | null = openedOutcome(b, true);
   let reads = 0;
   const bench = followWorkbench(
     {
@@ -113,7 +134,7 @@ test('a forwarded folder waits for the open panel and becomes current after it c
   const opening = bench.open();
   await bench.receive();
   assert.equal(reads, 0, 'the host should not attempt to open while the panel holds its opening gate');
-  panel.resolve({ outcome: 'opened', view: a, reused: false });
+  panel.resolve(openedOutcome(a, false));
   await opening;
   assert.equal(renders.at(-1)?.current, b);
   assert.equal(renders.at(-1)?.opening, false);
@@ -128,7 +149,7 @@ test('an opened folder becomes the current workspace and the notice says whether
 
   const opening = h.bench.open();
   assert.equal(h.last()?.opening, true);
-  h.opened(0).resolve({ outcome: 'opened', view: b, reused: false });
+  h.opened(0).resolve(openedOutcome(b, false));
   await opening;
   assert.equal(h.last()?.current, b);
   assert.equal(h.last()?.opening, false);
@@ -137,16 +158,27 @@ test('an opened folder becomes the current workspace and the notice says whether
   assert.match(h.last()?.notice?.text ?? '', /新登记/);
 
   const again = h.bench.open();
-  h.opened(1).resolve({ outcome: 'opened', view: a, reused: true });
+  h.opened(1).resolve(openedOutcome(a, true));
   await again;
   assert.equal(h.last()?.current, a);
   assert.match(h.last()?.notice?.text ?? '', /已登记/);
 });
 
+test('openNotice displays host-provided switch and unarchive notices verbatim', () => {
+  assert.deepEqual(openNotice(openedOutcome(a, true, { notice: '已切换到所属项目 a' })), {
+    tone: 'ok',
+    text: '已切换到所属项目 a',
+  });
+  assert.deepEqual(openNotice(openedOutcome(a, true, { unarchived: true, notice: '已从归档恢复项目 a' })), {
+    tone: 'ok',
+    text: '已从归档恢复项目 a',
+  });
+});
+
 test('cancelling keeps the current workspace and leaves no earlier success notice behind', async () => {
   const h = host();
   const first = h.bench.open();
-  h.opened(0).resolve({ outcome: 'opened', view: a, reused: false });
+  h.opened(0).resolve(openedOutcome(a, false));
   await first;
   assert.ok(h.last()?.notice);
 
@@ -162,7 +194,7 @@ test('cancelling keeps the current workspace and leaves no earlier success notic
 test('a refusal keeps the current workspace and replaces the earlier success with the reason', async () => {
   const h = host();
   const first = h.bench.open();
-  h.opened(0).resolve({ outcome: 'opened', view: a, reused: false });
+  h.opened(0).resolve(openedOutcome(a, false));
   await first;
 
   const refused = h.bench.open();
@@ -188,7 +220,7 @@ test('a read started before an open never replaces the folder that open just mad
   const h = host();
   const stale = h.bench.refresh();
   const opening = h.bench.open();
-  h.opened(0).resolve({ outcome: 'opened', view: b, reused: false });
+  h.opened(0).resolve(openedOutcome(b, false));
   await opening;
 
   h.read(0, a);

@@ -125,8 +125,9 @@ impl Editor {
             Err(reason) => return Ok(SaveOutcome::Refused { reason }),
         };
         let root = Path::new(&workspace.root_path);
-        // 记下实际写入的真实路径：只有按 `path` 解析仍是 `target` 时才写入。
+        // 记下实际写入的真实路径与所属 Workspace：只有按 `path` 解析仍是 `target` 时才写入。
         let attempt = Attempt {
+            workspace_id: &workspace.id,
             kind: SaveKind::Save,
             path: &request.target,
             base: Some(&request.base),
@@ -155,7 +156,13 @@ impl Editor {
     ) -> Result<T, String> {
         let store = self.workbench.store();
         let id = CoreStore::lock(store)?
-            .begin_save(attempt.kind, attempt.path, attempt.base, attempt.decision)
+            .begin_save(
+                Some(attempt.workspace_id),
+                attempt.kind,
+                attempt.path,
+                attempt.base,
+                attempt.decision,
+            )
             .map_err(|e| format!("没能登记这次保存：{e}"))?;
         let (outcome, written) = act();
         let json = serde_json::to_string(&outcome).expect("保存结果可序列化");
@@ -271,6 +278,7 @@ impl Editor {
             .and_then(|real| buffers.reserve_save_as(real.display().to_string()));
         let recorded = target.as_ref().unwrap_or(&joined);
         let attempt = Attempt {
+            workspace_id: &workspace.id,
             kind: SaveKind::SaveAs,
             path: &recorded.display().to_string(),
             base: None,
@@ -491,6 +499,7 @@ impl NoTarget {
 
 /// 一次保存的登记内容。
 struct Attempt<'a> {
+    workspace_id: &'a str,
     kind: SaveKind,
     path: &'a str,
     base: Option<&'a str>,

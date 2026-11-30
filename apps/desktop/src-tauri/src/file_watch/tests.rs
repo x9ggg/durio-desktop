@@ -525,6 +525,7 @@ async fn reopening_a_replaced_directory_watches_its_new_workspace_identity_at_th
     let OpenWorkspace::Opened {
         view: next,
         reused: false,
+        ..
     } = workbench.open(async { Ok(Some(root.clone())) }).await
     else {
         panic!("the replacement directory opens as a new Workspace");

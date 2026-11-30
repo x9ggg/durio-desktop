@@ -21,15 +21,27 @@ pub const COLLECTION_CHECKING: &str = "宿主重新启动后核对其进程组�
 /// 没有记下组长（或它的启动时刻）：无法核对，也不发信号。
 pub const IDENTITY_UNKNOWN: &str = "命令进程的身份不明，无法核对它的进程组";
 
+macro_rules! active_terminal_instance_sql {
+    () => {
+        "(i.ended_at IS NULL OR json_extract(i.collection, '$.state') = 'pending')
+         AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'instance' AND p.holder_id = i.id)"
+    };
+}
+
+/// 终端实例仍运行中或进程收束未决且未经用户解除的唯一 SQL 谓词（供恢复与项目归档共用）。
+pub(super) const ACTIVE_TERMINAL_INSTANCE: &str = active_terminal_instance_sql!();
+
 /// 仍可写入或收束未决的写入者；结局、进程收束与批次快照是独立事实。
-pub(super) const UNSETTLED_WRITERS: &str = "SELECT run_id FROM tool_call c
+pub(super) const UNSETTLED_WRITERS: &str = concat!(
+    "SELECT run_id FROM tool_call c
        WHERE (json_extract(collection, '$.state') = 'pending'
          OR (state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL)))
          AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = c.id)
      UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
        LEFT JOIN background_job j ON j.instance_id = i.id
-       WHERE (i.ended_at IS NULL OR json_extract(i.collection, '$.state') = 'pending')
-         AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'instance' AND p.holder_id = i.id)";
+       WHERE ",
+    active_terminal_instance_sql!()
+);
 
 /// 上次进程留下、需要核对实际进程的一项。
 #[derive(Debug, Clone, PartialEq, Eq)]

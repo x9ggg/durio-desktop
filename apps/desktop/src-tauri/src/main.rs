@@ -52,17 +52,18 @@ use std::sync::Arc;
 use data_area::AppDataArea;
 use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
-    AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
-    BufferDraft, CheckFile, ContentCleanup, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
-    FileDiff, FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
-    HistoryGap, ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
-    ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
-    PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
-    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
-    SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery,
-    SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport,
-    TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, ArchiveProjectOutcome,
+    AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup, DiskState,
+    EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff, FileOperation, FileOperationOutcome,
+    GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap, ListDirectory, ListFiles,
+    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate,
+    NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer, ProjectTabLayout,
+    ProjectView, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome, RunAcceptance,
+    RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
+    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
+    SearchQuery, SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport,
+    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceErasure,
+    TraceExport, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
@@ -330,6 +331,95 @@ fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
 async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
     let workbench = host.workbench.clone();
     off_main(move || workbench.current()).await?
+}
+
+/// 项目列表（票 142）：默认仅活动项目（置顶优先＋最近打开倒序），`include_archived` 为 true 时附带已归档项目。
+#[tauri::command]
+async fn list_projects(
+    host: State<'_, Host>,
+    include_archived: Option<bool>,
+) -> Result<Vec<ProjectView>, String> {
+    let workbench = host.workbench.clone();
+    let include = include_archived.unwrap_or(false);
+    off_main(move || workbench.list_projects(include)).await?
+}
+
+/// 当前项目及其全部未移除 Workspace 的目录核对结果（票 142）。
+#[tauri::command]
+async fn current_project(host: State<'_, Host>) -> Result<Option<ProjectView>, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.current_project()).await?
+}
+
+/// 切换当前项目（票 142）；不中断任何在途执行。
+#[tauri::command]
+async fn switch_project(host: State<'_, Host>, project_id: String) -> Result<ProjectView, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.switch_project(&project_id)).await?
+}
+
+/// 重命名项目（票 142）。
+#[tauri::command]
+async fn rename_project(
+    host: State<'_, Host>,
+    project_id: String,
+    name: String,
+) -> Result<ProjectView, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.rename_project(&project_id, &name)).await?
+}
+
+/// 置顶或取消置顶项目（票 142）。
+#[tauri::command]
+async fn pin_project(
+    host: State<'_, Host>,
+    project_id: String,
+    pinned: bool,
+) -> Result<ProjectView, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.pin_project(&project_id, pinned)).await?
+}
+
+/// 归档项目（票 142、Q6 裁定）：存在活跃执行且未确认时返回活跃资源清单；确认后归档且不中断在途执行。
+#[tauri::command]
+async fn archive_project(
+    host: State<'_, Host>,
+    project_id: String,
+    confirmed: Option<bool>,
+) -> Result<ArchiveProjectOutcome, String> {
+    let workbench = host.workbench.clone();
+    let confirmed = confirmed.unwrap_or(false);
+    off_main(move || workbench.archive_project(&project_id, confirmed)).await?
+}
+
+/// 恢复已归档项目至活动列表（票 142）。
+#[tauri::command]
+async fn unarchive_project(
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<ProjectView, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.unarchive_project(&project_id)).await?
+}
+
+/// 按项目持久化编辑器标签布局（票 142）。
+#[tauri::command]
+async fn save_project_tabs(
+    host: State<'_, Host>,
+    layout: SaveProjectTabs,
+) -> Result<ProjectTabLayout, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.save_project_tabs(&layout)).await?
+}
+
+/// 读取一个项目已保存的编辑器标签布局（票 142）。
+#[tauri::command]
+async fn project_tabs(
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<Option<ProjectTabLayout>, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || workbench.project_tabs(&project_id)).await?
 }
 
 #[tauri::command]
@@ -1350,6 +1440,15 @@ fn main() {
             open_workspace,
             open_requested_workspace,
             current_workspace,
+            list_projects,
+            current_project,
+            switch_project,
+            rename_project,
+            pin_project,
+            archive_project,
+            unarchive_project,
+            save_project_tabs,
+            project_tabs,
             git_tree_status,
             git_panel_action,
             git_panel_records,

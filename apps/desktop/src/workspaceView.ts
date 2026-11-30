@@ -91,7 +91,7 @@ export function openNotice(outcome: OpenWorkspace): Notice | undefined {
       return undefined;
     case 'opened': {
       const root = outcome.view.workspace.rootPath;
-      const text = outcome.reused ? `已切换到已登记的文件夹 ${root}` : `已打开并新登记 ${root}`;
+      const text = outcome.notice ?? (outcome.reused ? `已切换到已登记的文件夹 ${root}` : `已打开并新登记 ${root}`);
       return { tone: 'ok', text };
     }
     case 'notOpened': {

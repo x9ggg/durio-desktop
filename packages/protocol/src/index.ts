@@ -391,6 +391,99 @@ pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabil
 
 export type GatewayFailure = { "kind": "controlChannel", detail: string, } | { "kind": "runtimeMissing", path: string, } | { "kind": "spawnFailed", detail: string, } | { "kind": "exitedBeforeHandshake", exit: string, } | { "kind": "handshakeTimeout", seconds: number, } | { "kind": "rejected", reason: RejectReason, } | { "kind": "restartsExhausted", crashes: number, windowMinutes: number, last: string, };
 
+/**
+ * 项目元数据（票 142、票 03、票 22）：会话、记忆与统计的长期归属单位。
+ */
+export type Project = { id: string, name: string, 
+/**
+ * UTC 毫秒。
+ */
+createdAt: number, 
+/**
+ * 置顶时刻（UTC 毫秒）；未置顶时为 None。
+ */
+pinnedAt: number | null, 
+/**
+ * 归档时刻（UTC 毫秒）；活动项目为 None。
+ */
+archivedAt: number | null, 
+/**
+ * 最近打开或切换该项目的时刻（UTC 毫秒）。
+ */
+lastOpenedAt: number, 
+/**
+ * 项目内最近选中的活动 Workspace ID；无未移除 Workspace 时为 None。
+ */
+activeWorkspaceId: string | null, };
+
+/**
+ * 项目的完整视图：元数据、其下全部未移除的 Workspace 及其此刻的目录核对结果（票 142）。
+ */
+export type ProjectView = { project: Project, 
+/**
+ * 项目内全部未移除的 Workspace，按登记顺序（首次登记在前），每项附带此刻的目录核对结果。
+ */
+workspaces: Array<WorkspaceView>, 
+/**
+ * 项目当前选中的活动 Workspace（对应 `project.active_workspace_id`）；无活动 Workspace 时为 None。
+ */
+activeWorkspace: WorkspaceView | null, };
+
+/**
+ * 归档项目前仍在活动的执行资源类别（票 142、Q6 裁定）。
+ */
+export type ProjectActiveResourceKind = "run" | "pausedRun" | "terminal" | "backgroundJob";
+
+/**
+ * 归档项目前检测到的一条活跃执行资源（票 142、Q6 裁定）。
+ */
+export type ProjectActiveResource = { kind: ProjectActiveResourceKind, id: string, workspaceId: string, workspaceRoot: string, 
+/**
+ * 简短可读描述（例如 Run 输入摘要、终端／后台作业命令）。
+ */
+label: string, 
+/**
+ * 当前状态说明（归档不会停止这些执行）。
+ */
+detail: string, };
+
+/**
+ * 归档项目的结果（票 142、Q6 裁定）。归档绝不中断在途执行，不删除任何历史或磁盘文件。
+ */
+export type ArchiveProjectOutcome = { "outcome": "needsConfirmation", project: Project, activeResources: Array<ProjectActiveResource>, } | { "outcome": "archived", project: Project, activeResources: Array<ProjectActiveResource>, currentProject: ProjectView | null, };
+
+/**
+ * 按项目持久化的一条编辑器标签位置（票 142、票 143）：只存路径、所属 Workspace 与标签键，
+ * 未保存内容本身仍由 `buffer_draft` 负责。
+ */
+export type ProjectTab = { 
+/**
+ * 标签键（文件的真实路径 `target`）。
+ */
+key: string, 
+/**
+ * 打开路径（重新打开时交给编辑器）。
+ */
+path: string, 
+/**
+ * 所属 Workspace ID；打开 Workspace 外只读文件时为 None。
+ */
+workspaceId: string | null, };
+
+/**
+ * 一个项目持久化保存的编辑器标签布局（票 142）。
+ */
+export type ProjectTabLayout = { projectId: string, tabs: Array<ProjectTab>, activeKey: string | null, 
+/**
+ * 最近保存时刻（UTC 毫秒）。
+ */
+updatedAt: number, };
+
+/**
+ * 保存一个项目的编辑器标签布局请求（票 142）。
+ */
+export type SaveProjectTabs = { projectId: string, tabs: Array<ProjectTab>, activeKey: string | null, };
+
 export type Workspace = { id: string, projectId: string, 
 /**
  * 登记时规范化后的绝对路径。
@@ -419,7 +512,15 @@ export type DirectoryProblem = { "kind": "missing", detail: string, } | { "kind"
 /**
  * 一次「打开文件夹」的结果（票 49）。除 `Opened` 外，核心库与当前 Workspace 都没有变化。
  */
-export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", view: WorkspaceView, reused: boolean, } | { "outcome": "notOpened", selected: string | null, resolved: string | null, reason: NotOpenedReason, };
+export type OpenWorkspace = { "outcome": "cancelled" } | { "outcome": "opened", view: WorkspaceView, reused: boolean, project: Project, 
+/**
+ * 命中已归档项目并自动取消归档（Q2 裁定）。
+ */
+unarchived: boolean, 
+/**
+ * 宿主生成的项目切换或归档恢复提示；没有额外提示时为 None。
+ */
+notice: string | null, } | { "outcome": "notOpened", selected: string | null, resolved: string | null, reason: NotOpenedReason, };
 
 export type NotOpenedReason = { "kind": "rootVolume" } | { "kind": "homeDirectory" } | { "kind": "systemDirectory" } | { "kind": "controlData" } | { "kind": "directory", problem: DirectoryProblem, } | { "kind": "unidentifiableVolume", fileSystem: string, } | { "kind": "invalidPath" } | { "kind": "store", detail: string, } | { "kind": "panelFailed", detail: string, } | { "kind": "busy" };
 

@@ -87,6 +87,123 @@ pub enum GatewayFailure {
     },
 }
 
+/// 项目元数据（票 142、票 03、票 22）：会话、记忆与统计的长期归属单位。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Project {
+    pub id: String,
+    pub name: String,
+    /// UTC 毫秒。
+    #[ts(type = "number")]
+    pub created_at: i64,
+    /// 置顶时刻（UTC 毫秒）；未置顶时为 None。
+    #[ts(type = "number | null")]
+    pub pinned_at: Option<i64>,
+    /// 归档时刻（UTC 毫秒）；活动项目为 None。
+    #[ts(type = "number | null")]
+    pub archived_at: Option<i64>,
+    /// 最近打开或切换该项目的时刻（UTC 毫秒）。
+    #[ts(type = "number")]
+    pub last_opened_at: i64,
+    /// 项目内最近选中的活动 Workspace ID；无未移除 Workspace 时为 None。
+    pub active_workspace_id: Option<String>,
+}
+
+/// 项目的完整视图：元数据、其下全部未移除的 Workspace 及其此刻的目录核对结果（票 142）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectView {
+    pub project: Project,
+    /// 项目内全部未移除的 Workspace，按登记顺序（首次登记在前），每项附带此刻的目录核对结果。
+    pub workspaces: Vec<WorkspaceView>,
+    /// 项目当前选中的活动 Workspace（对应 `project.active_workspace_id`）；无活动 Workspace 时为 None。
+    pub active_workspace: Option<WorkspaceView>,
+}
+
+/// 归档项目前仍在活动的执行资源类别（票 142、Q6 裁定）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ProjectActiveResourceKind {
+    /// 进行中的 Run（`accepted` 或 `running`，未暂停）。
+    Run,
+    /// 已暂停的 Run（存在未结束的暂停记录）。
+    PausedRun,
+    /// 运行中或进程收束未确认的终端（含开发服务器）。
+    Terminal,
+    /// 运行中或进程收束未确认的后台作业（Background Job）。
+    BackgroundJob,
+}
+
+/// 归档项目前检测到的一条活跃执行资源（票 142、Q6 裁定）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectActiveResource {
+    pub kind: ProjectActiveResourceKind,
+    pub id: String,
+    pub workspace_id: String,
+    pub workspace_root: String,
+    /// 简短可读描述（例如 Run 输入摘要、终端／后台作业命令）。
+    pub label: String,
+    /// 当前状态说明（归档不会停止这些执行）。
+    pub detail: String,
+}
+
+/// 归档项目的结果（票 142、Q6 裁定）。归档绝不中断在途执行，不删除任何历史或磁盘文件。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ArchiveProjectOutcome {
+    /// 项目下存在活跃执行资源，且调用方尚未确认：不写入 `archived_at`，逐项返回活跃资源清单。
+    NeedsConfirmation {
+        project: Project,
+        active_resources: Vec<ProjectActiveResource>,
+    },
+    /// 已归档并写入 `archived_at`。
+    /// `active_resources` 如实列出归档时刻仍在运行的资源；`current_project` 为归档后的当前项目（若归档的是当前项目，自动切至最近活动项目，无则 None）。
+    Archived {
+        project: Project,
+        active_resources: Vec<ProjectActiveResource>,
+        current_project: Option<Box<ProjectView>>,
+    },
+}
+
+/// 按项目持久化的一条编辑器标签位置（票 142、票 143）：只存路径、所属 Workspace 与标签键，
+/// 未保存内容本身仍由 `buffer_draft` 负责。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTab {
+    /// 标签键（文件的真实路径 `target`）。
+    pub key: String,
+    /// 打开路径（重新打开时交给编辑器）。
+    pub path: String,
+    /// 所属 Workspace ID；打开 Workspace 外只读文件时为 None。
+    pub workspace_id: Option<String>,
+}
+
+/// 一个项目持久化保存的编辑器标签布局（票 142）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTabLayout {
+    pub project_id: String,
+    pub tabs: Vec<ProjectTab>,
+    pub active_key: Option<String>,
+    /// 最近保存时刻（UTC 毫秒）。
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// 保存一个项目的编辑器标签布局请求（票 142）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveProjectTabs {
+    pub project_id: String,
+    pub tabs: Vec<ProjectTab>,
+    pub active_key: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
@@ -159,8 +276,16 @@ pub enum DirectoryProblem {
 pub enum OpenWorkspace {
     /// 用户在系统面板中取消。
     Cancelled,
-    /// 已登记（`reused` 表示沿用同一真实路径上同一个目录的既有记录）并成为当前 Workspace。
-    Opened { view: WorkspaceView, reused: bool },
+    /// 已登记（`reused` 表示沿用同一真实路径上同一个目录的既有记录）并成为当前 Project 的活动 Workspace。
+    Opened {
+        view: WorkspaceView,
+        reused: bool,
+        project: Project,
+        /// 命中已归档项目并自动取消归档（Q2 裁定）。
+        unarchived: bool,
+        /// 宿主生成的项目切换或归档恢复提示；没有额外提示时为 None。
+        notice: Option<String>,
+    },
     /// 没有打开。`selected` 是系统面板给出的路径，`resolved` 是解析链接后的真实路径（能解析时）。
     NotOpened {
         selected: Option<String>,

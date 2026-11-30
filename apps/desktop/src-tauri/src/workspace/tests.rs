@@ -73,7 +73,7 @@ impl Fx {
 
 fn opened(outcome: OpenWorkspace) -> (WorkspaceView, bool) {
     match outcome {
-        OpenWorkspace::Opened { view, reused } => (view, reused),
+        OpenWorkspace::Opened { view, reused, .. } => (view, reused),
         other => panic!("expected the folder to open: {other:?}"),
     }
 }
@@ -486,9 +486,9 @@ async fn a_failed_save_leaves_no_project_or_workspace_behind_and_keeps_the_curre
     opened(fx.open(&a).await);
     let (before, _) = opened(fx.open(&fx.project("b")).await);
     fx.store.lock().unwrap().inject_failure_for_test(
-        "CREATE TRIGGER no_current_insert BEFORE INSERT ON current_workspace
+        "CREATE TRIGGER no_current_insert BEFORE INSERT ON current_project
            BEGIN SELECT RAISE(ABORT, 'injected current failure'); END;
-         CREATE TRIGGER no_current_update BEFORE UPDATE ON current_workspace
+         CREATE TRIGGER no_current_update BEFORE UPDATE ON current_project
            BEGIN SELECT RAISE(ABORT, 'injected current failure'); END;",
     );
     let c = fx.project("c");
@@ -973,4 +973,297 @@ fn a_registered_path_reads_as_its_directory_state() {
         directory_state(root.to_str().unwrap(), recorded),
         DirectoryState::Available { empty: true }
     );
+}
+
+#[tokio::test]
+async fn opening_a_folder_in_another_active_project_switches_without_creating_and_returns_notice() {
+    let fx = fx();
+    let (a, b) = (fx.project("frontend"), fx.project("backend"));
+    let (va, _) = opened(fx.open(&a).await);
+    fx.workbench
+        .rename_project(&va.workspace.project_id, "前端主仓")
+        .unwrap();
+    opened(fx.open(&b).await);
+
+    // 打开属于另一个活动项目 A 的文件夹：切回 A、不新建，并返回带最新项目名的切换提示。
+    let OpenWorkspace::Opened {
+        view,
+        reused,
+        project,
+        unarchived,
+        notice,
+    } = fx.open(&a).await
+    else {
+        panic!("expected switching back to active project A");
+    };
+    assert!(reused);
+    assert!(!unarchived);
+    assert_eq!(view.workspace.id, va.workspace.id);
+    assert_eq!(project.id, va.workspace.project_id);
+    assert_eq!(project.name, "前端主仓");
+    assert_eq!(notice.as_deref(), Some("已切换到所属项目 前端主仓"));
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (2, 2));
+
+    // 已在项目 A 时再次打开同一目录：复用但不产生跨项目切换提示。
+    let OpenWorkspace::Opened {
+        reused,
+        unarchived,
+        notice,
+        ..
+    } = fx.open(&a).await
+    else {
+        panic!("expected reusing active project A");
+    };
+    assert!(reused);
+    assert!(!unarchived);
+    assert_eq!(notice, None);
+}
+
+#[tokio::test]
+async fn opening_a_folder_of_an_archived_project_auto_unarchives_and_switches_with_q2_notice() {
+    let fx = fx();
+    let (a, b) = (fx.project("legacy-api"), fx.project("active-web"));
+    let (va, _) = opened(fx.open(&a).await);
+    let (vb, _) = opened(fx.open(&b).await);
+    fx.workbench
+        .rename_project(&va.workspace.project_id, "旧版接口")
+        .unwrap();
+
+    // 归档空闲的非当前项目 A：当前项目仍是 B。
+    let archived = fx
+        .workbench
+        .archive_project(&va.workspace.project_id, false)
+        .unwrap();
+    let ArchiveProjectOutcome::Archived {
+        project,
+        active_resources,
+        current_project,
+    } = archived
+    else {
+        panic!("idle project archives immediately: {archived:?}");
+    };
+    assert!(project.archived_at.is_some());
+    assert!(active_resources.is_empty());
+    assert_eq!(
+        current_project.as_deref().map(|p| p.project.id.as_str()),
+        Some(vb.workspace.project_id.as_str())
+    );
+    assert_eq!(fx.workbench.list_projects(false).unwrap().len(), 1);
+
+    // Q2：打开已归档项目 A 的目录 → 自动取消归档、切换为当前项目、返回恢复提示且不新建重复项目。
+    let OpenWorkspace::Opened {
+        view,
+        reused,
+        project,
+        unarchived,
+        notice,
+    } = fx.open(&a).await
+    else {
+        panic!("expected archived project to auto-unarchive");
+    };
+    assert!(reused);
+    assert!(unarchived);
+    assert_eq!(view.workspace.id, va.workspace.id);
+    assert_eq!(project.id, va.workspace.project_id);
+    assert_eq!(project.archived_at, None);
+    assert_eq!(notice.as_deref(), Some("已从归档恢复项目 旧版接口"));
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (2, 2));
+    assert_eq!(fx.workbench.list_projects(false).unwrap().len(), 2);
+    assert_eq!(
+        fx.workbench.current_project().unwrap().unwrap().project.id,
+        va.workspace.project_id
+    );
+}
+
+#[tokio::test]
+async fn workbench_multi_project_flow_supports_switching_to_unavailable_project_and_tabs() {
+    use durio_protocol::app::{ProjectTab, SaveProjectTabs};
+    let fx = fx();
+    let (a, b) = (fx.project("alpha"), fx.project("beta"));
+    let (va, _) = opened(fx.open(&a).await);
+    let (vb, _) = opened(fx.open(&b).await);
+
+    // 移除 alpha 目录：切换回 alpha 仍应成功并诚实报告 DirectoryState::Unavailable。
+    std::fs::remove_dir(&a).unwrap();
+    let switched = fx
+        .workbench
+        .switch_project(&va.workspace.project_id)
+        .unwrap();
+    assert_eq!(switched.project.id, va.workspace.project_id);
+    assert_eq!(switched.workspaces.len(), 1);
+    assert!(matches!(
+        switched.active_workspace.as_ref().unwrap().directory,
+        DirectoryState::Unavailable {
+            problem: DirectoryProblem::Missing { .. }
+        }
+    ));
+
+    // list_projects 同时包含两个活动项目及其真实目录状态。
+    let listed = fx.workbench.list_projects(false).unwrap();
+    assert_eq!(listed.len(), 2);
+    assert_eq!(listed[0].project.id, va.workspace.project_id);
+    assert!(matches!(
+        listed[0].active_workspace.as_ref().unwrap().directory,
+        DirectoryState::Unavailable { .. }
+    ));
+    assert_eq!(listed[1].project.id, vb.workspace.project_id);
+    assert!(matches!(
+        listed[1].active_workspace.as_ref().unwrap().directory,
+        DirectoryState::Available { .. }
+    ));
+
+    // 标签布局经 Workbench 保存与读回。
+    let tab = ProjectTab {
+        key: format!("{}/README.md", vb.workspace.root_path),
+        path: format!("{}/README.md", vb.workspace.root_path),
+        workspace_id: Some(vb.workspace.id.clone()),
+    };
+    let saved = fx
+        .workbench
+        .save_project_tabs(&SaveProjectTabs {
+            project_id: vb.workspace.project_id.clone(),
+            tabs: vec![tab.clone()],
+            active_key: Some(tab.key.clone()),
+        })
+        .unwrap();
+    assert_eq!(
+        fx.workbench.project_tabs(&vb.workspace.project_id).unwrap(),
+        Some(saved)
+    );
+}
+
+#[tokio::test]
+async fn opening_a_second_workspace_of_a_multi_workspace_project_selects_it_and_notices_cross_project_switch()
+ {
+    let fx = fx();
+    let (ws1_dir, ws2_dir, other_dir) = (
+        fx.project("web"),
+        fx.project("api"),
+        fx.project("standalone"),
+    );
+    let (v1, _) = opened(fx.open(&ws1_dir).await);
+    fx.workbench
+        .rename_project(&v1.workspace.project_id, "全栈项目")
+        .unwrap();
+
+    // 在核心库中将 ws2 作为同一项目的第二个活动 Workspace 登记（多 Workspace 结构基础）。
+    let ws2_root = check(&ws2_dir, fx.workbench.protected()).unwrap();
+    let (vol, obj) = (
+        ws2_root.identity().volume,
+        ws2_root.identity().object as i64,
+    );
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "INSERT INTO workspace (id, project_id, root_path, registered_at, root_volume, root_object)
+         VALUES ('ws-api', '{}', '{}', 2, X'{}', {obj});",
+        v1.workspace.project_id,
+        ws2_root.path(),
+        vol.iter().map(|b| format!("{b:02x}")).collect::<String>(),
+    ));
+
+    // 已在「全栈项目」内打开 ws2：选中 ws2，不新建项目，无跨项目切换提示。
+    let OpenWorkspace::Opened {
+        view,
+        reused,
+        project,
+        notice,
+        ..
+    } = fx.open(&ws2_dir).await
+    else {
+        panic!("expected opening ws2 inside same project");
+    };
+    assert!(reused);
+    assert_eq!(view.workspace.id, "ws-api");
+    assert_eq!(project.active_workspace_id.as_deref(), Some("ws-api"));
+    assert_eq!(notice, None);
+
+    // 切到另一项目后，再打开 ws1：切换回「全栈项目」、选中 ws1，并带切换提示。
+    opened(fx.open(&other_dir).await);
+    let OpenWorkspace::Opened {
+        view,
+        reused,
+        project,
+        notice,
+        ..
+    } = fx.open(&ws1_dir).await
+    else {
+        panic!("expected switching back to multi-workspace project");
+    };
+    assert!(reused);
+    assert_eq!(view.workspace.id, v1.workspace.id);
+    assert_eq!(project.id, v1.workspace.project_id);
+    assert_eq!(
+        project.active_workspace_id.as_deref(),
+        Some(v1.workspace.id.as_str())
+    );
+    assert_eq!(notice.as_deref(), Some("已切换到所属项目 全栈项目"));
+    assert_eq!((fx.rows("project"), fx.rows("workspace")), (2, 3));
+}
+
+#[tokio::test]
+async fn workbench_archive_requires_confirmation_when_active_run_exists_and_keeps_it_running() {
+    let fx = fx();
+    let (a, b) = (fx.project("running-app"), fx.project("idle-app"));
+    let (va, _) = opened(fx.open(&a).await);
+    let (vb, _) = opened(fx.open(&b).await);
+    fx.workbench
+        .switch_project(&va.workspace.project_id)
+        .unwrap();
+
+    fx.store
+        .lock()
+        .unwrap()
+        .accept_run(NewRun {
+            run_id: "run-active",
+            workspace_id: &va.workspace.id,
+            input: "long task",
+            binding: &binding(),
+        })
+        .unwrap();
+
+    let preview = fx
+        .workbench
+        .archive_project(&va.workspace.project_id, false)
+        .unwrap();
+    let ArchiveProjectOutcome::NeedsConfirmation {
+        active_resources, ..
+    } = preview
+    else {
+        panic!("expected confirmation when active run exists: {preview:?}");
+    };
+    assert_eq!(active_resources.len(), 1);
+    assert_eq!(active_resources[0].id, "run-active");
+
+    let archived = fx
+        .workbench
+        .archive_project(&va.workspace.project_id, true)
+        .unwrap();
+    let ArchiveProjectOutcome::Archived {
+        project,
+        active_resources,
+        current_project,
+    } = archived
+    else {
+        panic!("expected archived after confirmation: {archived:?}");
+    };
+    assert!(project.archived_at.is_some());
+    assert_eq!(active_resources.len(), 1);
+    assert_eq!(
+        current_project.as_deref().map(|p| p.project.id.as_str()),
+        Some(vb.workspace.project_id.as_str())
+    );
+    let run = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_detail("run-active")
+        .unwrap()
+        .unwrap();
+    assert_eq!(run.run.status, durio_protocol::app::RunStatus::Accepted);
+
+    let restored = fx
+        .workbench
+        .unarchive_project(&va.workspace.project_id)
+        .unwrap();
+    assert_eq!(restored.project.archived_at, None);
+    assert_eq!(fx.workbench.list_projects(false).unwrap().len(), 2);
 }

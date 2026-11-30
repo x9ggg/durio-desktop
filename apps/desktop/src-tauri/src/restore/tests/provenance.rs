@@ -691,6 +691,7 @@ async fn a_failed_save_whose_disk_could_not_be_read_back_holds_the_restore() {
         let mut store = fx.r.store.lock().unwrap();
         let id = store
             .begin_save(
+                Some(&fx.r.workspace_id),
                 crate::store::SaveKind::Save,
                 target.to_str().unwrap(),
                 Some(&sha(b"agent\n")),
@@ -734,6 +735,7 @@ async fn a_save_that_failed_halfway_on_a_pi_target_holds_the_restore() {
         let mut store = fx.r.store.lock().unwrap();
         let id = store
             .begin_save(
+                Some(&fx.r.workspace_id),
                 crate::store::SaveKind::Save,
                 target.to_str().unwrap(),
                 Some(&sha(b"agent\n")),

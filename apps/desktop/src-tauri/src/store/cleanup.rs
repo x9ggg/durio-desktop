@@ -213,11 +213,15 @@ pub(super) fn dedup_ids(run_ids: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// 存在未结束暂停记录的 Run 集合（唯一 SQL 谓词；供内容清理、彻底清除与项目归档共用）。
+pub(super) const OPEN_RUN_PAUSES: &str =
+    "SELECT DISTINCT run_id FROM run_pause WHERE ended_at IS NULL";
+
 /// 进程占用与暂停的公共 CTE（票 133、票 137）：内容清理与彻底清除的预演、执行共用同一份判断。
 pub(super) fn process_ctes() -> String {
     format!(
         "paused(run_id) AS (
-             SELECT DISTINCT run_id FROM run_pause WHERE ended_at IS NULL
+             {OPEN_RUN_PAUSES}
          ),
          running_proc(run_id) AS (
              SELECT run_id FROM tool_call WHERE state = 'running'
