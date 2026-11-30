@@ -22,11 +22,12 @@ use super::recovery::{ACTIVE_TERMINAL_INSTANCE, UNSETTLED_TOOL_CALL};
 use super::restore::restoring;
 use super::runs::run_unfinished;
 
-/// 活跃执行检查的作用范围：单个 Workspace（移除）或整个 Project（彻底清除）。
+/// 活跃执行检查的作用范围：单个 Workspace（移除）、整个 Project（彻底清除）或全局全部项目（从完整备份恢复，票 151）。
 #[derive(Debug, Clone, Copy)]
 pub(super) enum BlockerScope<'a> {
     Workspace(&'a str),
     Project(&'a str),
+    All,
 }
 
 /// 项目彻底清除的执行方式。
@@ -108,6 +109,12 @@ struct ProjectScopeIds {
 }
 
 impl CoreStore {
+    /// 全局 Q6 活跃执行拦截（票 151）：核查核心库中全部项目与 Workspace 的活跃执行资源，
+    /// 与 `remove_workspace`、`erase_project` 复用完全同源的谓词。
+    pub fn all_execution_blockers(&self) -> rusqlite::Result<Vec<ExecutionBlocker>> {
+        execution_blockers(&self.conn, BlockerScope::All)
+    }
+
     /// 单事务彻底清除项目及其全部 Workspace（含已软移除）在核心库中的全部记录（票 149）。
     /// `before_commit` 在提交前写入并落盘 `ledger::Entry::ProjectErasure`；若其失败则事务回滚、零变更。
     pub fn erase_project(
@@ -232,11 +239,12 @@ fn collect_run_blockers(
 ) -> rusqlite::Result<()> {
     let unfinished = run_unfinished("r");
     let (param, where_scope) = match scope {
-        BlockerScope::Workspace(ws) => (ws, "r.workspace_id = ?1"),
+        BlockerScope::Workspace(ws) => (Some(ws), "r.workspace_id = ?1"),
         BlockerScope::Project(pid) => (
-            pid,
+            Some(pid),
             "(r.project_id = ?1 OR r.workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1))",
         ),
+        BlockerScope::All => (None, "1 = 1"),
     };
     let sql = format!(
         "WITH paused(run_id) AS ({OPEN_RUN_PAUSES})
@@ -248,7 +256,7 @@ fn collect_run_blockers(
          ORDER BY r.rowid ASC"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query([param])?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
     while let Some(row) = rows.next()? {
         let input: String = row.get(3)?;
         let status: String = row.get(4)?;
@@ -288,13 +296,14 @@ fn collect_terminal_blockers(
 ) -> rusqlite::Result<()> {
     let (param, where_scope) = match scope {
         BlockerScope::Workspace(ws) => (
-            ws,
+            Some(ws),
             "(s.workspace_id = ?1 OR coalesce(j.source_run_id, i.run_id) IN (SELECT id FROM run WHERE workspace_id = ?1))",
         ),
         BlockerScope::Project(pid) => (
-            pid,
+            Some(pid),
             "(w.project_id = ?1 OR coalesce(j.source_run_id, i.run_id) IN (SELECT id FROM run WHERE project_id = ?1))",
         ),
+        BlockerScope::All => (None, "1 = 1"),
     };
     let sql = format!(
         "SELECT i.id, s.workspace_id, w.root_path, s.command, i.ended_at IS NOT NULL, j.id
@@ -306,7 +315,7 @@ fn collect_terminal_blockers(
          ORDER BY s.created_at ASC, s.rowid ASC, i.seq ASC"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query([param])?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
     while let Some(row) = rows.next()? {
         let instance_id: String = row.get(0)?;
         let command: String = row.get(3)?;
@@ -357,11 +366,12 @@ fn collect_tool_call_blockers(
 ) -> rusqlite::Result<()> {
     let unfinished = run_unfinished("r");
     let (param, where_scope) = match scope {
-        BlockerScope::Workspace(ws) => (ws, "r.workspace_id = ?1"),
+        BlockerScope::Workspace(ws) => (Some(ws), "r.workspace_id = ?1"),
         BlockerScope::Project(pid) => (
-            pid,
+            Some(pid),
             "(r.project_id = ?1 OR r.workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1))",
         ),
+        BlockerScope::All => (None, "1 = 1"),
     };
     // 直接复用 `store::recovery::UNSETTLED_TOOL_CALL`（与 `UNSETTLED_WRITERS` 同源）：排除已由用户确认解除占用的对象。
     let sql = format!(
@@ -375,7 +385,7 @@ fn collect_tool_call_blockers(
          ORDER BY c.rowid ASC"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query([param])?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
     while let Some(row) = rows.next()? {
         let pending: bool = row.get(4)?;
         let run_still_active: bool = row.get(5)?;
@@ -406,8 +416,9 @@ fn collect_git_panel_blockers(
     out: &mut Vec<ExecutionBlocker>,
 ) -> rusqlite::Result<()> {
     let (param, where_scope) = match scope {
-        BlockerScope::Workspace(ws) => (ws, "g.workspace_id = ?1"),
-        BlockerScope::Project(pid) => (pid, "w.project_id = ?1"),
+        BlockerScope::Workspace(ws) => (Some(ws), "g.workspace_id = ?1"),
+        BlockerScope::Project(pid) => (Some(pid), "w.project_id = ?1"),
+        BlockerScope::All => (None, "1 = 1"),
     };
     let sql = format!(
         "SELECT g.id, g.workspace_id, w.root_path, g.action
@@ -417,7 +428,7 @@ fn collect_git_panel_blockers(
          ORDER BY g.started_at ASC, g.id ASC"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query([param])?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
     while let Some(row) = rows.next()? {
         let raw_action: String = row.get(3)?;
         let action_name = git_panel_action_label(&raw_action);
@@ -439,8 +450,9 @@ fn collect_restore_blockers(
     out: &mut Vec<ExecutionBlocker>,
 ) -> rusqlite::Result<()> {
     let (param, where_scope) = match scope {
-        BlockerScope::Workspace(ws) => (ws, "b.workspace_id = ?1"),
-        BlockerScope::Project(pid) => (pid, "w.project_id = ?1"),
+        BlockerScope::Workspace(ws) => (Some(ws), "b.workspace_id = ?1"),
+        BlockerScope::Project(pid) => (Some(pid), "w.project_id = ?1"),
+        BlockerScope::All => (None, "1 = 1"),
     };
     let restoring_sql = restoring("cr");
     let sql = format!(
@@ -452,7 +464,7 @@ fn collect_restore_blockers(
          ORDER BY cr.requested_at ASC, cr.id ASC"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let mut rows = stmt.query([param])?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
     while let Some(row) = rows.next()? {
         out.push(ExecutionBlocker {
             kind: ExecutionBlockerKind::RestoringBatch,

@@ -51,18 +51,30 @@ pub fn replaced_dir(area: &AppDataArea) -> PathBuf {
     area.root().join("replaced")
 }
 
-/// 一次快照恢复保留被替换核心库的子目录（`<data_area>/replaced/core-<毫秒>`）（票 136）。
+/// 一次快照恢复或完整备份恢复保留被替换核心库的子目录（`<data_area>/replaced/core-<毫秒>`，
+/// 损坏移旁时带 `-corrupt` 后缀）（票 136／151／152）。
+#[cfg(test)]
 pub fn replaced_store_dir(area: &AppDataArea, at_ms: i64) -> PathBuf {
-    replaced_dir(area).join(format!("core-{at_ms}"))
+    replaced_store_dir_with_suffix(area, at_ms, false)
 }
 
-/// 解析 `replaced/core-<毫秒>` 目录名中的保存时刻（毫秒）（票 136）。
+pub(crate) fn replaced_store_dir_with_suffix(
+    area: &AppDataArea,
+    at_ms: i64,
+    corrupt_suffix: bool,
+) -> PathBuf {
+    let name = match corrupt_suffix {
+        true => format!("core-{at_ms}-corrupt"),
+        false => format!("core-{at_ms}"),
+    };
+    replaced_dir(area).join(name)
+}
+
+/// 解析 `replaced/core-<毫秒>`（含可选 `-corrupt` 后缀）目录名中的保存时刻（毫秒）（票 136／151）。
 pub fn parse_replaced_dir(path: &Path) -> Option<i64> {
-    path.file_name()?
-        .to_str()?
-        .strip_prefix("core-")?
-        .parse()
-        .ok()
+    let rest = path.file_name()?.to_str()?.strip_prefix("core-")?;
+    let ms = rest.strip_suffix("-corrupt").unwrap_or(rest);
+    ms.parse().ok()
 }
 
 /// 列出 `backups/` 里的全部迁移前快照。只读取文件头字节，不以 SQLite 打开，快照文件不会被改动。
@@ -122,7 +134,7 @@ fn refusal(schema: &SnapshotSchema, supported: u32) -> Option<String> {
 }
 
 /// SQLite 文件头：前 16 字节是格式标识，偏移 60 起 4 字节（大端）是 `user_version`。
-fn header_version(path: &Path) -> SnapshotSchema {
+pub(crate) fn header_version(path: &Path) -> SnapshotSchema {
     let mut header = [0u8; 64];
     if let Err(e) = File::open(path).and_then(|mut f| f.read_exact(&mut header)) {
         return SnapshotSchema::Unreadable {
@@ -157,9 +169,29 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
     // 先把快照完整复制到 core.db.partial 并落盘，当前核心库此时还在原处；之后的替换只剩几次改名。
     let snapshot = PathBuf::from(&chosen.path);
     let partial = copy_partial(area, &snapshot).map_err(|e| format!("快照恢复失败：{e}"))?;
-    let replaced = replaced_store_dir(area, crate::shared::now_millis());
+    let replaced = replace_core_from_partial(area, &partial, name, false, false)
+        .map_err(|e| format!("快照恢复失败：{e}"))?;
+    Ok(SnapshotRestored {
+        snapshot: chosen.path,
+        replaced: replaced.display().to_string(),
+    })
+}
+
+/// 共享核心库替换原语（票 115／151／152）：
+/// 将已落盘的 `partial`（`core.db.partial`）原子安装为新的 `core.db`，同时把当前核心库（含
+/// `-wal`/`-shm`/`-journal`）与可选 `providers.noindex/` 移旁保留至 `replaced/core-<ms>[-corrupt]/`，
+/// 并在替换前写下 `RULES_PENDING` 标记以便下次启动自动重放账本与停用保存规则。
+/// 任一步失败时自动将所有已移旁项移回原位、清理 `partial` 与本次写下的标记（保留更早尚未消费的标记）。
+pub(crate) fn replace_core_from_partial(
+    area: &AppDataArea,
+    partial: &Path,
+    marker_payload: &str,
+    corrupt_suffix: bool,
+    sideline_providers: bool,
+) -> Result<PathBuf, String> {
+    let replaced = next_replaced_store_dir(area, corrupt_suffix);
     let mut moved = vec![];
-    // 标记先于替换落盘：之后任一时刻退出，下一次启动都会停用规则。恢复失败只撤掉本次写下的标记；
+    // 标记先于替换落盘：之后任一时刻退出，下一次启动都会重放账本并停用规则。恢复失败只撤掉本次写下的标记；
     // 上一次恢复留下、尚未被启动消费的标记保留。
     let marker = area.root().join(RULES_PENDING);
     let earlier_marker = marker.exists();
@@ -167,17 +199,17 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
         .and_then(|()| std::fs::create_dir(&replaced))
         .map_err(|e| format!("无法建立 {}：{e}", replaced.display()))
         .and_then(|()| {
-            std::fs::write(&marker, name.as_bytes())
+            std::fs::write(&marker, marker_payload.as_bytes())
                 .and_then(|()| File::open(&marker)?.sync_all())
                 .map_err(|e| format!("无法写下待处理标记 {}：{e}", marker.display()))
         })
         .and_then(|()| {
             before_replacing();
-            move_aside(area, &replaced, &mut moved)
+            move_aside(area, &replaced, sideline_providers, &mut moved)
         })
-        .and_then(|()| install(area, &partial));
+        .and_then(|()| install(area, partial));
     if let Err(problem) = result {
-        let _ = std::fs::remove_file(&partial);
+        let _ = std::fs::remove_file(partial);
         let mut detail = put_back(&replaced, &moved, problem);
         if !earlier_marker
             && let Err(e) = std::fs::remove_file(&marker)
@@ -187,21 +219,30 @@ pub fn restore(area: &AppDataArea, name: &str, supported: u32) -> Result<Snapsho
         }
         return Err(detail);
     }
-    Ok(SnapshotRestored {
-        snapshot: chosen.path,
-        replaced: replaced.display().to_string(),
-    })
+    Ok(replaced)
+}
+
+fn next_replaced_store_dir(area: &AppDataArea, corrupt_suffix: bool) -> PathBuf {
+    let mut at_ms = crate::shared::now_millis();
+    loop {
+        let candidate = replaced_store_dir_with_suffix(area, at_ms, corrupt_suffix);
+        if candidate.symlink_metadata().is_err() {
+            return candidate;
+        }
+        at_ms = at_ms.saturating_add(1);
+    }
 }
 
 fn move_aside(
     area: &AppDataArea,
     to: &Path,
+    sideline_providers: bool,
     moved: &mut Vec<(PathBuf, PathBuf)>,
 ) -> Result<(), String> {
     let core = area.core_db();
     for suffix in CORE_FILES {
         let from = PathBuf::from(format!("{}{suffix}", core.display()));
-        if !from.exists() {
+        if from.symlink_metadata().is_err() {
             continue;
         }
         let kept = to.join(from.file_name().expect("核心库文件有文件名"));
@@ -209,23 +250,30 @@ fn move_aside(
             .map_err(|e| format!("无法把 {} 移到 {}：{e}", from.display(), to.display()))?;
         moved.push((from, kept));
     }
+    if sideline_providers {
+        let providers = area.providers_dir();
+        if providers.symlink_metadata().is_ok() {
+            let kept = to.join(providers.file_name().expect("providers 目录有目录名"));
+            std::fs::rename(&providers, &kept).map_err(|e| {
+                format!("无法把 {} 移到 {}：{e}", providers.display(), to.display())
+            })?;
+            moved.push((providers, kept));
+        }
+    }
     sync_dir(to).and_then(|()| sync_dir(area.root()))
 }
 
-/// 把快照复制到 `core.db.partial` 并落盘；快照只被读取。上一次恢复中途退出留下的 `.partial` 被覆盖。
-fn copy_partial(area: &AppDataArea, snapshot: &Path) -> Result<PathBuf, String> {
+/// 把来源库文件复制到 `core.db.partial` 并落盘；来源只被读取。上一次恢复中途退出留下的 `.partial` 被覆盖。
+pub(crate) fn copy_partial(area: &AppDataArea, source: &Path) -> Result<PathBuf, String> {
     let partial = area.core_db().with_extension("db.partial");
     let mut target =
         File::create(&partial).map_err(|e| format!("无法建立 {}：{e}", partial.display()))?;
-    let copied = File::open(snapshot)
-        .and_then(|mut source| std::io::copy(&mut source, &mut target))
+    let copied = File::open(source)
+        .and_then(|mut src| std::io::copy(&mut src, &mut target))
         .and_then(|_| target.sync_all());
     if let Err(e) = copied {
         let _ = std::fs::remove_file(&partial);
-        return Err(format!(
-            "无法把快照 {} 复制为核心库：{e}",
-            snapshot.display()
-        ));
+        return Err(format!("无法把 {} 复制为核心库：{e}", source.display()));
     }
     Ok(partial)
 }
@@ -253,7 +301,7 @@ fn before_replacing() {
 
 /// 失败时把移走的文件移回原处；移回也失败时，原因里写明文件现在在哪里。
 fn put_back(replaced: &Path, moved: &[(PathBuf, PathBuf)], problem: String) -> String {
-    let mut detail = format!("快照恢复失败：{problem}");
+    let mut detail = problem;
     for (original, kept) in moved {
         if let Err(e) = std::fs::rename(kept, original) {
             detail.push_str(&format!(

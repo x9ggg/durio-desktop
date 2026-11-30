@@ -39,7 +39,7 @@ impl ProtectedDirs {
     }
 
     /// `real` 落在哪种禁区；不在禁区时为 None。
-    fn refusal(&self, real: &Path) -> Option<NotOpenedReason> {
+    pub(crate) fn refusal(&self, real: &Path) -> Option<NotOpenedReason> {
         match durio_platform::current().system_location(real) {
             Some(SystemLocation::RootVolume) => return Some(NotOpenedReason::RootVolume),
             Some(SystemLocation::SystemDirectory) => {
@@ -409,6 +409,10 @@ impl Workbench {
 
     /// 禁区规则；编辑器按它拒绝控制数据中的文件。
     pub fn protected(&self) -> &ProtectedDirs {
+        &self.protected
+    }
+
+    pub(crate) fn protected_arc(&self) -> &Arc<ProtectedDirs> {
         &self.protected
     }
 

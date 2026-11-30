@@ -50,6 +50,10 @@ impl Host {
         unpoisoned(&self.shutdown_result).clone()
     }
 
+    pub(super) fn has_shutdown_started(&self) -> bool {
+        unpoisoned(&self.shutdown_result).is_some()
+    }
+
     /// 与 Lifecycle 的不可取消门禁同步登记；锁外共享真实 Join 的唯一结果。
     fn shutdown_task(&self, commit: Option<Commit>) -> Completion {
         let mut memo = unpoisoned(&self.shutdown_result);

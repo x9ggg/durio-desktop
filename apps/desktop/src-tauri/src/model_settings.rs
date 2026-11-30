@@ -36,6 +36,10 @@ impl ModelConfig {
         }
     }
 
+    pub(crate) fn sources(&self) -> &Arc<ModelSources> {
+        &self.sources
+    }
+
     /// 最新的设置修订、其命名凭证此刻的状态与新 Run 此刻会选用的服务。
     pub fn view(&self) -> Result<ModelSettingsView, String> {
         let saved = CoreStore::lock(&self.store)?

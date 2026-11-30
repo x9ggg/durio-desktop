@@ -446,6 +446,12 @@ pub fn typescript() -> String {
         decl::<identification::WorkspaceIdentificationStatus>(&cfg),
         decl::<identification::WorkspaceIdentification>(&cfg),
         decl::<identification::ProjectIdentification>(&cfg),
+        decl::<app::BackupBlobGap>(&cfg),
+        decl::<app::BackupCredentialRef>(&cfg),
+        decl::<app::FullBackupCreated>(&cfg),
+        decl::<app::FullBackupInspection>(&cfg),
+        decl::<app::FullBackupRestoreRefusal>(&cfg),
+        decl::<app::FullBackupRestoreOutcome>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

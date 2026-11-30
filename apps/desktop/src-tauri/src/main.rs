@@ -8,6 +8,7 @@ mod diagnostics;
 mod editor;
 mod file_tools;
 mod file_watch;
+mod full_backup;
 mod gateway;
 mod git_panel;
 mod git_read;
@@ -58,7 +59,8 @@ use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AddWorkspace, ApprovalAnswer, ApprovalDecision,
     ArchiveProjectOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup,
     CopyChoice, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, EraseProjectOutcome, FileDiff,
-    FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap,
+    FileOperation, FileOperationOutcome, FullBackupCreated, FullBackupInspection,
+    FullBackupRestoreOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap,
     ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState,
@@ -212,6 +214,106 @@ async fn restore_snapshot(app: AppHandle, name: String) -> Result<SnapshotRestor
     let restored = blocked.restore_snapshot(&name)?;
     app.request_restart();
     Ok(restored)
+}
+
+/// 手动创建完整备份（票 151、票 19 Q12）：未指定目标目录时打开系统目录面板选择父目录，取消返回 `None`。
+#[tauri::command]
+async fn create_full_backup(
+    app: AppHandle,
+    host: State<'_, Host>,
+    target_dir: Option<String>,
+) -> Result<Option<FullBackupCreated>, String> {
+    let parent = match target_dir {
+        Some(dir) => PathBuf::from(dir),
+        None => {
+            let Some(picked) = choose_path(
+                app.clone(),
+                "选择完整备份保存目录",
+                rfd::AsyncFileDialog::pick_folder,
+            )
+            .await?
+            else {
+                return Ok(None);
+            };
+            picked
+        }
+    };
+    let app_version = app.package_info().version.to_string();
+    let (area, blobs, protected, _) = host.backup_parts();
+    off_main(move || {
+        full_backup::create_backup(&area, &blobs, &protected, &parent, &app_version).map(Some)
+    })
+    .await?
+}
+
+/// 纯只读检验完整备份（票 151、票 19 Q12）：同时支持实时 `Host` 与 `BlockedStartup`（预留票 152）；
+/// 未指定目录时打开系统目录面板选择备份目录，取消返回 `None`。
+#[tauri::command]
+async fn inspect_full_backup(
+    app: AppHandle,
+    backup_dir: Option<String>,
+) -> Result<Option<FullBackupInspection>, String> {
+    let dir = match backup_dir {
+        Some(dir) => PathBuf::from(dir),
+        None => {
+            let Some(picked) = choose_path(
+                app.clone(),
+                "选择完整备份目录",
+                rfd::AsyncFileDialog::pick_folder,
+            )
+            .await?
+            else {
+                return Ok(None);
+            };
+            picked
+        }
+    };
+    let (area, model_sources) = if let Some(host) = app.try_state::<Host>() {
+        let (area, _, _, sources) = host.backup_parts();
+        (area, sources)
+    } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
+        let (area, sources, _) = blocked.backup_parts();
+        (area, sources)
+    } else {
+        return Err("应用尚未取得数据区独占权，无法检验完整备份".into());
+    };
+    off_main(move || {
+        full_backup::inspect_backup(&dir, &area, store::SCHEMA_VERSION, &model_sources).map(Some)
+    })
+    .await?
+}
+
+/// 从完整备份恢复（票 151、票 19 Q12）：支持实时 `Host`（先执行全局 Q6 拦截与停机关闭核心库）
+/// 与 `BlockedStartup`（预留票 152）；恢复完成后自动触发应用重启，由启动流程自动重放账本与停用规则。
+#[tauri::command]
+async fn restore_from_full_backup(
+    app: AppHandle,
+    backup_dir: String,
+) -> Result<FullBackupRestoreOutcome, String> {
+    let dir = PathBuf::from(backup_dir);
+    let outcome = if let Some(host) = app.try_state::<Host>() {
+        host.restore_from_full_backup(&dir).await?
+    } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
+        let (area, model_sources, corrupt_suffix) = blocked.backup_parts();
+        off_main(move || {
+            let blobs = blob_store::BlobStore::new(area.clone());
+            full_backup::restore_backup(
+                &area,
+                &blobs,
+                &dir,
+                store::SCHEMA_VERSION,
+                &model_sources,
+                corrupt_suffix,
+            )
+        })
+        .await??
+    } else {
+        return Err("应用尚未取得数据区独占权，无法从完整备份恢复".into());
+    };
+    if matches!(outcome, FullBackupRestoreOutcome::Restored { .. }) {
+        app.request_restart();
+    }
+    Ok(outcome)
 }
 
 #[tauri::command]
@@ -1666,6 +1768,9 @@ fn main() {
             startup_report,
             snapshot_restore_options,
             restore_snapshot,
+            create_full_backup,
+            inspect_full_backup,
+            restore_from_full_backup,
             export_diagnostics,
             gateway_status,
             open_workspace,

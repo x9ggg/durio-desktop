@@ -3964,3 +3964,127 @@ pub enum PriceBookAnswer {
     Saved { book: PriceBook },
     Refused { reason: String },
 }
+
+// —— 票 151：完整备份与从完整备份恢复（票 19 Q12／Q22）——
+
+/// 备份或校验时核心库引用但未完整纳入的 Blob（缺失或磁盘字节损坏；绝不复制坏字节）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupBlobGap {
+    pub id: String,
+    pub reason: String,
+}
+
+/// 备份核心库中模型服务设置引用的命名钥匙串凭证及本机实时核查状态（绝不含秘密明文）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupCredentialRef {
+    pub credential_name: String,
+    pub label: String,
+    pub service_state: ModelServiceState,
+    /// `None` 表示本机登录钥匙串中存在该命名凭证；`Some` 表示缺失或不可读。
+    pub problem: Option<CredentialProblem>,
+}
+
+/// 一次手动完整备份的结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FullBackupCreated {
+    /// 生成的完整备份目录绝对路径（`<parent>/durio-backup-<UTC>-<id>`）。
+    pub directory: String,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    pub schema_version: u32,
+    #[ts(type = "number")]
+    pub core_db_bytes: u64,
+    pub core_db_sha256: String,
+    #[ts(type = "number")]
+    pub blob_count: u64,
+    #[ts(type = "number")]
+    pub blob_bytes: u64,
+    #[ts(type = "number")]
+    pub total_bytes: u64,
+    /// 核心库引用但本机缺失或损坏、未写入备份的 Blob 清单（诚实披露）。
+    pub missing_blobs: Vec<BackupBlobGap>,
+    /// 明确排除在备份之外的目录与凭证说明。
+    pub excluded: Vec<String>,
+}
+
+/// 完整备份的只读检验结果（不修改任何文件）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FullBackupInspection {
+    pub directory: String,
+    /// 是否通过全部完整性与版本兼容校验。
+    pub valid: bool,
+    /// 校验未通过时的拒绝原因；通过时为 `None`。
+    pub refusal: Option<String>,
+    pub format_version: Option<u32>,
+    pub app_version: Option<String>,
+    pub schema_version: Option<u32>,
+    pub supported_schema: u32,
+    #[ts(type = "number | null")]
+    pub created_at: Option<i64>,
+    #[ts(type = "number")]
+    pub core_db_bytes: u64,
+    #[ts(type = "number")]
+    pub blob_count: u64,
+    #[ts(type = "number")]
+    pub blob_bytes: u64,
+    #[ts(type = "number")]
+    pub project_count: u64,
+    #[ts(type = "number")]
+    pub workspace_count: u64,
+    #[ts(type = "number")]
+    pub run_count: u64,
+    /// 备份清单中声明缺失或损坏的 Blob。
+    pub missing_blobs: Vec<BackupBlobGap>,
+    /// 备份中模型服务引用的命名凭证在本机钥匙串的核查结果。
+    pub credentials: Vec<BackupCredentialRef>,
+    /// 明确排除项说明。
+    pub excluded: Vec<String>,
+}
+
+/// 从完整备份恢复被拒绝的原因（拒绝时当前核心库零改动）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FullBackupRestoreRefusal {
+    /// 存在活跃执行资源（全局 Q6 拦截），逐项列出阻塞资源。
+    ActiveExecutions { blockers: Vec<ExecutionBlocker> },
+    /// 备份检验未通过（缺文件、篡改、路径越界、高版本 schema 等）。
+    InvalidBackup { detail: String },
+    /// 宿主正在退出或已有恢复正在进行。
+    Busy { detail: String },
+}
+
+/// 从完整备份恢复的结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FullBackupRestoreOutcome {
+    Restored {
+        backup: String,
+        /// 被替换的核心库（含 `-wal`/`-shm`/`-journal` 及 `providers.noindex/`）移旁保留的目录。
+        replaced: String,
+        /// 从备份补齐或修复的 Blob 份数。
+        #[ts(type = "number")]
+        restored_blobs: u64,
+        /// 本机已完好、原样保留的 Blob 份数。
+        #[ts(type = "number")]
+        kept_blobs: u64,
+        /// 备份本身声明缺失或损坏的 Blob 清单（诚实披露）。
+        missing_blobs: Vec<BackupBlobGap>,
+        /// 恢复后备份中模型服务引用的命名凭证在本机的核查结果。
+        credentials: Vec<BackupCredentialRef>,
+    },
+    Refused {
+        reason: FullBackupRestoreRefusal,
+    },
+}

@@ -920,9 +920,28 @@ impl RunManager {
         self: &Arc<Self>,
         change: ModelServiceChange,
     ) -> Result<Vec<String>, String> {
+        let ledger = crate::ledger::Ledger::new(&self.area);
         let changed = self
             .store()?
-            .change_model_service(change)
+            .change_model_service_with(change, |service_id, change, at| {
+                let action = match change {
+                    ModelServiceChange::Revoke => {
+                        Some(crate::ledger::ModelServiceLedgerAction::Revoke)
+                    }
+                    ModelServiceChange::Delete => {
+                        Some(crate::ledger::ModelServiceLedgerAction::Delete)
+                    }
+                    ModelServiceChange::Disable | ModelServiceChange::Enable => None,
+                };
+                match action {
+                    Some(action) => ledger.append(&crate::ledger::Entry::ModelServiceRevocation {
+                        at,
+                        service_id,
+                        action,
+                    }),
+                    None => Ok(()),
+                }
+            })
             .map_err(|e| format!("使用状态没能记下，未生效：{e}"))?
             .map_err(|unchanged| match unchanged {
                 ServiceUnchanged::NotConfigured => "还没有保存模型服务设置".to_owned(),
@@ -1428,9 +1447,15 @@ impl RunManager {
             .ok_or("审批不存在")?;
         let decided = {
             let mut tools = unpoisoned(&self.gate.tools);
+            let ledger = crate::ledger::Ledger::new(&self.area);
             let decided = self
                 .store()?
-                .revoke_approval(approval_id)
+                .revoke_approval_with(approval_id, |at| {
+                    ledger.append(&crate::ledger::Entry::ApprovalRevocation {
+                        at,
+                        approval_id: approval_id.to_owned(),
+                    })
+                })
                 .map_err(|e| format!("撤销没能记下，未生效：{e}"))?
                 .ok_or("审批不存在")?;
             if decided.0 == Decided::Applied {
@@ -1458,9 +1483,16 @@ impl RunManager {
         let workspace_id = {
             let mut tools = unpoisoned(&self.gate.tools);
             self.terminals.revoke_rule(rule_id, || {
+                let ledger = crate::ledger::Ledger::new(&self.area);
                 let workspace_id = self
                     .store()?
-                    .remove_workspace_rule(rule_id)
+                    .remove_workspace_rule_with(rule_id, |workspace_id, at| {
+                        ledger.append(&crate::ledger::Entry::WorkspaceRuleRemoval {
+                            at,
+                            rule_id,
+                            workspace_id: workspace_id.to_owned(),
+                        })
+                    })
                     .map_err(|e| format!("删除规则没能记下，未生效：{e}"))?
                     .ok_or("规则不存在或已删除")?;
                 let source = AccessSource::Rule {

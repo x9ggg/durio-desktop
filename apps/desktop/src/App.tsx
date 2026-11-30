@@ -17,6 +17,7 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { DataManagementPanel } from './DataManagementPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
@@ -141,6 +142,7 @@ function Started({ view }: { view: StartupView }) {
           <GatewayPanel />
           <ModelServicePanel />
           <ToolchainPanel />
+          <DataManagementPanel />
           <Workbench />
         </>
       )}

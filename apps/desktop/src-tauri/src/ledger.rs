@@ -14,6 +14,14 @@ use crate::store::{Cleaning, CoreStore, EraseProjectStored, Erasing, ProjectEras
 
 const FILE: &str = "erasures.jsonl";
 
+/// 模型服务写进撤销与清除账本的动作（票 151、票 19 Q12）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ModelServiceLedgerAction {
+    Revoke,
+    Delete,
+}
+
 /// 账本的一条：类别、目标身份与时间。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
@@ -35,6 +43,23 @@ pub enum Entry {
     ProjectErasure {
         at: i64,
         project_id: String,
+    },
+    /// 批准撤销（票 151）：备份／快照恢复后幂等重放，确保已撤销的批准不复活。
+    ApprovalRevocation {
+        at: i64,
+        approval_id: String,
+    },
+    /// Workspace 权限规则删除（票 151）：备份／快照恢复后幂等重放，确保已删除的规则不复活。
+    WorkspaceRuleRemoval {
+        at: i64,
+        rule_id: i64,
+        workspace_id: String,
+    },
+    /// 模型服务撤权／删除（票 151）：备份／快照恢复后幂等重放，确保已撤权或已删除服务不复活。
+    ModelServiceRevocation {
+        at: i64,
+        service_id: i64,
+        action: ModelServiceLedgerAction,
     },
 }
 
@@ -117,6 +142,23 @@ pub fn replay(ledger: &Ledger, store: &mut CoreStore, blobs: &BlobStore) -> Resu
                 store.erase_project(&project_id, at, ProjectErasing::Replay, || Ok(()))?,
                 EraseProjectStored::Erased { .. }
             ),
+            Entry::ApprovalRevocation { at, approval_id } => store
+                .replay_approval_revocation(&approval_id, at)
+                .map_err(|e| format!("重放批准撤销失败：{e}"))?,
+            Entry::WorkspaceRuleRemoval {
+                at,
+                rule_id,
+                workspace_id,
+            } => store
+                .replay_workspace_rule_removal(rule_id, &workspace_id, at)
+                .map_err(|e| format!("重放 Workspace 规则删除失败：{e}"))?,
+            Entry::ModelServiceRevocation {
+                at,
+                service_id,
+                action,
+            } => store
+                .replay_model_service_revocation(service_id, action, at)
+                .map_err(|e| format!("重放模型服务撤权／删除失败：{e}"))?,
         };
         if applied {
             replayed += 1;
