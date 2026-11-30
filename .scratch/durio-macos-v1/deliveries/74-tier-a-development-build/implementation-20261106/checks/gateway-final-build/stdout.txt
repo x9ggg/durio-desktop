@@ -1,1 +1,0 @@
-Gateway production ESM bundle: /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/tier-a-20261107/gateway-build

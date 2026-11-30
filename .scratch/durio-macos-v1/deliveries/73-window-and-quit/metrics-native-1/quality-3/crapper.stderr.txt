@@ -1,2 +1,0 @@
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-native-1/quality-3/.metrics/crap.edn
-CRAP threshold exceeded: 90.0 > 10.0

@@ -1,9 +1,0 @@
-{
-  "status": 0,
-  "before": "0567b5018f3bd032e0a1a3edaa67dc0a059052da",
-  "after": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
-  "stagedSourceUnchanged": true,
-  "stdoutSha256": "f72607c7e46903e44361ae72eafc7bf7d2d3ccdf144663849bc37f6eb7fba350",
-  "stderrSha256": "17d232aa3cead99f8d21285e0eda9aa96636ddf26786d2a56261e4618cbb6093",
-  "finishedAt": "2026-11-07T07:01:49.252812+00:00"
-}

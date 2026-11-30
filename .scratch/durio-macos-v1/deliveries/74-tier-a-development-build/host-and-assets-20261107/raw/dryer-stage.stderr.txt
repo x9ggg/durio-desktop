@@ -1,1 +1,0 @@
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/.metrics/dry.edn

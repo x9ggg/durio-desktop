@@ -1,8 +1,0 @@
-{
-  "firstCommand": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/native-frontend-1",
-  "firstCommandVerdict": "COMMAND_FAILED",
-  "reused": "Vite outputs verified independently; first command failure is retained",
-  "firstReceiptSha256": "71b14b02a2162e4cc6d1af348f0691aaf7a7c7da7be95bf60329af4ae01a7013",
-  "immutableDependencyFiles": 21998,
-  "assetFiles": 96
-}

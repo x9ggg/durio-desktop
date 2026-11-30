@@ -1,5 +1,0 @@
-head=734640b2a443193e2199cb159df5156270f75b33
-stagedTree=67f5cd0b336e675cffd27ab708856dd948e3b59d
-target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
-wrapper=/private/tmp/durio74-resume.01Mlpo/rustc-wrapper.sh
-tmp=/private/tmp/d74f.F1Uotk

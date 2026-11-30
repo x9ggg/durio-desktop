@@ -1,7 +1,0 @@
-{
-  "scope": "16 just-linked instrumented Host MH_OBJECT only, no library, fingerprint, binary, profile or receipt changes",
-  "logicalBytes": 198896944,
-  "freeBefore": 4167544832,
-  "freeAfter": 4366393344,
-  "protectedIdentical": true
-}

@@ -1,3 +1,0 @@
-run_manager::tests::recovery::quit::a_supervisor_log_failure_is_returned_from_the_actual_child_completion_chain: test
-
-1 test, 0 benchmarks

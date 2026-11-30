@@ -1,5 +1,0 @@
-build: stage verified runtime resources for Tier A
-
-Pin official runtime bytes and licenses, produce the real Gateway ESM bundle, and stage validated Helpers, Frameworks and UI assets. Reject source overlap through physical parent aliases and preserve original failures when cleanup fails.
-
-Validated fixed-Node behavior, actual quality tools, standalone synthetic Pi handshake/turn, source-built supervisor and unsigned resource inventory. This commit is the independent resource slice; Host lifecycle and full ticket 74 acceptance remain pending ticket 73.

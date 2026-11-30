@@ -1,3 +1,0 @@
-run_manager::tests::recovery::quit::a_failed_exit_marker_write_is_returned_instead_of_claiming_a_normal_exit: test
-
-1 test, 0 benchmarks

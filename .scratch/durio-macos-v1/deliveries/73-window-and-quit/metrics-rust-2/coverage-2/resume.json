@@ -1,6 +1,0 @@
-{
-  "availableBytes": 4081152000,
-  "newOuterBuild": false,
-  "purpose": "Run only the two scopes that did not start. An ignored fixture accidentally named in the first plan does not change actual gateway test outcomes.",
-  "sameSource": "b71f51438e23a7d3b65b6041af98adf757306271f3bf5eace1d3655361c2f334"
-}

@@ -1,3 +1,0 @@
-run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake: test
-
-1 test, 0 benchmarks

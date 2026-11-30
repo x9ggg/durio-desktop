@@ -1,6 +1,0 @@
-[codex/p1-74-host-and-assets 6196eec0] feat(tier-a): wire host startup and diagnostics
- 27 files changed, 2471 insertions(+), 292 deletions(-)
- create mode 100644 apps/desktop/src-tauri/src/diagnostics.rs
- create mode 100644 apps/desktop/src-tauri/src/diagnostics/export.rs
- create mode 100644 apps/desktop/src-tauri/src/host/boot.rs
- create mode 100644 apps/desktop/src-tauri/src/instance.rs

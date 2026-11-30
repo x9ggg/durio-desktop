@@ -1,3 +1,0 @@
-supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection: test
-
-1 test, 0 benchmarks

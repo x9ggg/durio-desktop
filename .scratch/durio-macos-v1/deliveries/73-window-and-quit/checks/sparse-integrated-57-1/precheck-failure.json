@@ -1,9 +1,0 @@
-{
-  "at": "2026-11-06T22:38:25.816814+00:00",
-  "verdict": "PRECHECK_FAILED",
-  "reason": "overstrict filemode==100644 assumption rejected legitimate committed executable100755 at coverage-host-1/bin/durio-desktop-host-only",
-  "source": "actual first process exit1 traceback in tool result; this note is a diagnostic transcription, not a raw stderr artifact",
-  "sparseApplied": false,
-  "productOrArchiveMutation": false,
-  "qualification": "static preparation failure, no Cargo/test/RED claim"
-}

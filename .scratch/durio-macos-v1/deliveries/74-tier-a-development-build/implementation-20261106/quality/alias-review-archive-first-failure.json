@@ -1,8 +1,0 @@
-{
-  "step": "copy raw Mutator metrics after five successful project comparisons",
-  "observedFailure": "ENOENT: open .metrics/mutate.edn",
-  "cause": "metrics live in per-namespace .metrics/mutate/*.edn, not aggregate mutate.edn",
-  "productChecksAffected": false,
-  "comparisonsAlreadyComplete": 5,
-  "resolution": "correct archival path only; retain completed comparison reports without rerunning them"
-}

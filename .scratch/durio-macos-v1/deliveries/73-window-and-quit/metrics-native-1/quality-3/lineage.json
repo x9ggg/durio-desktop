@@ -1,7 +1,0 @@
-{
-  "nativeLcov": "1d911a192d43b93d863a8604de8f08b2a07e8d4946c4ce0e0473530fa9f424c4",
-  "backendLcov": "39c82aeaff0ad146d02f93bf7ca9690740e1f9ae356a730f1015a3d5b0881e73",
-  "protocolLcov": "3cae24ed4008cbe3ce9d3dacf510618fc0fae3c172eaa0f8536a6d3054994913",
-  "combinedLcov": "66a604fb559fc2df1400652707b77bfec318da01c5cd1d8ace0c72ecf6c4e707",
-  "baseline": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf"
-}

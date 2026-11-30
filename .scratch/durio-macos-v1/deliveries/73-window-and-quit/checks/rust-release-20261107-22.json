@@ -1,9 +1,0 @@
-{
-  "at": "2026-11-07T07:05:07.410977+00:00",
-  "head": "958839a2d942c583b11b0305797920ec05ddb487",
-  "product": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
-  "jobs": [],
-  "targetHandles": 1,
-  "availableBytes": 4174376960,
-  "scope": "Product hook complete, no more Rust or App before delivery. All controlled native instances had been reaped earlier."
-}

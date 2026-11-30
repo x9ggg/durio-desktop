@@ -1,9 +1,0 @@
-{
-  "isMutation": true,
-  "mutatorCwd": "/private/tmp/d73-mui1/target/mutation-workers/run-6cc16128-e6b7-4a39-99a9-0fdf85a2779b/worker-0",
-  "nodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
-  "sha256": "9e3de7de3d3bfc55e2121a7ff80709dca44ea36306178177c5592c2dc8650c49",
-  "typescript": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript",
-  "typescriptSourceSha256": "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675",
-  "workerSource": "/private/tmp/d73-mui1/target/mutation-workers/run-6cc16128-e6b7-4a39-99a9-0fdf85a2779b/worker-0/src/quitController.ts"
-}

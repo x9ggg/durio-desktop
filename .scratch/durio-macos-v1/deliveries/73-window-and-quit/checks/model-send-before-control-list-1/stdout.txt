@@ -1,3 +1,0 @@
-run_manager::tests::quit::a_model_send_decided_before_quit_retains_its_real_record: test
-
-1 test, 0 benchmarks

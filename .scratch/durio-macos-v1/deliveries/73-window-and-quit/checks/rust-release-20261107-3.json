@@ -1,9 +1,0 @@
-{
-  "at": "2026-11-06T17:58:41.429519+00:00",
-  "rustOrOwnedTargetExecutors": [],
-  "targetHandles": "",
-  "lsofExit": 1,
-  "lsofStderr": "",
-  "workerSha256": "601ab9f98ad9a9871ceb094965d38e37361b4e66379a1ff4aea82b0edd87f3c8",
-  "scope": "only approved two exact real log/marker RED->GREEN and two direct positive controls; no full/native/other Rust"
-}

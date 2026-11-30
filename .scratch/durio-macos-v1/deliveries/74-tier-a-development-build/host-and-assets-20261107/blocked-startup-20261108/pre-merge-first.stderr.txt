@@ -1,1 +1,0 @@
-zsh:15: command not found: shasum

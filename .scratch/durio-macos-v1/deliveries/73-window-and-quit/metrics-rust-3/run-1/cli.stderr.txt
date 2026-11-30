@@ -1,6 +1,0 @@
-+ (/private/tmp/d73-mr1) /opt/homebrew/opt/python@3.14/bin/python3.14 /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/actual-mutator.py adapter
-lifecycle.rs:210 || -> &&
-+ (/private/tmp/d73-mr1/target/mutation-workers/run-bfc62b27-15f1-4308-9f99-acbb3bc53946/worker-0) /opt/homebrew/opt/python@3.14/bin/python3.14 /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/actual-mutator.py adapter
-Wrote /private/tmp/d73-mr1/.metrics/mutate/crate/lifecycle.edn
-Wrote /private/tmp/d73-mr1/.metrics/mutate/crate/lifecycle/Admission.edn
-Wrote /private/tmp/d73-mr1/.metrics/mutate/crate/lifecycle/Lifecycle.edn

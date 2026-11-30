@@ -1,5 +1,0 @@
-{
-  "qualification": "Plan validation failed before command/receipt creation, not a test run. Both first plans preserved.",
-  "stderr": "expectedTests must name at least one exact test",
-  "commands": 2
-}

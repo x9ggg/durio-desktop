@@ -1,5 +1,0 @@
-+ (/private/tmp/d73-mui1) /opt/homebrew/opt/python@3.14/bin/python3.14 /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-6/actual-mutator.py adapter
-src/quitController.ts:22 delete !
-+ (/private/tmp/d73-mui1/target/mutation-workers/run-6cc16128-e6b7-4a39-99a9-0fdf85a2779b/worker-0) /opt/homebrew/opt/python@3.14/bin/python3.14 /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-6/actual-mutator.py adapter
-Wrote /private/tmp/d73-mui1/.metrics/mutate/quitController.edn
-Wrote /private/tmp/d73-mui1/.metrics/mutate/quitController.QuitController.edn

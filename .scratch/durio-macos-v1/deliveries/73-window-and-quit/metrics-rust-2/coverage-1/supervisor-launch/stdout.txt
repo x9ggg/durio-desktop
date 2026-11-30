@@ -1,7 +1,0 @@
-
-running 2 tests
-test supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection ... ok
-test supervisor::tests::quit::canceling_a_handshake_wait_keeps_child_ownership_until_its_real_collection ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 869 filtered out; finished in 1.87s
-
