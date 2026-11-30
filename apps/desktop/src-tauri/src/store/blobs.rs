@@ -1,23 +1,31 @@
 //! Blob 的引用与回收（票 126、票 19 Q15）：回收资格按此刻核心库里的实际引用查询，不存计数。
 
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use super::CoreStore;
 use crate::blob_store::Collect;
 
+/// 引用 Blob 的全部（表，列），按表名、列名排序：外键指向 `blob` 的列，以及名为 `*_blob` 的列。
+/// 供核心库与完整备份快照只读连接共用（单源判定，票 126／151）。
+pub(crate) fn blob_reference_columns_on(
+    conn: &Connection,
+) -> rusqlite::Result<Vec<(String, String)>> {
+    let mut query = conn.prepare(
+        "SELECT DISTINCT m.name, c.name FROM sqlite_schema m
+         JOIN pragma_table_info(m.name) c
+         LEFT JOIN pragma_foreign_key_list(m.name) f ON f.\"from\" = c.name
+         WHERE m.type = 'table' AND (f.\"table\" = 'blob' OR c.name LIKE '%\\_blob' ESCAPE '\\')
+         ORDER BY 1, 2",
+    )?;
+    query
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect()
+}
+
 impl CoreStore {
     /// 引用 Blob 的全部（表，列），按表名、列名排序：外键指向 `blob` 的列，以及名为 `*_blob` 的列。
     pub fn blob_reference_columns(&self) -> rusqlite::Result<Vec<(String, String)>> {
-        let mut query = self.conn.prepare(
-            "SELECT DISTINCT m.name, c.name FROM sqlite_schema m
-             JOIN pragma_table_info(m.name) c
-             LEFT JOIN pragma_foreign_key_list(m.name) f ON f.\"from\" = c.name
-             WHERE m.type = 'table' AND (f.\"table\" = 'blob' OR c.name LIKE '%\\_blob' ESCAPE '\\')
-             ORDER BY 1, 2",
-        )?;
-        query
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect()
+        blob_reference_columns_on(&self.conn)
     }
 
     /// 登记里以 `prefix` 开头的 Blob 标识。

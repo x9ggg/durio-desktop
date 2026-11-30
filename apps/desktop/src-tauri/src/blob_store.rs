@@ -137,6 +137,31 @@ impl BlobStore {
         Ok(blob)
     }
 
+    /// 写入并原子覆盖目标 Blob 文件（供完整备份恢复补齐缺失或修复磁盘已损坏的 Blob 使用，票 151）。
+    /// 不沿用已有坏文件，经临时文件＋`sync_all`＋持写入闸原子 `rename` 替换，并落盘父目录。
+    pub fn put_replacing(
+        &self,
+        bytes: &[u8],
+        media_type: &'static str,
+    ) -> std::io::Result<BlobRef> {
+        let id = hex(&Sha256::digest(bytes));
+        let blob = BlobRef {
+            id,
+            byte_len: bytes.len(),
+            media_type,
+        };
+        let path = self.path(&blob.id);
+        let parent = path.parent().expect("Blob 路径有上级目录");
+        std::fs::create_dir_all(parent)?;
+        let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+        tmp.write_all(bytes)?;
+        tmp.as_file().sync_all()?;
+        let _gate = crate::shared::unpoisoned(&self.gate);
+        tmp.persist(&path).map_err(|e| e.error)?;
+        std::fs::File::open(parent)?.sync_all()?;
+        Ok(blob)
+    }
+
     /// 持写入闸时把已有文件的修改时间设为此刻；文件不存在时为 false。
     fn renew(
         path: &std::path::Path,

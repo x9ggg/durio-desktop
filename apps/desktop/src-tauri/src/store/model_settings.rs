@@ -70,33 +70,144 @@ impl CoreStore {
     }
 
     /// 对当前服务（最新修订所属的服务）记下一次使用状态变更，返回变更后的最新修订。与此刻状态相同的变更不再记一次。
+    /// 生产路径须经 [`Self::change_model_service_with`] 落盘撤权／删除账本。
+    #[cfg(test)]
     pub fn change_model_service(
         &mut self,
         change: ModelServiceChange,
     ) -> rusqlite::Result<Result<SavedModelSettings, ServiceUnchanged>> {
         let tx = self.conn.transaction()?;
-        let Some((service_id, state)) = current_service(&tx)? else {
-            return Ok(Err(ServiceUnchanged::NotConfigured));
-        };
-        if state == ModelServiceState::Deleted {
-            return Ok(Err(ServiceUnchanged::Deleted));
-        }
-        let (action, next) = recorded_as(change);
-        if next != state {
-            tx.execute(
-                "INSERT INTO model_service_change (service_id, action, changed_at) VALUES (?1, ?2, ?3)",
-                params![service_id, action, now_millis()],
-            )?;
-        }
-        let saved = latest(&tx)?.expect("刚核对过有修订");
+        let outcome = change_model_service_in_tx(&tx, change)?;
         tx.commit()?;
+        Ok(outcome.map(|(saved, _)| saved))
+    }
+
+    /// 对当前服务记下一次使用状态变更并在提交前落盘账本（票 151）：仅当本次实际写入状态变更时调用
+    /// `before_commit(service_id, change, changed_at)`；若其失败则事务回滚、不生效。
+    pub fn change_model_service_with(
+        &mut self,
+        change: ModelServiceChange,
+        before_commit: impl FnOnce(i64, ModelServiceChange, i64) -> Result<(), String>,
+    ) -> Result<Result<SavedModelSettings, ServiceUnchanged>, String> {
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        let outcome = change_model_service_in_tx(&tx, change).map_err(|e| e.to_string())?;
+        let Ok((saved, recorded_at)) = outcome else {
+            return Ok(Err(outcome.unwrap_err()));
+        };
+        if let Some(at) = recorded_at {
+            before_commit(saved.service_id, change, at)?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
         Ok(Ok(saved))
+    }
+
+    /// 账本重放模型服务撤权／删除（票 151）：
+    /// - `Delete`（不可逆终态）：目标服务存在且当前非 `Deleted` 时写入 `'delete'`；
+    /// - `Revoke`（可后续重新启用）：目标服务存在、当前非 `Revoked`/`Deleted`，且 `model_service_change`
+    ///   中不存在 `changed_at >= at` 记录时写入 `'revoke'`，避免误撤「撤权 → 重启用 → 新备份」中的有效服务。
+    ///
+    /// 返回本次是否实际生效（重复重放返回 `false`）。
+    pub fn replay_model_service_revocation(
+        &mut self,
+        service_id: i64,
+        action: crate::ledger::ModelServiceLedgerAction,
+        at: i64,
+    ) -> rusqlite::Result<bool> {
+        let tx = self.conn.transaction()?;
+        let exists: bool = tx.query_row(
+            "SELECT EXISTS (SELECT 1 FROM model_service WHERE id = ?1)",
+            [service_id],
+            |r| r.get(0),
+        )?;
+        if !exists {
+            return Ok(false);
+        }
+        let state = service_state(&tx, service_id)?;
+        let applied = match action {
+            crate::ledger::ModelServiceLedgerAction::Delete => {
+                if state == ModelServiceState::Deleted {
+                    false
+                } else {
+                    tx.execute(
+                        "INSERT INTO model_service_change (service_id, action, changed_at)
+                         VALUES (?1, 'delete', ?2)",
+                        params![service_id, at],
+                    )?;
+                    true
+                }
+            }
+            crate::ledger::ModelServiceLedgerAction::Revoke => {
+                if matches!(
+                    state,
+                    ModelServiceState::Revoked | ModelServiceState::Deleted
+                ) {
+                    false
+                } else {
+                    let superseded: bool = tx.query_row(
+                        "SELECT EXISTS (
+                             SELECT 1 FROM model_service_change
+                             WHERE service_id = ?1 AND changed_at >= ?2
+                         )",
+                        params![service_id, at],
+                        |r| r.get(0),
+                    )?;
+                    if superseded {
+                        false
+                    } else {
+                        tx.execute(
+                            "INSERT INTO model_service_change (service_id, action, changed_at)
+                             VALUES (?1, 'revoke', ?2)",
+                            params![service_id, at],
+                        )?;
+                        true
+                    }
+                }
+            }
+        };
+        tx.commit()?;
+        Ok(applied)
     }
 
     /// 服务此刻的使用状态。
     pub fn model_service_state(&self, service_id: i64) -> rusqlite::Result<ModelServiceState> {
         service_state(&self.conn, service_id)
     }
+}
+
+/// 在事务内为当前服务写入状态变更；按同一服务的 `max(changed_at)` 单调递增时间戳，
+/// 避免同毫秒内的「撤权 → 重启用」或「重启用 → 备份 → 撤权」在重放时产生时刻相等歧义。
+fn change_model_service_in_tx(
+    tx: &rusqlite::Transaction<'_>,
+    change: ModelServiceChange,
+) -> rusqlite::Result<Result<(SavedModelSettings, Option<i64>), ServiceUnchanged>> {
+    let Some((service_id, state)) = current_service(tx)? else {
+        return Ok(Err(ServiceUnchanged::NotConfigured));
+    };
+    if state == ModelServiceState::Deleted {
+        return Ok(Err(ServiceUnchanged::Deleted));
+    }
+    let (action, next) = recorded_as(change);
+    let recorded_at = if next != state {
+        let now = now_millis();
+        let prev_max: Option<i64> = tx.query_row(
+            "SELECT max(changed_at) FROM model_service_change WHERE service_id = ?1",
+            [service_id],
+            |r| r.get(0),
+        )?;
+        let at = match prev_max {
+            Some(prev) if prev >= now => prev.saturating_add(1),
+            _ => now,
+        };
+        tx.execute(
+            "INSERT INTO model_service_change (service_id, action, changed_at) VALUES (?1, ?2, ?3)",
+            params![service_id, action, at],
+        )?;
+        Some(at)
+    } else {
+        None
+    };
+    let saved = latest(tx)?.expect("刚核对过有修订");
+    Ok(Ok((saved, recorded_at)))
 }
 
 /// 一次变更记下的动作与它带来的状态。

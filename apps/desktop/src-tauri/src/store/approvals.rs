@@ -157,51 +157,103 @@ impl CoreStore {
     }
 
     /// 撤销一次仍有效的批准（票 59）：只对已批准、尚未撤销的生效；已撤销为 Repeated，其余为 Refused。
-    /// 返回结论与审批此刻的视图；没有这次审批时为 None。
+    /// 返回结论与审批此刻的视图；没有这次审批时为 None。生产路径须经 [`Self::revoke_approval_with`] 落盘账本。
+    #[cfg(test)]
     pub fn revoke_approval(
         &mut self,
         approval_id: &str,
     ) -> rusqlite::Result<Option<(Decided, ApprovalView)>> {
         let tx = self.conn.transaction()?;
-        let Some(before) = view(&tx, approval_id)? else {
+        let Some((decided, _, after)) = revoke_approval_in_tx(&tx, approval_id)? else {
             return Ok(None);
         };
-        let decided = match before.state {
-            ApprovalState::Approved { .. } => {
-                tx.execute(
-                    "UPDATE approval SET revoked_at = ?2 WHERE id = ?1 AND revoked_at IS NULL",
-                    params![approval_id, now_millis()],
-                )?;
-                Decided::Applied
-            }
-            ApprovalState::Revoked { .. } => Decided::Repeated,
-            _ => Decided::Refused,
-        };
-        let after = view(&tx, approval_id)?.expect("同一事务里刚读到的审批仍在");
         tx.commit()?;
         Ok(Some((decided, after)))
     }
 
+    /// 撤销一次仍有效的批准并在提交前落盘账本（票 151）：仅当本次实际从 `approved` 转为撤销时调用
+    /// `before_commit(revoked_at)`；账本写入失败则事务回滚、不生效。
+    pub fn revoke_approval_with(
+        &mut self,
+        approval_id: &str,
+        before_commit: impl FnOnce(i64) -> Result<(), String>,
+    ) -> Result<Option<(Decided, ApprovalView)>, String> {
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        let Some((decided, revoked_at, after)) =
+            revoke_approval_in_tx(&tx, approval_id).map_err(|e| e.to_string())?
+        else {
+            return Ok(None);
+        };
+        if let Some(at) = revoked_at {
+            before_commit(at)?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(Some((decided, after)))
+    }
+
+    /// 账本重放批准撤销（票 151）：仅针对 `state = 'approved'` 且尚未撤销的审批幂等写入 `revoked_at`。
+    /// 返回本次是否实际生效（重复重放返回 `false`）。
+    pub fn replay_approval_revocation(
+        &mut self,
+        approval_id: &str,
+        at: i64,
+    ) -> rusqlite::Result<bool> {
+        let updated = self.conn.execute(
+            "UPDATE approval SET revoked_at = coalesce(revoked_at, ?2)
+             WHERE id = ?1 AND state = 'approved' AND revoked_at IS NULL",
+            params![approval_id, at],
+        )?;
+        Ok(updated > 0)
+    }
+
     /// 删除一条仍生效的 Workspace 规则（票 59）：记下删除时刻（记录保留）并使规则集版本加一，同一事务。
-    /// 返回规则所属的 Workspace；没有这条规则或已删除时为 None。
+    /// 返回规则所属的 Workspace；没有这条规则或已删除时为 None。生产路径须经 [`Self::remove_workspace_rule_with`] 落盘账本。
+    #[cfg(test)]
     pub fn remove_workspace_rule(&mut self, rule_id: i64) -> rusqlite::Result<Option<String>> {
         let tx = self.conn.transaction()?;
-        let workspace_id: Option<String> = tx
-            .query_row(
-                "UPDATE workspace_rule SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NULL
-                 RETURNING workspace_id",
-                params![rule_id, now_millis()],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if let Some(workspace_id) = &workspace_id {
+        let removed = remove_workspace_rule_in_tx(&tx, rule_id)?;
+        tx.commit()?;
+        Ok(removed.map(|(workspace_id, _)| workspace_id))
+    }
+
+    /// 删除一条仍生效的 Workspace 规则并在提交前落盘账本（票 151）：仅当目标规则存在且未删除时调用
+    /// `before_commit(workspace_id, removed_at)`；账本写入失败则事务回滚、不生效。
+    pub fn remove_workspace_rule_with(
+        &mut self,
+        rule_id: i64,
+        before_commit: impl FnOnce(&str, i64) -> Result<(), String>,
+    ) -> Result<Option<String>, String> {
+        let tx = self.conn.transaction().map_err(|e| e.to_string())?;
+        let removed = remove_workspace_rule_in_tx(&tx, rule_id).map_err(|e| e.to_string())?;
+        if let Some((workspace_id, at)) = &removed {
+            before_commit(workspace_id, *at)?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(removed.map(|(workspace_id, _)| workspace_id))
+    }
+
+    /// 账本重放 Workspace 权限规则删除（票 151）：匹配 `(id, workspace_id)` 且未删除时幂等写入
+    /// `removed_at = at` 并将 `workspace_rule_set.version` 加一。返回本次是否实际生效。
+    pub fn replay_workspace_rule_removal(
+        &mut self,
+        rule_id: i64,
+        workspace_id: &str,
+        at: i64,
+    ) -> rusqlite::Result<bool> {
+        let tx = self.conn.transaction()?;
+        let updated = tx.execute(
+            "UPDATE workspace_rule SET removed_at = ?3
+             WHERE id = ?1 AND workspace_id = ?2 AND removed_at IS NULL",
+            params![rule_id, workspace_id, at],
+        )?;
+        if updated > 0 {
             tx.execute(
                 "UPDATE workspace_rule_set SET version = version + 1 WHERE workspace_id = ?1",
                 [workspace_id],
             )?;
         }
         tx.commit()?;
-        Ok(workspace_id)
+        Ok(updated > 0)
     }
 
     /// 快照恢复后（票 116）：所有 Workspace 仍在的启用规则一律停用（不删除），受影响的规则集版本加一，同一事务。
@@ -313,6 +365,53 @@ impl CoreStore {
             .collect::<rusqlite::Result<_>>()?;
         Ok((version.unwrap_or(0), rules))
     }
+}
+
+/// 在事务内撤销已批准审批；返回结论、本次写入的 `revoked_at`（未新撤销时为 None）与变更后视图。
+fn revoke_approval_in_tx(
+    tx: &Transaction<'_>,
+    approval_id: &str,
+) -> rusqlite::Result<Option<(Decided, Option<i64>, ApprovalView)>> {
+    let Some(before) = view(tx, approval_id)? else {
+        return Ok(None);
+    };
+    let (decided, revoked_at) = match before.state {
+        ApprovalState::Approved { .. } => {
+            let at = now_millis();
+            tx.execute(
+                "UPDATE approval SET revoked_at = ?2 WHERE id = ?1 AND revoked_at IS NULL",
+                params![approval_id, at],
+            )?;
+            (Decided::Applied, Some(at))
+        }
+        ApprovalState::Revoked { .. } => (Decided::Repeated, None),
+        _ => (Decided::Refused, None),
+    };
+    let after = view(tx, approval_id)?.expect("同一事务里刚读到的审批仍在");
+    Ok(Some((decided, revoked_at, after)))
+}
+
+/// 在事务内软删除一条未删规则并递增对应 Workspace 规则集版本。
+fn remove_workspace_rule_in_tx(
+    tx: &Transaction<'_>,
+    rule_id: i64,
+) -> rusqlite::Result<Option<(String, i64)>> {
+    let at = now_millis();
+    let workspace_id: Option<String> = tx
+        .query_row(
+            "UPDATE workspace_rule SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NULL
+             RETURNING workspace_id",
+            params![rule_id, at],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(workspace_id) = &workspace_id {
+        tx.execute(
+            "UPDATE workspace_rule_set SET version = version + 1 WHERE workspace_id = ?1",
+            [workspace_id],
+        )?;
+    }
+    Ok(workspace_id.map(|id| (id, at)))
 }
 
 /// 已有结局的审批又收到答复：与结局相同的批准（含是否保存）或拒绝是重复，其余不生效。

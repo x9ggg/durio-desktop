@@ -3195,3 +3195,89 @@ export type ProjectIdentification = { projectId: string, projectName: string,
  * 识别时刻（UTC 毫秒）。
  */
 identifiedAt: number, workspaces: Array<WorkspaceIdentification>, };
+
+/**
+ * 备份或校验时核心库引用但未完整纳入的 Blob（缺失或磁盘字节损坏；绝不复制坏字节）。
+ */
+export type BackupBlobGap = { id: string, reason: string, };
+
+/**
+ * 备份核心库中模型服务设置引用的命名钥匙串凭证及本机实时核查状态（绝不含秘密明文）。
+ */
+export type BackupCredentialRef = { credentialName: string, label: string, serviceState: ModelServiceState, 
+/**
+ * `None` 表示本机登录钥匙串中存在该命名凭证；`Some` 表示缺失或不可读。
+ */
+problem: CredentialProblem | null, };
+
+/**
+ * 一次手动完整备份的结果。
+ */
+export type FullBackupCreated = { 
+/**
+ * 生成的完整备份目录绝对路径（`<parent>/durio-backup-<UTC>-<id>`）。
+ */
+directory: string, createdAt: number, schemaVersion: number, coreDbBytes: number, coreDbSha256: string, blobCount: number, blobBytes: number, totalBytes: number, 
+/**
+ * 核心库引用但本机缺失或损坏、未写入备份的 Blob 清单（诚实披露）。
+ */
+missingBlobs: Array<BackupBlobGap>, 
+/**
+ * 明确排除在备份之外的目录与凭证说明。
+ */
+excluded: Array<string>, };
+
+/**
+ * 完整备份的只读检验结果（不修改任何文件）。
+ */
+export type FullBackupInspection = { directory: string, 
+/**
+ * 是否通过全部完整性与版本兼容校验。
+ */
+valid: boolean, 
+/**
+ * 校验未通过时的拒绝原因；通过时为 `None`。
+ */
+refusal: string | null, formatVersion: number | null, appVersion: string | null, schemaVersion: number | null, supportedSchema: number, createdAt: number | null, coreDbBytes: number, blobCount: number, blobBytes: number, projectCount: number, workspaceCount: number, runCount: number, 
+/**
+ * 备份清单中声明缺失或损坏的 Blob。
+ */
+missingBlobs: Array<BackupBlobGap>, 
+/**
+ * 备份中模型服务引用的命名凭证在本机钥匙串的核查结果。
+ */
+credentials: Array<BackupCredentialRef>, 
+/**
+ * 明确排除项说明。
+ */
+excluded: Array<string>, };
+
+/**
+ * 从完整备份恢复被拒绝的原因（拒绝时当前核心库零改动）。
+ */
+export type FullBackupRestoreRefusal = { "kind": "activeExecutions", blockers: Array<ExecutionBlocker>, } | { "kind": "invalidBackup", detail: string, } | { "kind": "busy", detail: string, };
+
+/**
+ * 从完整备份恢复的结果。
+ */
+export type FullBackupRestoreOutcome = { "outcome": "restored", backup: string, 
+/**
+ * 被替换的核心库（含 `-wal`/`-shm`/`-journal` 及 `providers.noindex/`）移旁保留的目录。
+ */
+replaced: string, 
+/**
+ * 从备份补齐或修复的 Blob 份数。
+ */
+restoredBlobs: number, 
+/**
+ * 本机已完好、原样保留的 Blob 份数。
+ */
+keptBlobs: number, 
+/**
+ * 备份本身声明缺失或损坏的 Blob 清单（诚实披露）。
+ */
+missingBlobs: Array<BackupBlobGap>, 
+/**
+ * 恢复后备份中模型服务引用的命名凭证在本机的核查结果。
+ */
+credentials: Array<BackupCredentialRef>, } | { "outcome": "refused", reason: FullBackupRestoreRefusal, };

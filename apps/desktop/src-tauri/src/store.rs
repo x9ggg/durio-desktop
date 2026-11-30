@@ -52,6 +52,7 @@ mod turns;
 mod verification;
 pub use approvals::{ApprovalEnd, Decided, NewApproval};
 pub use batches::{BaselineEntry, BaselineObject};
+pub(crate) use blobs::blob_reference_columns_on;
 #[cfg(test)]
 pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
@@ -1333,6 +1334,12 @@ impl CoreStore {
     /// 核心库所属的应用数据区（票 145：Run 编排据此按 Workspace 分配 `providers.noindex/`）。
     pub fn area(&self) -> &Arc<AppDataArea> {
         &self._area
+    }
+
+    /// 关闭底层 `core.db` 文件句柄（替换为内存连接），供核心库移旁替换前释放文件描述符（票 151）。
+    pub(crate) fn close_for_replacement(&mut self) -> rusqlite::Result<()> {
+        self.conn = Connection::open_in_memory()?;
+        Ok(())
     }
 
     /// 工作台当前打开的 Workspace 及其登记时的目录身份（旧记录为 None）；还没有打开过时为 None。
