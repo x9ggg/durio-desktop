@@ -12,6 +12,7 @@ mod gateway;
 mod git_panel;
 mod git_read;
 mod host;
+mod identification;
 mod instance;
 mod ledger;
 mod lifecycle;
@@ -66,6 +67,7 @@ use durio_protocol::app::{
     TraceExport, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
+use durio_protocol::identification::ProjectIdentification;
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
 use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
 use durio_protocol::supervisor::TermSize;
@@ -420,6 +422,16 @@ async fn project_tabs(
 ) -> Result<Option<ProjectTabLayout>, String> {
     let workbench = host.workbench.clone();
     off_main(move || workbench.project_tabs(&project_id)).await?
+}
+
+/// 项目只读识别（票 144）：扫描项目活动 Workspace 的清单、Git 远端与语言占比，绝不执行脚本、不写项目记忆。
+#[tauri::command]
+async fn identify_project(
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<ProjectIdentification, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || identification::identify_project(&workbench, &project_id)).await?
 }
 
 #[tauri::command]
@@ -1449,6 +1461,7 @@ fn main() {
             unarchive_project,
             save_project_tabs,
             project_tabs,
+            identify_project,
             git_tree_status,
             git_panel_action,
             git_panel_records,

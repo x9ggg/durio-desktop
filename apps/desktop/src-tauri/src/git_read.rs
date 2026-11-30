@@ -264,7 +264,7 @@ fn has_marker(path: &Path) -> Result<bool, Error> {
 }
 
 /// 不接受环境变量的仓库路由；遇到损坏的 .git 必须报错，不能悄悄继续发现上级仓库。
-fn discover(workspace: &Path) -> Result<Option<Repository>, Error> {
+pub(crate) fn discover(workspace: &Path) -> Result<Option<Repository>, Error> {
     for parent in workspace.ancestors() {
         if has_marker(parent)? {
             return open_repository(parent, workspace).map(Some);

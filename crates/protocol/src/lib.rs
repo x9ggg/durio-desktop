@@ -13,6 +13,7 @@ pub mod git;
 pub mod git_effects;
 pub mod git_history;
 pub mod git_panel;
+pub mod identification;
 pub mod lifecycle;
 pub mod recovery;
 pub mod supervisor;
@@ -408,6 +409,18 @@ pub fn typescript() -> String {
         decl::<app::NewPriceRule>(&cfg),
         decl::<app::NewExchangeRate>(&cfg),
         decl::<app::PriceBookAnswer>(&cfg),
+        decl::<identification::ProjectEcosystem>(&cfg),
+        decl::<identification::IdentifiedFact>(&cfg),
+        decl::<identification::IdentifiedScript>(&cfg),
+        decl::<identification::IdentifiedGitRemote>(&cfg),
+        decl::<identification::PackageManagerFact>(&cfg),
+        decl::<identification::ScanTruncation>(&cfg),
+        decl::<identification::LanguageShare>(&cfg),
+        decl::<identification::LanguageBreakdown>(&cfg),
+        decl::<identification::IdentificationIssue>(&cfg),
+        decl::<identification::WorkspaceIdentificationStatus>(&cfg),
+        decl::<identification::WorkspaceIdentification>(&cfg),
+        decl::<identification::ProjectIdentification>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

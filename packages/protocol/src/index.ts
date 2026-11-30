@@ -2663,3 +2663,175 @@ export type NewExchangeRate = { fromCurrency: string, toCurrency: string, rate: 
  * 保存价格规则或汇率的结果：已记下（交回此后的全部版本），或拒绝及原因。
  */
 export type PriceBookAnswer = { "kind": "saved", book: PriceBook, } | { "kind": "refused", reason: string, };
+
+/**
+ * Workspace 识别归属的生态分类（票 22 Q4：初版只承诺 TS/JS 生态）。
+ */
+export type ProjectEcosystem = "tsJs" | "other";
+
+/**
+ * 单条带来源文件与识别时间的识别事实。
+ */
+export type IdentifiedFact = { value: string, sourceFile: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * `package.json#scripts` 中的一条脚本（仅读取，绝不执行）。
+ */
+export type IdentifiedScript = { name: string, 
+/**
+ * 脚本命令原文（即该项的 `value`）。
+ */
+value: string, sourceFile: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * 经 `git2` 只读配置读取到的 Git 远端（不启动 `git` 进程）。
+ */
+export type IdentifiedGitRemote = { name: string, 
+/**
+ * 远端 URL（即该项的 `value`）。
+ */
+value: string, sourceFile: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * 包管理器识别结果（与 `turn_context`、`verification/plan` 共用唯一判定来源）。
+ */
+export type PackageManagerFact = { "state": "identified", 
+/**
+ * 规范名称：`npm`、`pnpm`、`yarn` 或 `bun`。
+ */
+value: string, 
+/**
+ * 来源文件（`package.json` 或锁文件名）。
+ */
+sourceFile: string, 
+/**
+ * 来自 `package.json#packageManager` 时保留声明原文（如 `pnpm@12.16.1`）。
+ */
+declared: string | null, 
+/**
+ * 来自锁文件判定时的锁文件列表。
+ */
+lockfiles: Array<string>, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, } | { "state": "ambiguous", lockfiles: Array<string>, sourceFile: string, reason: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, } | { "state": "unidentified", 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * 语言占比目录扫描因预算上限而截断的原因（票 23 默认：≤ 20,000 文件、≤ 5 秒）。
+ */
+export type ScanTruncation = "fileLimit" | "timeLimit";
+
+/**
+ * 语言占比中的一项语言统计。
+ */
+export type LanguageShare = { 
+/**
+ * 语言名称（即该项的 `value`）。
+ */
+value: string, 
+/**
+ * 该语言命中的文件数。
+ */
+files: number, 
+/**
+ * 在已归类语言文件中的千分比（0..=1000，例如 625 表示 62.5%）。
+ */
+permille: number, sourceFile: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * 按扩展名统计的语言占比与扫描预算结果。
+ */
+export type LanguageBreakdown = { 
+/**
+ * 本次实际扫描的普通文件总数（含未归入已知语言的扩展名）。
+ */
+scannedFiles: number, 
+/**
+ * 归入已知语言的文件总数（作为 `permille` 分母）。
+ */
+recognizedFiles: number, 
+/**
+ * 按文件数降序、语言名升序排列的语言占比。
+ */
+languages: Array<LanguageShare>, 
+/**
+ * 超出扫描预算时标注截断原因；未超限时为 None。
+ */
+truncated: ScanTruncation | null, 
+/**
+ * 本次扫描使用的文件数预算上限。
+ */
+maxFiles: number, 
+/**
+ * 本次扫描使用的时间预算上限（毫秒）。
+ */
+maxDurationMs: number, 
+/**
+ * 遍历过程中因权限等原因无法读取的条目数。
+ */
+unreadableEntries: number, sourceFile: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * 读取或解析某个清单／配置时遇到的明确失败原因（如 `package.json` 非法 JSON）。
+ */
+export type IdentificationIssue = { sourceFile: string, reason: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, };
+
+/**
+ * 单个活动 Workspace 的识别结果。
+ */
+export type WorkspaceIdentificationStatus = { "state": "identified", ecosystem: ProjectEcosystem, packageName: IdentifiedFact | null, scripts: Array<IdentifiedScript>, frameworks: Array<IdentifiedFact>, packageManager: PackageManagerFact, jsConfigs: Array<IdentifiedFact>, runtimeConstraints: Array<IdentifiedFact>, gitRemotes: Array<IdentifiedGitRemote>, languages: LanguageBreakdown, issues: Array<IdentificationIssue>, } | { "state": "unavailable", problem: DirectoryProblem, };
+
+/**
+ * 项目内一个活动（未移除）Workspace 的只读识别摘要。
+ */
+export type WorkspaceIdentification = { workspaceId: string, rootPath: string, 
+/**
+ * 可读目录名（末级目录名，回退原路径）。
+ */
+label: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, status: WorkspaceIdentificationStatus, };
+
+/**
+ * 项目的只读识别结果（覆盖该项目全部未移除的活动 Workspace）。
+ */
+export type ProjectIdentification = { projectId: string, projectName: string, 
+/**
+ * 识别时刻（UTC 毫秒）。
+ */
+identifiedAt: number, workspaces: Array<WorkspaceIdentification>, };

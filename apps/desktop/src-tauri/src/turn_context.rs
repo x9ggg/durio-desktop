@@ -19,6 +19,11 @@ use serde_json::{Map, Value};
 
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::editor::{Decoded, decode, version};
+pub(crate) use crate::identification::{LOCKFILES, PACKAGE_JSON};
+use crate::identification::{
+    LockfileOutcome, Manager, PackageJsonRead, manager, present_lockfiles, read_package_json,
+    scan_lockfiles,
+};
 use crate::redact::Redactor;
 use crate::store::{ContextOutcome, ContextRecord};
 
@@ -39,17 +44,6 @@ const TURN_LIMIT: usize = 200 * 1024;
 
 pub(crate) const AGENTS: &str = "AGENTS.md";
 pub(crate) const CLAUDE: &str = "CLAUDE.md";
-pub(crate) const PACKAGE_JSON: &str = "package.json";
-/// 根目录的锁文件与它所属的包管理器。
-pub(crate) const LOCKFILES: [(&str, &str); 6] = [
-    ("pnpm-lock.yaml", "pnpm"),
-    ("package-lock.json", "npm"),
-    ("npm-shrinkwrap.json", "npm"),
-    ("yarn.lock", "yarn"),
-    ("bun.lock", "bun"),
-    ("bun.lockb", "bun"),
-];
-const MANAGERS: [&str; 4] = ["npm", "pnpm", "yarn", "bun"];
 const FACTS_HEADER: &str = "Project facts that durio read from manifests at the workspace root. The files were \
 only read, nothing in them was run, and none of this grants any permission.";
 
@@ -316,27 +310,24 @@ fn project_manifests(
 ) -> (Vec<Pending>, Option<Pending>) {
     let (package_record, package) = package_json(root);
     let mut records = vec![package_record];
-    let mut locks = Vec::new();
-    for (name, manager) in LOCKFILES {
-        match read_in(root, name) {
-            Found::Absent => continue,
-            Found::Bytes(_, v) => {
-                locks.push((name, manager));
-                records.push(Pending::at(
-                    ContextRole::ProjectManifest,
-                    name,
-                    Some(v),
-                    Outcome::Read,
-                ));
-            }
-            Found::Problem(reason) => records.push(Pending::at(
+    let lock_entries = scan_lockfiles(root);
+    for entry in &lock_entries {
+        match &entry.outcome {
+            LockfileOutcome::Present(version) => records.push(Pending::at(
                 ContextRole::ProjectManifest,
-                name,
+                entry.name,
+                Some(version.clone()),
+                Outcome::Read,
+            )),
+            LockfileOutcome::Problem(reason) => records.push(Pending::at(
+                ContextRole::ProjectManifest,
+                entry.name,
                 None,
-                Outcome::Missing(reason),
+                Outcome::Missing(reason.clone()),
             )),
         }
     }
+    let locks = present_lockfiles(&lock_entries);
     let manifests =
         (package.is_some() || !locks.is_empty()).then(|| facts_text(package.as_ref(), &locks));
     let Some(text) = with_plan(manifests, plan) else {
@@ -358,22 +349,19 @@ fn project_manifests(
     (records, Some(facts))
 }
 
-/// `package.json` 的记录与它的内容（读到且是 JSON 对象时）。
+/// `package.json` 的记录与它的内容（读到且是 JSON 对象时），复用 `identification::read_package_json`。
 fn package_json(root: &Path) -> (Pending, Option<Map<String, Value>>) {
     let at = |version, outcome| {
         Pending::at(ContextRole::ProjectManifest, PACKAGE_JSON, version, outcome)
     };
-    match read_in(root, PACKAGE_JSON) {
-        Found::Absent => (at(None, Outcome::Absent), None),
-        Found::Problem(reason) => (at(None, Outcome::Missing(reason)), None),
-        Found::Bytes(bytes, v) => match serde_json::from_slice::<Value>(&bytes) {
-            Ok(Value::Object(object)) => (at(Some(v), Outcome::Read), Some(object)),
-            Ok(_) => (at(Some(v), Outcome::Missing("不是 JSON 对象".into())), None),
-            Err(e) => (
-                at(Some(v), Outcome::Missing(format!("无法解析：{e}"))),
-                None,
-            ),
-        },
+    match read_package_json(root) {
+        PackageJsonRead::Absent => (at(None, Outcome::Absent), None),
+        PackageJsonRead::Problem { version, reason } => {
+            (at(version, Outcome::Missing(reason)), None)
+        }
+        PackageJsonRead::Parsed {
+            version, object, ..
+        } => (at(Some(version), Outcome::Read), Some(object)),
     }
 }
 
@@ -406,7 +394,7 @@ fn facts_text(package: Option<&Map<String, Value>>, locks: &[(&str, &str)]) -> S
     lines.join("\n")
 }
 
-/// 包管理器：`packageManager` 字段优先；否则看锁文件，只有一种时采用，几种并存时不判断。
+/// 包管理器：`packageManager` 字段优先；否则看锁文件，只有一种时采用，几种并存时不判断（与 `identification` 共用）。
 fn package_manager(package: Option<&Map<String, Value>>, locks: &[(&str, &str)]) -> String {
     match manager(package, locks) {
         Manager::Declared { name, field } => {
@@ -418,47 +406,6 @@ fn package_manager(package: Option<&Map<String, Value>>, locks: &[(&str, &str)])
             "undetermined: lockfiles of several package managers ({})",
             files.join(", ")
         ),
-    }
-}
-
-/// 包管理器的判断（交给模型的项目事实与票 67 的检查命令共用）。
-pub(crate) enum Manager<'a> {
-    /// `packageManager` 字段：名称与字段原文。
-    Declared {
-        name: &'a str,
-        field: &'a str,
-    },
-    /// 只有一种包管理器的锁文件。
-    Locked {
-        name: &'a str,
-        files: Vec<&'a str>,
-    },
-    Unidentified,
-    /// 几种包管理器的锁文件并存。
-    Several {
-        files: Vec<&'a str>,
-    },
-}
-
-pub(crate) fn manager<'a>(
-    package: Option<&'a Map<String, Value>>,
-    locks: &[(&'a str, &'a str)],
-) -> Manager<'a> {
-    let declared = package
-        .and_then(|p| p.get("packageManager"))
-        .and_then(Value::as_str);
-    if let Some(field) = declared
-        && let Some(name) = field.split('@').next().filter(|n| MANAGERS.contains(n))
-    {
-        return Manager::Declared { name, field };
-    }
-    let files: Vec<&str> = locks.iter().map(|(file, _)| *file).collect();
-    let mut managers: Vec<&str> = locks.iter().map(|(_, manager)| *manager).collect();
-    managers.dedup();
-    match managers.as_slice() {
-        [] => Manager::Unidentified,
-        [one] => Manager::Locked { name: one, files },
-        _ => Manager::Several { files },
     }
 }
 

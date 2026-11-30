@@ -418,7 +418,7 @@ fn visible(root: &Path, rel: &Path) -> HashSet<OsString> {
 /// 遍历 `root` 的规则：显示点文件；Workspace 内的忽略文件（不要求 Git 仓库，不读全局配置与上级目录）；
 /// 不跟随链接；`.git` 从不进入；`include_ignored` 时不按忽略规则与默认排除过滤。按名称排序。
 /// `also` 是调用方另加的进入条件。
-fn walker(
+pub(crate) fn walker(
     root: &Path,
     include_ignored: bool,
     also: impl Fn(&DirEntry) -> bool + Send + Sync + 'static,
