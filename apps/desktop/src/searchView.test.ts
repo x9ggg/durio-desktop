@@ -4,18 +4,23 @@ import { test } from 'node:test';
 import type {
   DirectoryState,
   ListFiles,
+  ListedFile,
   Project,
   ProjectView,
   SearchOutcome,
   SearchQuery,
+  SearchScope,
   SearchStats,
   WorkspaceView,
 } from '@durio/protocol';
 import {
+  buildSearchScope,
   followQuickOpen,
   followSearch,
   fuzzyScore,
   isQuickOpenKey,
+  projectSearchContext,
+  quickOpenFileMatches,
   quickOpenMatches,
   quickOpenMode,
   quickOpenView,
@@ -25,6 +30,12 @@ import {
   type SearchForm,
   type SearchState,
 } from './searchView.ts';
+
+const listedFile = (path: string, workspaceId = 'w1', workspaceLabel = 'ws'): ListedFile => ({
+  workspaceId,
+  workspaceLabel,
+  path,
+});
 
 // —— 快速打开 ——
 
@@ -72,9 +83,17 @@ function quickBench(result: () => Promise<ListFiles>) {
 test('quick open walks the folder each time it is shown and says what it could not list', async () => {
   const b = quickBench(async () => ({
     outcome: 'listed',
-    files: ['src/a.ts', 'src/b.ts'],
+    files: [listedFile('src/a.ts'), listedFile('src/b.ts')],
     truncated: true,
-    unreadable: [{ path: 'locked', problem: { kind: 'permissionDenied', detail: 'EACCES' } }],
+    unreadable: [
+      {
+        workspaceId: 'w1',
+        workspaceLabel: 'ws',
+        path: 'locked',
+        problem: { kind: 'permissionDenied', detail: 'EACCES' },
+      },
+    ],
+    skippedWorkspaces: [],
   }));
 
   await b.quick.show();
@@ -96,7 +115,13 @@ test('quick open walks the folder each time it is shown and says what it could n
 });
 
 test('a disk change while quick open is shown marks the list as possibly out of date', async () => {
-  const b = quickBench(async () => ({ outcome: 'listed', files: ['a.ts'], truncated: false, unreadable: [] }));
+  const b = quickBench(async () => ({
+    outcome: 'listed',
+    files: [listedFile('a.ts')],
+    truncated: false,
+    unreadable: [],
+    skippedWorkspaces: [],
+  }));
   await b.quick.show();
 
   b.quick.fileEvent({ kind: 'changed', workspaceId: 'w2', paths: ['/x'] });
@@ -139,6 +164,7 @@ const stats = (extra: Partial<SearchStats> = {}): SearchStats => ({
   restricted: 0,
   links: 0,
   unreadable: [],
+  skippedWorkspaces: [],
   ...extra,
 });
 
@@ -177,6 +203,8 @@ const found: SearchOutcome = {
   outcome: 'searched',
   files: [
     {
+      workspaceId: 'w1',
+      workspaceLabel: 'ws',
       path: 'src/a.ts',
       version: { sha256: 'aaa', size: 3 },
       matches: [
@@ -224,7 +252,14 @@ test('the summary says what was not searched and whether the results are complet
       tooLarge: 1,
       restricted: 1,
       links: 3,
-      unreadable: [{ path: 'locked.txt', problem: { kind: 'permissionDenied', detail: 'EACCES' } }],
+      unreadable: [
+        {
+          workspaceId: 'w1',
+          workspaceLabel: 'ws',
+          path: 'locked.txt',
+          problem: { kind: 'permissionDenied', detail: 'EACCES' },
+        },
+      ],
     }),
   }));
 
@@ -302,7 +337,13 @@ test('command-P opens quick open, and Escape closes it', async () => {
   assert.equal(isQuickOpenKey({ metaKey: false, key: 'p' }), false);
   assert.equal(isQuickOpenKey({ metaKey: true, key: 'o' }), false);
 
-  const b = quickBench(async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }));
+  const b = quickBench(async () => ({
+    outcome: 'listed',
+    files: [],
+    truncated: false,
+    unreadable: [],
+    skippedWorkspaces: [],
+  }));
   await b.quick.show();
   b.quick.key('a');
   assert.equal(b.last().shown, true);
@@ -343,7 +384,13 @@ test('equal scores prefer the shorter file name, then the shorter path, then wal
 });
 
 test('quick open and search start closed and idle, and show loading or running only while the host works', async () => {
-  const quick = quickBench(async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }));
+  const quick = quickBench(async () => ({
+    outcome: 'listed',
+    files: [],
+    truncated: false,
+    unreadable: [],
+    skippedWorkspaces: [],
+  }));
   assert.deepEqual(quick.last(), {
     shown: false,
     loading: false,
@@ -355,7 +402,9 @@ test('quick open and search start closed and idle, and show loading or running o
   });
   const states: QuickOpenState[] = [];
   const watched = followQuickOpen(
-    { list: async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }) },
+    {
+      list: async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [], skippedWorkspaces: [] }),
+    },
     (s) => states.push(s),
   );
   assert.deepEqual(states[0], { shown: false, loading: false, query: '' });
@@ -417,6 +466,8 @@ test('F-H4: overlapping searches in the same workspace keep only the newest quer
     outcome: 'searched',
     files: [
       {
+        workspaceId: 'w1',
+        workspaceLabel: 'ws',
         path: 'src/newer.ts',
         version: { sha256: 'bbb', size: 4 },
         matches: [{ line: 1, column: 1, length: 3, before: '', text: 'new', after: '' }],
@@ -455,9 +506,17 @@ test('F-H4: quick open drops slow list responses after workspace switch, newer s
   b.quick.attach('w2');
   slowA.resolve({
     outcome: 'listed',
-    files: ['a-only.ts'],
+    files: [listedFile('a-only.ts')],
     truncated: true,
-    unreadable: [{ path: 'locked', problem: { kind: 'permissionDenied', detail: 'EACCES' } }],
+    unreadable: [
+      {
+        workspaceId: 'w1',
+        workspaceLabel: 'ws',
+        path: 'locked',
+        problem: { kind: 'permissionDenied', detail: 'EACCES' },
+      },
+    ],
+    skippedWorkspaces: [],
   });
   await showA;
   assert.equal(b.last().workspaceId, 'w2');
@@ -469,14 +528,23 @@ test('F-H4: quick open drops slow list responses after workspace switch, newer s
   const p2 = b.quick.show();
   fastShow2.resolve({
     outcome: 'listed',
-    files: ['b-new.ts'],
+    files: [listedFile('b-new.ts', 'w2', 'ws2')],
     truncated: true,
-    unreadable: [{ path: 'u', problem: { kind: 'permissionDenied', detail: 'EACCES' } }],
+    unreadable: [
+      { workspaceId: 'w2', workspaceLabel: 'ws2', path: 'u', problem: { kind: 'permissionDenied', detail: 'EACCES' } },
+    ],
+    skippedWorkspaces: [],
   });
   await p2;
-  slowShow1.resolve({ outcome: 'listed', files: ['b-old.ts'], truncated: false, unreadable: [] });
+  slowShow1.resolve({
+    outcome: 'listed',
+    files: [listedFile('b-old.ts', 'w2', 'ws2')],
+    truncated: false,
+    unreadable: [],
+    skippedWorkspaces: [],
+  });
   await p1;
-  assert.deepEqual(b.last().files, ['b-new.ts']);
+  assert.deepEqual(b.last().files, [listedFile('b-new.ts', 'w2', 'ws2')]);
 
   b.quick.attach('w3');
   assert.equal(b.last().truncated, undefined, 'attach clears prior workspace truncation flag');
@@ -487,7 +555,13 @@ test('F-H4: quick open drops slow list responses after workspace switch, newer s
   b.quick.hide();
   assert.equal(b.last().shown, false);
   assert.equal(b.last().loading, false);
-  slowHidden.resolve({ outcome: 'listed', files: ['late.ts'], truncated: false, unreadable: [] });
+  slowHidden.resolve({
+    outcome: 'listed',
+    files: [listedFile('late.ts', 'w3', 'ws3')],
+    truncated: false,
+    unreadable: [],
+    skippedWorkspaces: [],
+  });
   await p3;
   assert.equal(b.last().files, undefined);
 });
@@ -565,7 +639,13 @@ test('ticket 143: typing # switches QuickOpen to project mode with non-blocking 
     {
       list: async () => {
         listFilesCalls += 1;
-        return { outcome: 'listed', files: ['src/index.ts'], truncated: false, unreadable: [] };
+        return {
+          outcome: 'listed',
+          files: [listedFile('src/index.ts', 'ws-p1', 'pinned')],
+          truncated: false,
+          unreadable: [],
+          skippedWorkspaces: [],
+        };
       },
       listProjects: async () => [recent, archived, denied, unavailable, pinned],
       readBranch: (workspaceId) => {
@@ -658,7 +738,7 @@ test('ticket 143: hiding QuickOpen discards late project list and branch reads',
   const states: QuickOpenState[] = [];
   const quick = followQuickOpen(
     {
-      list: async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [] }),
+      list: async () => ({ outcome: 'listed', files: [], truncated: false, unreadable: [], skippedWorkspaces: [] }),
       listProjects: () => slowProjects.promise,
       readBranch: async () => 'main',
     },
@@ -670,4 +750,192 @@ test('ticket 143: hiding QuickOpen discards late project list and branch reads',
   await showing;
   assert.equal(states.at(-1)?.shown, false);
   assert.equal(states.at(-1)?.projects?.items, undefined);
+});
+
+// —— 票 146：多 Workspace 项目的 QuickOpen 范围切换、全局搜索来源标注与诚实跳过清单 ——
+
+test('ticket 146: QuickOpen defaults to currentWorkspace, toggles wholeProject, labels provenance and lists skipped workspaces', async () => {
+  const multi = makeProject('p-multi', 'FullStack', {}, [
+    wsView('ws-fe', 'p-multi', '/code/frontend'),
+    wsView('ws-be', 'p-multi', '/code/backend'),
+    wsView('ws-miss', 'p-multi', '/code/offline', {
+      state: 'unavailable',
+      problem: { kind: 'missing', detail: 'ENOENT' },
+    }),
+  ]);
+  const ctx = projectSearchContext(multi);
+  assert.deepEqual(ctx, {
+    projectId: 'p-multi',
+    workspaceId: 'ws-fe',
+    workspaceIds: ['ws-fe', 'ws-be', 'ws-miss'],
+    multiWorkspace: true,
+  });
+  assert.deepEqual(buildSearchScope('currentWorkspace', ctx), { kind: 'currentWorkspace', workspaceId: 'ws-fe' });
+  assert.deepEqual(buildSearchScope('wholeProject', ctx), { kind: 'wholeProject', projectId: 'p-multi' });
+
+  const requestedScopes: Array<SearchScope | undefined> = [];
+  const states: QuickOpenState[] = [];
+  const quick = followQuickOpen(
+    {
+      list: async (scope) => {
+        requestedScopes.push(scope);
+        if (scope?.kind === 'wholeProject') {
+          return {
+            outcome: 'listed',
+            files: [listedFile('src/index.ts', 'ws-fe', 'frontend'), listedFile('src/index.ts', 'ws-be', 'backend')],
+            truncated: false,
+            unreadable: [],
+            skippedWorkspaces: [
+              {
+                workspaceId: 'ws-miss',
+                workspaceLabel: 'offline',
+                rootPath: '/code/offline',
+                problem: { kind: 'missing', detail: 'ENOENT' },
+              },
+            ],
+          };
+        }
+        return {
+          outcome: 'listed',
+          files: [listedFile('src/index.ts', 'ws-fe', 'frontend')],
+          truncated: false,
+          unreadable: [],
+          skippedWorkspaces: [],
+        };
+      },
+      listProjects: async () => [multi],
+    },
+    (s) => states.push(s),
+  );
+  quick.attachProject(multi);
+
+  // Default scope is CurrentWorkspace.
+  await quick.show();
+  assert.deepEqual(requestedScopes, [{ kind: 'currentWorkspace', workspaceId: 'ws-fe' }]);
+  const currentView = quickOpenView(states.at(-1)!);
+  assert.equal(currentView.canToggleScope, true);
+  assert.equal(currentView.scope, 'currentWorkspace');
+  assert.equal(currentView.items.length, 1);
+  assert.equal(currentView.items[0]?.showWorkspace, true);
+  assert.equal(currentView.items[0]?.workspaceLabel, 'frontend');
+
+  // Event on ws-be does NOT stale CurrentWorkspace (ws-fe) listing.
+  quick.fileEvent({ kind: 'changed', workspaceId: 'ws-be', paths: ['/code/backend/src/index.ts'] });
+  assert.equal(states.at(-1)!.stale, undefined);
+
+  // Toggle to WholeProject -> re-lists across all available roots, keeps distinct keys & provenance, reports skipped workspace.
+  await quick.setScope('wholeProject');
+  assert.deepEqual(requestedScopes.at(-1), { kind: 'wholeProject', projectId: 'p-multi' });
+  const wholeView = quickOpenView(states.at(-1)!);
+  assert.equal(wholeView.scope, 'wholeProject');
+  assert.deepEqual(
+    wholeView.items.map((i) => [i.key, i.workspaceId, i.workspaceLabel, i.path]),
+    [
+      ['ws-fe:src/index.ts', 'ws-fe', 'frontend', 'src/index.ts'],
+      ['ws-be:src/index.ts', 'ws-be', 'backend', 'src/index.ts'],
+    ],
+  );
+  assert.match(wholeView.status, /已跳过不可用工作目录：offline（目录不存在/);
+
+  // Event on ws-be DOES stale WholeProject listing.
+  quick.fileEvent({ kind: 'changed', workspaceId: 'ws-be', paths: ['/code/backend/src/index.ts'] });
+  assert.equal(states.at(-1)!.stale, true);
+
+  // quickOpenFileMatches preserves workspace provenance while scoring paths.
+  const matched = quickOpenFileMatches(
+    [listedFile('src/main.ts', 'ws-fe', 'frontend'), listedFile('lib/main.ts', 'ws-be', 'backend')],
+    'main',
+  );
+  assert.deepEqual(
+    matched.map((m) => [m.workspaceId, m.path]),
+    [
+      ['ws-fe', 'src/main.ts'],
+      ['ws-be', 'lib/main.ts'],
+    ],
+  );
+});
+
+test('ticket 146: Project Search supports currentWorkspace and wholeProject scopes with provenance headers and skipped workspaces', async () => {
+  const multi = makeProject('p-multi', 'FullStack', {}, [
+    wsView('ws-fe', 'p-multi', '/code/frontend'),
+    wsView('ws-be', 'p-multi', '/code/backend'),
+    wsView('ws-denied', 'p-multi', '/code/secret', {
+      state: 'unavailable',
+      problem: { kind: 'osDenied', detail: 'EPERM' },
+    }),
+  ]);
+  const queries: SearchQuery[] = [];
+  const states: SearchState[] = [];
+  const search = followSearch(
+    {
+      search: async (q) => {
+        queries.push(q);
+        return {
+          outcome: 'searched',
+          files: [
+            {
+              workspaceId: 'ws-fe',
+              workspaceLabel: 'frontend',
+              path: 'src/index.ts',
+              version: { sha256: '111', size: 10 },
+              matches: [{ line: 1, column: 1, length: 6, before: '', text: 'needle', after: '' }],
+            },
+            {
+              workspaceId: 'ws-be',
+              workspaceLabel: 'backend',
+              path: 'src/index.ts',
+              version: { sha256: '222', size: 10 },
+              matches: [{ line: 3, column: 5, length: 6, before: 'let ', text: 'needle', after: '' }],
+            },
+          ],
+          stats: stats({
+            searched: 2,
+            matches: 2,
+            skippedWorkspaces: [
+              {
+                workspaceId: 'ws-denied',
+                workspaceLabel: 'secret',
+                rootPath: '/code/secret',
+                problem: { kind: 'osDenied', detail: 'EPERM' },
+              },
+            ],
+            unreadable: [
+              {
+                workspaceId: 'ws-be',
+                workspaceLabel: 'backend',
+                path: 'private.key',
+                problem: { kind: 'permissionDenied', detail: 'EACCES' },
+              },
+            ],
+          }),
+        };
+      },
+    },
+    (s) => states.push(s),
+  );
+  search.attachProject(multi);
+
+  // Default scope: currentWorkspace.
+  await search.run(form());
+  assert.deepEqual(queries.at(-1)?.scope, { kind: 'currentWorkspace', workspaceId: 'ws-fe' });
+
+  // WholeProject scope: sends wholeProject, keeps distinct keys for duplicate relative paths, shows provenance & skipped workspaces.
+  await search.run(form({ scope: 'wholeProject' }));
+  assert.deepEqual(queries.at(-1)?.scope, { kind: 'wholeProject', projectId: 'p-multi' });
+  const view = searchView(states.at(-1)!);
+  assert.deepEqual(
+    view.groups.map((g) => [g.key, g.workspaceId, g.workspaceLabel, g.showWorkspace, g.path]),
+    [
+      ['ws-fe:src/index.ts', 'ws-fe', 'frontend', true, 'src/index.ts'],
+      ['ws-be:src/index.ts', 'ws-be', 'backend', true, 'src/index.ts'],
+    ],
+  );
+  assert.ok(
+    view.summary.some((line) => line.includes('已跳过不可用工作目录：secret（macOS 未允许 durio 访问此文件夹')),
+  );
+  assert.ok(view.summary.some((line) => line.includes('[backend] private.key')));
+
+  // WholeProject search marks stale on file event from sibling root ws-be.
+  search.fileEvent({ kind: 'changed', workspaceId: 'ws-be', paths: ['/code/backend/src/index.ts'] });
+  assert.match(searchView(states.at(-1)!).stale ?? '', /搜索后磁盘有 1 次变化/);
 });

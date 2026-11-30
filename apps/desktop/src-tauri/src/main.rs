@@ -59,13 +59,14 @@ use durio_protocol::app::{
     FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, HistoryGap, ListDirectory,
     ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
     NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
-    ProjectTabLayout, ProjectView, ProjectWorkspaceView, RecoveredDraft, RegisterToolchain,
-    RelocateConfirmation, RelocateWorkspace, RestoreChanges, RestoreOutcome, RunAcceptance,
-    RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
-    SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
-    SearchQuery, SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport,
-    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceErasure,
-    TraceExport, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    ProjectTabLayout, ProjectView, ProjectWatchState, ProjectWorkspaceView, RecoveredDraft,
+    RegisterToolchain, RelocateConfirmation, RelocateWorkspace, RestoreChanges, RestoreOutcome,
+    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
+    SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome, SaveProjectTabs,
+    SearchOutcome, SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored,
+    StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace,
+    WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::identification::ProjectIdentification;
@@ -592,15 +593,20 @@ async fn open_repository_root(
         .ok_or_else(|| "打开文件夹请求未被受理".into())
 }
 
-/// 编辑器打开文件（票 50）：相对路径从当前 Workspace 根目录算起。读取可能停在系统的隐私授权提示上，
-/// 放在阻塞线程池中。
+/// 编辑器打开文件（票 50、票 146）：显式提供 `workspace_id` 时经 `Workbench::root_of` 解析该根；
+/// 省略时相对路径按当前活动 Workspace、绝对路径跨当前 Project 全部活动 Workspace 解析。
 #[tauri::command]
-async fn open_file(host: State<'_, Host>, path: String, as_text: bool) -> Result<OpenFile, String> {
+async fn open_file(
+    host: State<'_, Host>,
+    workspace_id: Option<String>,
+    path: String,
+    as_text: bool,
+) -> Result<OpenFile, String> {
     let editor = host.editor.clone();
-    off_main(move || editor.open(&path, as_text)).await?
+    off_main(move || editor.open_in(workspace_id.as_deref(), &path, as_text)).await?
 }
 
-/// 保存一个编辑缓冲：核对目标与所依据的磁盘版本后写入（票 50）。
+/// 保存一个编辑缓冲：核对目标与所依据的磁盘版本后写入（票 50、票 146）。
 #[tauri::command]
 async fn save_file(host: State<'_, Host>, request: SaveFile) -> Result<SaveOutcome, String> {
     let editor = host.editor.clone();
@@ -617,7 +623,7 @@ async fn check_files(
     off_main(move || files.iter().map(|f| editor.check(f)).collect()).await
 }
 
-/// 另存为：在当前 Workspace 内新建文件，不覆盖已有文件（票 51）。
+/// 另存为：在目标 Workspace 内新建文件，不覆盖已有文件（票 51、票 146）。
 #[tauri::command]
 async fn save_file_as(host: State<'_, Host>, request: SaveAs) -> Result<SaveAsOutcome, String> {
     let (editor, buffers) = (host.editor.clone(), host.buffers.clone());
@@ -629,6 +635,16 @@ async fn save_file_as(host: State<'_, Host>, request: SaveAs) -> Result<SaveAsOu
 async fn watch_workspace(host: State<'_, Host>) -> Result<WatchState, String> {
     let (workbench, files) = (host.workbench.clone(), host.files.clone());
     off_main(move || workbench.current().map(|view| files.follow(view.as_ref()))).await?
+}
+
+/// 让多根文件监听同时跟随指定项目（缺省为当前项目）下全部可用 Workspace（票 146）。
+#[tauri::command]
+async fn watch_project(
+    host: State<'_, Host>,
+    project_id: Option<String>,
+) -> Result<ProjectWatchState, String> {
+    let (workbench, files) = (host.workbench.clone(), host.files.clone());
+    off_main(move || files.watch_project(&workbench, project_id.as_deref())).await?
 }
 
 /// 保存（替换）一个未保存缓冲的草稿（票 51）。
@@ -699,31 +715,39 @@ async fn show_file(host: State<'_, Host>, path: String, reveal: bool) -> Result<
     off_main(move || editor.show(&path, reveal)).await?
 }
 
-/// 文件树的一层（票 52）：相对当前 Workspace 根目录的目录，空串为根目录。
+/// 文件树的一层（票 52、票 146）：相对指定（或当前）Workspace 根目录的目录，空串为根目录。
 #[tauri::command]
-async fn list_directory(host: State<'_, Host>, path: String) -> Result<ListDirectory, String> {
+async fn list_directory(
+    host: State<'_, Host>,
+    workspace_id: Option<String>,
+    path: String,
+) -> Result<ListDirectory, String> {
     let project = host.project.clone();
-    off_main(move || project.list_directory(&path)).await?
+    off_main(move || project.list_directory_in(workspace_id.as_deref(), &path)).await?
 }
 
-/// 用户在文件树中的新建、重命名或删除（移到废纸篓）；不覆盖已有内容（票 52）。
+/// 用户在文件树中的新建、重命名或删除（移到废纸篓）；不覆盖已有内容（票 52、票 146）。
 #[tauri::command]
 async fn perform_file_operation(
     host: State<'_, Host>,
+    workspace_id: Option<String>,
     operation: FileOperation,
 ) -> Result<FileOperationOutcome, String> {
     let project = host.project.clone();
-    off_main(move || project.perform(&operation)).await?
+    off_main(move || project.perform_in(workspace_id.as_deref(), &operation)).await?
 }
 
-/// 快速打开的文件清单：此刻遍历当前 Workspace（票 52）。
+/// 快速打开的文件清单：此刻遍历当前 Workspace 或整个项目（票 52、票 146）。
 #[tauri::command]
-async fn list_files(host: State<'_, Host>) -> Result<ListFiles, String> {
+async fn list_files(
+    host: State<'_, Host>,
+    scope: Option<SearchScope>,
+) -> Result<ListFiles, String> {
     let project = host.project.clone();
-    off_main(move || project.list_files()).await?
+    off_main(move || project.list_files_in(scope.as_ref())).await?
 }
 
-/// 全局搜索当前 Workspace（票 52，不含替换）。
+/// 全局搜索当前 Workspace 或整个项目（票 52、票 146，不含替换）。
 #[tauri::command]
 async fn search_project(
     host: State<'_, Host>,
@@ -1539,6 +1563,7 @@ fn main() {
             check_files,
             save_file_as,
             watch_workspace,
+            watch_project,
             put_draft,
             drop_draft,
             recover_drafts,

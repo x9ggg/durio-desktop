@@ -12,9 +12,9 @@ use std::sync::Arc;
 use base64::Engine;
 use durio_platform::Platform;
 use durio_protocol::app::{
-    CheckFile, DiskState, FileContent, FileProblem, FileRefusal, FileVersion, LargeLimit,
-    LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict, SaveFile,
-    SaveOutcome, TextEncoding,
+    CheckFile, DirectoryState, DiskState, FileContent, FileProblem, FileRefusal, FileVersion,
+    LargeLimit, LineEnding, OpenFile, OpenedFile, ReadOnly, SaveAs, SaveAsOutcome, SaveConflict,
+    SaveFile, SaveOutcome, TextEncoding,
 };
 use sha2::{Digest, Sha256};
 
@@ -36,6 +36,14 @@ const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
 const UTF16_LE_BOM: &[u8] = b"\xFF\xFE";
 const UTF16_BE_BOM: &[u8] = b"\xFE\xFF";
 
+struct LoadedFile {
+    workspace_id: Option<String>,
+    target: String,
+    in_workspace: Option<String>,
+    bytes: Vec<u8>,
+    content: FileContent,
+}
+
 pub struct Editor {
     workbench: Arc<Workbench>,
     writes: Arc<WriteCoordinator>,
@@ -56,55 +64,168 @@ impl Editor {
         }
     }
 
-    /// 打开 `path`：相对路径从当前 Workspace 根目录算起，绝对路径可以在 Workspace 之外（只读）。
-    /// `as_text` 把二进制文件以只读文本显示（信息卡上的「仍以文本打开」）。`Err` 只表示核心库读取失败。
+    /// 打开 `path`：兼容单根测试入口，委托给 [`Self::open_in`]（`workspace_id = None`）。
+    #[cfg(test)]
     pub fn open(&self, path: &str, as_text: bool) -> Result<OpenFile, String> {
-        let root = match self.workbench.root()? {
-            Ok(root) => root,
-            Err(reason) => return Ok(OpenFile::NotOpened { path: None, reason }),
-        };
+        self.open_in(None, path, as_text)
+    }
+
+    /// 打开 `path`（票 146 多根支持）：
+    /// - `workspace_id` 显式给定：经 `Workbench::root_of(workspace_id)` 解析该根；相对路径从该根算起，
+    ///   绝对路径也允许命中同 Project 内的其他活动 `Available` Workspace（正常可写）。
+    /// - `workspace_id` 为 `None`：相对路径从当前活动 Workspace 算起；绝对路径跨当前 Project 全部活动
+    ///   `Available` Workspace 解析。
+    /// - 不在所属 Project 任何活动 `Available` Workspace 内时标记 `ReadOnly::OutsideWorkspace`；
+    ///   落在禁区（应用数据区／凭证库）始终拒绝打开。
+    pub fn open_in(
+        &self,
+        workspace_id: Option<&str>,
+        path: &str,
+        as_text: bool,
+    ) -> Result<OpenFile, String> {
         if path.is_empty() {
             return Ok(OpenFile::NotOpened {
                 path: None,
                 reason: FileRefusal::InvalidPath,
             });
         }
-        let joined = root.join(path);
+        let is_absolute = Path::new(path).is_absolute();
+        let (joined, preferred, candidates) = match workspace_id {
+            Some(ws_id) => {
+                let root = match self.workbench.root_of(ws_id)? {
+                    Ok(root) => root,
+                    Err(reason) => return Ok(OpenFile::NotOpened { path: None, reason }),
+                };
+                let candidates = self.available_project_roots_for(ws_id)?;
+                let joined = root.join(path);
+                (joined, Some((ws_id.to_owned(), root)), candidates)
+            }
+            None => {
+                let Some(project) = self.workbench.current_project()? else {
+                    return Ok(OpenFile::NotOpened {
+                        path: None,
+                        reason: FileRefusal::NoWorkspace,
+                    });
+                };
+                let candidates: Vec<(String, PathBuf)> = project
+                    .workspaces
+                    .iter()
+                    .filter(|w| matches!(w.directory, DirectoryState::Available { .. }))
+                    .map(|w| {
+                        (
+                            w.workspace.id.clone(),
+                            PathBuf::from(&w.workspace.root_path),
+                        )
+                    })
+                    .collect();
+                if is_absolute {
+                    if candidates.is_empty() {
+                        let reason = unavailable_project_reason(&project);
+                        return Ok(OpenFile::NotOpened { path: None, reason });
+                    }
+                    let preferred = project
+                        .active_workspace
+                        .as_ref()
+                        .filter(|w| matches!(w.directory, DirectoryState::Available { .. }))
+                        .map(|w| {
+                            (
+                                w.workspace.id.clone(),
+                                PathBuf::from(&w.workspace.root_path),
+                            )
+                        });
+                    (PathBuf::from(path), preferred, candidates)
+                } else {
+                    let Some(active) = project.active_workspace.as_ref() else {
+                        return Ok(OpenFile::NotOpened {
+                            path: None,
+                            reason: FileRefusal::NoWorkspace,
+                        });
+                    };
+                    let root = match &active.directory {
+                        DirectoryState::Available { .. } => {
+                            PathBuf::from(&active.workspace.root_path)
+                        }
+                        DirectoryState::Unavailable { problem } => {
+                            return Ok(OpenFile::NotOpened {
+                                path: None,
+                                reason: FileRefusal::WorkspaceUnavailable {
+                                    problem: problem.clone(),
+                                },
+                            });
+                        }
+                    };
+                    let preferred = Some((active.workspace.id.clone(), root.clone()));
+                    (root.join(path), preferred, candidates)
+                }
+            }
+        };
         let shown = joined.display().to_string();
-        Ok(match self.read_at(&root, &joined, as_text) {
-            Ok((target, in_workspace, bytes, content)) => OpenFile::Opened {
-                file: OpenedFile {
-                    path: shown,
-                    target,
-                    in_workspace,
-                    version: version(&bytes),
-                    content,
+        let pref_ref = preferred.as_ref().map(|(id, p)| (id.as_str(), p.as_path()));
+        Ok(
+            match self.read_in(&joined, as_text, pref_ref, &candidates, is_absolute) {
+                Ok(loaded) => OpenFile::Opened {
+                    file: OpenedFile {
+                        workspace_id: loaded.workspace_id,
+                        path: shown,
+                        target: loaded.target,
+                        in_workspace: loaded.in_workspace,
+                        version: version(&loaded.bytes),
+                        content: loaded.content,
+                    },
+                },
+                Err(reason) => OpenFile::NotOpened {
+                    path: Some(shown),
+                    reason,
                 },
             },
-            Err(reason) => OpenFile::NotOpened {
-                path: Some(shown),
-                reason,
-            },
-        })
+        )
     }
 
-    /// 解析、按禁区判断、读取并分类；返回真实路径、Workspace 内的相对路径、内容字节与分类结果。
-    fn read_at(
+    /// 查询 `workspace_id` 所属 Project 内全部 `Available` 且未移除的 Workspace 根目录。
+    fn available_project_roots_for(
         &self,
-        root: &Path,
+        workspace_id: &str,
+    ) -> Result<Vec<(String, PathBuf)>, String> {
+        let project_id = CoreStore::lock(self.workbench.store())?
+            .registered_workspace(workspace_id)
+            .map_err(|e| format!("读取 Workspace 失败：{e}"))?
+            .map(|(ws, _)| ws.project_id);
+        let Some(project_id) = project_id else {
+            return Ok(Vec::new());
+        };
+        let workspaces = self.workbench.list_project_workspaces(&project_id)?;
+        Ok(workspaces
+            .into_iter()
+            .filter(|w| matches!(w.directory, DirectoryState::Available { .. }))
+            .map(|w| (w.workspace.id, PathBuf::from(w.workspace.root_path)))
+            .collect())
+    }
+
+    /// 解析、按禁区判断、读取并分类；返回归属 Workspace ID、真实路径、相对路径、字节与分类结果。
+    fn read_in(
+        &self,
         joined: &Path,
         as_text: bool,
-    ) -> Result<(String, Option<String>, Vec<u8>, FileContent), FileRefusal> {
+        preferred: Option<(&str, &Path)>,
+        candidates: &[(String, PathBuf)],
+        prefer_longest: bool,
+    ) -> Result<LoadedFile, FileRefusal> {
         let real = joined.canonicalize().map_err(|e| unreadable(&e))?;
         let target = self.allowed(&real)?;
         let bytes = read_file(&real)?;
-        let in_workspace = real
-            .strip_prefix(root)
-            .ok()
-            .and_then(Path::to_str)
-            .map(str::to_owned);
+        let (workspace_id, in_workspace) =
+            match match_workspace(&real, preferred, candidates, prefer_longest) {
+                Some((id, rel)) => (Some(id), Some(rel)),
+                None => (None, None),
+            };
         let content = classify(&bytes, as_text).into_content(in_workspace.is_some());
-        Ok((target, in_workspace, bytes, content))
+        Ok(LoadedFile {
+            workspace_id,
+            target,
+            in_workspace,
+            bytes,
+            content,
+        })
     }
 
     /// 真实路径可以读取时返回它的文本形式：不在控制数据中，且是有效的 UTF-8。
@@ -118,9 +239,16 @@ impl Editor {
     }
 
     /// 保存一个编辑缓冲（见模块说明）。只有返回 `Saved` 时写入了内容。写入前登记意图、之后记录实际结果
-    /// （票 51）；登记失败时不写入。`Err` 只表示核心库读取失败。
+    /// （票 51、票 146）；显式给出 `request.workspace_id` 时经 `begin_publication_for` 绑定目标根并在
+    /// `file_save` 记录其 `workspace_id`。登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save(&self, request: &SaveFile) -> Result<SaveOutcome, String> {
-        let (workspace, _publication) = match self.workbench.begin_publication(&self.writes)? {
+        let publication = match request.workspace_id.as_deref() {
+            Some(workspace_id) => self
+                .workbench
+                .begin_publication_for(workspace_id, &self.writes)?,
+            None => self.workbench.begin_publication(&self.writes)?,
+        };
+        let (workspace, _publication) = match publication {
             Ok(writable) => writable,
             Err(reason) => return Ok(SaveOutcome::Refused { reason }),
         };
@@ -262,10 +390,16 @@ impl Editor {
         }
     }
 
-    /// 另存为（票 51）：在当前 Workspace 内新建 `request.path` 并写入缓冲，不覆盖已有文件。
-    /// 写入前登记意图、写入后记录结果；登记失败时不写入。`Err` 只表示核心库读取失败。
+    /// 另存为（票 51、票 146）：在目标 Workspace 内新建 `request.path` 并写入缓冲，不覆盖已有文件。
+    /// 写入前登记意图、写入后记录结果（含 `file_save.workspace_id`）；登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save_as(&self, request: &SaveAs, buffers: &Buffers) -> Result<SaveAsOutcome, String> {
-        let (workspace, _publication) = match self.workbench.begin_publication(&self.writes)? {
+        let publication = match request.workspace_id.as_deref() {
+            Some(workspace_id) => self
+                .workbench
+                .begin_publication_for(workspace_id, &self.writes)?,
+            None => self.workbench.begin_publication(&self.writes)?,
+        };
+        let (workspace, _publication) = match publication {
             Ok(writable) => writable,
             Err(reason) => return Ok(SaveAsOutcome::Refused { reason }),
         };
@@ -287,7 +421,9 @@ impl Editor {
         Ok(self
             .recorded(attempt, || {
                 let outcome = match (target, &reservation) {
-                    (Ok(real), Some(reservation)) => self.create(root, &real, request, reservation),
+                    (Ok(real), Some(reservation)) => {
+                        self.create(&workspace.id, root, &real, request, reservation)
+                    }
                     (Ok(real), None) => SaveAsOutcome::Busy {
                         path: real.display().to_string(),
                     },
@@ -307,6 +443,7 @@ impl Editor {
     /// 新建已经解析并保护的目标，再按打开规则读回。
     fn create(
         &self,
+        workspace_id: &str,
         root: &Path,
         real: &Path,
         request: &SaveAs,
@@ -331,14 +468,15 @@ impl Editor {
                 };
             }
         }
-        match self.read_at(root, real, false) {
-            Ok((target, in_workspace, bytes, content)) => SaveAsOutcome::Saved {
+        match self.read_in(real, false, Some((workspace_id, root)), &[], false) {
+            Ok(loaded) => SaveAsOutcome::Saved {
                 file: OpenedFile {
+                    workspace_id: loaded.workspace_id,
                     path: shown,
-                    target,
-                    in_workspace,
-                    version: version(&bytes),
-                    content,
+                    target: loaded.target,
+                    in_workspace: loaded.in_workspace,
+                    version: version(&loaded.bytes),
+                    content: loaded.content,
                 },
             },
             Err(reason) => SaveAsOutcome::Refused { reason },
@@ -387,6 +525,66 @@ impl Editor {
         durio_platform::current()
             .open_externally(&real, reveal)
             .map_err(|e| format!("无法交给系统打开 {}：{e}", real.display()))
+    }
+}
+
+/// 将真实路径归属到项目内活动的 `Available` Workspace：
+/// - 相对路径打开时优先匹配调用方指定的 `preferred` 根；
+/// - 绝对路径或经链接跨根时取最长前缀匹配的同项目根（相同时优先 `preferred`）；
+/// - 不落在任何活动根内则返回 `None`（`ReadOnly::OutsideWorkspace`）。
+fn match_workspace(
+    real: &Path,
+    preferred: Option<(&str, &Path)>,
+    candidates: &[(String, PathBuf)],
+    prefer_longest: bool,
+) -> Option<(String, String)> {
+    let strip = |root: &Path| {
+        real.strip_prefix(root)
+            .ok()
+            .and_then(Path::to_str)
+            .map(str::to_owned)
+    };
+    if !prefer_longest
+        && let Some((id, root)) = preferred
+        && let Some(rel) = strip(root)
+    {
+        return Some((id.to_owned(), rel));
+    }
+    let preferred_id = preferred.map(|(id, _)| id);
+    let mut best: Option<(usize, bool, String, String)> = None;
+    let mut consider = |id: &str, root: &Path| {
+        let Some(rel) = strip(root) else { return };
+        let depth = root.components().count();
+        let is_pref = preferred_id == Some(id);
+        let better = match &best {
+            None => true,
+            Some((best_depth, best_pref, _, _)) => {
+                depth > *best_depth || (depth == *best_depth && is_pref && !*best_pref)
+            }
+        };
+        if better {
+            best = Some((depth, is_pref, id.to_owned(), rel));
+        }
+    };
+    if let Some((id, root)) = preferred {
+        consider(id, root);
+    }
+    for (id, root) in candidates {
+        consider(id, root);
+    }
+    best.map(|(_, _, id, rel)| (id, rel))
+}
+
+fn unavailable_project_reason(project: &durio_protocol::app::ProjectView) -> FileRefusal {
+    let primary = project
+        .active_workspace
+        .as_ref()
+        .or_else(|| project.workspaces.first());
+    match primary.map(|w| &w.directory) {
+        Some(DirectoryState::Unavailable { problem }) => FileRefusal::WorkspaceUnavailable {
+            problem: problem.clone(),
+        },
+        _ => FileRefusal::NoWorkspace,
     }
 }
 

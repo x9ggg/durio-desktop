@@ -605,3 +605,394 @@ fn a_watch_that_cannot_be_set_up_is_reported_as_unavailable() {
     );
     assert_eq!(seen.lock().unwrap().clone(), vec![]);
 }
+
+fn names_for(event: &FileWatchEvent, workspace_id: &str, path: &Path) -> bool {
+    let path = path.to_str().unwrap();
+    matches!(
+        event,
+        FileWatchEvent::Changed { workspace_id: id, paths }
+            if id == workspace_id && paths.iter().any(|p| p == path)
+    )
+}
+
+#[test]
+fn follow_project_watches_multiple_roots_simultaneously_with_accurate_workspace_ids() {
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let root_a = first.path().canonicalize().unwrap();
+    let root_b = second.path().canonicalize().unwrap();
+    let (watch, seen) = watcher();
+
+    let views = vec![available("w-a", &root_a), available("w-b", &root_b)];
+    let states = watch.follow_project(&views);
+    assert_eq!(
+        states,
+        vec![
+            durio_protocol::app::WorkspaceWatchState {
+                workspace_id: "w-a".to_owned(),
+                state: WatchState::Watching {
+                    workspace_id: "w-a".to_owned(),
+                },
+            },
+            durio_protocol::app::WorkspaceWatchState {
+                workspace_id: "w-b".to_owned(),
+                state: WatchState::Watching {
+                    workspace_id: "w-b".to_owned(),
+                },
+            },
+        ]
+    );
+    let started_count = || {
+        seen.lock()
+            .unwrap()
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    FileWatchEvent::Resync {
+                        cause: ResyncCause::Started,
+                        ..
+                    }
+                )
+            })
+            .count()
+    };
+    assert_eq!(
+        started_count(),
+        2,
+        "each newly watched root emits its own Started resync"
+    );
+
+    // 重复跟进同一组根不会重启任一监听器。
+    let repeat = watch.follow_project(&views);
+    assert_eq!(repeat, states);
+    assert_eq!(
+        started_count(),
+        2,
+        "unchanged roots must not restart or emit extra Started resyncs"
+    );
+
+    let file_a = root_a.join("index.ts");
+    let file_b = root_b.join("index.ts");
+    std::fs::write(&file_a, b"root a\n").unwrap();
+    std::fs::write(&file_b, b"root b\n").unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|e| names_for(e, "w-a", &file_a))
+            && events.iter().any(|e| names_for(e, "w-b", &file_b))
+    });
+    assert!(
+        events.iter().any(|e| names_for(e, "w-a", &file_a)),
+        "root A events carry w-a: {events:?}"
+    );
+    assert!(
+        events.iter().any(|e| names_for(e, "w-b", &file_b)),
+        "root B events carry w-b: {events:?}"
+    );
+    assert!(
+        !events.iter().any(|e| names_for(e, "w-b", &file_a)),
+        "root A file must never be attributed to w-b: {events:?}"
+    );
+    assert!(
+        !events.iter().any(|e| names_for(e, "w-a", &file_b)),
+        "root B file must never be attributed to w-a: {events:?}"
+    );
+}
+
+#[tokio::test]
+async fn watch_project_watches_available_roots_and_isolates_failing_or_unavailable_siblings() {
+    use crate::data_area::AppDataArea;
+    use crate::store::CoreStore;
+    use crate::workspace::{ProtectedDirs, Workbench};
+    use durio_protocol::app::{AddWorkspace, OpenWorkspace};
+
+    let base = tempfile::tempdir().unwrap();
+    let base = base.path().canonicalize().unwrap();
+    let home = base.join("home");
+    std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
+    let root_a = base.join("projects/alpha");
+    let root_b = base.join("projects/beta");
+    let root_c = base.join("projects/gamma");
+    std::fs::create_dir_all(&root_a).unwrap();
+    std::fs::create_dir_all(&root_b).unwrap();
+    std::fs::create_dir_all(&root_c).unwrap();
+    let area = Arc::new(AppDataArea::acquire(&base.join("data")).unwrap());
+    let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+    let workbench = Workbench::new(store, ProtectedDirs::new(&home, area.root()));
+
+    let OpenWorkspace::Opened {
+        view: ws_a,
+        project,
+        ..
+    } = workbench.open(async { Ok(Some(root_a.clone())) }).await
+    else {
+        panic!("alpha opens");
+    };
+    let AddWorkspace::Added { view: ws_b, .. } = workbench
+        .add_workspace(&project.id, async { Ok(Some(root_b.clone())) })
+        .await
+    else {
+        panic!("beta adds");
+    };
+    let AddWorkspace::Added { view: ws_c, .. } = workbench
+        .add_workspace(&project.id, async { Ok(Some(root_c.clone())) })
+        .await
+    else {
+        panic!("gamma adds");
+    };
+
+    // 让 gamma 在磁盘上不可用（被移走）。
+    std::fs::remove_dir(&root_c).unwrap();
+    let (watch, seen) = watcher();
+    let project_state = watch
+        .watch_project(&workbench, Some(&project.id))
+        .expect("watch_project succeeds");
+    assert_eq!(
+        project_state.project_id.as_deref(),
+        Some(project.id.as_str())
+    );
+    assert_eq!(project_state.workspaces.len(), 3);
+    assert_eq!(
+        project_state.workspaces[0].state,
+        WatchState::Watching {
+            workspace_id: ws_a.workspace.id.clone(),
+        }
+    );
+    assert_eq!(
+        project_state.workspaces[1].state,
+        WatchState::Watching {
+            workspace_id: ws_b.workspace.id.clone(),
+        }
+    );
+    assert_eq!(project_state.workspaces[2].workspace_id, ws_c.workspace.id);
+    assert_eq!(project_state.workspaces[2].state, WatchState::NotWatching);
+
+    // 单个根建监听失败（路径不存在）时，同项目另一根仍保持正常监听。
+    let missing = base.join("projects/never-existed");
+    let mixed = watch.follow_project(&[
+        available(&ws_a.workspace.id, &missing),
+        available(&ws_b.workspace.id, &root_b),
+    ]);
+    assert!(
+        matches!(&mixed[0].state, WatchState::Unavailable { workspace_id, .. } if workspace_id == &ws_a.workspace.id),
+        "broken root reports Unavailable: {mixed:?}"
+    );
+    assert_eq!(
+        mixed[1].state,
+        WatchState::Watching {
+            workspace_id: ws_b.workspace.id.clone(),
+        }
+    );
+    let witness = root_b.join("sibling-still-alive.txt");
+    std::fs::write(&witness, b"alive\n").unwrap();
+    let events = wait(&seen, |events| {
+        events
+            .iter()
+            .any(|e| names_for(e, &ws_b.workspace.id, &witness))
+    });
+    assert!(
+        events
+            .iter()
+            .any(|e| names_for(e, &ws_b.workspace.id, &witness)),
+        "sibling root keeps receiving events despite peer watch failure: {events:?}"
+    );
+}
+
+#[test]
+fn unloading_one_linked_worktree_preserves_the_shared_git_metadata_watch_for_the_other() {
+    use crate::test_support::git::GitFixture;
+
+    let repo = GitFixture::new();
+    repo.write("a.txt", "base\n");
+    repo.commit();
+    let wt1 = repo.area.path().join("wt-1");
+    let wt2 = repo.area.path().join("wt-2");
+    repo.git(&["worktree", "add", "-b", "branch-1", wt1.to_str().unwrap()]);
+    repo.git(&["worktree", "add", "-b", "branch-2", wt2.to_str().unwrap()]);
+    let wt1 = wt1.canonicalize().unwrap();
+    let wt2 = wt2.canonicalize().unwrap();
+
+    let (watch, seen) = watcher();
+    let both = watch.follow_project(&[available("w-wt1", &wt1), available("w-wt2", &wt2)]);
+    assert_eq!(
+        both.iter().map(|s| &s.state).collect::<Vec<_>>(),
+        vec![
+            &WatchState::Watching {
+                workspace_id: "w-wt1".to_owned(),
+            },
+            &WatchState::Watching {
+                workspace_id: "w-wt2".to_owned(),
+            },
+        ]
+    );
+
+    // 两个 worktree 共享同一 common .git：先确认两边都收到元数据事件。
+    repo.git(&["branch", "shared-before-unload"]);
+    let before_ref = repo
+        .root
+        .join(".git/refs/heads/shared-before-unload")
+        .canonicalize()
+        .unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|e| names_for(e, "w-wt1", &before_ref))
+            && events.iter().any(|e| names_for(e, "w-wt2", &before_ref))
+    });
+    assert!(
+        events.iter().any(|e| names_for(e, "w-wt1", &before_ref))
+            && events.iter().any(|e| names_for(e, "w-wt2", &before_ref)),
+        "both worktrees receive shared .git metadata events: {events:?}"
+    );
+
+    // 卸载 wt-1（只保留 wt-2）；共享 .git 的元数据监听对 wt-2 必须不受任何影响。
+    let remaining = watch.follow_project(&[available("w-wt2", &wt2)]);
+    assert_eq!(
+        remaining,
+        vec![durio_protocol::app::WorkspaceWatchState {
+            workspace_id: "w-wt2".to_owned(),
+            state: WatchState::Watching {
+                workspace_id: "w-wt2".to_owned(),
+            },
+        }]
+    );
+    seen.lock().unwrap().clear();
+
+    repo.git(&["branch", "shared-after-unload"]);
+    let after_ref = repo
+        .root
+        .join(".git/refs/heads/shared-after-unload")
+        .canonicalize()
+        .unwrap();
+    let after = wait(&seen, |events| {
+        events.iter().any(|e| names_for(e, "w-wt2", &after_ref))
+    });
+    assert!(
+        after.iter().any(|e| names_for(e, "w-wt2", &after_ref)),
+        "wt-2 must keep receiving shared .git events after wt-1 is unloaded: {after:?}"
+    );
+    assert!(
+        !after.iter().any(|e| matches!(
+            e,
+            FileWatchEvent::Changed { workspace_id, .. } | FileWatchEvent::Resync { workspace_id, .. }
+                if workspace_id == "w-wt1"
+        )),
+        "unloaded wt-1 must emit no further events: {after:?}"
+    );
+}
+
+#[test]
+fn refresh_git_metadata_for_and_set_external_git_for_only_update_target_workspace() {
+    use crate::test_support::git::GitFixture;
+
+    let repo = GitFixture::new();
+    repo.write("a.txt", "base\n");
+    repo.commit();
+    let plain_a = repo.area.path().join("plain-a");
+    let plain_b = repo.area.path().join("plain-b");
+    std::fs::create_dir(&plain_a).unwrap();
+    std::fs::create_dir(&plain_b).unwrap();
+    let plain_a = plain_a.canonicalize().unwrap();
+    let plain_b = plain_b.canonicalize().unwrap();
+
+    let (watch, seen) = watcher();
+    watch.follow_project(&[available("w-a", &plain_a), available("w-b", &plain_b)]);
+    seen.lock().unwrap().clear();
+
+    // 把 plain-a 绑定成 linked worktree，并仅刷新 w-a 的外部 Git 元数据监听。
+    repo.git(&["worktree", "add", "-b", "wt-a", plain_a.to_str().unwrap()]);
+    assert_eq!(
+        watch.refresh_git_metadata_for("w-a", &plain_a),
+        WatchState::Watching {
+            workspace_id: "w-a".to_owned(),
+        }
+    );
+    assert!(
+        seen.lock().unwrap().iter().any(|e| matches!(
+            e,
+            FileWatchEvent::Resync {
+                workspace_id,
+                cause: ResyncCause::Started
+            } if workspace_id == "w-a"
+        )),
+        "binding new metadata emits Started resync for w-a"
+    );
+    assert!(
+        !seen.lock().unwrap().iter().any(|e| matches!(
+            e,
+            FileWatchEvent::Resync { workspace_id, .. } if workspace_id == "w-b"
+        )),
+        "sibling w-b must not be disturbed when refreshing w-a"
+    );
+
+    // 未监听的 workspace_id 或 root 不匹配时必须返回 NotWatching，且绝不泄漏新监听器或发射事件。
+    let unwatched_dir = repo.area.path().join("unwatched");
+    std::fs::create_dir(&unwatched_dir).unwrap();
+    let unwatched_dir = unwatched_dir.canonicalize().unwrap();
+    seen.lock().unwrap().clear();
+    assert_eq!(
+        watch.refresh_git_metadata_for("w-unwatched", &unwatched_dir),
+        WatchState::NotWatching
+    );
+    assert_eq!(
+        watch.refresh_git_metadata_for("w-a", &plain_b),
+        WatchState::NotWatching
+    );
+    let probe = unwatched_dir.join("probe.txt");
+    std::fs::write(&probe, b"must not watch\n").unwrap();
+    std::thread::sleep(Duration::from_millis(120));
+    let leaked: Vec<_> = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| match e {
+            FileWatchEvent::Changed {
+                workspace_id,
+                paths,
+            } => {
+                workspace_id == "w-unwatched"
+                    || paths
+                        .iter()
+                        .any(|p| p.starts_with(unwatched_dir.to_str().unwrap()))
+            }
+            FileWatchEvent::Resync { workspace_id, .. } => {
+                workspace_id == "w-unwatched" || workspace_id == "w-a"
+            }
+        })
+        .cloned()
+        .collect();
+    assert!(
+        leaked.is_empty(),
+        "unwatched or mismatched refresh_git_metadata_for must not spawn a watcher or resync: {leaked:?}"
+    );
+
+    // 用 set_external_git_for 清除 w-a 的外部监听；未监听的 w-unknown 返回 NotWatching；w-b 照常收到事件。
+    assert_eq!(
+        watch.set_external_git_for("w-unknown", None),
+        WatchState::NotWatching
+    );
+    assert_eq!(
+        watch.set_external_git_for("w-a", None),
+        WatchState::Watching {
+            workspace_id: "w-a".to_owned(),
+        }
+    );
+    let sibling_file = plain_b.join("untouched.txt");
+    std::fs::write(&sibling_file, b"still watched\n").unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|e| names_for(e, "w-b", &sibling_file))
+    });
+    assert!(
+        events.iter().any(|e| names_for(e, "w-b", &sibling_file)),
+        "sibling w-b remains actively watched: {events:?}"
+    );
+    watch.unwatch_workspace("w-a");
+    let sibling_file_2 = plain_b.join("still-here.txt");
+    std::fs::write(&sibling_file_2, b"still here\n").unwrap();
+    let events_after = wait(&seen, |events| {
+        events.iter().any(|e| names_for(e, "w-b", &sibling_file_2))
+    });
+    assert!(
+        events_after
+            .iter()
+            .any(|e| names_for(e, "w-b", &sibling_file_2)),
+        "unwatching w-a preserves w-b: {events_after:?}"
+    );
+}

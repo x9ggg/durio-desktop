@@ -447,10 +447,6 @@ impl CoreStore {
     }
 
     /// 按显式 `workspace_id` 读取未移除 Workspace 及其登记目录身份（票 145 多根解析原语）。
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "票 145 多根解析原语，供票 147／149 消费")
-    )]
     pub fn registered_workspace(
         &self,
         workspace_id: &str,

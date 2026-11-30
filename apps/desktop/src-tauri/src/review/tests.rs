@@ -282,6 +282,7 @@ impl Fx {
         let saved = self
             .editor
             .save(&SaveFile {
+                workspace_id: Some(self.workspace_id.clone()),
                 path: abs.to_str().unwrap().into(),
                 target: abs.to_str().unwrap().into(),
                 base,

@@ -58,6 +58,7 @@ fn save_as(fx: &Fx, path: &str, text: &str) {
         fx.r.editor
             .save_as(
                 &SaveAs {
+                    workspace_id: Some(fx.r.workspace_id.clone()),
                     path: path.to_owned(),
                     text: text.to_owned(),
                     encoding: TextEncoding::Utf8,
@@ -318,6 +319,7 @@ async fn a_save_through_an_alias_of_a_pi_target_holds_the_restore() {
     let saved =
         fx.r.editor
             .save(&SaveFile {
+                workspace_id: Some(fx.r.workspace_id.clone()),
                 path: fx.r.ws.join("link.txt").display().to_string(),
                 target: real.display().to_string(),
                 base: sha(b"agent\n"),
@@ -651,6 +653,7 @@ async fn a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore()
     let failed =
         fx.r.editor
             .save(&SaveFile {
+                workspace_id: Some(fx.r.workspace_id.clone()),
                 path: path.clone(),
                 target: path,
                 base: sha(b"agent\n"),

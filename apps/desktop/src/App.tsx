@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  type AddWorkspace,
   type ArchiveProjectOutcome,
   type AttachmentRequest,
   type GatewayStatus,
@@ -413,7 +414,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
         : (primaryWorkspace(currentProject) ?? null);
 
   const editor = useEditor(currentProject);
-  const files = useFiles(currentWorkspace, editor.state, editor.editor, editor.binding);
+  const files = useFiles(currentProject, editor.state, editor.editor, editor.binding);
   const next = useNextTurn(currentWorkspace?.workspace.id);
   const [reviewSession, setReviewSession] = useState<ReviewSession>({ state: 'none' });
   const panel = workbenchPanel(
@@ -426,11 +427,11 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
     currentProject?.project,
   );
   const watchWorkspaceId = currentWorkspace?.workspace.id;
-  const sync = editor.state.sync;
+  const sync = (watchWorkspaceId ? editor.state.syncByWorkspace?.[watchWorkspaceId] : undefined) ?? editor.state.sync;
   const watchKind =
     sync?.kind === 'unavailable' && watchWorkspaceId
       ? 'unavailable'
-      : (sync?.kind === 'watching' || sync?.kind === 'resyncing') && watchWorkspaceId
+      : (sync?.kind === 'watching' || sync?.kind === 'resyncing' || sync?.kind === 'partial') && watchWorkspaceId
         ? 'watching'
         : 'notWatching';
   const watchDetail = sync?.kind === 'unavailable' ? sync.detail : undefined;
@@ -515,7 +516,31 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
         {showProjectPage && currentProject && projectPageRenderer(currentProject)}
         <div hidden={showProjectPage} className="flex min-w-0 flex-col gap-6">
           <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
-          <EditorPanel workspace={currentWorkspace} {...editor} />
+          <EditorPanel
+            workspace={currentWorkspace}
+            project={currentProject}
+            onAddWorkspace={
+              currentProject
+                ? async () => {
+                    const outcome = await invoke<AddWorkspace>('add_workspace', {
+                      projectId: currentProject.project.id,
+                    });
+                    if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+                      await projects.refresh();
+                    }
+                    return outcome;
+                  }
+                : undefined
+            }
+            onSwitchProject={async (projectId) => {
+              await projects.switchProject(projectId);
+            }}
+            onUnarchiveProject={async (projectId) => {
+              await projects.unarchiveProject(projectId);
+              await projects.switchProject(projectId);
+            }}
+            {...editor}
+          />
           <RunsPanel
             workspace={currentWorkspace}
             buffers={editor}

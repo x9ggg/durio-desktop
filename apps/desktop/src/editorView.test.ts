@@ -10,8 +10,10 @@ import type {
   OpenFile,
   OpenedFile,
   ProjectTabLayout,
+  ProjectWatchState,
   ReadOnly,
   RecoveredDraft,
+  SaveAs,
   SaveFile,
   SaveOutcome,
   SaveProjectTabs,
@@ -20,6 +22,7 @@ import type {
 import {
   MAX_TABS,
   activeView,
+  aggregateSync,
   editorMode,
   fileProblemText,
   formatSize,
@@ -30,6 +33,7 @@ import {
   readOnlyText,
   refusalText,
   saveProblem,
+  syncView,
   tabsView,
   followEditor,
   isDirty,
@@ -514,8 +518,8 @@ test('the file header says where the file is, how it was reached, what can be do
   await h.load(outside);
   const view = headerView(h.tab('/elsewhere/x.txt'), LANGUAGES);
   assert.deepEqual(
-    [view.title, view.via, view.outside, view.editable, view.external],
-    ['/elsewhere/x.txt', '', true, false, false],
+    [view.title, view.via, view.outside, view.editable, view.external, view.canAddWorkspace],
+    ['/elsewhere/x.txt', '', true, false, true, true],
   );
 
   await h.load(file('/ws/odd.txt', v('o'), textContent('o', { encoding: null, readOnly: { kind: 'undecodable' } })));
@@ -1215,4 +1219,341 @@ test('ticket 143: discarding a damaged draft from a non-primary workspace target
   await h.editor.discardDraft('/projM2/bad.ts');
   assert.deepEqual(h.dropCalls, [{ workspaceId: 'wM2', target: '/projM2/bad.ts' }]);
   assert.deepEqual(h.last().recovery?.damaged, []);
+});
+
+// —— 票 146：多根打开／保存／另存为显式 workspaceId、多根监听隔离与 OutsideWorkspace 闭环 ——
+
+test('ticket 146: opening, saving and saving-as a file in a sibling workspace carries explicit workspaceId', async () => {
+  const opens: Array<{ path: string; asText: boolean; workspaceId?: string }> = [];
+  const saves: SaveFile[] = [];
+  const saveAsCalls: SaveAs[] = [];
+  const states: EditorState[] = [];
+
+  const fileW2: OpenedFile = {
+    workspaceId: 'w2',
+    path: '/ws2/src/app.ts',
+    target: '/ws2/src/app.ts',
+    inWorkspace: 'src/app.ts',
+    version: v('aaa'),
+    content: textContent('hello\n'),
+  };
+  const copyW2: OpenedFile = {
+    workspaceId: 'w2',
+    path: '/ws2/src/copy.ts',
+    target: '/ws2/src/copy.ts',
+    inWorkspace: 'src/copy.ts',
+    version: v('ccc'),
+    content: textContent('updated\n'),
+  };
+
+  const editor = followEditor(
+    {
+      open: async (path, asText, workspaceId) => {
+        opens.push({ path, asText, workspaceId });
+        return { outcome: 'opened', file: structuredClone(fileW2) };
+      },
+      save: async (request) => {
+        saves.push(request);
+        return { outcome: 'saved', version: v('bbb') };
+      },
+      check: async () => [{ state: 'present', version: v('bbb') }],
+      saveAs: async (request) => {
+        saveAsCalls.push(request);
+        return { outcome: 'saved', file: structuredClone(copyW2) };
+      },
+      putDraft: async () => 1,
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd',
+      answerProbe: async () => {},
+      answerGate: async () => {},
+    },
+    (s) => states.push(s),
+  );
+
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'w1', workspaceIds: ['w1', 'w2'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [
+        { workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } },
+        { workspaceId: 'w2', state: { state: 'watching', workspaceId: 'w2' } },
+      ],
+    }),
+  );
+
+  await editor.navigate('src/app.ts', undefined, 'w2');
+  assert.deepEqual(opens.at(-1), { path: 'src/app.ts', asText: false, workspaceId: 'w2' });
+  const tab = states.at(-1)!.tabs.find((t) => t.key === '/ws2/src/app.ts')!;
+  assert.equal(tab.workspaceId, 'w2');
+
+  editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+  editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+  await editor.save(tab.key, { generation: tab.generation, text: 'updated\n', revision: 2, eol: 'lf' });
+  assert.equal(saves.at(-1)?.workspaceId, 'w2');
+
+  editor.startSaveAs(tab.key);
+  await editor.saveAs('src/copy.ts', { generation: tab.generation, text: 'updated\n', revision: 2, eol: 'lf' });
+  assert.equal(saveAsCalls.at(-1)?.workspaceId, 'w2');
+  assert.equal(states.at(-1)!.tabs.find((t) => t.key === '/ws2/src/copy.ts')?.workspaceId, 'w2');
+});
+
+test('ticket 146: ProjectWatchState partial failure and per-root resync stay isolated across sibling workspaces', async () => {
+  const checked: string[][] = [];
+  const states: EditorState[] = [];
+  const filesByPath = new Map<string, OpenedFile>([
+    [
+      '/ws1/a.ts',
+      {
+        workspaceId: 'w1',
+        path: '/ws1/a.ts',
+        target: '/ws1/a.ts',
+        inWorkspace: 'a.ts',
+        version: v('v1'),
+        content: textContent('1\n'),
+      },
+    ],
+    [
+      '/ws2/b.ts',
+      {
+        workspaceId: 'w2',
+        path: '/ws2/b.ts',
+        target: '/ws2/b.ts',
+        inWorkspace: 'b.ts',
+        version: v('v2'),
+        content: textContent('2\n'),
+      },
+    ],
+  ]);
+
+  const editor = followEditor(
+    {
+      open: async (path) => ({ outcome: 'opened', file: structuredClone(filesByPath.get(path)!) }),
+      save: async () => ({ outcome: 'saved', version: v('saved') }),
+      check: async (files) => {
+        checked.push(files.map((f) => f.target));
+        return files.map((f) => ({ state: 'present', version: filesByPath.get(f.target)!.version }));
+      },
+      saveAs: async () => ({ outcome: 'exists', path: '' }),
+      putDraft: async () => 1,
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd',
+      answerProbe: async () => {},
+      answerGate: async () => {},
+    },
+    (s) => states.push(s),
+  );
+
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'w1', workspaceIds: ['w1', 'w2'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [
+        { workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } },
+        { workspaceId: 'w2', state: { state: 'unavailable', workspaceId: 'w2', detail: 'ENOENT' } },
+      ],
+    }),
+  );
+
+  assert.deepEqual(states.at(-1)!.syncByWorkspace, {
+    w1: { kind: 'watching' },
+    w2: { kind: 'unavailable', detail: 'ENOENT' },
+  });
+  assert.equal(states.at(-1)!.sync?.kind, 'partial');
+  assert.match(syncView(states.at(-1)!.sync).text, /1 个工作目录监听中，1 个不可用：ENOENT/);
+
+  // Both roots recover to watching.
+  editor.watchState({
+    projectId: 'p1',
+    workspaces: [
+      { workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } },
+      { workspaceId: 'w2', state: { state: 'watching', workspaceId: 'w2' } },
+    ],
+  });
+  assert.equal(states.at(-1)!.sync?.kind, 'watching');
+
+  await editor.open('/ws1/a.ts', false, 'w1');
+  await editor.open('/ws2/b.ts', false, 'w2');
+  checked.length = 0;
+
+  // Dropped event (MustScanSubDirs) on w1 re-checks ONLY w1 tabs and leaves w2 untouched.
+  await editor.fileEvent({
+    kind: 'resync',
+    workspaceId: 'w1',
+    cause: { kind: 'dropped', detail: 'MustScanSubDirs' },
+  });
+  assert.deepEqual(checked, [['/ws1/a.ts']]);
+  assert.equal(states.at(-1)!.syncByWorkspace?.w1?.kind, 'watching');
+  assert.equal(states.at(-1)!.syncByWorkspace?.w2?.kind, 'watching');
+
+  // Failure on w1 degrades ONLY w1 while w2 stays watching.
+  await editor.fileEvent({
+    kind: 'resync',
+    workspaceId: 'w1',
+    cause: { kind: 'failed', detail: 'stream died' },
+  });
+  assert.deepEqual(states.at(-1)!.syncByWorkspace?.w1, { kind: 'unavailable', detail: 'stream died' });
+  assert.deepEqual(states.at(-1)!.syncByWorkspace?.w2, { kind: 'watching' });
+  assert.deepEqual(aggregateSync(states.at(-1)!.syncByWorkspace!), {
+    kind: 'partial',
+    watching: 1,
+    unavailable: 1,
+    detail: 'stream died',
+  });
+});
+
+test('ticket 146: outside-workspace file never persists drafts and becomes writable when reloaded after adding workspace', async () => {
+  const putDrafts: BufferDraft[] = [];
+  const savedLayouts: SaveProjectTabs[] = [];
+  const states: EditorState[] = [];
+  let added = false;
+
+  const editor = followEditor(
+    {
+      open: async () => ({
+        outcome: 'opened',
+        file: added
+          ? {
+              workspaceId: 'w-added',
+              path: '/external/notes.md',
+              target: '/external/notes.md',
+              inWorkspace: 'notes.md',
+              version: v('ext1'),
+              content: textContent('outside\n'),
+            }
+          : {
+              path: '/external/notes.md',
+              target: '/external/notes.md',
+              inWorkspace: null,
+              version: v('ext1'),
+              content: textContent('outside\n', { readOnly: { kind: 'outsideWorkspace' } }),
+            },
+      }),
+      save: async () => ({ outcome: 'saved', version: v('ext2') }),
+      check: async () => [],
+      saveAs: async () => ({ outcome: 'exists', path: '' }),
+      putDraft: async (draft) => {
+        putDrafts.push(draft);
+        return 1;
+      },
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd',
+      answerProbe: async () => {},
+      answerGate: async () => {},
+      saveProjectTabs: async (layout) => {
+        savedLayouts.push(layout);
+        return { ...layout, updatedAt: savedLayouts.length };
+      },
+    },
+    (s) => states.push(s),
+  );
+
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'w1', workspaceIds: ['w1'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [{ workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } }],
+    }),
+  );
+  await editor.open('/external/notes.md');
+  const outsideTab = states.at(-1)!.tabs[0]!;
+  assert.equal(outsideTab.workspaceId, undefined, 'outside-workspace file must not attach a workspace owner');
+  assert.equal(savedLayouts.at(-1)?.tabs[0]?.workspaceId, null);
+  const hv = headerView(outsideTab, LANGUAGES);
+  assert.equal(hv.outside, true);
+  assert.equal(hv.editable, false);
+  assert.equal(hv.external, true);
+  assert.equal(hv.canAddWorkspace, true);
+
+  editor.loaded(outsideTab.key, outsideTab.generation, { revision: 1, eol: 'lf' });
+  await editor.persist(outsideTab.key, {
+    generation: outsideTab.generation,
+    text: 'outside\n',
+    revision: 2,
+    eol: 'lf',
+  });
+  assert.deepEqual(putDrafts, [], 'outside-workspace file must never persist drafts');
+
+  // After adding /external as a Workspace of the Project, reloading turns the tab writable and persists updated ownership.
+  added = true;
+  await editor.reload(outsideTab.key);
+  const reloadedTab = states.at(-1)!.tabs[0]!;
+  assert.equal(reloadedTab.workspaceId, 'w-added');
+  assert.equal(headerView(reloadedTab, LANGUAGES).editable, true);
+  assert.equal(headerView(reloadedTab, LANGUAGES).outside, false);
+  assert.equal(
+    savedLayouts.at(-1)?.tabs[0]?.workspaceId,
+    'w-added',
+    'reloading an outside tab after adding its workspace must persist updated workspaceId in project tab layout',
+  );
+});
+
+test('ticket 146: switching projects clears syncByWorkspace immediately so stale events from previous project are ignored while restoring', async () => {
+  const checked: string[][] = [];
+  const states: EditorState[] = [];
+  const slowLoadLayout = Promise.withResolvers<ProjectTabLayout | null>();
+
+  const editor = followEditor(
+    {
+      open: async (path) => ({
+        outcome: 'opened',
+        file: {
+          workspaceId: path.startsWith('/p1') ? 'w1' : 'w2',
+          path,
+          target: path,
+          inWorkspace: 'a.ts',
+          version: v('v1'),
+          content: textContent('x\n'),
+        },
+      }),
+      save: async () => ({ outcome: 'saved', version: v('s') }),
+      check: async (files) => {
+        checked.push(files.map((f) => f.target));
+        return files.map(() => ({ state: 'present', version: v('v1') }));
+      },
+      saveAs: async () => ({ outcome: 'exists', path: '' }),
+      putDraft: async () => 1,
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd',
+      answerProbe: async () => {},
+      answerGate: async () => {},
+      loadProjectTabs: async (projectId) => (projectId === 'p2' ? slowLoadLayout.promise : null),
+    },
+    (s) => states.push(s),
+  );
+
+  await editor.projectChanged(
+    { projectId: 'p1', workspaceId: 'w1', workspaceIds: ['w1', 'w1b'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p1',
+      workspaces: [
+        { workspaceId: 'w1', state: { state: 'watching', workspaceId: 'w1' } },
+        { workspaceId: 'w1b', state: { state: 'watching', workspaceId: 'w1b' } },
+      ],
+    }),
+  );
+  assert.ok(states.at(-1)!.syncByWorkspace?.w1b);
+
+  // Switch to p2 while loadProjectTabs / watch_project is still in flight.
+  const switching = editor.projectChanged(
+    { projectId: 'p2', workspaceId: 'w2', workspaceIds: ['w2'] },
+    async (): Promise<ProjectWatchState> => ({
+      projectId: 'p2',
+      workspaces: [{ workspaceId: 'w2', state: { state: 'watching', workspaceId: 'w2' } }],
+    }),
+  );
+  assert.equal(states.at(-1)!.syncByWorkspace, undefined, 'syncByWorkspace must clear immediately on project switch');
+  assert.equal(states.at(-1)!.sync, undefined, 'sync must clear immediately on project switch');
+
+  // Stale FileWatchEvent from previous project workspace w1b must be ignored cleanly.
+  await editor.fileEvent({ kind: 'resync', workspaceId: 'w1b', cause: { kind: 'dropped', detail: 'stale' } });
+  assert.deepEqual(checked, []);
+  assert.equal(states.at(-1)!.sync, undefined, 'stale resync from old project must not mutate new project sync');
+
+  slowLoadLayout.resolve(null);
+  await switching;
+  assert.deepEqual(states.at(-1)!.syncByWorkspace, { w2: { kind: 'watching' } });
 });

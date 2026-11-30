@@ -637,7 +637,11 @@ export type OpenFile = { "outcome": "opened", file: OpenedFile, } | { "outcome":
  */
 export type OpenedFile = { 
 /**
- * 打开的路径：相对路径按当前 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
+ * 所属活动 Workspace ID（票 146）；文件不在当前 Project 任何活动 Workspace 内时省略。
+ */
+workspaceId?: string, 
+/**
+ * 打开的路径：相对路径按目标 Workspace 根目录拼成的绝对路径，其中的链接不解析。保存时按它重新解析。
  */
 path: string, 
 /**
@@ -645,7 +649,7 @@ path: string,
  */
 target: string, 
 /**
- * `target` 在当前 Workspace 内时相对根目录的路径；不在其中时为 None（「不在工作目录内」）。
+ * `target` 在所属 Workspace 内时相对根目录的路径；不在任何活动 Workspace 内时为 None（「不在工作目录内」）。
  */
 inWorkspace: string | null, 
 /**
@@ -691,9 +695,13 @@ export type FileRefusal = { "kind": "noWorkspace" } | { "kind": "workspaceUnavai
 export type FileProblem = { "kind": "missing", detail: string, } | { "kind": "osDenied", detail: string, } | { "kind": "permissionDenied", detail: string, } | { "kind": "other", detail: string, };
 
 /**
- * 保存一个编辑缓冲（票 50）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
+ * 保存一个编辑缓冲（票 50、票 146）：按 `path` 重新解析，核对它仍指向 `target` 且磁盘内容仍是 `base` 版本后写入。
  */
-export type SaveFile = { path: string, target: string, 
+export type SaveFile = { 
+/**
+ * 目标 Workspace ID（票 146）；显式提供时经 `begin_publication_for` 绑定该根。
+ */
+workspaceId?: string, path: string, target: string, 
 /**
  * 缓冲所依据的磁盘版本的 SHA-256。
  */
@@ -725,10 +733,14 @@ export type CheckFile = { path: string, target: string, };
 export type DiskState = { "state": "present", version: FileVersion, } | { "state": "deleted" } | { "state": "retargeted", now: string, } | { "state": "unreadable", reason: FileRefusal, };
 
 /**
- * 另存为（票 51）：把缓冲写成一个新文件。`path` 相对当前 Workspace 根目录或为绝对路径；目标必须在
- * Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
+ * 另存为（票 51、票 146）：把缓冲写成一个新文件。`path` 相对目标 Workspace 根目录或为绝对路径；目标必须在
+ * 目标 Workspace 内、尚不存在（不覆盖任何已有文件）。`decision` 是要求这次保存的未保存门控决定（若有）。
  */
-export type SaveAs = { path: string, text: string, encoding: TextEncoding, eol: LineEnding, decision: string | null, };
+export type SaveAs = { 
+/**
+ * 目标 Workspace ID（票 146）；显式提供时经 `begin_publication_for` 绑定该根。
+ */
+workspaceId?: string, path: string, text: string, encoding: TextEncoding, eol: LineEnding, decision: string | null, };
 
 /**
  * 另存为的结果。只有 `Saved` 新建并写入了文件。
@@ -746,6 +758,16 @@ export type ResyncCause = { "kind": "started" } | { "kind": "dropped", detail: s
  * 当前 Workspace 的监听状态。
  */
 export type WatchState = { "state": "notWatching" } | { "state": "watching", workspaceId: string, } | { "state": "unavailable", workspaceId: string, detail: string, };
+
+/**
+ * 单个 Workspace 的监听状态（票 146）。
+ */
+export type WorkspaceWatchState = { workspaceId: string, state: WatchState, };
+
+/**
+ * 当前 Project 内全部未移除 Workspace 的多根文件监听状态（票 146）。
+ */
+export type ProjectWatchState = { projectId: string | null, workspaces: Array<WorkspaceWatchState>, };
 
 /**
  * 文件树中一项本身的类型；链接不跟随（票 52）。
@@ -786,19 +808,38 @@ export type FileOperation = { "kind": "createFile", parent: string, name: string
 export type FileOperationOutcome = { "outcome": "done", path: string, absolute: string, previous: string | null, } | { "outcome": "exists", path: string, } | { "outcome": "changed", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "failed", problem: FileProblem, };
 
 /**
- * 一个读不到的文件或目录。
+ * 快速打开与全局搜索的范围（票 146）：默认当前工作目录，也可切换为整个项目。
  */
-export type UnreadablePath = { path: string, problem: FileProblem, };
+export type SearchScope = { "kind": "currentWorkspace", workspaceId: string, } | { "kind": "wholeProject", projectId: string, };
 
 /**
- * 快速打开的文件清单：此刻遍历当前 Workspace 得到（不依赖索引），遵守忽略规则与默认排除。
+ * 跨根遍历或搜索时因目录不可用而诚实跳过的 Workspace（票 146）。
  */
-export type ListFiles = { "outcome": "listed", files: Array<string>, truncated: boolean, unreadable: Array<UnreadablePath>, } | { "outcome": "notListed", reason: FileRefusal, };
+export type SkippedWorkspace = { workspaceId: string, workspaceLabel: string, rootPath: string, problem: DirectoryProblem, };
 
 /**
- * 一次全局搜索（票 22「全局搜索」，不含替换）。`include`／`exclude` 是相对根目录的 glob。
+ * 快速打开清单中的一项文件，携带来源 Workspace 标注（票 146）。
  */
-export type SearchQuery = { text: string, caseSensitive: boolean, wholeWord: boolean, regex: boolean, include: Array<string>, exclude: Array<string>, 
+export type ListedFile = { workspaceId: string, workspaceLabel: string, path: string, };
+
+/**
+ * 一个读不到的文件或目录，携带来源 Workspace 标注（票 146）。
+ */
+export type UnreadablePath = { workspaceId: string, workspaceLabel: string, path: string, problem: FileProblem, };
+
+/**
+ * 快速打开的文件清单：此刻遍历当前 Workspace 或整个项目得到（不依赖索引），遵守忽略规则与默认排除。
+ */
+export type ListFiles = { "outcome": "listed", files: Array<ListedFile>, truncated: boolean, unreadable: Array<UnreadablePath>, skippedWorkspaces: Array<SkippedWorkspace>, } | { "outcome": "notListed", reason: FileRefusal, };
+
+/**
+ * 一次全局搜索（票 22「全局搜索」，不含替换；票 146 多根范围）。`include`／`exclude` 是相对各根目录的 glob。
+ */
+export type SearchQuery = { 
+/**
+ * 搜索范围；缺省时默认当前选定 Workspace。
+ */
+scope?: SearchScope, text: string, caseSensitive: boolean, wholeWord: boolean, regex: boolean, include: Array<string>, exclude: Array<string>, 
 /**
  * 也搜索忽略规则与默认排除命中的文件（`.git` 仍不搜索）。
  */
@@ -807,9 +848,9 @@ includeIgnored: boolean, };
 export type SearchOutcome = { "outcome": "searched", files: Array<FileMatches>, stats: SearchStats, } | { "outcome": "invalidPattern", detail: string, } | { "outcome": "invalidGlob", glob: string, detail: string, } | { "outcome": "refused", reason: FileRefusal, };
 
 /**
- * 一个文件中的匹配，`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
+ * 一个文件中的匹配，携带来源 Workspace 标注；`version` 是搜索时读到的磁盘版本：之后文件变了，位置可能不再准确。
  */
-export type FileMatches = { path: string, version: FileVersion, matches: Array<TextMatch>, };
+export type FileMatches = { workspaceId: string, workspaceLabel: string, path: string, version: FileVersion, matches: Array<TextMatch>, };
 
 /**
  * 一处匹配：行、列从 1 开始，列与长度按 UTF-16 单元计（与编辑器一致）；`before`／`text`／`after`
@@ -825,7 +866,11 @@ export type SearchStats = { searched: number, matches: number,
 /**
  * 达到哪个上限后停止；结果不完整。
  */
-limit: SearchLimit | null, binary: number, tooLarge: number, restricted: number, links: number, unreadable: Array<UnreadablePath>, };
+limit: SearchLimit | null, binary: number, tooLarge: number, restricted: number, links: number, unreadable: Array<UnreadablePath>, 
+/**
+ * 整个项目搜索时因目录不可用而诚实跳过的 Workspace（票 146）。
+ */
+skippedWorkspaces: Array<SkippedWorkspace>, };
 
 /**
  * 搜索的上限（票 23）：10,000 处匹配、2,000 个文件、30 秒。

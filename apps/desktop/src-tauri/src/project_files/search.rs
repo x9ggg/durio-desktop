@@ -6,13 +6,13 @@ use std::path::Path;
 use std::time::Instant;
 
 use durio_protocol::app::{
-    FileMatches, SearchLimit, SearchOutcome, SearchQuery, SearchStats, TextMatch,
+    FileMatches, SearchLimit, SearchOutcome, SearchQuery, SearchStats, SkippedWorkspace, TextMatch,
 };
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::DirEntry;
 use regex::{Regex, RegexBuilder};
 
-use super::{Limits, relative_to, walk_failure, walker};
+use super::{Limits, ScopedRoot, relative_to, walk_failure, walker};
 use crate::editor::{Decoded, EDIT_BYTES, decode, version};
 use crate::workspace::ProtectedDirs;
 
@@ -22,8 +22,23 @@ const AFTER_CHARS: usize = 80;
 /// 匹配文本本身最多交回的字符数（长度仍按完整匹配计）。
 const MATCH_CHARS: usize = 200;
 
+enum SearchInputError {
+    InvalidPattern(String),
+    InvalidGlob { glob: String, detail: String },
+}
+
+impl SearchInputError {
+    fn into_outcome(self) -> SearchOutcome {
+        match self {
+            Self::InvalidPattern(detail) => SearchOutcome::InvalidPattern { detail },
+            Self::InvalidGlob { glob, detail } => SearchOutcome::InvalidGlob { glob, detail },
+        }
+    }
+}
+
 pub(super) fn run(
-    root: &Path,
+    roots: &[ScopedRoot],
+    skipped_workspaces: Vec<SkippedWorkspace>,
     query: &SearchQuery,
     limits: Limits,
     protected: &ProtectedDirs,
@@ -32,10 +47,9 @@ pub(super) fn run(
         .and_then(|pattern| Ok((pattern, globs(&query.include)?, globs(&query.exclude)?)));
     let (pattern, include, exclude) = match prepared {
         Ok(prepared) => prepared,
-        Err(outcome) => return outcome,
+        Err(error) => return error.into_outcome(),
     };
     let mut search = Search {
-        root,
         pattern,
         include,
         exclude,
@@ -52,16 +66,23 @@ pub(super) fn run(
             restricted: 0,
             links: 0,
             unreadable: Vec::new(),
+            skipped_workspaces,
         },
     };
-    for entry in walker(root, query.include_ignored, |_| true).build() {
+    'roots: for scoped in roots {
         if let Some(limit) = search.reached() {
             search.stats.limit = Some(limit);
             break;
         }
-        match entry {
-            Ok(entry) => search.entry(&entry),
-            Err(e) => search.stats.unreadable.push(walk_failure(root, &e)),
+        for entry in walker(&scoped.root, query.include_ignored, |_| true).build() {
+            if let Some(limit) = search.reached() {
+                search.stats.limit = Some(limit);
+                break 'roots;
+            }
+            match entry {
+                Ok(entry) => search.entry(scoped, &entry),
+                Err(e) => search.stats.unreadable.push(walk_failure(scoped, &e)),
+            }
         }
     }
     SearchOutcome::Searched {
@@ -71,10 +92,9 @@ pub(super) fn run(
 }
 
 /// 搜索模式：非正则时按字面；整词时两端要求单词边界；不区分大小写时忽略大小写。
-fn pattern(query: &SearchQuery) -> Result<Regex, SearchOutcome> {
-    let invalid = |detail: String| SearchOutcome::InvalidPattern { detail };
+fn pattern(query: &SearchQuery) -> Result<Regex, SearchInputError> {
     if query.text.is_empty() {
-        return Err(invalid("搜索内容为空".to_owned()));
+        return Err(SearchInputError::InvalidPattern("搜索内容为空".to_owned()));
     }
     let text = if query.regex {
         query.text.clone()
@@ -89,26 +109,25 @@ fn pattern(query: &SearchQuery) -> Result<Regex, SearchOutcome> {
     RegexBuilder::new(&text)
         .case_insensitive(!query.case_sensitive)
         .build()
-        .map_err(|e| invalid(e.to_string()))
+        .map_err(|e| SearchInputError::InvalidPattern(e.to_string()))
 }
 
-fn globs(patterns: &[String]) -> Result<GlobSet, SearchOutcome> {
+fn globs(patterns: &[String]) -> Result<GlobSet, SearchInputError> {
     let mut set = GlobSetBuilder::new();
     for pattern in patterns {
-        let glob = Glob::new(pattern).map_err(|e| SearchOutcome::InvalidGlob {
+        let glob = Glob::new(pattern).map_err(|e| SearchInputError::InvalidGlob {
             glob: pattern.clone(),
             detail: e.to_string(),
         })?;
         set.add(glob);
     }
-    set.build().map_err(|e| SearchOutcome::InvalidGlob {
+    set.build().map_err(|e| SearchInputError::InvalidGlob {
         glob: patterns.join(", "),
         detail: e.to_string(),
     })
 }
 
 struct Search<'a> {
-    root: &'a Path,
     pattern: Regex,
     include: GlobSet,
     exclude: GlobSet,
@@ -133,11 +152,11 @@ impl Search<'_> {
         }
     }
 
-    fn entry(&mut self, entry: &DirEntry) {
+    fn entry(&mut self, scoped: &ScopedRoot, entry: &DirEntry) {
         let Some(file_type) = entry.file_type().filter(|t| !t.is_dir()) else {
             return;
         };
-        let rel = relative_to(self.root, entry.path());
+        let rel = relative_to(&scoped.root, entry.path());
         let included = self.include.is_empty() || self.include.is_match(&rel);
         if !included || self.exclude.is_match(&rel) {
             return;
@@ -145,7 +164,7 @@ impl Search<'_> {
         if file_type.is_symlink() {
             self.link(entry.path());
         } else if file_type.is_file() {
-            self.file(entry.path(), rel);
+            self.file(scoped, entry.path(), rel);
         }
     }
 
@@ -161,7 +180,7 @@ impl Search<'_> {
         }
     }
 
-    fn file(&mut self, path: &Path, rel: String) {
+    fn file(&mut self, scoped: &ScopedRoot, path: &Path, rel: String) {
         let read = std::fs::metadata(path).and_then(|m| {
             if m.len() > EDIT_BYTES {
                 Ok(None)
@@ -177,6 +196,8 @@ impl Search<'_> {
                     .stats
                     .unreadable
                     .push(durio_protocol::app::UnreadablePath {
+                        workspace_id: scoped.workspace_id.clone(),
+                        workspace_label: scoped.workspace_label.clone(),
                         path: rel,
                         problem: crate::workspace::access_problem(&e),
                     });
@@ -189,6 +210,8 @@ impl Search<'_> {
         let matches = self.scan(&text);
         if !matches.is_empty() {
             self.files.push(FileMatches {
+                workspace_id: scoped.workspace_id.clone(),
+                workspace_label: scoped.workspace_label.clone(),
                 path: rel,
                 version: version(&bytes),
                 matches,
