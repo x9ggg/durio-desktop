@@ -21,6 +21,12 @@ impl super::Restore {
             .review_batch(batch_id)
             .map_err(|error| error.to_string())?
             .ok_or("批次不存在或不可审阅")?;
+        if batch.workspace_removed {
+            return Err("所属 Workspace 已移除，历史批次仅保留只读审阅，禁止恢复写入".into());
+        }
+        if batch.relocation_identity_broken {
+            return Err(crate::review::RELOCATION_READ_ONLY_REASON.to_owned());
+        }
         let captured = store
             .checkpoint_git_capture(&batch.baseline_id)
             .map_err(|error| error.to_string())?;

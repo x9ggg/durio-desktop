@@ -14,7 +14,9 @@ async fn a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_t
         .workbench
         .open(async { Ok(Some(terminal_root.clone())) })
         .await;
+    let terminal_ws = fx.host.workbench.current().unwrap().unwrap().workspace.id;
     let terminal = fx.host.terminals.start(&StartTerminal {
+        workspace_id: terminal_ws,
         command: r#"trap 'printf "DURIO_TERMINAL_STOP_SEEN\n"; exit 7' TERM; echo $$ > terminal-ready.pid; end=$((SECONDS+12)); while [ ! -e terminal-go ] && [ "$SECONDS" -lt "$end" ]; do sleep 0.02; done; [ -e terminal-go ] || exit 91; printf 'DURIO_TERMINAL_GO\n'; exit 0"#.into(),
         mode: TerminalMode::Pipes,
         service_port: None,

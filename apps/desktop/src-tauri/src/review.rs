@@ -44,6 +44,10 @@ use crate::workspace_files::{
 /// Inline Diff 按文本比较的上限；更大的文件只比较版本。
 const DIFF_BYTES: usize = 5 * 1024 * 1024;
 
+/// Q3 裁定：不同目录对象重新定位后，此前历史批次的只读审阅与恢复拒绝原因（单一事实来源，票 147）。
+pub(crate) const RELOCATION_READ_ONLY_REASON: &str =
+    "工作目录已重新定位到不同目录对象，此前捕获的历史批次仅保留只读审阅，不能自动写回恢复";
+
 /// 写入者收束后、释放写入归属前：捕获批次结果并记下。已有持久结果时成功返回，不重新捕获/插入；未决门禁优先。
 pub fn record_result(
     store: &Mutex<CoreStore>,
@@ -196,6 +200,24 @@ impl Review {
         rows.into_iter().map(|row| self.review(row)).collect()
     }
 
+    /// 当前 Session 在同 Project 内覆盖全部 Workspace（含已软移除 Workspace）的可审阅批次，最近的在前（票 147）。
+    pub fn batches_for_session(&self, session_id: &str) -> Result<Vec<BatchReview>, String> {
+        let rows = self
+            .store()?
+            .review_batches_for_session(session_id)
+            .map_err(unread)?;
+        rows.into_iter().map(|row| self.review(row)).collect()
+    }
+
+    /// 同 Project 内全部 Workspace（含已软移除 Workspace）的可审阅批次，最近的在前（票 147）。
+    pub fn batches_for_project(&self, project_id: &str) -> Result<Vec<BatchReview>, String> {
+        let rows = self
+            .store()?
+            .review_batches_for_project(project_id)
+            .map_err(unread)?;
+        rows.into_iter().map(|row| self.review(row)).collect()
+    }
+
     /// 固定或取消固定一个批次（票 127）：固定的批次检查点不参与保留规则；接受改动不等于固定。
     pub fn pin(&self, batch_id: &str, pinned: bool) -> Result<(), String> {
         let store = &mut *self.store()?;
@@ -232,6 +254,9 @@ impl Review {
             None => Vec::new(),
         };
         let restores = self.store()?.restores(&row.id).map_err(unread)?;
+        let relocation_read_only = row.relocation_identity_broken;
+        let relocation_read_only_reason =
+            relocation_read_only.then(|| RELOCATION_READ_ONLY_REASON.to_owned());
         Ok(BatchReview {
             restores,
             checkpoint_cleared_at: row.checkpoint_cleared_at,
@@ -241,6 +266,11 @@ impl Review {
             }),
             batch_id: row.id,
             run_id: row.run_id,
+            workspace_id: row.workspace_id,
+            workspace_label: row.workspace_label,
+            workspace_removed: row.workspace_removed,
+            relocation_read_only,
+            relocation_read_only_reason,
             seq: row.seq,
             state: row.state,
             opened_at: row.opened_at,
@@ -389,10 +419,16 @@ impl Review {
         }
         let (changes, captured_at) = diff_batch_snapshot(snapshot);
         let store = self.store()?;
-        let root = Path::new(&row.root.path);
+        let current_root = Path::new(&row.root.path);
+        let captured_root = Path::new(&row.captured_root_path);
         let at = |path: &str| -> rusqlite::Result<Writes> {
+            let mut saves = store.written_saves(&saved_path(current_root, path))?;
+            if captured_root != current_root {
+                saves.extend(store.written_saves(&saved_path(captured_root, path))?);
+                saves.sort_by_key(|save| save.ended_at);
+            }
             Ok(Writes {
-                saves: store.written_saves(&saved_path(root, path))?,
+                saves,
                 restores: store.restored_writes(&row.id, path)?,
             })
         };
@@ -440,7 +476,7 @@ pub(crate) fn read_batch_snapshot(
         return Ok(None);
     }
     let writers = Writers {
-        root: PathBuf::from(&row.root.path),
+        root: PathBuf::from(&row.captured_root_path),
         recorded: store.batch_writers(row, *captured_at).map_err(unread)?,
     };
     Ok(Some(BatchSnapshot {

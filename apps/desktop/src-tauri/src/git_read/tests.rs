@@ -707,3 +707,175 @@ fn an_unstaged_rename_uses_its_destination_in_the_tree() {
         }]
     );
 }
+
+/// 票 147：同 Project 含 2 个 Git 仓库＋1 个非 Git 目录时，并发读取 `git_tree_status`、分支与历史均成功且互不报错，
+/// 且 `refresh_workspace` 不覆盖其他根的监听；已软移除或目录不可用的 Workspace 按显式 `workspace_id` 拒绝。
+#[tokio::test]
+async fn concurrent_multi_root_git_reads_succeed_across_two_repos_and_non_git_dir() {
+    use durio_protocol::app::{AddWorkspace, OpenWorkspace};
+    use durio_protocol::git_history::{GitHistoryRead, GitHistoryRequest};
+    use std::sync::Arc;
+
+    let repo_a = GitFixture::new();
+    repo_a.write("a.txt", "alpha-v1\n");
+    repo_a.commit();
+    repo_a.write("a.txt", "alpha-v2\n");
+
+    let repo_b_dir = repo_a.area.path().join("repo-b");
+    std::fs::create_dir_all(&repo_b_dir).unwrap();
+    repo_a.git_at(&repo_b_dir, &["init", "-b", "feature-b"]);
+    repo_a.git_at(&repo_b_dir, &["config", "user.name", "Test"]);
+    repo_a.git_at(&repo_b_dir, &["config", "user.email", "test@example.com"]);
+    std::fs::write(repo_b_dir.join("b.txt"), "beta-v1\n").unwrap();
+    repo_a.git_at(&repo_b_dir, &["add", "b.txt"]);
+    repo_a.git_at(&repo_b_dir, &["commit", "-qm", "init-b"]);
+    std::fs::write(repo_b_dir.join("b.txt"), "beta-v2\n").unwrap();
+
+    let plain_dir = repo_a.area.path().join("plain-notes");
+    std::fs::create_dir_all(&plain_dir).unwrap();
+    std::fs::write(plain_dir.join("notes.txt"), "plain\n").unwrap();
+
+    let workbench = Arc::new(repo_a.workbench());
+    let OpenWorkspace::Opened {
+        view: view_a,
+        project,
+        ..
+    } = workbench
+        .open(async { Ok(Some(repo_a.root.clone())) })
+        .await
+    else {
+        panic!("expected repo A opened");
+    };
+    let AddWorkspace::Added { view: view_b, .. } = workbench
+        .add_workspace(&project.id, async { Ok(Some(repo_b_dir.clone())) })
+        .await
+    else {
+        panic!("expected repo B added to same project");
+    };
+    let AddWorkspace::Added { view: view_c, .. } = workbench
+        .add_workspace(&project.id, async { Ok(Some(plain_dir.clone())) })
+        .await
+    else {
+        panic!("expected plain dir added to same project");
+    };
+
+    // Repo A stays current/active while all 3 workspaces are read concurrently.
+    let watch = Arc::new(crate::file_watch::FileWatch::new(Arc::new(|_| {})));
+    let ws_a = view_a.workspace.id.clone();
+    let ws_b = view_b.workspace.id.clone();
+    let ws_c = view_c.workspace.id.clone();
+
+    let handles: Vec<_> = [
+        (ws_a.clone(), "a"),
+        (ws_b.clone(), "b"),
+        (ws_c.clone(), "c"),
+    ]
+    .into_iter()
+    .map(|(ws, kind)| {
+        let wb = workbench.clone();
+        let fw = watch.clone();
+        std::thread::spawn(move || {
+            for _ in 0..4 {
+                let status = refresh_workspace(&wb, &fw, &ws).unwrap();
+                match kind {
+                    "a" => {
+                        let GitTreeStatus::Ready { repository, .. } = status else {
+                            panic!("repo A must be Ready, got {status:?}");
+                        };
+                        assert_eq!(repository.head, GitHead::Branch { name: "main".into() });
+                        let branches = workspace_branches(&wb, &ws).unwrap();
+                        assert_eq!(branches.head, GitHead::Branch { name: "main".into() });
+                        let GitHistoryRead::Page { page } = workspace_history(
+                            &wb,
+                            &ws,
+                            GitHistoryRequest::Page { cursor: None },
+                        )
+                        .unwrap() else {
+                            panic!("expected history page for repo A");
+                        };
+                        assert_eq!(page.commits.len(), 1);
+                        let diff = workspace_diff(&wb, &ws, "a.txt", GitComparison::WorktreeToHead)
+                            .unwrap();
+                        assert_eq!(diff.path, "a.txt");
+                    }
+                    "b" => {
+                        let GitTreeStatus::Ready { repository, .. } = status else {
+                            panic!("repo B must be Ready, got {status:?}");
+                        };
+                        assert_eq!(
+                            repository.head,
+                            GitHead::Branch {
+                                name: "feature-b".into()
+                            }
+                        );
+                        let branches = workspace_branches(&wb, &ws).unwrap();
+                        assert_eq!(
+                            branches.head,
+                            GitHead::Branch {
+                                name: "feature-b".into()
+                            }
+                        );
+                        let GitHistoryRead::Page { page } = workspace_history(
+                            &wb,
+                            &ws,
+                            GitHistoryRequest::Page { cursor: None },
+                        )
+                        .unwrap() else {
+                            panic!("expected history page for repo B");
+                        };
+                        assert_eq!(page.commits.len(), 1);
+                        assert_eq!(page.commits[0].title, "init-b");
+                        let diff = workspace_diff(&wb, &ws, "b.txt", GitComparison::WorktreeToHead)
+                            .unwrap();
+                        assert_eq!(diff.path, "b.txt");
+                    }
+                    "c" => {
+                        assert!(matches!(status, GitTreeStatus::NotRepository { .. }));
+                        let branch_err = workspace_branches(&wb, &ws).unwrap_err();
+                        assert!(
+                            !branch_err.contains("当前 Workspace 已改变"),
+                            "non-git error must not report singleton mismatch: {branch_err}"
+                        );
+                        let history_err = workspace_history(
+                            &wb,
+                            &ws,
+                            GitHistoryRequest::Page { cursor: None },
+                        )
+                        .unwrap_err();
+                        assert!(
+                            !history_err.contains("当前 Workspace 已改变"),
+                            "non-git history error must not report singleton mismatch: {history_err}"
+                        );
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        })
+    })
+    .collect();
+
+    for handle in handles {
+        handle.join().unwrap();
+    }
+
+    // Soft-removed Workspace is refused by explicit workspace_id lookup.
+    workbench
+        .store()
+        .lock()
+        .unwrap()
+        .inject_failure_for_test(&format!(
+            "UPDATE workspace SET removed_at = 12345 WHERE id = '{ws_b}'"
+        ));
+    let removed_err = workspace_status(&workbench, &ws_b).unwrap_err();
+    assert!(removed_err.contains("不存在或已移除"), "{removed_err}");
+    assert!(
+        workspace_diff(&workbench, &ws_b, "b.txt", GitComparison::WorktreeToHead)
+            .unwrap_err()
+            .contains("不存在或已移除")
+    );
+
+    // Unavailable Workspace (directory deleted) is refused cleanly.
+    std::fs::remove_dir_all(&plain_dir).unwrap();
+    let unavailable_err = workspace_status(&workbench, &ws_c).unwrap_err();
+    assert!(unavailable_err.contains("不可读"), "{unavailable_err}");
+}

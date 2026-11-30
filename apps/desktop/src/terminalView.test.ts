@@ -19,6 +19,7 @@ import {
   followScreen,
   followTerminals,
   jobStatus,
+  mergeProjectAndActiveTerminals,
   rendered,
   rowLabels,
   screenCaption,
@@ -26,6 +27,7 @@ import {
   shownTerminal,
   startRequest,
   terminalControls,
+  terminalGroups,
   terminalStatus,
   type ScreenDeps,
   type TerminalDeps,
@@ -51,6 +53,8 @@ const instance = (over: Partial<TerminalInstanceView> = {}): TerminalInstanceVie
 const terminal = (over: Partial<TerminalInstanceView> = {}, pty = true): TerminalView => ({
   sessionId: 's1',
   workspaceId: 'w1',
+  workspaceLabel: 'ws',
+  workspaceRemoved: false,
   command: 'pnpm test',
   pty,
   createdAt: 0,
@@ -288,7 +292,7 @@ test('start, restart and stop go to the host and the list is read back from it',
     (s) => states.push(s),
     (e) => assert.fail(String(e)),
   );
-  await panel.start({ command: 'pnpm install', mode: { kind: 'pipes' }, servicePort: null });
+  await panel.start({ workspaceId: 'w1', command: 'pnpm install', mode: { kind: 'pipes' }, servicePort: null });
   assert.equal(states.at(-1)?.open, 's1', 'a new terminal opens its view');
   await panel.restart('s1', { rows: 24, cols: 80 });
   await panel.stop('i1');
@@ -307,7 +311,7 @@ test('a start or restart the host refuses is shown and nothing else changes', as
     () => {},
     (e) => errors.push(String(e)),
   );
-  await panel.start({ command: 'x', mode: { kind: 'pipes' }, servicePort: null });
+  await panel.start({ workspaceId: 'w1', command: 'x', mode: { kind: 'pipes' }, servicePort: null });
   await panel.restart('s1', undefined);
   assert.deepEqual(errors, ['隔离自检未通过', '旧实例的进程组收束未确认']);
   assert.deepEqual(d.calls, []);
@@ -470,11 +474,23 @@ test('only a running, ready dev server offers to open the browser', () => {
 
 test('a port in the run form makes a dev server; a port outside 1–65535 is refused before the host', () => {
   const pipes = { kind: 'pipes' } as const;
-  assert.deepEqual(startRequest('pnpm dev', pipes, ''), { command: 'pnpm dev', mode: pipes, servicePort: null });
-  assert.deepEqual(startRequest('pnpm dev', pipes, ' 5173 '), { command: 'pnpm dev', mode: pipes, servicePort: 5173 });
+  assert.deepEqual(startRequest('w1', 'pnpm dev', pipes, ''), {
+    workspaceId: 'w1',
+    command: 'pnpm dev',
+    mode: pipes,
+    servicePort: null,
+  });
+  assert.deepEqual(startRequest('w1', 'pnpm dev', pipes, ' 5173 '), {
+    workspaceId: 'w1',
+    command: 'pnpm dev',
+    mode: pipes,
+    servicePort: 5173,
+  });
   for (const bad of ['0', '65536', '51.5', 'abc', '-1']) {
-    assert.equal(startRequest('pnpm dev', pipes, bad), '端口须是 1–65535 的整数', bad);
+    assert.equal(startRequest('w1', 'pnpm dev', pipes, bad), '端口须是 1–65535 的整数', bad);
   }
+  assert.equal(startRequest('', 'pnpm dev', pipes, ''), '没有可用的目标 Workspace，无法启动终端');
+  assert.equal(startRequest(undefined, 'pnpm dev', pipes, ''), '没有可用的目标 Workspace，无法启动终端');
 });
 
 test('opening the browser goes to the host for that instance; a refusal is shown', async () => {
@@ -509,11 +525,11 @@ test('the run form starts a dev server with its port; an invalid port is only sh
     (s) => states.push(s),
     (e) => assert.fail(String(e)),
   );
-  await panel.submit('pnpm dev', { kind: 'pipes' }, '70000');
+  await panel.submit('w1', 'pnpm dev', { kind: 'pipes' }, '70000');
   assert.equal(states.at(-1)?.notice, '端口须是 1–65535 的整数');
   assert.deepEqual(requests, []);
-  await panel.submit('pnpm dev', { kind: 'pipes' }, '5173');
-  assert.deepEqual(requests, [{ command: 'pnpm dev', mode: { kind: 'pipes' }, servicePort: 5173 }]);
+  await panel.submit('w1', 'pnpm dev', { kind: 'pipes' }, '5173');
+  assert.deepEqual(requests, [{ workspaceId: 'w1', command: 'pnpm dev', mode: { kind: 'pipes' }, servicePort: 5173 }]);
 });
 
 test('票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here', () => {
@@ -827,4 +843,85 @@ test('F-H3: TerminalPanel surfaces droppedBytes via droppedNotice and onDropped'
   const source = readFileSync(new URL('./TerminalPanel.tsx', import.meta.url), 'utf8');
   assert.match(source, /droppedNotice/, 'TerminalPanel must format droppedBytes via droppedNotice');
   assert.match(source, /onDropped:/, 'TerminalPanel must pass onDropped to followScreen');
+});
+
+test('票 147: terminals group by Workspace, mark removed Workspaces without restart, and keep cross-project active terminals stoppable', async () => {
+  const wsA: TerminalView = {
+    ...terminal({ instanceId: 'i-a' }),
+    sessionId: 's-a',
+    workspaceId: 'w-a',
+    workspaceLabel: 'web',
+  };
+  const wsB: TerminalView = {
+    ...terminal({ instanceId: 'i-b' }),
+    sessionId: 's-b',
+    workspaceId: 'w-b',
+    workspaceLabel: 'api',
+  };
+  const removedRunning: TerminalView = {
+    ...terminal({ instanceId: 'i-rem' }),
+    sessionId: 's-rem',
+    workspaceId: 'w-rem',
+    workspaceLabel: 'legacy',
+    workspaceRemoved: true,
+  };
+  const otherActive: TerminalView = {
+    ...terminal({ instanceId: 'i-other' }),
+    sessionId: 's-other',
+    workspaceId: 'w-other',
+    workspaceLabel: 'other-app',
+  };
+
+  // Removed Workspace running terminal can still be stopped, but cannot be restarted.
+  const removedControls = terminalControls(removedRunning);
+  assert.equal(removedControls.stop, true, 'running terminal in removed Workspace stays stoppable');
+  assert.equal(removedControls.restart, false, 'removed Workspace terminal cannot be restarted');
+
+  // Merge deduplicates shared active session and tags only foreign-project active sessions.
+  const merged = mergeProjectAndActiveTerminals([wsA, wsB, removedRunning], [wsA, otherActive]);
+  assert.deepEqual(
+    merged.terminals.map((t) => t.sessionId),
+    ['s-a', 's-b', 's-rem', 's-other'],
+  );
+  assert.deepEqual([...merged.otherProjectIds], ['s-other']);
+
+  const groups = terminalGroups(merged.terminals, {
+    activeWorkspaceId: 'w-b',
+    otherProjectSessionIds: merged.otherProjectIds,
+  });
+  assert.deepEqual(
+    groups.map((g) => ({
+      workspaceId: g.workspaceId,
+      label: g.label,
+      badge: g.badge,
+      removed: g.removed,
+      otherProject: g.otherProject,
+    })),
+    [
+      { workspaceId: 'w-b', label: 'api', badge: '', removed: false, otherProject: false },
+      { workspaceId: 'w-a', label: 'web', badge: '', removed: false, otherProject: false },
+      { workspaceId: 'w-rem', label: 'legacy', badge: 'Workspace 已移除', removed: true, otherProject: false },
+      { workspaceId: 'w-other', label: 'other-app', badge: '其他项目 · 活跃终端', removed: false, otherProject: true },
+    ],
+  );
+
+  // followTerminals merges list() + listActive() and lets user stop the cross-project active terminal.
+  const states: TerminalsState[] = [];
+  const d = deps({
+    list: async () => [wsA],
+    listActive: async () => [wsA, otherActive],
+  });
+  const panel = followTerminals(
+    d,
+    (s) => states.push(s),
+    (e) => assert.fail(String(e)),
+  );
+  await panel.refresh();
+  assert.deepEqual(
+    states.at(-1)?.terminals.map((t) => t.sessionId),
+    ['s-a', 's-other'],
+  );
+  assert.equal(states.at(-1)?.otherProjectIds?.has('s-other'), true);
+  await panel.stop('i-other');
+  assert.ok(d.calls.includes('stop i-other'));
 });

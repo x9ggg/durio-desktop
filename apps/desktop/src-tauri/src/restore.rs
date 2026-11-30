@@ -314,6 +314,14 @@ impl Restore {
         let (Some(row), Some(workspace_id)) = (row, workspace) else {
             return Ok(Err(RestoreRefusal::UnknownBatch));
         };
+        if row.workspace_removed {
+            return Ok(Err(RestoreRefusal::WorkspaceRemoved));
+        }
+        if row.relocation_identity_broken {
+            return Ok(Err(RestoreRefusal::RelocationIdentityBroken {
+                reason: review::RELOCATION_READ_ONLY_REASON.to_owned(),
+            }));
+        }
         if row.result.is_none() {
             return Ok(Err(RestoreRefusal::NotSettled));
         }

@@ -80,15 +80,35 @@ async fn a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_n
         unreachable!()
     };
     let mut owned = vec![identity(pid)];
-    let request = StartTerminal { command: r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then printf 'FROM_INPUT\n'; exit 7; else printf 'EXPIRED\n'; exit 91; fi"#.into(), mode: TerminalMode::Pipes, service_port: None };
+    let command = r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then printf 'FROM_INPUT\n'; exit 7; else printf 'EXPIRED\n'; exit 91; fi"#;
     host.workbench
         .open(async { Ok(Some(first.path().to_path_buf())) })
         .await;
-    let one = host.terminals.start(&request).await.unwrap();
+    let first_ws = host.workbench.current().unwrap().unwrap().workspace.id;
+    let one = host
+        .terminals
+        .start(&StartTerminal {
+            workspace_id: first_ws,
+            command: command.into(),
+            mode: TerminalMode::Pipes,
+            service_port: None,
+        })
+        .await
+        .unwrap();
     host.workbench
         .open(async { Ok(Some(second.path().to_path_buf())) })
         .await;
-    let two = host.terminals.start(&request).await.unwrap();
+    let second_ws = host.workbench.current().unwrap().unwrap().workspace.id;
+    let two = host
+        .terminals
+        .start(&StartTerminal {
+            workspace_id: second_ws,
+            command: command.into(),
+            mode: TerminalMode::Pipes,
+            service_port: None,
+        })
+        .await
+        .unwrap();
     for instance in [&one.instance.instance_id, &two.instance.instance_id] {
         owned.push(identity(
             host.terminals.supervisor_pid_for_test(instance).unwrap(),
@@ -213,18 +233,35 @@ async fn confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps
     };
     let gateway = identity(pid);
     let mut owned = vec![gateway];
-    let request = StartTerminal {
-        command: r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then exit 7; else exit 91; fi"#.into(),
-        mode: TerminalMode::Pipes, service_port: None,
-    };
+    let command = r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then exit 7; else exit 91; fi"#;
     host.workbench
         .open(async { Ok(Some(first.path().to_path_buf())) })
         .await;
-    let one = host.terminals.start(&request).await.unwrap();
+    let first_ws = host.workbench.current().unwrap().unwrap().workspace.id;
+    let one = host
+        .terminals
+        .start(&StartTerminal {
+            workspace_id: first_ws,
+            command: command.into(),
+            mode: TerminalMode::Pipes,
+            service_port: None,
+        })
+        .await
+        .unwrap();
     host.workbench
         .open(async { Ok(Some(second.path().to_path_buf())) })
         .await;
-    let two = host.terminals.start(&request).await.unwrap();
+    let second_ws = host.workbench.current().unwrap().unwrap().workspace.id;
+    let two = host
+        .terminals
+        .start(&StartTerminal {
+            workspace_id: second_ws.clone(),
+            command: command.into(),
+            mode: TerminalMode::Pipes,
+            service_port: None,
+        })
+        .await
+        .unwrap();
     let old = [one.instance.instance_id, two.instance.instance_id];
     for id in &old {
         owned.push(identity(
@@ -246,6 +283,7 @@ async fn confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps
     let old_at_stop = old.each_ref().map(|id| recorded_instance(&host, id));
     let canceled = host.cancel_quit(&id);
     let fresh = host.terminals.start(&StartTerminal {
+        workspace_id: second_ws,
         command: r#"printf 'FRESH_READY\n'; if read -r -t 10 line && [ "$line" = go ]; then exit 0; else exit 91; fi"#.into(),
         mode: TerminalMode::Pipes, service_port: None,
     }).await;
@@ -391,7 +429,9 @@ async fn an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_k
     host.workbench
         .open(async { Ok(Some(project.path().to_path_buf())) })
         .await;
+    let project_ws = host.workbench.current().unwrap().unwrap().workspace.id;
     let request = StartTerminal {
+        workspace_id: project_ws,
         command: r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then exit 7; else exit 91; fi"#.into(),
         mode: TerminalMode::Pipes, service_port: None,
     };

@@ -49,9 +49,10 @@ async fn saved_external_rule(fx: &Fx) -> (Outside, i64) {
     (outside, saved.rules[0].id)
 }
 
-async fn start_pipes(fx: &Fx, command: String) -> TerminalView {
+async fn start_pipes(fx: &Fx, workspace_id: &str, command: String) -> TerminalView {
     fx.terminals
         .start(&StartTerminal {
+            workspace_id: workspace_id.to_string(),
             command,
             mode: TerminalMode::Pipes,
             service_port: None,
@@ -98,6 +99,7 @@ async fn a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command() 
     let escaped = outside.dir.join("late-terminal.txt");
     let started = start_pipes(
         &fx,
+        &outside.workspace_id,
         format!(
             "printf 'entered\\n' > terminal-entered.txt; printf 'old rule\\n' > '{}'",
             escaped.display()
@@ -142,7 +144,7 @@ async fn terminal_rule_stop(fail_stop_record: bool) {
         before.display(),
         after.display()
     );
-    let started = start_pipes(&fx, command).await;
+    let started = start_pipes(&fx, &outside.workspace_id, command).await;
     let id = &started.instance.instance_id;
     tokio::time::timeout(Duration::from_secs(10), async {
         while std::fs::read_to_string(&before).as_deref().ok() != Some("ready\n") {

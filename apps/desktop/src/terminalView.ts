@@ -136,17 +136,25 @@ const JOB_ACTION: Record<AccessAction, string> = {
   keep: '保留为后台作业',
 };
 
-/** 运行表单的请求：填了端口即开发服务器（1–65535 的整数），否则是普通终端；端口不合法时返回说明，不交给宿主。 */
-export function startRequest(command: string, mode: TerminalMode, port: string): StartTerminal | string {
+/** 运行表单的请求：显式携带目标 `workspaceId`；填了端口即开发服务器（1–65535 的整数），否则是普通终端；不合法时返回说明，不交给宿主。 */
+export function startRequest(
+  workspaceId: string | undefined,
+  command: string,
+  mode: TerminalMode,
+  port: string,
+): StartTerminal | string {
+  const target = workspaceId?.trim() ?? '';
+  if (target === '') return '没有可用的目标 Workspace，无法启动终端';
   const text = port.trim();
-  if (text === '') return { command, mode, servicePort: null };
+  if (text === '') return { workspaceId: target, command, mode, servicePort: null };
   const value = Number(text);
   if (!Number.isInteger(value) || value < 1 || value > 65535) return '端口须是 1–65535 的整数';
-  return { command, mode, servicePort: value };
+  return { workspaceId: target, command, mode, servicePort: value };
 }
 
 /**
- * 可用操作：输入只对仍在运行的实例；停止只发一次；重启要等旧实例的进程组确认收束（运行中的由宿主先停止）；
+ * 可用操作：输入只对仍在运行的实例；停止只发一次（即使所属 Workspace 已移除或已切换 Project，运行中实例仍可停止）；
+ * 重启要等旧实例的进程组确认收束且所属 Workspace 未移除（运行中的由宿主先停止）；
  * Run 的 Agent 启动的实例与后台作业不在这里重启（前者等于从 Run 接管，后者按作业自己的授权，票 66）；打开浏览器只对
  * 仍在运行、已就绪的开发服务器。
  */
@@ -157,12 +165,90 @@ export function terminalControls(view: TerminalView) {
   return {
     input: live,
     stop: live && !stopping,
-    restart: instance.owner.kind === 'user' && (live ? !stopping : instance.collection?.state === 'collected'),
+    restart:
+      !view.workspaceRemoved &&
+      instance.owner.kind === 'user' &&
+      (live ? !stopping : instance.collection?.state === 'collected'),
     /** 开发服务器仍在运行且就绪时，由宿主在外部浏览器打开它的实际地址。 */
     browser: live && view.service?.state.state === 'ready',
     /** Run 的服务仍在运行、尚未在收束时，可保留为 Background Job（票 66；来源 Run 是否仍在执行由宿主核对）。 */
     keep: live && !stopping && instance.owner.kind === 'run',
   };
+}
+
+export type TerminalGroup = {
+  workspaceId: string;
+  label: string;
+  removed: boolean;
+  otherProject: boolean;
+  badge: string;
+  terminals: TerminalView[];
+};
+
+/**
+ * 合并当前项目的终端与跨项目仍活跃的终端（票 147）：
+ * 切换选定 Workspace 或 Project 绝不隐藏活跃终端及其停止入口；按 `sessionId` 去重。
+ */
+export function mergeProjectAndActiveTerminals(
+  projectTerminals: TerminalView[],
+  activeTerminals: TerminalView[],
+): { terminals: TerminalView[]; otherProjectIds: ReadonlySet<string> } {
+  const seen = new Set(projectTerminals.map((t) => t.sessionId));
+  const otherProjectIds = new Set<string>();
+  const terminals = [...projectTerminals];
+  for (const terminal of activeTerminals) {
+    if (!seen.has(terminal.sessionId)) {
+      seen.add(terminal.sessionId);
+      otherProjectIds.add(terminal.sessionId);
+      terminals.push(terminal);
+    }
+  }
+  return { terminals, otherProjectIds };
+}
+
+/**
+ * 按 Workspace 分组展示终端与后台作业（票 147）：
+ * - 当前项目内各 Workspace 各自成组（历史已移除的标「Workspace 已移除」）；
+ * - 来自其他项目的活跃终端单独分组并标「其他项目 · 活跃终端」，保留可见性与停止入口。
+ */
+export function terminalGroups(
+  terminals: TerminalView[],
+  options?: {
+    activeWorkspaceId?: string;
+    otherProjectSessionIds?: ReadonlySet<string>;
+  },
+): TerminalGroup[] {
+  const otherIds = options?.otherProjectSessionIds;
+  const groups = new Map<string, TerminalGroup>();
+  for (const terminal of terminals) {
+    const otherProject = otherIds?.has(terminal.sessionId) ?? false;
+    const key = `${otherProject ? 'other:' : 'project:'}${terminal.workspaceId}`;
+    let group = groups.get(key);
+    if (!group) {
+      const removed = terminal.workspaceRemoved;
+      const badge = removed ? 'Workspace 已移除' : otherProject ? '其他项目 · 活跃终端' : '';
+      group = {
+        workspaceId: terminal.workspaceId,
+        label: terminal.workspaceLabel || terminal.workspaceId,
+        removed,
+        otherProject,
+        badge,
+        terminals: [],
+      };
+      groups.set(key, group);
+    }
+    group.terminals.push(terminal);
+  }
+  const activeWs = options?.activeWorkspaceId;
+  return [...groups.values()].sort((a, b) => {
+    if (a.otherProject !== b.otherProject) return a.otherProject ? 1 : -1;
+    if (a.removed !== b.removed) return a.removed ? 1 : -1;
+    if (activeWs) {
+      if (a.workspaceId === activeWs && b.workspaceId !== activeWs) return -1;
+      if (b.workspaceId === activeWs && a.workspaceId !== activeWs) return 1;
+    }
+    return 0;
+  });
 }
 
 /**
@@ -260,10 +346,17 @@ export function answerNotice(answer: TerminalAnswer): string {
   return answer.kind === 'refused' ? answer.detail : '';
 }
 
-export type TerminalsState = { terminals: TerminalView[]; open: string | undefined; notice: string };
+export type TerminalsState = {
+  terminals: TerminalView[];
+  otherProjectIds?: ReadonlySet<string>;
+  open: string | undefined;
+  notice: string;
+};
 
 export type TerminalDeps = {
   list: () => Promise<TerminalView[]>;
+  /** 可选：读取跨项目仍在活跃的终端，切换 Project 时不丢失活跃终端可见性与停止入口（票 147）。 */
+  listActive?: () => Promise<TerminalView[]>;
   start: (request: StartTerminal) => Promise<TerminalView>;
   restart: (sessionId: string, size: TermSize | undefined) => Promise<TerminalView>;
   stop: (instanceId: string) => Promise<TerminalAnswer>;
@@ -277,17 +370,24 @@ export function followTerminals(
   onState: (state: TerminalsState) => void,
   onError: (e: unknown) => void,
 ) {
-  let state: TerminalsState = { terminals: [], open: undefined, notice: '' };
+  let state: TerminalsState = { terminals: [], otherProjectIds: new Set(), open: undefined, notice: '' };
   const set = (next: Partial<TerminalsState>) => {
     state = { ...state, ...next };
     onState(state);
   };
-  const readList = latestOnly<TerminalView[]>();
+  const readList = latestOnly<{ terminals: TerminalView[]; otherProjectIds: ReadonlySet<string> }>();
   let listSeq = 0;
+  const fetchMerged = async () => {
+    const [projectTerminals, activeTerminals] = await Promise.all([
+      deps.list(),
+      deps.listActive ? deps.listActive() : Promise.resolve([]),
+    ]);
+    return mergeProjectAndActiveTerminals(projectTerminals, activeTerminals);
+  };
   const refresh = async () => {
     const mine = ++listSeq;
     try {
-      await readList(deps.list, (terminals) => set({ terminals }));
+      await readList(fetchMerged, ({ terminals, otherProjectIds }) => set({ terminals, otherProjectIds }));
     } catch (e) {
       if (mine === listSeq) throw e;
     }
@@ -302,9 +402,9 @@ export function followTerminals(
   return {
     refresh: () => guarded(refresh),
     start,
-    /** 运行表单：端口不合法时只显示说明，不交给宿主。 */
-    submit: (command: string, mode: TerminalMode, port: string) => {
-      const request = startRequest(command, mode, port);
+    /** 运行表单：目标 Workspace 缺失或端口不合法时只显示说明，不交给宿主。 */
+    submit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string) => {
+      const request = startRequest(workspaceId, command, mode, port);
       return typeof request === 'string' ? Promise.resolve(set({ notice: request })) : start(request);
     },
     restart: (sessionId: string, size: TermSize | undefined) =>

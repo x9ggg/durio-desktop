@@ -46,7 +46,7 @@ async fn git_environment_unwritable_execution_area_refuses_the_terminal() {
     std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o500)).unwrap();
     let refused = fx
         .terminals
-        .start(&pipes("echo ran > should-not-run"))
+        .start(&fx.in_workspace(pipes("echo ran > should-not-run")))
         .await;
     std::fs::set_permissions(&directory, permissions).unwrap();
     assert!(
@@ -66,7 +66,7 @@ async fn git_environment_unreadable_or_invalid_identity_refuses_execution() {
     std::fs::set_permissions(&config, std::fs::Permissions::from_mode(0o000)).unwrap();
     let started = fx
         .terminals
-        .start(&pipes("echo ran > should-not-run"))
+        .start(&fx.in_workspace(pipes("echo ran > should-not-run")))
         .await;
     std::fs::set_permissions(&config, permissions).unwrap();
     if let Ok(terminal) = &started {
@@ -85,7 +85,7 @@ async fn git_environment_unreadable_or_invalid_identity_refuses_execution() {
         std::fs::write(&config, invalid).unwrap();
         let refused = fx
             .terminals
-            .start(&pipes("echo ran > should-not-run"))
+            .start(&fx.in_workspace(pipes("echo ran > should-not-run")))
             .await;
         assert!(
             matches!(&refused, Err(reason) if reason.contains("Git")),

@@ -420,7 +420,7 @@ async fn history_failures_disclose_invalid_commits_metadata_cursors_and_workspac
             GitHistoryRequest::Page { cursor: None }
         )
         .unwrap_err()
-        .contains("Workspace 已改变")
+        .contains("不存在或已移除")
     );
     for invalid in [
         "HEAD",

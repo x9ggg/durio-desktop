@@ -53,6 +53,11 @@ const done = (restore: RestoreRecord): RestoreOutcome => ({ outcome: 'done', res
 const batch = (over: Partial<BatchReview> = {}): BatchReview => ({
   batchId: 'b1',
   runId: 'r1',
+  workspaceId: 'ws-1',
+  workspaceLabel: 'ws',
+  workspaceRemoved: false,
+  relocationReadOnly: false,
+  relocationReadOnlyReason: null,
   seq: 1,
   state: 'released',
   openedAt: 1_000,
@@ -390,4 +395,24 @@ test('评审修复 变异补测: an interrupted restore not yet settled still re
   const text = restoreHistory(batch({ restores: [open] }))[0]?.[1] ?? '';
   assert.match(text, /^中断（没有记下结束/);
   assert.doesNotMatch(text, /了结于/);
+});
+
+test('票 147: removed Workspace and Q3 broken relocation batches disable restore and surface honest refusal reasons', () => {
+  const removed = batch({ workspaceRemoved: true });
+  assert.equal(restoreAll(removed), undefined);
+  assert.equal(restoreFile(removed, 'a.txt'), undefined);
+  assert.match(
+    restoreNotice({ outcome: 'refused', reason: { kind: 'workspaceRemoved' } }, REQUESTED).text,
+    /Workspace 已移除/,
+  );
+
+  const q3Reason = 'Workspace 目录对象身份已断开，此旧批次仅支持只读审阅，不能回写恢复。';
+  const broken = batch({ relocationReadOnly: true, relocationReadOnlyReason: q3Reason });
+  assert.equal(restoreAll(broken), undefined);
+  assert.equal(restoreFile(broken, 'a.txt'), undefined);
+  assert.equal(
+    restoreNotice({ outcome: 'refused', reason: { kind: 'relocationIdentityBroken', reason: q3Reason } }, REQUESTED)
+      .text,
+    q3Reason,
+  );
 });

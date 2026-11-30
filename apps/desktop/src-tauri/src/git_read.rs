@@ -27,7 +27,7 @@ pub(crate) fn workspace_in_progress(
     workbench: &crate::workspace::Workbench,
     workspace_id: &str,
 ) -> Result<InProgress, String> {
-    let root = current_root(workbench, workspace_id)?;
+    let root = workspace_root(workbench, workspace_id)?;
     in_progress(&root).map_err(|error| error.to_string())
 }
 
@@ -61,7 +61,7 @@ pub fn workspace_status(
     workbench: &crate::workspace::Workbench,
     workspace_id: &str,
 ) -> Result<GitTreeStatus, String> {
-    let root = current_root(workbench, workspace_id)?;
+    let root = workspace_root(workbench, workspace_id)?;
     Ok(tree_status(&root))
 }
 
@@ -71,7 +71,7 @@ pub fn workspace_diff(
     path: &str,
     comparison: GitComparison,
 ) -> Result<GitDiff, String> {
-    let root = current_registered_root(workbench, workspace_id)?;
+    let root = workspace_registered_root(workbench, workspace_id)?;
     diff::read(&root, path, comparison).map_err(|error| error.to_string())
 }
 
@@ -80,40 +80,44 @@ pub(crate) fn workspace_discard_preview(
     workspace_id: &str,
     path: &str,
 ) -> Result<durio_protocol::git_panel::GitDiscardPreview, String> {
-    let root = current_registered_root(workbench, workspace_id)?;
+    let root = workspace_registered_root(workbench, workspace_id)?;
     panel::discard_preview(&root, path).map_err(|error| error.to_string())
 }
 
-fn current_registered_root(
+/// 按显式 `workspace_id` 解析未移除且目录可用的 Workspace 登记根（票 147，不校验单例 `current_workspace`）。
+fn workspace_registered_root(
     workbench: &crate::workspace::Workbench,
     workspace_id: &str,
 ) -> Result<crate::workspace_files::RegisteredRoot, String> {
     let (workspace, identity) = crate::store::CoreStore::lock(workbench.store())?
-        .current_workspace()
+        .registered_workspace(workspace_id)
         .map_err(|error| error.to_string())?
-        .ok_or("尚未打开 Workspace")?;
-    if workspace.id != workspace_id {
-        return Err("当前 Workspace 已改变，请重新读取".into());
+        .ok_or("Workspace 不存在或已移除")?;
+    match crate::workspace::directory_state(&workspace.root_path, identity) {
+        durio_protocol::app::DirectoryState::Available { .. } => {
+            Ok(crate::workspace_files::RegisteredRoot {
+                path: workspace.root_path,
+                identity,
+            })
+        }
+        other => Err(format!("Workspace 不可读：{other:?}")),
     }
-    Ok(crate::workspace_files::RegisteredRoot {
-        path: workspace.root_path,
-        identity,
-    })
 }
 
-fn current_root(
+/// 按显式 `workspace_id` 经 `Workbench::root_of` 校验 `removed_at IS NULL` 且 `Available`（票 147）。
+pub(super) fn workspace_root(
     workbench: &crate::workspace::Workbench,
     workspace_id: &str,
 ) -> Result<PathBuf, String> {
-    let current = workbench.current()?.ok_or("尚未打开 Workspace")?;
-    if current.workspace.id != workspace_id {
-        return Err("当前 Workspace 已改变，请重新读取".into());
-    }
-    match current.directory {
-        durio_protocol::app::DirectoryState::Available { .. } => {
-            Ok(PathBuf::from(current.workspace.root_path))
+    match workbench.root_of(workspace_id)? {
+        Ok(path) => Ok(path),
+        Err(durio_protocol::app::FileRefusal::NoWorkspace) => {
+            Err("Workspace 不存在或已移除".into())
         }
-        other => Err(format!("Workspace 不可读：{other:?}")),
+        Err(durio_protocol::app::FileRefusal::WorkspaceUnavailable { problem }) => {
+            Err(format!("Workspace 不可读：{problem:?}"))
+        }
+        Err(other) => Err(format!("Workspace 不可读：{other:?}")),
     }
 }
 
@@ -123,14 +127,31 @@ pub fn refresh_workspace(
     workspace_id: &str,
 ) -> Result<GitTreeStatus, String> {
     let status = workspace_status(workbench, workspace_id)?;
-    // 读取期间可能已切换目录；监听跟随此刻的 Workspace，不重新绑定到迟到读取的目录。
-    let current = workbench.current()?;
-    match files.follow(current.as_ref()) {
-        durio_protocol::app::WatchState::Unavailable { detail, .. } => Ok(GitTreeStatus::Failed {
-            detail: format!("Git 状态监听不可用：{detail}"),
-        }),
+    match sync_workspace_git_watch(workbench, files, workspace_id)? {
+        Some(durio_protocol::app::WatchState::Unavailable { detail, .. }) => {
+            Ok(GitTreeStatus::Failed {
+                detail: format!("Git 状态监听不可用：{detail}"),
+            })
+        }
         _ => Ok(status),
     }
+}
+
+/// 仅同步 `workspace_id` 对应的外部 Git 元数据监听，不覆盖同项目其他根的监听（票 147；
+/// 与票 146 多根 `FileWatch` 合并时，直接在此处调用按 `workspace_id` 刷新外部 Git 元数据监听的原语）。
+fn sync_workspace_git_watch(
+    workbench: &crate::workspace::Workbench,
+    files: &crate::file_watch::FileWatch,
+    workspace_id: &str,
+) -> Result<Option<durio_protocol::app::WatchState>, String> {
+    let current = workbench.current()?;
+    let Some(view) = current
+        .as_ref()
+        .filter(|view| view.workspace.id == workspace_id)
+    else {
+        return Ok(None);
+    };
+    Ok(Some(files.follow(Some(view))))
 }
 
 pub fn root_to_open(

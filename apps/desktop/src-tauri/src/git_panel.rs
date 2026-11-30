@@ -244,10 +244,11 @@ impl GitPanel {
                     "Run {run_id} 的命令进程收束未确认，写入尚未收束，暂不能{purpose}"
                 ));
             }
-            store
-                .workspace_root(workspace_id)
+            let (workspace, identity) = store
+                .registered_workspace(workspace_id)
                 .map_err(unread)?
-                .ok_or("Workspace 未登记")?
+                .ok_or("Workspace 不存在或已移除")?;
+            (workspace.root_path, identity)
         };
         self.writes
             .acquire(WriteScope::new(root, identity))

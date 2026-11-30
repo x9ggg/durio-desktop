@@ -3,7 +3,7 @@
 // 判断都在 reviewView／restoreView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_RUN_CHANGED,
@@ -29,15 +29,24 @@ import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
   changesPresentation,
+  projectSessionBatches,
   reviewSessionKey,
-  sessionBatches,
   sessionEmptyLine,
   type ReviewSession,
   type SessionBatch,
 } from './gitChangesView.ts';
 import { activeComparison, fileComparison, type FileComparison } from './gitDiffView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
-import { acceptNotice, batchCard, noticeAfterDraftChange, PREFILLED, REVIEW_NOTE, type FileRow } from './reviewView.ts';
+import {
+  acceptNotice,
+  batchCard,
+  isMultiWorkspaceReview,
+  noticeAfterDraftChange,
+  PREFILLED,
+  REVIEW_NOTE,
+  workspaceLabelFromPath,
+  type FileRow,
+} from './reviewView.ts';
 import {
   NO_RESTORE,
   restoreAll,
@@ -58,7 +67,7 @@ import type { TurnDraft } from './turnContextView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
-/** 当前 Workspace 的可审阅批次；Run 变化、文件变化与回到窗口时经防抖单飞合流重新读取。 */
+/** 当前 Workspace 的可审阅批次（供 CommitBox 标示待审阅文件）；Run／文件变化与回到窗口时合流重读。 */
 function useReviews(workspaceId: string | undefined, onError: (e: unknown) => void) {
   const [batches, setBatches] = useState<BatchReview[]>([]);
   const coalescer = useMemo(
@@ -101,8 +110,67 @@ function useReviews(workspaceId: string | undefined, onError: (e: unknown) => vo
   return { batches, refresh };
 }
 
+/** 当前会话跨项目全部 Workspace 的可审阅批次（票 147）；任一同项目 Workspace 的文件事件均合流重读。 */
+function useSessionReviews(
+  sessionId: string | undefined,
+  workspaceId: string | undefined,
+  projectWorkspaceIds: ReadonlySet<string>,
+  onError: (e: unknown) => void,
+) {
+  const [batches, setBatches] = useState<BatchReview[]>([]);
+  const seenWorkspacesRef = useRef<Set<string>>(new Set());
+  seenWorkspacesRef.current = new Set(batches.map((b) => b.workspaceId));
+  const coalescer = useMemo(
+    () =>
+      sessionId
+        ? createWatchCoalescer<BatchReview[]>({
+            read: () => invoke<BatchReview[]>('review_batches_for_session', { sessionId }),
+            onValue: setBatches,
+            onError,
+          })
+        : undefined,
+    [sessionId, onError],
+  );
+  const refresh = useCallback(() => {
+    if (!coalescer) return setBatches([]);
+    coalescer.refresh();
+  }, [coalescer]);
+  useEffect(() => {
+    if (!coalescer) {
+      setBatches([]);
+      return;
+    }
+    let active = true;
+    const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
+      if (
+        active &&
+        (payload.workspaceId === workspaceId ||
+          projectWorkspaceIds.has(payload.workspaceId) ||
+          seenWorkspacesRef.current.has(payload.workspaceId))
+      ) {
+        coalescer.schedule();
+      }
+    };
+    const onEvent = () => {
+      if (active) coalescer.schedule();
+    };
+    const subscriptions = [listen(EVENT_RUN_CHANGED, onEvent), listen<FileWatchEvent>(EVENT_FILE_WATCH, onWatch)];
+    window.addEventListener('focus', onEvent);
+    coalescer.refresh();
+    return () => {
+      active = false;
+      coalescer.cancel();
+      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      window.removeEventListener('focus', onEvent);
+    };
+  }, [coalescer, workspaceId, projectWorkspaceIds]);
+  return { batches, refresh };
+}
+
 export function ReviewPanel({
   workspace,
+  projectId,
+  workspaces,
   git,
   refreshGit,
   rereadGit,
@@ -113,6 +181,8 @@ export function ReviewPanel({
   resolve,
 }: {
   workspace: WorkspaceView | null | undefined;
+  projectId?: string;
+  workspaces?: WorkspaceView[];
   git: GitTreeView;
   refreshGit: () => Promise<unknown>;
   rereadGit: () => Promise<unknown>;
@@ -128,18 +198,38 @@ export function ReviewPanel({
   const [restored, setRestored] = useState<RestoreNotice>(NO_RESTORE);
   const [precheckText, setPrecheckText] = useState<string>();
   const workspaceId = composerTarget(workspace).id;
+  const activeProjectId = projectId ?? workspace?.workspace.projectId;
+  const workspaceLabel = workspaceLabelFromPath(workspace?.workspace.rootPath);
+  const projectWorkspaceIds = useMemo(
+    () => new Set((workspaces ?? (workspace ? [workspace] : [])).map((w) => w.workspace.id)),
+    [workspaces, workspace],
+  );
+  const sessionId = reviewSessionKey(session);
   const failed = useCallback((e: unknown) => setNotice({ tone: 'err', text: String(e) }), []);
-  const { batches: allBatches, refresh } = useReviews(workspaceId, failed);
-  const batches = sessionBatches(allBatches, workspaceId, session);
-  const view = changesPresentation(git, workspaceId, batches, scope);
+  const { batches: allBatches, refresh: refreshWorkspace } = useReviews(workspaceId, failed);
+  const { batches: hostSessionBatches, refresh: refreshSession } = useSessionReviews(
+    sessionId,
+    workspaceId,
+    projectWorkspaceIds,
+    failed,
+  );
+  const refresh = useCallback(() => {
+    refreshWorkspace();
+    refreshSession();
+  }, [refreshWorkspace, refreshSession]);
+  const batches = projectSessionBatches(hostSessionBatches, session);
+  const multiWorkspace = isMultiWorkspaceReview(batches, workspaces?.length ?? 0, workspaceId);
+  const view = changesPresentation(git, workspaceId, batches, scope, workspaceLabel);
   const open = (batch: BatchReview, path: string) => {
-    setDiff(fileComparison(workspaceId, path, 'batch', batch));
+    setDiff(fileComparison(batch.workspaceId || workspaceId, path, 'batch', batch));
   };
   const openGit = (path: string, comparison: GitComparison) => {
-    const batch = batches.find((batch) => batch.files.some((file) => file.path === path));
+    const batch = batches.find(
+      (batch) => batch.workspaceId === workspaceId && batch.files.some((file) => file.path === path),
+    );
     setDiff(fileComparison(workspaceId, path, comparison, batch));
   };
-  useEffect(() => setDiff(undefined), [workspaceId, view.scope, reviewSessionKey(session)]);
+  useEffect(() => setDiff(undefined), [workspaceId, view.scope, sessionId]);
   const accept = (request: AcceptChanges) =>
     void invoke<AcceptOutcome>('accept_changes', { request }).then((outcome) => {
       setNotice(acceptNotice(outcome));
@@ -183,7 +273,7 @@ export function ReviewPanel({
   const shown = noticeView(notice);
 
   return (
-    <section className="rounded-xl border border-line bg-raised p-5">
+    <section data-project-id={activeProjectId} className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-1 text-[15px] font-semibold text-primary">改动</h2>
       <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="改动范围">
         {view.scopes.map((label) => (
@@ -228,6 +318,7 @@ export function ReviewPanel({
             <BatchCardView
               key={batch.batchId}
               batch={batch}
+              multiWorkspace={multiWorkspace}
               open={open}
               accept={accept}
               restore={restore}
@@ -265,6 +356,7 @@ export function ReviewPanel({
         <GitBranchPicker
           key={id}
           workspaceId={id}
+          workspaceLabel={workspaceLabel}
           git={git}
           panel={gitPanel}
           buffers={buffers}
@@ -272,7 +364,13 @@ export function ReviewPanel({
         />
       ))}
       {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
-        <GitRecords key={id} workspaceId={id} revision={git.status} />
+        <GitRecords
+          key={id}
+          workspaceId={id}
+          workspaceLabel={workspaceLabel}
+          branchLabel={view.branchLabel}
+          revision={git.status}
+        />
       ))}
     </section>
   );
@@ -288,15 +386,17 @@ function SelectedComparison(props: {
   accept: (request: AcceptChanges) => void;
   close: () => void;
 }) {
-  const selection = activeComparison(props.selection, props.workspaceId, props.batches);
+  const targetWorkspaceId = props.selection?.batch ? props.selection.workspaceId : props.workspaceId;
+  const selection = activeComparison(props.selection, targetWorkspaceId, props.batches);
   if (!selection) return null;
+  const sameWorkspace = selection.workspaceId === props.workspaceId;
   return (
     <ComparisonPanel
       key={`${selection.workspaceId}:${selection.path}:${selection.choice}`}
       selection={selection}
-      git={props.git}
-      gitReady={props.gitReady}
-      status={props.status}
+      git={props.git && sameWorkspace}
+      gitReady={props.gitReady && sameWorkspace}
+      status={sameWorkspace ? props.status : undefined}
       accept={props.accept}
       close={props.close}
     />
@@ -360,18 +460,24 @@ function RestoreNoticeView(props: {
 
 function BatchCardView(props: {
   batch: SessionBatch;
+  multiWorkspace: boolean;
   open: (batch: BatchReview, path: string) => void;
   accept: (request: AcceptChanges) => void;
   restore: (request: RestoreChanges) => void;
   restored: ReactNode;
 }) {
-  const card = batchCard(props.batch);
+  const card = batchCard(props.batch, { multiWorkspace: props.multiWorkspace });
   const rejectAll = restoreAll(props.batch);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`size-2 rounded-full ${DOT[card.status.tone]}`} />
         <p className="font-medium text-primary">{card.title}</p>
+        {card.workspaceBadge && (
+          <span className={`rounded bg-base px-1.5 py-0.5 ${card.workspaceRemoved ? 'text-err' : 'text-active'}`}>
+            {card.workspaceBadge}
+          </span>
+        )}
         <p className="text-body">{card.status.label}</p>
         <span className="ml-auto flex flex-wrap gap-2">
           <button
@@ -382,11 +488,22 @@ function BatchCardView(props: {
           >
             整批接受
           </button>
-          <button type="button" disabled={!rejectAll} onClick={() => props.restore(rejectAll!)} className={BUTTON}>
+          <button
+            type="button"
+            disabled={!rejectAll}
+            title={card.restoreDisabledReason}
+            onClick={() => props.restore(rejectAll!)}
+            className={BUTTON}
+          >
             整批拒绝（恢复）
           </button>
         </span>
       </div>
+      {card.restoreDisabledReason && (
+        <p role="status" className="mt-2 rounded bg-base px-2 py-1 text-xs text-err">
+          {card.restoreDisabledReason}
+        </p>
+      )}
       {props.restored}
       <Facts facts={[...card.facts, ...restoreHistory(props.batch)]} />
       <ul className="mt-2 flex flex-col gap-2">
@@ -394,6 +511,7 @@ function BatchCardView(props: {
           <FileRowView
             key={row.path}
             row={row}
+            restoreDisabledReason={card.restoreDisabledReason}
             open={() => props.open(props.batch, row.path)}
             accept={props.accept}
             reject={restoreFile(props.batch, row.path)}
@@ -409,6 +527,7 @@ const REVIEW_COLOR = { ok: 'text-ok', err: 'text-err', active: 'text-active' } a
 
 function FileRowView(props: {
   row: FileRow;
+  restoreDisabledReason?: string;
   open: () => void;
   accept: (request: AcceptChanges) => void;
   reject: RestoreChanges | undefined;
@@ -418,6 +537,11 @@ function FileRowView(props: {
   return (
     <li className="rounded bg-base px-2 py-1.5">
       <p className="flex flex-wrap items-center gap-2">
+        {row.workspaceLabel && (
+          <span className={`rounded bg-subtle px-1 ${row.workspaceRemoved ? 'text-err' : 'text-muted'}`}>
+            {row.workspaceRemoved ? `${row.workspaceLabel} · Workspace 已移除` : row.workspaceLabel}
+          </span>
+        )}
         <span className="font-mono break-all text-primary">{row.path}</span>
         <span className="break-all text-body">{row.change}</span>
         {row.sources.map((source) => (
@@ -433,7 +557,13 @@ function FileRowView(props: {
           <button type="button" disabled={!row.accept} onClick={() => props.accept(row.accept!)} className={BUTTON}>
             接受此文件
           </button>
-          <button type="button" disabled={!reject} onClick={() => props.restore(reject!)} className={BUTTON}>
+          <button
+            type="button"
+            disabled={!reject}
+            title={props.restoreDisabledReason}
+            onClick={() => props.restore(reject!)}
+            className={BUTTON}
+          >
             拒绝此文件（恢复）
           </button>
         </span>

@@ -150,6 +150,7 @@ async fn git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_wind
     let terminal = fx
         .terminals
         .start(&StartTerminal {
+            workspace_id: fx.workspace_id.clone(),
             command: "/Library/Developer/CommandLineTools/usr/bin/git branch concurrent".into(),
             mode: TerminalMode::Pipes,
             service_port: None,
@@ -203,6 +204,7 @@ async fn git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_wind
     let active = fx
         .terminals
         .start(&StartTerminal {
+            workspace_id: fx.workspace_id.clone(),
             command: "echo $$ > active-terminal.pid; read -r -t 60 line".into(),
             mode: TerminalMode::Pipes,
             service_port: None,
@@ -225,13 +227,15 @@ async fn git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_wind
     fx.terminals.close().await;
 
     let other = tempfile::tempdir().unwrap();
-    fx.store
+    let other_ws = fx
+        .store
         .lock()
         .unwrap()
         .register_workspace(other.path().to_str().unwrap())
         .unwrap();
     fx.terminals
         .start(&StartTerminal {
+            workspace_id: other_ws.id,
             command: "echo $$ > active-terminal.pid; read -r -t 60 line".into(),
             mode: TerminalMode::Pipes,
             service_port: None,

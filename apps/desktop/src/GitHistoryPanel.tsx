@@ -11,10 +11,14 @@ type Control = ReturnType<typeof historyFlow>;
 
 export function GitHistoryPanel({
   workspaceId,
+  workspaceLabel,
+  branchLabel,
   revision,
   marks,
 }: {
   workspaceId: string;
+  workspaceLabel?: string;
+  branchLabel?: string;
   revision: unknown;
   marks: GitCommitMark[];
 }) {
@@ -24,6 +28,7 @@ export function GitHistoryPanel({
     [workspaceId],
   );
   const shown = historyPresentation(view);
+  const scopeTitle = [workspaceLabel, branchLabel].filter(Boolean).join(' · ');
   useEffect(() => {
     void control.reread();
     return control.dispose;
@@ -31,7 +36,7 @@ export function GitHistoryPanel({
   return (
     <section className="mt-4 border-t border-line pt-3" aria-label="提交历史">
       <div className="flex items-center gap-2">
-        <h3 className="text-sm font-medium text-primary">提交历史</h3>
+        <h3 className="text-sm font-medium text-primary">{scopeTitle ? `提交历史 · ${scopeTitle}` : '提交历史'}</h3>
         <button type="button" className={`${BUTTON} ml-auto`} onClick={() => void control.refresh()}>
           刷新提交历史
         </button>

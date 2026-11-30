@@ -33,10 +33,12 @@ pub enum TerminalMode {
     Pipes,
 }
 
-/// 在当前 Workspace 根目录运行一条命令（`/bin/bash -c`）。
+/// 在指定 Workspace 根目录运行一条命令（`/bin/bash -c`；票 147）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct StartTerminal {
+    /// 目标 Workspace ID；宿主核对存在、未移除且目录可用。
+    pub workspace_id: String,
     pub command: String,
     pub mode: TerminalMode,
     /// 开发服务器（票 65）：用户为它指定的 loopback 端口。宿主只给每个实例这一个端口的本机监听例外（入站，至
@@ -50,6 +52,10 @@ pub struct StartTerminal {
 pub struct TerminalView {
     pub session_id: String,
     pub workspace_id: String,
+    /// 所属 Workspace 的可读名称（末级目录名；票 147）。
+    pub workspace_label: String,
+    /// 所属 Workspace 是否已从项目软移除（票 147）；历史与在途记录仍可读可停。
+    pub workspace_removed: bool,
     pub command: String,
     /// 伪终端时为 true；管道时为 false。
     pub pty: bool,

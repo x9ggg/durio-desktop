@@ -20,12 +20,14 @@ const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity
 
 export function GitBranchPicker({
   workspaceId,
+  workspaceLabel,
   git,
   panel,
   buffers,
   goCommit,
 }: {
   workspaceId: string;
+  workspaceLabel?: string;
   git: GitTreeView;
   panel: GitPanelControls;
   buffers: Buffers;
@@ -33,11 +35,12 @@ export function GitBranchPicker({
 }) {
   const read = useBranches(workspaceId, git.status, panel.state.working);
   const view = branchPickerView(read.branches, panel.state.working);
+  const title = workspaceLabel ? `${workspaceLabel} · ${view.title}` : view.title;
   const choose = (choice: 'save' | 'diskOnly' | 'cancel') =>
     void buffers.editor.resolveSend(choice, (key) => buffers.binding.snapshot(key));
   return (
     <section className="mt-4 border-t border-line pt-3" aria-label="分支">
-      <h3 className="text-sm font-medium text-primary">分支 · {view.title}</h3>
+      <h3 className="text-sm font-medium text-primary">分支 · {title}</h3>
       <p role="status" className="mt-1 text-xs text-muted empty:hidden">
         {view.reason}
       </p>

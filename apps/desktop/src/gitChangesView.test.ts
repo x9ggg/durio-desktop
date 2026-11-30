@@ -4,6 +4,7 @@ import type { BatchReview, GitTreeStatus, ObjectVersion, ReviewFile } from '@dur
 import {
   changesPresentation,
   gitChangesView,
+  projectSessionBatches,
   reviewSessionKey,
   selectedReviewSession,
   sessionBatches,
@@ -174,6 +175,11 @@ function batch(files: ReviewFile[]): BatchReview {
   return {
     batchId: 'batch',
     runId: 'run',
+    workspaceId: 'ws',
+    workspaceLabel: 'repository',
+    workspaceRemoved: false,
+    relocationReadOnly: false,
+    relocationReadOnlyReason: null,
     seq: 1,
     state: 'released',
     openedAt: 1,
@@ -350,4 +356,76 @@ test('a Workspace below the repository root says so in the changes header and of
   const conflicts = view.groups.find((group) => group.label === '合并冲突');
   assert.equal(conflicts?.rows[0]?.resolve, undefined);
   assert.ok(conflicts?.resolve, 'asking durio to resolve only edits working files and stays available');
+});
+
+test('票 147: session batches aggregate across project Workspaces while Git changes isolate badges and scope headers to the selected Workspace', () => {
+  const runs = [
+    { id: 'run-web', taskId: 'task-1', sessionId: 'sess-1', workspaceId: 'ws-web', turnSeq: 1 },
+    { id: 'run-api', taskId: 'task-2', sessionId: 'sess-1', workspaceId: 'ws-api', turnSeq: 2 },
+  ];
+  const session = selectedReviewSession(runs, 'ws-web', 'task-1', new Set(['ws-web', 'ws-api']));
+  assert.equal(session.state, 'selected');
+  assert.deepEqual(session.runs, [
+    { id: 'run-web', turnSeq: 1 },
+    { id: 'run-api', turnSeq: 2 },
+  ]);
+
+  const batchWeb: BatchReview = {
+    ...batch([]),
+    batchId: 'b-web',
+    runId: 'run-web',
+    workspaceId: 'ws-web',
+    workspaceLabel: 'web',
+  };
+  const batchApi: BatchReview = {
+    ...batch([reviewFile('partial')]),
+    batchId: 'b-api',
+    runId: 'run-api',
+    workspaceId: 'ws-api',
+    workspaceLabel: 'api',
+  };
+  const aggregated = projectSessionBatches([batchApi, batchWeb], session);
+  assert.deepEqual(
+    aggregated.map((b) => [b.batchId, b.workspaceId, b.turnSeq]),
+    [
+      ['b-api', 'ws-api', 2],
+      ['b-web', 'ws-web', 1],
+    ],
+  );
+
+  // Selected Workspace is ws-web: pending 'partial' in sibling ws-api must NOT leak a '待审阅' badge onto ws-web!
+  const webView = changesPresentation(
+    { workspaceId: 'ws-web', status: ready() },
+    'ws-web',
+    aggregated,
+    '仓库未提交改动',
+    'web',
+  );
+  assert.equal(webView.header, 'web · topic · origin/topic · 领先 2／落后 3（相对上次获取）');
+  assert.equal(webView.branchLabel, 'topic');
+  assert.deepEqual(webView.groups[0]?.rows[0]?.badges, ['部分暂存']);
+
+  // Selected Workspace is ws-api: its own pending 'partial' DOES show '待审阅'.
+  const apiView = changesPresentation(
+    { workspaceId: 'ws-api', status: ready() },
+    'ws-api',
+    aggregated,
+    '仓库未提交改动',
+    'api',
+  );
+  assert.equal(apiView.header, 'api · topic · origin/topic · 领先 2／落后 3（相对上次获取）');
+  assert.deepEqual(apiView.groups[0]?.rows[0]?.badges, ['部分暂存', '待审阅']);
+
+  // Non-Git Workspace hides '仓库未提交改动' and explicitly reports '不是 git 仓库'.
+  const docsView = changesPresentation(
+    { workspaceId: 'ws-docs', status: { state: 'notRepository', nested: [] } },
+    'ws-docs',
+    aggregated,
+    '仓库未提交改动',
+    'docs',
+  );
+  assert.deepEqual(docsView.scopes, ['本会话批次改动']);
+  assert.equal(docsView.scope, '本会话批次改动');
+  assert.equal(docsView.header, 'docs · 不是 git 仓库');
+  assert.equal(docsView.branchLabel, undefined);
 });

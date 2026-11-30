@@ -1061,8 +1061,19 @@ fn open_service(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
 }
 
 #[tauri::command]
-fn list_terminals(host: State<'_, Host>) -> Result<Vec<TerminalView>, String> {
-    host.terminals.list()
+fn list_terminals(
+    host: State<'_, Host>,
+    project_id: Option<String>,
+    workspace_id: Option<String>,
+) -> Result<Vec<TerminalView>, String> {
+    host.terminals
+        .list_for(project_id.as_deref(), workspace_id.as_deref())
+}
+
+/// 跨项目全部活跃的终端与后台作业（票 147）：切换 Project 不丢失运行中终端的可见性与停止入口。
+#[tauri::command]
+fn list_active_terminals(host: State<'_, Host>) -> Result<Vec<TerminalView>, String> {
+    host.terminals.list_active()
 }
 
 #[tauri::command]
@@ -1083,6 +1094,26 @@ async fn review_batches(
 ) -> Result<Vec<BatchReview>, String> {
     let review = host.review.clone();
     off_main(move || review.batches(&workspace_id)).await?
+}
+
+/// 当前 Session 在同 Project 内跨 Workspace 的全部可审阅 Change Batch（票 147）。读文件系统，不在主线程上做。
+#[tauri::command]
+async fn review_batches_for_session(
+    host: State<'_, Host>,
+    session_id: String,
+) -> Result<Vec<BatchReview>, String> {
+    let review = host.review.clone();
+    off_main(move || review.batches_for_session(&session_id)).await?
+}
+
+/// 同 Project 内跨 Workspace 的全部可审阅 Change Batch（票 147）。读文件系统，不在主线程上做。
+#[tauri::command]
+async fn review_batches_for_project(
+    host: State<'_, Host>,
+    project_id: String,
+) -> Result<Vec<BatchReview>, String> {
+    let review = host.review.clone();
+    off_main(move || review.batches_for_project(&project_id)).await?
 }
 
 /// 一个改动的 Inline Diff：批次基线对此刻的磁盘内容。
@@ -1587,11 +1618,14 @@ fn main() {
             open_service,
             keep_service,
             list_terminals,
+            list_active_terminals,
             terminal_output,
             attempt_records,
             turn_context_content,
             tool_call_records,
             review_batches,
+            review_batches_for_session,
+            review_batches_for_project,
             verification_view,
             task_results,
             price_book,

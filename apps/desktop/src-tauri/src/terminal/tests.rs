@@ -396,6 +396,7 @@ async fn finite_session_members_keep_collection_pending_until_the_last_job_exits
 
 fn pty(command: &str) -> StartTerminal {
     StartTerminal {
+        workspace_id: String::new(),
         command: command.into(),
         mode: TerminalMode::Pty { size: SIZE },
         service_port: None,
@@ -404,6 +405,16 @@ fn pty(command: &str) -> StartTerminal {
 
 fn pipes(command: &str) -> StartTerminal {
     StartTerminal {
+        workspace_id: String::new(),
+        command: command.into(),
+        mode: TerminalMode::Pipes,
+        service_port: None,
+    }
+}
+
+fn pipes_in(workspace_id: &str, command: &str) -> StartTerminal {
+    StartTerminal {
+        workspace_id: workspace_id.into(),
         command: command.into(),
         mode: TerminalMode::Pipes,
         service_port: None,
@@ -411,7 +422,15 @@ fn pipes(command: &str) -> StartTerminal {
 }
 
 impl Fx {
+    fn in_workspace(&self, mut request: StartTerminal) -> StartTerminal {
+        if request.workspace_id.is_empty() {
+            request.workspace_id = self.workspace_id.clone();
+        }
+        request
+    }
+
     async fn start(&self, request: StartTerminal) -> TerminalView {
+        let request = self.in_workspace(request);
         self.terminals.start(&request).await.unwrap()
     }
 
@@ -794,7 +813,10 @@ fn registered_basis(fx: &Fx) -> durio_protocol::app::ExecutionBasis {
 async fn before_the_isolation_check_has_passed_no_terminal_starts_and_nothing_is_recorded() {
     let fx = fx_checked(false).await;
 
-    let refused = fx.terminals.start(&pty("echo RAN > ran.txt")).await;
+    let refused = fx
+        .terminals
+        .start(&fx.in_workspace(pty("echo RAN > ran.txt")))
+        .await;
 
     let Err(detail) = refused else {
         panic!("a terminal started before the isolation check passed");
@@ -1326,7 +1348,7 @@ async fn a_port_held_by_another_process_refuses_the_start_and_leaves_that_proces
 
     let refused = fx
         .terminals
-        .start(&service("exec /bin/sleep 30", port))
+        .start(&fx.in_workspace(service("exec /bin/sleep 30", port)))
         .await;
 
     let detail = refused.expect_err("an occupied port starts nothing");
@@ -1807,4 +1829,167 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
     };
     at_once.end(ExecOutcome::StartFailed("never started".into()));
     assert_eq!(Arc::strong_count(&released), 1);
+}
+
+/// 票 147：显式 `workspace_id` 启动到目标 Workspace 根目录，拒绝缺失／已移除／不可用 Workspace；
+/// `list_for` 按项目聚合全部根并支持可选过滤，切换项目后活跃终端仍可通过 `list_active` 可见并停止。
+#[tokio::test]
+async fn explicit_workspace_id_runs_in_target_root_refuses_removed_and_keeps_active_stoppable_across_switch()
+ {
+    use durio_protocol::app::{AddWorkspace, OpenWorkspace};
+
+    let fx = fx().await;
+    let project_id = fx
+        .terminals
+        .workbench
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+
+    let extra = tempfile::tempdir().unwrap();
+    let api_dir = extra.path().join("api");
+    std::fs::create_dir_all(&api_dir).unwrap();
+    let api_root = api_dir.canonicalize().unwrap();
+    let AddWorkspace::Added { view: api_view, .. } = fx
+        .terminals
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(api_root.clone())) })
+        .await
+    else {
+        panic!("expected api workspace added to current project");
+    };
+    let ws_a = fx.workspace_id.clone();
+    let ws_b = api_view.workspace.id.clone();
+
+    // 1. While ws_a is active, start a terminal explicitly targeting ws_b.
+    let in_b = fx
+        .terminals
+        .start(&pipes_in(&ws_b, "printf 'from-api\\n' > target-check.txt"))
+        .await
+        .unwrap();
+    assert_eq!(in_b.workspace_id, ws_b);
+    assert_eq!(in_b.workspace_label, "api");
+    assert!(!in_b.workspace_removed);
+    fx.ended(&in_b.session_id).await;
+    assert_eq!(
+        std::fs::read_to_string(api_root.join("target-check.txt")).unwrap(),
+        "from-api\n"
+    );
+    assert!(
+        !fx.workspace.join("target-check.txt").exists(),
+        "explicit workspace_id must run in target root, never in the active Workspace"
+    );
+
+    // 2. Start a long-running terminal in ws_a, then switch to another Project.
+    let running = fx
+        .terminals
+        .start(&pipes_in(&ws_a, "printf 'READY\\n'; exec /bin/sleep 30"))
+        .await
+        .unwrap();
+    fx.until_output(&running.instance.instance_id, OutputStream::Stdout, "READY")
+        .await;
+
+    let other_dir = extra.path().join("other-project");
+    std::fs::create_dir_all(&other_dir).unwrap();
+    let OpenWorkspace::Opened { .. } = fx
+        .terminals
+        .workbench
+        .open(async { Ok(Some(other_dir.clone())) })
+        .await
+    else {
+        panic!("expected opening other project");
+    };
+
+    // 3. Project listing still returns both Workspaces of project 1; optional workspace filter narrows it.
+    let all_p1 = fx.terminals.list_for(Some(&project_id), None).unwrap();
+    assert_eq!(all_p1.len(), 2);
+    assert!(all_p1.iter().any(|t| t.workspace_id == ws_a));
+    assert!(
+        all_p1
+            .iter()
+            .any(|t| t.workspace_id == ws_b && t.workspace_label == "api")
+    );
+
+    let only_b = fx
+        .terminals
+        .list_for(Some(&project_id), Some(&ws_b))
+        .unwrap();
+    assert_eq!(only_b.len(), 1);
+    assert_eq!(only_b[0].session_id, in_b.session_id);
+
+    // 4. After switching to another Project, active terminal stays visible via list_active and can be stopped.
+    let active = fx.terminals.list_active().unwrap();
+    assert!(
+        active
+            .iter()
+            .any(|t| t.instance.instance_id == running.instance.instance_id),
+        "switching Project must not hide active terminals: {active:?}"
+    );
+    assert_eq!(
+        fx.terminals.stop(&running.instance.instance_id),
+        TerminalAnswer::Accepted
+    );
+    for _ in 0..400 {
+        let view = fx
+            .terminals
+            .instance_view(&running.instance.instance_id)
+            .unwrap();
+        if view.instance.ended_at.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    // 5. Refuse empty, missing, soft-removed, and unavailable Workspaces without leaving records.
+    assert!(fx.terminals.start(&pipes_in("", "exit 0")).await.is_err());
+    assert!(
+        fx.terminals
+            .start(&pipes_in("nonexistent-ws", "exit 0"))
+            .await
+            .is_err()
+    );
+
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE workspace SET removed_at = 99999 WHERE id = '{ws_b}'"
+    ));
+    let removed_err = fx
+        .terminals
+        .start(&pipes_in(&ws_b, "exit 0"))
+        .await
+        .expect_err("soft-removed Workspace must be refused");
+    assert!(removed_err.contains("不存在或已移除"), "{removed_err}");
+    let listed_removed = fx
+        .terminals
+        .list_for(Some(&project_id), Some(&ws_b))
+        .unwrap();
+    assert_eq!(listed_removed.len(), 1);
+    assert!(listed_removed[0].workspace_removed);
+
+    let gone_dir = extra.path().join("gone-ws");
+    std::fs::create_dir_all(&gone_dir).unwrap();
+    let AddWorkspace::Added {
+        view: gone_view, ..
+    } = fx
+        .terminals
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(gone_dir.clone())) })
+        .await
+    else {
+        panic!("expected gone-ws added");
+    };
+    std::fs::remove_dir(&gone_dir).unwrap();
+    let unavailable_err = fx
+        .terminals
+        .start(&pipes_in(&gone_view.workspace.id, "exit 0"))
+        .await
+        .expect_err("unavailable Workspace must be refused");
+    assert!(unavailable_err.contains("不可用"), "{unavailable_err}");
+    assert!(
+        fx.terminals
+            .list_for(Some(&project_id), Some(&gone_view.workspace.id))
+            .unwrap()
+            .is_empty()
+    );
 }

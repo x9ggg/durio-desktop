@@ -55,6 +55,11 @@ test('baseline choices separate batch, saved checkpoint, HEAD and index comparis
   const batch: BatchReview = {
     batchId: 'b',
     runId: 'r',
+    workspaceId: 'ws',
+    workspaceLabel: 'ws',
+    workspaceRemoved: false,
+    relocationReadOnly: false,
+    relocationReadOnlyReason: null,
     seq: 1,
     state: 'released',
     openedAt: 1,
@@ -178,6 +183,11 @@ test('choosing a baseline keeps Git workspace identity separate from batch and c
   selection.batch = {
     batchId: 'batch',
     runId: 'r',
+    workspaceId: 'workspace',
+    workspaceLabel: 'ws',
+    workspaceRemoved: false,
+    relocationReadOnly: false,
+    relocationReadOnlyReason: null,
     seq: 1,
     state: 'released',
     openedAt: 1,

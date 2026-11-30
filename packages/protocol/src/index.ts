@@ -1690,9 +1690,13 @@ export type TerminalChanged = { sessionId: string, };
 export type TerminalMode = { "kind": "pty", size: TermSize, } | { "kind": "pipes" };
 
 /**
- * 在当前 Workspace 根目录运行一条命令（`/bin/bash -c`）。
+ * 在指定 Workspace 根目录运行一条命令（`/bin/bash -c`；票 147）。
  */
-export type StartTerminal = { command: string, mode: TerminalMode, 
+export type StartTerminal = { 
+/**
+ * 目标 Workspace ID；宿主核对存在、未移除且目录可用。
+ */
+workspaceId: string, command: string, mode: TerminalMode, 
 /**
  * 开发服务器（票 65）：用户为它指定的 loopback 端口。宿主只给每个实例这一个端口的本机监听例外（入站，至
  * 该实例结束），并核对就绪；端口已被其他进程占用时不启动。普通终端为 None。
@@ -1702,7 +1706,15 @@ servicePort: number | null, };
 /**
  * 一个 Terminal Session 与它最近的进程实例。
  */
-export type TerminalView = { sessionId: string, workspaceId: string, command: string, 
+export type TerminalView = { sessionId: string, workspaceId: string, 
+/**
+ * 所属 Workspace 的可读名称（末级目录名；票 147）。
+ */
+workspaceLabel: string, 
+/**
+ * 所属 Workspace 是否已从项目软移除（票 147）；历史与在途记录仍可读可停。
+ */
+workspaceRemoved: boolean, command: string, 
 /**
  * 伪终端时为 true；管道时为 false。
  */
@@ -2351,13 +2363,33 @@ export type BatchResult = { checkpointId: string, capturedAt: number, };
 /**
  * 一个可审阅的 Change Batch（基线完整、已开始写入）。
  */
-export type BatchReview = { batchId: string, runId: string, seq: number, state: ChangeBatchState, openedAt: number, 
+export type BatchReview = { batchId: string, runId: string, 
+/**
+ * 所属 Workspace ID（票 147）；单个 Change Batch 始终只属于一个 Workspace。
+ */
+workspaceId: string, 
+/**
+ * 所属 Workspace 的可读名称（末级目录名；票 147）。
+ */
+workspaceLabel: string, 
+/**
+ * 所属 Workspace 是否已从项目软移除（票 147）；已移除时仅可审阅、禁用恢复写入。
+ */
+workspaceRemoved: boolean, 
+/**
+ * 是否因重新定位到不同目录对象而转为只读审阅、禁用自动写回恢复（票 145／147、Q3 裁定）。
+ */
+relocationReadOnly: boolean, 
+/**
+ * `relocation_read_only` 为 true 时的诚实原因说明；否则为 None。
+ */
+relocationReadOnlyReason: string | null, seq: number, state: ChangeBatchState, openedAt: number, 
 /**
  * 写入前基线（代码检查点）的身份。
  */
 baselineId: string, 
 /**
- * Workspace 根目录（真实路径）。
+ * Workspace 根目录（真实路径；同对象重新定位后为新路径）。
  */
 rootPath: string, 
 /**
@@ -2479,7 +2511,7 @@ settledAt: number | null, state: RestoreState, items: Array<RestoreItem>, };
 
 export type RestoreOutcome = { "outcome": "done", restore: RestoreRecord, } | { "outcome": "refused", reason: RestoreRefusal, };
 
-export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" } | { "kind": "checkpointCleared" };
+export type RestoreRefusal = { "kind": "unknownBatch" } | { "kind": "notSettled" } | { "kind": "writerActive" } | { "kind": "stopPending", runId: string, } | { "kind": "notInBatch", path: string, } | { "kind": "invalidRequest" } | { "kind": "checkpointCleared" } | { "kind": "workspaceRemoved" } | { "kind": "relocationIdentityBroken", reason: string, };
 
 /**
  * 一次 ToolCall 的完整结果与实际交给模型的结果视图，分别读取。

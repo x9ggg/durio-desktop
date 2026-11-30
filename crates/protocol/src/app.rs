@@ -2972,6 +2972,16 @@ pub struct BatchResult {
 pub struct BatchReview {
     pub batch_id: String,
     pub run_id: String,
+    /// 所属 Workspace ID（票 147）；单个 Change Batch 始终只属于一个 Workspace。
+    pub workspace_id: String,
+    /// 所属 Workspace 的可读名称（末级目录名；票 147）。
+    pub workspace_label: String,
+    /// 所属 Workspace 是否已从项目软移除（票 147）；已移除时仅可审阅、禁用恢复写入。
+    pub workspace_removed: bool,
+    /// 是否因重新定位到不同目录对象而转为只读审阅、禁用自动写回恢复（票 145／147、Q3 裁定）。
+    pub relocation_read_only: bool,
+    /// `relocation_read_only` 为 true 时的诚实原因说明；否则为 None。
+    pub relocation_read_only_reason: Option<String>,
     #[ts(type = "number")]
     pub seq: i64,
     pub state: ChangeBatchState,
@@ -2979,7 +2989,7 @@ pub struct BatchReview {
     pub opened_at: i64,
     /// 写入前基线（代码检查点）的身份。
     pub baseline_id: String,
-    /// Workspace 根目录（真实路径）。
+    /// Workspace 根目录（真实路径；同对象重新定位后为新路径）。
     pub root_path: String,
     /// None：写入者仍持有写入归属，或结果没能记下；此时没有可审阅的改动。
     pub result: Option<BatchResult>,
@@ -3290,6 +3300,12 @@ pub enum RestoreRefusal {
     InvalidRequest,
     /// 批次的检查点已按保留规则清理（票 127）：没有恢复依据。
     CheckpointCleared,
+    /// 所属 Workspace 已从项目移除（票 147）：历史批次仅保留只读审阅，禁止恢复写入。
+    WorkspaceRemoved,
+    /// 所属 Workspace 在此批次之后重新定位到了不同目录对象（票 145／147、Q3 裁定）：仅保留只读审阅，禁止写回恢复。
+    RelocationIdentityBroken {
+        reason: String,
+    },
 }
 
 /// 项目工具链中的工具种类（票 54）：Node 与包管理器。随包 Node 只供 durio 自身使用，不在其中。

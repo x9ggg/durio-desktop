@@ -293,3 +293,148 @@ fn an_instance_started_for_a_run_reads_back_as_owned_by_that_run() {
     assert_eq!(latest(&fx, "mine").view.instance.owner, InstanceOwner::User);
     assert_eq!(latest(&fx, "s1").view.workspace_id, workspace_id);
 }
+
+/// 票 147：项目级终端列表覆盖同项目全部 Workspace（含已软移除 Workspace 与后台作业）并支持按 Workspace 过滤；
+/// 活跃终端查询跨项目返回全部运行中或收束未决实例，不因切换项目丢失。
+#[test]
+fn project_terminals_lists_all_workspaces_including_removed_and_active_across_projects() {
+    use crate::store::AddWorkspaceStored;
+    use crate::store::runs::tests::accept;
+    use durio_protocol::terminal::InstanceOwner;
+
+    let mut fx = fx();
+    let project_id = fx.store.current_project().unwrap().unwrap().project.id;
+    let ws_a = fx.workspace_id.clone();
+
+    let extra = tempfile::tempdir().unwrap();
+    let dir_b = extra.path().join("backend");
+    std::fs::create_dir_all(&dir_b).unwrap();
+    let root_b = fx
+        .store
+        .check_test_workspace(dir_b.to_str().unwrap())
+        .unwrap();
+    let AddWorkspaceStored::Added { workspace: b, .. } = fx
+        .store
+        .add_workspace_to_project(&project_id, &root_b)
+        .unwrap()
+    else {
+        panic!("expected backend workspace added to same project");
+    };
+    let ws_b = b.id;
+
+    let dir_other = extra.path().join("other-project");
+    std::fs::create_dir_all(&dir_other).unwrap();
+    let other_ws = fx
+        .store
+        .register_workspace(dir_other.to_str().unwrap())
+        .unwrap();
+
+    // Workspace A: an exited collected terminal.
+    begin(&mut fx, "s-a", "i-a");
+    fx.store
+        .end_terminal_instance(
+            "i-a",
+            &TerminalEnd::Exited(Some(ExecExit::Code { code: 0 })),
+            Some(&ProcessCollection::Collected { forced: false }),
+        )
+        .unwrap();
+
+    // Workspace B: a background job whose Workspace is later soft-removed.
+    accept(&mut fx, "r-job");
+    let g_b = grant(dir_b.to_str().unwrap());
+    fx.store
+        .begin_terminal(
+            &NewSession {
+                id: "s-b",
+                workspace_id: &ws_b,
+                command: "pnpm dev",
+                pty: false,
+                service_port: Some(5173),
+            },
+            &NewInstance {
+                id: "i-b",
+                session_id: "s-b",
+                grant: &g_b,
+                access: &[],
+                run_id: Some("r-job"),
+            },
+        )
+        .unwrap();
+    fx.store
+        .hand_over_instance(&NewJob {
+            id: "job-b",
+            instance_id: "i-b",
+            source_run_id: "r-job",
+            grant: &g_b,
+            access: &[],
+        })
+        .unwrap();
+    fx.store.inject_failure_for_test(&format!(
+        "UPDATE workspace SET removed_at = 12345 WHERE id = '{ws_b}'"
+    ));
+
+    // Other project: a running terminal.
+    fx.store
+        .begin_terminal(
+            &NewSession {
+                id: "s-other",
+                workspace_id: &other_ws.id,
+                command: "sleep 30",
+                pty: false,
+                service_port: None,
+            },
+            &NewInstance {
+                id: "i-other",
+                session_id: "s-other",
+                grant: &grant(dir_other.to_str().unwrap()),
+                access: &[],
+                run_id: None,
+            },
+        )
+        .unwrap();
+    fx.store
+        .set_terminal_process("i-other", 9999, None)
+        .unwrap();
+
+    let all_p1 = fx.store.project_terminals(&project_id, None).unwrap();
+    assert_eq!(all_p1.len(), 2);
+    assert_eq!(all_p1[0].view.session_id, "s-a");
+    assert_eq!(all_p1[0].view.workspace_id, ws_a);
+    assert!(!all_p1[0].view.workspace_removed);
+    assert!(!all_p1[0].view.workspace_label.is_empty());
+
+    assert_eq!(all_p1[1].view.session_id, "s-b");
+    assert_eq!(all_p1[1].view.workspace_id, ws_b);
+    assert_eq!(all_p1[1].view.workspace_label, "backend");
+    assert!(all_p1[1].view.workspace_removed);
+    assert!(matches!(
+        all_p1[1].view.instance.owner,
+        InstanceOwner::Job { ref job_id, .. } if job_id == "job-b"
+    ));
+
+    let only_a = fx
+        .store
+        .project_terminals(&project_id, Some(&ws_a))
+        .unwrap();
+    assert_eq!(only_a.len(), 1);
+    assert_eq!(only_a[0].view.session_id, "s-a");
+
+    let wrong_project_filter = fx
+        .store
+        .project_terminals(&project_id, Some(&other_ws.id))
+        .unwrap();
+    assert!(wrong_project_filter.is_empty());
+
+    let active_ids: Vec<String> = fx
+        .store
+        .active_terminals()
+        .unwrap()
+        .into_iter()
+        .map(|r| r.view.session_id)
+        .collect();
+    assert_eq!(
+        active_ids,
+        vec!["s-b".to_owned(), "s-other".to_owned()],
+        "active terminals across all projects remain visible while exited collected ones are excluded"
+    );
+}

@@ -7,10 +7,12 @@ import {
   batchCard,
   diffPane,
   emptyLine,
+  isMultiWorkspaceReview,
   noticeAfterDraftChange,
   PREFILLED,
   REVIEW_NOTE,
   versionText,
+  workspaceLabelFromPath,
 } from './reviewView.ts';
 
 const file = (sha: string, size = 3): ObjectVersion => ({ kind: 'file', sha256: sha.padEnd(64, '0'), size });
@@ -33,6 +35,11 @@ const reviewFile = (over: Partial<ReviewFile> = {}): ReviewFile => ({
 const batch = (over: Partial<SessionBatch> = {}): SessionBatch => ({
   batchId: 'b1',
   runId: 'r1',
+  workspaceId: 'ws-1',
+  workspaceLabel: 'ws',
+  workspaceRemoved: false,
+  relocationReadOnly: false,
+  relocationReadOnlyReason: null,
   seq: 2,
   turnSeq: 3,
   state: 'released',
@@ -391,4 +398,47 @@ test('the resolve prefill notice goes once the draft is sent or cleared', () => 
 test('票 127: a cleared batch reads as cleared by the retention rule, not as a batch without changes', () => {
   const card = batchCard(batch({ files: [], checkpointClearedAt: 3 }));
   assert.deepEqual(card.status, { tone: 'err', label: '检查点已按保留规则清理：改动不能再审阅或恢复' });
+});
+
+test('票 147: multi-workspace batches attribute source Workspace on batch and file rows, and mark removed or Q3 read-only batches', () => {
+  assert.equal(workspaceLabelFromPath('/Users/dev/frontend/'), 'frontend');
+  assert.equal(workspaceLabelFromPath('/'), '/');
+  assert.equal(workspaceLabelFromPath(undefined), undefined);
+
+  const bWeb = batch({ batchId: 'b-web', workspaceId: 'w-web', workspaceLabel: 'web', rootPath: '/p/web' });
+  const bApi = batch({
+    batchId: 'b-api',
+    workspaceId: 'w-api',
+    workspaceLabel: 'api',
+    rootPath: '/p/api',
+    turnSeq: undefined,
+  });
+  assert.equal(isMultiWorkspaceReview([bWeb], 1, 'w-web'), false);
+  assert.equal(isMultiWorkspaceReview([bWeb], 2, 'w-web'), true);
+  assert.equal(isMultiWorkspaceReview([bWeb, bApi], 1, 'w-web'), true);
+  assert.equal(isMultiWorkspaceReview([bApi], 1, 'w-web'), true);
+
+  const apiCard = batchCard(bApi, { multiWorkspace: true });
+  assert.equal(apiCard.title, 'Change Batch #2');
+  assert.equal(apiCard.workspaceBadge, 'api');
+  assert.equal(apiCard.workspaceRemoved, false);
+  assert.equal(apiCard.restoreDisabledReason, undefined);
+  assert.deepEqual(apiCard.facts[3], ['Workspace', 'api']);
+  assert.equal(apiCard.files[0]?.workspaceLabel, 'api');
+  assert.equal(apiCard.files[0]?.workspaceRemoved, false);
+
+  const removedCard = batchCard(batch({ workspaceId: 'w-old', workspaceLabel: 'legacy', workspaceRemoved: true }));
+  assert.equal(removedCard.workspaceBadge, 'legacy · Workspace 已移除');
+  assert.equal(removedCard.workspaceRemoved, true);
+  assert.match(removedCard.restoreDisabledReason ?? '', /Workspace 已移除/);
+  assert.equal(removedCard.files[0]?.workspaceLabel, 'legacy');
+  assert.equal(removedCard.files[0]?.workspaceRemoved, true);
+
+  const q3Reason =
+    'Workspace 目录在重定位后指向了不同的文件系统对象（例如复制目录）；此旧批次仅支持只读审阅，不能回写恢复。';
+  const q3Card = batchCard(batch({ relocationReadOnly: true, relocationReadOnlyReason: q3Reason }), {
+    multiWorkspace: true,
+  });
+  assert.equal(q3Card.restoreDisabledReason, q3Reason);
+  assert.ok(q3Card.facts.some(([k, v]) => k === '只读审阅' && v === q3Reason));
 });

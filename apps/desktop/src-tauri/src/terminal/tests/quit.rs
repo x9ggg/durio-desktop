@@ -18,11 +18,8 @@ async fn blocked_terminal_start(cancel: bool) {
     let mut fx = fx_in_home(true, gate.program(), Some(account.path().to_path_buf())).await;
     fx.cleanup_on_drop = false;
     let terminals = fx.terminals.clone();
-    let starting = tokio::spawn(async move {
-        terminals
-            .start(&pipes("printf 'MUST_NOT_RUN\\n' > quit-escaped.txt"))
-            .await
-    });
+    let first_request = fx.in_workspace(pipes("printf 'MUST_NOT_RUN\\n' > quit-escaped.txt"));
+    let starting = tokio::spawn(async move { terminals.start(&first_request).await });
     let pid = gate.started().await;
     let before = durio_platform::Platform::running_process(&durio_platform::current(), pid)
         .unwrap()
@@ -43,7 +40,7 @@ async fn blocked_terminal_start(cancel: bool) {
     let escaped = std::fs::read_to_string(fx.workspace.join("quit-escaped.txt")).ok();
     let empty_before_fresh = fx.terminals.list().unwrap().is_empty();
     let fresh_ok = if cancel {
-        let fresh = fx.terminals.start(&pipes("exit 0")).await;
+        let fresh = fx.terminals.start(&fx.in_workspace(pipes("exit 0"))).await;
         let ok = fresh.is_ok();
         if let Ok(view) = fresh {
             fx.ended(&view.session_id).await;
