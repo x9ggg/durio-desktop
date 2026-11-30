@@ -15,7 +15,22 @@ use durio_protocol::terminal::{InstanceOwner, TerminalInstanceView, TerminalStat
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
+use super::recovery::ACTIVE_TERMINAL_INSTANCE;
 use crate::shared::now_millis;
+
+/// 从 Workspace 根路径提取可读名称（末级目录名，无法提取时回退路径原文；票 147）。
+pub(crate) fn workspace_label(root_path: &str) -> String {
+    std::path::Path::new(root_path)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.is_empty() && *name != "." && *name != "..")
+        .unwrap_or(if root_path.is_empty() {
+            "未命名工作目录"
+        } else {
+            root_path
+        })
+        .to_owned()
+}
 
 /// 要登记的一个会话。
 pub struct NewSession<'a> {
@@ -75,8 +90,11 @@ const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_a
         i.id, i.seq, i.execution_grant, i.access_sources, i.started_at, i.process_leader,
         i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
         i.detail, i.collection, s.service_port, i.service_address, i.run_id,
-        j.id, j.source_run_id, j.handed_over_at, j.access_sources, p.fact
-    FROM terminal_session s JOIN terminal_instance i ON i.session_id = s.id
+        j.id, j.source_run_id, j.handed_over_at, j.access_sources, p.fact,
+        w.root_path, w.removed_at
+    FROM terminal_session s
+        JOIN workspace w ON w.id = s.workspace_id
+        JOIN terminal_instance i ON i.session_id = s.id
         LEFT JOIN background_job j ON j.instance_id = i.id
         LEFT JOIN recovery_process_release_fact p ON p.kind = 'instance' AND p.holder_id = i.id
     WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
@@ -236,6 +254,38 @@ impl CoreStore {
             .collect()
     }
 
+    /// 项目内的全部终端会话与后台作业（含已软移除 Workspace 的历史记录，可选按 `workspace_id` 过滤；票 147）。
+    pub fn project_terminals(
+        &self,
+        project_id: &str,
+        workspace_id: Option<&str>,
+    ) -> rusqlite::Result<Vec<TerminalRecord>> {
+        match workspace_id {
+            Some(workspace_id) => {
+                let mut statement = self.conn.prepare(&format!(
+                    "{SELECT} AND w.project_id = ?1 AND s.workspace_id = ?2 ORDER BY s.created_at, s.id"
+                ))?;
+                statement
+                    .query_map(params![project_id, workspace_id], record)?
+                    .collect()
+            }
+            None => {
+                let mut statement = self.conn.prepare(&format!(
+                    "{SELECT} AND w.project_id = ?1 ORDER BY s.created_at, s.id"
+                ))?;
+                statement.query_map(params![project_id], record)?.collect()
+            }
+        }
+    }
+
+    /// 跨项目全部仍活跃（运行中、启动中或进程收束未决且未经用户解除）的终端与后台作业（票 147；与恢复／归档共用 `ACTIVE_TERMINAL_INSTANCE`）。
+    pub fn active_terminals(&self) -> rusqlite::Result<Vec<TerminalRecord>> {
+        let mut statement = self.conn.prepare(&format!(
+            "{SELECT} AND ({ACTIVE_TERMINAL_INSTANCE}) ORDER BY s.created_at, s.id"
+        ))?;
+        statement.query_map([], record)?.collect()
+    }
+
     /// 一个会话及其最近的实例。
     pub fn terminal(&self, session_id: &str) -> rusqlite::Result<Option<TerminalRecord>> {
         self.conn
@@ -351,9 +401,13 @@ fn record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalRecord> {
 
 /// 会话与最近实例；`service` 由宿主填写。
 fn view(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalView> {
+    let root_path: String = row.get(27)?;
+    let removed_at: Option<i64> = row.get(28)?;
     Ok(TerminalView {
         session_id: row.get(0)?,
         workspace_id: row.get(1)?,
+        workspace_label: workspace_label(&root_path),
+        workspace_removed: removed_at.is_some(),
         command: row.get(2)?,
         pty: row.get(3)?,
         created_at: row.get(4)?,

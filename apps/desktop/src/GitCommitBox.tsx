@@ -14,7 +14,7 @@ export function GitCommitBox(
   const view = gitCommitView({ ...props, message, working: props.panel.state.working });
   return (
     <section hidden={view.hidden} aria-label="提交已暂存改动" className="mt-3 flex flex-col gap-2 text-xs">
-      <h3 className="font-medium break-all text-primary">提交 · {view.workspaceRoot}</h3>
+      <h3 className="font-medium break-all text-primary">提交 · {view.scopeLabel}</h3>
       <p className="text-muted">将提交的文件</p>
       <CommitFiles files={view.files} />
       <p className="text-muted">{view.note}</p>

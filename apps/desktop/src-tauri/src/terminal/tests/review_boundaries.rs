@@ -42,7 +42,7 @@ async fn a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_work
 
 async fn terminal_workspace_switch(restart: bool) {
     let (gate, _account, fx) = gated_terminal().await;
-    let command = pipes("printf 'actual cwd\\n' >> terminal-cwd.txt");
+    let command = fx.in_workspace(pipes("printf 'actual cwd\\n' >> terminal-cwd.txt"));
     let session = if restart {
         gate.open();
         let original = fx.start(command.clone()).await;

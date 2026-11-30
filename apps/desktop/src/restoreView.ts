@@ -42,16 +42,29 @@ export const NO_RESTORE: RestoreNotice = {
 /** 在 Agent 写入范围内、可以恢复的改动；范围之外的只是批次期间观察到的改动。 */
 const restorable = (batch: BatchReview) => batch.files.filter((f) => !f.sources.includes('outsideAgentReach'));
 
-/** 拒绝一个文件：写入者收束后才有可以恢复的结果；检查点已清理的批次没有（票 127）。 */
+/** 拒绝一个文件：写入者收束后才有可以恢复的结果；检查点已清理、Workspace 已移除或 Q3 重定位断链的批次不允许回写恢复（票 127／147）。 */
 export function restoreFile(batch: BatchReview, path: string): RestoreChanges | undefined {
-  if (!batch.result || batch.checkpointClearedAt !== null || !restorable(batch).some((f) => f.path === path))
+  if (
+    batch.workspaceRemoved ||
+    batch.relocationReadOnly ||
+    !batch.result ||
+    batch.checkpointClearedAt !== null ||
+    !restorable(batch).some((f) => f.path === path)
+  )
     return undefined;
   return { batchId: batch.batchId, scope: 'file', paths: [path], onConflict: 'holdBatch' };
 }
 
-/** 整批拒绝：批次有结果、且有可以恢复的改动时。 */
+/** 整批拒绝：批次有结果、有可以恢复的改动，且未因移除或 Q3 重定位断链禁用回写恢复。 */
 export function restoreAll(batch: BatchReview): RestoreChanges | undefined {
-  if (!batch.result || batch.checkpointClearedAt !== null || restorable(batch).length === 0) return undefined;
+  if (
+    batch.workspaceRemoved ||
+    batch.relocationReadOnly ||
+    !batch.result ||
+    batch.checkpointClearedAt !== null ||
+    restorable(batch).length === 0
+  )
+    return undefined;
   return { batchId: batch.batchId, scope: 'batch', paths: [], onConflict: 'holdBatch' };
 }
 
@@ -156,6 +169,10 @@ function refusalText(reason: RestoreRefusal): string {
       return '恢复请求无效';
     case 'checkpointCleared':
       return '检查点已按保留规则清理，没有恢复依据，没有开始恢复';
+    case 'workspaceRemoved':
+      return '所属 Workspace 已移除，只能只读查看，没有开始恢复';
+    case 'relocationIdentityBroken':
+      return reason.reason;
   }
 }
 

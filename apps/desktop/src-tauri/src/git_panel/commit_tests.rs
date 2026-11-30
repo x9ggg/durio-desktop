@@ -653,3 +653,126 @@ async fn the_status_says_why_commit_is_unavailable_with_the_same_rule_the_preche
     assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
     fx.close().await;
 }
+
+/// 票 147：同项目内多 Git 仓库与非 Git 目录隔离——在仓库 A 暂存、提交、切分支严格只作用于仓库 A，
+/// 仓库 B 的 HEAD、分支、暂存区与工作区完全不受影响；在非 Git 目录初始化 Git 不影响兄弟仓库。
+#[tokio::test]
+async fn staging_committing_and_switching_branch_in_repo_a_leaves_sibling_repo_b_untouched() {
+    use durio_protocol::app::AddWorkspace;
+
+    let fx = Fx::new().await;
+    fx.repo.write("a.txt", "a-base\n");
+    fx.repo.commit();
+    let head_a_before = fx.repo.git(&["rev-parse", "HEAD"]);
+    fx.repo.write("a.txt", "a-updated\n");
+
+    let project_id = fx.workbench.current_project().unwrap().unwrap().project.id;
+
+    let repo_b = fx.repo.area.path().join("repo-b");
+    std::fs::create_dir_all(&repo_b).unwrap();
+    fx.repo.git_at(&repo_b, &["init", "-b", "develop"]);
+    fx.repo.git_at(&repo_b, &["config", "user.name", "Test"]);
+    fx.repo
+        .git_at(&repo_b, &["config", "user.email", "test@example.com"]);
+    std::fs::write(repo_b.join("b.txt"), "b-base\n").unwrap();
+    fx.repo.git_at(&repo_b, &["add", "b.txt"]);
+    fx.repo.git_at(&repo_b, &["commit", "-qm", "b-init"]);
+    let head_b_before = fx.repo.git_at(&repo_b, &["rev-parse", "HEAD"]);
+    std::fs::write(repo_b.join("b.txt"), "b-staged\n").unwrap();
+    fx.repo.git_at(&repo_b, &["add", "b.txt"]);
+    std::fs::write(repo_b.join("b.txt"), "b-worktree\n").unwrap();
+    let index_b_before = fx.repo.git_at(&repo_b, &["ls-files", "--stage"]);
+    let status_b_before = fx.repo.git_at(
+        &repo_b,
+        &["status", "--porcelain=v1", "--untracked-files=all"],
+    );
+
+    let AddWorkspace::Added { view: view_b, .. } = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(repo_b.clone())) })
+        .await
+    else {
+        panic!("expected repo B added to project");
+    };
+    let ws_b = view_b.workspace.id;
+
+    let plain = fx.repo.area.path().join("plain-ws");
+    std::fs::create_dir_all(&plain).unwrap();
+    let AddWorkspace::Added { view: view_c, .. } = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(plain.clone())) })
+        .await
+    else {
+        panic!("expected plain workspace added to project");
+    };
+    let ws_c = view_c.workspace.id;
+
+    // Stage, commit, and create/switch branch in Repo A.
+    fx.perform(GitPanelAction::Stage {
+        path: "a.txt".into(),
+    })
+    .await;
+    fx.perform(GitPanelAction::Commit {
+        message: "repo A only commit\n".into(),
+    })
+    .await;
+    fx.perform(GitPanelAction::CreateBranch {
+        name: "topic-a".into(),
+    })
+    .await;
+
+    // Repo A advanced and switched branch.
+    assert_ne!(fx.repo.git(&["rev-parse", "HEAD"]), head_a_before);
+    assert_eq!(fx.repo.git(&["show", "HEAD:a.txt"]), "a-updated");
+    assert_eq!(fx.repo.git(&["symbolic-ref", "--short", "HEAD"]), "topic-a");
+
+    // Repo B is 100% untouched: same HEAD, same branch, same staged index, same worktree content & status.
+    assert_eq!(
+        fx.repo.git_at(&repo_b, &["rev-parse", "HEAD"]),
+        head_b_before
+    );
+    assert_eq!(
+        fx.repo
+            .git_at(&repo_b, &["symbolic-ref", "--short", "HEAD"]),
+        "develop"
+    );
+    assert_eq!(
+        fx.repo.git_at(&repo_b, &["ls-files", "--stage"]),
+        index_b_before
+    );
+    assert_eq!(
+        fx.repo.git_at(
+            &repo_b,
+            &["status", "--porcelain=v1", "--untracked-files=all"]
+        ),
+        status_b_before
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo_b.join("b.txt")).unwrap(),
+        "b-worktree\n"
+    );
+    assert!(
+        fx.panel.records(&ws_b).unwrap().is_empty(),
+        "operations on Repo A must leave zero GitPanel records on Repo B"
+    );
+
+    // Non-Git Workspace C can be initialized independently without disturbing Repo A or Repo B.
+    let init_record = fx.panel.perform(&ws_c, GitPanelAction::Init).await.unwrap();
+    assert!(matches!(
+        init_record.result.as_ref().map(|r| &r.execution),
+        Some(GitPanelExecution::Finished {
+            exit: Some(ExecExit::Code { code: 0 }),
+            ..
+        })
+    ));
+    assert!(matches!(
+        git_read::workspace_status(&fx.workbench, &ws_c).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    assert_eq!(
+        fx.repo.git_at(&repo_b, &["rev-parse", "HEAD"]),
+        head_b_before
+    );
+
+    fx.close().await;
+}

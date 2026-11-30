@@ -25,6 +25,33 @@ import type { Notice } from './workspaceView.ts';
 export const REVIEW_NOTE =
   '改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过。磁盘对象或版本变化后，需重新审阅。';
 
+/** 从 Workspace 绝对路径取展示名（末尾目录段）；用于终端分组、审阅来源与 Git 面板标题（票 147）。 */
+export function workspaceLabelFromPath(rootPath: string | undefined): string | undefined {
+  if (!rootPath) return undefined;
+  const trimmed = rootPath.replace(/\/+$/, '');
+  if (trimmed === '') return '/';
+  const idx = trimmed.lastIndexOf('/');
+  return idx >= 0 ? trimmed.slice(idx + 1) : trimmed;
+}
+
+/**
+ * 审阅列表是否处于多 Workspace 语境（票 147）：
+ * 只要项目包含多个 Workspace、当前会话批次跨多个 Workspace、包含非当前选定 Workspace 或已移除 Workspace，
+ * 每个批次与每行文件都明确标出所属 Workspace 名称。
+ */
+export function isMultiWorkspaceReview(
+  batches: BatchReview[],
+  workspaceCount = 0,
+  currentWorkspaceId?: string,
+): boolean {
+  if (workspaceCount > 1) return true;
+  const ids = new Set(batches.map((b) => b.workspaceId));
+  if (ids.size > 1) return true;
+  return batches.some(
+    (b) => b.workspaceRemoved || (currentWorkspaceId !== undefined && b.workspaceId !== currentWorkspaceId),
+  );
+}
+
 export type FileRow = {
   path: string;
   change: string;
@@ -32,6 +59,9 @@ export type FileRow = {
   review: { tone: Tone; label: string };
   versions: [string, string][];
   accept: AcceptChanges | undefined;
+  /** 多 Workspace 或已移除 Workspace 语境下，每行文件标示来源 Workspace 名称（票 147）。 */
+  workspaceLabel?: string;
+  workspaceRemoved?: boolean;
 };
 
 export type BatchCard = {
@@ -40,6 +70,11 @@ export type BatchCard = {
   facts: [string, string][];
   files: FileRow[];
   acceptAll: AcceptChanges | undefined;
+  /** 多 Workspace 或已移除 Workspace 语境下的来源标签（票 147）。 */
+  workspaceBadge?: string;
+  workspaceRemoved: boolean;
+  /** 已移除 Workspace 或 Q3 重定位断链时的只读审阅说明（禁止回写恢复，票 147）。 */
+  restoreDisabledReason?: string;
 };
 
 export function versionText(version: ObjectVersion): string {
@@ -120,7 +155,7 @@ function renameSourceFact(source: ReviewRenameSource): [string, string] {
   return ['原路径 · 磁盘现在', `${source.path} · ${diskText(source.current)}`];
 }
 
-function fileRow(batchId: string, file: ReviewFile): FileRow {
+function fileRow(batchId: string, file: ReviewFile, workspace?: { label: string; removed: boolean }): FileRow {
   const shown = acceptable(file);
   const pending = file.review.state === 'pending';
   const versions: FileRow['versions'] = [
@@ -136,6 +171,7 @@ function fileRow(batchId: string, file: ReviewFile): FileRow {
     review: reviewText(file.review),
     versions,
     accept: shown && pending ? { batchId, scope: 'file', files: [shown] } : undefined,
+    ...(workspace && { workspaceLabel: workspace.label, workspaceRemoved: workspace.removed }),
   };
 }
 
@@ -160,21 +196,44 @@ function batchStatus(batch: BatchReview): { tone: Tone; label: string } {
   return { tone: 'active', label: `${total} 项改动 · ${pending} 项待审阅` };
 }
 
-/** 一个批次的审阅卡片；标题带上所属 Run 的轮次，同一会话不同 Run 的同号批次可以区分（票 109）。 */
-export function batchCard(batch: SessionBatch): BatchCard {
+/** 一个批次的审阅卡片；标题带上所属 Run 的轮次，多 Workspace 与已移除／Q3 只读批次显式标明来源与限制（票 109／147）。 */
+export function batchCard(batch: SessionBatch, options?: { multiWorkspace?: boolean }): BatchCard {
   const result = batch.result
     ? `${batch.result.checkpointId} · 捕获于 ${new Date(batch.result.capturedAt).toISOString()}`
     : '尚未记录';
+  const title =
+    batch.turnSeq !== undefined
+      ? `Change Batch #${batch.seq} · ${turnText(batch.turnSeq)}`
+      : `Change Batch #${batch.seq}`;
+  const label = batch.workspaceLabel || workspaceLabelFromPath(batch.rootPath) || batch.workspaceId;
+  const showWorkspace = Boolean(options?.multiWorkspace || batch.workspaceRemoved);
+  const workspaceBadge = batch.workspaceRemoved ? `${label} · Workspace 已移除` : showWorkspace ? label : undefined;
+  const restoreDisabledReason = batch.workspaceRemoved
+    ? '所属 Workspace 已移除，只能只读查看，不能回写恢复。'
+    : batch.relocationReadOnly
+      ? (batch.relocationReadOnlyReason ?? '目录重定位后对象身份已断开，此批次仅支持只读审阅，不能回写恢复。')
+      : undefined;
+  const facts: [string, string][] = [
+    ['Run', batch.runId],
+    ['基线', batch.baselineId],
+    ['批次结果', result],
+  ];
+  if (showWorkspace) {
+    facts.push(['Workspace', batch.workspaceRemoved ? `${label}（Workspace 已移除）` : label]);
+  }
+  if (batch.relocationReadOnly && restoreDisabledReason) {
+    facts.push(['只读审阅', restoreDisabledReason]);
+  }
+  const fileWorkspace = showWorkspace ? { label, removed: batch.workspaceRemoved } : undefined;
   return {
-    title: `Change Batch #${batch.seq} · ${turnText(batch.turnSeq)}`,
+    title,
     status: batchStatus(batch),
-    facts: [
-      ['Run', batch.runId],
-      ['基线', batch.baselineId],
-      ['批次结果', result],
-    ],
-    files: batch.files.map((f) => fileRow(batch.batchId, f)),
+    facts,
+    files: batch.files.map((f) => fileRow(batch.batchId, f, fileWorkspace)),
     acceptAll: acceptAll(batch),
+    ...(workspaceBadge && { workspaceBadge }),
+    workspaceRemoved: batch.workspaceRemoved,
+    ...(restoreDisabledReason && { restoreDisabledReason }),
   };
 }
 

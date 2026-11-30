@@ -14,8 +14,19 @@ import {
 } from './gitOperationLogView.ts';
 
 /** 提交历史与「操作记录」共用一次宿主读取：Git 状态变化或 Run 有变化时重新读取。 */
-export function GitRecords({ workspaceId, revision }: { workspaceId: string; revision: unknown }) {
+export function GitRecords({
+  workspaceId,
+  workspaceLabel,
+  branchLabel,
+  revision,
+}: {
+  workspaceId: string;
+  workspaceLabel?: string;
+  branchLabel?: string;
+  revision: unknown;
+}) {
   const [view, setView] = useState<LogView>(emptyLogView);
+  const scopeTitle = [workspaceLabel, branchLabel].filter(Boolean).join(' · ');
   const control = useMemo(
     () => operationLogFlow(() => invoke<GitOperationLog>('git_operation_log', { workspaceId }), setView),
     [workspaceId],
@@ -30,9 +41,15 @@ export function GitRecords({ workspaceId, revision }: { workspaceId: string; rev
   }, [control]);
   return (
     <>
-      <GitHistoryPanel workspaceId={workspaceId} revision={revision} marks={view.log.marks} />
+      <GitHistoryPanel
+        workspaceId={workspaceId}
+        workspaceLabel={workspaceLabel}
+        branchLabel={branchLabel}
+        revision={revision}
+        marks={view.log.marks}
+      />
       <section className="mt-4 border-t border-line pt-3" aria-label="操作记录">
-        <h3 className="text-sm font-medium text-primary">操作记录</h3>
+        <h3 className="text-sm font-medium text-primary">{scopeTitle ? `操作记录 · ${scopeTitle}` : '操作记录'}</h3>
         <p className="mt-1 text-xs text-muted">{OPERATION_LOG_SCOPE}</p>
         <p role="status" className="mt-2 text-xs text-err empty:hidden">
           {view.error}

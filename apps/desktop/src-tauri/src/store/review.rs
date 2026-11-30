@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use super::batches::{BaselineEntry, entry_row, gaps, insert_checkpoint, parse_json};
 use super::runs::{enum_text, parse_enum};
+use super::terminals::workspace_label;
 use super::{CoreStore, checkpoint_root};
 use crate::baseline::Capture;
 use crate::file_tools::StepOp;
@@ -28,10 +29,18 @@ use crate::workspace_files::RegisteredRoot;
 pub struct ReviewBatch {
     pub id: String,
     pub run_id: String,
+    pub workspace_id: String,
+    pub workspace_label: String,
+    pub workspace_removed: bool,
+    /// Q3 裁定：批次捕获后所属 Workspace 曾重新定位到不同目录对象，仅保留只读审阅、禁止写回恢复。
+    pub relocation_identity_broken: bool,
     pub seq: i64,
     pub state: ChangeBatchState,
     pub opened_at: i64,
     pub baseline_id: String,
+    /// 捕获基线时的 Workspace 根目录（用于比对批次期间记下的工具写入路径与用户保存路径）。
+    pub captured_root_path: String,
+    /// Workspace 当前登记根目录与目录对象身份（同对象重新定位后解析到新路径与原对象身份）。
     pub(crate) root: RegisteredRoot,
     /// 结果检查点的身份与捕获时间。
     pub result: Option<(String, i64)>,
@@ -84,12 +93,14 @@ struct AcceptedVersion {
 }
 
 /// 可审阅：基线完整（批次曾 open），写入者持有或已释放归属。不完整的基线批次从未写入。
+/// 按 `w.id = b.workspace_id` 连接（不按旧 `base.root_path`），确保同目录对象重新定位后仍解析到当前路径与卷／对象身份（票 147、Q3）。
 const REVIEW_BATCH: &str = "
     SELECT b.id, b.run_id, b.seq, b.state, b.opened_at, b.baseline_id, base.root_path,
-           res.checkpoint_id, cp.captured_at, w.root_volume, w.root_object, b.checkpoint_cleared_at
+           res.checkpoint_id, cp.captured_at, w.root_volume, w.root_object, b.checkpoint_cleared_at,
+           b.workspace_id, w.root_path, w.removed_at, b.relocation_identity_broken
     FROM change_batch b
     JOIN code_checkpoint base ON base.id = b.baseline_id
-    LEFT JOIN workspace w ON w.id = b.workspace_id AND w.root_path = base.root_path
+    JOIN workspace w ON w.id = b.workspace_id
     LEFT JOIN change_batch_result res ON res.batch_id = b.id
     LEFT JOIN code_checkpoint cp ON cp.id = res.checkpoint_id
     WHERE b.state IN ('open', 'released')
@@ -123,6 +134,44 @@ impl CoreStore {
                 "{REVIEW_BATCH} AND b.workspace_id = ?1 ORDER BY b.opened_at DESC, b.rowid DESC"
             ),
             workspace_id,
+            review_batch,
+        )
+    }
+
+    /// 当前 Session 在同 Project 内覆盖全部 Workspace（含已软移除 Workspace）的可审阅批次，最近建立的在前（票 147）。
+    pub fn review_batches_for_session(
+        &self,
+        session_id: &str,
+    ) -> rusqlite::Result<Vec<ReviewBatch>> {
+        self.rows(
+            &format!(
+                "{REVIEW_BATCH}
+                 AND EXISTS (
+                     SELECT 1 FROM run r
+                     JOIN task t ON t.id = r.task_id
+                     JOIN session s ON s.id = t.session_id
+                     WHERE r.id = b.run_id
+                       AND t.session_id = ?1
+                       AND r.project_id = s.project_id
+                       AND w.project_id = s.project_id
+                 )
+                 ORDER BY b.opened_at DESC, b.rowid DESC"
+            ),
+            session_id,
+            review_batch,
+        )
+    }
+
+    /// 项目内全部 Workspace（含已软移除 Workspace）的可审阅批次，最近建立的在前（票 147）。
+    pub fn review_batches_for_project(
+        &self,
+        project_id: &str,
+    ) -> rusqlite::Result<Vec<ReviewBatch>> {
+        self.rows(
+            &format!(
+                "{REVIEW_BATCH} AND w.project_id = ?1 ORDER BY b.opened_at DESC, b.rowid DESC"
+            ),
+            project_id,
             review_batch,
         )
     }
@@ -168,7 +217,13 @@ impl CoreStore {
         let mut user = self.user_saves(window)?;
         user.extend(self.user_file_operations(window)?);
         Ok(BatchWriters {
-            agent: self.agent_targets(&batch.run_id, Path::new(&batch.root.path), window)?,
+            agent: self.agent_targets(
+                &batch.run_id,
+                &batch.workspace_id,
+                Path::new(&batch.captured_root_path),
+                Path::new(&batch.root.path),
+                window,
+            )?,
             user,
         })
     }
@@ -177,12 +232,25 @@ impl CoreStore {
     fn agent_targets(
         &self,
         run_id: &str,
-        root: &Path,
+        workspace_id: &str,
+        captured_root: &Path,
+        current_root: &Path,
         window: (i64, i64),
     ) -> rusqlite::Result<Option<Vec<PathBuf>>> {
         let steps = self.handed_steps(run_id, window)?;
         let servers = self.agent_servers(window)?;
-        Ok(exact_targets(root, steps, &servers))
+        if servers.iter().any(|(ws_id, _)| ws_id == workspace_id) {
+            return Ok(None);
+        }
+        let server_roots: Vec<String> = servers.into_iter().map(|(_, root)| root).collect();
+        if captured_root != current_root
+            && server_roots.iter().any(|other| {
+                current_root.starts_with(other) || Path::new(other).starts_with(current_root)
+            })
+        {
+            return Ok(None);
+        }
+        Ok(exact_targets(captured_root, steps, &server_roots))
     }
 
     /// 该 Run 与窗口重叠、已交出的 ToolCall 的各步（动作与目标）；没有步骤的调用是一行空值。
@@ -202,18 +270,21 @@ impl CoreStore {
             .collect()
     }
 
-    /// 与窗口重叠、由 Agent 启动（或接管为作业）的进程实例所在 Workspace 的根目录。
-    fn agent_servers(&self, (opened, until): (i64, i64)) -> rusqlite::Result<Vec<String>> {
+    /// 与窗口重叠、由 Agent 启动（或接管为作业）的进程实例所在 Workspace 的 ID 与根目录。
+    fn agent_servers(
+        &self,
+        (opened, until): (i64, i64),
+    ) -> rusqlite::Result<Vec<(String, String)>> {
         self.conn
             .prepare(
-                "SELECT w.root_path FROM terminal_instance i
+                "SELECT s.workspace_id, w.root_path FROM terminal_instance i
                  JOIN terminal_session s ON s.id = i.session_id
                  JOIN workspace w ON w.id = s.workspace_id
                  LEFT JOIN background_job j ON j.instance_id = i.id
                  WHERE (i.run_id IS NOT NULL OR j.id IS NOT NULL)
                    AND i.started_at <= ?2 AND (i.ended_at IS NULL OR i.ended_at >= ?1)",
             )?
-            .query_map(params![opened, until], |r| r.get(0))?
+            .query_map(params![opened, until], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect()
     }
 
@@ -429,17 +500,34 @@ fn intended(root: &Path, operation: &FileOperation) -> Vec<PathBuf> {
 
 fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {
     let (id, run_id, seq, state) = batch_identity(r)?;
+    let (workspace_id, root, workspace_removed, relocation_identity_broken) = batch_workspace(r)?;
+    let workspace_label = workspace_label(&root.path);
     Ok(ReviewBatch {
         id,
         run_id,
+        workspace_id,
+        workspace_label,
+        workspace_removed,
+        relocation_identity_broken,
         seq,
         state,
         opened_at: r.get(4)?,
         baseline_id: r.get(5)?,
-        root: checkpoint_root(r, 6, 9)?,
+        captured_root_path: r.get(6)?,
+        root,
         result: batch_result(r)?,
         checkpoint_cleared_at: r.get(11)?,
     })
+}
+
+fn batch_workspace(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(String, RegisteredRoot, bool, bool)> {
+    let workspace_id: String = r.get(12)?;
+    let root = checkpoint_root(r, 13, 9)?;
+    let removed_at: Option<i64> = r.get(14)?;
+    let broken: i64 = r.get(15)?;
+    Ok((workspace_id, root, removed_at.is_some(), broken != 0))
 }
 
 fn batch_identity(

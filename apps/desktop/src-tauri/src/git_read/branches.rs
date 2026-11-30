@@ -6,7 +6,7 @@ pub fn workspace_branches(
     workbench: &crate::workspace::Workbench,
     workspace_id: &str,
 ) -> Result<GitBranches, String> {
-    let root = current_root(workbench, workspace_id)?;
+    let root = workspace_root(workbench, workspace_id)?;
     read(&root).map_err(|error| error.to_string())
 }
 

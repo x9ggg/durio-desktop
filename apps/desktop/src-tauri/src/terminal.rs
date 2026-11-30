@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use durio_platform::Platform;
-use durio_protocol::app::{AccessSource, GrantedAccess};
+use durio_protocol::app::{AccessSource, FileRefusal, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
     InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
@@ -295,10 +295,14 @@ impl Terminals {
         })
     }
 
-    /// 在当前 Workspace 根目录启动一个新的终端会话。不能启动时返回原因，不留下记录。
+    /// 在指定 Workspace 根目录启动一个新的终端会话（票 147）。宿主核对存在、未移除且目录可用；不能启动时返回原因，不留下记录。
     pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
         let admission = self.supervisors.lifecycle.enter()?;
-        let workspace_id = self.current_workspace_id()?;
+        let workspace_id = request.workspace_id.trim();
+        if workspace_id.is_empty() {
+            return Err("未指定目标 Workspace，未启动".into());
+        }
+        self.verify_active_workspace(workspace_id)?;
         let session_id = uuid::Uuid::now_v7().to_string();
         let service_port = request.service_port.map(std::num::NonZeroU16::get);
         let size = match request.mode {
@@ -311,7 +315,7 @@ impl Terminals {
             size,
             service_port,
         };
-        self.begin(&admission, launch, &workspace_id, None).await
+        self.begin(&admission, launch, workspace_id, None).await
     }
 
     /// 重启会话：停止仍在运行的实例并等它收束，再以同一命令启动新实例（`size` 为伪终端的尺寸）。
@@ -324,6 +328,7 @@ impl Terminals {
         let admission = self.supervisors.lifecycle.enter()?;
         let previous = self.record(session_id)?;
         user_owned(&previous.view.instance.owner)?;
+        self.verify_active_workspace(&previous.view.workspace_id)?;
         let previous_id = &previous.view.instance.instance_id;
         self.settled(previous_id).await?;
         let launch = Launch {
@@ -381,6 +386,7 @@ impl Terminals {
         admission.commit(|| {
             // 与删规则共用实例表的锁：取授权、登记与 Spawn 在同一侧，不能漏掉尚未进入实例表的命令。
             let mut live = unpoisoned(&self.live);
+            self.verify_active_workspace(workspace_id)?;
             let mut prepared = self.prepare(workspace_id, &instance_id)?;
             prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
             let instance = new_instance(&instance_id, launch.session_id, &prepared, None);
@@ -721,15 +727,46 @@ impl Terminals {
         }
     }
 
-    /// 当前 Workspace 的全部终端会话及各自最近的实例；没有当前 Workspace 时为空。
+    /// 当前项目的全部终端会话与后台作业（含历史已移除 Workspace）；没有当前项目时为空。
+    #[cfg(test)]
     pub fn list(&self) -> Result<Vec<TerminalView>, String> {
-        let Some(current) = self.workbench.current()? else {
-            return Ok(Vec::new());
+        self.list_for(None, None)
+    }
+
+    /// 按项目（与可选 Workspace 过滤）列出全部终端与后台作业（票 147）；
+    /// `project_id` 与 `workspace_id` 都为 None 时回退到当前项目。
+    pub fn list_for(
+        &self,
+        project_id: Option<&str>,
+        workspace_id: Option<&str>,
+    ) -> Result<Vec<TerminalView>, String> {
+        let records = match (project_id, workspace_id) {
+            (Some(project_id), workspace_id) => self
+                .store()?
+                .project_terminals(project_id, workspace_id)
+                .map_err(|e| format!("读取终端记录失败：{e}"))?,
+            (None, Some(workspace_id)) => self
+                .store()?
+                .terminals(workspace_id)
+                .map_err(|e| format!("读取终端记录失败：{e}"))?,
+            (None, None) => {
+                let Some(project) = self.workbench.current_project()? else {
+                    return Ok(Vec::new());
+                };
+                self.store()?
+                    .project_terminals(&project.project.id, None)
+                    .map_err(|e| format!("读取终端记录失败：{e}"))?
+            }
         };
+        Ok(records.into_iter().map(|r| self.noted(r)).collect())
+    }
+
+    /// 跨项目全部仍活跃的终端与后台作业（票 147）：切换 Project 时仍保留活跃终端可见性与停止入口。
+    pub fn list_active(&self) -> Result<Vec<TerminalView>, String> {
         let records = self
             .store()?
-            .terminals(&current.workspace.id)
-            .map_err(|e| format!("读取终端记录失败：{e}"))?;
+            .active_terminals()
+            .map_err(|e| format!("读取活跃终端记录失败：{e}"))?;
         Ok(records.into_iter().map(|r| self.noted(r)).collect())
     }
 
@@ -837,12 +874,16 @@ impl Terminals {
         )
     }
 
-    fn current_workspace_id(&self) -> Result<String, String> {
-        self.store()?
-            .current_workspace()
-            .map_err(|e| format!("读取当前 Workspace 失败：{e}"))?
-            .map(|(workspace, _)| workspace.id)
-            .ok_or_else(|| "没有当前 Workspace，未启动".to_owned())
+    /// 核对指定 Workspace 存在、未移除（`removed_at IS NULL`）且目录此刻可用（`Available`；票 147）。
+    fn verify_active_workspace(&self, workspace_id: &str) -> Result<(), String> {
+        match self.workbench.root_of(workspace_id)? {
+            Ok(_) => Ok(()),
+            Err(FileRefusal::NoWorkspace) => Err("目标 Workspace 不存在或已移除，未启动".into()),
+            Err(FileRefusal::WorkspaceUnavailable { problem }) => {
+                Err(format!("Workspace 不可用（{problem:?}），未启动"))
+            }
+            Err(other) => Err(format!("Workspace 不可用（{other:?}），未启动")),
+        }
     }
 
     /// 把已登记的实例交给它的执行监督器，并跟随它的事件直到结束。
@@ -1074,8 +1115,10 @@ impl Terminals {
             ready_address: s.ready_address,
         });
         drop(checks);
+        let workspace_removed = view.workspace_removed;
         let instance = &mut view.instance;
-        instance.restart_pending = instance.ended_at.is_none()
+        instance.restart_pending = !workspace_removed
+            && instance.ended_at.is_none()
             && self
                 .prepare(&view.workspace_id, grant_identity(instance))
                 .is_ok_and(|now| widened(&grant, &now.authorized.grant));

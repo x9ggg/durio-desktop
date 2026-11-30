@@ -329,6 +329,7 @@ async fn a_server_is_kept_once_and_only_while_its_run_still_runs() {
     let mine = fx
         .terminals
         .start(&durio_protocol::terminal::StartTerminal {
+            workspace_id: fx.workspace_id.clone(),
             command: "exec /bin/sleep 30".into(),
             mode: durio_protocol::terminal::TerminalMode::Pipes,
             service_port: None,

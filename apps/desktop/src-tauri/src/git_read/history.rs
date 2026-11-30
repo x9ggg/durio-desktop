@@ -13,7 +13,7 @@ pub fn workspace_history(
     workspace_id: &str,
     request: GitHistoryRequest,
 ) -> Result<GitHistoryRead, String> {
-    let root = super::current_root(workbench, workspace_id)?;
+    let root = super::workspace_root(workbench, workspace_id)?;
     let repo = super::discover(&root)
         .map_err(|error| error.to_string())?
         .ok_or("不是 git 仓库")?;

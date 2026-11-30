@@ -103,6 +103,7 @@ pub(crate) struct Fx {
     pub(crate) area: Arc<AppDataArea>,
     pub(crate) store: Arc<Mutex<CoreStore>>,
     pub(crate) blobs: Arc<BlobStore>,
+    pub(crate) workbench: Arc<Workbench>,
     pub(crate) editor: Editor,
     pub(crate) review: Review,
     pub(crate) workspace_id: String,
@@ -147,7 +148,11 @@ pub(crate) async fn fx() -> Fx {
         _base: base,
         ws,
         outside,
-        editor: Editor::new(workbench, crate::write_lease::WriteCoordinator::new()),
+        editor: Editor::new(
+            workbench.clone(),
+            crate::write_lease::WriteCoordinator::new(),
+        ),
+        workbench,
         review: Review::new(store.clone(), blobs.clone()),
         area,
         store,
@@ -1476,4 +1481,178 @@ async fn settled_releases_core_store_lock_before_in_memory_checkpoint_diffing() 
     );
     let paths: Vec<_> = batches[0].files.iter().map(|f| f.path.as_str()).collect();
     assert_eq!(paths, ["added.txt", "edit.txt"]);
+}
+
+/// 票 147：`review_batches_for_session` 与 `review_batches_for_project` 聚合同一 Project 下跨 Workspace
+/// 的全部批次，准确携带 `workspace_id`、`workspace_label`、`workspace_removed`，且绝不混入其他 Session 或其他 Project。
+#[tokio::test]
+async fn session_and_project_review_batches_aggregate_across_workspaces_with_attribution() {
+    use durio_protocol::app::{AddWorkspace, OpenWorkspace};
+
+    let fx = fx().await;
+    let project_id = fx.workbench.current_project().unwrap().unwrap().project.id;
+
+    // Add Workspace B (`backend`) to the same Project.
+    let backend_dir = fx._base.path().join("projects").join("backend");
+    std::fs::create_dir_all(&backend_dir).unwrap();
+    let backend_root = backend_dir.canonicalize().unwrap();
+    let AddWorkspace::Added { view: view_b, .. } = fx
+        .workbench
+        .add_workspace(&project_id, async { Ok(Some(backend_root.clone())) })
+        .await
+    else {
+        panic!("expected backend workspace added");
+    };
+    let ws_b = view_b.workspace.id;
+
+    // Create a second independent Project with Workspace C (`other-proj`).
+    let other_dir = fx._base.path().join("projects").join("other-proj");
+    std::fs::create_dir_all(&other_dir).unwrap();
+    let other_root = other_dir.canonicalize().unwrap();
+    let OpenWorkspace::Opened { view: view_c, .. } = fx
+        .workbench
+        .open(async { Ok(Some(other_root.clone())) })
+        .await
+    else {
+        panic!("expected other project opened");
+    };
+    let ws_c = view_c.workspace.id;
+
+    // Batch B1: Run r1 in Workspace A (`ws`), inside session_1.
+    fx.write("shared.txt", "a-v1\n");
+    let b1 = fx.open_batch();
+    fx.write("shared.txt", "a-v2\n");
+    fx.settle(&b1);
+
+    // Find session_1 created for r1.
+    let session_1 = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_detail(&fx.run_id)
+        .unwrap()
+        .unwrap()
+        .run
+        .session_id;
+
+    // Batch B2: Run r2 in Workspace B (`backend`), attached to the SAME session_1 inside the same Project.
+    let r2 = accept_run(&fx.store, &ws_b, "r2");
+    let task_2 = fx
+        .store
+        .lock()
+        .unwrap()
+        .run_detail(&r2)
+        .unwrap()
+        .unwrap()
+        .run
+        .task_id;
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE task SET session_id = '{session_1}' WHERE id = '{task_2}'"
+    ));
+    std::fs::write(backend_root.join("shared.txt"), "b-v1\n").unwrap();
+    let b2 = {
+        let mut store = fx.store.lock().unwrap();
+        let batch = store.begin_change_batch(&r2).unwrap();
+        let base = capture(&backend_root, &Redactor::default(), &fx.blobs, &|_| {}).unwrap();
+        store
+            .record_baseline(&batch, backend_root.to_str().unwrap(), &base)
+            .unwrap();
+        batch
+    };
+    std::fs::write(backend_root.join("shared.txt"), "b-v2\n").unwrap();
+    fx.store
+        .lock()
+        .unwrap()
+        .release_change_batches(&r2)
+        .unwrap();
+    record_result(&fx.store, &fx.blobs, &b2, &Redactor::default()).unwrap();
+
+    // Batch B3: Run r3 in Workspace A, DIFFERENT session inside Project 1.
+    let r3 = accept_run(&fx.store, &fx.workspace_id, "r3");
+    fx.write("other-session.txt", "s2-v1\n");
+    let b3 = {
+        let mut store = fx.store.lock().unwrap();
+        let batch = store.begin_change_batch(&r3).unwrap();
+        let base = capture(&fx.ws, &Redactor::default(), &fx.blobs, &|_| {}).unwrap();
+        store
+            .record_baseline(&batch, fx.ws.to_str().unwrap(), &base)
+            .unwrap();
+        batch
+    };
+    fx.write("other-session.txt", "s2-v2\n");
+    fx.store
+        .lock()
+        .unwrap()
+        .release_change_batches(&r3)
+        .unwrap();
+    record_result(&fx.store, &fx.blobs, &b3, &Redactor::default()).unwrap();
+
+    // Batch B4: Run r4 in Workspace C, DIFFERENT Project.
+    let r4 = accept_run(&fx.store, &ws_c, "r4");
+    std::fs::write(other_root.join("foreign.txt"), "c-v1\n").unwrap();
+    let b4 = {
+        let mut store = fx.store.lock().unwrap();
+        let batch = store.begin_change_batch(&r4).unwrap();
+        let base = capture(&other_root, &Redactor::default(), &fx.blobs, &|_| {}).unwrap();
+        store
+            .record_baseline(&batch, other_root.to_str().unwrap(), &base)
+            .unwrap();
+        batch
+    };
+    std::fs::write(other_root.join("foreign.txt"), "c-v2\n").unwrap();
+    fx.store
+        .lock()
+        .unwrap()
+        .release_change_batches(&r4)
+        .unwrap();
+    record_result(&fx.store, &fx.blobs, &b4, &Redactor::default()).unwrap();
+
+    // Verify review_batches_for_session covers BOTH ws and backend, excluding other session & other project.
+    let session_batches = fx.review.batches_for_session(&session_1).unwrap();
+    assert_eq!(session_batches.len(), 2);
+    let by_id = |id: &str| {
+        session_batches
+            .iter()
+            .find(|b| b.batch_id == id)
+            .unwrap()
+            .clone()
+    };
+    let rev_b1 = by_id(&b1);
+    assert_eq!(rev_b1.workspace_id, fx.workspace_id);
+    assert_eq!(rev_b1.workspace_label, "ws");
+    assert!(!rev_b1.workspace_removed);
+    assert!(!rev_b1.relocation_read_only);
+    assert_eq!(rev_b1.relocation_read_only_reason, None);
+
+    let rev_b2 = by_id(&b2);
+    assert_eq!(rev_b2.workspace_id, ws_b);
+    assert_eq!(rev_b2.workspace_label, "backend");
+    assert!(!rev_b2.workspace_removed);
+    assert!(!rev_b2.relocation_read_only);
+    assert_eq!(rev_b2.relocation_read_only_reason, None);
+
+    // Verify review_batches_for_project covers B1, B2, B3 and excludes B4 from other project.
+    let project_ids: Vec<_> = fx
+        .review
+        .batches_for_project(&project_id)
+        .unwrap()
+        .into_iter()
+        .map(|b| b.batch_id)
+        .collect();
+    assert_eq!(project_ids.len(), 3);
+    assert!(project_ids.contains(&b1));
+    assert!(project_ids.contains(&b2));
+    assert!(project_ids.contains(&b3));
+    assert!(!project_ids.contains(&b4));
+
+    // Soft-remove backend Workspace: historical batch stays reviewable and marked removed.
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE workspace SET removed_at = 55555 WHERE id = '{ws_b}'"
+    ));
+    let after_remove = fx.review.batches_for_session(&session_1).unwrap();
+    let removed_b2 = after_remove.iter().find(|b| b.batch_id == b2).unwrap();
+    assert!(removed_b2.workspace_removed);
+    assert_eq!(removed_b2.workspace_label, "backend");
+    let diff = fx.review.diff(&b2, "shared.txt").unwrap();
+    assert!(matches!(diff.baseline, DiffSide::Text { ref text, .. } if text == "b-v1\n"));
 }

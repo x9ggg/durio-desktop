@@ -70,6 +70,11 @@ test('CommitBox warns about pending review and unsaved buffers without treating 
   const batch: BatchReview = {
     batchId: 'batch',
     runId: 'run',
+    workspaceId: 'workspace',
+    workspaceLabel: 'repo',
+    workspaceRemoved: false,
+    relocationReadOnly: false,
+    relocationReadOnlyReason: null,
     seq: 1,
     state: 'released',
     openedAt: 1,
@@ -88,6 +93,7 @@ test('CommitBox warns about pending review and unsaved buffers without treating 
   ];
   const before = structuredClone(given);
   const view = gitCommitView(given);
+  assert.equal(view.scopeLabel, 'repo · main');
   assert.match(view.pending, /1 个.*待审阅.*不会.*接受/);
   assert.deepEqual(view.unsaved, ['partial.txt']);
   assert.ok(view.action, 'review and unsaved warnings do not block a valid commit');
@@ -98,6 +104,7 @@ test('CommitBox warns about pending review and unsaved buffers without treating 
     '',
   );
   assert.equal(gitCommitView({ ...given, batches: [{ ...batch, rootPath: '/foreign' }] }).pending, '');
+  assert.equal(gitCommitView({ ...given, batches: [{ ...batch, workspaceId: 'sibling-ws' }] }).pending, '');
 });
 const input = (): CommitInput => ({
   git: { workspaceId: 'workspace', status: ready() },

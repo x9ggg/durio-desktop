@@ -25,18 +25,23 @@ export type ReviewSession =
 
 type SessionRun = Pick<RunSummary, 'id' | 'taskId' | 'sessionId' | 'workspaceId' | 'turnSeq'>;
 
-/** 本会话的批次，带上所属 Run 在 Run 列表里的轮次：seq 只在 Run 内编号（票 109）。 */
-export type SessionBatch = BatchReview & Pick<RunSummary, 'turnSeq'>;
+/** 本会话的批次，带上所属 Run 在 Run 列表里的轮次（若可得）：seq 只在 Run 内编号（票 109／147）。 */
+export type SessionBatch = BatchReview & Partial<Pick<RunSummary, 'turnSeq'>>;
 
 export function selectedReviewSession(
   runs: SessionRun[],
   workspaceId: string | undefined,
   taskId: string | null,
+  projectWorkspaceIds?: ReadonlySet<string>,
 ): ReviewSession {
-  const selected = runs.find((run) => run.workspaceId === workspaceId && run.taskId === taskId);
+  const matchesScope = (run: SessionRun) =>
+    projectWorkspaceIds && projectWorkspaceIds.size > 0
+      ? projectWorkspaceIds.has(run.workspaceId)
+      : run.workspaceId === workspaceId;
+  const selected = runs.find((run) => matchesScope(run) && run.taskId === taskId);
   if (!selected) return { state: 'none', workspaceId };
   const sessionRuns = runs
-    .filter((run) => run.workspaceId === selected.workspaceId && run.sessionId === selected.sessionId)
+    .filter((run) => matchesScope(run) && run.sessionId === selected.sessionId)
     .map(({ id, turnSeq }) => ({ id, turnSeq }));
   return { state: 'selected', workspaceId: selected.workspaceId, sessionId: selected.sessionId, runs: sessionRuns };
 }
@@ -50,6 +55,16 @@ export function sessionBatches(
   return batches.flatMap((batch) => {
     const run = session.runs.find((run) => run.id === batch.runId);
     return run ? [{ ...batch, turnSeq: run.turnSeq }] : [];
+  });
+}
+
+/** 宿主按 Session 聚合返回的跨 Workspace 批次（票 147）：尽量关联轮次号，但不丢弃同项目兄弟 Workspace 的批次。 */
+export function projectSessionBatches(hostBatches: BatchReview[], session: ReviewSession): SessionBatch[] {
+  if (session.state === 'none') return [];
+  const turnByRun = new Map(session.runs.map((run) => [run.id, run.turnSeq]));
+  return hostBatches.map((batch) => {
+    const turnSeq = turnByRun.get(batch.runId);
+    return turnSeq === undefined ? batch : { ...batch, turnSeq };
   });
 }
 
@@ -67,14 +82,16 @@ export function changesPresentation(
   workspaceId: string | undefined,
   batches: BatchReview[],
   scope: string,
+  workspaceLabel?: string,
 ) {
   const status = scopedStatus(git, workspaceId);
-  const view = gitChangesView(status, batches);
+  const view = gitChangesView(status, batches, { workspaceId, workspaceLabel });
   return {
     ...view,
     scope: view.scopes.includes(scope) ? scope : view.scopes[0],
     git: view.scopes.includes('仓库未提交改动'),
     gitReady: status?.state === 'ready',
+    branchLabel: status?.state === 'ready' ? gitHeadText(status.repository.head) : undefined,
     status,
   };
 }
@@ -84,16 +101,25 @@ function scopedStatus(git: GitTreeView, workspaceId: string | undefined): GitTre
   return git.workspaceId === workspaceId ? git.status : undefined;
 }
 
-export function gitChangesView(status: GitTreeStatus | undefined, batches: BatchReview[]) {
+export function gitChangesView(
+  status: GitTreeStatus | undefined,
+  batches: BatchReview[],
+  options?: { workspaceId?: string; workspaceLabel?: string },
+) {
   if (status?.state !== 'ready')
     return {
       scopes: status?.state === 'notRepository' ? ['本会话批次改动'] : ['本会话批次改动', '仓库未提交改动'],
-      header: unavailableHeader(status),
+      header: unavailableHeader(status, options?.workspaceLabel),
       groups: [],
     };
   const { changes } = status;
+  const scopedBatches = options?.workspaceId
+    ? batches.filter((batch) => !batch.workspaceId || batch.workspaceId === options.workspaceId)
+    : batches;
   const pending = new Set(
-    batches.flatMap((batch) => batch.files.filter((file) => file.review.state === 'pending').map((file) => file.path)),
+    scopedBatches.flatMap((batch) =>
+      batch.files.filter((file) => file.review.state === 'pending').map((file) => file.path),
+    ),
   );
   const rows = (changes: GitChange[]) => changes.map((change) => row(change, pending));
   const groups: GitChangeGroup[] = [
@@ -128,15 +154,22 @@ export function gitChangesView(status: GitTreeStatus | undefined, batches: Batch
       },
     });
   const summary = gitConflictSummary(status.repository.operation, changes.conflicts.length);
-  const header = [changesHeader(status.repository), summary, status.repository.writesUnavailable]
+  const header = [
+    options?.workspaceLabel,
+    changesHeader(status.repository),
+    summary,
+    status.repository.writesUnavailable,
+  ]
     .filter(Boolean)
     .join(' · ');
   return { scopes: ['本会话批次改动', '仓库未提交改动'], header, groups };
 }
 
-function unavailableHeader(status: GitTreeStatus | undefined): string {
-  if (!status) return '正在读取 Git 状态…';
-  return status.state === 'failed' ? `Git 读取失败：${status.detail}` : '';
+function unavailableHeader(status: GitTreeStatus | undefined, workspaceLabel?: string): string {
+  if (!status) return workspaceLabel ? `${workspaceLabel} · 正在读取 Git 状态…` : '正在读取 Git 状态…';
+  if (status.state === 'failed')
+    return workspaceLabel ? `${workspaceLabel} · Git 读取失败：${status.detail}` : `Git 读取失败：${status.detail}`;
+  return workspaceLabel ? `${workspaceLabel} · 不是 git 仓库` : '';
 }
 
 function row(change: GitChange, pending: Set<string>): GitChangeRow {

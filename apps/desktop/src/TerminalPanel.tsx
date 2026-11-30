@@ -34,11 +34,14 @@ import {
   serviceStatus,
   shownTerminal,
   terminalControls,
+  terminalGroups,
   terminalStatus,
   type JobStatus,
   type ServiceStatus,
+  type TerminalGroup,
   type TerminalsState,
 } from './terminalView.ts';
+import { workspaceLabelFromPath } from './reviewView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 const SIZES: TermSize[] = [
@@ -47,15 +50,48 @@ const SIZES: TermSize[] = [
 ];
 const sizeText = (size: TermSize) => `${size.cols}×${size.rows}`;
 
-export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null | undefined }) {
+export function TerminalPanel({
+  workspace,
+  projectId,
+  workspaces,
+}: {
+  workspace: WorkspaceView | null | undefined;
+  projectId?: string;
+  workspaces?: WorkspaceView[];
+}) {
   const [state, setState] = useState<TerminalsState>({ terminals: [], open: undefined, notice: '' });
   const [error, setError] = useState<string>();
   const [size, setSize] = useState<TermSize>(SIZES[0]!);
+  const effectiveProjectId = projectId ?? workspace?.workspace.projectId ?? null;
+  const projectIdRef = useRef<string | null>(effectiveProjectId);
+  projectIdRef.current = effectiveProjectId;
+
+  const availableWorkspaces = useMemo(
+    () => (workspaces ?? (workspace ? [workspace] : [])).filter((w) => w.directory.state === 'available'),
+    [workspaces, workspace],
+  );
+  const defaultWorkspaceId =
+    (workspace && workspace.directory.state === 'available' ? workspace.workspace.id : undefined) ??
+    availableWorkspaces[0]?.workspace.id;
+  const [selectedTarget, setSelectedTarget] = useState<string | undefined>(defaultWorkspaceId);
+  const targetWorkspaceId =
+    selectedTarget && availableWorkspaces.some((w) => w.workspace.id === selectedTarget)
+      ? selectedTarget
+      : defaultWorkspaceId;
+
+  useEffect(() => {
+    setSelectedTarget(defaultWorkspaceId);
+  }, [defaultWorkspaceId]);
+
   const panel = useMemo(
     () =>
       followTerminals(
         {
-          list: () => invoke<TerminalView[]>('list_terminals'),
+          list: () =>
+            projectIdRef.current
+              ? invoke<TerminalView[]>('list_terminals', { projectId: projectIdRef.current, workspaceId: null })
+              : Promise.resolve([]),
+          listActive: () => invoke<TerminalView[]>('list_active_terminals'),
           start: (request) => invoke<TerminalView>('start_terminal', { request }),
           restart: (sessionId, size) => invoke<TerminalView>('restart_terminal', { sessionId, size }),
           stop: (instanceId) => invoke<TerminalAnswer>('stop_terminal', { instanceId }),
@@ -89,7 +125,12 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
       active = false;
       stop?.();
     };
-  }, [panel, workspace?.workspace.id]);
+  }, [panel, effectiveProjectId, workspace?.workspace.id]);
+
+  const groups = terminalGroups(state.terminals, {
+    activeWorkspaceId: workspace?.workspace.id,
+    otherProjectSessionIds: state.otherProjectIds,
+  });
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -97,16 +138,58 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
       <StartForm
         size={size}
         onSize={setSize}
-        onSubmit={(command, mode, port) => void panel.submit(command, mode, port)}
+        workspaces={availableWorkspaces}
+        targetWorkspaceId={targetWorkspaceId}
+        showTargetSelector={
+          availableWorkspaces.length > 1 ||
+          (targetWorkspaceId !== undefined && targetWorkspaceId !== workspace?.workspace.id)
+        }
+        onTargetWorkspace={setSelectedTarget}
+        onSubmit={(wsId, command, mode, port) => void panel.submit(wsId, command, mode, port)}
       />
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
       <p className="mt-2 text-sm text-active empty:hidden">{state.notice}</p>
-      <ul className="mt-3 flex flex-col gap-2">
-        {state.terminals.map((terminal) => (
+      <div className="mt-3 flex flex-col gap-3">
+        {groups.map((group) => (
+          <TerminalGroupView
+            key={`${group.otherProject ? 'other' : 'project'}:${group.workspaceId}`}
+            group={group}
+            openSessionId={state.open}
+            size={size}
+            panel={panel}
+          />
+        ))}
+      </div>
+      <OpenScreen terminal={shownTerminal(state)} size={size} onNotice={panel.notice} />
+    </section>
+  );
+}
+
+function TerminalGroupView({
+  group,
+  openSessionId,
+  size,
+  panel,
+}: {
+  group: TerminalGroup;
+  openSessionId: string | undefined;
+  size: TermSize;
+  panel: ReturnType<typeof followTerminals>;
+}) {
+  return (
+    <section className="flex flex-col gap-2" aria-label={`工作目录终端 · ${group.label}`}>
+      <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span className="font-medium text-primary">{group.label}</span>
+        {group.badge && (
+          <span className="rounded border border-line bg-subtle px-1.5 py-0.5 text-active">{group.badge}</span>
+        )}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {group.terminals.map((terminal) => (
           <TerminalRow
             key={terminal.sessionId}
             terminal={terminal}
-            open={terminal.sessionId === state.open}
+            open={terminal.sessionId === openSessionId}
             onOpen={() => panel.toggle(terminal.sessionId)}
             onStop={() => void panel.stop(terminal.instance.instanceId)}
             onRestart={() => void panel.restart(terminal.sessionId, size)}
@@ -115,7 +198,6 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
           />
         ))}
       </ul>
-      <OpenScreen terminal={shownTerminal(state)} size={size} onNotice={panel.notice} />
     </section>
   );
 }
@@ -123,21 +205,43 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceView | null |
 function StartForm({
   size,
   onSize,
+  workspaces,
+  targetWorkspaceId,
+  showTargetSelector,
+  onTargetWorkspace,
   onSubmit,
 }: {
   size: TermSize;
   onSize: (size: TermSize) => void;
-  onSubmit: (command: string, mode: TerminalMode, port: string) => void;
+  workspaces: WorkspaceView[];
+  targetWorkspaceId: string | undefined;
+  showTargetSelector: boolean;
+  onTargetWorkspace: (workspaceId: string) => void;
+  onSubmit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string) => void;
 }) {
   const [command, setCommand] = useState('');
   const [pty, setPty] = useState(true);
   const [port, setPort] = useState('');
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    onSubmit(command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
+    onSubmit(targetWorkspaceId, command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
+      {showTargetSelector && workspaces.length > 0 && (
+        <select
+          aria-label="目标工作目录"
+          value={targetWorkspaceId ?? ''}
+          onChange={(e) => onTargetWorkspace(e.target.value)}
+          className="rounded-md border border-line bg-subtle px-2 py-1 text-xs text-primary"
+        >
+          {workspaces.map((ws) => (
+            <option key={ws.workspace.id} value={ws.workspace.id}>
+              {workspaceLabelFromPath(ws.workspace.rootPath) ?? ws.workspace.rootPath}
+            </option>
+          ))}
+        </select>
+      )}
       <input
         aria-label="终端命令"
         {...LITERAL}
@@ -171,7 +275,7 @@ function StartForm({
       </select>
       <button
         type="submit"
-        disabled={!command.trim()}
+        disabled={!command.trim() || !targetWorkspaceId}
         className="rounded-md bg-durio px-3 py-1 font-medium text-on-durio disabled:opacity-50"
       >
         运行

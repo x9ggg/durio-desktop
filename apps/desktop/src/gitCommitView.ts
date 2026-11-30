@@ -1,7 +1,8 @@
 import type { BatchReview, GitInProgress, GitPanelRecord, GitTreeStatus } from '@durio/protocol';
 import { isDirty, type Tab } from './editorView.ts';
-import type { GitTreeView } from './gitTreeView.ts';
+import { gitHeadText, type GitTreeView } from './gitTreeView.ts';
 import { gitPanelSucceeded } from './gitPanelView.ts';
+import { workspaceLabelFromPath } from './reviewView.ts';
 
 export type CommitInput = {
   git: GitTreeView;
@@ -20,15 +21,21 @@ export function gitCommitView(given: CommitInput) {
   const mergeMessage = given.progress?.mergeMessage ?? null;
   const input = { ...given, message: given.message ?? mergeMessage ?? '' };
   const workspaceRoot = input.workspace?.workspace.rootPath;
+  const workspaceLabel = workspaceLabelFromPath(workspaceRoot);
   const status = currentStatus(input);
+  const branch = status ? gitHeadText(status.repository.head) : undefined;
+  const scopeLabel = [workspaceLabel, branch].filter(Boolean).join(' · ') || workspaceRoot;
   const files = status ? status.changes.staged.map((file) => file.path) : [];
   const reason = commitUnavailable(input, status);
   const unsaved = unsavedFiles(input);
   return {
     workspaceRoot,
+    workspaceLabel,
+    branch,
+    scopeLabel,
     hidden: status === undefined,
     files,
-    pending: pendingNotice(input.batches, workspaceRoot, files),
+    pending: pendingNotice(input.batches, input.workspaceId, workspaceRoot, files),
     unsaved,
     noUnsaved: unsaved.length === 0,
     note: '只提交已暂存的磁盘版本；未保存的缓冲内容不会进入提交。',
@@ -50,10 +57,18 @@ function unsavedFiles(input: CommitInput): string[] {
   return input.tabs.filter((tab) => tab.workspaceId === input.workspaceId && isDirty(tab)).map((tab) => tab.file.path);
 }
 
-function pendingNotice(batches: BatchReview[], workspaceRoot: string | undefined, files: string[]): string {
+function pendingNotice(
+  batches: BatchReview[],
+  workspaceId: string | undefined,
+  workspaceRoot: string | undefined,
+  files: string[],
+): string {
   const pending = new Set(
     batches
-      .filter((batch) => batch.rootPath === workspaceRoot)
+      .filter(
+        (batch) =>
+          (!workspaceId || !batch.workspaceId || batch.workspaceId === workspaceId) && batch.rootPath === workspaceRoot,
+      )
       .flatMap((batch) => batch.files.filter((file) => file.review.state === 'pending').map((file) => file.path)),
   );
   const count = files.filter((file) => pending.has(file)).length;

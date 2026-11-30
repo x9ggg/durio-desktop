@@ -2229,3 +2229,238 @@ async fn a_baseline_entry_removed_between_reads_does_not_panic_and_reports_missi
         assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
     }
 }
+
+/// 票 147 / Q3 裁定与已移除 Workspace 恢复保护：
+/// 1) 同目录对象身份 `(root_volume, root_object)` 移动后重新定位：修复旧 `root_path` 连接丢卷身份缺陷，
+///    审阅与恢复按新路径继续工作并成功恢复文件；
+/// 2) 不同目录对象（拷贝目录）重新定位：`relocation_identity_broken = 1`，仅保留只读审阅，预检与恢复均拒绝写入且说明原因；
+/// 3) 已软移除 Workspace：`workspace_removed = true`，预检与恢复均拒绝写入且不改动磁盘。
+#[tokio::test]
+async fn q3_relocation_same_object_restores_while_different_object_and_removed_workspace_refuse_writes()
+ {
+    use durio_protocol::app::{DiffSide, RelocateWorkspace};
+    use durio_protocol::git::RestoreGitCheck;
+
+    // 1. Same-object move (`mv`) + relocate_workspace -> precheck & restore succeed at the new path!
+    {
+        let fx = fx().await;
+        fx.r.write("edit.txt", "before\n");
+        let batch = fx.r.open_batch();
+        fx.r.write("edit.txt", "after\n");
+        fx.r.settle(&batch);
+
+        let moved = fx.r.ws.with_file_name("ws-moved");
+        fs::rename(&fx.r.ws, &moved).unwrap();
+        let moved_real = moved.canonicalize().unwrap();
+
+        let RelocateWorkspace::NeedsConfirmation { preview } = fx
+            .r
+            .workbench
+            .preview_relocate_workspace(&fx.r.workspace_id, async { Ok(Some(moved_real.clone())) })
+            .await
+        else {
+            panic!("expected relocation preview for moved workspace");
+        };
+        assert!(
+            preview.same_directory_object,
+            "mv within the same APFS volume must preserve directory object identity"
+        );
+        let RelocateWorkspace::Relocated {
+            same_directory_object,
+            ..
+        } =
+            fx.r.workbench
+                .confirm_relocate_workspace(&fx.r.workspace_id, &preview.confirmation)
+                .await
+        else {
+            panic!("expected relocation confirmed");
+        };
+        assert!(same_directory_object);
+
+        let [review] = &fx.r.reviews()[..] else {
+            panic!("expected one batch after same-object relocation");
+        };
+        assert_eq!(review.root_path, moved_real.to_str().unwrap());
+        assert_eq!(review.workspace_label, "ws-moved");
+        assert!(!review.workspace_removed);
+        assert!(!review.relocation_read_only);
+        assert_eq!(review.relocation_read_only_reason, None);
+        assert!(
+            matches!(review.files[0].current, DiskObject::Read { .. }),
+            "same-object relocation must resolve relocated path and verify volume/object identity: {:?}",
+            review.files[0].current
+        );
+        assert!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap()
+                .is_some(),
+            "same-object relocation must preserve earliest_restorable watermark"
+        );
+
+        assert_eq!(
+            fx.restore.precheck(&batch).unwrap(),
+            RestoreGitCheck::Unrecorded
+        );
+        let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+        assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+        assert_eq!(
+            fs::read_to_string(moved_real.join("edit.txt")).unwrap(),
+            "before\n",
+            "restore must write back to the relocated path"
+        );
+    }
+
+    // 2. Different-object copy + relocate_workspace -> read-only review stays available; precheck & restore refuse writes!
+    {
+        let fx = fx().await;
+        fx.r.write("edit.txt", "before\n");
+        let batch = fx.r.open_batch();
+        fx.r.write("edit.txt", "after\n");
+        fx.r.settle(&batch);
+        assert!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap()
+                .is_some()
+        );
+
+        let copied = fx.r.ws.with_file_name("ws-copied");
+        fs::create_dir_all(&copied).unwrap();
+        fs::write(copied.join("edit.txt"), "after\n").unwrap();
+        fs::remove_dir_all(&fx.r.ws).unwrap();
+        let copied_real = copied.canonicalize().unwrap();
+
+        let RelocateWorkspace::NeedsConfirmation { preview } = fx
+            .r
+            .workbench
+            .preview_relocate_workspace(&fx.r.workspace_id, async { Ok(Some(copied_real.clone())) })
+            .await
+        else {
+            panic!("expected relocation preview for copied workspace");
+        };
+        assert!(!preview.same_directory_object);
+        let RelocateWorkspace::Relocated {
+            same_directory_object,
+            ..
+        } =
+            fx.r.workbench
+                .confirm_relocate_workspace(&fx.r.workspace_id, &preview.confirmation)
+                .await
+        else {
+            panic!("expected relocation confirmed");
+        };
+        assert!(!same_directory_object);
+        assert_eq!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap(),
+            None,
+            "Q3 different-object relocation must clear earliest_restorable watermark"
+        );
+
+        let [review] = &fx.r.reviews()[..] else {
+            panic!("expected one batch after different-object relocation");
+        };
+        assert!(review.relocation_read_only);
+        assert!(
+            review
+                .relocation_read_only_reason
+                .as_deref()
+                .is_some_and(|r| r.contains("不同目录对象") && r.contains("只读审阅")),
+            "{:?}",
+            review.relocation_read_only_reason
+        );
+        let diff = fx.r.review.diff(&batch, "edit.txt").unwrap();
+        assert!(matches!(diff.baseline, DiffSide::Text { ref text, .. } if text == "before\n"));
+
+        let precheck_err = fx
+            .restore
+            .precheck(&batch)
+            .expect_err("Q3 broken-identity batch must refuse restore precheck");
+        assert!(precheck_err.contains("不同目录对象"), "{precheck_err}");
+
+        let refused = fx
+            .restore(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch)
+            .await;
+        assert!(
+            matches!(
+                refused,
+                RestoreOutcome::Refused {
+                    reason: RestoreRefusal::RelocationIdentityBroken { ref reason }
+                } if reason.contains("不同目录对象")
+            ),
+            "Q3 broken-identity batch must refuse restore writes: {refused:?}"
+        );
+        assert_eq!(
+            fs::read_to_string(copied_real.join("edit.txt")).unwrap(),
+            "after\n",
+            "refused restore must never modify disk"
+        );
+    }
+
+    // 3. Soft-removed Workspace -> historical review stays visible; precheck & restore refuse writes!
+    {
+        let fx = fx().await;
+        fx.r.write("edit.txt", "before\n");
+        let batch = fx.r.open_batch();
+        fx.r.write("edit.txt", "after\n");
+        fx.r.settle(&batch);
+        assert!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap()
+                .is_some()
+        );
+
+        fx.r.store.lock().unwrap().inject_failure_for_test(&format!(
+            "UPDATE workspace SET removed_at = 77777 WHERE id = '{}'",
+            fx.r.workspace_id
+        ));
+        assert_eq!(
+            fx.r.store
+                .lock()
+                .unwrap()
+                .earliest_restorable_at(&fx.r.workspace_id)
+                .unwrap(),
+            None,
+            "soft-removed Workspace must clear earliest_restorable watermark"
+        );
+
+        let [review] = &fx.r.reviews()[..] else {
+            panic!("expected historical batch to remain readable");
+        };
+        assert!(review.workspace_removed);
+        let diff = fx.r.review.diff(&batch, "edit.txt").unwrap();
+        assert!(matches!(diff.baseline, DiffSide::Text { ref text, .. } if text == "before\n"));
+
+        let precheck_err = fx
+            .restore
+            .precheck(&batch)
+            .expect_err("removed Workspace batch must refuse restore precheck");
+        assert!(precheck_err.contains("已移除"), "{precheck_err}");
+
+        let refused = fx
+            .restore(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch)
+            .await;
+        assert_eq!(
+            refused,
+            RestoreOutcome::Refused {
+                reason: RestoreRefusal::WorkspaceRemoved
+            }
+        );
+        assert_eq!(
+            fx.bytes("edit.txt").as_deref(),
+            Some(&b"after\n"[..]),
+            "removed Workspace restore refusal must leave disk untouched"
+        );
+    }
+}
