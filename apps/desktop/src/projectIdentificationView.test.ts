@@ -4,7 +4,11 @@ import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { FileWatchEvent, ProjectIdentification, ProjectView, WatchState } from '@durio/protocol';
 import {
+  aggregateProjectWatchStatuses,
+  applyFileWatchEventToResyncCauses,
   buildProjectIdentificationView,
+  clearRecoveredFailedResyncCauses,
+  clearSettledResyncCauses,
   createProjectIdentificationFeed,
   describeProjectWorkspaces,
   describeWatchStatus,
@@ -12,13 +16,12 @@ import {
   MAX_PROJECT_NAME_CHARS,
   mergeWorkspaceWatchStatus,
   PACKAGE_MANAGER_DEFAULT_NOTE,
+  resolveProjectWatchStatuses,
   shouldRefreshIdentification,
   submitProjectRename,
   TRUNCATED_SCAN_LABEL,
   UNIDENTIFIED_LABEL,
   validateProjectNameDraft,
-  watchStatusAfterEvent,
-  watchStatusAfterRefreshSettled,
   watchStatusesByWorkspaceFromSync,
   watchStatusesFromProjectWatch,
   watchStatusFromState,
@@ -449,57 +452,75 @@ test('identification feed coalesces manifest FileWatch bursts and tracks watch s
   assert.equal(calls, 2);
   assert.equal(statuses.at(-1), '监听中');
 
-  // Watch unavailable state displays reason honestly.
+  // Watch unavailable state displays reason honestly and is NEVER wiped to 监听中 by Changed or Started resync
+  // (file_watch.rs keeps the root watcher alive when metadata watch fails, so Changed/Started still fire).
   const unavailable: WatchState = { state: 'unavailable', workspaceId: 'ws-1', detail: 'EMFILE: too many open files' };
   feed.watchState(unavailable);
+  assert.equal(statuses.at(-1), '监听不可用');
   const badge = describeWatchStatus(watchStatusFromState(unavailable));
   assert.equal(badge.label, '监听不可用');
   assert.match(badge.detail, /EMFILE/);
 
-  // Recovery after unavailable via non-failed resync settles cleanly to 监听中 (not stale 监听不可用).
-  feed.fileEvent({ kind: 'resync', workspaceId: 'ws-1', cause: { kind: 'started' } });
-  assert.equal(statuses.at(-1), '正在重新同步');
+  feed.fileEvent({ kind: 'changed', workspaceId: 'ws-1', paths: ['/Users/dev/durio-web/package.json'] });
+  assert.equal(statuses.at(-1), '监听不可用', 'Changed must not clear unavailable status');
   t.mock.timers.tick(WATCH_COALESCE_MS);
   await setImmediate();
-  assert.equal(calls, 3);
-  assert.equal(statuses.at(-1), '监听中');
-
-  // Recovery after unavailable via changed event also settles cleanly to 监听中.
-  feed.watchState(unavailable);
+  assert.equal(calls, 3, 'manifest Changed still triggers re-identification while watch is degraded');
   assert.equal(statuses.at(-1), '监听不可用');
-  feed.fileEvent({ kind: 'changed', workspaceId: 'ws-1', paths: ['/Users/dev/durio-web/package.json'] });
-  assert.equal(statuses.at(-1), '监听中');
+
+  feed.fileEvent({ kind: 'resync', workspaceId: 'ws-1', cause: { kind: 'started' } });
+  assert.equal(statuses.at(-1), '监听不可用', 'Started resync must not override authoritative unavailable');
   t.mock.timers.tick(WATCH_COALESCE_MS);
   await setImmediate();
   assert.equal(calls, 4);
+  assert.equal(statuses.at(-1), '监听不可用');
+
+  // Authoritative host recovery via watching WatchState restores 监听中 cleanly.
+  feed.watchState({ state: 'watching', workspaceId: 'ws-1' });
   assert.equal(statuses.at(-1), '监听中');
 
   feed.cancel();
 });
 
-test('watch status helpers handle all three states (监听中 / 正在重新同步 / 不可用原因)', () => {
+test('watch status helpers handle all three states (监听中 / 正在重新同步 / 不可用原因) from one per-workspace source', () => {
   const project = sampleProjectView();
-  const watching = watchStatusFromState({ state: 'watching', workspaceId: 'ws-1' });
-  assert.equal(describeWatchStatus(watching).label, '监听中');
+  const baseByWorkspace = { 'ws-1': watchStatusFromState({ state: 'watching', workspaceId: 'ws-1' }) };
+  assert.equal(describeWatchStatus(aggregateProjectWatchStatuses(baseByWorkspace)).label, '监听中');
 
-  const resyncing = watchStatusAfterEvent(watching, project, {
+  const resyncCauses = applyFileWatchEventToResyncCauses({}, project, {
     kind: 'resync',
     workspaceId: 'ws-1',
     cause: { kind: 'rootChanged' },
   });
-  assert.equal(describeWatchStatus(resyncing).label, '正在重新同步');
+  const resyncing = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1'],
+    baseByWorkspace,
+    resyncCauseByWorkspace: resyncCauses,
+  });
+  assert.equal(describeWatchStatus(resyncing.status).label, '正在重新同步');
+  assert.equal(describeWatchStatus(resyncing.byWorkspace['ws-1']!).label, '正在重新同步');
 
-  const settled = watchStatusAfterRefreshSettled(resyncing, { state: 'watching', workspaceId: 'ws-1' });
-  assert.equal(describeWatchStatus(settled).label, '监听中');
+  const settled = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1'],
+    baseByWorkspace,
+    resyncCauseByWorkspace: clearSettledResyncCauses(resyncCauses),
+  });
+  assert.equal(describeWatchStatus(settled.status).label, '监听中');
 
-  const failed = watchStatusAfterEvent(watching, project, {
+  const failedCauses = applyFileWatchEventToResyncCauses({}, project, {
     kind: 'resync',
     workspaceId: 'ws-1',
     cause: { kind: 'failed', detail: 'network volume unsupported' },
   });
-  const failedBadge = describeWatchStatus(failed);
+  const failed = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1'],
+    baseByWorkspace,
+    resyncCauseByWorkspace: failedCauses,
+  });
+  const failedBadge = describeWatchStatus(failed.status);
   assert.equal(failedBadge.label, '监听不可用');
   assert.match(failedBadge.detail, /network volume unsupported/);
+  assert.equal(describeWatchStatus(failed.byWorkspace['ws-1']!).label, '监听不可用');
 });
 
 test('validateProjectNameDraft and submitProjectRename enforce boundary validation before host call', async () => {
@@ -669,7 +690,188 @@ test('Fix 3: FileWatchEvent::Resync stays 正在重新同步 until identificatio
   feed.cancel();
 });
 
-test('Fix 3: ProjectPage uses watch_project (never legacy watch_workspace) and App preserves SyncState losslessly', () => {
+test('Fix 3 (#167): single-source watch resolution never lets Changed flip unavailable or partial header back to watching', () => {
+  const multiProject: ProjectView = {
+    ...sampleProjectView(),
+    workspaces: [
+      ...sampleProjectView().workspaces,
+      {
+        workspace: {
+          id: 'ws-2',
+          projectId: 'proj-1',
+          rootPath: '/Users/dev/durio-api',
+          registeredAt: 1_700_000_000_000,
+        },
+        directory: { state: 'available', empty: false },
+      },
+    ],
+  };
+
+  // Case 1 (App.tsx metadata watch failure): ws-1 is unavailable while its root watcher still emits Changed.
+  const singleBase = { 'ws-1': { kind: 'unavailable', detail: 'metadata watch failed' } as const };
+  const resync = applyFileWatchEventToResyncCauses({}, sampleProjectView(), {
+    kind: 'changed',
+    workspaceId: 'ws-1',
+    paths: ['/Users/dev/durio-web/package.json'],
+  });
+  const afterSingleChanged = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1'],
+    baseByWorkspace: singleBase,
+    resyncCauseByWorkspace: resync,
+  });
+  assert.deepEqual(afterSingleChanged.status, { kind: 'unavailable', detail: 'metadata watch failed' });
+  assert.deepEqual(afterSingleChanged.byWorkspace['ws-1'], { kind: 'unavailable', detail: 'metadata watch failed' });
+
+  // Case 2 (Multi-root ws-1 watching + ws-2 unavailable): header aggregates to partial and stays partial after Changed on ws-1 or ws-2.
+  const multiBase = {
+    'ws-1': { kind: 'watching' } as const,
+    'ws-2': { kind: 'unavailable', detail: 'FSEvents 失败' } as const,
+  };
+  let multiResync = applyFileWatchEventToResyncCauses({}, multiProject, {
+    kind: 'changed',
+    workspaceId: 'ws-1',
+    paths: ['/Users/dev/durio-web/src/App.tsx'],
+  });
+  multiResync = applyFileWatchEventToResyncCauses(multiResync, multiProject, {
+    kind: 'changed',
+    workspaceId: 'ws-2',
+    paths: ['/Users/dev/durio-api/package.json'],
+  });
+  const afterMultiChanged = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1', 'ws-2'],
+    baseByWorkspace: multiBase,
+    resyncCauseByWorkspace: multiResync,
+  });
+  assert.deepEqual(afterMultiChanged.status, {
+    kind: 'partial',
+    watching: 1,
+    unavailable: 1,
+    detail: 'FSEvents 失败',
+  });
+  assert.equal(afterMultiChanged.byWorkspace['ws-1']?.kind, 'watching');
+  assert.deepEqual(afterMultiChanged.byWorkspace['ws-2'], { kind: 'unavailable', detail: 'FSEvents 失败' });
+
+  // Case 3 (Standalone multi-root Resync(failed) on ws-2): header becomes partial (NOT whole-project unavailable),
+  // and Changed on healthy ws-1 leaves header at partial & ws-2 at unavailable.
+  const bothHealthy = {
+    'ws-1': { kind: 'watching' } as const,
+    'ws-2': { kind: 'watching' } as const,
+  };
+  let standaloneResync = applyFileWatchEventToResyncCauses({}, multiProject, {
+    kind: 'resync',
+    workspaceId: 'ws-2',
+    cause: { kind: 'failed', detail: 'volume unmounted' },
+  });
+  standaloneResync = applyFileWatchEventToResyncCauses(standaloneResync, multiProject, {
+    kind: 'changed',
+    workspaceId: 'ws-1',
+    paths: ['/Users/dev/durio-web/package.json'],
+  });
+  const afterOneFailed = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1', 'ws-2'],
+    baseByWorkspace: bothHealthy,
+    resyncCauseByWorkspace: standaloneResync,
+  });
+  assert.deepEqual(afterOneFailed.status, {
+    kind: 'partial',
+    watching: 1,
+    unavailable: 1,
+    detail: 'volume unmounted',
+  });
+  assert.equal(afterOneFailed.byWorkspace['ws-1']?.kind, 'watching');
+  assert.deepEqual(afterOneFailed.byWorkspace['ws-2'], { kind: 'unavailable', detail: 'volume unmounted' });
+
+  // When all roots fail, header escalates to whole-project unavailable; explicit recovery clears only recovered failed roots.
+  const bothFailedResync = applyFileWatchEventToResyncCauses(standaloneResync, multiProject, {
+    kind: 'resync',
+    workspaceId: 'ws-1',
+    cause: { kind: 'failed', detail: 'EMFILE' },
+  });
+  const afterBothFailed = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1', 'ws-2'],
+    baseByWorkspace: bothHealthy,
+    resyncCauseByWorkspace: bothFailedResync,
+  });
+  assert.equal(afterBothFailed.status.kind, 'unavailable');
+  assert.match(afterBothFailed.status.detail, /volume unmounted/);
+  assert.match(afterBothFailed.status.detail, /EMFILE/);
+
+  const recoveredWs2 = clearRecoveredFailedResyncCauses(bothFailedResync, ['ws-2']);
+  const afterWs2Recovered = resolveProjectWatchStatuses({
+    workspaceIds: ['ws-1', 'ws-2'],
+    baseByWorkspace: bothHealthy,
+    resyncCauseByWorkspace: recoveredWs2,
+  });
+  assert.deepEqual(afterWs2Recovered.status, {
+    kind: 'partial',
+    watching: 1,
+    unavailable: 1,
+    detail: 'EMFILE',
+  });
+});
+
+test('Fix 3 (#167): feed emits consistent per-workspace and aggregated header watch statuses across multi-root events', () => {
+  const multiProject: ProjectView = {
+    ...sampleProjectView(),
+    workspaces: [
+      ...sampleProjectView().workspaces,
+      {
+        workspace: {
+          id: 'ws-2',
+          projectId: 'proj-1',
+          rootPath: '/Users/dev/durio-api',
+          registeredAt: 1_700_000_000_000,
+        },
+        directory: { state: 'available', empty: false },
+      },
+    ],
+  };
+
+  const emitted: Array<{ header: string; ws1: string; ws2: string }> = [];
+  const feed = createProjectIdentificationFeed({
+    project: multiProject,
+    identify: async () => sampleTsJsIdentification(),
+    onUpdate: () => {},
+    onError: () => {},
+    initialWatchStatusesByWorkspace: {
+      'ws-1': { kind: 'watching' },
+      'ws-2': { kind: 'unavailable', detail: 'metadata watch failed' },
+    },
+    onWatchStatuses: (resolved) => {
+      emitted.push({
+        header: describeWatchStatus(resolved.status).label,
+        ws1: describeWatchStatus(resolved.byWorkspace['ws-1']!).label,
+        ws2: describeWatchStatus(resolved.byWorkspace['ws-2']!).label,
+      });
+    },
+  });
+
+  // Changed on healthy ws-1 or degraded ws-2 must NOT emit a flip to watching.
+  feed.fileEvent({ kind: 'changed', workspaceId: 'ws-1', paths: ['/Users/dev/durio-web/src/index.ts'] });
+  feed.fileEvent({ kind: 'changed', workspaceId: 'ws-2', paths: ['/Users/dev/durio-api/src/index.ts'] });
+  assert.equal(emitted.length, 0);
+
+  // Authoritative recovery on ws-2 lifts both ws-2 and header to 监听中 together.
+  feed.watchStatusesByWorkspace({
+    'ws-1': { kind: 'watching' },
+    'ws-2': { kind: 'watching' },
+  });
+  assert.deepEqual(emitted.at(-1), { header: '监听中', ws1: '监听中', ws2: '监听中' });
+
+  // Resync(failed) on ws-2 degrades ws-2 and header to 部分监听中 (never whole-project 监听不可用), and Changed on ws-1 keeps it partial.
+  feed.fileEvent({ kind: 'resync', workspaceId: 'ws-2', cause: { kind: 'failed', detail: 'disk lost' } });
+  assert.match(emitted.at(-1)?.header ?? '', /部分监听中/);
+  assert.equal(emitted.at(-1)?.ws1, '监听中');
+  assert.equal(emitted.at(-1)?.ws2, '监听不可用');
+
+  const countBeforeChanged = emitted.length;
+  feed.fileEvent({ kind: 'changed', workspaceId: 'ws-1', paths: ['/Users/dev/durio-web/src/index.ts'] });
+  assert.equal(emitted.length, countBeforeChanged, 'Changed on healthy sibling must not alter degraded partial state');
+
+  feed.cancel();
+});
+
+test('Fix 3: ProjectPage uses watch_project + single-source resolveProjectWatchStatuses and App preserves SyncState losslessly', () => {
   const projectPageSource = readFileSync(new URL('./ProjectPage.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(
     projectPageSource,
@@ -677,6 +879,12 @@ test('Fix 3: ProjectPage uses watch_project (never legacy watch_workspace) and A
     'ProjectPage must never invoke legacy watch_workspace that drops sibling watchers',
   );
   assert.match(projectPageSource, /invoke<ProjectWatchState>\(\s*['"]watch_project['"]/);
+  assert.match(projectPageSource, /resolveProjectWatchStatuses\(/);
+  assert.doesNotMatch(
+    projectPageSource,
+    /\bonWatchStatus\b|\bwatchState\?:|\bwatchStatesByWorkspace\?:/,
+    'ProjectPage must not retain dual scalar watch status state or unused legacy WatchState props',
+  );
 
   const appSource = readFileSync(new URL('./App.tsx', import.meta.url), 'utf8');
   assert.match(appSource, /watchStatusFromSync\(editor\.state\.sync\)/);

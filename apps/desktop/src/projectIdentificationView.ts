@@ -118,25 +118,70 @@ export function watchStatusesByWorkspaceFromSync(
   return mapped;
 }
 
-/** 将宿主 `watch_project` 返回的多根监听状态投影为项目总状态与每目录状态（复用 `editorView.aggregateSync` 唯一聚合源）。 */
+/**
+ * 按每目录监听状态聚合项目总监听状态（页面顶部横幅与各目录行的唯一同源派生规则）：
+ * - 任一目录处于 `resyncing` -> `resyncing`（保留首个携带原因的 `cause`）；
+ * - 健康与不可用（或部分不可用）并存 -> `partial`；
+ * - 仅健康目录 -> `watching`；
+ * - 仅不可用目录 -> `unavailable`；
+ * - 其余 -> `idle`。
+ */
+export function aggregateProjectWatchStatuses(byWorkspace: Record<string, ProjectWatchStatus>): ProjectWatchStatus {
+  const entries = Object.values(byWorkspace);
+  if (entries.length === 0) return { kind: 'idle' };
+  const resyncing =
+    entries.find(
+      (s): s is Extract<ProjectWatchStatus, { kind: 'resyncing' }> => s.kind === 'resyncing' && s.cause !== undefined,
+    ) ?? entries.find((s): s is Extract<ProjectWatchStatus, { kind: 'resyncing' }> => s.kind === 'resyncing');
+  if (resyncing) {
+    return resyncing.cause ? { kind: 'resyncing', cause: resyncing.cause } : { kind: 'resyncing' };
+  }
+
+  const syncByWorkspace: Record<string, SyncState> = {};
+  let hasNestedPartial = false;
+  let watching = 0;
+  let unavailable = 0;
+  const details: string[] = [];
+  for (const [id, entry] of Object.entries(byWorkspace)) {
+    if (entry.kind === 'partial') {
+      hasNestedPartial = true;
+      watching += entry.watching;
+      unavailable += entry.unavailable;
+      if (entry.detail) details.push(entry.detail);
+    } else if (entry.kind === 'watching') {
+      watching += 1;
+      syncByWorkspace[id] = { kind: 'watching' };
+    } else if (entry.kind === 'unavailable') {
+      unavailable += 1;
+      if (entry.detail) details.push(entry.detail);
+      syncByWorkspace[id] = { kind: 'unavailable', detail: entry.detail };
+    } else {
+      syncByWorkspace[id] = { kind: 'idle' };
+    }
+  }
+  if (!hasNestedPartial) {
+    return watchStatusFromSync(aggregateSync(syncByWorkspace));
+  }
+  if (watching > 0 && unavailable > 0) {
+    return { kind: 'partial', watching, unavailable, detail: details.join('；') };
+  }
+  if (unavailable > 0) {
+    return { kind: 'unavailable', detail: details.join('；') };
+  }
+  return watching > 0 ? { kind: 'watching' } : { kind: 'idle' };
+}
+
+/** 将宿主 `watch_project` 返回的多根监听状态投影为项目总状态与每目录状态（复用唯一聚合源）。 */
 export function watchStatusesFromProjectWatch(state: ProjectWatchState): {
   status: ProjectWatchStatus;
   byWorkspace: Record<string, ProjectWatchStatus>;
 } {
-  const syncByWorkspace: Record<string, SyncState> = {};
   const byWorkspace: Record<string, ProjectWatchStatus> = {};
   for (const entry of state.workspaces) {
-    const wsStatus = watchStatusFromState(entry.state);
-    byWorkspace[entry.workspaceId] = wsStatus;
-    syncByWorkspace[entry.workspaceId] =
-      wsStatus.kind === 'watching'
-        ? { kind: 'watching' }
-        : wsStatus.kind === 'unavailable'
-          ? { kind: 'unavailable', detail: wsStatus.detail }
-          : { kind: 'idle' };
+    byWorkspace[entry.workspaceId] = watchStatusFromState(entry.state);
   }
   return {
-    status: watchStatusFromSync(aggregateSync(syncByWorkspace)),
+    status: aggregateProjectWatchStatuses(byWorkspace),
     byWorkspace,
   };
 }
@@ -154,38 +199,119 @@ export function mergeWorkspaceWatchStatus(
   return base ?? { kind: 'idle' };
 }
 
-export function watchStatusAfterEvent(
-  current: ProjectWatchStatus,
+/**
+ * 将单次 `FileWatchEvent` 应用到按 Workspace 维护的 Resync 覆盖表：
+ * - 仅处理属于当前项目的 `resync` 事件；
+ * - 普通 `changed` 事件绝不修改任何监听状态（元数据监听失败时根目录 watcher 仍会继续触发 `changed`，不能借此把 `unavailable` 洗白为 `watching`，也不能提前抹除 `resyncing`）。
+ */
+export function applyFileWatchEventToResyncCauses(
+  prev: Record<string, ResyncCause>,
   project: ProjectView | null | undefined,
   event: FileWatchEvent,
-): ProjectWatchStatus {
+): Record<string, ResyncCause> {
+  if (event.kind !== 'resync') return prev;
   if (!project?.workspaces.some((w) => w.workspace.id === event.workspaceId)) {
-    return current;
+    return prev;
   }
-  if (event.kind === 'resync') {
-    if (event.cause.kind === 'failed') {
-      return { kind: 'unavailable', detail: event.cause.detail };
-    }
-    return { kind: 'resyncing', cause: event.cause };
-  }
-  if (current.kind === 'idle' || current.kind === 'unavailable') {
-    return { kind: 'watching', workspaceId: event.workspaceId };
-  }
-  return current;
+  return { ...prev, [event.workspaceId]: event.cause };
 }
 
-export function watchStatusAfterRefreshSettled(
-  current: ProjectWatchStatus,
-  settledBase: WatchState | ProjectWatchStatus | undefined,
-): ProjectWatchStatus {
-  if (current.kind === 'unavailable') return current;
-  if (settledBase) {
-    const resolved = 'kind' in settledBase ? settledBase : watchStatusFromState(settledBase);
-    if (resolved.kind === 'resyncing') return current.kind === 'resyncing' ? current : resolved;
-    return resolved;
+/** 项目识别刷新完成后，仅清理非 `failed` 的正在重同步标记；`failed` 持续保持 `unavailable` 直至宿主重新确认恢复。 */
+export function clearSettledResyncCauses(prev: Record<string, ResyncCause>): Record<string, ResyncCause> {
+  let changed = false;
+  const next: Record<string, ResyncCause> = {};
+  for (const [id, cause] of Object.entries(prev)) {
+    if (cause.kind === 'failed') {
+      next[id] = cause;
+    } else {
+      changed = true;
+    }
   }
-  if (current.kind === 'resyncing') return { kind: 'watching' };
-  return current;
+  return changed ? next : prev;
+}
+
+/** 当宿主或外层工作台明确将某个目录的基础监听状态恢复为 `watching`（或从 `unavailable` 恢复）时，清除该目录残留的 `failed` 覆盖，绝不抹除进行中的非 `failed` 重同步。 */
+export function clearRecoveredFailedResyncCauses(
+  prev: Record<string, ResyncCause>,
+  recoveredWorkspaceIds: Iterable<string>,
+): Record<string, ResyncCause> {
+  let changed = false;
+  let next: Record<string, ResyncCause> | undefined;
+  for (const id of recoveredWorkspaceIds) {
+    if (prev[id]?.kind === 'failed') {
+      if (!next) next = { ...prev };
+      delete next[id];
+      changed = true;
+    }
+  }
+  return changed && next ? next : prev;
+}
+
+export type ResolvedProjectWatch = {
+  status: ProjectWatchStatus;
+  byWorkspace: Record<string, ProjectWatchStatus>;
+};
+
+/**
+ * 统一求解项目页顶部监听横幅与每个工作目录行的监听状态（唯一事实来源）：
+ * 先合并每目录的基础状态与 Resync 覆盖，再由 `byWorkspace` 直接聚合出项目总状态 `status`，
+ * 确保顶部横幅与目录行在单根/多根、元数据监听失败及普通 `Changed` 事件下永不矛盾。
+ */
+export function resolveProjectWatchStatuses(input: {
+  workspaceIds: readonly string[];
+  baseByWorkspace?: Record<string, ProjectWatchStatus>;
+  fallbackStatus?: ProjectWatchStatus;
+  resyncCauseByWorkspace?: Record<string, ResyncCause>;
+}): ResolvedProjectWatch {
+  const { workspaceIds, baseByWorkspace, fallbackStatus, resyncCauseByWorkspace = {} } = input;
+  const allIds = new Set([
+    ...workspaceIds,
+    ...Object.keys(baseByWorkspace ?? {}),
+    ...Object.keys(resyncCauseByWorkspace),
+  ]);
+  const hasBaseMap = baseByWorkspace !== undefined && Object.keys(baseByWorkspace).length > 0;
+  // 仅传入标量总状态（无按目录映射）时，单目录或同质汇总态（watching / unavailable / idle）可直接作为目录基础状态；
+  // 多目录的 `partial` / `resyncing` 无法无损反推到单个目录，由下方总状态保留。
+  const uniformFallback =
+    !hasBaseMap &&
+    fallbackStatus &&
+    (allIds.size === 1 ||
+      fallbackStatus.kind === 'watching' ||
+      fallbackStatus.kind === 'unavailable' ||
+      fallbackStatus.kind === 'idle')
+      ? fallbackStatus
+      : undefined;
+
+  const byWorkspace: Record<string, ProjectWatchStatus> = {};
+  for (const id of allIds) {
+    const base = baseByWorkspace?.[id] ?? uniformFallback;
+    byWorkspace[id] = mergeWorkspaceWatchStatus(base, resyncCauseByWorkspace[id]);
+  }
+
+  const aggregated = aggregateProjectWatchStatuses(byWorkspace);
+  if (hasBaseMap || uniformFallback !== undefined || !fallbackStatus) {
+    return { status: aggregated, byWorkspace };
+  }
+  if (aggregated.kind === 'resyncing') {
+    return { status: aggregated, byWorkspace };
+  }
+  if (aggregated.kind === 'unavailable') {
+    if (fallbackStatus.kind === 'partial') {
+      const failedCount = Object.values(byWorkspace).filter((s) => s.kind === 'unavailable').length;
+      const totalUnavailable = Math.min(allIds.size, Math.max(fallbackStatus.unavailable, failedCount));
+      const remainingWatching = Math.max(0, allIds.size - totalUnavailable);
+      const detail = [fallbackStatus.detail, aggregated.detail].filter(Boolean).join('；');
+      return {
+        status:
+          remainingWatching > 0
+            ? { kind: 'partial', watching: remainingWatching, unavailable: totalUnavailable, detail }
+            : { kind: 'unavailable', detail },
+        byWorkspace,
+      };
+    }
+    return { status: aggregated, byWorkspace };
+  }
+  return { status: fallbackStatus, byWorkspace };
 }
 
 export function describeWatchStatus(status: ProjectWatchStatus): WatchStatusBadge {
@@ -275,9 +401,11 @@ export type IdentificationFeedOptions = {
   onUpdate: (identification: ProjectIdentification) => void;
   onError: (error: unknown) => void;
   onWatchStatus?: (status: ProjectWatchStatus) => void;
+  onWatchStatuses?: (resolved: ResolvedProjectWatch) => void;
   onRefreshSettled?: () => void;
   initialWatchState?: WatchState;
   initialWatchStatus?: ProjectWatchStatus;
+  initialWatchStatusesByWorkspace?: Record<string, ProjectWatchStatus>;
   delayMs?: number;
 };
 
@@ -286,43 +414,76 @@ export type IdentificationFeed = {
   fileEvent: (event: FileWatchEvent) => void;
   watchState: (state: WatchState) => void;
   watchStatus: (status: ProjectWatchStatus) => void;
+  watchStatusesByWorkspace: (byWorkspace: Record<string, ProjectWatchStatus>) => void;
   cancel: () => void;
 };
 
-/** 基于统一 `watchCoalesce` 的项目识别订阅控制器：清单变更经防抖单飞合流自动重读，不重叠也不丢更新。 */
+function sameResyncCause(a: ResyncCause | undefined, b: ResyncCause | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if ('detail' in a && 'detail' in b) return a.detail === b.detail;
+  return true;
+}
+
+function sameWatchStatus(a: ProjectWatchStatus | undefined, b: ProjectWatchStatus | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  switch (a.kind) {
+    case 'watching':
+      return b.kind === 'watching' && a.workspaceId === b.workspaceId;
+    case 'resyncing':
+      return b.kind === 'resyncing' && sameResyncCause(a.cause, b.cause);
+    case 'partial':
+      return (
+        b.kind === 'partial' && a.watching === b.watching && a.unavailable === b.unavailable && a.detail === b.detail
+      );
+    case 'unavailable':
+      return b.kind === 'unavailable' && a.detail === b.detail;
+    case 'idle':
+      return b.kind === 'idle' && a.detail === b.detail;
+  }
+}
+
+function sameWatchMap(a: Record<string, ProjectWatchStatus>, b: Record<string, ProjectWatchStatus>): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((k) => sameWatchStatus(a[k], b[k]));
+}
+
+/** 基于统一 `watchCoalesce` 的项目识别订阅控制器：清单变更经防抖单飞合流自动重读，并与目录级监听状态共用唯一求解源。 */
 export function createProjectIdentificationFeed(options: IdentificationFeedOptions): IdentificationFeed {
-  let latestBaseStatus: ProjectWatchStatus | undefined =
+  const workspaceIds = options.project.workspaces.map((w) => w.workspace.id);
+  let baseByWorkspace: Record<string, ProjectWatchStatus> | undefined = options.initialWatchStatusesByWorkspace
+    ? { ...options.initialWatchStatusesByWorkspace }
+    : undefined;
+  let fallbackStatus: ProjectWatchStatus | undefined =
     options.initialWatchStatus ??
     (options.initialWatchState ? watchStatusFromState(options.initialWatchState) : undefined);
-  let status: ProjectWatchStatus = latestBaseStatus ?? { kind: 'idle' };
-  let resyncPending = false;
+  let resyncCauseByWorkspace: Record<string, ResyncCause> = {};
 
-  const emitStatus = (next: ProjectWatchStatus) => {
-    status = next;
-    options.onWatchStatus?.(next);
-  };
+  const compute = (): ResolvedProjectWatch =>
+    resolveProjectWatchStatuses({
+      workspaceIds,
+      baseByWorkspace,
+      fallbackStatus,
+      resyncCauseByWorkspace,
+    });
 
-  const applyBaseStatus = (nextBase: ProjectWatchStatus) => {
-    latestBaseStatus = nextBase;
-    if (nextBase.kind === 'unavailable' || nextBase.kind === 'partial') {
-      resyncPending = false;
-      emitStatus(nextBase);
-      return;
-    }
-    if (nextBase.kind === 'resyncing') {
-      if (status.kind === 'resyncing' && status.cause && !nextBase.cause) return;
-      emitStatus(nextBase);
-      return;
-    }
-    if (resyncPending && status.kind === 'resyncing') {
-      return;
-    }
-    emitStatus(nextBase);
+  let current: ResolvedProjectWatch = compute();
+
+  const emitResolved = () => {
+    const next = compute();
+    const statusChanged = !sameWatchStatus(current.status, next.status);
+    const mapChanged = !sameWatchMap(current.byWorkspace, next.byWorkspace);
+    current = next;
+    if (statusChanged) options.onWatchStatus?.(next.status);
+    if (statusChanged || mapChanged) options.onWatchStatuses?.(next);
   };
 
   const settleRefresh = () => {
-    resyncPending = false;
-    emitStatus(watchStatusAfterRefreshSettled(status, latestBaseStatus));
+    resyncCauseByWorkspace = clearSettledResyncCauses(resyncCauseByWorkspace);
+    emitResolved();
     options.onRefreshSettled?.();
   };
 
@@ -344,36 +505,50 @@ export function createProjectIdentificationFeed(options: IdentificationFeedOptio
       coalescer.refresh();
     },
     fileEvent(event: FileWatchEvent) {
-      if (options.project.workspaces.some((w) => w.workspace.id === event.workspaceId)) {
-        if (event.kind === 'resync' && event.cause.kind === 'failed') {
-          resyncPending = false;
-          latestBaseStatus = {
-            kind: 'unavailable',
-            detail: event.cause.detail,
-          };
-        } else if (event.kind === 'resync') {
-          resyncPending = true;
-          if (!latestBaseStatus || latestBaseStatus.kind === 'idle' || latestBaseStatus.kind === 'unavailable') {
-            latestBaseStatus = { kind: 'watching', workspaceId: event.workspaceId };
-          }
-        } else if (!latestBaseStatus || latestBaseStatus.kind === 'idle' || latestBaseStatus.kind === 'unavailable') {
-          latestBaseStatus = { kind: 'watching', workspaceId: event.workspaceId };
-        }
+      const nextResync = applyFileWatchEventToResyncCauses(resyncCauseByWorkspace, options.project, event);
+      if (nextResync !== resyncCauseByWorkspace) {
+        resyncCauseByWorkspace = nextResync;
+        emitResolved();
       }
-      const nextStatus = watchStatusAfterEvent(status, options.project, event);
-      if (nextStatus !== status) emitStatus(nextStatus);
       if (shouldRefreshIdentification(options.project, event)) {
         coalescer.schedule();
       }
     },
     watchState(state: WatchState) {
-      applyBaseStatus(watchStatusFromState(state));
+      const next = watchStatusFromState(state);
+      if (state.state !== 'notWatching' && (baseByWorkspace !== undefined || workspaceIds.length > 1)) {
+        baseByWorkspace = { ...(baseByWorkspace ?? {}), [state.workspaceId]: next };
+        fallbackStatus = undefined;
+      } else {
+        baseByWorkspace = undefined;
+        fallbackStatus = next;
+      }
+      if (state.state === 'watching') {
+        resyncCauseByWorkspace = clearRecoveredFailedResyncCauses(resyncCauseByWorkspace, [state.workspaceId]);
+      }
+      emitResolved();
     },
     watchStatus(nextStatus: ProjectWatchStatus) {
-      applyBaseStatus(nextStatus);
+      baseByWorkspace = undefined;
+      fallbackStatus = nextStatus;
+      if (nextStatus.kind === 'watching') {
+        resyncCauseByWorkspace = clearRecoveredFailedResyncCauses(resyncCauseByWorkspace, workspaceIds);
+      }
+      emitResolved();
+    },
+    watchStatusesByWorkspace(byWorkspace: Record<string, ProjectWatchStatus>) {
+      baseByWorkspace = { ...byWorkspace };
+      fallbackStatus = undefined;
+      const recovered = Object.entries(byWorkspace)
+        .filter(([, entry]) => entry.kind === 'watching')
+        .map(([id]) => id);
+      if (recovered.length > 0) {
+        resyncCauseByWorkspace = clearRecoveredFailedResyncCauses(resyncCauseByWorkspace, recovered);
+      }
+      emitResolved();
     },
     cancel() {
-      resyncPending = false;
+      resyncCauseByWorkspace = {};
       coalescer.cancel();
     },
   };
