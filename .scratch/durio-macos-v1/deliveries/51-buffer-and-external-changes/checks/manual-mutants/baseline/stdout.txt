@@ -1,7 +1,0 @@
-
-running 2 tests
-test editor::tests::a_save_whose_intent_cannot_be_recorded_writes_nothing ... ok
-test buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.06s
-

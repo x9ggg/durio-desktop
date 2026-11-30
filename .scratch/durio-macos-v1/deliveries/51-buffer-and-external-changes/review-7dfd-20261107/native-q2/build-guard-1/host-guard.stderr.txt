@@ -1,6 +1,0 @@
-   Compiling durio-protocol v0.1.0 (/private/tmp/d51q2/source/crates/protocol)
-   Compiling durio-desktop-native51q2 v0.1.0 (/private/tmp/d51q2/source/apps/desktop/src-tauri)
-   Compiling durio-platform-native51q2 v0.1.0 (/private/tmp/d51q2/source/crates/platform)
-   Compiling durio-supervisor-native51q2 v0.1.0 (/private/tmp/d51q2/source/crates/supervisor)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 41.75s
-     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop_native51q2-fe6f5cd4a7eff5e3)

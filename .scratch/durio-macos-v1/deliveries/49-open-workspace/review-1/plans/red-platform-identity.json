@@ -1,9 +1,0 @@
-{
-  "argv": ["cargo", "test", "-p", "durio-platform", "--test", "workspace_roots", "--", "a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another", "--exact", "--color", "never"],
-  "parser": "cargo",
-  "phase": "red",
-  "inputs": ["crates/platform/src", "crates/platform/tests", "crates/platform/Cargo.toml", "Cargo.toml", "Cargo.lock"],
-  "expectedTests": ["a_directory_keeps_its_identity_when_moved_and_a_new_one_at_the_same_path_has_another"],
-  "timeoutMs": 300000,
-  "environment": "macOS 27.2 arm64；本机 Rust；平台接缝 directory_identity 桩（总返回 inode 0、born_ns 0）；临时目录"
-}

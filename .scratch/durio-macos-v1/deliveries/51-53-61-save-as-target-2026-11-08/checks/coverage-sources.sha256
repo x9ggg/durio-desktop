@@ -1,6 +1,0 @@
-26fd19639152956b2147f5afd2191fbe8ce2c38ece21d757d0e9d9a987af97ba  apps/desktop/src-tauri/src/buffers.rs
-a0cfed4c71bd6adabdfc057c5e45ba73101b69019fbb151e94c644ee18f36217  apps/desktop/src-tauri/src/buffers/live.rs
-c6d3b03bdaa6a007c03b354127e112b8af6d48c0aa6b60fb085c7eb15b28cb58  apps/desktop/src-tauri/src/editor.rs
-23e68a06f0f09e32e0b9d9e6befdc2d15e512a36168e7d904494612e51d48099  apps/desktop/src-tauri/src/run_manager/files/write.rs
-31deac1147dbfd2edec604aca37f0b10bc23e1bd91b3a61c9e68c41624f47d2b  apps/desktop/src-tauri/src/main.rs
-73c172f532053a0217acee06c9b886eb45af569a1a0db8bc43fe40814abab177  apps/desktop/src/editorView.ts

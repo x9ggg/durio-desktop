@@ -1,8 +1,0 @@
-{
-  "head": "bccc84bb1bfa39dea75a6f7f0469e2c77d7e2443",
-  "stagedTree": "712eda82fcb17f234ec4f9cf3fbec716fdd5a484",
-  "files": {
-    "apps/desktop/src-tauri/src/run_manager.rs": "1d9841159c51a6301ca9760dd426dbf81d136f023165e9cbb15bc1fa9c4d4dec",
-    "apps/desktop/src-tauri/src/run_manager/tests.rs": "08bd35c0f41bd7c952dce2b185f808951530f76c727c886db91674462c0e920e"
-  }
-}

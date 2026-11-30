@@ -1,2 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
-     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-cacae9c8da318935)

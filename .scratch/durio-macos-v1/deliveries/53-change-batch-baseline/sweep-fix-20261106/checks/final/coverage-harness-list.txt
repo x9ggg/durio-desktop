@@ -1,4 +1,0 @@
-run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes: test
-run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored: test
-
-2 tests, 0 benchmarks

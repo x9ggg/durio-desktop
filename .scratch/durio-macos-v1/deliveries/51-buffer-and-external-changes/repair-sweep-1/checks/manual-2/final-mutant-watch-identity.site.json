@@ -1,7 +1,0 @@
-{
-  "source": "apps/desktop/src-tauri/src/file_watch.rs",
-  "frozenLine": 50,
-  "before": "a.workspace_id == workspace_id && a.root == root",
-  "after": "a.workspace_id == workspace_id || a.root == root",
-  "diagnostic": "a new identity at the same path starts a fresh watch and requests resync"
-}

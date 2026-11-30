@@ -1,7 +1,0 @@
-CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
-TMPDIR=/private/tmp/d51hook.sE9S1W
-CARGO_BUILD_JOBS=2
-CARGO_INCREMENTAL=0
-CARGO_NET_OFFLINE=true
-NODE_DISABLE_COMPILE_CACHE=1
-RUST_TEST_THREADS=4

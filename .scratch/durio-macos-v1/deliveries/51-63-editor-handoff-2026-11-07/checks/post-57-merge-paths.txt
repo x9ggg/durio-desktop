@@ -1,8 +1,0 @@
-.scratch/durio-macos-v1/README.md
-.scratch/durio-macos-v1/SYNC.md
-.scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/NEXT-REPAIRS.md
-.scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md
-.scratch/durio-macos-v1/integrations/57-final-dispatch-2026-11-07/README.md
-.scratch/durio-macos-v1/integrations/57-final-dispatch-2026-11-07/candidate-audit.json
-.scratch/durio-macos-v1/issues/57-scoped-approvals.md
-.scratch/durio-macos-v1/issues/61-pi-coding-tools.md

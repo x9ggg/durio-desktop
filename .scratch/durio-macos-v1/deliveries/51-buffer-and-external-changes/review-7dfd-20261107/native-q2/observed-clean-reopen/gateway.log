@@ -1,5 +1,0 @@
-{"line":"gateway 01a1b5eb-0303-76de-90d2-8f857b414ea9 connected (node v26.13.0)","pid":88097,"stream":"stdout","ts":1794053441436}
-{"line":"gateway 01a1b5f0-75ba-767b-a9e7-c1373f54ccdb connected (node v26.13.0)","pid":98554,"stream":"stdout","ts":1794053798557}
-{"line":"gateway 01a1b5f0-75ba-767b-a9e7-c1373f54ccdb control channel closed; exiting","pid":98554,"stream":"stdout","ts":1794053859942}
-{"line":"gateway 01a1b5f1-aeff-7042-b5ac-a7185f70d390 connected (node v26.13.0)","pid":91841,"stream":"stdout","ts":1794053878174}
-{"line":"gateway 01a1b5f1-aeff-7042-b5ac-a7185f70d390 control channel closed; exiting","pid":91841,"stream":"stdout","ts":1794053902857}

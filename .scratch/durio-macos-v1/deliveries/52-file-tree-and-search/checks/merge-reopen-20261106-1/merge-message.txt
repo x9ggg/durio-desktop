@@ -1,5 +1,0 @@
-merge: integrate codex/p1-remaining into ticket 52
-
-Merge integration 95df95870f363b1c348164dd87551ea9200c5cc9 into the reopened ticket branch without conflicts. Preserve the 50/51/58 fixes and all archived evidence. No protocol or migration changes.
-
-The merged ProjectFiles targeted check passes. Rechecked the 8 killed original effective survivors and 1 prior-killed sample against unchanged inputs and raw failure receipts. Retain 2 SURVIVED boundaries: invalid UTF-8 filenames on local APFS and elapsed-time exact equality. Ticket 52 remains open for coordinator acceptance.

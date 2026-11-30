@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-hook-objects.py", line 96, in <module>
-    assert all(not p.exists() for p in files) and outside_after == outside_before
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

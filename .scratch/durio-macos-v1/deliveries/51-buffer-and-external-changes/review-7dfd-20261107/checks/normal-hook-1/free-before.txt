@@ -1,2 +1,0 @@
-Filesystem   1024-blocks      Used Available Capacity  iused    ifree %iused  Mounted on
-/dev/disk3s1   482797652 451406780   4743892    99% 27397838 47438920   37%   /System/Volumes/Data

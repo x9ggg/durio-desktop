@@ -1,8 +1,0 @@
-fix(editor): keep Workspace draft ownership with each buffer
-
-Capture buffer ownership and reject obsolete asynchronous completions so a
-Workspace selection cannot relabel, overwrite or discard another buffer.
-Keep newer edits and recovery material when save as completes late.
-
-Validated with genuine RED/GREEN controller regressions, 353 frontend tests,
-real Buffers/CoreStore reopening and bounded mutation comparisons.

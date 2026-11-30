@@ -1,9 +1,0 @@
-{
-  "ordinaryHookArtifactPath": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
-  "ordinaryHookBinding": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/binding.json",
-  "ordinaryHookBindingSha256": "843d54e50d5100b9341ccabd6123424fa9aff4be49a257ca094c9e1dfc301467",
-  "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-95be9194dfcfffcc",
-  "productHead": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
-  "productTree": "2c09455553cb1815cc11898178d300034728fb77",
-  "sha256": "55f9d5686a07df83d6850a32abf7075b047b371b5db11a98267c3cb474bb91c8"
-}

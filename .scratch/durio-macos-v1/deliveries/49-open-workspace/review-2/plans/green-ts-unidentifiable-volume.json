@@ -1,9 +1,0 @@
-{
-  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/workspaceView.test.ts"],
-  "parser": "tap",
-  "phase": "green",
-  "inputs": ["apps/desktop/src", "packages/protocol/src"],
-  "expectedTests": ["every reason a folder was not opened has its own message"],
-  "timeoutMs": 60000,
-  "environment": "macOS arm64 27.2；固定 Node sidecar；协议已重新生成含 unidentifiableVolume，reasonText 已给出这一原因的说明（Node 只去除类型、不做类型检查）"
-}

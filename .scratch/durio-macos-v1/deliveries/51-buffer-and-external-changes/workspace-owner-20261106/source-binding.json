@@ -1,8 +1,0 @@
-{
-  "head": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
-  "productSha256": "1b26f69bbb481016715ed04ddf4cd808568de8240df19e5febf282f1d8855bd6",
-  "sourceFixture": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/workspace-owner-repro/repro.test.ts",
-  "sourceFixtureSha256": "a93c9011b405a4ec12a7ad48e25f8ca3d86b281a071754ed78372fa316af7e75",
-  "fixtureSha256": "cac844a7892f9940f82c41a3c32b569811ac8d42981309880b4630af8c2bfafe",
-  "change": "Uses unchanged integrated followEditor ordinary close/discard, no 73 quit APIs; original synthetic bench retained"
-}

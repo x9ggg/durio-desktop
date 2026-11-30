@@ -1,1 +1,0 @@
-Initial full archive extraction refused an unrelated historical absolute symlink under .scratch/prototypes; first cargo command failed before compilation. Preserved frozen/ and probe.stderr. Retried source-only archive in frozen2/.

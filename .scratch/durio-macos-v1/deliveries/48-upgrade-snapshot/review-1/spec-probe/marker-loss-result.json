@@ -1,9 +1,0 @@
-{
-  "instrumentation": "One barrier inserted immediately after unchanged write_marker set_len(0); child SIGKILL before rewind/write_all. Restart uses unchanged candidate source.",
-  "childExit": -9,
-  "markerAfterKill": "",
-  "restartStdout": "previous=Clean\nresult=Ok(Ready { integrity: NotRun, schema: Current { version: 1 } })\n",
-  "restartStderr": "",
-  "restartExit": 0,
-  "actualQuickCheck": "database disk image is malformed"
-}

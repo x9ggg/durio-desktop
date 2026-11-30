@@ -1,5 +1,0 @@
-# dryer 阈值 0.8，最终代码 6157146b（干净工作区），同一文件集。剩余一项 run_manager/tests.rs:2098-2108 是本票之前已有的两个用例（git blame：e6bdd9ad 等），不属本票改动。
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t53/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/run_manager/tests.rs:2098-2101
-  apps/desktop/src-tauri/src/run_manager/tests.rs:2104-2108

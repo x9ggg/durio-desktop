@@ -1,6 +1,0 @@
-# dryer 阈值 0.8，候选 4417b07c（隔离副本 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1），本轮改动的 Rust／TS 文件（显式路径，含测试文件）
-Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/run_manager/tests.rs:2080-2083
-  apps/desktop/src-tauri/src/run_manager/tests.rs:2086-2090
-# exit=0

@@ -1,4 +1,0 @@
-[codex/p1-fix-51-model-identity b59a254] fix(editor): bind model callbacks and snapshots to buffer lifetimes
- 9 files changed, 680 insertions(+), 196 deletions(-)
- create mode 100644 apps/desktop/src/fixtures/monaco.fixture.ts
- create mode 100644 apps/desktop/src/monacoBinding.test.ts

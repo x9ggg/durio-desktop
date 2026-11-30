@@ -1,7 +1,0 @@
-{
-  "time": "2026-11-06T16:35:10.248846+00:00",
-  "activeRustOrPlatformProcesses": [],
-  "targetHandles": [],
-  "lsofExitCode": 1,
-  "authorization": "coordinator /root explicitly approved package-only durio-platform clean after reading dry-run 2992 files/105.5MiB; no whole-target or other-package clean"
-}

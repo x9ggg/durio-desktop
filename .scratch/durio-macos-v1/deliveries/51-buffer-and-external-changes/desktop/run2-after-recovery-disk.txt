@@ -1,5 +1,0 @@
-# 第二次启动并恢复后的磁盘哈希（恢复不写盘）
-7f1bb3ffb61339c57fa9028ab85dc7cb4326823c7385296f9513f12f4445cbd6  /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/gui/proj/a.txt
-0ae148130b9b668495ab3ec8ff17183b2708a08a901ff19f697f74c5e02a013b  /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/gui/proj/b.txt
-a2bc9b75312c5c506c8e30a2289df8bb0dba354c51d5f57360593c7aebce568b  /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/gui/proj/c.txt
-cd12b55fe3f747e93ed857ac3b3f629cb584dc8dc251ccfbf64233b638c735bd  /private/tmp/claude-501/-Users-nineofour-Durio-desktop/808ad549-c781-46a4-b39b-4dbe42dfdaa8/scratchpad/t51/gui/proj/d.txt

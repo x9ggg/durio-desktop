@@ -1,8 +1,0 @@
-test_matching_fixture_returns_only_its_own_image_and_environment (__main__.LauncherTests.test_matching_fixture_returns_only_its_own_image_and_environment) ... ok
-test_symlinked_ancestor_or_group_write_refuses (__main__.LauncherTests.test_symlinked_ancestor_or_group_write_refuses) ... ok
-test_unbound_disabled_or_wrong_hash_refuse (__main__.LauncherTests.test_unbound_disabled_or_wrong_hash_refuse) ... ok
-
-----------------------------------------------------------------------
-Ran 3 tests in 0.010s
-
-OK

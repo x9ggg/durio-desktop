@@ -1,2 +1,0 @@
-Wrote /private/tmp/durio-53-metrics.lxWRlj/.metrics/crap.edn
-Wrote /private/tmp/durio-53-metrics.lxWRlj/.metrics/dry.edn

@@ -1,6 +1,0 @@
-acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9  apps/desktop/src-tauri/src/data_area.rs
-76a74c99a0f67068a5f10b703f3ecb9ca5165476e8479753f2bc5cfd4bade130  apps/desktop/src-tauri/src/store/startup.rs
-c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d  apps/desktop/src/startupView.ts
-e8192ebdba47934c9d64f2c6e529b24cd8f8327aa9d000dd794835c3b7299b06  crates/protocol/src/app.rs
-9b3fe6e1960a6c9677a45b28fb2e44989c94f0e1f9c9e0789e35a12ff0d147c4  apps/desktop/src-tauri/src/store.rs
-b7b0716d98d2ba20f8972bee52a1d9241dd719dc9caf0470cc7b3ef22a17ad06  apps/desktop/src-tauri/src/store/startup/tests.rs

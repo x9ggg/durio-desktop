@@ -1,8 +1,0 @@
-{
-  "root": "/Users/nineofour/Durio-desktop",
-  "head": "4baa82412797321b0add237dc810fd04f10f364b",
-  "sourcesIncludedUnchanged": [
-    "apps/desktop/src-tauri/src/data_area.rs",
-    "apps/desktop/src-tauri/src/store/startup.rs"
-  ]
-}

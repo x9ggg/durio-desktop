@@ -1,8 +1,0 @@
-{
-  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/final/baseline/receipt.json",
-  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/checks/final/m9-time-equality/receipt.json",
-  "changedInputs": [
-    "apps/desktop/src-tauri/src/project_files/search.rs"
-  ],
-  "failureContains": []
-}

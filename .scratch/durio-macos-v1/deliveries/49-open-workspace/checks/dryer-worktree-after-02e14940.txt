@@ -1,3 +1,0 @@
-# dryer 阈值 0.8，本票 worktree（02e14940 之后、重构未提交的工作区），本票改动的 Rust／TS 文件（显式路径，含测试文件）
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-49-open-workspace/Durio-desktop/.metrics/dry.edn
-No duplicate candidates found.

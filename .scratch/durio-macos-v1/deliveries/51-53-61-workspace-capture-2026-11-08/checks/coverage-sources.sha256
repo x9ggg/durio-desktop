@@ -1,7 +1,0 @@
-d48d8422059669f2083231f0c91eccd1145aa01322b15aa6f9a22246c7b7288a  apps/desktop/src-tauri/src/write_lease.rs
-93330fae2bf23b66aa3124126f72dc405614d9482d4d397adcae2a11f5a32aee  apps/desktop/src-tauri/src/workspace.rs
-cf6b63e08afe4e87a572bc2eee9bfc0a2a22ae0bd1b6a645c80dc67d9791396b  apps/desktop/src-tauri/src/editor.rs
-a9d90b5b081925205a2e874ea33855b8cab51be28f338168b1299f2a83ab339f  apps/desktop/src-tauri/src/project_files.rs
-5ff487f446cda2e18c31e97c23fc5f41e8123f2ad5e5587fcb7b2738147322d9  apps/desktop/src-tauri/src/host.rs
-4b8c2f49143f5eb5d80c6cedf9ab0e465d42aabe71608d6388dfdb9dd2df4d61  apps/desktop/src-tauri/src/run_manager.rs
-215f7963022e023d150f2eca36e6dbf8b01d50ec4e0c14ce598e05868ebab669  apps/desktop/src-tauri/src/run_manager/files/write.rs

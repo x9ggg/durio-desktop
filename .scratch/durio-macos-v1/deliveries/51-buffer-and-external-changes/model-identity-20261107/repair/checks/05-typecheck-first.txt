@@ -1,3 +1,0 @@
-apps/desktop/src/bufferView.test.ts(287,38): error TS2345: Argument of type '{ text: string; eol: "crlf"; revision: number; }' is not assignable to parameter of type 'Snapshot'.
-  Property 'generation' is missing in type '{ text: string; eol: "crlf"; revision: number; }' but required in type 'Snapshot'.
-apps/desktop/src/monacoBinding.test.ts(82,32): error TS2339: Property 'text' does not exist on type 'never'.

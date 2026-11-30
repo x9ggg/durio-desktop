@@ -1,9 +1,0 @@
-{
-  "head": "b277a814ada68a4d2e5febeb3f44b8165c5bb223",
-  "baseline": "4baa82412797321b0add237dc810fd04f10f364b",
-  "files": {
-    "startup.rs": "6500b5e68dd2f9b4192670e62f23fb97bed16f26b90bf6ee83fc43ac92293612",
-    "data_area.rs": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
-    "main.rs": "5b920ed3ac7f78b37b1fa5f61a499dc0c11e48af0da856e8b01eeffe6efa2c65"
-  }
-}

@@ -1,3 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
-     Running unittests src/lib.rs (target/debug/deps/durio_platform-2fb464d7b2572510)
-error: test failed, to rerun pass `-p durio-platform --lib`

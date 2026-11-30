@@ -1,3 +1,0 @@
-apps/desktop/src/editorView.ts 149ms (unchanged)
-apps/desktop/src/bufferView.test.ts 110ms
-apps/desktop/src/monacoBinding.test.ts 11ms

@@ -1,1 +1,0 @@
-First ancillary binding readback failed its manual 19-target assertion; the hook log has 20 actual test target paths. No hook rerun, changed source, or overwritten artifact.

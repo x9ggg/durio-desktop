@@ -1,4 +1,0 @@
-# dryer 阈值 0.8，候选 abdb7001（隔离 worktree，只读分析），本轮改动的 Rust／TS 文件（显式路径，含测试文件）
-Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/877abd1d-8988-4fc8-b02e-bc589ebe558c/scratchpad/wt48r/.metrics/dry.edn
-No duplicate candidates found.
-# exit=0

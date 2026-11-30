@@ -1,6 +1,0 @@
-[codex/p1-review-fix51-buffers 12face33] fix(buffers): gate live edits and commit quit discards safely
- 33 files changed, 1885 insertions(+), 253 deletions(-)
- create mode 100644 apps/desktop/src-tauri/src/buffers/live.rs
- create mode 100644 apps/desktop/src-tauri/src/test_support/editor_bridge.rs
- create mode 100644 apps/desktop/src/fixtures/editorBridge.fixture.ts
- create mode 100644 apps/desktop/src/fixtures/monacoBinding.fixture.ts

@@ -1,3 +1,0 @@
-Scan: 2 mutation sites in apps/desktop/src-tauri/src/project_files/search.rs
-  apps/desktop/src-tauri/src/project_files/search.rs:129 >= -> >  [defn-/reached]
-  apps/desktop/src-tauri/src/project_files/search.rs:166 > -> >=  [defn-/file]

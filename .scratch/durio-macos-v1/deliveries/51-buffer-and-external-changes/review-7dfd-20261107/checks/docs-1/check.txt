@@ -1,1 +1,0 @@
-{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md",".scratch/durio-macos-v1/issues/73-window-and-quit.md"],"failed":[],"excluded":[]}

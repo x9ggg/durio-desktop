@@ -1,9 +1,0 @@
-
-running 4 tests
-test report_login_shell_child ... ignored, 由 the_login_shell_ignores_the_shell_variable 以子进程运行
-test the_user_id_is_the_one_id_reports ... ok
-test the_login_shell_is_the_one_in_the_account_record ... ok
-test the_login_shell_ignores_the_shell_variable ... ok
-
-test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
-

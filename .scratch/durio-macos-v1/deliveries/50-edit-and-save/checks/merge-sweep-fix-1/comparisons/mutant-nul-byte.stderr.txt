@@ -1,1 +1,0 @@
-$ node scripts/agent-checks/evidence.mjs compare .scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/sweep-fix-1/mutant-nul-byte.compare.json .scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/merge-sweep-fix-1/comparisons/mutant-nul-byte.report.json

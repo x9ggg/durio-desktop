@@ -1,4 +1,0 @@
-project|1
-workspace|01a1a025-8e32-77b6-88cf-97878dedfdd9|/Users/nineofour/Desktop/durio-49-tcc-probe
-current|01a1a025-8e32-77b6-88cf-97878dedfdd9
-run|0

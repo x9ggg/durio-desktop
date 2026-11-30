@@ -1,5 +1,0 @@
-test(53): cover exact capture limit and concurrent ctime edits
-
-Exercise both boundaries through RunManager and the real Gateway/Pi path to a fake upstream. Add a per-instance test seam at the existing capture after_read window; leave the correct product comparisons unchanged.
-
-Validation: both focused tests pass; each frozen survivor is killed by a dedicated batch-state assertion using check:evidence compare; changed entry functions have CRAP below 10 and dryer reports no duplicate candidates.

@@ -1,2 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-     Running unittests src/main.rs (target/debug/deps/durio_desktop-70829538c0043e2d)

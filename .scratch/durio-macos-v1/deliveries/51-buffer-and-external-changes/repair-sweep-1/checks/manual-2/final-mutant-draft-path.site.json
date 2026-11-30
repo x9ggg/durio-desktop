@@ -1,7 +1,0 @@
-{
-  "source": "apps/desktop/src-tauri/src/store/buffers.rs",
-  "frozenLine": 88,
-  "before": "path: row.get(0)?,",
-  "after": "path: row.get(1)?,",
-  "diagnostic": "recovery keeps the opened symlink path"
-}

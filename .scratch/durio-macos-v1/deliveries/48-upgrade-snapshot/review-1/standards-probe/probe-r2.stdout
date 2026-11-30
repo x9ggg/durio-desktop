@@ -1,7 +1,0 @@
-readonly_outcome=Err(Unreadable { detail: "无法打开核心库 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio48-standards-wkfh23n9/r2/readonly/core.db：attempt to write a readonly database" })
-readonly_backups=["core-v1-01a19dd5-bfe2-72f1-a3c5-7c1a697d72c5.db"]
-before_interruption_integrity=Err(SqliteFailure(Error { code: DatabaseCorrupt, extended_code: 11 }, Some("database disk image is malformed")))
-injected_stop_exit=Some(77)
-marker_after_stop=""
-previous_exit=Clean
-interrupted_reopen=Ok(Ready { integrity: NotRun, schema: Current { version: 2 } })

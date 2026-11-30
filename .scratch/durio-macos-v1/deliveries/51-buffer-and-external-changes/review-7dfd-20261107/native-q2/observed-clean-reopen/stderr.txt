@@ -1,6 +1,0 @@
-[native51] before Host checked actual data=/private/tmp/d51q2/home/Library/Application Support/app.durio.t51q2 cache=/private/tmp/d51q2/home/Library/Caches/app.durio.t51q2 account=/private/tmp/d51q2/account-home
-[durio] 隔离自检：Passed
-[durio] 执行监督器进程组 91842 收束（Run 已结束，执行监督器已收束）：OnTerminate
-[durio] gateway status: Connected { gateway_instance_id: "01a1b5f1-aeff-7042-b5ac-a7185f70d390", pid: 91841, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
-[durio] gateway 进程组 91841 收束：OnTerminate
-[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }

@@ -1,7 +1,0 @@
-{
-  "baseline": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/baseline/receipt.json",
-  "mutant": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-unused-drop-ge/receipt.json",
-  "changedInputs": [
-    "apps/desktop/src-tauri/src/store/buffers.rs"
-  ]
-}

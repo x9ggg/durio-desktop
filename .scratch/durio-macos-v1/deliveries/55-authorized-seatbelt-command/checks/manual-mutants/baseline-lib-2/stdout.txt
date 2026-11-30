@@ -1,7 +1,0 @@
-
-running 2 tests
-test seatbelt::tests::a_grant_without_writable_roots_can_write_nowhere ... ok
-test seatbelt::tests::paths_with_quotes_and_backslashes_are_granted_as_written ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
-

@@ -1,1 +1,0 @@
-{"changedFunctions": 42, "maxCRAP": 12.0, "atOrAboveTen": ["typescript", "run_tool"]}

@@ -1,3 +1,0 @@
-# dryer 阈值 0.8，候选 6b29e14c（主工作区，只读分析），本票改动的 Rust／TS 文件（显式路径，含测试文件）
-Wrote /Users/nineofour/Durio-desktop/.metrics/dry.edn
-No duplicate candidates found.

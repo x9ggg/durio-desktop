@@ -1,4 +1,0 @@
-Wrote /Users/nineofour/.codex/worktrees/durio-p1-t52/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=0.82
-  apps/desktop/src/editorView.ts:755-766
-  apps/desktop/src/searchView.ts:238-247

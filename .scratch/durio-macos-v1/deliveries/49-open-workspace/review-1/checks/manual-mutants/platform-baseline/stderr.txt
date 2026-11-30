@@ -1,8 +1,0 @@
-   Compiling bitflags v2.13.2
-   Compiling once_cell v1.21.4
-   Compiling tokio v1.54.1
-   Compiling rustix v1.1.6
-   Compiling tempfile v3.27.0
-   Compiling durio-platform v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/fb7477e6-8270-4114-9f1b-c227e31360c5/scratchpad/wt49r1/crates/platform)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.39s
-     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-cacae9c8da318935)

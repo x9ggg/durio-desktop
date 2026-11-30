@@ -1,9 +1,0 @@
-{
-  "argv": ["cargo", "test", "-p", "durio-desktop", "--", "--exact", "supervisor::tests::the_registered_homebrew_toolchain_runs_inside_the_boundary", "--ignored", "--nocapture", "--color", "never"],
-  "parser": "cargo",
-  "phase": "green",
-  "inputs": ["apps/desktop/src-tauri/src", "crates", "Cargo.toml", "Cargo.lock"],
-  "expectedTests": ["supervisor::tests::the_registered_homebrew_toolchain_runs_inside_the_boundary"],
-  "timeoutMs": 300000,
-  "environment": "macOS 27.2 arm64；本机 Homebrew node v26.8.2／npm 11.19.1／pnpm 12.16.1（corepack shim，未运行）与 CLT git 2.54.0，只读运行；访问 registry.npmjs.org/-/ping（公网，经本机 fake-ip TUN）；不登记到真实数据区、不安装任何包。首次尝试时 Node HTTPS 一次 ECONNRESET 而 curl 200（本机 TLS 偶发失败），改为连试三次后全部 200，见票内记录"
-}

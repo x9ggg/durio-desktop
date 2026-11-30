@@ -1,7 +1,0 @@
-{
-  "source": "apps/desktop/src-tauri/src/editor.rs",
-  "frozenLine": 289,
-  "before": "self.read_at(root, &real, false)",
-  "after": "self.read_at(root, &real, true)",
-  "diagnostic": "save as reports the image preview selected by the written bytes"
-}

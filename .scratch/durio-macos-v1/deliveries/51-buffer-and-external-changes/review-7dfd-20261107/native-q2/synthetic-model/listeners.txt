@@ -1,3 +1,0 @@
-COMMAND   PID      USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
-node    64608 nineofour   12u  IPv4 0xd0d6e639fa10d723      0t0  TCP 127.0.0.1:54770 (LISTEN)
-node    64608 nineofour   13u  IPv4 0xe5d85a0a2a5b2cf4      0t0  TCP 127.0.0.1:54771 (LISTEN)

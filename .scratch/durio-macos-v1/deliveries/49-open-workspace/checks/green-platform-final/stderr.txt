@@ -1,3 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
-     Running unittests src/lib.rs (target/debug/deps/durio_platform-2fb464d7b2572510)
-     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-cacae9c8da318935)

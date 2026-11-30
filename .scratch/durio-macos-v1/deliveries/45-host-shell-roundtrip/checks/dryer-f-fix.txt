@@ -1,5 +1,0 @@
-# dryer 阈值 0.8，F1／F2 修复改动的文件（--changed，含测试文件）
-Wrote /Users/nineofour/Durio-desktop/.metrics/dry.edn
-DUPLICATE score=1.00
-  apps/desktop/src-tauri/src/run_manager/tests.rs:1728-1731
-  apps/desktop/src-tauri/src/run_manager/tests.rs:1734-1738

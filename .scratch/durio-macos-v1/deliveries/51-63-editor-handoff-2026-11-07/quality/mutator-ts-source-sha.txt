@@ -1,2 +1,0 @@
-46e6e4f4c77fbe33fad8284550686628755455245d61e9f844decdb7ef3bab16  apps/desktop/src/editorView.ts
-220cb47a1c077a4304608d96ef0b33d59bfc86e96c443a9d97f5c1367b5ee859  apps/desktop/src/editorBulkEdits.ts

@@ -1,5 +1,0 @@
-### Ran Playwright code
-```js
-// Press F2
-await page.keyboard.press('F2');
-```

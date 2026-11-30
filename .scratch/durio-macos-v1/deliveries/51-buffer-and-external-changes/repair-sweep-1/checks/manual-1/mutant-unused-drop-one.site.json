@@ -1,7 +1,0 @@
-{
-  "source": "apps/desktop/src-tauri/src/store/buffers.rs",
-  "frozenLine": 75,
-  "before": "Ok(removed > 0)",
-  "after": "Ok(removed > 1)",
-  "diagnostic": null
-}

@@ -1,5 +1,0 @@
-# 评审修复（信号保留）的手工变异，命令：cargo test -q -p durio-desktop -- store::tests；每个变异跑两次
-apps/desktop/src-tauri/src/store/tools.rs:244 'r.get(17)?'->'None'  run1 FAILED  run2 FAILED（a_command_killed_by_a_signal_reads_back_with_its_signal_and_full_output_size）
-apps/desktop/src-tauri/src/store/tools.rs:311 '*signal'->'None'     run1 FAILED  run2 FAILED（同上）
-# 评审修复（未交出的命令记为未启动）的 RED：supervisor::tests::a_command_after_the_supervisor_is_gone_is_reported_as_never_started
-# 修复前：the command was never handed over: Lost("执行监督器控制通道已结束")

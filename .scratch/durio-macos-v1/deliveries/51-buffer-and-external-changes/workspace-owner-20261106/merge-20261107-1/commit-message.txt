@@ -1,5 +1,0 @@
-docs(51): record Workspace owner repair integration audit
-
-Verify the fixed source, checked commit tree, raw receipts and preserved
-archives. Keep ticket 51 open for coordinator closeout and carry the
-unchanged 73 cross-integration checklist.

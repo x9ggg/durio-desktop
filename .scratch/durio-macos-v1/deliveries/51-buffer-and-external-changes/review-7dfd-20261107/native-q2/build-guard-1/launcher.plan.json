@@ -1,9 +1,0 @@
-{
-  "argv": [
-    "/opt/homebrew/opt/python@3.14/bin/python3.14",
-    "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/test_launcher.py"
-  ],
-  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop",
-  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
-  "tmpdir": "/private/tmp/d51n.v80mgfyy"
-}

@@ -1,4 +1,0 @@
-
-thread 'main' (7701034) panicked at /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/ops/function.rs:166:5:
-called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: DatabaseCorrupt, extended_code: 11 }, Some("database disk image is malformed"))
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,3 +1,0 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
-     Running tests/file_operations.rs (target/debug/deps/file_operations-f275d8a5078e01cb)
-error: test failed, to rerun pass `-p durio-platform --test file_operations`

@@ -1,5 +1,0 @@
-merge: integrate codex/p1-remaining into ticket 53
-
-无冲突吸收 Gateway 与监督器收束修复，保留票 53 两个真实写前入口测试、每实例接缝与大文件有界等待。
-合并树 Gateway／监督器／写前边界／服务撤销联合定向通过；原两份 canonical K 与冻结 46 点分类核对。
-正常仓库 hook 使用 CARGO_INCREMENTAL=0、CARGO_BUILD_JOBS=1、RUST_TEST_THREADS=4；无迁移或协议变更，票保持 open。

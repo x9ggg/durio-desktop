@@ -1,7 +1,0 @@
-
-running 2 tests
-test run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes ... ok
-test run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 719 filtered out; finished in 13.58s
-

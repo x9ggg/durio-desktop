@@ -1,2 +1,0 @@
-[durio] gateway status: Connected { gateway_instance_id: "01a1a128-e070-735b-bc99-1c5f16f0b00e", pid: 37978, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
-[durio] gateway 进程组 37978 收束：OnTerminate

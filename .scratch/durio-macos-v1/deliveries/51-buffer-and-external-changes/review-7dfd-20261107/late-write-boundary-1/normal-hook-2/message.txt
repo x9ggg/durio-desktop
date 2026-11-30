@@ -1,6 +1,0 @@
-fix(buffers): recheck dirty files at actual write handoff
-
-A clean editor reply must expire across write ownership, baseline capture
-and executor readiness. Recheck the current revision before handing over
-the file write. A late Save and Continue recaptures only the first,
-unsealed baseline, and records it with the handoff intent.

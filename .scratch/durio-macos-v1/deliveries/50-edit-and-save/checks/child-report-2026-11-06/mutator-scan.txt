@@ -1,2 +1,0 @@
-Skipping /Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/apps/desktop/src-tauri/src/editor/tests.rs; it is outside /Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/tool-root
-No source files to mutate.

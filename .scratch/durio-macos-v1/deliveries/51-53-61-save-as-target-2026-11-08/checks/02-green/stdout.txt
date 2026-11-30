@@ -1,8 +1,0 @@
-
-running 3 tests
-test buffers::tests::an_in_flight_save_as_refuses_the_same_host_target_before_probing_the_editor ... ok
-test run_manager::tests::files::a_save_during_supervisor_start_is_in_the_first_pi_write_baseline ... ok
-test run_manager::tests::files::save_as_keeps_the_source_draft_while_the_real_pi_target_is_held ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 963 filtered out; finished in 10.44s
-

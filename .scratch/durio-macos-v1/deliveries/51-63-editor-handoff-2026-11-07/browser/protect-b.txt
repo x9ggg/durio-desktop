@@ -1,6 +1,0 @@
-### Result
-"/synthetic-handoff/a.ts"
-### Ran Playwright code
-```js
-await page.evaluate('() => globalThis.handoffFixture.protect()');
-```

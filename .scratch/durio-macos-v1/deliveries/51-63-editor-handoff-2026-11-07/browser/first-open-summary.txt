@@ -1,1 +1,0 @@
-First attempt returned exit 1 because the cached CLI default expects chromium-1247. No browser launched or downloaded.

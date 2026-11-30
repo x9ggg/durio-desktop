@@ -1,7 +1,0 @@
-HEAD=f42b7d49e8c12f09e5a6d5131a4144999649dc24
-stagedTree=0fa873278e9c8bd1b3a8e7ccdf7f2a8535efd273
-freeBytes=5041479680
-target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
-profile=/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/target/coverage/green/%m-%p.profraw
-tmp=/private/tmp/d51hg.X9NH42
-wrapper=/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/coverage-rustc.sh

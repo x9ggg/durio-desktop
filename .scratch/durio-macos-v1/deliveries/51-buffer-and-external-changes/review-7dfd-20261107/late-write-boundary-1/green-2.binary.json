@@ -1,9 +1,0 @@
-{
-  "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-b959a74dbc7cfee6",
-  "binarySha256": "2e02c19503ac5a87e3ab583ff69a41ba89df5be0596661e24074ab555016ebe0",
-  "rawSha256": {
-    "stdout.txt": "5fa7efa4d178bf3d519527dedb40b80cb1f871cf5e49d61c60f1d6669b261ccd",
-    "stderr.txt": "bb33a2e472e2e7a85793a6883196fd38a368e67bc841d42e6a4fa722429793e7",
-    "receipt.json": "b4030b8174adef8ca66d4b1a83da7e0c856e3fc6b0cd21f8c62e0f74beaa30b2"
-  }
-}

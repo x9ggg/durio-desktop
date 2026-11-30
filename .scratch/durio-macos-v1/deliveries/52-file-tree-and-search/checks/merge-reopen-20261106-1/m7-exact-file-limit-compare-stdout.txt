@@ -1,1 +1,0 @@
-{"verdict":"KILLED","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/52-file-tree-and-search/checks/merge-reopen-20261106-1/m7-exact-file-limit-recheck.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}

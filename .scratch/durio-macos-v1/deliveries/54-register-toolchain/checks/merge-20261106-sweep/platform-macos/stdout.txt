@@ -1,8 +1,0 @@
-
-running 3 tests
-test macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start ... ok
-test macos::tests::an_interrupted_wait_retries_but_other_errors_do_not ... ok
-test macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
-

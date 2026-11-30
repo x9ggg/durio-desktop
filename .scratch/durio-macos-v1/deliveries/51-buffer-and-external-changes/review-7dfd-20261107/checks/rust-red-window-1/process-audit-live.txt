@@ -1,2 +1,0 @@
-52184 51823 Sat Nov  7 16:58:44 2026     /Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo
-76658 52184 Sat Nov  7 16:59:08 2026     /Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc

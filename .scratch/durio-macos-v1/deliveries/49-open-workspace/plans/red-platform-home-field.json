@@ -1,9 +1,0 @@
-{
-  "argv": ["cargo", "test", "-p", "durio-platform", "--lib", "--", "--color", "never"],
-  "parser": "cargo",
-  "phase": "red",
-  "inputs": ["crates/platform/src", "crates/platform/Cargo.toml", "Cargo.toml", "Cargo.lock"],
-  "expectedTests": ["macos::tests::a_missing_home_field_is_an_error_and_a_present_one_is_that_path"],
-  "timeoutMs": 300000,
-  "environment": "macOS 27.2 arm64；本机 Rust 1.99.1；home_directory 为桩（总返回空路径）；由 mutator 存活 macos.rs:73 引出"
-}

@@ -1,8 +1,0 @@
-d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6  pnpm-lock.yaml
-46e6e4f4c77fbe33fad8284550686628755455245d61e9f844decdb7ef3bab16  apps/desktop/src/editorView.ts
-220cb47a1c077a4304608d96ef0b33d59bfc86e96c443a9d97f5c1367b5ee859  apps/desktop/src/editorBulkEdits.ts
-c199a5e1e30fbeb6852a6b37578b96d62c5e88cf6959b5e24e69017a6df8b2e9  apps/desktop/src/monaco.ts
-a8795f2985556224ebf5a174c3d59fda063e5242d45a108da21a48049ba5eab4  apps/desktop/src/monacoBinding.ts
-2cdc271503cbaa199f477ca6233b132aaf03daccbc4e9af80a9ecec611564e5c  apps/desktop/src/draftDelay.ts
-18bc710b3827c7ef68d5dbcf26090e448874faa7db55aeeac5c8566110b9232d  /Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-63-editor-handoff-2026-11-07/browser/serve.mjs
-a0700b6d8cad7cc9dadb4159fac58a15573eba15167082fe8320725becd9f071  /Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-63-editor-handoff-2026-11-07/browser/rename-fixture.mjs

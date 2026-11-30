@@ -1,4 +1,0 @@
-[durio] gateway status: Connected { gateway_instance_id: "01a1a1a4-506b-77c0-b6f0-c91711bc0ff4", pid: 64065, protocol_version: 4, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
-[durio] 隔离自检：Passed
-[durio] 执行监督器进程组 64066 收束（Run 已结束，执行监督器已收束）：OnTerminate
-[durio] gateway 进程组 64065 收束：OnTerminate
