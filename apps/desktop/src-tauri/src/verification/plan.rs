@@ -20,10 +20,12 @@ use durio_protocol::verification::{
 use regex::Regex;
 use serde_json::{Map, Value};
 
-use crate::redact::Redactor;
-use crate::turn_context::{
-    AGENTS, CLAUDE, Found, LOCKFILES, Manager, PACKAGE_JSON, manager, read_in,
+use crate::identification::{
+    Manager, PACKAGE_JSON, PackageJsonRead, manager, present_lockfiles, read_package_json,
+    scan_lockfiles,
 };
+use crate::redact::Redactor;
+use crate::turn_context::{AGENTS, CLAUDE, Found, read_in};
 
 /// 一个需求来源：说明（如 `Turn 2 输入`）与原文。
 pub type Requirement = (String, String);
@@ -407,19 +409,18 @@ impl Material {
 }
 
 fn package(root: &Path, redactor: &Redactor) -> Package {
-    let (bytes, version) = match read_in(root, PACKAGE_JSON) {
-        Found::Absent => return Package::Absent,
-        Found::Problem(reason) => return Package::Problem(reason),
-        Found::Bytes(bytes, version) => (bytes, version),
-    };
-    match serde_json::from_slice::<Value>(&bytes) {
-        Ok(Value::Object(object)) => Package::Parsed {
+    match read_package_json(root) {
+        PackageJsonRead::Absent => Package::Absent,
+        PackageJsonRead::Problem { reason, .. } => Package::Problem(reason),
+        PackageJsonRead::Parsed {
+            bytes,
+            version,
+            object,
+        } => Package::Parsed {
             text: redactor.redact(&String::from_utf8_lossy(&bytes)),
             version,
             object: redacted(object, redactor),
         },
-        Ok(_) => Package::Problem("无法解析：不是 JSON 对象".into()),
-        Err(e) => Package::Problem(format!("无法解析：{e}")),
     }
 }
 
@@ -436,16 +437,14 @@ fn redacted(object: Map<String, Value>, redactor: &Redactor) -> Map<String, Valu
         .collect()
 }
 
-/// 形成命令的包管理器（与交给模型的项目事实同一判断）。
+/// 形成命令的包管理器（与项目识别、交给模型的项目事实共用 `identification` 单一判定来源）。
 fn pm(root: &Path, package: &Package) -> Result<Pm, String> {
     let object = match package {
         Package::Parsed { object, .. } => Some(object),
         _ => None,
     };
-    let locks: Vec<(&str, &str)> = LOCKFILES
-        .into_iter()
-        .filter(|(file, _)| matches!(read_in(root, file), Found::Bytes(..)))
-        .collect();
+    let entries = scan_lockfiles(root);
+    let locks = present_lockfiles(&entries);
     match manager(object, &locks) {
         Manager::Declared { name, .. } | Manager::Locked { name, .. } => Ok(Pm {
             name: name.to_owned(),
