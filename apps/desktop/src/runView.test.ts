@@ -249,6 +249,20 @@ test('a submission keeps its idempotency key until the host has received it, and
     'k4',
     'other attachments are another input',
   );
+  // 票 148：切换目标工作目录后即使输入、续作 Task 与附件完全相同，也必须铸造新的幂等键。
+  const wsA = submission(undefined, { workspaceId: 'wA', ...content }, mint);
+  assert.equal(wsA.key, 'k5');
+  assert.equal(submission(wsA, { workspaceId: 'wA', ...content }, mint), wsA, 'same workspace retries reuse key');
+  const wsB = submission(wsA, { workspaceId: 'wB', ...content }, mint);
+  assert.equal(wsB.key, 'k6', 'switching target Workspace must mint a fresh idempotency key');
+  assert.deepEqual(turnSubmission('wB', wsB, undefined), {
+    workspaceId: 'wB',
+    input: 'build it',
+    taskId: null,
+    attachments: [],
+    gateDecision: null,
+    idempotencyKey: 'k6',
+  });
 });
 
 test('a submission to the host carries its content, key and the gate decision that let it through', () => {

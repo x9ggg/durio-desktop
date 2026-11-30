@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
   type AddWorkspace,
@@ -417,7 +417,13 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
   const files = useFiles(currentProject, editor.state, editor.editor, editor.binding);
   const next = useNextTurn(currentProject?.project.id);
   const [reviewSession, setReviewSession] = useState<ReviewSession>({ state: 'none' });
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const currentProjectId = currentProject?.project.id;
+  const [selectedTask, setSelectedTask] = useState<{ projectId?: string; taskId: string | null }>({ taskId: null });
+  const selectedTaskId = selectedTask.projectId === currentProjectId ? selectedTask.taskId : null;
+  const handleSelectedTask = useCallback(
+    (taskId: string | null) => setSelectedTask({ projectId: currentProjectId, taskId }),
+    [currentProjectId],
+  );
   const panel = workbenchPanel(
     {
       current: currentWorkspace,
@@ -549,7 +555,7 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
             next={next}
             onRefused={() => void projects.refresh()}
             onReviewSession={setReviewSession}
-            onSelectedTask={setSelectedTaskId}
+            onSelectedTask={handleSelectedTask}
           />
           <TerminalPanel
             workspace={currentWorkspace}

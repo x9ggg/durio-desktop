@@ -1172,4 +1172,5 @@ async fn two_repo_project_cross_workspace_task_isolates_instructions_attachments
             || cross_project_att_err.contains("已移除"),
         "{cross_project_att_err}"
     );
+    fx.shutdown().await;
 }

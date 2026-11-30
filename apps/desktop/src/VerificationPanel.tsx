@@ -49,12 +49,17 @@ function useVerification(
   workspaceId: string | undefined,
   taskId: string | null | undefined,
   watchedWorkspaceIds: ReadonlySet<string>,
-  onError: (e: unknown) => void,
+  onLoaded: (scopeKey: string) => void,
+  onError: (scopeKey: string, e: unknown) => void,
 ) {
-  const [view, setView] = useState<VerificationView | null>(null);
+  const hasScope = Boolean(projectId || workspaceId || taskId);
+  const scopeKey = hasScope ? JSON.stringify([projectId ?? null, workspaceId ?? null, taskId ?? null]) : '';
+  const [state, setState] = useState<{ scopeKey: string; view: VerificationView | null }>({
+    scopeKey: '',
+    view: null,
+  });
   const watchedRef = useRef(watchedWorkspaceIds);
   watchedRef.current = watchedWorkspaceIds;
-  const hasScope = Boolean(projectId || workspaceId || taskId);
   const coalescer = useMemo(
     () =>
       hasScope
@@ -65,19 +70,25 @@ function useVerification(
                 workspaceId: workspaceId ?? null,
                 taskId: taskId ?? null,
               }),
-            onValue: setView,
-            onError,
+            onValue: (next) => {
+              setState({ scopeKey, view: next });
+              onLoaded(scopeKey);
+            },
+            onError: (e) => onError(scopeKey, e),
           })
         : undefined,
-    [hasScope, projectId, workspaceId, taskId, onError],
+    [hasScope, scopeKey, projectId, workspaceId, taskId, onLoaded, onError],
   );
   const refresh = useCallback(() => {
-    if (!coalescer) return setView(null);
+    if (!coalescer) {
+      setState({ scopeKey: '', view: null });
+      return;
+    }
     coalescer.refresh();
   }, [coalescer]);
   useEffect(() => {
     if (!coalescer) {
-      setView(null);
+      setState({ scopeKey: '', view: null });
       return;
     }
     let active = true;
@@ -97,7 +108,8 @@ function useVerification(
       window.removeEventListener('focus', onEvent);
     };
   }, [coalescer]);
-  return { view, refresh };
+  const view = state.scopeKey === scopeKey ? state.view : null;
+  return { view, scopeKey, refresh };
 }
 
 export function VerificationPanel({
@@ -111,8 +123,7 @@ export function VerificationPanel({
   taskId?: string | null;
   editor: Editor;
 }) {
-  const [error, setError] = useState<string>();
-  const failed = useCallback((e: unknown) => setError(String(e)), []);
+  const [errState, setErrState] = useState<{ scopeKey: string; message?: string }>({ scopeKey: '' });
   const projectId = project?.project.id;
   const workspaceId = composerTarget(workspace).id;
   const watchedWorkspaceIds = useMemo(() => {
@@ -121,7 +132,25 @@ export function VerificationPanel({
     if (workspaceId) ids.add(workspaceId);
     return ids;
   }, [project?.workspaces, workspaceId]);
-  const { view, refresh } = useVerification(projectId, workspaceId, taskId, watchedWorkspaceIds, failed);
+  const onLoaded = useCallback((loadedScope: string) => {
+    setErrState((prev) =>
+      prev.scopeKey === loadedScope && prev.message !== undefined ? { scopeKey: loadedScope } : prev,
+    );
+  }, []);
+  const onScopedError = useCallback((failedScope: string, e: unknown) => {
+    setErrState({ scopeKey: failedScope, message: String(e) });
+  }, []);
+  const { view, scopeKey, refresh } = useVerification(
+    projectId,
+    workspaceId,
+    taskId,
+    watchedWorkspaceIds,
+    onLoaded,
+    onScopedError,
+  );
+  const error = errState.scopeKey === scopeKey ? errState.message : undefined;
+  const setError = useCallback((message: string | undefined) => setErrState({ scopeKey, message }), [scopeKey]);
+  const failed = useCallback((e: unknown) => setErrState({ scopeKey, message: String(e) }), [scopeKey]);
   const adjust = (key: string, form: AdjustForm) =>
     void submitAdjust((request) => invoke<AdjustOutcome>('adjust_verification', { request }), view, key, form)
       .then(setError, failed)
@@ -206,8 +235,12 @@ function ResultRateSection(props: {
   onError: (e: unknown) => void;
 }) {
   const { projectId, workspaceId, view, onError } = props;
-  const [results, setResults] = useState<TaskResults | null>(null);
   const hasScope = Boolean(projectId || workspaceId);
+  const scopeKey = hasScope ? JSON.stringify([projectId ?? null, workspaceId ?? null]) : '';
+  const [state, setState] = useState<{ scopeKey: string; results: TaskResults | null }>({
+    scopeKey: '',
+    results: null,
+  });
   const coalescer = useMemo(
     () =>
       hasScope
@@ -217,21 +250,22 @@ function ResultRateSection(props: {
                 projectId: projectId ?? null,
                 workspaceId: workspaceId ?? null,
               }),
-            onValue: setResults,
+            onValue: (next) => setState({ scopeKey, results: next }),
             onError,
           })
         : undefined,
-    [hasScope, projectId, workspaceId, onError],
+    [hasScope, scopeKey, projectId, workspaceId, onError],
   );
   useEffect(() => () => coalescer?.cancel(), [coalescer]);
   useEffect(() => {
     if (!coalescer) {
-      setResults(null);
+      setState({ scopeKey: '', results: null });
       return;
     }
     void view;
     coalescer.refresh();
   }, [coalescer, view]);
+  const results = state.scopeKey === scopeKey ? state.results : null;
   const rate = resultRate(results);
   return (
     <div className="mt-3 flex flex-col gap-1 rounded-md bg-subtle p-3 text-xs">

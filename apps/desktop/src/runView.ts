@@ -159,14 +159,19 @@ export function runOutput(run: RunSummary, live: string | undefined): string {
   return (running ? live : undefined) ?? run.output ?? '';
 }
 
-/** 一次提交的内容：输入、继续的任务与附件（票 60）。 */
-export type TurnContent = { input: string; taskId: string | null; attachments: AttachmentRequest[] };
+/** 一次提交的内容：目标工作目录（可选）、输入、继续的任务与附件（票 60、票 148）。 */
+export type TurnContent = {
+  workspaceId?: string;
+  input: string;
+  taskId: string | null;
+  attachments: AttachmentRequest[];
+};
 /** 一次提交：内容与其幂等键。 */
 export type Submission = { content: TurnContent; key: string };
 
 /**
- * 本次提交使用的幂等键（票 07）：没有收到宿主答复的同一内容沿用原键重试，宿主据此返回原 Run 而不再创建；
- * 输入、继续的任务或附件改变即是另一次提交，铸造新键。
+ * 本次提交使用的幂等键（票 07、票 148）：没有收到宿主答复的同一内容沿用原键重试，宿主据此返回原 Run 而不再创建；
+ * 目标工作目录、输入、继续的任务或附件改变即是另一次提交，铸造新键。
  */
 export function submission(pending: Submission | undefined, content: TurnContent, mint: () => string): Submission {
   return pending && JSON.stringify(pending.content) === JSON.stringify(content) ? pending : { content, key: mint() };
@@ -178,7 +183,14 @@ export function turnSubmission(
   { content, key }: Submission,
   gateDecision: string | undefined,
 ): TurnSubmission {
-  return { workspaceId: workspaceId ?? '', ...content, gateDecision: gateDecision ?? null, idempotencyKey: key };
+  return {
+    workspaceId: workspaceId ?? content.workspaceId ?? '',
+    input: content.input,
+    taskId: content.taskId,
+    attachments: content.attachments,
+    gateDecision: gateDecision ?? null,
+    idempotencyKey: key,
+  };
 }
 
 /** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */

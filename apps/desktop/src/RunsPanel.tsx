@@ -181,45 +181,93 @@ function useRunList(
 }
 
 /** 票 148：项目内未移除 Workspace 的说明文件加载开关状态，支持在 TurnContext 区域即时切换并持久化。 */
-function useProjectWorkspaceInstructions(projectId: string | undefined, revision: number) {
-  const [items, setItems] = useState<ProjectWorkspaceView[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const reads = useMemo(() => latestOnly<ProjectWorkspaceView[]>(), []);
-
+function useProjectWorkspaceInstructions(projectId: string | undefined, workspaceIdsKey: string, revision: number) {
+  const [state, setState] = useState<{ projectId?: string; items: ProjectWorkspaceView[]; error?: string }>({
+    items: [],
+  });
+  const [busyProjectId, setBusyProjectId] = useState<string>();
+  const activeProjectRef = useRef(projectId);
+  activeProjectRef.current = projectId;
+  const mountedRef = useRef(true);
+  const toggleSeqRef = useRef(0);
   useEffect(() => {
-    setError(undefined);
-    if (!projectId) {
-      setItems([]);
-      return;
-    }
-    void reads(() => invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId }), setItems).catch(
-      (e: unknown) => setError(String(e)),
-    );
-  }, [projectId, revision, reads]);
-
-  const toggle = useCallback(async (workspaceId: string, enabled: boolean) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
-        workspaceId,
-        enabled,
-      });
-      setItems((current) => {
-        const exists = current.some((w) => w.workspace.id === updated.workspace.id);
-        return exists
-          ? current.map((w) => (w.workspace.id === updated.workspace.id ? updated : w))
-          : [...current, updated];
-      });
-    } catch (e: unknown) {
-      setError(String(e));
-    } finally {
-      setBusy(false);
-    }
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
-  return { items, busy, error, toggle };
+  useEffect(() => {
+    if (!projectId) {
+      setState({ projectId: undefined, items: [], error: undefined });
+      return;
+    }
+    let cancelled = false;
+    void invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId }).then(
+      (next) => {
+        if (!cancelled) setState({ projectId, items: next, error: undefined });
+      },
+      (e: unknown) => {
+        if (!cancelled) {
+          setState((prev) => ({
+            projectId,
+            items: prev.projectId === projectId ? prev.items : [],
+            error: String(e),
+          }));
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, workspaceIdsKey, revision]);
+
+  const toggle = useCallback(
+    async (workspaceId: string, enabled: boolean) => {
+      const scope = projectId;
+      const seq = ++toggleSeqRef.current;
+      setBusyProjectId(scope);
+      setState((prev) => ({
+        projectId: scope,
+        items: prev.projectId === scope ? prev.items : [],
+        error: undefined,
+      }));
+      try {
+        const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+          workspaceId,
+          enabled,
+        });
+        if (!mountedRef.current || activeProjectRef.current !== scope) return;
+        setState((prev) => {
+          const current = prev.projectId === scope ? prev.items : [];
+          const exists = current.some((w) => w.workspace.id === updated.workspace.id);
+          const items = exists
+            ? current.map((w) => (w.workspace.id === updated.workspace.id ? updated : w))
+            : [...current, updated];
+          return { projectId: scope, items, error: undefined };
+        });
+      } catch (e: unknown) {
+        if (!mountedRef.current || activeProjectRef.current !== scope) return;
+        setState((prev) => ({
+          projectId: scope,
+          items: prev.projectId === scope ? prev.items : [],
+          error: String(e),
+        }));
+      } finally {
+        if (mountedRef.current && toggleSeqRef.current === seq) {
+          setBusyProjectId(undefined);
+        }
+      }
+    },
+    [projectId],
+  );
+
+  return {
+    items: state.projectId === projectId ? state.items : [],
+    busy: busyProjectId !== undefined && busyProjectId === projectId,
+    error: state.projectId === projectId ? state.error : undefined,
+    toggle,
+  };
 }
 
 /** 一个 Task 的全部 Run（票 132），按 Task 向宿主读取：续作说明与本会话批次不依赖列表读到了哪一页。 */
@@ -298,6 +346,14 @@ export function RunsPanel({
     [project?.workspaces, workspace],
   );
   const projectWorkspaceIds = useMemo(() => new Set(workspaces.map((w) => w.workspace.id)), [workspaces]);
+  const workspaceIdsKey = useMemo(
+    () =>
+      workspaces
+        .map((w) => w.workspace.id)
+        .sort()
+        .join('\0'),
+    [workspaces],
+  );
   // Composer 目标 Workspace 选择（票 148）：按 Project 隔离，切换只作用于下一 Run，不影响已在途 Run。
   const [targetChoice, setTargetChoice] = useState<{ projectId?: string; workspaceId?: string }>({});
   const selectedTargetId = targetChoice.projectId === projectId ? targetChoice.workspaceId : undefined;
@@ -312,7 +368,7 @@ export function RunsPanel({
   });
   const workspaceFilter = filterChoice.projectId === projectId ? filterChoice.workspaceId : null;
   const list = useRunList(projectId, targetWorkspace?.workspace.id, workspaceFilter, revision, setError);
-  const wsInstructions = useProjectWorkspaceInstructions(projectId, revision);
+  const wsInstructions = useProjectWorkspaceInstructions(projectId, workspaceIdsKey, revision);
   const instructionsToggle = useMemo(
     () =>
       instructionsToggleView(
@@ -337,9 +393,16 @@ export function RunsPanel({
   useEffect(() => onSelectedTask?.(task), [onSelectedTask, task]);
 
   const taskRuns = useTaskRuns(task, revision, setError);
+  const reviewWorkspaceIds = useMemo(() => {
+    const ids = new Set(projectWorkspaceIds);
+    for (const run of taskRuns) {
+      if (!projectId || run.projectId === projectId) ids.add(run.workspaceId);
+    }
+    return ids;
+  }, [projectWorkspaceIds, taskRuns, projectId]);
   const reviewSession = useMemo(
-    () => selectedReviewSession(taskRuns, targetWorkspace?.workspace.id, task, projectWorkspaceIds),
-    [taskRuns, targetWorkspace?.workspace.id, task, projectWorkspaceIds],
+    () => selectedReviewSession(taskRuns, targetWorkspace?.workspace.id, task, reviewWorkspaceIds),
+    [taskRuns, targetWorkspace?.workspace.id, task, reviewWorkspaceIds],
   );
   useEffect(() => onReviewSession(reviewSession), [onReviewSession, reviewSession]);
   const select = (owner: string, run: string, nextTask: string | null, ownerProjectId?: string) =>
@@ -510,7 +573,7 @@ function Composer(props: {
   const target = composerTarget(workspace);
 
   const send = async (decision: string | undefined) => {
-    const content = { input, taskId: task.id, attachments: next.attachments };
+    const content = { workspaceId: target.id, input, taskId: task.id, attachments: next.attachments };
     const attempt = submission(pending.current, content, () => crypto.randomUUID());
     pending.current = attempt;
     const result = await submitRun(turnSubmission(target.id, attempt, decision));
