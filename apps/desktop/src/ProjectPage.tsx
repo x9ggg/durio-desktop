@@ -54,6 +54,7 @@ import {
   describeWorkspaceWatchState,
   initialWorkspaceManagementState,
   reduceWorkspaceManagement,
+  WORKSPACE_INSTRUCTIONS_CHANGED,
 } from './workspaceManagementView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle disabled:opacity-40';
@@ -447,6 +448,13 @@ function ProjectWorkspacesSection({
     };
   }, []);
 
+  const hasExternalWatchMap = watchStatesByWorkspace !== undefined;
+  useEffect(() => {
+    if (watchStatesByWorkspace) {
+      setWatchOverrideByWorkspace({});
+    }
+  }, [watchStatesByWorkspace]);
+
   const refreshWorkspaces = useCallback(async () => {
     const epoch = ++loadEpochRef.current;
     setLoading(true);
@@ -476,7 +484,7 @@ function ProjectWorkspacesSection({
       }
       setGitByWorkspace(nextGit);
 
-      if (!watchStatesByWorkspace) {
+      if (!hasExternalWatchMap) {
         try {
           const watch = await invoke<ProjectWatchState>('watch_project', { projectId });
           if (!mountedRef.current || loadEpochRef.current !== epoch) return;
@@ -485,6 +493,7 @@ function ProjectWorkspacesSection({
             nextWatch[entry.workspaceId] = entry.state;
           }
           setLocalWatchByWorkspace(nextWatch);
+          setWatchOverrideByWorkspace({});
         } catch {
           // 监听状态查询失败不阻断目录管理，保持未监听／不可用显示。
         }
@@ -494,7 +503,7 @@ function ProjectWorkspacesSection({
       setLoading(false);
       setListError(`无法读取工作目录列表：${String(error)}`);
     }
-  }, [projectId, watchStatesByWorkspace]);
+  }, [projectId, hasExternalWatchMap]);
 
   useEffect(() => {
     void externalWorkspacesKey;
@@ -593,6 +602,7 @@ function ProjectWorkspacesSection({
       });
       if (!mountedRef.current || actionEpochRef.current !== token) return;
       dispatch({ type: 'finishToggleInstructions', updated });
+      window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
       await onWorkspacesMutated();
     } catch (error: unknown) {
       if (!mountedRef.current || actionEpochRef.current !== token) return;
@@ -1163,6 +1173,19 @@ function ProjectDangerZoneSection({
             </div>
 
             <p className="rounded-md bg-subtle px-3 py-2 text-body">{dialog.sharedBlobNotice}</p>
+
+            {dialog.warnings.length > 0 && (
+              <div role="alert" className="rounded-md border border-line bg-subtle p-3 text-active">
+                <p className="font-medium">预演统计告警（部分派生目录未能读取）</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {dialog.warnings.map((warning) => (
+                    <li key={warning} className="break-all">
+                      {warning}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* 应用内副本逐份勾选（默认一律不勾选） */}
             <div className="rounded-md border border-line bg-subtle p-3">

@@ -570,3 +570,16 @@ test('archived stop outcome helpers surface terminal refusals as errors and dist
   assert.equal(ended.tone, 'active');
   assert.match(ended.text, /已结束/);
 });
+
+test('unarchiveProject returns false on host failure without losing error and true on success', async () => {
+  const h = projectsHarness([projectView('p1', '已归档项目', { archivedAt: 100 })], null);
+  await h.controller.refresh();
+
+  const failed = await h.controller.unarchiveProject('missing-project');
+  assert.equal(failed, false);
+  assert.match(h.last().error ?? '', /无法恢复项目/);
+
+  const ok = await h.controller.unarchiveProject('p1');
+  assert.equal(ok, true);
+  assert.equal(h.last().error, undefined);
+});

@@ -811,13 +811,20 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
         other => panic!("add ws_a2: {other:?}"),
     };
 
-    // 写入独占 Blob（仅 Project A 引用）与共享 Blob（Project A 与 Project B 同时引用）。
+    // 写入独占 Blob（1 份已过 24h 宽限期的旧独占 Blob + 1 份 24h 宽限期内的新鲜独占 Blob）与共享 Blob。
     let exclusive_bytes = b"exclusive-blob-for-project-a-only-0123456789";
+    let fresh_exclusive_bytes = b"fresh-exclusive-blob-within-24h-grace-window";
     let shared_bytes = b"shared-blob-referenced-by-both-a-and-b-abcdef";
     let other_bytes = b"exclusive-blob-for-project-b-only";
     let exclusive_blob = blobs.put(exclusive_bytes, "text/plain").unwrap();
+    let fresh_exclusive_blob = blobs.put(fresh_exclusive_bytes, "text/plain").unwrap();
     let shared_blob = blobs.put(shared_bytes, "text/plain").unwrap();
     let other_blob = blobs.put(other_bytes, "text/plain").unwrap();
+    // 将旧独占 Blob 盘上 mtime 回拨至 48 小时前（越过 GRACE_MS），fresh_exclusive_blob 保持此刻 mtime（受宽限期保护）。
+    std::fs::File::open(blobs.path_for_test(exclusive_blob.id()))
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 86_400))
+        .unwrap();
 
     // 写入全局配置表（工具链、模型服务、价格规则、汇率、退出完成证明）—— 清除后必须逐字节不变。
     let global_tables_to_check = [
@@ -863,14 +870,18 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
     {
         let s = store.lock().unwrap();
         let ex_id = exclusive_blob.id();
+        let fr_id = fresh_exclusive_blob.id();
         let sh_id = shared_blob.id();
         let ob_id = other_blob.id();
         let ex_len = exclusive_bytes.len();
+        let fr_len = fresh_exclusive_bytes.len();
         let sh_len = shared_bytes.len();
         let ob_len = other_bytes.len();
+        let fresh_created_at = crate::shared::now_millis();
         s.inject_failure_for_test(&format!(
             "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at) VALUES
                ('{ex_id}', {ex_len}, 'text/plain', 500),
+               ('{fr_id}', {fr_len}, 'text/plain', {fresh_created_at}),
                ('{sh_id}', {sh_len}, 'text/plain', 500),
                ('{ob_id}', {ob_len}, 'text/plain', 500);
 
@@ -925,7 +936,7 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
              INSERT INTO checkpoint_entry (checkpoint_id, path, kind, mode, modified_ns, content_blob, byte_len)
                VALUES ('ck-base-a', 'readme.md', 'file', 420, 1, '{ex_id}', {ex_len}),
                       ('ck-res-a', 'shared.txt', 'file', 420, 2, '{sh_id}', {sh_len}),
-                      ('ck-removed-a2', 'notes.md', 'file', 420, 3, '{ex_id}', {ex_len});
+                      ('ck-removed-a2', 'notes.md', 'file', 420, 3, '{fr_id}', {fr_len});
              INSERT INTO checkpoint_exclusion (checkpoint_id, path, rule) VALUES ('ck-base-a', '.git', 'gitMetadata');
              INSERT INTO checkpoint_gap (checkpoint_id, path, reason) VALUES ('ck-base-a', 'unreadable', 'perm');
              INSERT INTO change_batch (id, run_id, seq, workspace_id, state, baseline_id, opened_at, ended_at)
@@ -1046,10 +1057,10 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
         usage.project.row_counts
     );
     assert!(usage.project.core_db_estimated_bytes > 0);
-    assert_eq!(usage.project.exclusive_blob_count, 1);
+    assert_eq!(usage.project.exclusive_blob_count, 2);
     assert_eq!(
         usage.project.exclusive_blob_bytes,
-        exclusive_bytes.len() as u64
+        (exclusive_bytes.len() + fresh_exclusive_bytes.len()) as u64
     );
     assert_eq!(usage.project.shared_blob_count, 1);
     assert_eq!(usage.project.shared_blob_bytes, shared_bytes.len() as u64);
@@ -1077,9 +1088,10 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
     assert!(preview.blockers.is_empty());
     assert_eq!(preview.active_workspace_count, 1);
     assert_eq!(preview.removed_workspace_count, 1);
-    assert_eq!(preview.exclusive_blob_count, 1);
+    assert_eq!(preview.exclusive_blob_count, 2);
     assert_eq!(preview.shared_blob_count, 1);
     assert_eq!(preview.shared_blob_paths, vec!["shared.txt"]);
+    assert!(preview.warnings.is_empty());
     let copy_kinds: Vec<InAppCopyKind> = preview.copies.iter().map(|c| c.kind).collect();
     assert_eq!(
         copy_kinds,
@@ -1104,14 +1116,24 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
         released_blob_count,
         shared_blobs_kept_count,
         copies,
+        cleanup_warnings,
         ..
     } = erased
     else {
         panic!("expected Erased, got {erased:?}");
     };
     assert_eq!(deleted_workspaces, 2);
-    assert_eq!(released_blob_count, 1);
+    assert_eq!(
+        released_blob_count, 1,
+        "only aged exclusive blob (> GRACE_MS) is immediately collected"
+    );
     assert_eq!(shared_blobs_kept_count, 1);
+    assert!(
+        cleanup_warnings
+            .iter()
+            .any(|w| w.contains("1 份 24 小时内写入的独占对象")),
+        "fresh exclusive blob deferred by GRACE_MS must be honestly disclosed: {cleanup_warnings:?}"
+    );
     assert_eq!(
         current_project.as_ref().map(|p| p.project.id.as_str()),
         Some(project_b.as_str()),
@@ -1167,8 +1189,12 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
         assert!(!s.rows_holding_for_test(&ws_b.id).is_empty());
     }
 
-    // 独占 Blob 已删，共享 Blob 与 Project B 的 Blob 完好。
+    // 过期独占 Blob 已删；24h 宽限期内的新鲜独占 Blob、共享 Blob 与 Project B 的 Blob 均完好保留。
     assert!(blobs.get(exclusive_blob.id()).is_err());
+    assert_eq!(
+        blobs.get_verified(fresh_exclusive_blob.id()).unwrap(),
+        fresh_exclusive_bytes
+    );
     assert_eq!(blobs.get_verified(shared_blob.id()).unwrap(), shared_bytes);
     assert_eq!(blobs.get_verified(other_blob.id()).unwrap(), other_bytes);
 
@@ -1276,4 +1302,161 @@ fn ledger_write_failure_aborts_project_erasure_without_modifying_core_store() {
         .map(|p| p.project.id)
         .collect();
     assert!(existing.contains(&ws.project_id));
+}
+
+/// 回归验证：账本中 `ProjectErasure`（该项目引用 `empty_blob`）排在 `ContentCleanup` 之前时，
+/// `ledger::replay()` 绝不提前误删 `empty_blob` 磁盘文件，后续 `ContentCleanup` 仍可正常完成且 `empty_blob` 完好可读。
+#[test]
+fn ledger_replay_project_erasure_before_content_cleanup_preserves_empty_blob() {
+    let (_data, area, store, blobs, _files, _svc) = open_fixture();
+    let dir_a = tempfile::tempdir().unwrap();
+    let dir_b = tempfile::tempdir().unwrap();
+    let root_a = dir_a.path().canonicalize().unwrap();
+    let root_b = dir_b.path().canonicalize().unwrap();
+
+    let empty = crate::trace_cleanup::empty_blob(&blobs).unwrap();
+    let prompt_b = blobs.put(b"prompt-b-secret", "text/plain").unwrap();
+    let req_b = blobs.put(b"req-b-secret", "application/json").unwrap();
+    let resp_b = blobs.put(b"resp-b-secret", "application/json").unwrap();
+
+    let (project_a, ws_a, ws_b) = {
+        let mut s = store.lock().unwrap();
+        let ws_a = s.register_workspace(root_a.to_str().unwrap()).unwrap();
+        let ws_b = s.register_workspace(root_b.to_str().unwrap()).unwrap();
+        let pa = ws_a.project_id.clone();
+
+        // Project A 通过检查点条目引用 empty_blob（且此刻没有任何其他项目引用 empty_blob）。
+        s.inject_failure_for_test(&format!(
+            "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at)
+               VALUES ('{empty_id}', 0, 'application/octet-stream', 500);
+             INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at)
+               VALUES ('ck-empty-a', '{ws_a_id}', '{root_a}', 10000);
+             INSERT INTO checkpoint_entry (checkpoint_id, path, kind, mode, modified_ns, content_blob, byte_len)
+               VALUES ('ck-empty-a', 'empty.txt', 'file', 420, 1, '{empty_id}', 0);",
+            empty_id = empty.id(),
+            ws_a_id = ws_a.id,
+            root_a = root_a.display(),
+        ));
+
+        // Project B 有一条待内容清理的已结束 Run。
+        s.accept_run(NewRun {
+            run_id: "run-b-clean",
+            workspace_id: &ws_b.id,
+            input: "secret prompt",
+            binding: &sample_binding("run-b-clean"),
+        })
+        .unwrap();
+        let att = s
+            .begin_attempt("run-b-clean", "POST", "/responses", &req_b, &[])
+            .unwrap();
+        s.finish_attempt(
+            &att.attempt_id,
+            &AttemptEnd {
+                state: durio_protocol::app::AttemptState::Completed,
+                http_status: Some(200),
+                usage: &Default::default(),
+                error: None,
+                response: Some(&resp_b),
+                proposed_calls: &[],
+            },
+        )
+        .unwrap();
+        s.inject_failure_for_test(&format!(
+            "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at)
+               VALUES ('{pb}', {pb_len}, 'text/plain', 500);
+             UPDATE turn SET prompt_blob = '{pb}' WHERE id = (SELECT turn_id FROM run WHERE id = 'run-b-clean');",
+            pb = prompt_b.id(),
+            pb_len = b"prompt-b-secret".len(),
+        ));
+        s.finish_run("run-b-clean", &RunStatus::Completed, Some("secret output"))
+            .unwrap();
+        (pa, ws_a, ws_b)
+    };
+
+    // 先写 ProjectErasure，再写 ContentCleanup，然后统一重放。
+    let ledger = Ledger::new(&area);
+    ledger
+        .append(&crate::ledger::Entry::ProjectErasure {
+            at: 20000,
+            project_id: project_a.clone(),
+        })
+        .unwrap();
+    ledger
+        .append(&crate::ledger::Entry::ContentCleanup {
+            at: 20001,
+            run_ids: vec!["run-b-clean".into()],
+        })
+        .unwrap();
+
+    let mut s = store.lock().unwrap();
+    let replayed = crate::ledger::replay(&ledger, &mut s, &blobs).unwrap();
+    assert_eq!(replayed, 2, "both ProjectErasure and ContentCleanup replay");
+    assert_eq!(s.rows_holding_for_test(&project_a), vec![]);
+    assert_eq!(s.rows_holding_for_test(&ws_a.id), vec![]);
+    let detail_b = s.run_detail("run-b-clean").unwrap().unwrap();
+    assert!(
+        detail_b.run.content_cleared_at.is_some(),
+        "ContentCleanup must succeed after ProjectErasure"
+    );
+    assert!(!s.rows_holding_for_test(&ws_b.id).is_empty());
+    // 关键断言：empty_blob 磁盘文件未被 ProjectErasure 误删，依然完好可读。
+    assert_eq!(blobs.get_verified(empty.id()).unwrap(), b"");
+}
+
+/// 预演与存储占用对不可读派生目录如实返回告警且不重复上报同一路径。
+#[test]
+fn preview_and_storage_usage_surface_deduplicated_warnings_for_unreadable_dirs() {
+    use std::os::unix::fs::PermissionsExt;
+
+    struct RestoreMode(PathBuf);
+    impl Drop for RestoreMode {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o700));
+        }
+    }
+
+    let (_data, area, store, _blobs, _files, svc) = open_fixture();
+    let ws_dir = tempfile::tempdir().unwrap();
+    let ws = store
+        .lock()
+        .unwrap()
+        .register_workspace(ws_dir.path().canonicalize().unwrap().to_str().unwrap())
+        .unwrap();
+    let locked = area
+        .provider_dir("pi-sdk", &ws.id)
+        .unwrap()
+        .join("unreadable-sub");
+    std::fs::create_dir_all(&locked).unwrap();
+    std::fs::write(locked.join("secret.bin"), b"data").unwrap();
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let _guard = RestoreMode(locked.clone());
+
+    let locked_str = locked.display().to_string();
+    let preview = svc.preview_project_erasure(&ws.project_id).unwrap();
+    assert!(
+        preview.warnings.iter().any(|w| w.contains(&locked_str)),
+        "preview must surface unreadable derived dir warnings: {:?}",
+        preview.warnings
+    );
+    let preview_unique: HashSet<&String> = preview.warnings.iter().collect();
+    assert_eq!(
+        preview_unique.len(),
+        preview.warnings.len(),
+        "preview warnings must be deduplicated: {:?}",
+        preview.warnings
+    );
+
+    let usage = svc.storage_usage(&ws.project_id).unwrap();
+    assert!(
+        usage.warnings.iter().any(|w| w.contains(&locked_str)),
+        "storage_usage must surface unreadable dir warnings: {:?}",
+        usage.warnings
+    );
+    let usage_unique: HashSet<&String> = usage.warnings.iter().collect();
+    assert_eq!(
+        usage_unique.len(),
+        usage.warnings.len(),
+        "storage_usage warnings must be deduplicated across project/global/root walks: {:?}",
+        usage.warnings
+    );
 }

@@ -28,6 +28,17 @@ impl CoreStore {
         query.query_map([prefix], |r| r.get(0))?.collect()
     }
 
+    /// 此刻核心库里是否仍有任意 `columns` 引用指定 Blob。
+    pub fn is_blob_referenced(
+        &self,
+        id: &str,
+        columns: &[(String, String)],
+    ) -> rusqlite::Result<bool> {
+        let referenced = referenced_expr(columns);
+        self.conn
+            .query_row(&format!("SELECT {referenced}"), [id], |r| r.get(0))
+    }
+
     /// 此刻没有任何 `columns` 引用、且登记早于 `cutoff`（或没有登记）时删除登记，返回 [`Collect::Removed`]。
     pub fn release_blob(
         &mut self,
@@ -35,13 +46,7 @@ impl CoreStore {
         columns: &[(String, String)],
         cutoff: i64,
     ) -> rusqlite::Result<Collect> {
-        let referenced = columns
-            .iter()
-            .map(|(table, column)| {
-                format!("EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)")
-            })
-            .collect::<Vec<_>>()
-            .join(" OR ");
+        let referenced = referenced_expr(columns);
         let tx = self.conn.transaction()?;
         if tx.query_row(&format!("SELECT {referenced}"), [id], |r| r.get(0))? {
             return Ok(Collect::Referenced);
@@ -128,4 +133,14 @@ impl CoreStore {
             .execute_batch("PRAGMA foreign_keys = ON; PRAGMA ignore_check_constraints = OFF;")
             .unwrap();
     }
+}
+
+fn referenced_expr(columns: &[(String, String)]) -> String {
+    columns
+        .iter()
+        .map(|(table, column)| {
+            format!("EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)")
+        })
+        .collect::<Vec<_>>()
+        .join(" OR ")
 }

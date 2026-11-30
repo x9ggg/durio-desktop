@@ -472,14 +472,14 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
     }
   };
 
-  const unarchiveProject = async (projectId: string) => {
+  const unarchiveProject = async (projectId: string): Promise<boolean> => {
     transitioning.add(projectId);
     const token = ++seq;
     update({ busy: true, error: undefined });
     try {
       await waitForArchivedReads(projectId);
       const restored = await host.unarchiveProject(projectId);
-      if (token !== seq) return;
+      if (token !== seq) return false;
       const archivedActive = { ...state.archivedActive };
       delete archivedActive[projectId];
       update({
@@ -488,8 +488,10 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
         notice: { tone: 'ok', text: `已恢复项目「${restored.project.name}」到活动列表` },
       });
       await syncList(token);
+      return true;
     } catch (error) {
       if (token === seq) update({ busy: false, error: `无法恢复项目：${String(error)}` });
+      return false;
     } finally {
       transitioning.delete(projectId);
     }

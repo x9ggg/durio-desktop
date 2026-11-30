@@ -28,16 +28,25 @@ macro_rules! active_terminal_instance_sql {
     };
 }
 
+macro_rules! unsettled_tool_call_sql {
+    () => {
+        "(json_extract(c.collection, '$.state') = 'pending'
+          OR (c.state = 'running' AND (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL)))
+         AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = c.id)"
+    };
+}
+
 /// 终端实例仍运行中或进程收束未决且未经用户解除的唯一 SQL 谓词（供恢复与项目归档共用）。
 pub(super) const ACTIVE_TERMINAL_INSTANCE: &str = active_terminal_instance_sql!();
 
+/// 命令仍交出运行中或进程收束未决且未经用户解除的唯一 SQL 谓词（供恢复、项目清除与工作目录移除共用）。
+pub(super) const UNSETTLED_TOOL_CALL: &str = unsettled_tool_call_sql!();
+
 /// 仍可写入或收束未决的写入者；结局、进程收束与批次快照是独立事实。
 pub(super) const UNSETTLED_WRITERS: &str = concat!(
-    "SELECT run_id FROM tool_call c
-       WHERE (json_extract(collection, '$.state') = 'pending'
-         OR (state = 'running' AND (handed_over_at IS NOT NULL OR process_leader IS NOT NULL)))
-         AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = c.id)
-     UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
+    "SELECT run_id FROM tool_call c WHERE ",
+    unsettled_tool_call_sql!(),
+    " UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
        LEFT JOIN background_job j ON j.instance_id = i.id
        WHERE ",
     active_terminal_instance_sql!()

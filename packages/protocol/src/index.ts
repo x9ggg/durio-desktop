@@ -717,6 +717,10 @@ copies: Array<InAppCopy>,
  */
 copiesUnverified: string | null, 
 /**
+ * 统计派生目录期间未能读取的路径或目录告警；全部可读时为空。
+ */
+warnings: Array<string>, 
+/**
  * 阻塞彻底清除的活跃执行资源（Q6 裁定）；非空时禁止确认清除。
  */
 blockers: Array<ExecutionBlocker>, };

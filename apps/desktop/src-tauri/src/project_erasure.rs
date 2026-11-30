@@ -21,7 +21,7 @@ use crate::blob_store::{BlobStore, Collect};
 use crate::data_area::AppDataArea;
 use crate::file_watch::FileWatch;
 use crate::ledger::{Entry, Ledger};
-use crate::storage_usage::dir_bytes_no_follow;
+use crate::storage_usage::{dedup_warnings, dir_bytes_no_follow};
 use crate::store::{
     CoreStore, EraseProjectStored, ProjectErasing, RegisteredWorkspace, RemoveWorkspaceStored,
 };
@@ -131,6 +131,7 @@ impl ProjectErasure {
             }
         }
         derived_dirs.sort();
+        let warnings = dedup_warnings(dir_warnings);
         let (copies, copies_unverified) = in_app_copies(&self.area, storage.earliest_record_at);
 
         Ok(ProjectErasurePreview {
@@ -149,6 +150,7 @@ impl ProjectErasure {
             derived_bytes,
             copies,
             copies_unverified,
+            warnings,
             blockers: preview.blockers,
         })
     }
@@ -241,14 +243,9 @@ impl ProjectErasure {
         if candidate_blobs.is_empty() {
             return (0, 0);
         }
-        let mut store = match CoreStore::lock(&self.store) {
-            Ok(store) => store,
-            Err(err) => {
-                warnings.push(format!("未能打开核心库回收已释放 Blob：{err}"));
-                return (0, 0);
-            }
-        };
-        let columns = match store.blob_reference_columns() {
+        let columns = match CoreStore::lock(&self.store)
+            .and_then(|s| s.blob_reference_columns().map_err(|e| e.to_string()))
+        {
             Ok(columns) if !columns.is_empty() => columns,
             Ok(_) => {
                 warnings.push("核心库缺少 Blob 引用列信息，独占 Blob 将由维护作业稍后回收".into());
@@ -259,21 +256,39 @@ impl ProjectErasure {
                 return (0, 0);
             }
         };
+        let cutoff = crate::shared::now_millis().saturating_sub(crate::maintenance::GRACE_MS);
         let mut released = 0u64;
         let mut shared_kept = 0u64;
+        let mut fresh_deferred = 0u64;
         let mut export_deferred = false;
         for blob_id in candidate_blobs {
-            match self.blobs.collect(blob_id, i64::MAX, || {
-                store
-                    .release_blob(blob_id, &columns, i64::MAX)
-                    .map_err(|e| e.to_string())
-            }) {
+            // 与 `maintenance::collect_one` 同锁序、逐份加锁：先持 CoreStore，再进 Blob 写入闸，遵守 24h 安全宽限期。
+            // 先核查是否仍被其他项目引用，确保 24h 内写入的共享 Blob 准确计入 `shared_kept` 而不误报为宽限期独占对象。
+            let verdict = CoreStore::lock(&self.store).and_then(|mut store| {
+                if store
+                    .is_blob_referenced(blob_id, &columns)
+                    .map_err(|e| e.to_string())?
+                {
+                    return Ok(Collect::Referenced);
+                }
+                self.blobs.collect(blob_id, cutoff, || {
+                    store
+                        .release_blob(blob_id, &columns, cutoff)
+                        .map_err(|e| e.to_string())
+                })
+            });
+            match verdict {
                 Ok(Collect::Removed) => released += 1,
                 Ok(Collect::Referenced) => shared_kept += 1,
+                Ok(Collect::Fresh) => fresh_deferred += 1,
                 Ok(Collect::Exporting) => export_deferred = true,
-                Ok(Collect::Fresh) => {}
                 Err(err) => warnings.push(format!("回收 Blob {blob_id} 失败：{err}")),
             }
+        }
+        if fresh_deferred > 0 {
+            warnings.push(format!(
+                "有 {fresh_deferred} 份 24 小时内写入的独占对象仍在并发安全宽限期内，暂未立即删盘，宽限期结束后将由后台维护自动回收"
+            ));
         }
         if export_deferred {
             warnings.push("存在在途导出，部分独占 Blob 将在导出结束后由维护作业回收".into());

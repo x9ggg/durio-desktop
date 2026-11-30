@@ -4,6 +4,7 @@
 //! 以及 `providers.noindex/`、`index.noindex/`、`copies/`、`blobs/`、`backups/`、`replaced/` 的磁盘字节；
 //! 遍历目录绝不跟随符号链接，无法读取的目录如实记入 `warnings` 而不中断统计。
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -44,6 +45,7 @@ pub fn measure(
     let replaced_bytes = dir_bytes_no_follow(&replaced, &mut warnings);
     let replaced_count = count_entries_no_follow(&replaced, &mut warnings);
     let total_bytes = dir_bytes_no_follow(area.root(), &mut warnings);
+    let warnings = dedup_warnings(warnings);
 
     Ok(StorageUsage {
         project: ProjectStorageBreakdown {
@@ -192,10 +194,30 @@ fn count_entries_no_follow(dir: &Path, warnings: &mut Vec<String>) -> u64 {
         }
     }
     match std::fs::read_dir(dir) {
-        Ok(entries) => entries.filter_map(Result::ok).count() as u64,
+        Ok(entries) => {
+            let mut count = 0u64;
+            for entry in entries {
+                match entry {
+                    Ok(_) => count += 1,
+                    Err(err) => {
+                        warnings.push(format!("无法读取 {} 中的条目：{err}", dir.display()));
+                    }
+                }
+            }
+            count
+        }
         Err(err) => {
             warnings.push(format!("无法读取 {}：{err}", dir.display()));
             0
         }
     }
+}
+
+/// 按首次出现顺序去重统计／预演告警，避免同一不可读路径在项目分解与全局遍历中重复上报。
+pub(crate) fn dedup_warnings(warnings: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::with_capacity(warnings.len());
+    warnings
+        .into_iter()
+        .filter(|w| seen.insert(w.clone()))
+        .collect()
 }

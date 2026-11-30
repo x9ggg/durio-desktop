@@ -113,27 +113,10 @@ pub fn replay(ledger: &Ledger, store: &mut CoreStore, blobs: &BlobStore) -> Resu
                 .done
                 .erased
                 .is_empty(),
-            Entry::ProjectErasure { at, project_id } => {
-                match store.erase_project(&project_id, at, ProjectErasing::Replay, || Ok(()))? {
-                    EraseProjectStored::Erased {
-                        candidate_blobs, ..
-                    } => {
-                        if let Ok(columns) = store.blob_reference_columns()
-                            && !columns.is_empty()
-                        {
-                            for blob_id in &candidate_blobs {
-                                let _ = blobs.collect(blob_id, i64::MAX, || {
-                                    store
-                                        .release_blob(blob_id, &columns, i64::MAX)
-                                        .map_err(|e| e.to_string())
-                                });
-                            }
-                        }
-                        true
-                    }
-                    EraseProjectStored::NotFound | EraseProjectStored::ActiveExecutions(_) => false,
-                }
-            }
+            Entry::ProjectErasure { at, project_id } => matches!(
+                store.erase_project(&project_id, at, ProjectErasing::Replay, || Ok(()))?,
+                EraseProjectStored::Erased { .. }
+            ),
         };
         if applied {
             replayed += 1;

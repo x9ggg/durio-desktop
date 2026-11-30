@@ -23,6 +23,7 @@ import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ProjectPage } from './ProjectPage.tsx';
 import { ProjectSidebar } from './ProjectSidebar.tsx';
+import { describeEraseProjectOutcome, type EraseProjectProjection } from './projectErasureView.ts';
 import {
   followProjects,
   initialProjectsState,
@@ -375,6 +376,7 @@ export type WorkbenchProps = {
 export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {}) {
   const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
   const [viewMode, setViewMode] = useState<'workbench' | 'project'>('workbench');
+  const [erasureBanner, setErasureBanner] = useState<EraseProjectProjection>();
   const projects = useMemo(
     () =>
       followProjects(
@@ -482,10 +484,12 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           await projects.switchProject(projectId);
         }}
         onUnarchiveProject={async (projectId) => {
-          await projects.unarchiveProject(projectId);
-          await projects.switchProject(projectId);
+          if (await projects.unarchiveProject(projectId)) {
+            await projects.switchProject(projectId);
+          }
         }}
-        onProjectErased={async () => {
+        onProjectErased={async (outcome) => {
+          setErasureBanner(describeEraseProjectOutcome(outcome));
           setViewMode('workbench');
           await projects.refresh();
         }}
@@ -547,6 +551,33 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
             <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
           </div>
           <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
+          {erasureBanner && (
+            <div
+              role="status"
+              aria-label="项目清除结果"
+              className="mt-3 rounded-md border border-line bg-subtle p-3 text-xs"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="font-medium text-primary">{erasureBanner.text}</p>
+                <button
+                  type="button"
+                  onClick={() => setErasureBanner(undefined)}
+                  className="rounded border border-line px-2 py-0.5 text-[11px] text-primary hover:bg-raised"
+                >
+                  关闭提示
+                </button>
+              </div>
+              {erasureBanner.details.length > 0 && (
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-muted">
+                  {erasureBanner.details.map((line) => (
+                    <li key={line} className="break-all">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           <CurrentWorkspace view={panel.current} />
         </Panel>
         {showProjectPage && currentProject && projectPageRenderer(currentProject)}
@@ -572,8 +603,9 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
               await projects.switchProject(projectId);
             }}
             onUnarchiveProject={async (projectId) => {
-              await projects.unarchiveProject(projectId);
-              await projects.switchProject(projectId);
+              if (await projects.unarchiveProject(projectId)) {
+                await projects.switchProject(projectId);
+              }
             }}
             {...editor}
           />

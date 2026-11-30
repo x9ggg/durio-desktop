@@ -102,6 +102,7 @@ function samplePreview(overrides: Partial<ProjectErasurePreview> = {}): ProjectE
     derivedBytes: 8_192,
     copies: sampleCopies(),
     copiesUnverified: null,
+    warnings: [],
     blockers: [],
     ...overrides,
   };
@@ -212,20 +213,26 @@ test('confirmProjectErasure covers delete/preserve scopes, shared blobs, uncheck
   assert.match(HONEST_EXTERNAL_COPIES_NOTE, /Time Machine/);
   assert.match(HONEST_NOT_SECURE_ERASE_NOTE, /不是密码学意义上的安全擦除/);
 
-  // 无共享附件时的提示与副本未核实说明
+  // 无共享附件时的提示、副本未核实说明与派生目录读取告警（绝不假称「当前无残留」）
   const noShared = confirmProjectErasure(
     samplePreview({
       sharedBlobCount: 0,
       sharedBlobBytes: 0,
       sharedBlobPaths: [],
+      derivedDirs: [],
+      derivedBytes: 0,
       copies: [],
       copiesUnverified: '无法读取 backups/ 目录：权限不足',
+      warnings: ['无法读取 /data/providers.noindex/pi-sdk：Permission denied'],
     }),
   );
   assert.match(noShared.sharedBlobNotice, /当前没有与其他项目共享的附件/);
   assert.equal(noShared.copies.length, 0);
   assert.equal(noShared.copiesNote, null);
   assert.equal(noShared.copiesUnverified, '无法读取 backups/ 目录：权限不足');
+  assert.deepEqual(noShared.warnings, ['无法读取 /data/providers.noindex/pi-sdk：Permission denied']);
+  assert.ok(noShared.deleteScope.some((line) => line.includes('部分目录无法读取')));
+  assert.ok(!noShared.deleteScope.some((line) => line.includes('当前无残留')));
 });
 
 test('projectCopyChoice sends only copies both shown in preview and explicitly ticked', () => {

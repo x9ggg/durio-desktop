@@ -113,6 +113,9 @@ export type WorkspaceManagementAction =
 
 const RELOCATE_CONTINUITY_NOTE = '确认后延续原 Workspace 身份、会话历史与权限规则。';
 
+/** 工作目录说明文件加载开关在项目页切换后通知工作台（如已挂载但隐藏的 RunsPanel）重新同步。 */
+export const WORKSPACE_INSTRUCTIONS_CHANGED = 'durio:workspace-instructions-changed';
+
 /** 从绝对路径提取可读的目录名（末级段），永不回退到内部 UUID。 */
 export function workspaceDisplayName(rootPath: string): string {
   const trimmed = rootPath.replace(/\/+$/, '');

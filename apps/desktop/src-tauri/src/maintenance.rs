@@ -16,7 +16,7 @@ const INTERVAL: std::time::Duration = std::time::Duration::from_secs(6 * 3600);
 /// 单次运行的时间片。
 const SLICE_MS: i64 = 5 * 60_000;
 /// 没有引用的 Blob 至少落盘（或最近一次写入同内容）这么久才回收：防止误删引用尚未提交的在途写入。
-const GRACE_MS: i64 = 24 * 3_600_000;
+pub(crate) const GRACE_MS: i64 = 24 * 3_600_000;
 
 pub struct Maintenance {
     store: Arc<Mutex<CoreStore>>,

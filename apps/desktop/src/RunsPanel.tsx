@@ -83,6 +83,7 @@ import { RecoveryPanel } from './RecoveryPanel.tsx';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import { attemptCost, attemptCostLines } from './costView.ts';
 import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
+import { WORKSPACE_INSTRUCTIONS_CHANGED } from './workspaceManagementView.ts';
 import { selectedReviewSession, type ReviewSession } from './gitChangesView.ts';
 import { followToolCallJumps, revealFocused } from './gitOperationLogView.ts';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
@@ -186,14 +187,18 @@ function useProjectWorkspaceInstructions(projectId: string | undefined, workspac
     items: [],
   });
   const [busyProjectId, setBusyProjectId] = useState<string>();
+  const [syncRevision, setSyncRevision] = useState(0);
   const activeProjectRef = useRef(projectId);
   activeProjectRef.current = projectId;
   const mountedRef = useRef(true);
   const toggleSeqRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
+    const onChanged = () => setSyncRevision((n) => n + 1);
+    window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
     return () => {
       mountedRef.current = false;
+      window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
     };
   }, []);
 
@@ -220,7 +225,7 @@ function useProjectWorkspaceInstructions(projectId: string | undefined, workspac
     return () => {
       cancelled = true;
     };
-  }, [projectId, workspaceIdsKey, revision]);
+  }, [projectId, workspaceIdsKey, revision, syncRevision]);
 
   const toggle = useCallback(
     async (workspaceId: string, enabled: boolean) => {

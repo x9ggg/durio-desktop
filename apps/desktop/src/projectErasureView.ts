@@ -275,6 +275,7 @@ export type ProjectErasureConfirmDialog = {
   copiesNote: string | null;
   copies: InAppCopyCheckboxItem[];
   copiesUnverified: string | null;
+  warnings: string[];
   honestDisclosures: string[];
   blockers: FormattedBlocker[];
   confirmLabel: string;
@@ -290,7 +291,9 @@ export function confirmProjectErasure(preview: ProjectErasurePreview): ProjectEr
     `该项目独占的附件与内容对象（Blob）：${preview.exclusiveBlobCount} 份，共 ${formatBytes(preview.exclusiveBlobBytes)}`,
     preview.derivedDirs.length > 0
       ? `全部子工作目录的应用内派生目录（providers.noindex/、index.noindex/、copies/）：${preview.derivedDirs.length} 项，共 ${formatBytes(preview.derivedBytes)}`
-      : '全部子工作目录的应用内派生目录（providers.noindex/、index.noindex/、copies/，当前无残留）',
+      : preview.warnings.length > 0
+        ? '全部子工作目录的应用内派生目录（providers.noindex/、index.noindex/、copies/；部分目录无法读取，未能核实全部体积，详见下方告警）'
+        : '全部子工作目录的应用内派生目录（providers.noindex/、index.noindex/、copies/，当前无残留）',
     '在撤销与清除账本写入一条 ProjectErasure 记录，确保从旧快照或后续备份恢复后本项目绝不复活',
   ];
 
@@ -341,6 +344,7 @@ export function confirmProjectErasure(preview: ProjectErasurePreview): ProjectEr
     copiesNote,
     copies,
     copiesUnverified: preview.copiesUnverified,
+    warnings: preview.warnings,
     honestDisclosures: [HONEST_EXTERNAL_COPIES_NOTE, HONEST_NOT_SECURE_ERASE_NOTE],
     blockers,
     confirmLabel: '确认彻底清除项目应用内数据',

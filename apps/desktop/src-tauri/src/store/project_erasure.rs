@@ -18,7 +18,7 @@ use super::projects::{
     ProjectRecord, compact_label, current_project_id, current_project_in, load_project,
     switch_after_project_removal,
 };
-use super::recovery::ACTIVE_TERMINAL_INSTANCE;
+use super::recovery::{ACTIVE_TERMINAL_INSTANCE, UNSETTLED_TOOL_CALL};
 use super::restore::restoring;
 use super::runs::run_unfinished;
 
@@ -363,7 +363,7 @@ fn collect_tool_call_blockers(
             "(r.project_id = ?1 OR r.workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1))",
         ),
     };
-    // 复用 UNSETTLED_WRITERS 与 running_proc 同源谓词：排除已由用户确认解除占用的对象。
+    // 直接复用 `store::recovery::UNSETTLED_TOOL_CALL`（与 `UNSETTLED_WRITERS` 同源）：排除已由用户确认解除占用的对象。
     let sql = format!(
         "SELECT c.id, r.workspace_id, r.workspace_root, c.command,
                 json_extract(c.collection, '$.state') = 'pending',
@@ -371,11 +371,7 @@ fn collect_tool_call_blockers(
          FROM tool_call c
          JOIN run r ON r.id = c.run_id
          WHERE {where_scope}
-           AND (c.state = 'running' OR json_extract(c.collection, '$.state') = 'pending')
-           AND NOT EXISTS (
-               SELECT 1 FROM recovery_process_release p
-               WHERE p.kind = 'toolCall' AND p.holder_id = c.id
-           )
+           AND ({UNSETTLED_TOOL_CALL})
          ORDER BY c.rowid ASC"
     );
     let mut stmt = conn.prepare(&sql)?;

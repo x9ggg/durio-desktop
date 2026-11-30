@@ -699,6 +699,8 @@ pub struct ProjectErasurePreview {
     pub copies: Vec<InAppCopy>,
     /// 无法读取副本目录时的诚实提示。
     pub copies_unverified: Option<String>,
+    /// 统计派生目录期间未能读取的路径或目录告警；全部可读时为空。
+    pub warnings: Vec<String>,
     /// 阻塞彻底清除的活跃执行资源（Q6 裁定）；非空时禁止确认清除。
     pub blockers: Vec<ExecutionBlocker>,
 }
