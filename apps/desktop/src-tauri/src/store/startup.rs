@@ -14,7 +14,7 @@ use durio_protocol::app::{
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
 
-use crate::data_area::{AppDataArea, is_corrupt_exit_marker};
+use crate::data_area::AppDataArea;
 
 /// 打开前读到的、需要保护的既有核心库（只读连接）。
 struct Existing {
@@ -133,9 +133,7 @@ fn inspect(
     previous: &PreviousExit,
 ) -> Result<(IntegrityCheck, Option<Existing>), StoreStartup> {
     if !path.exists() {
-        if let PreviousExit::Abnormal { marker } = previous
-            && is_corrupt_exit_marker(marker)
-        {
+        if let PreviousExit::CorruptHalt { marker } = previous {
             return Err(StoreStartup::Damaged {
                 findings: vec![format!(
                     "上次运行期间检测到核心库损坏并停写（退出标记 {marker}），当前未找到 core.db，已阻止自动重建"
@@ -158,16 +156,17 @@ fn inspect(
         })?;
     let integrity = match previous {
         PreviousExit::Clean => IntegrityCheck::NotRun,
-        PreviousExit::Abnormal { marker } => {
+        PreviousExit::Abnormal { .. } => {
             check_integrity(&conn)?;
-            if is_corrupt_exit_marker(marker) {
-                return Err(StoreStartup::Damaged {
-                    findings: vec![format!(
-                        "上次运行期间检测到核心库损坏并进入停写保护态（退出标记 {marker}），已阻止直接打开，请选择恢复或新建空库"
-                    )],
-                });
-            }
             IntegrityCheck::Passed
+        }
+        PreviousExit::CorruptHalt { marker } => {
+            check_integrity(&conn)?;
+            return Err(StoreStartup::Damaged {
+                findings: vec![format!(
+                    "上次运行期间检测到核心库损坏并进入停写保护态（退出标记 {marker}），已阻止直接打开，请选择恢复或新建空库"
+                )],
+            });
         }
     };
     let classify_read_error = |e: rusqlite::Error| {
@@ -228,6 +227,10 @@ fn check_integrity(conn: &Connection) -> Result<(), StoreStartup> {
     let findings = run_quick_check_on(conn).unwrap_or_else(|e| vec![e.to_string()]);
     if findings == ["ok"] {
         Ok(())
+    } else if findings.is_empty() {
+        Err(StoreStartup::Damaged {
+            findings: vec!["PRAGMA quick_check 未返回任何结果".into()],
+        })
     } else {
         Err(StoreStartup::Damaged { findings })
     }

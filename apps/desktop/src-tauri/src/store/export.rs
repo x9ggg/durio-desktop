@@ -3,7 +3,6 @@
 
 use durio_protocol::app::{ModelRequestView, PriceBook, ProviderBinding, RunSelection};
 use rusqlite::types::ValueRef;
-use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value};
 
 use super::CoreStore;
@@ -147,43 +146,13 @@ pub struct BlobFacts {
 
 /// 只读一致快照：创建时开始的读事务一直保持到它被丢弃。
 pub struct TraceSnapshot {
-    conn: Connection,
-    corruption: std::sync::Arc<super::StoreCorruptionGate>,
-}
-
-impl Drop for TraceSnapshot {
-    fn drop(&mut self) {
-        if let Some(msg) = super::read_corruption_err(&self.conn) {
-            self.corruption.trip(
-                vec![msg],
-                durio_protocol::app::StoreCorruptionSource::Runtime,
-            );
-        }
-    }
+    conn: super::ObservedReadOnlyConn,
 }
 
 impl CoreStore {
     pub fn trace_snapshot(&self) -> rusqlite::Result<TraceSnapshot> {
-        let path = self.conn.path().ok_or(rusqlite::Error::InvalidQuery)?;
-        let observe = |err: rusqlite::Error| {
-            if CoreStore::is_corruption_error(&err) {
-                self.enter_read_only_halt();
-                self.corruption.trip(
-                    vec![err.to_string()],
-                    durio_protocol::app::StoreCorruptionSource::Runtime,
-                );
-            }
-            err
-        };
-        let conn =
-            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(observe)?;
-        conn.execute_batch("BEGIN").map_err(observe)?;
-        // 读事务在第一次读取时取定快照。
-        conn.query_row("SELECT count(*) FROM run", [], |r| r.get::<_, i64>(0))
-            .map_err(observe)?;
         Ok(TraceSnapshot {
-            conn,
-            corruption: self.corruption.clone(),
+            conn: self.open_read_only_snapshot()?,
         })
     }
 }

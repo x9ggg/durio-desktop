@@ -1,6 +1,7 @@
 // 启动恢复门禁（票 152；规格 150 §2、票 19 Q13）的纯视图模型与三选一状态机。
 // 恢复能力开关完全以宿主 `StartupReport` 为单一事实来源，视图只做投影、互斥门控与二次确认文案呈现。
 import type {
+  BackupBlobGap,
   FreshStoreCreated,
   FullBackupInspection,
   FullBackupRestoreOutcome,
@@ -123,6 +124,8 @@ export type StartupRecoveryState = {
   restoringBackup: boolean;
   backupNotice: NoticeLine | undefined;
   backupBlockers: FormattedBlocker[];
+  backupMissingBlobs: BackupBlobGap[];
+  backupMissingWarning: string | undefined;
   snapshotOptions: SnapshotRestoreOptions | undefined;
   snapshotLoadError: string | undefined;
   chosenSnapshot: string | undefined;
@@ -163,6 +166,8 @@ export function initialStartupRecoveryState(): StartupRecoveryState {
     restoringBackup: false,
     backupNotice: undefined,
     backupBlockers: [],
+    backupMissingBlobs: [],
+    backupMissingWarning: undefined,
     snapshotOptions: undefined,
     snapshotLoadError: undefined,
     chosenSnapshot: undefined,
@@ -209,6 +214,8 @@ export function reduceStartupRecovery(
         inspectingBackup: true,
         backupNotice: undefined,
         backupBlockers: [],
+        backupMissingBlobs: [],
+        backupMissingWarning: undefined,
         chosenSnapshot: undefined,
         confirmingFreshStore: false,
       };
@@ -229,6 +236,8 @@ export function reduceStartupRecovery(
         backupInspection: action.inspection,
         backupNotice: undefined,
         backupBlockers: [],
+        backupMissingBlobs: [],
+        backupMissingWarning: undefined,
       };
     case 'failInspectBackup':
       return {
@@ -254,6 +263,8 @@ export function reduceStartupRecovery(
         restoringBackup: true,
         backupNotice: undefined,
         backupBlockers: [],
+        backupMissingBlobs: [],
+        backupMissingWarning: undefined,
       };
     case 'finishRestoreBackup': {
       const projected = describeRestoreOutcome(action.outcome);
@@ -264,6 +275,8 @@ export function reduceStartupRecovery(
           recovered: true,
           backupInspection: undefined,
           backupBlockers: [],
+          backupMissingBlobs: projected.missingBlobs,
+          backupMissingWarning: projected.missingWarning,
           backupNotice: { tone: projected.tone, label: projected.label, detail: projected.detail },
         };
       }
@@ -271,6 +284,8 @@ export function reduceStartupRecovery(
         ...state,
         restoringBackup: false,
         backupBlockers: projected.blockers,
+        backupMissingBlobs: [],
+        backupMissingWarning: undefined,
         backupNotice: { tone: projected.tone, label: projected.label, detail: projected.detail },
       };
     }

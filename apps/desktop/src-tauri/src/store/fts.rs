@@ -8,19 +8,20 @@
 //! - 检索经只读 WAL 连接执行（不占主写锁）：≥ 3 字走转义短语 FTS5 `MATCH`，1–2 字走转义 `LIKE` 受限回退（上限 50 条）。
 
 use std::path::Path;
-use std::time::Duration;
+use std::sync::Arc;
 
 use durio_protocol::app::{
     HistoryEntityKind, HistorySearchHit, HistorySearchMode, HistorySearchQuery,
     HistorySearchResult, HistorySnippetRange,
 };
 use durio_protocol::verification::{CheckOutcome, CheckResult, Conclusion};
-use rusqlite::{Connection, OpenFlags, OptionalExtension, Row, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 #[cfg(test)]
 use super::CoreStore;
 use super::runs::{enum_text, parse_enum};
 use super::terminals::workspace_label;
+use super::{ObservedReadOnlyConn, StoreCorruptionGate};
 
 /// 单条 FTS 索引正文的最大字节数（票 19 默认值：64 KiB）。
 pub const MAX_FTS_BODY_BYTES: usize = 64 * 1024;
@@ -358,14 +359,23 @@ pub(super) fn delete_for_erased_project(
     Ok(())
 }
 
-/// 在独立只读 WAL 连接上执行历史全文检索，避免阻塞主写锁。
+/// 在独立只读 WAL 连接上执行历史全文检索，避免阻塞主写锁（测试直调入口）。
+#[cfg(test)]
 pub fn search_history_at(
     db_path: &Path,
     query: &HistorySearchQuery,
 ) -> rusqlite::Result<HistorySearchResult> {
-    let conn = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    conn.busy_timeout(Duration::from_secs(5))?;
-    search_history_on_conn(&conn, query)
+    search_history_observed(db_path, query, None)
+}
+
+/// 在受 `StoreCorruptionGate` 观测的独立只读 WAL 连接上执行历史全文检索（票 152／153）。
+pub(crate) fn search_history_observed(
+    db_path: &Path,
+    query: &HistorySearchQuery,
+    corruption: Option<Arc<StoreCorruptionGate>>,
+) -> rusqlite::Result<HistorySearchResult> {
+    let conn = ObservedReadOnlyConn::open(db_path, corruption)?;
+    conn.observe(search_history_on_conn(&conn, query))
 }
 
 #[cfg(test)]

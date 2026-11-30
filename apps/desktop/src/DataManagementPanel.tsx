@@ -1,7 +1,7 @@
 // 全局「数据管理」面板（票 151／152；规格 150 §1–2、D2、D3）：提供「创建完整备份」「从完整备份恢复」
 // 与「核心库完整性核对」入口。判断、互斥状态与文案投影全部位于 dataManagementView.ts。
 import { invoke } from '@tauri-apps/api/core';
-import { Fragment, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useReducer, useRef } from 'react';
 import type {
   CoreStoreCorruption,
   FullBackupCreated,
@@ -20,13 +20,11 @@ import {
 import { DOT, type Tone } from './runView.ts';
 
 export type DataManagementPanelProps = {
-  /** 票 152 预留槽位：默认渲染内置「核心库完整性核对」分节，调用方也可覆盖。 */
-  integritySection?: ReactNode;
   /** 运行中已触发损坏停写保护态时由上层传入，锁定主界面备份／恢复入口并引导走顶部重启横幅（D2）。 */
   storeCorruption?: CoreStoreCorruption | null;
 };
 
-export function DataManagementPanel({ integritySection, storeCorruption }: DataManagementPanelProps = {}) {
+export function DataManagementPanel({ storeCorruption }: DataManagementPanelProps = {}) {
   const [state, dispatch] = useReducer(reduceDataManagement, undefined, initialDataManagementState);
   const mountedRef = useRef(true);
   const inFlightRef = useRef(false);
@@ -115,37 +113,6 @@ export function DataManagementPanel({ integritySection, storeCorruption }: DataM
     }
   }
 
-  const resolvedIntegritySection = integritySection ?? (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-medium text-primary">核心库完整性核对</h3>
-          <p className="mt-0.5 text-xs text-muted">
-            以只读连接执行 PRAGMA quick_check 核对核心库结构；若发现损坏会立即停写并引导重启进入恢复页面。
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void handleCheckIntegrity()}
-          className="shrink-0 rounded-md border border-line px-4 py-1.5 text-sm font-medium text-primary disabled:opacity-50"
-        >
-          {state.checkingIntegrity ? '正在核对完整性…' : '核对核心库完整性'}
-        </button>
-      </div>
-      {state.integrityNotice && <StatusRow {...state.integrityNotice} />}
-      {integrityView && integrityView.findings.length > 0 && (
-        <ul className="list-disc space-y-0.5 rounded-md border border-err bg-subtle p-3 pl-7 font-mono text-xs text-err">
-          {integrityView.findings.map((finding) => (
-            <li key={finding} className="break-all">
-              {finding}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">数据管理</h2>
@@ -217,6 +184,19 @@ export function DataManagementPanel({ integritySection, storeCorruption }: DataM
         )}
 
         {state.restoreNotice && <StatusRow {...state.restoreNotice} />}
+
+        {state.restoreMissingWarning && state.restoreMissingBlobs.length > 0 && (
+          <div className="rounded border border-line bg-subtle p-3 text-xs text-active">
+            <p className="font-medium">{state.restoreMissingWarning}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono">
+              {state.restoreMissingBlobs.map((gap) => (
+                <li key={gap.id} className="break-all">
+                  {gap.id} · {gap.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {state.restoreBlockers.length > 0 && (
           <ul className="rounded-md border border-line bg-subtle p-3 text-xs text-err">
@@ -305,7 +285,36 @@ export function DataManagementPanel({ integritySection, storeCorruption }: DataM
         )}
       </div>
 
-      {resolvedIntegritySection && <div className="mt-4 border-t border-line pt-4">{resolvedIntegritySection}</div>}
+      <div className="mt-4 border-t border-line pt-4">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-medium text-primary">核心库完整性核对</h3>
+              <p className="mt-0.5 text-xs text-muted">
+                以只读连接执行 PRAGMA quick_check 核对核心库结构；若发现损坏会立即停写并引导重启进入恢复页面。
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleCheckIntegrity()}
+              className="shrink-0 rounded-md border border-line px-4 py-1.5 text-sm font-medium text-primary disabled:opacity-50"
+            >
+              {state.checkingIntegrity ? '正在核对完整性…' : '核对核心库完整性'}
+            </button>
+          </div>
+          {state.integrityNotice && <StatusRow {...state.integrityNotice} />}
+          {integrityView && integrityView.findings.length > 0 && (
+            <ul className="list-disc space-y-0.5 rounded-md border border-err bg-subtle p-3 pl-7 font-mono text-xs text-err">
+              {integrityView.findings.map((finding) => (
+                <li key={finding} className="break-all">
+                  {finding}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

@@ -266,7 +266,7 @@ fn current_service(
 }
 
 /// 服务最近一次变更决定的使用状态；从未变更为启用。
-fn service_state(
+pub(crate) fn service_state(
     conn: &rusqlite::Connection,
     service_id: i64,
 ) -> rusqlite::Result<ModelServiceState> {

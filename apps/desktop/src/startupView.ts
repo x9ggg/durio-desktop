@@ -78,7 +78,7 @@ function storeSteps(report: StartupReport): StartupStep[] {
   const exit: StartupStep =
     report.previousExit.kind === 'clean'
       ? { label: '上次退出', state: 'done', detail: '正常退出' }
-      : report.previousExit.marker.startsWith('corrupt:')
+      : report.previousExit.kind === 'corruptHalt'
         ? {
             label: '上次退出',
             state: 'warn',
@@ -173,10 +173,7 @@ function integrityStep({ previousExit, store }: StartupReport): StartupStep {
       return {
         label,
         state: 'failed',
-        detail:
-          previousExit.kind === 'abnormal'
-            ? `quick_check 发现问题：${store.findings.join('；')}`
-            : `检测到核心库损坏：${store.findings.join('；')}`,
+        detail: `检测到核心库损坏：${store.findings.join('；')}`,
       };
     default:
       return checked(store.integrity, previousExit);

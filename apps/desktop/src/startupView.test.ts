@@ -363,21 +363,44 @@ test('票 129／151: the first start after a restore says how many revocations a
   );
 });
 
-test('票 152: viewStartup forwards recovery capability flags and distinguishes corrupt:<pid> and clean-exit damaged stores', () => {
-  const fromCorruptMarker: StartupReport = {
-    ...report({ state: 'damaged', findings: ['database disk image is malformed'] }, 'corrupt:4242'),
+test('票 152: viewStartup forwards recovery capability flags and trusts host-parsed previousExit and Damaged findings', () => {
+  const fromCorruptHalt: StartupReport = {
+    ...report({
+      state: 'damaged',
+      findings: [
+        '上次运行期间检测到核心库损坏并进入停写保护态（退出标记 corrupt:4242），已阻止直接打开，请选择恢复或新建空库',
+      ],
+    }),
+    previousExit: { kind: 'corruptHalt', marker: 'corrupt:4242' },
     snapshotRestore: true,
     fullBackupRestore: true,
     freshStoreReset: true,
   };
-  const view = viewStartup(fromCorruptMarker);
+  const view = viewStartup(fromCorruptHalt);
   assert.equal(view.blocked, true);
   assert.equal(view.dataArea, '/data');
   assert.equal(view.snapshotRestore, true);
   assert.equal(view.fullBackupRestore, true);
   assert.equal(view.freshStoreReset, true);
-  assert.match(detail(fromCorruptMarker, '上次退出'), /核心库损坏并停写.*corrupt:4242/);
-  assert.match(detail(fromCorruptMarker, '完整性核对'), /database disk image is malformed/);
+  assert.match(detail(fromCorruptHalt, '上次退出'), /核心库损坏并停写.*corrupt:4242/);
+  assert.match(detail(fromCorruptHalt, '完整性核对'), /检测到核心库损坏：上次运行期间检测到核心库损坏/);
+  assert.doesNotMatch(
+    detail(fromCorruptHalt, '完整性核对'),
+    /quick_check 发现问题/,
+    'non-quick_check Damaged paths must not be misattributed to quick_check',
+  );
+
+  // 空 PID 的异常退出标记（"corrupt:"）由宿主边界拒绝为普通 abnormal，视图绝不再二次解析为损坏停写。
+  const malformedCorruptMarker: StartupReport = {
+    ...report({ state: 'damaged', findings: ['file is not a database'] }, 'corrupt:'),
+    snapshotRestore: true,
+    fullBackupRestore: true,
+    freshStoreReset: true,
+  };
+  assert.match(detail(malformedCorruptMarker, '上次退出'), /上次未正常退出（退出标记 corrupt:）/);
+  assert.doesNotMatch(detail(malformedCorruptMarker, '上次退出'), /核心库损坏并停写/);
+  assert.equal(detail(malformedCorruptMarker, '完整性核对'), '检测到核心库损坏：file is not a database');
+  assert.doesNotMatch(detail(malformedCorruptMarker, '完整性核对'), /quick_check 发现问题/);
 
   const cleanExitDamaged: StartupReport = {
     ...report({ state: 'damaged', findings: ['file is not a database'] }),
@@ -385,5 +408,5 @@ test('票 152: viewStartup forwards recovery capability flags and distinguishes 
     fullBackupRestore: true,
     freshStoreReset: true,
   };
-  assert.match(detail(cleanExitDamaged, '完整性核对'), /检测到核心库损坏：file is not a database/);
+  assert.equal(detail(cleanExitDamaged, '完整性核对'), '检测到核心库损坏：file is not a database');
 });

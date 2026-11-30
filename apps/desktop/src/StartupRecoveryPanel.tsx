@@ -172,6 +172,18 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
               </button>
             </div>
             {state.backupNotice && <StatusRow {...state.backupNotice} />}
+            {state.backupMissingWarning && state.backupMissingBlobs.length > 0 && (
+              <div className="rounded border border-line bg-raised p-3 text-xs text-active">
+                <p className="font-medium">{state.backupMissingWarning}</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono">
+                  {state.backupMissingBlobs.map((gap) => (
+                    <li key={gap.id} className="break-all">
+                      {gap.id} · {gap.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {state.backupBlockers.length > 0 && (
               <ul className="rounded-md border border-line bg-raised p-3 text-xs text-err">
                 {state.backupBlockers.map((blocker) => (
@@ -265,7 +277,7 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
               <h3 className="text-sm font-semibold text-primary">2. 从迁移前快照恢复</h3>
               <p className="mt-1 text-xs text-muted">
                 从应用数据区 backups/
-                下的迁移前自动快照恢复核心库（不含备份后新增记录）；重启后自动迁移、重放撤销与清除账本并停用保存规则。
+                下的迁移前自动快照恢复核心库（不含快照后新增记录）；重启后自动迁移、重放撤销与清除账本并停用保存规则。
               </p>
             </div>
             {state.snapshotLoadError && (

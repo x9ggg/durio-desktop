@@ -3,12 +3,11 @@
 //! 正式执行仍在单个写事务内复核保护条件，与账本写入一起提交。
 
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
 
 use durio_protocol::app::{
     CleanupRefusal, ContentCleanup, RunSelection, SharedAttachment, SkippedRun,
 };
-use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use rusqlite::{Connection, params};
 
 use durio_protocol::git::GitHead;
 use durio_protocol::git_effects::{GitEffect, ToolGitEffects};
@@ -60,50 +59,16 @@ struct CleanableRun {
 /// 追踪清理与彻底清除预演用的只读一致快照（票 133）：独立只读连接 + `busy_timeout` + WAL 读事务。
 /// 在短暂持锁内打开并固定快照后即可释放 `Mutex<CoreStore>`，预演期间不阻塞主线程与事件摄取，也不写 WAL。
 pub struct CleanupSnapshot {
-    conn: Connection,
+    conn: super::ObservedReadOnlyConn,
     blob_columns: Vec<(String, String)>,
-    corruption: std::sync::Arc<super::StoreCorruptionGate>,
-}
-
-impl Drop for CleanupSnapshot {
-    fn drop(&mut self) {
-        if let Some(msg) = super::read_corruption_err(&self.conn) {
-            self.corruption.trip(
-                vec![msg],
-                durio_protocol::app::StoreCorruptionSource::Runtime,
-            );
-        }
-    }
 }
 
 impl CoreStore {
     /// 打开一份用于清理／彻底清除预演的只读一致快照（票 133）。
     pub fn cleanup_snapshot(&self) -> rusqlite::Result<CleanupSnapshot> {
         let blob_columns = self.blob_reference_columns()?;
-        let path = self.conn.path().ok_or(rusqlite::Error::InvalidQuery)?;
-        let observe = |err: rusqlite::Error| {
-            if CoreStore::is_corruption_error(&err) {
-                self.enter_read_only_halt();
-                self.corruption.trip(
-                    vec![err.to_string()],
-                    durio_protocol::app::StoreCorruptionSource::Runtime,
-                );
-            }
-            err
-        };
-        let conn =
-            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(observe)?;
-        conn.busy_timeout(Duration::from_secs(5)).map_err(observe)?;
-        conn.execute_batch("BEGIN").map_err(observe)?;
-        // 轻量读取固定 WAL 读事务快照，不扫描 run 表。
-        conn.query_row("SELECT id FROM run LIMIT 1", [], |r| r.get::<_, String>(0))
-            .optional()
-            .map_err(observe)?;
-        Ok(CleanupSnapshot {
-            conn,
-            blob_columns,
-            corruption: self.corruption.clone(),
-        })
+        let conn = self.open_read_only_snapshot()?;
+        Ok(CleanupSnapshot { conn, blob_columns })
     }
 
     /// 清理 `run_ids` 里能清理的 Run（核心库里没有的忽略），在一个事务里完成；`before_commit` 在提交之前

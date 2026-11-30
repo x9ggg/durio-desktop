@@ -58,6 +58,8 @@ export type RestoreOutcomeProjection = {
   label: string;
   detail: string;
   blockers: FormattedBlocker[];
+  missingBlobs: BackupBlobGap[];
+  missingWarning?: string;
 };
 
 export type IntegrityCheckView = {
@@ -244,13 +246,23 @@ export function describeBackupInspection(
 export function describeRestoreOutcome(outcome: FullBackupRestoreOutcome): RestoreOutcomeProjection {
   if (outcome.outcome === 'restored') {
     const hasMissingCreds = outcome.credentials.some((c) => c.problem !== null);
+    const hasMissingBlobs = outcome.missingBlobs.length > 0;
     const credNote = hasMissingCreds ? '；重启后请在「模型服务」面板核对缺失的钥匙串凭证' : '';
+    const missingNote = hasMissingBlobs
+      ? `；备份声明另有 ${outcome.missingBlobs.length} 份引用对象缺失或损坏，本次恢复未补回`
+      : '';
     return {
       ok: true,
       tone: 'active',
-      label: '完整备份恢复已完成',
-      detail: `旧核心库与 Provider 私有目录已移旁保留在 ${outcome.replaced}（补齐／修复 ${outcome.restoredBlobs} 份对象，保留 ${outcome.keptBlobs} 份完好对象）${credNote}；正在重新启动应用…`,
+      label: hasMissingBlobs ? '完整备份已部分恢复（含缺失或损坏对象）' : '完整备份恢复已完成',
+      detail: `旧核心库与 Provider 私有目录已移旁保留在 ${outcome.replaced}（补齐／修复 ${outcome.restoredBlobs} 份对象，保留 ${outcome.keptBlobs} 份完好对象）${missingNote}${credNote}；正在重新启动应用…`,
       blockers: [],
+      missingBlobs: outcome.missingBlobs,
+      ...(hasMissingBlobs
+        ? {
+            missingWarning: `以下 ${outcome.missingBlobs.length} 份对象在备份创建时即缺失或校验损坏，恢复后保持缺失（未伪装完整）：`,
+          }
+        : {}),
     };
   }
   switch (outcome.reason.kind) {
@@ -261,6 +273,7 @@ export function describeRestoreOutcome(outcome: FullBackupRestoreOutcome): Resto
         label: '存在活跃执行，已拒绝恢复',
         detail: `检测到 ${outcome.reason.blockers.length} 项活跃执行资源，已拒绝从完整备份恢复且当前核心库零改动；请先结束以下执行或完成进程恢复：`,
         blockers: formatBlockerList(outcome.reason.blockers),
+        missingBlobs: [],
       };
     case 'invalidBackup':
       return {
@@ -269,6 +282,7 @@ export function describeRestoreOutcome(outcome: FullBackupRestoreOutcome): Resto
         label: '备份校验未通过，已拒绝恢复',
         detail: outcome.reason.detail,
         blockers: [],
+        missingBlobs: [],
       };
     case 'busy':
       return {
@@ -277,6 +291,7 @@ export function describeRestoreOutcome(outcome: FullBackupRestoreOutcome): Resto
         label: '当前无法开始恢复',
         detail: outcome.reason.detail,
         blockers: [],
+        missingBlobs: [],
       };
   }
 }
@@ -372,6 +387,8 @@ export type DataManagementState = {
   restoringBackup: boolean;
   restoreNotice: NoticeLine | undefined;
   restoreBlockers: FormattedBlocker[];
+  restoreMissingBlobs: BackupBlobGap[];
+  restoreMissingWarning: string | undefined;
   restored: boolean;
   checkingIntegrity: boolean;
   integrityReport: StoreIntegrityReport | undefined;
@@ -405,6 +422,8 @@ export function initialDataManagementState(): DataManagementState {
     restoringBackup: false,
     restoreNotice: undefined,
     restoreBlockers: [],
+    restoreMissingBlobs: [],
+    restoreMissingWarning: undefined,
     restored: false,
     checkingIntegrity: false,
     integrityReport: undefined,
@@ -463,6 +482,8 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         inspectingBackup: true,
         restoreNotice: undefined,
         restoreBlockers: [],
+        restoreMissingBlobs: [],
+        restoreMissingWarning: undefined,
       };
     case 'cancelInspect':
       return {
@@ -481,6 +502,8 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         inspection: action.inspection,
         restoreNotice: undefined,
         restoreBlockers: [],
+        restoreMissingBlobs: [],
+        restoreMissingWarning: undefined,
       };
     case 'failInspect':
       return {
@@ -506,6 +529,8 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         restoringBackup: true,
         restoreNotice: undefined,
         restoreBlockers: [],
+        restoreMissingBlobs: [],
+        restoreMissingWarning: undefined,
       };
     case 'finishRestore': {
       const projected = describeRestoreOutcome(action.outcome);
@@ -516,6 +541,8 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
           restored: true,
           inspection: undefined,
           restoreBlockers: [],
+          restoreMissingBlobs: projected.missingBlobs,
+          restoreMissingWarning: projected.missingWarning,
           restoreNotice: { tone: projected.tone, label: projected.label, detail: projected.detail },
         };
       }
@@ -523,6 +550,8 @@ export function reduceDataManagement(state: DataManagementState, action: DataMan
         ...state,
         restoringBackup: false,
         restoreBlockers: projected.blockers,
+        restoreMissingBlobs: [],
+        restoreMissingWarning: undefined,
         restoreNotice: { tone: projected.tone, label: projected.label, detail: projected.detail },
       };
     }

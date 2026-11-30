@@ -203,3 +203,29 @@ test('reduceStartupRecovery handles fresh-store reset transition and failure rec
   assert.equal(state.confirmingFreshStore, false);
   assert.match(state.freshStoreNotice?.detail ?? '', /core-999-corrupt/);
 });
+
+test('reduceStartupRecovery surfaces missing or corrupt blobs from restore outcome honestly', () => {
+  const missingBlobs = [{ id: 'a'.repeat(64), reason: '内容缺失' }];
+  let state = initialStartupRecoveryState();
+  state = reduceStartupRecovery(state, { type: 'beginInspectBackup' });
+  state = reduceStartupRecovery(state, { type: 'finishInspectBackup', inspection: VALID_INSPECTION });
+  state = reduceStartupRecovery(state, { type: 'beginRestoreBackup' });
+  state = reduceStartupRecovery(state, {
+    type: 'finishRestoreBackup',
+    outcome: {
+      outcome: 'restored',
+      backup: VALID_INSPECTION.directory,
+      replaced: '/data/replaced/core-777-corrupt',
+      restoredBlobs: 1,
+      keptBlobs: 0,
+      missingBlobs,
+      credentials: [],
+    },
+  });
+
+  assert.equal(state.recovered, true);
+  assert.notEqual(state.backupNotice?.label, '完整备份恢复已完成');
+  assert.match(state.backupNotice?.label ?? '', /缺失或损坏/);
+  assert.deepEqual(state.backupMissingBlobs, missingBlobs);
+  assert.match(state.backupMissingWarning ?? '', /1 份/);
+});

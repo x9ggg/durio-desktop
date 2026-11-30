@@ -1664,6 +1664,10 @@ pub enum PreviousExit {
     Abnormal {
         marker: String,
     },
+    /// 上次运行期间检测到核心库损坏并进入停写保护态，留下的 `corrupt:<pid>` 标记（票 152）。
+    CorruptHalt {
+        marker: String,
+    },
 }
 
 /// 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。

@@ -328,13 +328,8 @@ export function createHistorySearchController(
     },
     setCurrentProject(projectId?: string) {
       if (currentProjectId === projectId) return;
-      const hadProject = Boolean(currentProjectId);
       currentProjectId = projectId;
-      const nextScope = !projectId
-        ? 'allProjects'
-        : !hadProject && state.scope === 'allProjects'
-          ? state.scope
-          : state.scope;
+      const nextScope = effectiveScope(state.scope, currentProjectId);
       const scopeChanged = nextScope !== state.scope;
       if (scopeChanged) {
         publish({ ...state, scope: nextScope });

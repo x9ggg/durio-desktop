@@ -1082,7 +1082,7 @@ export type ToolchainStartup = { "state": "checked", view: ToolchainView, } | { 
 /**
  * 上一个持有应用数据区的实例是否正常退出。
  */
-export type PreviousExit = { "kind": "clean" } | { "kind": "abnormal", marker: string, };
+export type PreviousExit = { "kind": "clean" } | { "kind": "abnormal", marker: string, } | { "kind": "corruptHalt", marker: string, };
 
 /**
  * 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。

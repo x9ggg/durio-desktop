@@ -11,7 +11,9 @@
 //! 票 60 加同一 Task 的多个 Turn 与每个 Turn 的上下文记录（见 [`turns`]）；
 //! 票 64 加用户在工作台运行的终端会话与进程实例（见 [`terminals`]）；票 65 让终端会话可以是开发服务器。
 
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use durio_platform::DirectoryIdentity;
 use durio_protocol::app::{
@@ -21,7 +23,7 @@ use durio_protocol::app::{
 use crate::data_area::AppDataArea;
 use crate::workspace_files::RegisteredRoot;
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 mod approvals;
 mod batches;
@@ -68,10 +70,13 @@ pub use erasure::{ERASED_INPUT, Erasing};
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use export::{ENTITIES, Entity, ExportRow, TraceSnapshot};
+#[cfg(test)]
 pub use fts::search_history_at;
+pub(crate) use fts::search_history_observed;
 pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
+pub(crate) use model_settings::service_state;
 pub use pauses::PauseEnd;
 pub use project_erasure::{EraseProjectStored, ProjectErasing};
 pub use projects::{
@@ -1548,6 +1553,78 @@ impl StoreCorruptionGate {
         }
         corruption
     }
+
+    /// 若 `err` 属于 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB`，立即触发运行中损坏停写闸门并返回 `true`。
+    pub(crate) fn observe_error(&self, err: &rusqlite::Error) -> bool {
+        if CoreStore::is_corruption_error(err) {
+            self.trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+            true
+        } else {
+            false
+        }
+    }
+}
+
+/// 独立只读 `core.db` 连接的统一损坏观测封装（票 152）：
+/// `CleanupSnapshot`、`TraceSnapshot`、`Host::search_history` 与 `Host::create_full_backup`
+/// 共用同一套只读打开、`busy_timeout`、错误观测与 `Drop` 兜底检查，确保任一只读连接命中
+/// `SQLITE_CORRUPT`／`SQLITE_NOTADB`（或快照 `quick_check` 异常）都立刻触发 `StoreCorruptionGate`。
+pub(crate) struct ObservedReadOnlyConn {
+    conn: Connection,
+    corruption: Option<Arc<StoreCorruptionGate>>,
+}
+
+impl ObservedReadOnlyConn {
+    pub(crate) fn open(
+        path: &Path,
+        corruption: Option<Arc<StoreCorruptionGate>>,
+    ) -> rusqlite::Result<Self> {
+        let gate = corruption.as_deref();
+        let observe_open = |err: rusqlite::Error| {
+            if let Some(gate) = gate {
+                gate.observe_error(&err);
+            }
+            err
+        };
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(observe_open)?;
+        conn.busy_timeout(Duration::from_secs(5))
+            .map_err(observe_open)?;
+        Ok(Self { conn, corruption })
+    }
+
+    pub(crate) fn observe<T>(&self, res: rusqlite::Result<T>) -> rusqlite::Result<T> {
+        if let Err(ref err) = res
+            && let Some(gate) = self.corruption.as_deref()
+        {
+            gate.observe_error(err);
+        }
+        res
+    }
+
+    pub(crate) fn report_findings(&self, findings: Vec<String>) {
+        if let Some(gate) = self.corruption.as_deref() {
+            gate.trip(findings, StoreCorruptionSource::Runtime);
+        }
+    }
+}
+
+impl std::ops::Deref for ObservedReadOnlyConn {
+    type Target = Connection;
+
+    fn deref(&self) -> &Self::Target {
+        &self.conn
+    }
+}
+
+impl Drop for ObservedReadOnlyConn {
+    fn drop(&mut self) {
+        if let Some(gate) = self.corruption.as_deref()
+            && let Some(msg) = read_corruption_err(&self.conn)
+        {
+            gate.trip(vec![msg], StoreCorruptionSource::Runtime);
+        }
+    }
 }
 
 /// 读取 SQLite 连接上最近一次错误码；仅当主错误码为 `SQLITE_CORRUPT` 或 `SQLITE_NOTADB` 时返回错误描述。
@@ -1936,6 +2013,33 @@ impl CoreStore {
 
     pub(crate) fn enter_read_only_halt(&self) {
         self.conn.enter_read_only_halt();
+    }
+
+    /// 打开一份受 `StoreCorruptionGate` 统一观测的只读 WAL 读事务快照（供 `CleanupSnapshot` 与 `TraceSnapshot` 共用）。
+    pub(in crate::store) fn open_read_only_snapshot(
+        &self,
+    ) -> rusqlite::Result<ObservedReadOnlyConn> {
+        let path = self.conn.path().ok_or(rusqlite::Error::InvalidQuery)?;
+        let conn = ObservedReadOnlyConn::open(Path::new(path), Some(self.corruption.clone()))
+            .inspect_err(|_| {
+                if self.corruption.is_halted() {
+                    self.enter_read_only_halt();
+                }
+            })?;
+        let started = conn.observe(conn.execute_batch("BEGIN")).and_then(|()| {
+            // 轻量读取固定 WAL 读事务快照，不扫描 run 表。
+            conn.observe(
+                conn.query_row("SELECT id FROM run LIMIT 1", [], |r| r.get::<_, String>(0))
+                    .optional(),
+            )
+        });
+        if let Err(err) = started {
+            if self.corruption.is_halted() {
+                self.enter_read_only_halt();
+            }
+            return Err(err);
+        }
+        Ok(conn)
     }
 
     /// 关闭底层 `core.db` 文件句柄（替换为内存连接），供核心库移旁替换前释放文件描述符（票 151）。

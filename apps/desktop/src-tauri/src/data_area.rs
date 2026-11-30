@@ -160,7 +160,9 @@ impl AppDataArea {
     pub fn exit_blocked(&self) {
         match &self.previous_exit {
             PreviousExit::Clean => self.leave_marker(""),
-            PreviousExit::Abnormal { marker } => self.leave_marker(marker),
+            PreviousExit::Abnormal { marker } | PreviousExit::CorruptHalt { marker } => {
+                self.leave_marker(marker)
+            }
         }
     }
 
@@ -429,7 +431,8 @@ fn validate_dir_segment(label: &str, value: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-/// 只在已持有独占锁时读取。准备写退出与确实提交之间的任何中断都仍按异常恢复。
+/// 只在已持有独占锁时读取。准备写退出与确实提交之间的任何中断都仍按异常恢复；
+/// `corrupt:<pid>` 在边界一次解析为 [`PreviousExit::CorruptHalt`]，格式不合法（如空 PID）按普通异常退出处理。
 fn read_previous_exit(root: &Path) -> std::io::Result<PreviousExit> {
     let marker = match std::fs::read_to_string(root.join(EXIT_MARKER)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(PreviousExit::Clean),
@@ -439,6 +442,10 @@ fn read_previous_exit(root: &Path) -> std::io::Result<PreviousExit> {
     Ok(
         if marker.is_empty() || verified_prepared_exit(root, marker) {
             PreviousExit::Clean
+        } else if is_corrupt_exit_marker(marker) {
+            PreviousExit::CorruptHalt {
+                marker: marker.to_owned(),
+            }
         } else {
             PreviousExit::Abnormal {
                 marker: marker.to_owned(),
@@ -448,10 +455,10 @@ fn read_previous_exit(root: &Path) -> std::io::Result<PreviousExit> {
 }
 
 /// 退出标记是否由运行中核心库损坏停写写下（`corrupt:<pid>`）（票 152）。
-pub fn is_corrupt_exit_marker(marker: &str) -> bool {
+fn is_corrupt_exit_marker(marker: &str) -> bool {
     marker
         .strip_prefix(CORRUPT_EXIT)
-        .is_some_and(|rest| !rest.is_empty())
+        .is_some_and(|pid| pid.parse::<u32>().is_ok())
 }
 
 fn verified_prepared_exit(root: &Path, marker: &str) -> bool {
@@ -788,5 +795,38 @@ mod tests {
             std::fs::read_to_string(&providers_link).unwrap(),
             "not a directory"
         );
+    }
+
+    #[test]
+    fn corrupt_exit_marker_is_parsed_once_at_boundary_and_rejects_missing_or_non_numeric_pid() {
+        // 合法 corrupt:<pid> 解析为 CorruptHalt，且 exit_blocked 原样保留标记。
+        let valid_dir = tempfile::tempdir().unwrap();
+        std::fs::write(valid_dir.path().join(EXIT_MARKER), "corrupt:4242").unwrap();
+        let valid = AppDataArea::acquire(valid_dir.path()).unwrap();
+        assert_eq!(
+            valid.previous_exit(),
+            &PreviousExit::CorruptHalt {
+                marker: "corrupt:4242".into(),
+            }
+        );
+        valid.exit_blocked();
+        assert_eq!(
+            std::fs::read_to_string(valid_dir.path().join(EXIT_MARKER)).unwrap(),
+            "corrupt:4242"
+        );
+
+        // 空 PID（"corrupt:"）与非数字 PID（"corrupt:abc"）均不得归类为 CorruptHalt，按普通异常退出处理。
+        for malformed in ["corrupt:", "corrupt:abc"] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join(EXIT_MARKER), malformed).unwrap();
+            let area = AppDataArea::acquire(dir.path()).unwrap();
+            assert_eq!(
+                area.previous_exit(),
+                &PreviousExit::Abnormal {
+                    marker: malformed.into(),
+                },
+                "malformed marker {malformed:?} must not parse as CorruptHalt"
+            );
+        }
     }
 }

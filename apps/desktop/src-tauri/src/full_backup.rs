@@ -15,7 +15,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::time::Duration;
+use std::sync::Arc;
 
 use durio_protocol::app::{
     BackupBlobGap, BackupCredentialRef, FullBackupCreated, FullBackupInspection,
@@ -30,13 +30,15 @@ use crate::blob_store::{BlobStore, hex};
 use crate::data_area::AppDataArea;
 use crate::model_service::{ModelSources, credential_problem};
 use crate::snapshot_restore::{copy_partial, header_version, replace_core_from_partial};
-use crate::store::{blob_reference_columns_on, run_quick_check_on};
+use crate::store::{
+    ObservedReadOnlyConn, StoreCorruptionGate, blob_reference_columns_on, run_quick_check_on,
+    service_state,
+};
 use crate::workspace::ProtectedDirs;
 
 const FORMAT_VERSION: u32 = 1;
 const MANIFEST_FILE: &str = "manifest.json";
 const CORE_DB_FILE: &str = "core.db";
-const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 const EXCLUDED_ITEMS: [&str; 8] = [
     "登录钥匙串凭证（仅保留设置中的命名引用）",
@@ -105,12 +107,26 @@ impl PreparedRestore {
 }
 
 /// 在用户选择的外部父目录 `parent_dir` 下创建一份带清单与 SHA-256 校验的完整备份。
+#[cfg(test)]
 pub fn create_backup(
     area: &AppDataArea,
     blobs: &BlobStore,
     protected: &ProtectedDirs,
     parent_dir: &Path,
     app_version: &str,
+) -> Result<FullBackupCreated, String> {
+    create_backup_observed(area, blobs, protected, parent_dir, app_version, None)
+}
+
+/// 在用户选择的外部父目录 `parent_dir` 下创建完整备份，并将全部只读核心库读取接入统一的
+/// `StoreCorruptionGate`（命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB` 或快照 `quick_check` 异常时立即触发运行中停写）。
+pub(crate) fn create_backup_observed(
+    area: &AppDataArea,
+    blobs: &BlobStore,
+    protected: &ProtectedDirs,
+    parent_dir: &Path,
+    app_version: &str,
+    corruption: Option<Arc<StoreCorruptionGate>>,
 ) -> Result<FullBackupCreated, String> {
     let real_parent = validate_backup_parent(area, protected, parent_dir)?;
     let _hold = blobs.export_hold();
@@ -153,6 +169,7 @@ pub fn create_backup(
         &real_parent,
         app_version,
         created_at,
+        corruption,
     );
     if built.is_err() {
         let _ = std::fs::remove_dir_all(&staging);
@@ -160,6 +177,7 @@ pub fn create_backup(
     built
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_backup_in_staging(
     area: &AppDataArea,
     blobs: &BlobStore,
@@ -168,40 +186,45 @@ fn build_backup_in_staging(
     real_parent: &Path,
     app_version: &str,
     created_at: i64,
+    corruption: Option<Arc<StoreCorruptionGate>>,
 ) -> Result<FullBackupCreated, String> {
-    // 1. 独立只读连接（busy_timeout 5s）对核心库执行 VACUUM INTO 落盘一致快照。
+    // 1. 经共享的 `ObservedReadOnlyConn`（只读 + busy_timeout 5s + 损坏观测）对核心库执行 VACUUM INTO 落盘一致快照。
     let core_src = area.core_db();
     let staged_db = staging.join(CORE_DB_FILE);
     let staged_db_str = staged_db
         .to_str()
         .ok_or_else(|| format!("备份路径不是有效的 UTF-8：{}", staged_db.display()))?;
     {
-        let src_conn = Connection::open_with_flags(&core_src, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        let src_conn = ObservedReadOnlyConn::open(&core_src, corruption.clone())
             .map_err(|e| format!("无法以只读方式打开核心库 {}：{e}", core_src.display()))?;
         src_conn
-            .busy_timeout(BUSY_TIMEOUT)
-            .map_err(|e| format!("无法设置核心库读取超时：{e}"))?;
-        src_conn
-            .execute("VACUUM INTO ?1", [staged_db_str])
+            .observe(src_conn.execute("VACUUM INTO ?1", [staged_db_str]))
             .map_err(|e| format!("生成核心库一致快照失败（VACUUM INTO）：{e}"))?;
     }
     File::open(&staged_db)
         .and_then(|f| f.sync_all())
         .map_err(|e| format!("核心库快照落盘失败：{e}"))?;
 
-    // 2. 复核快照 quick_check、读取 schema_version 与 SHA-256。
-    let snap_conn = Connection::open_with_flags(&staged_db, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    // 2. 复核快照 quick_check、读取 schema_version 与 SHA-256（同样接入损坏观测）。
+    let snap_conn = ObservedReadOnlyConn::open(&staged_db, corruption)
         .map_err(|e| format!("无法复核备份核心库快照：{e}"))?;
-    let findings =
-        run_quick_check_on(&snap_conn).map_err(|e| format!("复核备份核心库完整性失败：{e}"))?;
+    let findings = snap_conn
+        .observe(run_quick_check_on(&snap_conn))
+        .map_err(|e| format!("复核备份核心库完整性失败：{e}"))?;
     if findings != ["ok"] {
+        let reported = if findings.is_empty() {
+            vec!["PRAGMA quick_check 未返回任何结果".into()]
+        } else {
+            findings
+        };
+        snap_conn.report_findings(reported.clone());
         return Err(format!(
             "生成的备份核心库快照未通过完整性核对：{}",
-            findings.join("；")
+            reported.join("；")
         ));
     }
     let schema_version: u32 = snap_conn
-        .pragma_query_value(None, "user_version", |r| r.get(0))
+        .observe(snap_conn.pragma_query_value(None, "user_version", |r| r.get(0)))
         .map_err(|e| format!("无法读取备份核心库 schema 版本：{e}"))?;
     let (core_db_bytes, core_db_sha256) = hash_file(&staged_db)?;
 
@@ -878,7 +901,7 @@ fn inspect_backup_credentials(
 
         for (service_id, label, credential_name) in rows {
             let service_state = match (service_id, has_changes) {
-                (Some(id), true) => service_state_on(conn, id)?,
+                (Some(id), true) => service_state(conn, id)?,
                 _ => ModelServiceState::Enabled,
             };
             if service_state == ModelServiceState::Deleted {
@@ -919,22 +942,6 @@ fn inspect_backup_credentials(
     }
 
     Ok(refs)
-}
-
-fn service_state_on(conn: &Connection, service_id: i64) -> rusqlite::Result<ModelServiceState> {
-    let action: Option<String> = conn
-        .query_row(
-            "SELECT action FROM model_service_change WHERE service_id = ?1 ORDER BY seq DESC LIMIT 1",
-            [service_id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(match action.as_deref() {
-        Some("disable") => ModelServiceState::Disabled,
-        Some("revoke") => ModelServiceState::Revoked,
-        Some("delete") => ModelServiceState::Deleted,
-        _ => ModelServiceState::Enabled,
-    })
 }
 
 fn table_exists(conn: &Connection, name: &str) -> rusqlite::Result<bool> {

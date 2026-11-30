@@ -202,11 +202,50 @@ test('describeRestoreOutcome formats restored outcome with replaced path and blo
   const projected = describeRestoreOutcome(restored);
 
   assert.equal(projected.ok, true);
+  assert.equal(projected.label, '完整备份恢复已完成');
   assert.equal(projected.blockers.length, 0);
+  assert.equal(projected.missingBlobs.length, 0);
+  assert.equal(projected.missingWarning, undefined);
   assert.match(projected.detail, /replaced\/core-1796040009000/);
   assert.match(projected.detail, /补齐／修复 3 份对象，保留 1 份完好对象/);
   assert.match(projected.detail, /缺失的钥匙串凭证/);
   assert.match(projected.detail, /正在重新启动/);
+});
+
+test('describeRestoreOutcome honestly surfaces missing or corrupt blobs instead of claiming complete restore', () => {
+  const missingBlobs = [
+    { id: 'e'.repeat(64), reason: '内容缺失' },
+    { id: 'f'.repeat(64), reason: '内容损坏：内容与标识不符' },
+  ];
+  const restoredWithGaps: FullBackupRestoreOutcome = {
+    outcome: 'restored',
+    backup: VALID_INSPECTION.directory,
+    replaced: '/Users/alice/Library/Application Support/app.durio.desktop/replaced/core-1796040010000',
+    restoredBlobs: 2,
+    keptBlobs: 1,
+    missingBlobs,
+    credentials: [],
+  };
+
+  const projected = describeRestoreOutcome(restoredWithGaps);
+
+  assert.equal(projected.ok, true);
+  assert.equal(projected.tone, 'active');
+  assert.notEqual(projected.label, '完整备份恢复已完成');
+  assert.match(projected.label, /缺失或损坏/);
+  assert.match(projected.detail, /2 份引用对象缺失或损坏/);
+  assert.match(projected.missingWarning ?? '', /2 份/);
+  assert.deepEqual(projected.missingBlobs, missingBlobs);
+
+  let state = initialDataManagementState();
+  state = reduceDataManagement(state, { type: 'beginInspect' });
+  state = reduceDataManagement(state, { type: 'finishInspect', inspection: VALID_INSPECTION });
+  state = reduceDataManagement(state, { type: 'beginRestore' });
+  state = reduceDataManagement(state, { type: 'finishRestore', outcome: restoredWithGaps });
+  assert.equal(state.restored, true);
+  assert.match(state.restoreNotice?.label ?? '', /缺失或损坏/);
+  assert.deepEqual(state.restoreMissingBlobs, missingBlobs);
+  assert.match(state.restoreMissingWarning ?? '', /2 份/);
 });
 
 test('reduceDataManagement handles create, cancel, inspect, Q6 refusal, and restore transitions cleanly', () => {

@@ -882,10 +882,15 @@ impl Host {
         source: StoreCorruptionSource,
     ) -> CoreStoreCorruption {
         let corruption = self.corruption.trip(findings, source);
+        self.sync_read_only_halt();
+        corruption
+    }
+
+    /// 独立只读连接触发 `StoreCorruptionGate` 后同步将主连接切为 `PRAGMA query_only = ON`。
+    fn sync_read_only_halt(&self) {
         if let Ok(store) = CoreStore::lock(self.workbench.store()) {
             store.enter_read_only_halt();
         }
-        corruption
     }
 
     /// 用户主动核对核心库完整性（票 152、票 19 Q13）：
@@ -940,34 +945,28 @@ impl Host {
     }
 
     /// 核心库历史全文检索（票 153、票 19 Q19、D1；票 152 运行期损坏捕获）：
-    /// 在阻塞线程经独立只读 WAL 连接执行，不占主写锁；若命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB`
-    /// 立即触发运行中损坏停写闸门，防止独立只读连接绕过损坏检测。
+    /// 在阻塞线程经共享 `ObservedReadOnlyConn` 执行，不占主写锁；若命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB`
+    /// 由共享观测器立即触发 `StoreCorruptionGate`。
     pub async fn search_history(
         &self,
         query: &durio_protocol::app::HistorySearchQuery,
     ) -> Result<durio_protocol::app::HistorySearchResult, String> {
         let db_path = self.area.core_db();
         let query = query.clone();
-        let result =
-            tokio::task::spawn_blocking(move || crate::store::search_history_at(&db_path, &query))
-                .await
-                .map_err(|e| format!("历史搜索任务未完成：{e}"))?;
-        match result {
-            Ok(found) => Ok(found),
-            Err(error) => {
-                if CoreStore::is_corruption_error(&error) {
-                    self.halt_on_corruption(
-                        vec![error.to_string()],
-                        StoreCorruptionSource::Runtime,
-                    );
-                }
-                Err(format!("历史搜索失败：{error}"))
-            }
+        let corruption = self.corruption.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            crate::store::search_history_observed(&db_path, &query, Some(corruption))
+        })
+        .await
+        .map_err(|e| format!("历史搜索任务未完成：{e}"))?;
+        if self.corruption.is_halted() {
+            self.sync_read_only_halt();
         }
+        result.map_err(|error| format!("历史搜索失败：{error}"))
     }
 
-    /// 创建完整备份（票 151）：与 `restore_from_full_backup` 共用序列化锁，并核查退出／受理状态，
-    /// 避免只读快照 `VACUUM INTO` 期间被并发恢复或停机移旁 `core.db`。
+    /// 创建完整备份（票 151；票 152 运行期损坏捕获）：与 `restore_from_full_backup` 共用序列化锁，
+    /// 核查退出／受理状态，并通过共享 `ObservedReadOnlyConn` 接入 `StoreCorruptionGate`。
     pub async fn create_full_backup(
         &self,
         parent_dir: &Path,
@@ -988,12 +987,24 @@ impl Host {
         let (area, blobs, protected, _) = self.backup_parts();
         let parent = parent_dir.to_path_buf();
         let version = app_version.to_owned();
-        tokio::task::spawn_blocking(move || {
+        let corruption = self.corruption.clone();
+        let result = tokio::task::spawn_blocking(move || {
             let _guard = guard;
-            crate::full_backup::create_backup(&area, &blobs, &protected, &parent, &version)
+            crate::full_backup::create_backup_observed(
+                &area,
+                &blobs,
+                &protected,
+                &parent,
+                &version,
+                Some(corruption),
+            )
         })
         .await
-        .map_err(|e| format!("创建完整备份任务未完成：{e}"))?
+        .map_err(|e| format!("创建完整备份任务未完成：{e}"))?;
+        if self.corruption.is_halted() {
+            self.sync_read_only_halt();
+        }
+        result
     }
 
     /// 纯只读检验完整备份（票 151）。
@@ -3920,6 +3931,129 @@ mod tests {
         let Launched::Blocked(blocked) = start_on(data.path()).await else {
             panic!("next start must enter BlockedStartup after search_history corruption halt");
         };
+        assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
+        blocked.shutdown();
+    }
+
+    /// 票 151↔152：`Host::create_full_backup` 经共享 `ObservedReadOnlyConn` 执行 `VACUUM INTO`；
+    /// 若命中损坏页（`SQLITE_CORRUPT`），必须立即触发 `StoreCorruptionSource::Runtime` 停写闸门、
+    /// 写 `corrupt:<pid>`、发 `UiEvent::StoreCorruption`、拒绝后续写入并在重启后进入启动恢复门禁。
+    #[tokio::test]
+    async fn create_full_backup_hitting_corrupt_page_trips_runtime_write_halt() {
+        let data = tempfile::tempdir().unwrap();
+        let ws_dir = tempfile::tempdir().unwrap();
+        let other_ws = tempfile::tempdir().unwrap();
+        let backup_out = tempfile::tempdir().unwrap();
+
+        {
+            let Launched::Ready(host) = start_on(data.path()).await else {
+                panic!("fresh start must succeed");
+            };
+            {
+                let mut store = CoreStore::lock(host.workbench.store()).unwrap();
+                let ws = store
+                    .register_workspace(ws_dir.path().to_str().unwrap())
+                    .unwrap();
+                let binding = durio_protocol::app::ProviderBinding {
+                    agent_provider: "pi-sdk".into(),
+                    sdk_package: "pkg".into(),
+                    sdk_version: "1".into(),
+                    adapter_version: "1".into(),
+                    service_id: None,
+                    model_service: "svc".into(),
+                    model_id: "m".into(),
+                    protocol: "openai-responses".into(),
+                    upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                    relay_endpoint: "http://127.0.0.1:2/runs/r/v1".into(),
+                    credential_source: None,
+                    model_source: None,
+                    parameters: None,
+                };
+                store
+                    .accept_run(crate::store::NewRun {
+                        run_id: "r-backup-corrupt",
+                        workspace_id: &ws.id,
+                        input: "backup corruption probe",
+                        binding: &binding,
+                    })
+                    .unwrap();
+                store
+                    .finish_run(
+                        "r-backup-corrupt",
+                        &durio_protocol::app::RunStatus::Completed,
+                        Some("probe reply"),
+                    )
+                    .unwrap();
+            }
+            host.shutdown().await;
+        }
+
+        // 干净退出后定点破坏 `turn` 数据表根页（页 1 与 sqlite_schema 保持完好，故重启进入主界面）。
+        corrupt_table_root_page(&data.path().join("core.db"), "turn");
+
+        let (Launched::Ready(host), events) = start_on_capturing(data.path()).await else {
+            panic!("clean exit with intact header/schema enters Ready");
+        };
+        assert_eq!(host.store_corruption_status(), None);
+
+        let err = host
+            .create_full_backup(backup_out.path(), "0.1.0")
+            .await
+            .unwrap_err();
+        assert!(
+            err.contains("malformed") || err.contains("corrupt"),
+            "expected SQLITE_CORRUPT from create_full_backup: {err}"
+        );
+        assert_eq!(
+            std::fs::read_dir(backup_out.path()).unwrap().count(),
+            0,
+            "failed backup must clean up staging directory and leave no artifact"
+        );
+
+        let status = host
+            .store_corruption_status()
+            .expect("create_full_backup SQLITE_CORRUPT must trip StoreCorruptionGate");
+        assert_eq!(status.source, StoreCorruptionSource::Runtime);
+        assert!(
+            events
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, UiEvent::StoreCorruption(c) if c.source == StoreCorruptionSource::Runtime)),
+            "UiEvent::StoreCorruption(Runtime) must be emitted"
+        );
+        assert!(
+            std::fs::read_to_string(data.path().join("exit.marker"))
+                .unwrap()
+                .starts_with("corrupt:")
+        );
+        let write_err = CoreStore::lock(host.workbench.store())
+            .unwrap()
+            .register_workspace(other_ws.path().to_str().unwrap())
+            .unwrap_err();
+        assert!(
+            write_err.to_string().contains("停写保护态")
+                || write_err.to_string().contains("readonly"),
+            "subsequent write must be refused after create_full_backup halt: {write_err}"
+        );
+        let second_backup_err = host
+            .create_full_backup(backup_out.path(), "0.1.0")
+            .await
+            .unwrap_err();
+        assert!(
+            second_backup_err.contains("停写保护态"),
+            "subsequent backup must be refused while halted: {second_backup_err}"
+        );
+
+        host.shutdown().await;
+        drop(host);
+        let Launched::Blocked(blocked) = start_on(data.path()).await else {
+            panic!("next start must enter BlockedStartup after create_full_backup corruption halt");
+        };
+        assert!(matches!(
+            blocked.report.previous_exit,
+            PreviousExit::CorruptHalt { .. }
+        ));
         assert!(matches!(blocked.report.store, StoreStartup::Damaged { .. }));
         blocked.shutdown();
     }
