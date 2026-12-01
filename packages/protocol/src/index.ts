@@ -888,7 +888,7 @@ export type ProjectWatchState = { projectId: string | null, workspaces: Array<Wo
 export type EntryKind = "file" | "directory" | "link" | "other";
 
 /**
- * 文件树中的一项（票 22「文件树」、票 52）。
+ * 文件树中的一项（票 22「文件树」、票 52、票 158）。
  */
 export type TreeEntry = { name: string, 
 /**
@@ -900,9 +900,13 @@ path: string, kind: EntryKind,
  */
 ignored: boolean, 
 /**
- * 列出时路径上的对象（卷内编号）。重命名、删除前宿主按它核对路径上仍是同一个对象。
+ * 列出时路径上的对象（卷内编号）。重命名、移动、删除前宿主按它核对路径上仍是同一个对象。
  */
-object: string, };
+object: string, 
+/**
+ * 若该目录本身是另一个已登记（未移除）的 Workspace 根目录，标明其 Workspace ID（票 158）。
+ */
+subWorkspaceId?: string, };
 
 /**
  * 列出 Workspace 中的一个目录（懒加载，每次只列一层）。
@@ -910,15 +914,69 @@ object: string, };
 export type ListDirectory = { "outcome": "listed", path: string, entries: Array<TreeEntry>, total: number, unnamed: number, } | { "outcome": "notListed", path: string, reason: FileRefusal, };
 
 /**
- * 用户在文件树中的一次文件操作（票 22「用户文件操作」）。路径都相对当前 Workspace 根目录；
+ * 用户在文件树中的一次文件操作（票 22「用户文件操作」、票 158）。路径都相对当前 Workspace 根目录；
  * `object` 是列出时看到的对象，宿主操作前核对。用户动作，不属于 Agent 改动批次。
  */
-export type FileOperation = { "kind": "createFile", parent: string, name: string, } | { "kind": "createDirectory", parent: string, name: string, } | { "kind": "rename", path: string, object: string, name: string, } | { "kind": "delete", path: string, object: string, };
+export type FileOperation = { "kind": "createFile", parent: string, name: string, } | { "kind": "createDirectory", parent: string, name: string, } | { "kind": "rename", path: string, object: string, name: string, } | { "kind": "move", path: string, object: string, targetDir: string, } | { "kind": "delete", path: string, object: string, };
 
 /**
  * 文件操作的实际结果。只有 `Done` 时磁盘有变化；其余都没有改动任何东西，`Failed` 以系统报告为准。
  */
-export type FileOperationOutcome = { "outcome": "done", path: string, absolute: string, previous: string | null, } | { "outcome": "exists", path: string, } | { "outcome": "changed", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "failed", problem: FileProblem, };
+export type FileOperationOutcome = { "outcome": "done", path: string, absolute: string, previous: string | null, } | { "outcome": "exists", path: string, } | { "outcome": "changed", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "crossWorkspace", sourceWorkspaceId: string, targetWorkspaceId: string, } | { "outcome": "intoSelfOrDescendant", path: string, targetDir: string, } | { "outcome": "sameParent", path: string, targetDir: string, } | { "outcome": "subWorkspaceRoot", path: string, workspaceId: string, } | { "outcome": "targetNotDirectory", targetDir: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "failed", problem: FileProblem, };
+
+/**
+ * 批量文件操作中的单个目标项：显式绑定所属 Workspace、相对路径与列出时的对象身份（票 158）。
+ */
+export type BatchFileItem = { workspaceId: string, path: string, object: string, };
+
+/**
+ * 同一 Workspace 内的批量移动请求（票 158）：显式绑定来源与目标 Workspace；跨工作目录由宿主整批拒绝。
+ */
+export type BatchMoveRequest = { sourceWorkspaceId: string, targetWorkspaceId: string, 
+/**
+ * 目标目录相对 `target_workspace_id` 根目录的路径（空串表示根目录）。
+ */
+targetDir: string, 
+/**
+ * 列出目标目录时观察到的对象身份（可选；提供时临发布前核对，未变更才执行）。
+ */
+targetDirObject?: string, items: Array<BatchFileItem>, };
+
+/**
+ * 批量移到废纸篓请求（票 158）：每项绑定所属 Workspace，按路径分量在同 Workspace 内折叠冗余子项。
+ */
+export type BatchDeleteRequest = { items: Array<BatchFileItem>, };
+
+/**
+ * 批量移动中单项成功的新旧路径映射（票 158）。
+ */
+export type BatchMovedItem = { workspaceId: string, fromPath: string, toPath: string, fromAbsolute: string, toAbsolute: string, };
+
+/**
+ * 批量移到废纸篓中单项成功的路径记录（票 158）。
+ */
+export type BatchDeletedItem = { workspaceId: string, path: string, absolute: string, };
+
+/**
+ * 批量操作中单项跳过或失败的原因（票 158）。
+ */
+export type BatchFailedItem = { workspaceId: string, path: string, outcome: FileOperationOutcome, };
+
+/**
+ * 批量操作中被同一 Workspace 内已选祖先目录折叠的冗余子项（票 158）。
+ * 若所依附的祖先目录失败，`ancestor_succeeded` 为 false，该子项绝不计入成功清单。
+ */
+export type BatchFoldedItem = { workspaceId: string, path: string, coveredBy: string, ancestorSucceeded: boolean, };
+
+/**
+ * 批量移动结果（票 158）：跨工作目录整批拒绝；同工作目录逐项返回成功映射、失败原因与折叠子项。
+ */
+export type BatchMoveOutcome = { "outcome": "crossWorkspace", sourceWorkspaceId: string, targetWorkspaceId: string, } | { "outcome": "completed", workspaceId: string, targetDir: string, succeeded: Array<BatchMovedItem>, failed: Array<BatchFailedItem>, folded: Array<BatchFoldedItem>, };
+
+/**
+ * 批量移到废纸篓结果（票 158）：逐项返回成功移入废纸篓的路径、跳过／失败原因与折叠子项。
+ */
+export type BatchDeleteOutcome = { succeeded: Array<BatchDeletedItem>, failed: Array<BatchFailedItem>, folded: Array<BatchFoldedItem>, };
 
 /**
  * 快速打开与全局搜索的范围（票 146）：默认当前工作目录，也可切换为整个项目。

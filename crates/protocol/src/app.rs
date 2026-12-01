@@ -1143,7 +1143,7 @@ pub enum EntryKind {
     Other,
 }
 
-/// 文件树中的一项（票 22「文件树」、票 52）。
+/// 文件树中的一项（票 22「文件树」、票 52、票 158）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeEntry {
@@ -1153,8 +1153,12 @@ pub struct TreeEntry {
     pub kind: EntryKind,
     /// 命中忽略规则或 durio 默认排除：淡色显示、默认折叠，仍可展开与操作。
     pub ignored: bool,
-    /// 列出时路径上的对象（卷内编号）。重命名、删除前宿主按它核对路径上仍是同一个对象。
+    /// 列出时路径上的对象（卷内编号）。重命名、移动、删除前宿主按它核对路径上仍是同一个对象。
     pub object: String,
+    /// 若该目录本身是另一个已登记（未移除）的 Workspace 根目录，标明其 Workspace ID（票 158）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sub_workspace_id: Option<String>,
 }
 
 /// 列出 Workspace 中的一个目录（懒加载，每次只列一层）。
@@ -1181,7 +1185,7 @@ pub enum ListDirectory {
     },
 }
 
-/// 用户在文件树中的一次文件操作（票 22「用户文件操作」）。路径都相对当前 Workspace 根目录；
+/// 用户在文件树中的一次文件操作（票 22「用户文件操作」、票 158）。路径都相对当前 Workspace 根目录；
 /// `object` 是列出时看到的对象，宿主操作前核对。用户动作，不属于 Agent 改动批次。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
@@ -1205,6 +1209,12 @@ pub enum FileOperation {
         object: String,
         name: String,
     },
+    /// 同一 Workspace 内跨目录移动到 `target_dir`（空串为根目录），保留原名称（票 158）。
+    Move {
+        path: String,
+        object: String,
+        target_dir: String,
+    },
     /// 移到废纸篓（可在访达中恢复），不永久删除。
     Delete {
         path: String,
@@ -1220,7 +1230,7 @@ pub enum FileOperation {
     rename_all_fields = "camelCase"
 )]
 pub enum FileOperationOutcome {
-    /// 完成。`path`／`absolute` 是新建或改名后的位置（删除时为原位置）；改名时 `previous` 是原来的绝对路径。
+    /// 完成。`path`／`absolute` 是新建、改名或移动后的位置（删除时为原位置）；改名与移动时 `previous` 是原来的绝对路径。
     Done {
         path: String,
         absolute: String,
@@ -1230,13 +1240,37 @@ pub enum FileOperationOutcome {
     Exists {
         path: String,
     },
-    /// 列出之后这个路径上的对象已不在或换成了别的：没有操作，请刷新后再试。
+    /// 列出之后这个路径上的对象（或目标目录）已不在或换成了别的：没有操作，请刷新后再试。
     Changed {
         path: String,
     },
     /// 目标不在当前 Workspace 内（经链接指向外部）：没有操作。
     OutsideWorkspace {
         path: String,
+    },
+    /// 跨工作目录移动被拒绝（票 158）：不支持跨工作目录移动。
+    CrossWorkspace {
+        source_workspace_id: String,
+        target_workspace_id: String,
+    },
+    /// 试图把目录移入自身或其子孙目录（票 158）：循环移动被拒绝。
+    IntoSelfOrDescendant {
+        path: String,
+        target_dir: String,
+    },
+    /// 目标目录与原父目录相同（票 158）：无需移动，没有操作。
+    SameParent {
+        path: String,
+        target_dir: String,
+    },
+    /// 源路径是（或包含）已登记的子 Workspace 根目录（票 158）：拒绝移动或删除。
+    SubWorkspaceRoot {
+        path: String,
+        workspace_id: String,
+    },
+    /// 目标位置不是目录（票 158）：无法移入。
+    TargetNotDirectory {
+        target_dir: String,
     },
     Refused {
         reason: FileRefusal,
@@ -1245,6 +1279,107 @@ pub enum FileOperationOutcome {
     Failed {
         problem: FileProblem,
     },
+}
+
+/// 批量文件操作中的单个目标项：显式绑定所属 Workspace、相对路径与列出时的对象身份（票 158）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFileItem {
+    pub workspace_id: String,
+    pub path: String,
+    pub object: String,
+}
+
+/// 同一 Workspace 内的批量移动请求（票 158）：显式绑定来源与目标 Workspace；跨工作目录由宿主整批拒绝。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchMoveRequest {
+    pub source_workspace_id: String,
+    pub target_workspace_id: String,
+    /// 目标目录相对 `target_workspace_id` 根目录的路径（空串表示根目录）。
+    pub target_dir: String,
+    /// 列出目标目录时观察到的对象身份（可选；提供时临发布前核对，未变更才执行）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub target_dir_object: Option<String>,
+    pub items: Vec<BatchFileItem>,
+}
+
+/// 批量移到废纸篓请求（票 158）：每项绑定所属 Workspace，按路径分量在同 Workspace 内折叠冗余子项。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchDeleteRequest {
+    pub items: Vec<BatchFileItem>,
+}
+
+/// 批量移动中单项成功的新旧路径映射（票 158）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchMovedItem {
+    pub workspace_id: String,
+    pub from_path: String,
+    pub to_path: String,
+    pub from_absolute: String,
+    pub to_absolute: String,
+}
+
+/// 批量移到废纸篓中单项成功的路径记录（票 158）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchDeletedItem {
+    pub workspace_id: String,
+    pub path: String,
+    pub absolute: String,
+}
+
+/// 批量操作中单项跳过或失败的原因（票 158）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFailedItem {
+    pub workspace_id: String,
+    pub path: String,
+    pub outcome: FileOperationOutcome,
+}
+
+/// 批量操作中被同一 Workspace 内已选祖先目录折叠的冗余子项（票 158）。
+/// 若所依附的祖先目录失败，`ancestor_succeeded` 为 false，该子项绝不计入成功清单。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchFoldedItem {
+    pub workspace_id: String,
+    pub path: String,
+    pub covered_by: String,
+    pub ancestor_succeeded: bool,
+}
+
+/// 批量移动结果（票 158）：跨工作目录整批拒绝；同工作目录逐项返回成功映射、失败原因与折叠子项。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum BatchMoveOutcome {
+    CrossWorkspace {
+        source_workspace_id: String,
+        target_workspace_id: String,
+    },
+    Completed {
+        workspace_id: String,
+        target_dir: String,
+        succeeded: Vec<BatchMovedItem>,
+        failed: Vec<BatchFailedItem>,
+        folded: Vec<BatchFoldedItem>,
+    },
+}
+
+/// 批量移到废纸篓结果（票 158）：逐项返回成功移入废纸篓的路径、跳过／失败原因与折叠子项。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchDeleteOutcome {
+    pub succeeded: Vec<BatchDeletedItem>,
+    pub failed: Vec<BatchFailedItem>,
+    pub folded: Vec<BatchFoldedItem>,
 }
 
 /// 快速打开与全局搜索的范围（票 146）：默认当前工作目录，也可切换为整个项目。

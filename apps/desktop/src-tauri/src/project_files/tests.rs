@@ -1415,3 +1415,1163 @@ async fn multi_root_list_files_and_search_attribute_provenance_accumulate_limits
     assert_eq!(limited_stats.limit, Some(SearchLimit::Files));
     assert_eq!(limited_stats.skipped_workspaces.len(), 1);
 }
+
+// —— 票 158：同 Workspace 跨目录移动与多选批量操作 ——
+
+#[tokio::test]
+async fn move_succeeds_for_files_directories_and_root_targets_and_records_two_phase_intent_outcome()
+{
+    let fx = fx().await;
+    fx.put("src/a.txt", b"hello");
+    fx.put("pkg/sub/index.ts", b"export const x = 1;");
+    fx.dir("dst");
+    let ws_id = fx.workbench.current().unwrap().unwrap().workspace.id;
+
+    let moved_file = fx.perform(FileOperation::Move {
+        path: "src/a.txt".to_owned(),
+        object: fx.object("src/a.txt"),
+        target_dir: "dst".to_owned(),
+    });
+    assert_eq!(
+        moved_file,
+        done(
+            "dst/a.txt",
+            fx.shown("dst/a.txt"),
+            Some(fx.shown("src/a.txt"))
+        )
+    );
+    assert!(!fx.ws.join("src/a.txt").exists());
+    assert_eq!(std::fs::read(fx.ws.join("dst/a.txt")).unwrap(), b"hello");
+
+    let moved_dir = fx.perform(FileOperation::Move {
+        path: "pkg".to_owned(),
+        object: fx.object("pkg"),
+        target_dir: "dst".to_owned(),
+    });
+    assert_eq!(
+        moved_dir,
+        done("dst/pkg", fx.shown("dst/pkg"), Some(fx.shown("pkg")))
+    );
+    assert!(!fx.ws.join("pkg").exists());
+    assert_eq!(
+        std::fs::read(fx.ws.join("dst/pkg/sub/index.ts")).unwrap(),
+        b"export const x = 1;"
+    );
+
+    let moved_to_root = fx.perform(FileOperation::Move {
+        path: "dst/a.txt".to_owned(),
+        object: fx.object("dst/a.txt"),
+        target_dir: String::new(),
+    });
+    assert_eq!(
+        moved_to_root,
+        done("a.txt", fx.shown("a.txt"), Some(fx.shown("dst/a.txt")))
+    );
+    assert_eq!(std::fs::read(fx.ws.join("a.txt")).unwrap(), b"hello");
+
+    // 核对两段式意图-结果日志。
+    let ops = fx.operations();
+    assert_eq!(ops.len(), 3);
+    assert_eq!(ops[0].0, ws_id);
+    assert!(matches!(
+        ops[0].1,
+        FileOperation::Move {
+            ref path,
+            ref target_dir,
+            ..
+        } if path == "src/a.txt" && target_dir == "dst"
+    ));
+    assert_eq!(ops[0].2, Some(moved_file));
+
+    // 若意图无法写入核心库，绝不执行磁盘移动。
+    fx.inject(
+        "CREATE TRIGGER fail_file_op BEFORE INSERT ON file_operation
+         BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+    );
+    let unrecorded = fx.perform(FileOperation::Move {
+        path: "a.txt".to_owned(),
+        object: fx.object("a.txt"),
+        target_dir: "dst".to_owned(),
+    });
+    assert!(matches!(
+        unrecorded,
+        FileOperationOutcome::Refused {
+            reason: FileRefusal::NotRecorded { .. }
+        }
+    ));
+    assert!(fx.ws.join("a.txt").exists());
+    assert!(!fx.ws.join("dst/a.txt").exists());
+}
+
+#[tokio::test]
+async fn move_rejects_cycles_same_parent_existing_target_non_directory_target_and_changed_object() {
+    let fx = fx().await;
+    fx.put("dir/sub/inner.txt", b"inner");
+    fx.put("src/a.txt", b"src-a");
+    fx.put("dst/a.txt", b"dst-existing");
+    fx.put("top.txt", b"top");
+    fx.put("not_a_dir.txt", b"file");
+    symlink("dir/sub", fx.ws.join("alias_sub")).unwrap();
+    symlink("src", fx.ws.join("alias_src")).unwrap();
+
+    // 循环：目录移入自身、移入子孙目录、经内部 symlink 移入子孙目录。
+    let dir_obj = fx.object("dir");
+    for target in ["dir", "dir/sub", "alias_sub"] {
+        assert_eq!(
+            fx.perform(FileOperation::Move {
+                path: "dir".to_owned(),
+                object: dir_obj.clone(),
+                target_dir: target.to_owned(),
+            }),
+            FileOperationOutcome::IntoSelfOrDescendant {
+                path: "dir".to_owned(),
+                target_dir: target.to_owned(),
+            },
+            "cycle move into {target} must be rejected"
+        );
+    }
+
+    // 空操作：移动到原父目录（含根目录与指向原父目录的内部 symlink）。
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "src/a.txt".to_owned(),
+            object: fx.object("src/a.txt"),
+            target_dir: "src".to_owned(),
+        }),
+        FileOperationOutcome::SameParent {
+            path: "src/a.txt".to_owned(),
+            target_dir: "src".to_owned(),
+        }
+    );
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "src/a.txt".to_owned(),
+            object: fx.object("src/a.txt"),
+            target_dir: "alias_src".to_owned(),
+        }),
+        FileOperationOutcome::SameParent {
+            path: "src/a.txt".to_owned(),
+            target_dir: "alias_src".to_owned(),
+        }
+    );
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "top.txt".to_owned(),
+            object: fx.object("top.txt"),
+            target_dir: String::new(),
+        }),
+        FileOperationOutcome::SameParent {
+            path: "top.txt".to_owned(),
+            target_dir: String::new(),
+        }
+    );
+
+    // 禁覆盖：排他改名拒绝覆盖已存在目标。
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "src/a.txt".to_owned(),
+            object: fx.object("src/a.txt"),
+            target_dir: "dst".to_owned(),
+        }),
+        FileOperationOutcome::Exists {
+            path: "dst/a.txt".to_owned(),
+        }
+    );
+    assert_eq!(std::fs::read(fx.ws.join("src/a.txt")).unwrap(), b"src-a");
+    assert_eq!(
+        std::fs::read(fx.ws.join("dst/a.txt")).unwrap(),
+        b"dst-existing"
+    );
+
+    // 目标不是目录。
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "top.txt".to_owned(),
+            object: fx.object("top.txt"),
+            target_dir: "not_a_dir.txt".to_owned(),
+        }),
+        FileOperationOutcome::TargetNotDirectory {
+            target_dir: "not_a_dir.txt".to_owned(),
+        }
+    );
+
+    // 源对象已变。
+    let stale_obj = fx.object("top.txt");
+    std::fs::remove_file(fx.ws.join("top.txt")).unwrap();
+    fx.put("placeholder.txt", b"p");
+    fx.put("top.txt", b"replaced");
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "top.txt".to_owned(),
+            object: stale_obj,
+            target_dir: "dst".to_owned(),
+        }),
+        FileOperationOutcome::Changed {
+            path: "top.txt".to_owned(),
+        }
+    );
+    assert_eq!(std::fs::read(fx.ws.join("top.txt")).unwrap(), b"replaced");
+    assert!(!fx.ws.join("dst/top.txt").exists());
+}
+
+#[tokio::test]
+async fn move_handles_symlinks_safely_and_blocks_protected_dirs_and_escape() {
+    let fx = fx().await;
+    let secret = fx.outside.join("secret.txt");
+    std::fs::write(&secret, b"keep-outside").unwrap();
+    fx.dir("dst");
+    fx.put("a.txt", b"a");
+    symlink(&secret, fx.ws.join("link_out")).unwrap();
+    symlink(fx.ws.join("dst"), fx.ws.join("link_to_dst")).unwrap();
+    symlink(&fx.outside, fx.ws.join("escape_dir")).unwrap();
+    symlink(fx.home.join("Library/Keychains"), fx.ws.join("keys_dir")).unwrap();
+
+    // 移动源 symlink 只移动链接本身，不跟随目标。
+    let moved_link = fx.perform(FileOperation::Move {
+        path: "link_out".to_owned(),
+        object: fx.object("link_out"),
+        target_dir: "dst".to_owned(),
+    });
+    assert_eq!(
+        moved_link,
+        done(
+            "dst/link_out",
+            fx.shown("dst/link_out"),
+            Some(fx.shown("link_out"))
+        )
+    );
+    assert!(!fx.ws.join("link_out").exists());
+    let moved_meta = std::fs::symlink_metadata(fx.ws.join("dst/link_out")).unwrap();
+    assert!(moved_meta.file_type().is_symlink());
+    assert_eq!(
+        std::fs::read_link(fx.ws.join("dst/link_out")).unwrap(),
+        secret
+    );
+    assert_eq!(std::fs::read(&secret).unwrap(), b"keep-outside");
+
+    // 指向目录的 symlink 移入其目标目录时，只移动链接本身，不误判为目录循环。
+    let moved_dir_link = fx.perform(FileOperation::Move {
+        path: "link_to_dst".to_owned(),
+        object: fx.object("link_to_dst"),
+        target_dir: "dst".to_owned(),
+    });
+    assert_eq!(
+        moved_dir_link,
+        done(
+            "dst/link_to_dst",
+            fx.shown("dst/link_to_dst"),
+            Some(fx.shown("link_to_dst"))
+        )
+    );
+    assert!(
+        std::fs::symlink_metadata(fx.ws.join("dst/link_to_dst"))
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+
+    // 目标目录路径上的 symlink 逃出 Workspace 根时拒绝。
+    let a_obj = fx.object("a.txt");
+    for escaped in ["escape_dir", "escape_dir/nested"] {
+        assert!(
+            matches!(
+                fx.perform(FileOperation::Move {
+                    path: "a.txt".to_owned(),
+                    object: a_obj.clone(),
+                    target_dir: escaped.to_owned(),
+                }),
+                FileOperationOutcome::OutsideWorkspace { .. }
+            ),
+            "target {escaped} must be rejected as OutsideWorkspace"
+        );
+    }
+
+    // 目标目录指向 ProtectedDirs 时以 ControlData 拒绝。
+    assert_eq!(
+        fx.perform(FileOperation::Move {
+            path: "a.txt".to_owned(),
+            object: a_obj,
+            target_dir: "keys_dir".to_owned(),
+        }),
+        refused(FileRefusal::ControlData)
+    );
+    assert!(fx.ws.join("a.txt").exists());
+    assert!(!fx.outside.join("a.txt").exists());
+}
+
+#[tokio::test]
+async fn move_rename_and_delete_reject_registered_sub_workspace_root_and_listing_marks_it() {
+    use durio_protocol::app::AddWorkspace;
+
+    let fx = bare();
+    let parent_root = fx.ws.clone();
+    let sub_root = parent_root.join("packages/sub");
+    std::fs::create_dir_all(&sub_root).unwrap();
+    std::fs::create_dir_all(parent_root.join("packages/other")).unwrap();
+    std::fs::create_dir_all(parent_root.join("dst")).unwrap();
+    std::fs::write(sub_root.join("README.md"), b"sub").unwrap();
+    symlink(&sub_root, parent_root.join("link_sub")).unwrap();
+
+    let OpenWorkspace::Opened {
+        view: ws_parent,
+        project,
+        ..
+    } = fx
+        .workbench
+        .open(async { Ok(Some(parent_root.clone())) })
+        .await
+    else {
+        panic!("parent workspace opens");
+    };
+    let AddWorkspace::Added { view: ws_sub, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(sub_root.clone())) })
+        .await
+    else {
+        panic!("sub workspace adds");
+    };
+
+    // 列表区分已登记子 Workspace 与普通子目录。
+    let ListDirectory::Listed { entries, .. } = fx
+        .files
+        .list_directory_in(Some(&ws_parent.workspace.id), "packages")
+        .unwrap()
+    else {
+        panic!("packages lists");
+    };
+    let sub_entry = entries.iter().find(|e| e.name == "sub").unwrap();
+    let other_entry = entries.iter().find(|e| e.name == "other").unwrap();
+    assert_eq!(
+        sub_entry.sub_workspace_id.as_deref(),
+        Some(ws_sub.workspace.id.as_str())
+    );
+    assert_eq!(other_entry.sub_workspace_id, None);
+
+    // 拒绝移动、重命名或删除已登记子 Workspace 根目录本身及其包含祖先。
+    assert_eq!(
+        fx.files
+            .perform_in(
+                Some(&ws_parent.workspace.id),
+                &FileOperation::Move {
+                    path: "packages/sub".to_owned(),
+                    object: sub_entry.object.clone(),
+                    target_dir: "dst".to_owned(),
+                }
+            )
+            .unwrap(),
+        FileOperationOutcome::SubWorkspaceRoot {
+            path: "packages/sub".to_owned(),
+            workspace_id: ws_sub.workspace.id.clone(),
+        }
+    );
+    let packages_obj = fx.object("packages");
+    assert_eq!(
+        fx.files
+            .perform_in(
+                Some(&ws_parent.workspace.id),
+                &FileOperation::Move {
+                    path: "packages".to_owned(),
+                    object: packages_obj,
+                    target_dir: "dst".to_owned(),
+                }
+            )
+            .unwrap(),
+        FileOperationOutcome::SubWorkspaceRoot {
+            path: "packages".to_owned(),
+            workspace_id: ws_sub.workspace.id.clone(),
+        }
+    );
+    assert_eq!(
+        fx.files
+            .perform_in(
+                Some(&ws_parent.workspace.id),
+                &FileOperation::Rename {
+                    path: "packages/sub".to_owned(),
+                    object: sub_entry.object.clone(),
+                    name: "sub2".to_owned(),
+                }
+            )
+            .unwrap(),
+        FileOperationOutcome::SubWorkspaceRoot {
+            path: "packages/sub".to_owned(),
+            workspace_id: ws_sub.workspace.id.clone(),
+        }
+    );
+    assert_eq!(
+        fx.files
+            .perform_in(
+                Some(&ws_parent.workspace.id),
+                &FileOperation::Delete {
+                    path: "packages/sub".to_owned(),
+                    object: sub_entry.object.clone(),
+                }
+            )
+            .unwrap(),
+        FileOperationOutcome::SubWorkspaceRoot {
+            path: "packages/sub".to_owned(),
+            workspace_id: ws_sub.workspace.id.clone(),
+        }
+    );
+
+    // 指向子 Workspace 的 symlink 只移动链接本身，允许移动。
+    let moved_link = fx
+        .files
+        .perform_in(
+            Some(&ws_parent.workspace.id),
+            &FileOperation::Move {
+                path: "link_sub".to_owned(),
+                object: fx.object("link_sub"),
+                target_dir: "dst".to_owned(),
+            },
+        )
+        .unwrap();
+    assert!(matches!(moved_link, FileOperationOutcome::Done { .. }));
+    assert!(sub_root.is_dir());
+
+    // 未登记为独立 Workspace 的嵌套 Git 仓库仍属于当前 Workspace 目录，允许同根移动。
+    let nested_repo = parent_root.join("nested-git");
+    std::fs::create_dir_all(nested_repo.join(".git")).unwrap();
+    std::fs::write(nested_repo.join("file.txt"), b"nested").unwrap();
+    let moved_nested = fx
+        .files
+        .perform_in(
+            Some(&ws_parent.workspace.id),
+            &FileOperation::Move {
+                path: "nested-git".to_owned(),
+                object: fx.object("nested-git"),
+                target_dir: "dst".to_owned(),
+            },
+        )
+        .unwrap();
+    assert!(matches!(
+        moved_nested,
+        FileOperationOutcome::Done { ref path, .. } if path == "dst/nested-git"
+    ));
+
+    // 软移除子 Workspace 后，不再受子 Workspace 保护，可正常移动。
+    fx.inject(&format!(
+        "UPDATE workspace SET removed_at = 99999 WHERE id = '{}';",
+        ws_sub.workspace.id
+    ));
+    let moved_after_remove = fx
+        .files
+        .perform_in(
+            Some(&ws_parent.workspace.id),
+            &FileOperation::Move {
+                path: "packages/sub".to_owned(),
+                object: sub_entry.object.clone(),
+                target_dir: "dst".to_owned(),
+            },
+        )
+        .unwrap();
+    assert!(matches!(
+        moved_after_remove,
+        FileOperationOutcome::Done { ref path, .. } if path == "dst/sub"
+    ));
+}
+
+#[tokio::test]
+async fn batch_move_rejects_cross_workspace_and_folds_component_wise_without_marking_folded_children_on_ancestor_failure()
+ {
+    use durio_protocol::app::{AddWorkspace, BatchFileItem, BatchMoveOutcome, BatchMoveRequest};
+
+    let fx = bare();
+    let root_a = fx.ws.clone();
+    let root_b = fx.outside.join("ws-b");
+    std::fs::create_dir_all(root_a.join("dir/sub")).unwrap();
+    std::fs::create_dir_all(root_a.join("dir-2")).unwrap();
+    std::fs::create_dir_all(root_a.join("dst/dir")).unwrap();
+    std::fs::create_dir_all(root_b.join("dst")).unwrap();
+    std::fs::write(root_a.join("dir/sub/a.ts"), b"a").unwrap();
+    std::fs::write(root_a.join("dir-2/b.ts"), b"b").unwrap();
+
+    let OpenWorkspace::Opened {
+        view: ws_a,
+        project,
+        ..
+    } = fx.workbench.open(async { Ok(Some(root_a.clone())) }).await
+    else {
+        panic!("ws_a opens");
+    };
+    let AddWorkspace::Added { view: ws_b, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(root_b.clone())) })
+        .await
+    else {
+        panic!("ws_b adds");
+    };
+
+    // 1. 显式跨 Workspace 移动被宿主整批拒绝且零副作用。
+    let cross = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_a.workspace.id.clone(),
+            target_workspace_id: ws_b.workspace.id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: None,
+            items: vec![BatchFileItem {
+                workspace_id: ws_a.workspace.id.clone(),
+                path: "dir-2/b.ts".to_owned(),
+                object: fx.object("dir-2/b.ts"),
+            }],
+        })
+        .unwrap();
+    assert_eq!(
+        cross,
+        BatchMoveOutcome::CrossWorkspace {
+            source_workspace_id: ws_a.workspace.id.clone(),
+            target_workspace_id: ws_b.workspace.id.clone(),
+        }
+    );
+    // 请求头同源但单项携带其他 Workspace 同样整批拒绝。
+    let mixed_item = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_a.workspace.id.clone(),
+            target_workspace_id: ws_a.workspace.id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: None,
+            items: vec![BatchFileItem {
+                workspace_id: ws_b.workspace.id.clone(),
+                path: "dst".to_owned(),
+                object: "obj".to_owned(),
+            }],
+        })
+        .unwrap();
+    assert_eq!(
+        mixed_item,
+        BatchMoveOutcome::CrossWorkspace {
+            source_workspace_id: ws_b.workspace.id.clone(),
+            target_workspace_id: ws_a.workspace.id.clone(),
+        }
+    );
+    assert!(fx.operations().is_empty());
+
+    // 2. 分量折叠：dir 折叠 dir/sub/a.ts，但绝不折叠 dir-2/b.ts；
+    //    且因 dst/dir 已存在导致 dir 失败，被折叠的 dir/sub/a.ts 绝不能记为成功。
+    let dir_obj = fx.object("dir");
+    let child_obj = fx.object("dir/sub/a.ts");
+    let sibling_obj = fx.object("dir-2/b.ts");
+    let dst_obj = fx.object("dst");
+
+    let BatchMoveOutcome::Completed {
+        succeeded,
+        failed,
+        folded,
+        ..
+    } = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_a.workspace.id.clone(),
+            target_workspace_id: ws_a.workspace.id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: Some(dst_obj),
+            items: vec![
+                // 故意把子项放前面，验证顺序无关折叠。
+                BatchFileItem {
+                    workspace_id: ws_a.workspace.id.clone(),
+                    path: "dir/sub/a.ts".to_owned(),
+                    object: child_obj.clone(),
+                },
+                BatchFileItem {
+                    workspace_id: ws_a.workspace.id.clone(),
+                    path: "dir".to_owned(),
+                    object: dir_obj.clone(),
+                },
+                BatchFileItem {
+                    workspace_id: ws_a.workspace.id.clone(),
+                    path: "dir-2/b.ts".to_owned(),
+                    object: sibling_obj,
+                },
+            ],
+        })
+        .unwrap()
+    else {
+        panic!("same-workspace batch move completes");
+    };
+
+    assert_eq!(succeeded.len(), 1);
+    assert_eq!(succeeded[0].from_path, "dir-2/b.ts");
+    assert_eq!(succeeded[0].to_path, "dst/b.ts");
+    assert_eq!(failed.len(), 1);
+    assert_eq!(failed[0].path, "dir");
+    assert_eq!(
+        failed[0].outcome,
+        FileOperationOutcome::Exists {
+            path: "dst/dir".to_owned()
+        }
+    );
+    assert_eq!(folded.len(), 1);
+    assert_eq!(folded[0].path, "dir/sub/a.ts");
+    assert_eq!(folded[0].covered_by, "dir");
+    assert!(
+        !folded[0].ancestor_succeeded,
+        "folded descendant must NEVER be reported as succeeded when ancestor failed"
+    );
+    assert!(root_a.join("dir/sub/a.ts").exists());
+    assert!(root_a.join("dst/b.ts").exists());
+
+    // 3. 移走冲突目录后重试，dir 成功，被折叠的 dir/sub/a.ts 才记为 ancestor_succeeded = true。
+    std::fs::remove_dir(root_a.join("dst/dir")).unwrap();
+    let BatchMoveOutcome::Completed {
+        succeeded,
+        failed,
+        folded,
+        ..
+    } = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_a.workspace.id.clone(),
+            target_workspace_id: ws_a.workspace.id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: Some(fx.object("dst")),
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_a.workspace.id.clone(),
+                    path: "dir".to_owned(),
+                    object: dir_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_a.workspace.id.clone(),
+                    path: "dir/sub/a.ts".to_owned(),
+                    object: child_obj,
+                },
+            ],
+        })
+        .unwrap()
+    else {
+        panic!("retry succeeds");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert_eq!(succeeded[0].from_path, "dir");
+    assert_eq!(succeeded[0].to_path, "dst/dir");
+    assert!(failed.is_empty());
+    assert_eq!(folded.len(), 1);
+    assert!(folded[0].ancestor_succeeded);
+    assert!(root_a.join("dst/dir/sub/a.ts").exists());
+}
+
+#[tokio::test]
+async fn batch_move_re_verifies_source_object_and_target_directory_identity_before_each_publication()
+ {
+    use durio_protocol::app::{BatchFileItem, BatchMoveOutcome, BatchMoveRequest};
+
+    let fx = fx().await;
+    let ws_id = fx.workbench.current().unwrap().unwrap().workspace.id;
+    fx.put("a.txt", b"a");
+    fx.put("b.txt", b"b");
+    fx.dir("dst");
+
+    // 场景 A：第 2 项临发布前源 object_id 变化 -> 仅第 1 项成功，第 2 项失败跳过。
+    let a_obj = fx.object("a.txt");
+    let b_obj = fx.object("b.txt");
+    let dst_obj = fx.object("dst");
+    let ws_dir = fx.ws.clone();
+    let BatchMoveOutcome::Completed {
+        succeeded, failed, ..
+    } = fx
+        .files
+        .batch_move_with_hook(
+            &BatchMoveRequest {
+                source_workspace_id: ws_id.clone(),
+                target_workspace_id: ws_id.clone(),
+                target_dir: "dst".to_owned(),
+                target_dir_object: Some(dst_obj),
+                items: vec![
+                    BatchFileItem {
+                        workspace_id: ws_id.clone(),
+                        path: "a.txt".to_owned(),
+                        object: a_obj,
+                    },
+                    BatchFileItem {
+                        workspace_id: ws_id.clone(),
+                        path: "b.txt".to_owned(),
+                        object: b_obj,
+                    },
+                ],
+            },
+            |index, _| {
+                if index == 1 {
+                    std::fs::remove_file(ws_dir.join("b.txt")).unwrap();
+                    std::fs::write(ws_dir.join("placeholder"), b"p").unwrap();
+                    std::fs::write(ws_dir.join("b.txt"), b"b-replaced").unwrap();
+                }
+            },
+        )
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert_eq!(succeeded[0].from_path, "a.txt");
+    assert_eq!(failed.len(), 1);
+    assert_eq!(failed[0].path, "b.txt");
+    assert_eq!(
+        failed[0].outcome,
+        FileOperationOutcome::Changed {
+            path: "b.txt".to_owned()
+        }
+    );
+    assert_eq!(std::fs::read(fx.ws.join("b.txt")).unwrap(), b"b-replaced");
+
+    // 场景 B：第 2 项临发布前目标目录被替换成新目录（目录身份变化） -> 拒绝把第 2 项移入冒名目录。
+    fx.put("c.txt", b"c");
+    fx.put("d.txt", b"d");
+    fx.dir("target");
+    let c_obj = fx.object("c.txt");
+    let d_obj = fx.object("d.txt");
+    let target_obj = fx.object("target");
+    let ws_dir = fx.ws.clone();
+    let BatchMoveOutcome::Completed {
+        succeeded, failed, ..
+    } = fx
+        .files
+        .batch_move_with_hook(
+            &BatchMoveRequest {
+                source_workspace_id: ws_id.clone(),
+                target_workspace_id: ws_id.clone(),
+                target_dir: "target".to_owned(),
+                target_dir_object: Some(target_obj),
+                items: vec![
+                    BatchFileItem {
+                        workspace_id: ws_id.clone(),
+                        path: "c.txt".to_owned(),
+                        object: c_obj,
+                    },
+                    BatchFileItem {
+                        workspace_id: ws_id.clone(),
+                        path: "d.txt".to_owned(),
+                        object: d_obj,
+                    },
+                ],
+            },
+            |index, _| {
+                if index == 1 {
+                    std::fs::rename(ws_dir.join("target"), ws_dir.join("target_old")).unwrap();
+                    std::fs::create_dir(ws_dir.join("target")).unwrap();
+                }
+            },
+        )
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert_eq!(succeeded[0].from_path, "c.txt");
+    assert_eq!(failed.len(), 1);
+    assert_eq!(failed[0].path, "d.txt");
+    assert_eq!(
+        failed[0].outcome,
+        FileOperationOutcome::Changed {
+            path: "target".to_owned()
+        }
+    );
+    assert!(fx.ws.join("d.txt").exists());
+    assert!(!fx.ws.join("target/d.txt").exists());
+
+    // 场景 C：未传 target_dir_object 时，批次初始目录身份仍会被拍下；中途替换目标目录同样拦截后续项。
+    fx.put("e.txt", b"e");
+    fx.put("f.txt", b"f");
+    fx.dir("dest_auto");
+    let e_obj = fx.object("e.txt");
+    let f_obj = fx.object("f.txt");
+    let ws_dir = fx.ws.clone();
+    let BatchMoveOutcome::Completed {
+        succeeded, failed, ..
+    } = fx
+        .files
+        .batch_move_with_hook(
+            &BatchMoveRequest {
+                source_workspace_id: ws_id.clone(),
+                target_workspace_id: ws_id.clone(),
+                target_dir: "dest_auto".to_owned(),
+                target_dir_object: None,
+                items: vec![
+                    BatchFileItem {
+                        workspace_id: ws_id.clone(),
+                        path: "e.txt".to_owned(),
+                        object: e_obj,
+                    },
+                    BatchFileItem {
+                        workspace_id: ws_id.clone(),
+                        path: "f.txt".to_owned(),
+                        object: f_obj,
+                    },
+                ],
+            },
+            |index, _| {
+                if index == 1 {
+                    std::fs::rename(ws_dir.join("dest_auto"), ws_dir.join("dest_auto_old"))
+                        .unwrap();
+                    std::fs::create_dir(ws_dir.join("dest_auto")).unwrap();
+                }
+            },
+        )
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert_eq!(failed.len(), 1);
+    assert_eq!(
+        failed[0].outcome,
+        FileOperationOutcome::Changed {
+            path: "dest_auto".to_owned()
+        }
+    );
+    assert!(fx.ws.join("f.txt").exists());
+    assert!(!fx.ws.join("dest_auto/f.txt").exists());
+}
+
+#[tokio::test]
+async fn batch_delete_folds_within_same_workspace_only_and_handles_partial_success_and_ancestor_failure()
+ {
+    use durio_protocol::app::{AddWorkspace, BatchDeleteRequest, BatchFileItem};
+
+    let fx = bare();
+    let root_a = fx.ws.clone();
+    let root_b = fx.outside.join("ws-b");
+    std::fs::create_dir_all(root_a.join("dir")).unwrap();
+    std::fs::create_dir_all(root_a.join("dir-2")).unwrap();
+    std::fs::create_dir_all(root_b.join("dir")).unwrap();
+    std::fs::write(root_a.join("dir/a.ts"), b"a").unwrap();
+    std::fs::write(root_a.join("dir-2/b.ts"), b"b").unwrap();
+    std::fs::write(root_b.join("dir/a.ts"), b"b-in-ws-b").unwrap();
+
+    let OpenWorkspace::Opened {
+        view: ws_a,
+        project,
+        ..
+    } = fx.workbench.open(async { Ok(Some(root_a.clone())) }).await
+    else {
+        panic!("ws_a opens");
+    };
+    let AddWorkspace::Added { view: ws_b, .. } = fx
+        .workbench
+        .add_workspace(&project.id, async { Ok(Some(root_b.clone())) })
+        .await
+    else {
+        panic!("ws_b adds");
+    };
+
+    let list_obj = |ws_id: &str, parent: &str, name: &str| {
+        let ListDirectory::Listed { entries, .. } =
+            fx.files.list_directory_in(Some(ws_id), parent).unwrap()
+        else {
+            panic!("list {parent}");
+        };
+        entries.into_iter().find(|e| e.name == name).unwrap().object
+    };
+
+    let ws_a_dir = list_obj(&ws_a.workspace.id, "", "dir");
+    let ws_a_child = list_obj(&ws_a.workspace.id, "dir", "a.ts");
+    let ws_a_dir2_b = list_obj(&ws_a.workspace.id, "dir-2", "b.ts");
+    let ws_b_child = list_obj(&ws_b.workspace.id, "dir", "a.ts");
+
+    // 让 ws_a 的 dir 失败（废纸篓拒收），同时让其余项成功：
+    // 验证 ws_a:dir 折叠了 ws_a:dir/a.ts（且父失败子不记成功），但不折叠 ws_a:dir-2/b.ts 或 ws_b:dir/a.ts。
+    let trash_fails = fx.trash_fails.clone();
+    let outcome = fx
+        .files
+        .batch_delete_with_hook(
+            &BatchDeleteRequest {
+                items: vec![
+                    BatchFileItem {
+                        workspace_id: ws_a.workspace.id.clone(),
+                        path: "dir".to_owned(),
+                        object: ws_a_dir,
+                    },
+                    BatchFileItem {
+                        workspace_id: ws_a.workspace.id.clone(),
+                        path: "dir/a.ts".to_owned(),
+                        object: ws_a_child,
+                    },
+                    BatchFileItem {
+                        workspace_id: ws_a.workspace.id.clone(),
+                        path: "dir-2/b.ts".to_owned(),
+                        object: ws_a_dir2_b,
+                    },
+                    BatchFileItem {
+                        workspace_id: ws_b.workspace.id.clone(),
+                        path: "dir/a.ts".to_owned(),
+                        object: ws_b_child,
+                    },
+                ],
+            },
+            |_, item| {
+                trash_fails.store(
+                    item.workspace_id == ws_a.workspace.id && item.path == "dir",
+                    Ordering::SeqCst,
+                );
+            },
+        )
+        .unwrap();
+    fx.trash_fails.store(false, Ordering::SeqCst);
+
+    assert_eq!(outcome.succeeded.len(), 2);
+    assert_eq!(outcome.succeeded[0].workspace_id, ws_a.workspace.id);
+    assert_eq!(outcome.succeeded[0].path, "dir-2/b.ts");
+    assert_eq!(outcome.succeeded[1].workspace_id, ws_b.workspace.id);
+    assert_eq!(outcome.succeeded[1].path, "dir/a.ts");
+
+    assert_eq!(outcome.failed.len(), 1);
+    assert_eq!(outcome.failed[0].workspace_id, ws_a.workspace.id);
+    assert_eq!(outcome.failed[0].path, "dir");
+
+    assert_eq!(outcome.folded.len(), 1);
+    assert_eq!(outcome.folded[0].workspace_id, ws_a.workspace.id);
+    assert_eq!(outcome.folded[0].path, "dir/a.ts");
+    assert_eq!(outcome.folded[0].covered_by, "dir");
+    assert!(!outcome.folded[0].ancestor_succeeded);
+
+    assert!(root_a.join("dir/a.ts").exists(), "ws_a dir stayed intact");
+    assert!(
+        !root_a.join("dir-2/b.ts").exists(),
+        "ws_a dir-2/b.ts trashed"
+    );
+    assert!(!root_b.join("dir/a.ts").exists(), "ws_b dir/a.ts trashed");
+}
+
+#[tokio::test]
+async fn batch_folding_binds_duplicate_descendants_to_shallowest_active_ancestor() {
+    use durio_protocol::app::{
+        BatchDeleteRequest, BatchFileItem, BatchMoveOutcome, BatchMoveRequest,
+    };
+
+    let fx = fx().await;
+    fx.put("dir/a.ts", b"a");
+    fx.put("dir/sub/b.ts", b"b");
+    fx.dir("dst");
+    let ws_id = fx.workbench.current().unwrap().unwrap().workspace.id;
+
+    // 1. 批量移动：父目录成功时，重复出现的子项与多层后代全部绑定到最浅层活动祖先 "dir" 且 ancestor_succeeded == true。
+    let dir_obj = fx.object("dir");
+    let a_obj = fx.object("dir/a.ts");
+    let sub_obj = fx.object("dir/sub");
+    let b_obj = fx.object("dir/sub/b.ts");
+    let BatchMoveOutcome::Completed {
+        succeeded,
+        failed,
+        folded,
+        ..
+    } = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_id.clone(),
+            target_workspace_id: ws_id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: None,
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir".to_owned(),
+                    object: dir_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/a.ts".to_owned(),
+                    object: a_obj.clone(),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/a.ts".to_owned(),
+                    object: a_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/sub".to_owned(),
+                    object: sub_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/sub/b.ts".to_owned(),
+                    object: b_obj.clone(),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/sub/b.ts".to_owned(),
+                    object: b_obj,
+                },
+            ],
+        })
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert!(failed.is_empty());
+    assert_eq!(folded.len(), 5);
+    for item in &folded {
+        assert_eq!(item.covered_by, "dir");
+        assert!(
+            item.ancestor_succeeded,
+            "every duplicate/nested child must reflect succeeded active ancestor: {item:?}"
+        );
+    }
+
+    // 2. 批量删除：父目录失败时，所有重复子项同样统一绑定到 "dir" 且 ancestor_succeeded == false。
+    fx.trash_fails.store(true, Ordering::SeqCst);
+    let del = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dst/dir".to_owned(),
+                    object: fx.object("dst/dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dst/dir/a.ts".to_owned(),
+                    object: fx.object("dst/dir/a.ts"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dst/dir/a.ts".to_owned(),
+                    object: fx.object("dst/dir/a.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    fx.trash_fails.store(false, Ordering::SeqCst);
+    assert!(del.succeeded.is_empty());
+    assert_eq!(del.failed.len(), 1);
+    assert_eq!(del.folded.len(), 2);
+    for item in &del.folded {
+        assert_eq!(item.covered_by, "dst/dir");
+        assert!(!item.ancestor_succeeded);
+    }
+}
+
+#[tokio::test]
+async fn batch_folding_normalizes_non_canonical_slashes_and_matches_symlink_alias_ancestors() {
+    use durio_protocol::app::{
+        BatchDeleteRequest, BatchFileItem, BatchMoveOutcome, BatchMoveRequest,
+    };
+
+    let fx = fx().await;
+    fx.put("dir/a.ts", b"a");
+    fx.put("dir2/b.ts", b"b");
+    fx.put("real/sub/x.ts", b"x");
+    fx.put("mv_dir/c.ts", b"c");
+    fx.dir("dst");
+    symlink("real", fx.ws.join("alias")).unwrap();
+    let ws_id = fx.workbench.current().unwrap().unwrap().workspace.id;
+
+    // 1. batch_delete：["dir", "dir/", "dir//a.ts"] 按规范路径去重折叠，不因重复进入 active 而报 Changed。
+    let del_slashes = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir".to_owned(),
+                    object: fx.object("dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/".to_owned(),
+                    object: fx.object("dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir//a.ts".to_owned(),
+                    object: fx.object("dir/a.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(del_slashes.succeeded.len(), 1);
+    assert!(del_slashes.failed.is_empty());
+    assert_eq!(del_slashes.folded.len(), 2);
+    for item in &del_slashes.folded {
+        assert_eq!(item.covered_by, "dir");
+        assert!(item.ancestor_succeeded);
+    }
+
+    // 2. batch_delete：尾斜杠父项 ["dir2/", "dir2/b.ts"] 成功后，被折叠子项 ancestor_succeeded == true。
+    let del_trailing = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir2/".to_owned(),
+                    object: fx.object("dir2"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir2/b.ts".to_owned(),
+                    object: fx.object("dir2/b.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(del_trailing.succeeded.len(), 1);
+    assert!(del_trailing.failed.is_empty());
+    assert_eq!(del_trailing.folded.len(), 1);
+    assert_eq!(del_trailing.folded[0].covered_by, "dir2");
+    assert!(del_trailing.folded[0].ancestor_succeeded);
+
+    // 3. batch_delete：经工作区内 symlink 别名删除 ["alias/sub", "alias/sub/x.ts"]，即使返回规范路径 "real/sub"，
+    //    折叠子项仍按执行祖先键准确标记 ancestor_succeeded == true。
+    let del_alias = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "alias/sub".to_owned(),
+                    object: fx.object("real/sub"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "alias/sub/x.ts".to_owned(),
+                    object: fx.object("real/sub/x.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(del_alias.succeeded.len(), 1);
+    assert_eq!(del_alias.succeeded[0].path, "real/sub");
+    assert!(del_alias.failed.is_empty());
+    assert_eq!(del_alias.folded.len(), 1);
+    assert_eq!(del_alias.folded[0].covered_by, "alias/sub");
+    assert!(del_alias.folded[0].ancestor_succeeded);
+
+    // 4. batch_move：尾斜杠与重斜杠 ["mv_dir/", "mv_dir//c.ts"] 同样按规范键匹配成功祖先。
+    let BatchMoveOutcome::Completed {
+        succeeded,
+        failed,
+        folded,
+        ..
+    } = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_id.clone(),
+            target_workspace_id: ws_id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: None,
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "mv_dir/".to_owned(),
+                    object: fx.object("mv_dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "mv_dir//c.ts".to_owned(),
+                    object: fx.object("mv_dir/c.ts"),
+                },
+            ],
+        })
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert!(failed.is_empty());
+    assert_eq!(folded.len(), 1);
+    assert_eq!(folded[0].covered_by, "mv_dir");
+    assert!(folded[0].ancestor_succeeded);
+}

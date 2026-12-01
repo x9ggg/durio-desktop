@@ -17,7 +17,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use durio_platform::Platform;
+use durio_platform::{DirectoryIdentity, Identified, Platform};
 use durio_protocol::app::{
     DirectoryState, EntryKind, FileOperation, FileOperationOutcome, FileProblem, FileRefusal,
     ListDirectory, ListFiles, ListedFile, SearchOutcome, SearchQuery, SearchScope,
@@ -30,6 +30,7 @@ use crate::store::CoreStore;
 use crate::workspace::{Workbench, access_problem};
 use crate::write_lease::WriteCoordinator;
 
+mod batch;
 mod search;
 
 /// 把一个路径移到废纸篓；产品中是平台接缝，测试中可替换。
@@ -79,7 +80,7 @@ impl ProjectFiles {
         self.list_directory_in(None, path)
     }
 
-    /// 列出指定 Workspace（缺省时为当前活动 Workspace）下目录 `path` 的一层（票 146）。
+    /// 列出指定 Workspace（缺省时为当前活动 Workspace）下目录 `path` 的一层（票 146、票 158）。
     pub fn list_directory_in(
         &self,
         workspace_id: Option<&str>,
@@ -89,8 +90,12 @@ impl ProjectFiles {
             Some(id) => self.workbench.root_of(id)?,
             None => self.workbench.root()?,
         };
+        let sub_workspaces = match &root {
+            Ok(root) => self.sub_workspaces_under(root)?,
+            Err(_) => HashMap::new(),
+        };
         let listed = root
-            .and_then(|root| list(&root, path))
+            .and_then(|root| list(&root, path, &sub_workspaces))
             .map(|(entries, total, unnamed)| ListDirectory::Listed {
                 path: path.to_owned(),
                 entries,
@@ -101,6 +106,19 @@ impl ProjectFiles {
             path: path.to_owned(),
             reason,
         }))
+    }
+
+    /// 收集严格位于 `root` 之下的已登记（未软移除）子 Workspace 映射：`canonical_root_path -> workspace_id`。
+    fn sub_workspaces_under(&self, root: &Path) -> Result<HashMap<PathBuf, String>, String> {
+        let active = self.workbench.active_registrations()?;
+        let mut map = HashMap::new();
+        for ws in active {
+            let other = PathBuf::from(&ws.root_path);
+            if other != root && other.starts_with(root) {
+                map.entry(other).or_insert(ws.id);
+            }
+        }
+        Ok(map)
     }
 
     /// 快速打开的文件清单（默认当前 Workspace）。
@@ -284,7 +302,7 @@ impl ProjectFiles {
         self.perform_in(None, operation)
     }
 
-    /// 在指定 Workspace（缺省时为当前活动 Workspace）中执行一次用户文件操作（票 146）。
+    /// 在指定 Workspace（缺省时为当前活动 Workspace）中执行一次用户文件操作（票 146、票 158）。
     pub fn perform_in(
         &self,
         workspace_id: Option<&str>,
@@ -299,46 +317,304 @@ impl ProjectFiles {
             Err(reason) => return Ok(FileOperationOutcome::Refused { reason }),
         };
         let root = PathBuf::from(&workspace.root_path);
-        Ok(match self.plan(&root, operation) {
-            Ok(planned) => self.recorded(&workspace.id, operation, || self.execute(&root, planned)),
-            Err(outcome) => outcome,
-        })
+        match self.plan(&workspace.id, &root, operation)? {
+            Ok(planned) => {
+                Ok(self.recorded(&workspace.id, operation, || self.execute(&root, planned)))
+            }
+            Err(outcome) => Ok(outcome),
+        }
     }
 
-    /// 核对一次操作：路径与名称有效、所在目录的真实路径在 Workspace 内且不在禁区、要改名或删除的仍是
-    /// 列出时的对象。通过时返回要做的事；否则是不操作的结果。
+    /// 核对一次操作：路径与名称有效、所在目录的真实路径在 Workspace 内且不在禁区、要改名／移动／删除的仍是
+    /// 列出时的对象且不破坏已登记子 Workspace。通过时返回要做的事；否则是不操作的结果。
     fn plan(
         &self,
+        workspace_id: &str,
         root: &Path,
         operation: &FileOperation,
-    ) -> Result<Planned, FileOperationOutcome> {
-        Ok(match operation {
+    ) -> Result<Result<Planned, FileOperationOutcome>, String> {
+        match operation {
             FileOperation::CreateFile { parent, name } => {
-                Planned::CreateFile(self.place(root, parent, name)?)
+                Ok(self.place(root, parent, name).map(Planned::CreateFile))
             }
             FileOperation::CreateDirectory { parent, name } => {
-                Planned::CreateDirectory(self.place(root, parent, name)?)
+                Ok(self.place(root, parent, name).map(Planned::CreateDirectory))
             }
             FileOperation::Rename { path, object, name } => {
-                self.rename(root, path, object, name)?
+                self.plan_rename(workspace_id, root, path, object, name)
             }
+            FileOperation::Move {
+                path,
+                object,
+                target_dir,
+            } => self
+                .plan_move(workspace_id, root, path, object, target_dir, None, None)
+                .map(|res| res.map(|(planned, _)| planned)),
             FileOperation::Delete { path, object } => {
-                Planned::Delete(self.existing(root, path, object)?)
+                self.plan_delete(workspace_id, root, path, object)
             }
-        })
+        }
     }
 
-    /// 同一目录内改名：原位置仍是列出时的对象，新名称有效。
-    fn rename(
+    /// 同一目录内改名：原位置仍是列出时的对象、不是已登记子 Workspace 根，新名称有效。
+    fn plan_rename(
         &self,
+        workspace_id: &str,
         root: &Path,
         path: &str,
         object: &str,
         name: &str,
-    ) -> Result<Planned, FileOperationOutcome> {
-        let from = self.existing(root, path, object)?;
-        let to = from.with_file_name(single_name(name)?);
-        Ok(Planned::Rename { from, to })
+    ) -> Result<Result<Planned, FileOperationOutcome>, String> {
+        let (from, is_dir) = match self.existing_with_kind(root, path, object) {
+            Ok(found) => found,
+            Err(outcome) => return Ok(Err(outcome)),
+        };
+        if let Some(sub_ws) = self.conflicting_sub_workspace(workspace_id, &from, is_dir)? {
+            return Ok(Err(FileOperationOutcome::SubWorkspaceRoot {
+                path: path.to_owned(),
+                workspace_id: sub_ws,
+            }));
+        }
+        let name = match single_name(name) {
+            Ok(name) => name,
+            Err(outcome) => return Ok(Err(outcome)),
+        };
+        let to = from.with_file_name(name);
+        Ok(Ok(Planned::Rename { from, to }))
+    }
+
+    /// 移到废纸篓：原位置仍是列出时的对象、不是已登记子 Workspace 根。
+    fn plan_delete(
+        &self,
+        workspace_id: &str,
+        root: &Path,
+        path: &str,
+        object: &str,
+    ) -> Result<Result<Planned, FileOperationOutcome>, String> {
+        let (from, is_dir) = match self.existing_with_kind(root, path, object) {
+            Ok(found) => found,
+            Err(outcome) => return Ok(Err(outcome)),
+        };
+        if let Some(sub_ws) = self.conflicting_sub_workspace(workspace_id, &from, is_dir)? {
+            return Ok(Err(FileOperationOutcome::SubWorkspaceRoot {
+                path: path.to_owned(),
+                workspace_id: sub_ws,
+            }));
+        }
+        Ok(Ok(Planned::Delete(from)))
+    }
+
+    /// 同一 Workspace 内跨目录移动（票 158）：核对源对象身份（symlink 不跟随）、子 Workspace 保护、
+    /// 目标目录路径不经 symlink 逃出根且不在禁区、目标目录身份未变化、拒绝空操作（同父目录）与循环移动。
+    #[allow(clippy::too_many_arguments)]
+    fn plan_move(
+        &self,
+        workspace_id: &str,
+        root: &Path,
+        path: &str,
+        object: &str,
+        target_dir: &str,
+        expected_target_object: Option<&str>,
+        expected_target_identity: Option<DirectoryIdentity>,
+    ) -> Result<Result<(Planned, VerifiedTargetDir), FileOperationOutcome>, String> {
+        let rel_src = match relative(path) {
+            Some(rel) => rel,
+            None => return Ok(Err(invalid())),
+        };
+        let (Some(src_parent), Some(src_name)) = (rel_src.parent(), rel_src.file_name()) else {
+            return Ok(Err(invalid()));
+        };
+        let src_parent_real = match self.checked_dir(root, src_parent, src_name) {
+            Ok(dir) => dir,
+            Err(outcome) => return Ok(Err(outcome)),
+        };
+        let from = src_parent_real.join(src_name);
+        if self.workbench.protected().holds(&from) {
+            return Ok(Err(FileOperationOutcome::Refused {
+                reason: FileRefusal::ControlData,
+            }));
+        }
+        let src_meta = match std::fs::symlink_metadata(&from) {
+            Ok(meta) if object_id(&meta) == object => meta,
+            _ => {
+                return Ok(Err(FileOperationOutcome::Changed {
+                    path: path.to_owned(),
+                }));
+            }
+        };
+        // `symlink_metadata().file_type().is_dir()` 对 symlink 为 false：移动源 symlink 只移动链接本身。
+        let is_real_dir = src_meta.file_type().is_dir();
+        if let Some(sub_ws) = self.conflicting_sub_workspace(workspace_id, &from, is_real_dir)? {
+            return Ok(Err(FileOperationOutcome::SubWorkspaceRoot {
+                path: path.to_owned(),
+                workspace_id: sub_ws,
+            }));
+        }
+        let target = match self.resolve_target_dir(
+            root,
+            target_dir,
+            expected_target_object,
+            expected_target_identity,
+        ) {
+            Ok(target) => target,
+            Err(outcome) => return Ok(Err(outcome)),
+        };
+        if target.real == src_parent_real {
+            return Ok(Err(FileOperationOutcome::SameParent {
+                path: path.to_owned(),
+                target_dir: target_dir.to_owned(),
+            }));
+        }
+        if is_real_dir {
+            let from_canon = std::fs::canonicalize(&from).unwrap_or_else(|_| from.clone());
+            if target.real == from_canon || target.real.starts_with(&from_canon) {
+                return Ok(Err(FileOperationOutcome::IntoSelfOrDescendant {
+                    path: path.to_owned(),
+                    target_dir: target_dir.to_owned(),
+                }));
+            }
+        }
+        let to = target.real.join(src_name);
+        if self.workbench.protected().holds(&to) {
+            return Ok(Err(FileOperationOutcome::Refused {
+                reason: FileRefusal::ControlData,
+            }));
+        }
+        if !to.starts_with(root) {
+            return Ok(Err(FileOperationOutcome::OutsideWorkspace {
+                path: to.display().to_string(),
+            }));
+        }
+        Ok(Ok((Planned::Move { from, to }, target)))
+    }
+
+    /// 核对目标目录：相对路径有效、沿途任意 symlink 均不逃出 Workspace 根且不在禁区、目标是真实目录，
+    /// 若提供了预期对象／目录身份则核对未发生变化。
+    fn resolve_target_dir(
+        &self,
+        root: &Path,
+        target_dir: &str,
+        expected_object: Option<&str>,
+        expected_identity: Option<DirectoryIdentity>,
+    ) -> Result<VerifiedTargetDir, FileOperationOutcome> {
+        let rel = relative(target_dir).ok_or_else(invalid)?;
+        let real = self.resolve_target_path(
+            root,
+            rel,
+            target_dir,
+            expected_object.is_some() || expected_identity.is_some(),
+        )?;
+        let meta = std::fs::metadata(&real).map_err(|e| FileOperationOutcome::Refused {
+            reason: unreadable(&e),
+        })?;
+        if !meta.is_dir() {
+            return Err(FileOperationOutcome::TargetNotDirectory {
+                target_dir: target_dir.to_owned(),
+            });
+        }
+        let current_object = object_id(&meta);
+        if let Some(expected) = expected_object
+            && current_object != expected
+        {
+            return Err(FileOperationOutcome::Changed {
+                path: target_dir.to_owned(),
+            });
+        }
+        let current_identity = match durio_platform::current().directory_identity(&real, &meta) {
+            Ok(Identified::Directory(id)) => Some(id),
+            _ => None,
+        };
+        if let Some(expected_id) = expected_identity
+            && current_identity != Some(expected_id)
+        {
+            return Err(FileOperationOutcome::Changed {
+                path: target_dir.to_owned(),
+            });
+        }
+        Ok(VerifiedTargetDir {
+            real,
+            object: current_object,
+            identity: current_identity,
+        })
+    }
+
+    /// 逐分量解析目标目录路径，确保路径上任一 symlink 均不逃出 `root` 且不进入禁区。
+    fn resolve_target_path(
+        &self,
+        root: &Path,
+        rel: &Path,
+        target_dir: &str,
+        expect_existing: bool,
+    ) -> Result<PathBuf, FileOperationOutcome> {
+        let mut cursor = root.to_path_buf();
+        let mut resolved = root
+            .canonicalize()
+            .map_err(|e| FileOperationOutcome::Refused {
+                reason: unreadable(&e),
+            })?;
+        for component in rel.components() {
+            cursor.push(component);
+            resolved = match cursor.canonicalize() {
+                Ok(step_real) => {
+                    if self.workbench.protected().holds(&step_real) {
+                        return Err(FileOperationOutcome::Refused {
+                            reason: FileRefusal::ControlData,
+                        });
+                    }
+                    if !step_real.starts_with(root) {
+                        return Err(FileOperationOutcome::OutsideWorkspace {
+                            path: step_real.display().to_string(),
+                        });
+                    }
+                    step_real
+                }
+                Err(e) => {
+                    if e.kind() == io::ErrorKind::NotFound && expect_existing {
+                        return Err(FileOperationOutcome::Changed {
+                            path: target_dir.to_owned(),
+                        });
+                    }
+                    return Err(FileOperationOutcome::Refused {
+                        reason: unreadable(&e),
+                    });
+                }
+            };
+        }
+        if self.workbench.protected().holds(&resolved) {
+            return Err(FileOperationOutcome::Refused {
+                reason: FileRefusal::ControlData,
+            });
+        }
+        if !resolved.starts_with(root) {
+            return Err(FileOperationOutcome::OutsideWorkspace {
+                path: resolved.display().to_string(),
+            });
+        }
+        Ok(resolved)
+    }
+
+    /// 检查真实目录 `from` 是否本身为（或包含）另一个未软移除的已登记 Workspace 根目录。
+    fn conflicting_sub_workspace(
+        &self,
+        current_workspace_id: &str,
+        from: &Path,
+        is_real_dir: bool,
+    ) -> Result<Option<String>, String> {
+        if !is_real_dir {
+            return Ok(None);
+        }
+        let from_canon = std::fs::canonicalize(from).unwrap_or_else(|_| from.to_path_buf());
+        let active = self.workbench.active_registrations()?;
+        for ws in active {
+            if ws.id == current_workspace_id {
+                continue;
+            }
+            let other_root = Path::new(&ws.root_path);
+            if other_root == from_canon || other_root.starts_with(&from_canon) {
+                return Ok(Some(ws.id));
+            }
+        }
+        Ok(None)
     }
 
     /// 目录 `parent` 中名为 `name` 的新位置。
@@ -353,24 +629,49 @@ impl ProjectFiles {
         self.inside(root, parent, name.as_ref())
     }
 
-    /// 列出时看到的那个对象此刻的位置：上级目录在 Workspace 内，路径上仍是同一个对象（不跟随链接）。
-    fn existing(
+    /// 列出时看到的那个对象此刻的位置及其是否为真实目录（不跟随链接）。
+    fn existing_with_kind(
         &self,
         root: &Path,
         path: &str,
         object: &str,
-    ) -> Result<PathBuf, FileOperationOutcome> {
+    ) -> Result<(PathBuf, bool), FileOperationOutcome> {
         let rel = relative(path).ok_or_else(invalid)?;
         let (Some(parent), Some(name)) = (rel.parent(), rel.file_name()) else {
             return Err(invalid());
         };
         let at = self.inside(root, parent, name)?;
         match std::fs::symlink_metadata(&at) {
-            Ok(metadata) if object_id(&metadata) == object => Ok(at),
+            Ok(metadata) if object_id(&metadata) == object => {
+                Ok((at, metadata.file_type().is_dir()))
+            }
             _ => Err(FileOperationOutcome::Changed {
                 path: path.to_owned(),
             }),
         }
+    }
+
+    /// 根目录下的目录 `parent` 的真实路径：解析链接后在 Workspace 内、不在禁区。
+    fn checked_dir(
+        &self,
+        root: &Path,
+        parent: &Path,
+        name: &OsStr,
+    ) -> Result<PathBuf, FileOperationOutcome> {
+        let real = real_dir(root, parent).map_err(|e| FileOperationOutcome::Refused {
+            reason: unreadable(&e),
+        })?;
+        if self.workbench.protected().holds(&real) {
+            return Err(FileOperationOutcome::Refused {
+                reason: FileRefusal::ControlData,
+            });
+        }
+        if !real.starts_with(root) {
+            return Err(FileOperationOutcome::OutsideWorkspace {
+                path: real.join(name).display().to_string(),
+            });
+        }
+        Ok(real)
     }
 
     /// 根目录下的目录 `parent` 中 `name` 的真实位置：目录解析链接后在 Workspace 内、不在禁区。
@@ -380,21 +681,8 @@ impl ProjectFiles {
         parent: &Path,
         name: &OsStr,
     ) -> Result<PathBuf, FileOperationOutcome> {
-        let real = real_dir(root, parent).map_err(|e| FileOperationOutcome::Refused {
-            reason: unreadable(&e),
-        })?;
-        let at = real.join(name);
-        if self.workbench.protected().holds(&real) {
-            return Err(FileOperationOutcome::Refused {
-                reason: FileRefusal::ControlData,
-            });
-        }
-        if !real.starts_with(root) {
-            return Err(FileOperationOutcome::OutsideWorkspace {
-                path: at.display().to_string(),
-            });
-        }
-        Ok(at)
+        let real = self.checked_dir(root, parent, name)?;
+        Ok(real.join(name))
     }
 
     /// 登记意图，执行 `act`，再记录结果。登记失败时不执行；结果没能记下只报告（记录里结果未知）。
@@ -434,7 +722,7 @@ impl ProjectFiles {
         let (result, at, previous) = match planned {
             Planned::CreateFile(at) => (create_file(&at), at, None),
             Planned::CreateDirectory(at) => (std::fs::create_dir(&at), at, None),
-            Planned::Rename { from, to } => (
+            Planned::Rename { from, to } | Planned::Move { from, to } => (
                 durio_platform::current().rename_exclusive(&from, &to),
                 to,
                 Some(from.display().to_string()),
@@ -464,11 +752,20 @@ pub(crate) fn real_dir(root: &Path, parent: &Path) -> io::Result<PathBuf> {
     root.join(parent).canonicalize()
 }
 
+/// 核对通过的目标目录身份（用于批量移动逐项临发布复核，票 158）。
+#[derive(Debug, Clone)]
+struct VerifiedTargetDir {
+    real: PathBuf,
+    object: String,
+    identity: Option<DirectoryIdentity>,
+}
+
 /// 核对通过、要执行的操作（都是真实路径）。
 enum Planned {
     CreateFile(PathBuf),
     CreateDirectory(PathBuf),
     Rename { from: PathBuf, to: PathBuf },
+    Move { from: PathBuf, to: PathBuf },
     Delete(PathBuf),
 }
 
@@ -518,9 +815,14 @@ fn relative_to(root: &Path, path: &Path) -> String {
 }
 
 /// 列出 `root` 下的目录 `path` 的一层：目录在前、自然排序，至多 [`TREE_ENTRY_LIMIT`] 项。
-fn list(root: &Path, path: &str) -> Result<(Vec<TreeEntry>, u64, u64), FileRefusal> {
+fn list(
+    root: &Path,
+    path: &str,
+    sub_workspaces: &HashMap<PathBuf, String>,
+) -> Result<(Vec<TreeEntry>, u64, u64), FileRefusal> {
     let (rel, real) = folder(root, path)?;
     let shown = visible(root, rel);
+    let check_subs = !sub_workspaces.is_empty();
     let (mut entries, mut unnamed) = (Vec::new(), 0);
     for item in std::fs::read_dir(&real).map_err(|e| unreadable(&e))? {
         let item = item.map_err(|e| unreadable(&e))?;
@@ -533,12 +835,25 @@ fn list(root: &Path, path: &str) -> Result<(Vec<TreeEntry>, u64, u64), FileRefus
             continue;
         }
         let metadata = item.metadata().map_err(|e| unreadable(&e))?;
+        let entry_kind = kind(&metadata.file_type());
+        let sub_workspace_id = if check_subs && entry_kind == EntryKind::Directory {
+            let candidate = real.join(text);
+            sub_workspaces.get(&candidate).cloned().or_else(|| {
+                candidate
+                    .canonicalize()
+                    .ok()
+                    .and_then(|canon| sub_workspaces.get(&canon).cloned())
+            })
+        } else {
+            None
+        };
         entries.push(TreeEntry {
             name: text.to_owned(),
             path: rel.join(text).to_string_lossy().into_owned(),
-            kind: kind(&metadata.file_type()),
+            kind: entry_kind,
             ignored: !shown.contains(&name),
             object: object_id(&metadata),
+            sub_workspace_id,
         });
     }
     entries.sort_by(tree_order);
