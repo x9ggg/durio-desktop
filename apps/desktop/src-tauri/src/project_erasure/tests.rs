@@ -69,6 +69,7 @@ const PROJECT_TABLES: &[&str] = &[
     "checkpoint_exclusion",
     "checkpoint_gap",
     "checkpoint_restore",
+    "clone_operation",
     "code_checkpoint",
     "command_receipt",
     "file_operation",
@@ -999,6 +1000,16 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
                VALUES ('{ws_a1}', '{{}}', 10012, '{{}}', 10013);
              INSERT INTO git_panel_operation (id, workspace_id, action, before_head, started_at, execution_grant, access_sources, ended_at, result_blob)
                VALUES ('git-a', '{ws_a1}', '{{}}', '{{}}', 10014, '{{}}', '[]', 10015, '{ex_id}');
+             INSERT INTO clone_operation (
+                 id, source_url, parent_path, parent_volume, parent_object, folder_name,
+                 staging_path, staging_volume, staging_object, target_path, target_volume, target_object,
+                 placement_mode, project_id, workspace_id, status, staging_retained, started_at, ended_at
+             ) VALUES (
+                 'clone-a', 'https://example.invalid/org/a.git', '/tmp', X'00112233445566778899AABBCCDDEEFF', 10, 'a',
+                 '/tmp/.durio-clone-a.partial', X'00112233445566778899AABBCCDDEEFF', 11, '{root_a1}',
+                 X'00112233445566778899AABBCCDDEEFF', 12,
+                 'newProject', '{project_a}', '{ws_a1}', 'registered', 0, 10014, 10015
+             );
              INSERT INTO history_gap (workspace_id, project_id, task_ids, from_at, to_at, erased_at)
                VALUES ('{ws_a1}', '{project_a}', '[\"task-a\"]', 10000, 10015, 10016);
              INSERT INTO project_tab_layout (project_id, tabs_json, active_key, updated_at)

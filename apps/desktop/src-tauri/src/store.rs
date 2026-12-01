@@ -31,6 +31,7 @@ mod blobs;
 mod buffers;
 mod checkpoints;
 mod cleanup;
+mod clone;
 mod erasure;
 mod events;
 mod export;
@@ -65,6 +66,7 @@ pub use buffers::SaveRow;
 pub use buffers::{Occasion, SaveKind, StoredDraft};
 pub use checkpoints::RetentionCandidate;
 pub use cleanup::{CLEARED_INPUT, Cleaning};
+pub use clone::{NewCloneOperation, StoredCloneOperation};
 #[cfg(test)]
 pub use erasure::ERASED_EVIDENCE;
 pub use erasure::{ERASED_INPUT, Erasing};
@@ -1582,6 +1584,43 @@ pub(crate) const MIGRATIONS: &[&str] = &["
         items_json TEXT NOT NULL DEFAULT '[]'
     ) STRICT;
     CREATE INDEX replace_undo_attempt_op ON replace_undo_attempt(operation_id, requested_at);
+", "
+    -- 票 159：系统 git clone 两段式耐久记录（Schema v57 → v58，票 19 Q10 & ADR 0001）。
+    -- 欢迎屏克隆时尚无 workspace_id，独立建表；派生子进程前先提交意图（pending），
+    -- 阶段推进更新为 cloning / published / registered / cancelled / failed / unknown，
+    -- 崩溃重启时核对未收束记录标为 unknown 并如实披露暂存目录是否存在（绝不自动盲删）；
+    -- 纳入项目彻底清除表清点（清除关联项目时仅清理关联行，绝不删除磁盘目录）。
+    CREATE TABLE clone_operation (
+        id TEXT PRIMARY KEY,
+        source_url TEXT NOT NULL,
+        parent_path TEXT NOT NULL,
+        parent_volume BLOB NOT NULL CHECK (length(parent_volume) = 16),
+        parent_object INTEGER NOT NULL,
+        folder_name TEXT NOT NULL CHECK (length(folder_name) > 0),
+        staging_path TEXT NOT NULL,
+        staging_volume BLOB NOT NULL CHECK (length(staging_volume) = 16),
+        staging_object INTEGER NOT NULL,
+        target_path TEXT NOT NULL,
+        target_volume BLOB CHECK (target_volume IS NULL OR length(target_volume) = 16),
+        target_object INTEGER CHECK ((target_object IS NULL) = (target_volume IS NULL)),
+        placement_mode TEXT NOT NULL CHECK (placement_mode IN ('newProject', 'addToProject')),
+        project_id TEXT REFERENCES project(id),
+        workspace_id TEXT REFERENCES workspace(id),
+        status TEXT NOT NULL CHECK (status IN (
+            'pending', 'cloning', 'published', 'registered',
+            'cancelled', 'failed', 'unknown'
+        )),
+        staging_retained INTEGER NOT NULL DEFAULT 0 CHECK (staging_retained IN (0, 1)),
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        detail TEXT,
+        CHECK (placement_mode <> 'addToProject' OR project_id IS NOT NULL),
+        CHECK (status NOT IN ('pending', 'cloning') OR ended_at IS NULL),
+        CHECK (status NOT IN ('registered', 'cancelled', 'failed', 'unknown') OR ended_at IS NOT NULL)
+    ) STRICT;
+    CREATE INDEX clone_operation_started ON clone_operation(started_at DESC);
+    CREATE INDEX clone_operation_project ON clone_operation(project_id) WHERE project_id IS NOT NULL;
+    CREATE INDEX clone_operation_workspace ON clone_operation(workspace_id) WHERE workspace_id IS NOT NULL;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -2330,9 +2369,17 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 157 的全局替换与撤销检查点表（只用于旧库升级测试夹具）。
+    /// 撤去票 159 的仓库克隆两段式耐久表（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_clone_operations_for_test(&self) {
+        assert_eq!(self.row_count_for_test("clone_operation"), 0);
+        self.inject_failure_for_test("DROP TABLE IF EXISTS clone_operation;");
+    }
+
+    /// 撤去票 157 的全局替换与撤销检查点表（连同其后票 159 的克隆耐久表；只用于旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_replace_checkpoints_for_test(&self) {
+        self.revert_clone_operations_for_test();
         assert_eq!(self.row_count_for_test("replace_undo_attempt"), 0);
         assert_eq!(self.row_count_for_test("replace_checkpoint_entry"), 0);
         assert_eq!(self.row_count_for_test("replace_operation"), 0);

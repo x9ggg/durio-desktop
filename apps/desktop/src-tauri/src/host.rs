@@ -16,6 +16,7 @@ use tokio::sync::watch;
 
 use crate::blob_store::BlobStore;
 use crate::buffers::{Buffers, Notify};
+use crate::clone::{CloneDeps, CloneService};
 use crate::data_area::AppDataArea;
 use crate::editor::Editor;
 use crate::file_watch::FileWatch;
@@ -333,6 +334,8 @@ pub struct Host {
     pub project: Arc<ProjectFiles>,
     /// 全局替换、两段式手动代码检查点与撤销替换（票 157）。
     pub replace: Arc<ReplaceService>,
+    /// 系统 `git clone` 仓库克隆服务（票 159）。
+    pub clone: Arc<CloneService>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
     /// 模型服务设置与新 Run 此刻会选用的服务（票 69、票 70）。
@@ -564,6 +567,7 @@ impl Host {
         let buffers = Buffers::new(store.clone(), notify.clone());
         let files = Arc::new(FileWatch::new(notify.clone()));
         boot.step(StartupPhase::Isolation);
+        let clone_home = home.clone();
         let supervisors = Arc::new(SupervisorHub::start(area.clone(), supervisor, home));
         let lifecycle = supervisors.lifecycle.clone();
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
@@ -616,6 +620,8 @@ impl Host {
             files.clone(),
         ));
         let notify_for_corruption = notify.clone();
+        let notify_for_clone = notify.clone();
+        let clone_store = store.clone();
         let runs = RunManager::start(RunDeps {
             store,
             blobs: blobs.clone(),
@@ -663,6 +669,25 @@ impl Host {
                 eprintln!("[durio] 核对悬停全局替换记录失败：{err}");
             }
         }
+        let clone = CloneService::new(CloneDeps {
+            store: clone_store,
+            workbench: workbench.clone(),
+            toolchain: toolchain.clone(),
+            known_secrets: area.logs().secrets.clone(),
+            lifecycle: lifecycle.clone(),
+            notify: notify_for_clone,
+            home: clone_home,
+        });
+        {
+            let clone = clone.clone();
+            if let Err(err) = tokio::task::spawn_blocking(move || clone.reconcile_unfinished())
+                .await
+                .map_err(|e| format!("核对未收束仓库克隆任务失败：{e}"))
+                .and_then(|res| res.map(|_| ()))
+            {
+                eprintln!("[durio] 核对未收束仓库克隆记录失败：{err}");
+            }
+        }
         let git_panel = GitPanel::new(
             panel_parts.0,
             supervisors.clone(),
@@ -690,6 +715,7 @@ impl Host {
             editor: Arc::new(Editor::new(workbench.clone(), writes.clone())),
             project,
             replace,
+            clone,
             buffers,
             files,
             workbench,

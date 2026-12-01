@@ -250,8 +250,10 @@ async fn v56_to_v57_migration_preserves_existing_data_and_passes_foreign_key_che
     }
 
     let (reopened, _) = CoreStore::open(fx.area.clone()).unwrap();
-    assert_eq!(SCHEMA_VERSION, 57);
-    assert_eq!(reopened.schema_version_for_test(), 57);
+    const {
+        assert!(SCHEMA_VERSION >= 57);
+    }
+    assert_eq!(reopened.schema_version_for_test(), SCHEMA_VERSION);
     assert_eq!(
         reopened.global_instructions().unwrap().content,
         "Keep global rule",

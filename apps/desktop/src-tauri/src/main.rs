@@ -3,6 +3,7 @@ mod baseline;
 mod blob_store;
 mod buffers;
 mod checkpoint_retention;
+mod clone;
 mod data_area;
 mod diagnostics;
 mod editor;
@@ -77,6 +78,10 @@ use durio_protocol::app::{
     StorageUsage, StoreIntegrityReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
     ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace,
     WorkspaceInstructionsView, WorkspaceRules, WorkspaceView,
+};
+use durio_protocol::clone::{
+    CancelCloneOutcome, CloneGitReadiness, CloneOperationView, ClonePlacement, CloneRequest,
+    RetryCloneRegistrationOutcome, StartCloneOutcome,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::identification::ProjectIdentification;
@@ -380,6 +385,75 @@ fn gateway_status(host: State<'_, Host>) -> GatewayStatusUpdate {
 #[tauri::command]
 async fn open_workspace(app: AppHandle, host: State<'_, Host>) -> Result<OpenWorkspace, String> {
     Ok(host.workbench.open(pick_folder(app)).await)
+}
+
+/// 检查系统 Git（Command Line Tools `usr/bin/git`）是否可用于克隆（票 159；不依赖 Node 工具链）。
+#[tauri::command]
+async fn clone_git_readiness(host: State<'_, Host>) -> Result<CloneGitReadiness, String> {
+    let clone = host.clone.clone();
+    off_main(move || clone.git_readiness()).await
+}
+
+/// 打开系统目录面板选择克隆目标父目录（票 159）；取消返回 `None`。
+#[tauri::command]
+async fn pick_clone_parent_dir(app: AppHandle) -> Result<Option<String>, String> {
+    Ok(
+        choose_path(app, "选择克隆目标父目录", rfd::AsyncFileDialog::pick_folder)
+            .await?
+            .map(|p| p.display().to_string()),
+    )
+}
+
+/// 启动系统 `git clone` 克隆仓库（票 159）：边界校验、独占暂存目录、两段式耐久记录与流式脱敏进度。
+#[tauri::command]
+async fn start_clone(
+    host: State<'_, Host>,
+    request: CloneRequest,
+) -> Result<StartCloneOutcome, String> {
+    Ok(host.clone.start(request).await)
+}
+
+/// 取消在途克隆并等待独立进程组确认收束后安全清理独占暂存目录（票 159）。
+#[tauri::command]
+async fn cancel_clone(
+    host: State<'_, Host>,
+    operation_id: String,
+) -> Result<CancelCloneOutcome, String> {
+    Ok(host.clone.cancel(&operation_id).await)
+}
+
+/// 发布成功但登记失败后仅重试登记（票 159；绝不重新克隆或删除已克隆目录）。
+#[tauri::command]
+async fn retry_clone_registration(
+    host: State<'_, Host>,
+    operation_id: String,
+    placement: Option<ClonePlacement>,
+) -> Result<RetryCloneRegistrationOutcome, String> {
+    Ok(host
+        .clone
+        .retry_registration(&operation_id, placement)
+        .await)
+}
+
+/// 读取单条持久化克隆记录（票 159）。
+#[tauri::command]
+async fn clone_operation(
+    host: State<'_, Host>,
+    operation_id: String,
+) -> Result<Option<CloneOperationView>, String> {
+    let clone = host.clone.clone();
+    off_main(move || clone.operation(&operation_id)).await?
+}
+
+/// 列出近期持久化克隆记录（含崩溃恢复后的 `unknown` 与待重试登记的 `published`；票 159）。
+#[tauri::command]
+async fn list_clone_operations(
+    host: State<'_, Host>,
+    limit: Option<usize>,
+) -> Result<Vec<CloneOperationView>, String> {
+    let clone = host.clone.clone();
+    let limit = limit.unwrap_or(20).clamp(1, 100);
+    off_main(move || clone.list_operations(limit)).await?
 }
 
 const EVENT_OPEN_REQUESTED: &str = "workspace-open-requested";
@@ -1911,6 +1985,13 @@ fn main() {
             gateway_status,
             open_workspace,
             open_requested_workspace,
+            clone_git_readiness,
+            pick_clone_parent_dir,
+            start_clone,
+            cancel_clone,
+            retry_clone_registration,
+            clone_operation,
+            list_clone_operations,
             current_workspace,
             list_projects,
             current_project,

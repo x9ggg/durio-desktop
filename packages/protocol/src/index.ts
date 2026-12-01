@@ -15,6 +15,7 @@ export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 export const EVENT_STORE_CORRUPTION = "store-corruption";
+export const EVENT_CLONE_PROGRESS = "clone-progress";
 
 export type ToolGitEffects = { "state": "notCollected", detail: string, } | { "state": "unchanged", startedAt: number, endedAt: number, } | { "state": "changed", effects: Array<GitEffect>, attributionUncertain: boolean, startedAt: number, endedAt: number, };
 
@@ -3901,3 +3902,82 @@ dirtyBufferReminders: Array<DirtyBufferReplacedItem>, persistenceError?: string,
  * 一次替换操作的简要摘要（用于界面展示最近的「撤销替换」入口与状态）。
  */
 export type ReplaceOperationSummary = { id: string, projectId: string, queryText: string, replacement: string, status: ReplaceOperationStatus, createdAt: number, endedAt: number | null, clearedAt: number | null, appliedFiles: number, restoredFiles: number, heldFiles: number, skippedFiles: number, failedFiles: number, unknownFiles: number, dirtyBuffers: Array<DirtyBufferReplacedItem>, canUndo: boolean, };
+
+/**
+ * 克隆完成后的落位模式：打开为新项目（默认）或加入当前未归档项目作为工作目录。
+ */
+export type ClonePlacement = { "mode": "newProject" } | { "mode": "addToProject", projectId: string, };
+
+/**
+ * 克隆操作在核心库 `clone_operation` 表中的持久化状态。
+ */
+export type CloneStatus = "pending" | "cloning" | "published" | "registered" | "cancelled" | "failed" | "unknown";
+
+/**
+ * 发起系统 `git clone` 的请求。
+ */
+export type CloneRequest = { url: string, parentDir: string, folderName: string, placement: ClonePlacement, };
+
+/**
+ * 克隆前被宿主边界拒绝的原因（零磁盘副作用、未写意图或未派生子进程）。
+ */
+export type CloneRefusal = { "kind": "gitUnavailable", detail: string, } | { "kind": "invalidUrl", detail: string, } | { "kind": "embeddedCredentials", detail: string, } | { "kind": "disallowedProtocol", detail: string, } | { "kind": "protectedSourcePath", detail: string, } | { "kind": "invalidFolderName", detail: string, } | { "kind": "invalidParentDir", reason: NotOpenedReason, } | { "kind": "protectedTargetPath", reason: NotOpenedReason, } | { "kind": "targetNotEmpty", path: string, } | { "kind": "targetNotDirectory", path: string, } | { "kind": "targetAlreadyInFlight", path: string, } | { "kind": "projectNotFound", projectId: string, } | { "kind": "projectArchived", projectId: string, projectName: string, } | { "kind": "store", detail: string, } | { "kind": "shuttingDown", detail: string, };
+
+/**
+ * 一次持久化的克隆操作视图（来自核心库 `clone_operation`）。
+ */
+export type CloneOperationView = { id: string, sourceUrl: string, parentDir: string, folderName: string, stagingDir: string, targetPath: string, placement: ClonePlacement, status: CloneStatus, startedAt: number, endedAt: number | null, detail: string | null, 
+/**
+ * 失败、取消或崩溃恢复后独占暂存目录仍留在磁盘（未盲删）时为 true。
+ */
+stagingRetained: boolean, 
+/**
+ * 登记完成后归属的 Project ID（或 `addToProject` 指定的目标项目 ID）。
+ */
+projectId: string | null, 
+/**
+ * 登记完成后归属的 Workspace ID。
+ */
+workspaceId: string | null, };
+
+/**
+ * `start_clone` 命令结果。
+ */
+export type StartCloneOutcome = { "outcome": "started", operation: CloneOperationView, } | { "outcome": "refused", reason: CloneRefusal, };
+
+/**
+ * 克隆成功发布至最终目录后的登记结果（打开为新项目或加入已有项目）。
+ */
+export type CloneRegistration = { "kind": "openedProject", outcome: OpenWorkspace, } | { "kind": "addedWorkspace", outcome: AddWorkspace, } | { "kind": "failed", detail: string, };
+
+/**
+ * 克隆流式进度与状态推进事件。
+ */
+export type CloneProgressEvent = { operationId: string, status: CloneStatus, 
+/**
+ * 新增的已跨块脱敏 stderr 进度文本片段。
+ */
+chunk: string | null, 
+/**
+ * 阶段变化或终态时携带最新持久记录视图。
+ */
+operation: CloneOperationView | null, 
+/**
+ * 发布后登记结果（成功登记或登记失败但磁盘仓库已保留）。
+ */
+registration: CloneRegistration | null, };
+
+/**
+ * `cancel_clone` 命令结果。
+ */
+export type CancelCloneOutcome = { "outcome": "cancelled", operation: CloneOperationView, } | { "outcome": "alreadyFinished", operation: CloneOperationView, } | { "outcome": "notFound" };
+
+/**
+ * `retry_clone_registration` 命令结果（仅重试登记，绝不重新克隆或删除已克隆目录）。
+ */
+export type RetryCloneRegistrationOutcome = { "outcome": "registered", operation: CloneOperationView, registration: CloneRegistration, } | { "outcome": "failed", operation: CloneOperationView, registration: CloneRegistration, detail: string, } | { "outcome": "notEligible", detail: string, } | { "outcome": "notFound" };
+
+/**
+ * 克隆前系统 Git 可用性检查结果（仅检查 Command Line Tools `usr/bin/git`，不依赖 Node 工具链）。
+ */
+export type CloneGitReadiness = { "state": "ready", gitPath: string, } | { "state": "missing", detail: string, };
