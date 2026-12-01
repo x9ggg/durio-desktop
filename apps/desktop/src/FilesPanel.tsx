@@ -2,7 +2,7 @@
 // 判断都在 fileTreeView.ts 与 searchView.ts（已测试的纯函数与控制器）；这里只按其结果渲染，并把打开、改名与删除的结果交给编辑器。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_FILES_BUSY,
@@ -74,9 +74,12 @@ import {
   type ReplaceState,
 } from './replaceView.ts';
 import {
+  dispatchQuickOpenShortcut,
   followQuickOpen,
   followSearch,
-  isQuickOpenKey,
+  hasBlockingModalDialog,
+  QUICK_OPEN_DIALOG_ATTR,
+  quickOpenCommandFilter,
   quickOpenView,
   searchView,
   type MatchGroup,
@@ -85,6 +88,17 @@ import {
   type SearchScopeKind,
   type SearchState,
 } from './searchView.ts';
+import {
+  createQuickOpenFocusTracker,
+  defaultQuickOpenIndex,
+  executeWorkbenchCommand,
+  matchWorkbenchCommands,
+  moveQuickOpenIndex,
+  resolveQuickOpenSubmit,
+  type QuickOpenCloseReason,
+  type WorkbenchCommandHandlers,
+  type WorkbenchCommandItem,
+} from './workbenchCommandView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
 
@@ -118,6 +132,7 @@ export function useFiles(
     query: '',
     scope: 'currentWorkspace',
   });
+  const [quickShowSeq, setQuickShowSeq] = useState(0);
   const [git, setGit] = useState<GitTreeView>({});
   useEffect(() => {
     if (!git.workspaceId || !git.status) return;
@@ -198,11 +213,18 @@ export function useFiles(
     }),
     [editor, binding],
   );
+  const showQuick = useCallback(
+    (initialQuery?: string) => {
+      setQuickShowSeq((seq) => seq + 1);
+      return control.quick.show(initialQuery);
+    },
+    [control],
+  );
   useFollowProject(control, project);
   useFileEvents(control);
-  useQuickOpenKey(control.quick.show);
+  useQuickOpenShortcut(showQuick);
   const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor, git.status);
-  return { tree, search, replace, quick, git, gitPanel, control, workspace, project };
+  return { tree, search, replace, quick, quickShowSeq, git, gitPanel, control, workspace, project };
 }
 
 /** 当前 Project 或其下 Workspace 集合／目录可用性变化：按项目重新附着单／多根树、搜索与快速打开。 */
@@ -255,13 +277,16 @@ function useFileEvents(control: Files['control']) {
   }, [control]);
 }
 
-/** ⌘P 打开快速打开（捕获阶段，编辑器获得焦点时也有效）。 */
-function useQuickOpenKey(show: (initialQuery?: string) => Promise<void>) {
+/** ⌘P（文件快速打开）与 ⌘⇧P（工作台命令模式）共用的唯一快捷键分发（捕获阶段，编辑器或欢迎屏获得焦点时均有效）。 */
+function useQuickOpenShortcut(show: (initialQuery?: string) => Promise<void>) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isQuickOpenKey(e)) return;
-      e.preventDefault();
-      void show();
+      dispatchQuickOpenShortcut(e, {
+        blocked: hasBlockingModalDialog(document),
+        open: (initialQuery) => {
+          void show(initialQuery);
+        },
+      });
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -280,12 +305,14 @@ export function FilesPanel({
   onAttach,
   onSelectWorkspace,
   focusRequest,
+  workbenchVisible = true,
 }: {
   files: Files;
   editor: Editor;
   onAttach: (attachment: AttachmentRequest) => void;
   onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   focusRequest?: FilesPanelFocusRequest;
+  workbenchVisible?: boolean;
 }) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
   const [replaceFocusSeq, setReplaceFocusSeq] = useState<{ mode: 'search' | 'replace'; seq: number }>();
@@ -302,11 +329,14 @@ export function FilesPanel({
   }, [focusRequest]);
   const view = filesPanelView(files.tree, page);
   useEffect(() => {
-    if (focusRequest?.target !== 'tree' || !view.tree) return;
+    if (focusRequest?.target !== 'tree' || !view.tree || !workbenchVisible) return;
     if (handledTreeFocusSeqRef.current === focusRequest.seq) return;
-    treeContainerRef.current?.focus();
+    const container = treeContainerRef.current;
+    const target = container?.querySelector<HTMLElement>('[role="tree"]') ?? container;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    target?.focus();
     handledTreeFocusSeqRef.current = focusRequest.seq;
-  }, [focusRequest, view.tree]);
+  }, [focusRequest, view.tree, workbenchVisible]);
   const activeWorkspaceId = files.project?.project.activeWorkspaceId ?? files.workspace?.workspace.id;
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="文件">
@@ -340,7 +370,7 @@ export function FilesPanel({
           replaceState={files.replace}
           files={files}
           editor={editor}
-          visible={view.search}
+          visible={workbenchVisible && view.search}
           focusRequest={replaceFocusSeq}
         />
       </div>
@@ -1220,9 +1250,11 @@ function SearchPanel({
         return;
       }
       const target = formTextRef.current ? replaceInputRef.current : searchInputRef.current;
+      target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       target?.focus();
       handledFocusSeqRef.current = focusRequest.seq;
     } else {
+      searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       searchInputRef.current?.focus();
       handledFocusSeqRef.current = focusRequest.seq;
     }
@@ -1681,12 +1713,14 @@ function MatchList({ group, editor }: { group: MatchGroup; editor: Editor }) {
 
 // —— 快速打开 ——
 
-/** 快速打开对话框（文件查找与 # 切换项目）；挂载在工作台顶层以避免被子视图 hidden 遮蔽。 */
+/** 快速打开对话框（文件查找、`#` 切换项目与 `>` 工作台命令模式）；挂载在工作台顶层以避免被子视图 hidden 遮蔽。 */
 export function QuickOpenDialog({
   state,
   files,
   editor,
   currentProjectId,
+  commands,
+  commandHandlers,
   onSwitchProject,
   onOpenFolder,
   onOpenFile,
@@ -1695,84 +1729,268 @@ export function QuickOpenDialog({
   files: Files;
   editor: Editor;
   currentProjectId?: string;
+  commands?: WorkbenchCommandItem[];
+  commandHandlers?: WorkbenchCommandHandlers;
   onSwitchProject?: (projectId: string) => void;
   onOpenFolder?: () => void;
   onOpenFile?: () => void;
 }) {
+  const focusTracker = useMemo(() => createQuickOpenFocusTracker<HTMLElement>(), []);
+  const closeReasonRef = useRef<QuickOpenCloseReason>('reset');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const prevShownRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (state.shown && !prevShownRef.current) {
+      prevShownRef.current = true;
+      closeReasonRef.current = 'reset';
+      focusTracker.onOpen(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      const input = inputRef.current;
+      if (input) {
+        input.focus();
+        const end = input.value.length;
+        input.setSelectionRange(end, end);
+      }
+    } else if (!state.shown && prevShownRef.current) {
+      prevShownRef.current = false;
+      const reason = closeReasonRef.current;
+      closeReasonRef.current = 'reset';
+      focusTracker.onClose(reason);
+    }
+  }, [focusTracker, state.shown]);
+
+  const cancel = useCallback(() => {
+    closeReasonRef.current = 'cancel';
+    files.control.quick.hide();
+  }, [files.control.quick]);
+
+  const closeForExecute = useCallback(() => {
+    closeReasonRef.current = 'execute';
+    files.control.quick.hide();
+  }, [files.control.quick]);
+
   if (!state.shown) return null;
   return (
     <QuickOpenBody
       state={state}
       files={files}
       editor={editor}
+      inputRef={inputRef}
       currentProjectId={currentProjectId}
+      commands={commands}
+      commandHandlers={commandHandlers}
       onSwitchProject={onSwitchProject}
       onOpenFolder={onOpenFolder}
       onOpenFile={onOpenFile}
+      onCancel={cancel}
+      onCloseForExecute={closeForExecute}
     />
   );
 }
+
+const QUICK_OPEN_DIALOG_PROPS = { [QUICK_OPEN_DIALOG_ATTR]: 'true' } as const;
 
 function QuickOpenBody({
   state,
   files,
   editor,
+  inputRef,
   currentProjectId,
+  commands,
+  commandHandlers,
   onSwitchProject,
   onOpenFolder,
   onOpenFile,
+  onCancel,
+  onCloseForExecute,
 }: {
   state: QuickOpenState;
   files: Files;
   editor: Editor;
+  inputRef: RefObject<HTMLInputElement | null>;
   currentProjectId?: string;
+  commands?: WorkbenchCommandItem[];
+  commandHandlers?: WorkbenchCommandHandlers;
   onSwitchProject?: (projectId: string) => void;
   onOpenFolder?: () => void;
   onOpenFile?: () => void;
+  onCancel: () => void;
+  onCloseForExecute: () => void;
 }) {
   const view = quickOpenView(state, currentProjectId);
   const quick = files.control.quick;
-  const open = (path: string, workspaceId?: string) => {
-    quick.hide();
+  const matchedCommands = useMemo(
+    () => (view.mode === 'command' ? matchWorkbenchCommands(commands ?? [], quickOpenCommandFilter(state.query)) : []),
+    [view.mode, commands, state.query],
+  );
+  const scopeKey = `${view.mode}:${state.query}`;
+  const [selection, setSelection] = useState<{ scopeKey: string; index: number }>({ scopeKey: '', index: 0 });
+  const composingRef = useRef(false);
+  const optionNodesRef = useRef(new Map<string, HTMLDivElement>());
+
+  const navItems: ReadonlyArray<{ enabled: boolean; optionId: string }> =
+    view.mode === 'command'
+      ? matchedCommands.map((cmd) => ({ enabled: cmd.enabled, optionId: `qo-cmd-${cmd.id}` }))
+      : view.mode === 'project'
+        ? view.projects.map((project) => ({ enabled: true, optionId: `qo-proj-${project.id}` }))
+        : view.items.map((item) => ({ enabled: true, optionId: `qo-file-${item.key}` }));
+
+  const activeIndex =
+    selection.scopeKey === scopeKey &&
+    selection.index >= 0 &&
+    selection.index < navItems.length &&
+    navItems[selection.index]!.enabled
+      ? selection.index
+      : defaultQuickOpenIndex(navItems);
+  const activeOptionId = activeIndex >= 0 ? navItems[activeIndex]?.optionId : undefined;
+
+  const focusInputAtEnd = useCallback(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }, [inputRef]);
+
+  useEffect(() => {
+    if (document.activeElement !== inputRef.current) {
+      focusInputAtEnd();
+    }
+  }, [view.mode, files.quickShowSeq, focusInputAtEnd, inputRef]);
+
+  useEffect(() => {
+    if (!activeOptionId) return;
+    optionNodesRef.current.get(activeOptionId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeOptionId]);
+
+  useEffect(() => {
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || composingRef.current) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [onCancel]);
+
+  const openFile = (path: string, workspaceId?: string) => {
+    onCloseForExecute();
     onOpenFile?.();
     void editor.navigate(path, undefined, workspaceId);
   };
   const selectProject = (projectId: string) => {
-    quick.hide();
+    onCloseForExecute();
     onSwitchProject?.(projectId);
   };
   const openFolder = () => {
-    quick.hide();
+    onCloseForExecute();
     onOpenFolder?.();
   };
+  const runCommand = (cmd: WorkbenchCommandItem) => {
+    if (!cmd.enabled || !commandHandlers) return;
+    if (cmd.afterExecute === 'close') {
+      onCloseForExecute();
+    }
+    const result = executeWorkbenchCommand(cmd, commandHandlers);
+    if (result.executed && result.afterExecute === 'keepOpen') {
+      requestAnimationFrame(focusInputAtEnd);
+    }
+  };
+
+  const submitActive = () => {
+    if (view.mode === 'command') {
+      const chosen = resolveQuickOpenSubmit(matchedCommands, activeIndex);
+      if (chosen) runCommand(chosen);
+      return;
+    }
+    if (view.mode === 'project') {
+      const chosen = resolveQuickOpenSubmit(
+        view.projects.map((project) => ({ enabled: true, project })),
+        activeIndex,
+      );
+      if (chosen) selectProject(chosen.project.id);
+      return;
+    }
+    const chosen = resolveQuickOpenSubmit(
+      view.items.map((item) => ({ enabled: true, item })),
+      activeIndex,
+    );
+    if (chosen) openFile(chosen.item.path, chosen.item.workspaceId);
+  };
+
+  const setOptionNode = (id: string) => (node: HTMLDivElement | null) => {
+    if (node) optionNodesRef.current.set(id, node);
+    else optionNodesRef.current.delete(id);
+  };
+
+  const inputAriaLabel =
+    view.mode === 'command'
+      ? '按中英文关键词筛选工作台命令'
+      : view.mode === 'project'
+        ? '按项目名或路径切换项目'
+        : '按文件名查找（键入 # 切换项目，键入 > 执行命令）';
+
+  const statusText =
+    view.mode === 'command'
+      ? `${matchedCommands.length} 条匹配命令（可用 ${matchedCommands.filter((c) => c.enabled).length} 条）· ${view.status}`
+      : view.status;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="快速打开"
-      onKeyDown={(e) => quick.key(e.key)}
+      aria-label={view.mode === 'command' ? '工作台命令面板' : '快速打开'}
+      {...QUICK_OPEN_DIALOG_PROPS}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing || composingRef.current) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel();
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setSelection({ scopeKey, index: moveQuickOpenIndex(navItems, activeIndex, 1) });
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setSelection({ scopeKey, index: moveQuickOpenIndex(navItems, activeIndex, -1) });
+        }
+      }}
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 pt-24"
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (view.mode === 'project') {
-            const firstProject = view.projects[0];
-            if (firstProject) selectProject(firstProject.id);
-            return;
-          }
-          const first = view.items[0];
-          if (first) open(first.path, first.workspaceId);
+          if (composingRef.current) return;
+          submitActive();
         }}
-        className="flex w-[560px] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
+        className="flex w-[600px] max-w-[92vw] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
       >
         <input
+          ref={inputRef}
           {...LITERAL}
-          aria-label={view.mode === 'project' ? '按项目名或路径切换项目' : '按文件名查找（键入 # 切换项目）'}
-          autoFocus
+          aria-label={inputAriaLabel}
+          aria-activedescendant={activeOptionId}
           value={state.query}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
           onChange={(e) => quick.setQuery(e.target.value)}
-          placeholder="按文件名查找，或键入 # 切换活动项目"
+          placeholder="按文件名查找，键入 # 切换项目，或键入 > 执行工作台命令"
           className="rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary"
         />
         {view.mode === 'file' && view.canToggleScope && (
@@ -1782,51 +2000,114 @@ function QuickOpenBody({
             label="快速打开范围"
           />
         )}
-        <p className="text-xs text-muted">{view.status}</p>
+        <p className="text-xs text-muted">{statusText}</p>
         <p role="alert" className="text-xs text-err empty:hidden">
           {view.error}
         </p>
-        {view.mode === 'project' ? (
+        {view.mode === 'command' ? (
+          <div role="listbox" aria-label="工作台命令" className="flex max-h-[360px] flex-col gap-1 overflow-auto">
+            {matchedCommands.length === 0 ? (
+              <p className="px-2 py-2 text-xs text-muted">没有匹配的工作台命令。</p>
+            ) : (
+              matchedCommands.map((cmd, index) => {
+                const optionId = `qo-cmd-${cmd.id}`;
+                const isSelected = index === activeIndex && cmd.enabled;
+                return (
+                  <div
+                    key={cmd.id}
+                    ref={setOptionNode(optionId)}
+                    id={optionId}
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={isSelected}
+                    aria-disabled={!cmd.enabled}
+                    className={cmd.enabled ? '' : 'opacity-50'}
+                  >
+                    <button
+                      type="button"
+                      disabled={!cmd.enabled}
+                      onMouseEnter={() => {
+                        if (cmd.enabled) setSelection({ scopeKey, index });
+                      }}
+                      onClick={() => runCommand(cmd)}
+                      className={`flex w-full flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-xs disabled:cursor-not-allowed ${
+                        isSelected ? 'bg-subtle ring-1 ring-line' : cmd.enabled ? 'hover:bg-subtle' : ''
+                      }`}
+                    >
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">{cmd.category}</span>
+                          <span className="font-medium text-primary">{cmd.title}</span>
+                        </span>
+                        {cmd.shortcut && (
+                          <kbd className="rounded border border-line bg-base px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                            {cmd.shortcut}
+                          </kbd>
+                        )}
+                      </span>
+                      {cmd.enabled && cmd.detail && <span className="text-[11px] text-muted">{cmd.detail}</span>}
+                      {!cmd.enabled && cmd.disabledReason && (
+                        <span className="text-[11px] text-muted">不可用：{cmd.disabledReason}</span>
+                      )}
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : view.mode === 'project' ? (
           <div className="flex flex-col gap-2">
             <div role="listbox" aria-label="活动项目" className="flex max-h-[340px] flex-col gap-1 overflow-auto">
               {view.projects.length === 0 ? (
                 <p className="px-2 py-2 text-xs text-muted">没有匹配的活动项目。</p>
               ) : (
-                view.projects.map((project) => (
-                  <div key={project.id} role="option" tabIndex={-1} aria-selected={project.current}>
-                    <button
-                      type="button"
-                      onClick={() => selectProject(project.id)}
-                      className={`flex w-full flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-subtle ${
-                        project.current ? 'bg-subtle' : ''
-                      }`}
+                view.projects.map((project, index) => {
+                  const optionId = `qo-proj-${project.id}`;
+                  const isSelected = index === activeIndex;
+                  return (
+                    <div
+                      key={project.id}
+                      ref={setOptionNode(optionId)}
+                      id={optionId}
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={isSelected}
                     >
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium text-primary">{project.name}</span>
-                        {project.pinned && (
-                          <span className="rounded bg-durio px-1.5 py-0.5 text-[10px] font-medium text-on-durio">
-                            置顶
-                          </span>
-                        )}
-                        {project.current && (
-                          <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-ok">当前</span>
-                        )}
-                        {project.branch && (
-                          <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-body">
-                            {project.branch}
-                          </span>
-                        )}
-                        {project.badge && (
-                          <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">
-                            {project.badge.label}
-                          </span>
-                        )}
-                      </span>
-                      <span className="break-all font-mono text-[11px] text-muted">{project.workspaceSummary}</span>
-                      <span className="text-[11px] text-faint">上次打开：{project.lastOpened}</span>
-                    </button>
-                  </div>
-                ))
+                      <button
+                        type="button"
+                        onMouseEnter={() => setSelection({ scopeKey, index })}
+                        onClick={() => selectProject(project.id)}
+                        className={`flex w-full flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-subtle ${
+                          isSelected ? 'bg-subtle ring-1 ring-line' : project.current ? 'bg-subtle' : ''
+                        }`}
+                      >
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium text-primary">{project.name}</span>
+                          {project.pinned && (
+                            <span className="rounded bg-durio px-1.5 py-0.5 text-[10px] font-medium text-on-durio">
+                              置顶
+                            </span>
+                          )}
+                          {project.current && (
+                            <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-ok">当前</span>
+                          )}
+                          {project.branch && (
+                            <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-body">
+                              {project.branch}
+                            </span>
+                          )}
+                          {project.badge && (
+                            <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">
+                              {project.badge.label}
+                            </span>
+                          )}
+                        </span>
+                        <span className="break-all font-mono text-[11px] text-muted">{project.workspaceSummary}</span>
+                        <span className="text-[11px] text-faint">上次打开：{project.lastOpened}</span>
+                      </button>
+                    </div>
+                  );
+                })
               )}
             </div>
             {onOpenFolder && (
@@ -1839,22 +2120,36 @@ function QuickOpenBody({
           </div>
         ) : (
           <div role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
-            {view.items.map((item) => (
-              <div key={item.key} role="option" tabIndex={-1} aria-selected={false}>
-                <button
-                  type="button"
-                  onClick={() => open(item.path, item.workspaceId)}
-                  className="w-full rounded px-2 py-0.5 text-left font-mono text-xs hover:bg-subtle"
+            {view.items.map((item, index) => {
+              const optionId = `qo-file-${item.key}`;
+              const isSelected = index === activeIndex;
+              return (
+                <div
+                  key={item.key}
+                  ref={setOptionNode(optionId)}
+                  id={optionId}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={isSelected}
                 >
-                  {item.showWorkspace && (
-                    <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
-                      [{item.workspaceLabel}]
-                    </span>
-                  )}
-                  <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
-                </button>
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setSelection({ scopeKey, index })}
+                    onClick={() => openFile(item.path, item.workspaceId)}
+                    className={`w-full rounded px-2 py-0.5 text-left font-mono text-xs hover:bg-subtle ${
+                      isSelected ? 'bg-subtle ring-1 ring-line' : ''
+                    }`}
+                  >
+                    {item.showWorkspace && (
+                      <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+                        [{item.workspaceLabel}]
+                      </span>
+                    )}
+                    <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </form>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterCommit, gitCommitView, type CommitInput } from './gitCommitView.ts';
 import type { GitPanelControls } from './GitPanelControls.tsx';
 import { LITERAL } from './literalInput.ts';
@@ -8,12 +8,32 @@ const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity
 export function GitCommitBox(
   props: Omit<CommitInput, 'message' | 'working'> & {
     panel: GitPanelControls;
+    focusSeq?: number;
   },
 ) {
   const [message, setMessage] = useState<string>();
+  const sectionRef = useRef<HTMLElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const handledFocusSeqRef = useRef(0);
   const view = gitCommitView({ ...props, message, working: props.panel.state.working });
+  const focusSeq = props.focusSeq ?? 0;
+
+  useEffect(() => {
+    if (!focusSeq || view.hidden || handledFocusSeqRef.current === focusSeq) return;
+    handledFocusSeqRef.current = focusSeq;
+    const target = textareaRef.current && !textareaRef.current.disabled ? textareaRef.current : sectionRef.current;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    target?.focus();
+  }, [focusSeq, view.hidden]);
+
   return (
-    <section hidden={view.hidden} aria-label="提交已暂存改动" className="mt-3 flex flex-col gap-2 text-xs">
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      hidden={view.hidden}
+      aria-label="提交已暂存改动"
+      className="mt-3 flex flex-col gap-2 rounded-md text-xs outline-none focus:ring-2 focus:ring-brand/40"
+    >
       <h3 className="font-medium break-all text-primary">提交 · {view.scopeLabel}</h3>
       <p className="text-muted">将提交的文件</p>
       <CommitFiles files={view.files} />
@@ -29,6 +49,7 @@ export function GitCommitBox(
         提交信息（必填）
       </label>
       <textarea
+        ref={textareaRef}
         id="git-commit-message"
         {...LITERAL}
         required

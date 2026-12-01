@@ -15,14 +15,19 @@ import type {
 } from '@durio/protocol';
 import {
   buildSearchScope,
+  dispatchQuickOpenShortcut,
   followQuickOpen,
   followSearch,
   fuzzyScore,
+  hasBlockingModalDialog,
+  isCommandPaletteKey,
   isQuickOpenKey,
   projectSearchContext,
+  quickOpenCommandFilter,
   quickOpenFileMatches,
   quickOpenMatches,
   quickOpenMode,
+  quickOpenShortcut,
   quickOpenView,
   searchView,
   toQuery,
@@ -938,4 +943,182 @@ test('ticket 146: Project Search supports currentWorkspace and wholeProject scop
   // WholeProject search marks stale on file event from sibling root ws-be.
   search.fileEvent({ kind: 'changed', workspaceId: 'ws-be', paths: ['/code/backend/src/index.ts'] });
   assert.match(searchView(states.at(-1)!).stale ?? '', /搜索后磁盘有 1 次变化/);
+});
+
+// —— 票 160：⌘P / ⌘⇧P 快捷键严格区分与 file / project / command 三模式无损切换 ——
+
+test('ticket 160: ⌘P and ⌘⇧P are strictly distinguished and respect modifiers, IME composing, and blocking modals', () => {
+  // ⌘P -> file mode only
+  assert.equal(isQuickOpenKey({ metaKey: true, shiftKey: false, key: 'p' }), true);
+  assert.equal(isQuickOpenKey({ metaKey: true, shiftKey: false, key: 'P' }), true);
+  assert.equal(isQuickOpenKey({ metaKey: true, shiftKey: true, key: 'P' }), false);
+  assert.equal(isQuickOpenKey({ metaKey: true, shiftKey: true, key: 'p' }), false);
+  assert.equal(isQuickOpenKey({ metaKey: true, altKey: true, key: 'p' }), false);
+  assert.equal(isQuickOpenKey({ metaKey: true, ctrlKey: true, key: 'p' }), false);
+  assert.equal(isQuickOpenKey({ metaKey: true, isComposing: true, key: 'p' }), false);
+
+  // ⌘⇧P -> command mode only
+  assert.equal(isCommandPaletteKey({ metaKey: true, shiftKey: true, key: 'P' }), true);
+  assert.equal(isCommandPaletteKey({ metaKey: true, shiftKey: true, key: 'p' }), true);
+  assert.equal(isCommandPaletteKey({ metaKey: true, shiftKey: false, key: 'p' }), false);
+  assert.equal(isCommandPaletteKey({ metaKey: true, key: 'P' }), false);
+  assert.equal(isCommandPaletteKey({ metaKey: true, shiftKey: true, altKey: true, key: 'P' }), false);
+  assert.equal(isCommandPaletteKey({ metaKey: true, shiftKey: true, ctrlKey: true, key: 'P' }), false);
+  assert.equal(isCommandPaletteKey({ metaKey: true, shiftKey: true, isComposing: true, key: 'P' }), false);
+
+  // Unified shortcut resolver
+  assert.equal(quickOpenShortcut({ metaKey: true, shiftKey: false, key: 'p' }), 'file');
+  assert.equal(quickOpenShortcut({ metaKey: true, shiftKey: true, key: 'P' }), 'command');
+  assert.equal(quickOpenShortcut({ metaKey: false, shiftKey: true, key: 'P' }), undefined);
+
+  // Unified dispatcher: single dispatch, preventDefault, respects blocking modals
+  const opened: string[] = [];
+  let prevented = 0;
+  const dispatch = (
+    event: {
+      metaKey: boolean;
+      shiftKey?: boolean;
+      altKey?: boolean;
+      ctrlKey?: boolean;
+      isComposing?: boolean;
+      key: string;
+    },
+    blocked = false,
+  ) =>
+    dispatchQuickOpenShortcut(
+      {
+        ...event,
+        preventDefault: () => {
+          prevented += 1;
+        },
+      },
+      {
+        blocked,
+        open: (initialQuery) => {
+          opened.push(initialQuery);
+        },
+      },
+    );
+
+  assert.equal(dispatch({ metaKey: true, shiftKey: false, key: 'p' }), 'file');
+  assert.equal(dispatch({ metaKey: true, shiftKey: true, key: 'P' }), 'command');
+  assert.equal(dispatch({ metaKey: true, shiftKey: true, key: 'P' }, true), undefined);
+  assert.equal(dispatch({ metaKey: true, shiftKey: false, key: 'p' }, true), undefined);
+  assert.equal(dispatch({ metaKey: true, shiftKey: true, isComposing: true, key: 'P' }), undefined);
+  assert.deepEqual(opened, ['', '>']);
+  assert.equal(prevented, 2);
+
+  // Blocking modal detection ignores null/empty and matches non-QuickOpen modals via selector
+  assert.equal(hasBlockingModalDialog(null), false);
+  let seenSelector = '';
+  assert.equal(
+    hasBlockingModalDialog({
+      querySelector: (selector) => {
+        seenSelector = selector;
+        return {};
+      },
+    }),
+    true,
+  );
+  assert.match(seenSelector, /aria-modal="true"/);
+  assert.match(seenSelector, /data-quick-open-dialog="true"/);
+  assert.match(seenSelector, /dialog\[open\]/);
+});
+
+test('ticket 160: QuickOpen > command mode switches losslessly with file and # project modes without cross-mode leaks', async () => {
+  assert.equal(quickOpenMode(''), 'file');
+  assert.equal(quickOpenMode('src/app.ts'), 'file');
+  assert.equal(quickOpenMode('#'), 'project');
+  assert.equal(quickOpenMode('#durio'), 'project');
+  assert.equal(quickOpenMode('>'), 'command');
+  assert.equal(quickOpenMode('>  git '), 'command');
+  assert.equal(quickOpenCommandFilter('>  git '), 'git ');
+  assert.equal(quickOpenCommandFilter('#proj'), '');
+  assert.equal(quickOpenCommandFilter('file.ts'), '');
+
+  let listCalls = 0;
+  let listProjectCalls = 0;
+  const states: QuickOpenState[] = [];
+  const quick = followQuickOpen(
+    {
+      list: async () => {
+        listCalls += 1;
+        return {
+          outcome: 'listed',
+          files: [listedFile('src/App.tsx', 'w1', 'main')],
+          truncated: false,
+          unreadable: [],
+          skippedWorkspaces: [],
+        };
+      },
+      listProjects: async () => {
+        listProjectCalls += 1;
+        return [makeProject('p1', 'Durio')];
+      },
+    },
+    (s) => states.push(s),
+  );
+  quick.attach('w1');
+
+  // 1. Opening directly with '>' enters command mode immediately without host list calls.
+  await quick.show('>');
+  assert.equal(listCalls, 0);
+  assert.equal(listProjectCalls, 0);
+  assert.equal(states.at(-1)?.shown, true);
+  assert.equal(states.at(-1)?.loading, false);
+  const cmdView = quickOpenView(states.at(-1)!);
+  assert.equal(cmdView.mode, 'command');
+  assert.deepEqual(cmdView.items, []);
+  assert.deepEqual(cmdView.projects, []);
+  assert.equal(cmdView.error, undefined);
+
+  // 2. Deleting '>' switches to file mode and lazily fetches files once.
+  quick.setQuery('App');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(listCalls, 1);
+  const fileView = quickOpenView(states.at(-1)!);
+  assert.equal(fileView.mode, 'file');
+  assert.deepEqual(
+    fileView.items.map((i) => i.path),
+    ['src/App.tsx'],
+  );
+
+  // 3. Typing '#' switches to project mode and lazily fetches projects once.
+  quick.setQuery('#Dur');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(listProjectCalls, 1);
+  const projView = quickOpenView(states.at(-1)!);
+  assert.equal(projView.mode, 'project');
+  assert.deepEqual(
+    projView.projects.map((p) => p.name),
+    ['Durio'],
+  );
+
+  // 4. Returning to '>' command mode and back to file/project mode within same session does NOT re-fetch.
+  quick.setQuery('>git');
+  assert.equal(quickOpenView(states.at(-1)!).mode, 'command');
+  quick.setQuery('App');
+  assert.equal(quickOpenView(states.at(-1)!).items[0]?.path, 'src/App.tsx');
+  quick.setQuery('#');
+  assert.equal(quickOpenView(states.at(-1)!).projects[0]?.name, 'Durio');
+  assert.equal(listCalls, 1);
+  assert.equal(listProjectCalls, 1);
+
+  // 5. File mode error never leaks into '>' command mode, and stays intact when deleting '>'.
+  const errStates: QuickOpenState[] = [];
+  const errQuick = followQuickOpen(
+    {
+      list: async () => ({ outcome: 'notListed', reason: { kind: 'noWorkspace' } }),
+      listProjects: async () => [],
+    },
+    (s) => errStates.push(s),
+  );
+  await errQuick.show('');
+  assert.match(quickOpenView(errStates.at(-1)!).error ?? '', /还没有打开文件夹/);
+  errQuick.setQuery('>克隆');
+  const cleanCmdView = quickOpenView(errStates.at(-1)!);
+  assert.equal(cleanCmdView.mode, 'command');
+  assert.equal(cleanCmdView.error, undefined, 'file error must not leak into command mode');
+  errQuick.setQuery('');
+  assert.match(quickOpenView(errStates.at(-1)!).error ?? '', /还没有打开文件夹/);
 });

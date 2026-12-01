@@ -143,14 +143,21 @@ export function GitPanelBox({
   panel,
   git,
   workspaceId,
+  panelRef,
 }: {
   panel: GitPanelControls;
   git: GitTreeView;
   workspaceId: string | undefined;
+  panelRef?: React.RefObject<HTMLElement | null>;
 }) {
   const view = gitPanelView(git, workspaceId);
   return (
-    <section className="mt-3 flex flex-col gap-2" aria-label="Git 操作">
+    <section
+      ref={panelRef}
+      tabIndex={-1}
+      className="mt-3 flex flex-col gap-2 rounded-md outline-none focus:ring-2 focus:ring-brand/40"
+      aria-label="Git 操作"
+    >
       <button
         type="button"
         hidden={view.hidden}

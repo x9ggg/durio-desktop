@@ -20,7 +20,7 @@ import {
 } from './toolchainView.ts';
 import { noticeView } from './workspaceView.ts';
 
-export function ToolchainPanel() {
+export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLElement | null> } = {}) {
   const [state, setState] = useState<ToolchainState>({ view: undefined, selection: [], busy: false });
   const [error, setError] = useState<string>();
   const panel = useMemo(
@@ -51,7 +51,13 @@ export function ToolchainPanel() {
 
   const shown = toolchainPanel(state);
   return (
-    <section className="rounded-xl border border-line bg-raised p-5">
+    <section
+      ref={panelRef}
+      id="toolchain-panel"
+      aria-label="项目工具链"
+      tabIndex={-1}
+      className="rounded-xl border border-line bg-raised p-5 outline-none focus:ring-2 focus:ring-brand/40"
+    >
       <h2 className="mb-3 text-[15px] font-semibold text-primary">项目工具链</h2>
       {state.view ? <Registered view={state.view} /> : <p className="text-sm text-muted">正在读取工具链登记…</p>}
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>

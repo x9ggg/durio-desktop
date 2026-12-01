@@ -39,16 +39,28 @@ export function ProjectSidebar({
   controller,
   onQuickSwitch,
   onCloneRepository,
+  archivedFocusSeq = 0,
 }: {
   state: ProjectsState;
   controller: ProjectsController;
   onQuickSwitch: () => void;
   onCloneRepository?: () => void;
+  archivedFocusSeq?: number;
 }) {
   const { active, archived } = splitProjects(state.projects);
   const currentId = state.current?.project.id;
   const [renamingId, setRenamingId] = useState<string>();
   const [showArchived, setShowArchived] = useState(false);
+  const archivedSectionRef = useRef<HTMLDivElement>(null);
+  const handledArchivedSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!archivedFocusSeq || handledArchivedSeqRef.current === archivedFocusSeq) return;
+    handledArchivedSeqRef.current = archivedFocusSeq;
+    setShowArchived(true);
+    archivedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    archivedSectionRef.current?.focus();
+  }, [archivedFocusSeq]);
 
   return (
     <aside aria-label="项目列表" className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-4">
@@ -123,7 +135,11 @@ export function ProjectSidebar({
         </ul>
       )}
 
-      <div className="border-t border-line pt-3">
+      <div
+        ref={archivedSectionRef}
+        tabIndex={-1}
+        className="rounded-md border-t border-line pt-3 outline-none focus:ring-2 focus:ring-brand/40"
+      >
         <button
           type="button"
           aria-expanded={showArchived}
