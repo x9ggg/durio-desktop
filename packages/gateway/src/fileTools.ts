@@ -91,8 +91,9 @@ class HostSteps {
     if (last && result.exitCode === 0 && result.ruleInjection !== undefined) {
       this.pendingRuleInjection = result.ruleInjection;
     }
-    const bytes = await fetched(this.callId, result.output, this.link.outputs);
     if (stopped) throw new Error(stopped);
+    if (this.signal?.aborted) throw new Error('Operation aborted');
+    const bytes = await fetched(this.callId, result.output, this.link.outputs);
     if (this.signal?.aborted) throw new Error('Operation aborted');
     return { exitCode: result.exitCode, bytes };
   }

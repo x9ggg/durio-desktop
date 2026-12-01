@@ -1582,9 +1582,11 @@ function ProjectInstructionsSection({
   }, []);
 
   // 当项目内工作目录列表或默认活动目录变化且当前选中项不再存在时，自动切回有效目录。
-  const effectiveWorkspaceId = project.workspaces.some((w) => w.workspace.id === selectedWorkspaceId)
-    ? selectedWorkspaceId
-    : defaultWorkspaceId;
+  const effectiveWorkspace =
+    project.workspaces.find((w) => w.workspace.id === selectedWorkspaceId) ??
+    project.workspaces.find((w) => w.workspace.id === defaultWorkspaceId);
+  const effectiveWorkspaceId = effectiveWorkspace?.workspace.id ?? '';
+  const effectiveWorkspaceRoot = effectiveWorkspace?.workspace.rootPath;
   const selectedWorkspaceRef = useRef(effectiveWorkspaceId);
   selectedWorkspaceRef.current = effectiveWorkspaceId;
 
@@ -1643,7 +1645,7 @@ function ProjectInstructionsSection({
     };
     const unlistenPromise = listen<FileWatchEvent>(EVENT_FILE_WATCH, (event) => {
       if (!active) return;
-      if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId)) return;
+      if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId, effectiveWorkspaceRoot)) return;
       scheduleRefresh();
     });
     return () => {
@@ -1651,7 +1653,7 @@ function ProjectInstructionsSection({
       if (timer !== undefined) clearTimeout(timer);
       void unlistenPromise.then((fn) => fn());
     };
-  }, [effectiveWorkspaceId]);
+  }, [effectiveWorkspaceId, effectiveWorkspaceRoot]);
 
   const handleToggleMaster = async (enabled: boolean) => {
     const wsId = effectiveWorkspaceId;
@@ -1909,8 +1911,8 @@ function ProjectInstructionsSection({
             <p className="mt-1 text-muted">{view.rulesSlot.description}</p>
             {view.rulesSlot.truncated && (
               <p role="status" className="mt-2 font-medium text-active">
-                顶层 .durio/rules/*.md 候选文件超过 {view.rulesSlot.candidateLimit}{' '}
-                份上限，超限文件已记为未加载且不会自动注入。
+                顶层 .durio/rules/ 候选文件或目录项超过上限（候选上限 {view.rulesSlot.candidateLimit}{' '}
+                份），超限文件已记为未加载且不会自动注入。
               </p>
             )}
             {view.rulesSlot.files.length === 0 ? (

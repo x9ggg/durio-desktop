@@ -340,12 +340,13 @@ pub fn resolve_workspace_rules(
 
     for (idx, (rel_path, path)) in candidates.into_iter().enumerate() {
         let override_enabled = overrides.get(&rel_path).copied().unwrap_or(true);
+        let toggleable = crate::instructions::validate_override_rel_path(&rel_path).is_ok();
         if idx >= RULE_CANDIDATE_LIMIT {
             items.push(ResolvedRuleEntry {
                 rel_path,
                 patterns: Vec::new(),
                 override_enabled,
-                toggleable: true,
+                toggleable,
                 version: None,
                 outcome: ResolvedRuleOutcome::Invalid(RULE_CANDIDATE_OVERFLOW_REASON.to_owned()),
                 reason: RULE_CANDIDATE_OVERFLOW_REASON.to_owned(),
@@ -358,6 +359,7 @@ pub fn resolve_workspace_rules(
             &path,
             instructions_disabled,
             override_enabled,
+            toggleable,
             known_secrets,
             extra_redactor,
         ));
@@ -441,12 +443,14 @@ fn directory_problem_entry(rel_label: &str, reason: String) -> ResolvedRuleEntry
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn evaluate_rule_candidate(
     canonical_root: &Path,
     rel_path: &str,
     path: &Path,
     instructions_disabled: bool,
     override_enabled: bool,
+    toggleable: bool,
     known_secrets: &KnownSecrets,
     extra_redactor: Option<&Redactor>,
 ) -> ResolvedRuleEntry {
@@ -454,7 +458,7 @@ fn evaluate_rule_candidate(
         rel_path: rel_path.to_owned(),
         patterns: Vec::new(),
         override_enabled,
-        toggleable: true,
+        toggleable,
         version: ver,
         outcome: ResolvedRuleOutcome::Missing(reason.clone()),
         reason,
@@ -463,7 +467,7 @@ fn evaluate_rule_candidate(
         rel_path: rel_path.to_owned(),
         patterns: Vec::new(),
         override_enabled,
-        toggleable: true,
+        toggleable,
         version: ver,
         outcome: ResolvedRuleOutcome::Invalid(reason.clone()),
         reason,
@@ -543,7 +547,7 @@ fn evaluate_rule_candidate(
             rel_path: rel_path.to_owned(),
             patterns: parsed.patterns,
             override_enabled,
-            toggleable: true,
+            toggleable,
             version: Some(file_version),
             outcome: ResolvedRuleOutcome::Disabled(INSTRUCTIONS_DISABLED_REASON.to_owned()),
             reason: INSTRUCTIONS_DISABLED_REASON.to_owned(),
@@ -554,7 +558,7 @@ fn evaluate_rule_candidate(
             rel_path: rel_path.to_owned(),
             patterns: parsed.patterns,
             override_enabled,
-            toggleable: true,
+            toggleable,
             version: Some(file_version),
             outcome: ResolvedRuleOutcome::Disabled(SINGLE_FILE_DISABLED_REASON.to_owned()),
             reason: SINGLE_FILE_DISABLED_REASON.to_owned(),
@@ -574,7 +578,7 @@ fn evaluate_rule_candidate(
         rel_path: rel_path.to_owned(),
         patterns: parsed.patterns,
         override_enabled,
-        toggleable: true,
+        toggleable,
         version: Some(file_version.clone()),
         outcome: ResolvedRuleOutcome::Active(ActiveRule {
             rel_path: rel_path.to_owned(),
@@ -765,8 +769,8 @@ fn strip_yaml_comment(line: &str) -> Result<&str, String> {
             continue;
         }
         match b {
-            b'\'' => in_single = true,
-            b'"' => in_double = true,
+            b'\'' if starts_yaml_quoted_scalar(bytes, idx) => in_single = true,
+            b'"' if starts_yaml_quoted_scalar(bytes, idx) => in_double = true,
             b'#' if idx == 0 || bytes[idx - 1].is_ascii_whitespace() => {
                 return Ok(&line[..idx]);
             }
@@ -778,6 +782,11 @@ fn strip_yaml_comment(line: &str) -> Result<&str, String> {
         return Err("YAML 语法错误：字符串引号未闭合".to_owned());
     }
     Ok(line)
+}
+
+/// 仅在 YAML 词法单元起点（行首、空白或流式容器分隔符之后）进入引号标量状态，避免把普通英文撇号或无引号路径中的撇号误判为开引号。
+fn starts_yaml_quoted_scalar(bytes: &[u8], idx: usize) -> bool {
+    idx == 0 || matches!(bytes[idx - 1], b' ' | b'\t' | b'[' | b'{' | b',')
 }
 
 fn split_yaml_mapping_line(line: &str, line_no: usize) -> Result<(String, &str), String> {
@@ -984,8 +993,8 @@ fn has_closing_flow_bracket(text: &str) -> Result<bool, String> {
             continue;
         }
         match b {
-            b'\'' => in_single = true,
-            b'"' => in_double = true,
+            b'\'' if starts_yaml_quoted_scalar(bytes, idx) => in_single = true,
+            b'"' if starts_yaml_quoted_scalar(bytes, idx) => in_double = true,
             b'[' => {
                 if closed_at.is_some() {
                     return Err("YAML 语法错误：流式数组 `]` 后存在多余内容".to_owned());
@@ -1046,8 +1055,8 @@ fn split_flow_items(inner: &str) -> Result<Vec<String>, String> {
             continue;
         }
         match b {
-            b'\'' => in_single = true,
-            b'"' => in_double = true,
+            b'\'' if starts_yaml_quoted_scalar(bytes, idx) => in_single = true,
+            b'"' if starts_yaml_quoted_scalar(bytes, idx) => in_double = true,
             b'{' => brace_depth += 1,
             b'}' => {
                 brace_depth -= 1;
@@ -1296,8 +1305,8 @@ fn has_closing_flow_brace(text: &str) -> Result<bool, String> {
             continue;
         }
         match b {
-            b'\'' => in_single = true,
-            b'"' => in_double = true,
+            b'\'' if starts_yaml_quoted_scalar(bytes, idx) => in_single = true,
+            b'"' if starts_yaml_quoted_scalar(bytes, idx) => in_double = true,
             b'{' => {
                 if closed_at.is_some() {
                     return Err("YAML 语法错误：流式对象 `}` 后存在多余内容".to_owned());
@@ -1351,7 +1360,7 @@ fn validate_rule_glob(pattern: &str) -> Result<(), String> {
     if pattern.contains('\0') || pattern.chars().any(char::is_control) {
         return Err(format!("规则路径模式包含控制字符：{pattern}"));
     }
-    if pattern.starts_with('/') {
+    if has_leading_slash(pattern) {
         return Err(format!("规则路径模式不允许以 / 开头：{pattern}"));
     }
     if pattern.contains('\\') {
@@ -1361,6 +1370,32 @@ fn validate_rule_glob(pattern: &str) -> Result<(), String> {
         return Err(format!("规则路径模式不允许包含 .. 越界路径段：{pattern}"));
     }
     Ok(())
+}
+
+fn has_leading_slash(pattern: &str) -> bool {
+    if pattern.starts_with('/') {
+        return true;
+    }
+    if !pattern.starts_with('{') {
+        return false;
+    }
+    let mut depth = 0usize;
+    for (idx, ch) in pattern.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    let inner = &pattern[1..idx];
+                    return inner
+                        .split(['{', '}', ','])
+                        .any(|part| part.trim().starts_with('/'));
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 fn has_parent_dir_segment(pattern: &str) -> bool {

@@ -13,29 +13,53 @@ import type {
 import { estimateTokensFromBytes, formatBytesAndKnownTokens } from './globalInstructionsView.ts';
 import type { ViewTone } from './projectIdentificationView.ts';
 
-function isInstructionFilePath(path: string): boolean {
-  const segments = path.split(/[\\/]/).filter(Boolean);
+function normalizeSlashPath(path: string): string {
+  const unified = path.replace(/\\/g, '/');
+  return unified.length > 1 ? unified.replace(/\/+$/, '') : unified;
+}
+
+function isInstructionFilePath(path: string, workspaceRoot?: string): boolean {
+  const normalized = normalizeSlashPath(path);
+  let rel: string;
+  if (workspaceRoot) {
+    const root = normalizeSlashPath(workspaceRoot);
+    if (normalized === root) return false;
+    if (normalized.startsWith(`${root}/`)) {
+      rel = normalized.slice(root.length + 1);
+    } else if (normalized.startsWith('/')) {
+      // 绝对路径不属于目标 Workspace，绝不触发刷新。
+      return false;
+    } else {
+      rel = normalized;
+    }
+  } else {
+    rel = normalized;
+  }
+
+  const segments = rel.split('/').filter(Boolean);
   const name = segments.at(-1);
   if (!name) return false;
   if (name === 'AGENTS.md' || name === 'CLAUDE.md' || name.toLowerCase() === 'readme.md') {
     return true;
   }
-  // 票 156：仅监听 `.durio`、`.durio/rules` 及顶层 `.durio/rules/*.md`（不递归子目录）。
+  // 票 156：仅监听目标 Workspace 顶层 `.durio`、`.durio/rules` 及顶层 `.durio/rules/<非空>.md`（不递归子目录）。
+  if (!workspaceRoot && normalized.startsWith('/')) return false;
   if (segments.length === 1 && segments[0] === '.durio') return true;
   if (segments.length === 2 && segments[0] === '.durio' && segments[1] === 'rules') return true;
   return (
     segments.length === 3 &&
     segments[0] === '.durio' &&
     segments[1] === 'rules' &&
+    segments[2]!.length > 3 &&
     segments[2]!.toLowerCase().endsWith('.md')
   );
 }
 
 /** 仅当文件监听事件属于目标 Workspace 且涉及根／子目录说明文件、README、顶层规则文件或 resync 时才触发重新扫描。 */
-export function isInstructionWatchEvent(event: FileWatchEvent, workspaceId: string): boolean {
+export function isInstructionWatchEvent(event: FileWatchEvent, workspaceId: string, workspaceRoot?: string): boolean {
   if (event.workspaceId !== workspaceId) return false;
   if (event.kind === 'resync') return true;
-  return event.paths.some(isInstructionFilePath);
+  return event.paths.some((path) => isInstructionFilePath(path, workspaceRoot));
 }
 
 export type RootInstructionRow = {
@@ -131,7 +155,7 @@ function projectRuleFile(file: RuleFileView, masterEnabled: boolean, ruleBudgetL
 
   return {
     relPath: file.relPath,
-    patterns: file.patterns,
+    patterns: Array.from(new Set(file.patterns)),
     enabled: file.enabled,
     toggleable: file.toggleable,
     canToggle: masterEnabled && file.toggleable,

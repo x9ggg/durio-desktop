@@ -655,4 +655,26 @@ test('read/write/edit attach structured rule blocks after normal tool output and
   }));
   assert.deepEqual(emptyBatch.blocks, ['hello']);
   assert.deepEqual(emptyBatch.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: true }]);
+
+  // 8. Aborted call after host finishes step skips blob fetch and settles delivered=false to release reservation.
+  const ac = new AbortController();
+  const aborted = await callToolWithRules(
+    'read',
+    { path: 'src/api/users.ts' },
+    (_step, put) => {
+      ac.abort();
+      return {
+        result: {
+          kind: 'exited',
+          exitCode: 0,
+          output: put('never fetched'),
+          ruleInjection: sampleInjection,
+        },
+        failRead: true,
+      };
+    },
+    ac.signal,
+  );
+  assert.match(aborted.error ?? '', /aborted/i);
+  assert.deepEqual(aborted.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: false }]);
 });

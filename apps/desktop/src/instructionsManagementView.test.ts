@@ -195,7 +195,81 @@ test('isInstructionWatchEvent filters to target workspace instruction/README cha
     isInstructionWatchEvent({ kind: 'resync', workspaceId: 'ws-a', cause: { kind: 'rootChanged' } }, 'ws-a'),
     true,
   );
-  // 票 156：监听 `.durio`、`.durio/rules` 与顶层 `.durio/rules/*.md`，忽略子目录嵌套与非 `.md`。
+  // 票 156：真实绝对 OS 监听路径（剥离 workspaceRoot 后匹配顶层 `.durio`、`.durio/rules` 与 `.durio/rules/*.md`）。
+  const root = '/repos/repo-a';
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio'] }, 'ws-a', root),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules'] },
+      'ws-a',
+      root,
+    ),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/AGENTS.md'] }, 'ws-a', root),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/sub/nested.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/sub/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/notes.txt'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/other/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a-extra/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  // 相对路径回退同样支持顶层 `.durio/rules/*.md`，拒绝嵌套与非 `.md`。
   assert.equal(isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio'] }, 'ws-a'), true);
   assert.equal(
     isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio/rules'] }, 'ws-a'),
@@ -222,7 +296,7 @@ test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggl
       ruleFiles: [
         {
           relPath: '.durio/rules/01-api.md',
-          patterns: ['src/api/**/*.ts', 'src/rpc/*.ts'],
+          patterns: ['src/api/**/*.ts', 'src/rpc/*.ts', 'src/api/**/*.ts'],
           enabled: true,
           toggleable: true,
           effectiveState: 'active',

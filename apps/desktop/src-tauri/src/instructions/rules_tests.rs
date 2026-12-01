@@ -81,6 +81,30 @@ fn parses_paths_string_array_block_and_globs_alias_with_crlf_bom_and_metadata() 
             vec!["**/*.rs"],
             "Star glob body",
         ),
+        (
+            "unquoted metadata apostrophe and inline comment",
+            "---\ndescription: Don't break API compatibility # note\nmeta: { note: It's fine }\npaths: src/api/**/*.ts\n---\nKeep compatibility",
+            vec!["src/api/**/*.ts"],
+            "Keep compatibility",
+        ),
+        (
+            "unquoted apostrophe path scalar",
+            "---\npaths: src/user's/*.ts\n---\nApostrophe scalar",
+            vec!["src/user's/*.ts"],
+            "Apostrophe scalar",
+        ),
+        (
+            "unquoted apostrophe path inside flow array",
+            "---\npaths: [src/user's/*.ts, tests/*.ts]\n---\nApostrophe flow",
+            vec!["src/user's/*.ts", "tests/*.ts"],
+            "Apostrophe flow",
+        ),
+        (
+            "leading brace group with relative paths",
+            "---\npaths: \"{src,tests}/**/*.ts\"\n---\nBrace relative",
+            vec!["{src,tests}/**/*.ts"],
+            "Brace relative",
+        ),
     ];
 
     for (label, raw, expected_patterns, expected_body) in cases {
@@ -123,6 +147,10 @@ fn rejects_missing_malformed_empty_or_invalid_glob_frontmatter() {
         ("tab indentation", "---\npaths:\n\t- src/*.ts\n---\nBody"),
         ("unclosed double quote", "---\npaths: \"src/*.ts\n---\nBody"),
         (
+            "unclosed single quote in metadata",
+            "---\ndescription: 'unclosed\npaths: src/*.ts\n---\nBody",
+        ),
+        (
             "unclosed flow bracket",
             "---\npaths: [src/*.ts, tests/*.ts\n---\nBody",
         ),
@@ -150,6 +178,8 @@ fn rejects_missing_malformed_empty_or_invalid_glob_frontmatter() {
     let invalid_globs = [
         ("leading slash", "/etc/passwd"),
         ("leading slash glob", "/src/**/*.ts"),
+        ("brace leading slash", "{/etc,src}/*.ts"),
+        ("nested brace leading slash", "{{/etc,a},b}/*.ts"),
         ("parent traversal start", "../secret/*.ts"),
         ("parent traversal middle", "src/../secret/*.ts"),
         ("parent traversal end", "src/.."),
