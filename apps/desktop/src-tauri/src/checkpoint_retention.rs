@@ -240,10 +240,16 @@ impl Retention {
         let candidates = self.unified_candidates(None)?;
         let mut blocked = vec![];
         for candidate in candidates {
+            let is_replace = matches!(candidate, UnifiedCandidate::Replace(_));
             match self.clear_unified(&candidate, crate::shared::now_millis()) {
                 Verdict::Cleared | Verdict::Changed => {}
-                Verdict::Held(hold) => blocked.push((candidate.id().to_owned(), way_out(hold))),
+                Verdict::Held(hold) => blocked.push((
+                    is_replace,
+                    candidate.id().to_owned(),
+                    way_out(hold, is_replace),
+                )),
                 Verdict::Unverified(e) => blocked.push((
+                    is_replace,
                     candidate.id().to_owned(),
                     format!("无法核实（{e}），可以稍后重试"),
                 )),
@@ -322,7 +328,17 @@ impl Retention {
 }
 
 /// 保留理由对应的出路。
-fn way_out(hold: Hold) -> String {
+fn way_out(hold: Hold, is_replace: bool) -> String {
+    if is_replace {
+        return match hold {
+            Hold::Pinned => "已固定，可以取消固定",
+            Hold::PendingReview => "有待审阅的改动，可以审阅（接受或恢复）",
+            Hold::Conflict => "撤销存在冲突（已暂缓），可以处理冲突",
+            Hold::Restoring => "正在撤销恢复中，可以等待撤销结束",
+            Hold::RunInFlight => "全局替换尚未结束，可以等它结束",
+        }
+        .to_owned();
+    }
     match hold {
         Hold::Pinned => "已固定，可以取消固定",
         Hold::PendingReview => "有待审阅的改动，可以审阅（接受或恢复）",
@@ -333,11 +349,17 @@ fn way_out(hold: Hold) -> String {
     .to_owned()
 }
 
-/// 仍超过上限时的拒绝说明：生效的上限，以及挡住的每个批次。
-fn full(max_bytes: i64, blocked: &[(String, String)]) -> String {
+/// 仍超过上限时的拒绝说明：生效的上限，以及挡住的每个批次或替换操作。
+fn full(max_bytes: i64, blocked: &[(bool, String, String)]) -> String {
     let each = blocked
         .iter()
-        .map(|(batch, why)| format!("批次 {batch}：{why}"))
+        .map(|(is_replace, id, why)| {
+            if *is_replace {
+                format!("全局替换 {id}：{why}")
+            } else {
+                format!("批次 {id}：{why}")
+            }
+        })
         .collect::<Vec<_>>()
         .join("；");
     format!(

@@ -105,6 +105,7 @@ export function useFiles(
   const [search, setSearch] = useState<SearchState>({ running: false });
   const [replace, setReplace] = useState<ReplaceState>({
     previewing: false,
+    refreshingPreview: false,
     applying: false,
     undoing: false,
     recent: [],
@@ -288,6 +289,8 @@ export function FilesPanel({
 }) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
   const [replaceFocusSeq, setReplaceFocusSeq] = useState<{ mode: 'search' | 'replace'; seq: number }>();
+  const treeContainerRef = useRef<HTMLDivElement>(null);
+  const handledTreeFocusSeqRef = useRef(0);
   useEffect(() => {
     if (!focusRequest) return;
     if (focusRequest.target === 'tree') {
@@ -298,6 +301,12 @@ export function FilesPanel({
     }
   }, [focusRequest]);
   const view = filesPanelView(files.tree, page);
+  useEffect(() => {
+    if (focusRequest?.target !== 'tree' || !view.tree) return;
+    if (handledTreeFocusSeqRef.current === focusRequest.seq) return;
+    treeContainerRef.current?.focus();
+    handledTreeFocusSeqRef.current = focusRequest.seq;
+  }, [focusRequest, view.tree]);
   const activeWorkspaceId = files.project?.project.activeWorkspaceId ?? files.workspace?.workspace.id;
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="文件">
@@ -312,7 +321,7 @@ export function FilesPanel({
       <p hidden={view.enabled} className="text-sm text-muted">
         打开文件夹后显示其中的文件。
       </p>
-      <div hidden={!view.tree}>
+      <div ref={treeContainerRef} tabIndex={-1} hidden={!view.tree} className="outline-none">
         <FileTree
           key={`${files.tree.projectId ?? ''}:${files.tree.workspaceId ?? ''}:${files.tree.root ?? ''}:${files.tree.roots?.length ?? 0}`}
           state={files.tree}
@@ -331,6 +340,7 @@ export function FilesPanel({
           replaceState={files.replace}
           files={files}
           editor={editor}
+          visible={view.search}
           focusRequest={replaceFocusSeq}
         />
       </div>
@@ -1183,12 +1193,14 @@ function SearchPanel({
   replaceState,
   files,
   editor,
+  visible,
   focusRequest,
 }: {
   state: SearchState;
   replaceState: ReplaceState;
   files: Files;
   editor: Editor;
+  visible: boolean;
   focusRequest?: { mode: 'search' | 'replace'; seq: number };
 }) {
   const [form, setForm] = useState<ReplaceForm>(NO_SEARCH);
@@ -1197,23 +1209,47 @@ function SearchPanel({
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const formTextRef = useRef(form.text);
   formTextRef.current = form.text;
+  const handledFocusSeqRef = useRef(0);
 
   useEffect(() => {
-    if (!focusRequest) return;
+    if (!focusRequest || !visible) return;
+    if (handledFocusSeqRef.current === focusRequest.seq) return;
     if (focusRequest.mode === 'replace') {
-      setReplaceExpanded(true);
-      queueMicrotask(() => (formTextRef.current ? replaceInputRef.current : searchInputRef.current)?.focus());
+      if (!replaceExpanded) {
+        setReplaceExpanded(true);
+        return;
+      }
+      const target = formTextRef.current ? replaceInputRef.current : searchInputRef.current;
+      target?.focus();
+      handledFocusSeqRef.current = focusRequest.seq;
     } else {
-      queueMicrotask(() => searchInputRef.current?.focus());
+      searchInputRef.current?.focus();
+      handledFocusSeqRef.current = focusRequest.seq;
     }
-  }, [focusRequest]);
+  }, [focusRequest, replaceExpanded, visible]);
 
   const multiWorkspace = state.multiWorkspace || replaceState.multiWorkspace;
   const effectiveScope: SearchScopeKind = multiWorkspace ? (form.scope ?? 'currentWorkspace') : 'currentWorkspace';
+  const activeForm: ReplaceForm = { ...form, scope: effectiveScope };
   const set = (change: Partial<ReplaceForm>) => setForm((prev) => ({ ...prev, ...change }));
   const view = searchView(state);
-  const repView = replacePanelView(replaceState);
-  const busyWorking = replaceState.previewing || replaceState.applying || replaceState.undoing;
+  const repView = replacePanelView(replaceState, activeForm);
+  const busyWorking =
+    replaceState.previewing || replaceState.refreshingPreview || replaceState.applying || replaceState.undoing;
+
+  const workspaceLabels = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const w of files.project?.workspaces ?? []) {
+      const label = w.workspace.rootPath.split(/[/\\]/).filter(Boolean).pop() ?? w.workspace.rootPath;
+      map.set(w.workspace.id, label);
+    }
+    return map;
+  }, [files.project?.workspaces]);
+  const formatItemPath = (workspaceId: string, path: string): string => {
+    if (!multiWorkspace) return path;
+    const label = workspaceLabels.get(workspaceId);
+    return label ? `[${label}] ${path}` : path;
+  };
 
   const noticeTone =
     replaceState.notice?.tone === 'err'
@@ -1230,9 +1266,9 @@ function SearchPanel({
         onSubmit={(e) => {
           e.preventDefault();
           if (replaceExpanded) {
-            void files.control.replace.preview({ ...form, scope: effectiveScope });
+            void files.control.replace.preview(activeForm);
           } else {
-            void files.control.search.run({ ...form, scope: effectiveScope });
+            void files.control.search.run(activeForm);
           }
         }}
       >
@@ -1261,7 +1297,11 @@ function SearchPanel({
             placeholder={effectiveScope === 'wholeProject' ? '在整个项目中搜索或替换' : '在当前工作目录中搜索或替换'}
             className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
           />
-          <button type="submit" disabled={replaceExpanded ? busyWorking : state.running} className={BUTTON}>
+          <button
+            type="submit"
+            disabled={replaceExpanded ? replaceState.applying || replaceState.undoing : state.running}
+            className={BUTTON}
+          >
             {replaceExpanded ? (replaceState.previewing ? '预览中…' : '预览替换') : state.running ? '搜索中…' : '搜索'}
           </button>
         </div>
@@ -1279,7 +1319,7 @@ function SearchPanel({
             <button
               type="button"
               disabled={!repView.canReplaceAll}
-              onClick={() => void files.control.replace.replaceAll()}
+              onClick={() => void files.control.replace.replaceAll(activeForm)}
               className={BUTTON}
             >
               {replaceState.applying ? '替换中…' : repView.replaceAllLabel}
@@ -1346,7 +1386,7 @@ function SearchPanel({
                     files.control.replace.toggleBusySelection(item.workspaceId, item.path, e.target.checked)
                   }
                 />
-                <span className="text-primary">{item.path}</span>
+                <span className="text-primary">{formatItemPath(item.workspaceId, item.path)}</span>
                 <span className="font-sans text-muted">（{item.detail}）</span>
               </li>
             ))}
@@ -1368,7 +1408,9 @@ function SearchPanel({
       )}
 
       {replaceState.lastUndo &&
-        (replaceState.lastUndo.conflicts.length > 0 || replaceState.lastUndo.dirtyBufferReminders.length > 0) && (
+        (replaceState.lastUndo.conflicts.length > 0 ||
+          replaceState.lastUndo.dirtyBufferReminders.length > 0 ||
+          replaceState.lastUndo.refreshedConflictPaths.length > 0) && (
           <section
             aria-label="撤销替换详情"
             className="flex flex-col gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
@@ -1379,7 +1421,7 @@ function SearchPanel({
                 <ul className="flex flex-col gap-1 font-mono">
                   {replaceState.lastUndo.conflicts.map((c) => (
                     <li key={`${c.workspaceId}:${c.path}`} className="text-body">
-                      <span className="text-primary">{c.path}</span>：
+                      <span className="text-primary">{formatItemPath(c.workspaceId, c.path)}</span>：
                       <span className="font-sans">{undoConflictText(c.reason)}</span>
                     </li>
                   ))}
@@ -1398,12 +1440,20 @@ function SearchPanel({
                 )}
               </>
             )}
+            {replaceState.lastUndo.refreshedConflictPaths.length > 0 && (
+              <p className="text-active">
+                标签刷新冲突（已保留编辑器内存编辑，未覆写）：
+                <span className="ml-1 font-mono text-primary">
+                  {replaceState.lastUndo.refreshedConflictPaths.join('、')}
+                </span>
+              </p>
+            )}
             {replaceState.lastUndo.dirtyBufferReminders.length > 0 && (
               <p className="text-body">
                 未保存缓冲提醒：以下标签在替换时仅修改了编辑器内存、未写入磁盘检查点，请切回对应标签按 ⌘Z 单次撤销：
                 <span className="ml-1 font-mono text-primary">
                   {replaceState.lastUndo.dirtyBufferReminders
-                    .map((d) => `${d.path}（${d.replacedCount} 处）`)
+                    .map((d) => `${formatItemPath(d.workspaceId, d.path)}（${d.replacedCount} 处）`)
                     .join('、')}
                 </span>
               </p>
@@ -1414,26 +1464,36 @@ function SearchPanel({
       {replaceState.lastReport &&
         (replaceState.lastReport.skipped.length > 0 ||
           replaceState.lastReport.dirtySkipped.length > 0 ||
-          replaceState.lastReport.failed.length > 0) && (
+          replaceState.lastReport.failed.length > 0 ||
+          replaceState.lastReport.refreshedConflictPaths.length > 0) && (
           <section
             aria-label="替换跳过与失败明细"
             className="flex flex-col gap-1 rounded-md border border-line bg-base px-3 py-2 text-xs"
           >
             {replaceState.lastReport.skipped.map((s) => (
               <p key={`${s.workspaceId}:${s.path}:skip`} className="text-body">
-                <span className="font-mono text-primary">{s.path}</span>：已跳过（{skipReasonText(s.reason)}）
+                <span className="font-mono text-primary">{formatItemPath(s.workspaceId, s.path)}</span>：已跳过（
+                {skipReasonText(s.reason)}）
               </p>
             ))}
             {replaceState.lastReport.dirtySkipped.map((s) => (
               <p key={`${s.workspaceId}:${s.path}:dirty-skip`} className="text-body">
-                <span className="font-mono text-primary">{s.path}</span>：{s.detail}
+                <span className="font-mono text-primary">{formatItemPath(s.workspaceId, s.path)}</span>：{s.detail}
               </p>
             ))}
             {replaceState.lastReport.failed.map((f) => (
               <p key={`${f.workspaceId}:${f.path}:fail`} className="text-err">
-                <span className="font-mono">{f.path}</span>：写入失败（{f.detail}）
+                <span className="font-mono">{formatItemPath(f.workspaceId, f.path)}</span>：写入失败（{f.detail}）
               </p>
             ))}
+            {replaceState.lastReport.refreshedConflictPaths.length > 0 && (
+              <p className="text-active">
+                标签刷新冲突（已保留内存编辑，未覆写）：
+                <span className="ml-1 font-mono text-primary">
+                  {replaceState.lastReport.refreshedConflictPaths.join('、')}
+                </span>
+              </p>
+            )}
           </section>
         )}
 
@@ -1441,6 +1501,9 @@ function SearchPanel({
         <>
           <p role="alert" className="break-all text-err empty:hidden">
             {repView.problem}
+          </p>
+          <p role="status" className="text-active empty:hidden">
+            {repView.formDivergedHint}
           </p>
           <p role="status" className="text-active empty:hidden">
             {repView.stale}
@@ -1464,8 +1527,8 @@ function SearchPanel({
                 group={group}
                 busyWorking={busyWorking}
                 editor={editor}
-                onReplaceFile={() => void files.control.replace.replaceFile(group.file)}
-                onReplaceMatch={(m) => void files.control.replace.replaceMatch(group.file, m)}
+                onReplaceFile={() => void files.control.replace.replaceFile(group.file, activeForm)}
+                onReplaceMatch={(m) => void files.control.replace.replaceMatch(group.file, m, activeForm)}
               />
             ))}
           </ul>
@@ -1542,7 +1605,9 @@ function ReplaceMatchList({
             onClick={() =>
               void editor.navigate(
                 group.path,
-                { line: m.line, column: m.column, version: group.file.version },
+                group.source === 'dirtyBuffer'
+                  ? { line: m.line, column: m.column }
+                  : { line: m.line, column: m.column, version: group.file.version },
                 group.workspaceId,
               )
             }

@@ -47,8 +47,8 @@ use crate::project_files::{
 };
 use crate::shared::now_millis;
 use crate::store::{
-    CoreStore, NewReplaceEntry, NewReplaceOperation, StoredReplaceEntry, UndoAttemptItem,
-    UndoItemOutcome,
+    BeginUndoOutcome, CoreStore, NewReplaceEntry, NewReplaceOperation, StoredReplaceEntry,
+    UndoAttemptItem, UndoItemOutcome,
 };
 use crate::workspace::{Workbench, access_problem};
 use crate::workspace_files::{RegisteredRoot, require_version};
@@ -341,17 +341,33 @@ impl ReplaceService {
                 .await?
             {
                 Ok((live_ws, live_id, pub_lease)) => {
-                    pub_leases.push(pub_lease);
-                    let busy_set: HashSet<String> = (self.busy)(ws_id).into_iter().collect();
-                    ws_info.insert(
-                        ws_id.clone(),
-                        WorkspaceApplyCtx {
-                            root_path: live_ws.root_path,
-                            identity: live_id.or(recorded_id),
-                            busy_set,
-                            unavailable: None,
-                        },
-                    );
+                    if live_ws.root_path != ws.root_path || live_id != recorded_id {
+                        drop(pub_lease);
+                        ws_info.insert(
+                            ws_id.clone(),
+                            WorkspaceApplyCtx {
+                                root_path: live_ws.root_path,
+                                identity: live_id.or(recorded_id),
+                                busy_set: HashSet::new(),
+                                unavailable: Some(
+                                    "工作目录在准备写盘期间发生路径或对象身份变更，已跳过"
+                                        .to_owned(),
+                                ),
+                            },
+                        );
+                    } else {
+                        pub_leases.push(pub_lease);
+                        let busy_set: HashSet<String> = (self.busy)(ws_id).into_iter().collect();
+                        ws_info.insert(
+                            ws_id.clone(),
+                            WorkspaceApplyCtx {
+                                root_path: live_ws.root_path,
+                                identity: live_id.or(recorded_id),
+                                busy_set,
+                                unavailable: None,
+                            },
+                        );
+                    }
                 }
                 Err(reason) => {
                     ws_info.insert(
@@ -817,15 +833,17 @@ impl ReplaceService {
             ));
         };
         let (_, mixed_eol) = line_endings(&decoded_text);
-        let spans = scan_text(
+        let scanned = scan_text(
             pattern,
             &decoded_text,
             Some((replacement, regex_mode)),
             None,
         );
-        let Some((new_text, replaced_count)) =
-            apply_spans(&decoded_text, &spans, target.match_indices.as_deref())
-        else {
+        let Some((new_text, replaced_count)) = apply_spans(
+            &decoded_text,
+            &scanned.spans,
+            target.match_indices.as_deref(),
+        ) else {
             return Err(make_skip(
                 ReplaceSkipReason::NoMatches,
                 "所选匹配项不存在或无变化，已跳过".to_owned(),
@@ -1091,17 +1109,34 @@ impl ReplaceService {
             let all_candidate_ids: Vec<i64> = candidates.iter().map(|e| e.id).collect();
             let attempt_id = match CoreStore::lock(&self.store)?.record_replace_undo_held(
                 &op.id,
+                request.mode,
                 &attempt_items,
                 &all_candidate_ids,
                 now,
             ) {
-                Ok(Some(id)) => id,
-                Ok(None) => {
+                Ok(BeginUndoOutcome::Started(id)) => id,
+                Ok(BeginUndoOutcome::NotFound) => {
+                    drop(pub_leases);
+                    drop(editor_leases);
+                    return Ok(UndoReplaceOutcome::Refused {
+                        reason: ReplaceUndoRefusal::NotFound,
+                        detail: "找不到对应的全局替换记录".to_owned(),
+                    });
+                }
+                Ok(BeginUndoOutcome::Cleared) => {
                     drop(pub_leases);
                     drop(editor_leases);
                     return Ok(UndoReplaceOutcome::Refused {
                         reason: ReplaceUndoRefusal::CheckpointCleared,
                         detail: "该次替换的检查点已按保留策略清理，无法撤销".to_owned(),
+                    });
+                }
+                Ok(BeginUndoOutcome::Active) => {
+                    drop(pub_leases);
+                    drop(editor_leases);
+                    return Ok(UndoReplaceOutcome::Refused {
+                        reason: ReplaceUndoRefusal::UndoInFlight,
+                        detail: "该次替换正在撤销恢复中，请勿重复操作".to_owned(),
                     });
                 }
                 Err(e) => {
@@ -1137,13 +1172,29 @@ impl ReplaceService {
             &attempt_items,
             now,
         ) {
-            Ok(Some(id)) => id,
-            Ok(None) => {
+            Ok(BeginUndoOutcome::Started(id)) => id,
+            Ok(BeginUndoOutcome::NotFound) => {
+                drop(pub_leases);
+                drop(editor_leases);
+                return Ok(UndoReplaceOutcome::Refused {
+                    reason: ReplaceUndoRefusal::NotFound,
+                    detail: "找不到对应的全局替换记录".to_owned(),
+                });
+            }
+            Ok(BeginUndoOutcome::Cleared) => {
                 drop(pub_leases);
                 drop(editor_leases);
                 return Ok(UndoReplaceOutcome::Refused {
                     reason: ReplaceUndoRefusal::CheckpointCleared,
-                    detail: "该次替换的检查点已被清理或正在撤销，未写入磁盘".to_owned(),
+                    detail: "该次替换的检查点已按保留策略清理，未写入磁盘".to_owned(),
+                });
+            }
+            Ok(BeginUndoOutcome::Active) => {
+                drop(pub_leases);
+                drop(editor_leases);
+                return Ok(UndoReplaceOutcome::Refused {
+                    reason: ReplaceUndoRefusal::UndoInFlight,
+                    detail: "该次替换正在撤销恢复中，未写入磁盘".to_owned(),
                 });
             }
             Err(e) => {
@@ -1160,16 +1211,15 @@ impl ReplaceService {
 
         // 存在冲突项（CleanOnly 模式）时先将冲突条目标记为 held，确保未恢复项受保留保护。
         for &entry_id in &held_entry_ids {
-            if let Err(e) = CoreStore::lock(&self.store)?.record_replace_undo_item(
+            let mut store = CoreStore::lock(&self.store)?;
+            if let Err(e) = store.record_replace_undo_item(
                 &attempt_id,
                 entry_id,
                 ReplaceEntryStatus::Held,
                 &attempt_items,
             ) {
-                let _ = CoreStore::lock(&self.store).and_then(|mut s| {
-                    s.settle_replace_undo(&attempt_id, now_millis())
-                        .map_err(|err| err.to_string())
-                });
+                let _ = store.settle_replace_undo(&attempt_id, now_millis());
+                drop(store);
                 drop(pub_leases);
                 drop(editor_leases);
                 return Ok(UndoReplaceOutcome::Refused {
@@ -1196,7 +1246,8 @@ impl ReplaceService {
                     attempt_items[plan.item_index].outcome = Some(UndoItemOutcome::Restored {
                         version: restored_version.clone(),
                     });
-                    if let Err(e) = CoreStore::lock(&self.store)?.record_replace_undo_item(
+                    let mut store = CoreStore::lock(&self.store)?;
+                    if let Err(e) = store.record_replace_undo_item(
                         &attempt_id,
                         plan.entry_id,
                         ReplaceEntryStatus::Restored,
@@ -1206,10 +1257,7 @@ impl ReplaceService {
                             "持久化 {} 的撤销结果失败，已立即中止后续恢复写入：{e}",
                             plan.rel_path
                         ));
-                        let _ = CoreStore::lock(&self.store).and_then(|mut s| {
-                            s.settle_replace_undo(&attempt_id, now_millis())
-                                .map_err(|err| err.to_string())
-                        });
+                        let _ = store.settle_replace_undo(&attempt_id, now_millis());
                         break;
                     }
                     restored.push(ReplaceRestoredItem {
@@ -1227,7 +1275,8 @@ impl ReplaceService {
                         reason: conflict.reason.clone(),
                     });
                     attempt_items[plan.item_index].detail = Some(conflict.detail.clone());
-                    if let Err(e) = CoreStore::lock(&self.store)?.record_replace_undo_item(
+                    let mut store = CoreStore::lock(&self.store)?;
+                    if let Err(e) = store.record_replace_undo_item(
                         &attempt_id,
                         plan.entry_id,
                         ReplaceEntryStatus::Held,
@@ -1237,10 +1286,7 @@ impl ReplaceService {
                             "持久化 {} 的冲突状态失败，已立即中止后续恢复写入：{e}",
                             plan.rel_path
                         ));
-                        let _ = CoreStore::lock(&self.store).and_then(|mut s| {
-                            s.settle_replace_undo(&attempt_id, now_millis())
-                                .map_err(|err| err.to_string())
-                        });
+                        let _ = store.settle_replace_undo(&attempt_id, now_millis());
                         break;
                     }
                     conflicts.push(*conflict);
@@ -1266,17 +1312,19 @@ impl ReplaceService {
             (ReplaceUndoStatus::Held, "held", op.status)
         };
 
-        if persistence_error.is_none()
-            && let Err(e) = CoreStore::lock(&self.store)?.finish_replace_undo(
+        if persistence_error.is_none() {
+            let mut store = CoreStore::lock(&self.store)?;
+            if let Err(e) = store.finish_replace_undo(
                 &attempt_id,
                 &op.id,
                 attempt_status,
                 next_op_status,
                 &attempt_items,
                 now_millis(),
-            )
-        {
-            persistence_error = Some(format!("记下撤销结束状态失败：{e}"));
+            ) {
+                persistence_error = Some(format!("记下撤销结束状态失败：{e}"));
+                let _ = store.settle_replace_undo(&attempt_id, now_millis());
+            }
         }
 
         drop(pub_leases);
@@ -1651,6 +1699,14 @@ fn write_verified_replace(write: &PreparedDiskWrite) -> Result<FileVersion, Disk
             "写盘前目标已不是普通文件，已跳过".to_owned(),
         ));
     }
+    if (stat.st_mode & 0o222) == 0 {
+        return Err(skip(
+            ReplaceSkipReason::ReadOnly {
+                detail: "文件为只读权限".to_owned(),
+            },
+            "写盘前文件已变为只读，无法写入，已跳过".to_owned(),
+        ));
+    }
     let current_bytes = at
         .parent
         .read_file(at.name, &stat, EDIT_BYTES)
@@ -1941,6 +1997,9 @@ impl<'a> PreviewRunner<'a> {
                     Ok(entry) => self.visit_entry(scoped, &entry, &busy_by_ws),
                     Err(e) => self.stats.unreadable.push(walk_failure(scoped, &e)),
                 }
+                if self.stats.limit.is_some() {
+                    break 'roots;
+                }
             }
         }
 
@@ -1967,6 +2026,9 @@ impl<'a> PreviewRunner<'a> {
                     continue;
                 }
                 self.scan_dirty_buffer(scoped, &key.1, dirty);
+                if self.stats.limit.is_some() {
+                    break;
+                }
             }
         }
     }
@@ -2016,17 +2078,21 @@ impl<'a> PreviewRunner<'a> {
     fn scan_dirty_buffer(&mut self, scoped: &ScopedRoot, rel: &str, dirty: &DirtyBufferInput) {
         self.stats.searched += 1;
         let remaining = self.limits.matches.saturating_sub(self.stats.matches);
-        let spans = scan_text(
+        let scanned = scan_text(
             &self.pattern,
             &dirty.text,
             Some((self.replacement, self.regex_mode)),
             Some(remaining),
         );
-        if spans.is_empty() {
+        if scanned.truncated {
+            self.stats.limit = Some(SearchLimit::Matches);
+        }
+        if scanned.spans.is_empty() {
             return;
         }
-        self.stats.matches += spans.len() as u64;
-        let matches = spans
+        self.stats.matches += scanned.spans.len() as u64;
+        let matches = scanned
+            .spans
             .into_iter()
             .map(|s| {
                 let replacement_preview = s.replacement_preview();
@@ -2100,22 +2166,26 @@ impl<'a> PreviewRunner<'a> {
         };
         self.stats.searched += 1;
         let remaining = self.limits.matches.saturating_sub(self.stats.matches);
-        let spans = scan_text(
+        let scanned = scan_text(
             &self.pattern,
             &text,
             Some((self.replacement, self.regex_mode)),
             Some(remaining),
         );
-        if spans.is_empty() {
+        if scanned.truncated {
+            self.stats.limit = Some(SearchLimit::Matches);
+        }
+        if scanned.spans.is_empty() {
             return;
         }
-        self.stats.matches += spans.len() as u64;
+        self.stats.matches += scanned.spans.len() as u64;
         let read_only = editable_encoding(&bytes).err();
         let read_only_permission = meta.permissions().readonly();
         let busy = busy_by_ws
             .get(&scoped.workspace_id)
             .is_some_and(|set| set.contains(&rel));
-        let matches = spans
+        let matches = scanned
+            .spans
             .into_iter()
             .map(|s| {
                 let replacement_preview = s.replacement_preview();

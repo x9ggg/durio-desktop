@@ -92,8 +92,8 @@ pub use projects::{
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
 pub use replace::{
-    NewReplaceEntry, NewReplaceOperation, ReplaceRetentionCandidate, StoredReplaceEntry,
-    UndoAttemptItem, UndoItemOutcome,
+    BeginUndoOutcome, NewReplaceEntry, NewReplaceOperation, ReplaceRetentionCandidate,
+    StoredReplaceEntry, UndoAttemptItem, UndoItemOutcome,
 };
 pub use restore::{NewRestoreItem, RestoredWrite};
 pub(crate) use review::BatchWriters;

@@ -142,14 +142,22 @@ fn normalize_regex_replacement(replacement: &str) -> String {
     out
 }
 
+/// 单源扫描结果：采集到的匹配片段及是否因命中单次匹配上限而提前截断。
+#[derive(Debug, Clone)]
+pub(crate) struct ScanResult {
+    pub(crate) spans: Vec<MatchedSpan>,
+    pub(crate) truncated: bool,
+}
+
 /// 单源逐行扫描：保持每个匹配严格落在行内容内（绝不触碰行尾 `\r` / `\n`），记录精确字节区间与未截断替换结果。
-/// `remaining_limit` 为 `Some(n)` 时最多采集 `n` 处匹配（用于全局上限统计）；空匹配跳过。
+/// `remaining_limit` 为 `Some(n)` 时最多采集 `n` 处匹配（用于全局上限统计）；一旦遇到第 `n + 1` 处非空匹配即设
+/// `truncated = true` 并立即停止，避免最后/唯一文件或脏缓冲溢出上限时静默丢弃匹配。空匹配跳过。
 pub(crate) fn scan_text(
     pattern: &Regex,
     text: &str,
     replacement: Option<(&str, bool)>,
     remaining_limit: Option<u64>,
-) -> Vec<MatchedSpan> {
+) -> ScanResult {
     let mut found = Vec::new();
     let mut offset = 0usize;
     let mut line_index = 0usize;
@@ -166,7 +174,10 @@ pub(crate) fn scan_text(
                 continue;
             };
             if remaining_limit.is_some_and(|limit| found.len() as u64 >= limit) {
-                return found;
+                return ScanResult {
+                    spans: found,
+                    truncated: true,
+                };
             }
             let (before, matched, after) = (&line[..m.start()], m.as_str(), &line[m.end()..]);
             let skip = before.chars().count().saturating_sub(BEFORE_CHARS);
@@ -189,7 +200,10 @@ pub(crate) fn scan_text(
         line_index += 1;
         offset = next_offset;
     }
-    found
+    ScanResult {
+        spans: found,
+        truncated: false,
+    }
 }
 
 /// 按精确字节区间替换选中的匹配项，未改动行的原始行尾与全部非匹配字节原样保留。
@@ -278,6 +292,9 @@ pub(super) fn run(
             match entry {
                 Ok(entry) => search.entry(scoped, &entry),
                 Err(e) => search.stats.unreadable.push(walk_failure(scoped, &e)),
+            }
+            if search.stats.limit.is_some() {
+                break 'roots;
             }
         }
     }
@@ -368,10 +385,14 @@ impl Search<'_> {
         };
         self.stats.searched += 1;
         let remaining = self.limits.matches.saturating_sub(self.stats.matches);
-        let spans = scan_text(&self.pattern, &text, None, Some(remaining));
-        if !spans.is_empty() {
-            self.stats.matches += spans.len() as u64;
-            let matches = spans
+        let scanned = scan_text(&self.pattern, &text, None, Some(remaining));
+        if scanned.truncated {
+            self.stats.limit = Some(SearchLimit::Matches);
+        }
+        if !scanned.spans.is_empty() {
+            self.stats.matches += scanned.spans.len() as u64;
+            let matches = scanned
+                .spans
                 .into_iter()
                 .map(|s| TextMatch {
                     line: s.line,

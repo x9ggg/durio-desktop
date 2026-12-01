@@ -1699,6 +1699,124 @@ async fn replace_never_pollutes_change_batch_and_marks_overlapping_agent_batch_m
         "unknown replace intent must mark AttributionUncertain: {:?}",
         f2.sources
     );
+
+    // 4. 撤销替换写盘重叠活跃 Agent 批次 -> 同样被 BatchWriters 识别为 IncludesYourEdits 且 Agent 恢复拒绝覆盖！
+    let r3 = review_fx().await;
+    r3.write("undo_overlap.txt", "before_tok\n");
+    let pid3 = r3.workbench.current_project().unwrap().unwrap().project.id;
+    let writes3 = WriteCoordinator::new();
+    let buffers3 = Buffers::new(r3.store.clone(), Arc::new(|_| {}));
+    let pf3 = Arc::new(ProjectFiles::new(
+        r3.workbench.clone(),
+        writes3.clone(),
+        Box::new(|p| fs::remove_file(p)),
+    ));
+    let replace3 = ReplaceService::new(
+        r3.store.clone(),
+        r3.blobs.clone(),
+        r3.workbench.clone(),
+        pf3,
+        buffers3.clone(),
+        writes3.clone(),
+        Arc::new(|_| Vec::new()),
+    );
+    let restore3 = Restore::new(r3.store.clone(), r3.blobs.clone(), buffers3, writes3);
+    let q3 = SearchQuery {
+        scope: Some(SearchScope::CurrentWorkspace {
+            workspace_id: r3.workspace_id.clone(),
+        }),
+        ..q_overlap
+    };
+    let q3 = SearchQuery {
+        text: "before_tok".to_owned(),
+        ..q3
+    };
+    let ReplacePreviewOutcome::Previewed { files: f3_prev, .. } = replace3
+        .preview(&ReplacePreviewRequest {
+            query: q3.clone(),
+            replacement: "after_tok".to_owned(),
+            dirty_buffers: Vec::new(),
+        })
+        .unwrap()
+    else {
+        panic!("preview 3 should succeed");
+    };
+    let ApplyReplaceOutcome::Completed {
+        operation_id: op3, ..
+    } = replace3
+        .apply(&ApplyReplaceRequest {
+            project_id: pid3,
+            query: q3,
+            replacement: "after_tok".to_owned(),
+            targets: vec![ReplaceFileTarget {
+                workspace_id: r3.workspace_id.clone(),
+                path: "undo_overlap.txt".to_owned(),
+                expected_version: f3_prev[0].version.clone(),
+                match_indices: None,
+            }],
+            force_busy_targets: Vec::new(),
+            scope_limited: false,
+            dirty_buffers: Vec::new(),
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("apply 3 should succeed");
+    };
+    // 打开活跃 Agent 批次后，用户在该批次窗口内执行「撤销替换」写回原内容。
+    let batch3 = r3.open_batch();
+    let UndoReplaceOutcome::Completed {
+        status: undo3_status,
+        ..
+    } = replace3
+        .undo(&UndoReplaceRequest {
+            operation_id: op3,
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("undo 3 should succeed");
+    };
+    assert_eq!(undo3_status, ReplaceUndoStatus::Undone);
+    r3.settle(&batch3);
+    let rev3 = r3.reviews();
+    let f3 = rev3[0]
+        .files
+        .iter()
+        .find(|f| f.path == "undo_overlap.txt")
+        .unwrap();
+    assert!(
+        f3.sources.contains(&ChangeSource::IncludesYourEdits),
+        "undo replace write overlapping active Run must mark IncludesYourEdits: {:?}",
+        f3.sources
+    );
+    let RestoreOutcome::Done {
+        restore: restore3_rec,
+    } = restore3
+        .restore(&durio_protocol::app::RestoreChanges {
+            batch_id: batch3,
+            scope: AcceptScope::Batch,
+            paths: Vec::new(),
+            on_conflict: ConflictChoice::HoldBatch,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("restore 3 should hold on MixedSource");
+    };
+    assert!(
+        restore3_rec.items.iter().any(|item| {
+            item.path == "undo_overlap.txt"
+                && matches!(
+                    item.outcome,
+                    Some(RestoreItemOutcome::Conflict {
+                        conflict: RestoreConflict::MixedSource
+                    })
+                )
+        }),
+        "Agent restore must refuse to overwrite user undo replace: {restore3_rec:?}"
+    );
 }
 
 #[tokio::test]
@@ -1727,11 +1845,134 @@ async fn unified_5gb_retention_deduplicates_blobs_protects_held_and_active_undo_
         panic!("apply op1 should succeed");
     };
 
-    // 1. Blob ID 去重：若另一条替换检查点或 ChangeBatch 引用同一 before_blob，checkpoint_bytes 只计一次。
+    // 1. Blob ID 去重：同一文件在 ChangeBatch 基线检查点与 ReplaceOperation 检查点同时引用同一 Blob ID，
+    //    checkpoint_bytes 必须按 Blob ID 去重只计一次，且混合容量清理按时间顺序淘汰未受保护项。
     let bytes_after_op1 = fx.store.lock().unwrap().checkpoint_bytes().unwrap();
     assert_eq!(bytes_after_op1, payload_text.len() as i64);
 
-    // 2. Held 保护与在途撤销保护：在清理事务内均拒绝清除，并保留 Blob。
+    // 复用 review_fx 验证 ChangeBatch + ReplaceOperation 共享 Blob 去重与混合淘汰。
+    let r_mix = review_fx().await;
+    let mix_str = std::str::from_utf8(&payload_text).unwrap();
+    r_mix.write("shared_cap.txt", mix_str);
+    let mix_batch = r_mix.open_batch();
+    r_mix.settle(&mix_batch);
+    let bytes_batch_only = r_mix.store.lock().unwrap().checkpoint_bytes().unwrap();
+    let mix_pid = r_mix
+        .workbench
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+    let mix_writes = WriteCoordinator::new();
+    let mix_buffers = Buffers::new(r_mix.store.clone(), Arc::new(|_| {}));
+    let mix_pf = Arc::new(ProjectFiles::new(
+        r_mix.workbench.clone(),
+        mix_writes.clone(),
+        Box::new(|p| fs::remove_file(p)),
+    ));
+    let mix_replace = ReplaceService::new(
+        r_mix.store.clone(),
+        r_mix.blobs.clone(),
+        r_mix.workbench.clone(),
+        mix_pf,
+        mix_buffers,
+        mix_writes,
+        Arc::new(|_| Vec::new()),
+    );
+    let mix_q = SearchQuery {
+        text: "hit".to_owned(),
+        case_sensitive: false,
+        whole_word: false,
+        regex: false,
+        include: Vec::new(),
+        exclude: Vec::new(),
+        include_ignored: false,
+        scope: Some(SearchScope::CurrentWorkspace {
+            workspace_id: r_mix.workspace_id.clone(),
+        }),
+    };
+    let ReplacePreviewOutcome::Previewed {
+        files: mix_files, ..
+    } = mix_replace
+        .preview(&ReplacePreviewRequest {
+            query: mix_q.clone(),
+            replacement: "rep".to_owned(),
+            dirty_buffers: Vec::new(),
+        })
+        .unwrap()
+    else {
+        panic!("mix preview should succeed");
+    };
+    let ApplyReplaceOutcome::Completed {
+        operation_id: mix_op,
+        ..
+    } = mix_replace
+        .apply(&ApplyReplaceRequest {
+            project_id: mix_pid,
+            query: mix_q,
+            replacement: "rep".to_owned(),
+            targets: vec![ReplaceFileTarget {
+                workspace_id: r_mix.workspace_id.clone(),
+                path: "shared_cap.txt".to_owned(),
+                expected_version: mix_files[0].version.clone(),
+                match_indices: None,
+            }],
+            force_busy_targets: Vec::new(),
+            scope_limited: false,
+            dirty_buffers: Vec::new(),
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("mix apply should succeed");
+    };
+    let bytes_shared = r_mix.store.lock().unwrap().checkpoint_bytes().unwrap();
+    assert_eq!(
+        bytes_shared, bytes_batch_only,
+        "shared Blob between ChangeBatch and ReplaceOperation must be deduplicated by Blob ID"
+    );
+    // 结束 Run 并置 ChangeBatch 为固定，验证混合清理只清未受保护的 ReplaceOperation，保留受保护 ChangeBatch。
+    {
+        let mut store = r_mix.store.lock().unwrap();
+        store
+            .finish_run(
+                &r_mix.run_id,
+                &durio_protocol::app::RunStatus::Completed,
+                None,
+            )
+            .unwrap();
+        store
+            .set_batch_pinned(&mix_batch, true, now_millis())
+            .unwrap();
+    }
+    let mix_retention = Retention::with_limits(
+        r_mix.store.clone(),
+        r_mix.blobs.clone(),
+        RetentionLimits {
+            max_age_ms: 30 * 24 * 3600 * 1000,
+            max_bytes: 100,
+        },
+    );
+    // 仍超限时：先清理未受保护的 mix_op，最终因 pinned mix_batch 挡住而拒绝。
+    let mix_err = mix_retention.make_room().unwrap_err();
+    assert!(
+        mix_err.contains(&format!("批次 {mix_batch}：已固定")),
+        "{mix_err}"
+    );
+    assert_eq!(
+        r_mix
+            .store
+            .lock()
+            .unwrap()
+            .replace_operation(&mix_op)
+            .unwrap()
+            .unwrap()
+            .status,
+        ReplaceOperationStatus::Cleared
+    );
+
+    // 2. Held 保护与在途撤销保护：在清理事务内均拒绝清除，并保留 Blob，拒绝文案明确标出全局替换。
     fx.write("big1.txt", b"modified so hold triggers\n");
     let UndoReplaceOutcome::Completed { status, .. } = fx
         .replace
@@ -1755,7 +1996,11 @@ async fn unified_5gb_retention_deduplicates_blobs_protects_held_and_active_undo_
         },
     );
     // 即使超过容量与年龄，Held 替换操作也受保护，make_room 拒绝覆盖式清掉它。
-    assert!(tiny_retention.make_room().is_err());
+    let hold_err = tiny_retention.make_room().unwrap_err();
+    assert!(
+        hold_err.contains(&format!("全局替换 {op1}：撤销存在冲突（已暂缓）")),
+        "{hold_err}"
+    );
     assert!(
         !fx.store
             .lock()
@@ -1782,13 +2027,15 @@ async fn unified_5gb_retention_deduplicates_blobs_protects_held_and_active_undo_
     };
 
     // 先测在途撤销事务内保护：写入一条 pending replace_undo_attempt，事务内 clear_replace_checkpoints 必须返回 false。
-    let attempt_id = fx_clear
+    let crate::store::BeginUndoOutcome::Started(attempt_id) = fx_clear
         .store
         .lock()
         .unwrap()
         .begin_replace_undo(&op_evict, ReplaceUndoMode::HoldAll, &[], now_millis())
         .unwrap()
-        .unwrap();
+    else {
+        panic!("begin_replace_undo should start");
+    };
     assert!(
         !fx_clear
             .store
@@ -2036,15 +2283,24 @@ async fn trace_cleanup_and_erasure_never_delete_blob_shared_with_replace_checkpo
         Arc::new(|_| Vec::new()),
     );
 
-    // 1. Agent 批次捕获 trace_shared.txt 到基线检查点（引用同一 Blob ID）并收束 Run。
-    let batch = r.open_batch();
-    r.settle(&batch);
+    // 1. 不建立 ChangeBatch，仅在 Run 的 turn_context(role='attachment') 中引用 shared_blob，
+    //    确保稍后清理追踪内容与彻底清除追踪时，全库唯一剩余引用来自 replace_checkpoint_entry.before_blob。
     let shared_blob = r
         .blobs
         .put(shared_bytes, "text/plain; charset=utf-8")
         .unwrap();
     {
         let mut store = r.store.lock().unwrap();
+        let sha = shared_blob.id();
+        let size = shared_bytes.len();
+        store.inject_failure_for_test(&format!(
+            "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at) \
+             VALUES ('{sha}', {size}, 'text/plain; charset=utf-8', 100); \
+             INSERT INTO turn_context (turn_id, ordinal, role, path, sha256, size, state, snapshot_blob, truncated) \
+             SELECT turn_id, 1, 'attachment', 'trace_shared.txt', '{sha}', {size}, 'sent', '{sha}', 0 \
+             FROM run WHERE id = '{}' LIMIT 1;",
+            r.run_id
+        ));
         store
             .finish_run(&r.run_id, &durio_protocol::app::RunStatus::Completed, None)
             .unwrap();
@@ -2107,9 +2363,16 @@ async fn trace_cleanup_and_erasure_never_delete_blob_shared_with_replace_checkpo
     let sel = durio_protocol::app::RunSelection::Runs {
         run_ids: vec![r.run_id.clone()],
     };
-    cleanup
+    let cleaned = cleanup
         .clean(&r.workspace_id, &sel, &CopyChoice::default())
         .unwrap();
+    assert!(
+        cleaned
+            .shared_attachments
+            .iter()
+            .any(|a| a.path.as_deref() == Some("trace_shared.txt")),
+        "TraceCleanup::clean must detect blob shared with replace_checkpoint_entry: {cleaned:?}"
+    );
     assert!(
         r.blobs.get_verified(shared_blob.id()).is_ok(),
         "trace content cleanup must never delete blob referenced by replace_checkpoint_entry"
@@ -2156,5 +2419,251 @@ async fn trace_cleanup_and_erasure_never_delete_blob_shared_with_replace_checkpo
     assert_eq!(
         fs::read(r.ws.join("trace_shared.txt")).unwrap(),
         shared_bytes
+    );
+}
+
+#[tokio::test]
+async fn preview_single_file_and_dirty_buffer_match_limit_overflow_sets_scope_limited() {
+    // 1. 单个文件内匹配数超过 limits.matches 时，绝不静默丢弃：必须置 stats.limit = Matches 且 scope_limited = true。
+    let fx = Fx::new().await;
+    fx.write("only.txt", b"hit hit hit hit hit\n");
+    let query = fx.query("hit", false);
+    let ReplacePreviewOutcome::Previewed {
+        files,
+        stats,
+        scope_limited,
+        scope_limit_reasons,
+    } = fx
+        .replace
+        .preview_within(
+            &ReplacePreviewRequest {
+                query,
+                replacement: "ok".to_owned(),
+                dirty_buffers: Vec::new(),
+            },
+            Limits {
+                matches: 3,
+                files: 100,
+                time: Duration::from_secs(30),
+            },
+        )
+        .unwrap()
+    else {
+        panic!("single-file overflow preview should succeed");
+    };
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].matches.len(), 3);
+    assert_eq!(stats.matches, 3);
+    assert_eq!(stats.limit, Some(durio_protocol::app::SearchLimit::Matches));
+    assert!(scope_limited);
+    assert!(
+        scope_limit_reasons
+            .iter()
+            .any(|r| r.contains("仅替换当前已预览范围")),
+        "{scope_limit_reasons:?}"
+    );
+
+    // 2. 最后一个未被磁盘遍历访问到的脏缓冲溢出 limits.matches 时，同样立即置 stats.limit = Matches 且 scope_limited = true。
+    let fx_dirty = Fx::new().await;
+    fx_dirty.write(".gitignore", b"ignored_dirty.txt\n");
+    fx_dirty.write("ignored_dirty.txt", b"disk\n");
+    let dirty_query = fx_dirty.query("hit", false);
+    let dirty_input = DirtyBufferInput {
+        workspace_id: fx_dirty.workspace_id.clone(),
+        path: "ignored_dirty.txt".to_owned(),
+        target: fx_dirty.ws.join("ignored_dirty.txt").display().to_string(),
+        text: "hit hit hit hit\n".to_owned(),
+        base: fx_dirty.version("ignored_dirty.txt"),
+        revision: 2,
+        generation: 1,
+    };
+    let ReplacePreviewOutcome::Previewed {
+        files: d_files,
+        stats: d_stats,
+        scope_limited: d_limited,
+        ..
+    } = fx_dirty
+        .replace
+        .preview_within(
+            &ReplacePreviewRequest {
+                query: dirty_query,
+                replacement: "ok".to_owned(),
+                dirty_buffers: vec![dirty_input],
+            },
+            Limits {
+                matches: 2,
+                files: 100,
+                time: Duration::from_secs(30),
+            },
+        )
+        .unwrap()
+    else {
+        panic!("unvisited dirty buffer overflow preview should succeed");
+    };
+    assert_eq!(d_files.len(), 1);
+    assert_eq!(d_files[0].matches.len(), 2);
+    assert_eq!(
+        d_stats.limit,
+        Some(durio_protocol::app::SearchLimit::Matches)
+    );
+    assert!(d_limited);
+}
+
+#[tokio::test]
+async fn undo_settles_attempt_when_finish_replace_undo_fails_avoiding_wedged_blocker() {
+    let fx = Fx::new().await;
+    fx.write("a.txt", b"old val\n");
+    let q = fx.query("old", false);
+    let ReplacePreviewOutcome::Previewed { files, .. } = fx.preview_disk(q.clone(), "new") else {
+        panic!("preview should succeed");
+    };
+    let ApplyReplaceOutcome::Completed { operation_id, .. } =
+        fx.apply_from_preview(q, "new", &files).await
+    else {
+        panic!("apply should succeed");
+    };
+
+    // 注入仅拦截 finish_replace_undo 的 UPDATE replace_operation 失败。
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_finish_undo BEFORE UPDATE ON replace_operation \
+         BEGIN SELECT RAISE(ABORT, 'injected finish_replace_undo failure'); END;",
+    );
+
+    let UndoReplaceOutcome::Completed {
+        persistence_error,
+        restored,
+        ..
+    } = fx
+        .replace
+        .undo(&UndoReplaceRequest {
+            operation_id: operation_id.clone(),
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("undo with finish failure should return Completed with persistence_error");
+    };
+    assert!(persistence_error.is_some());
+    assert_eq!(restored.len(), 1);
+    assert_eq!(fx.read("a.txt"), b"old val\n");
+
+    // 关键：finish_replace_undo 失败后必须已调用 settle_replace_undo，绝不残留幻影 RestoringBatch 阻塞。
+    let store = fx.store.lock().unwrap();
+    assert!(
+        !store.replace_undo_active(&operation_id).unwrap(),
+        "replace_undo_active must be false after finish_replace_undo failure"
+    );
+    assert!(
+        store.all_execution_blockers().unwrap().is_empty(),
+        "no phantom RestoringBatch blocker may remain after finish_replace_undo failure"
+    );
+}
+
+#[tokio::test]
+async fn concurrent_active_undo_refuses_both_begin_and_held_with_undo_in_flight_and_preserves_mode()
+{
+    let fx = Fx::new().await;
+    fx.write("a.txt", b"old a\n");
+    fx.write("b.txt", b"old b\n");
+    let q = fx.query("old", false);
+    let ReplacePreviewOutcome::Previewed { files, .. } = fx.preview_disk(q.clone(), "new") else {
+        panic!("preview should succeed");
+    };
+    let ApplyReplaceOutcome::Completed { operation_id, .. } =
+        fx.apply_from_preview(q, "new", &files).await
+    else {
+        panic!("apply should succeed");
+    };
+
+    // 1. 事务内存在在途撤销时：begin_replace_undo 与 record_replace_undo_held 均返回 Active（绝不误报 Cleared，也不改写条目为 held）。
+    let active_attempt = {
+        let mut store = fx.store.lock().unwrap();
+        let crate::store::BeginUndoOutcome::Started(id) = store
+            .begin_replace_undo(&operation_id, ReplaceUndoMode::HoldAll, &[], now_millis())
+            .unwrap()
+        else {
+            panic!("first undo should start");
+        };
+        assert_eq!(
+            store
+                .begin_replace_undo(&operation_id, ReplaceUndoMode::HoldAll, &[], now_millis())
+                .unwrap(),
+            crate::store::BeginUndoOutcome::Active,
+            "concurrent begin_replace_undo must return Active, not Cleared"
+        );
+        let entry_ids: Vec<i64> = store
+            .replace_entries(&operation_id)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.id)
+            .collect();
+        assert_eq!(
+            store
+                .record_replace_undo_held(
+                    &operation_id,
+                    ReplaceUndoMode::CleanOnly,
+                    &[],
+                    &entry_ids,
+                    now_millis(),
+                )
+                .unwrap(),
+            crate::store::BeginUndoOutcome::Active,
+            "concurrent record_replace_undo_held must return Active without mutating entries to held"
+        );
+        assert!(
+            store
+                .replace_entries(&operation_id)
+                .unwrap()
+                .iter()
+                .all(|e| e.status == ReplaceEntryStatus::Applied)
+        );
+        id
+    };
+
+    // 2. 通过服务入口：在途撤销期间再次调用 undo 返回 UndoInFlight（而非 CheckpointCleared）。
+    let UndoReplaceOutcome::Refused { reason, .. } = fx
+        .replace
+        .undo(&UndoReplaceRequest {
+            operation_id: operation_id.clone(),
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("service undo during active undo must refuse");
+    };
+    assert_eq!(reason, ReplaceUndoRefusal::UndoInFlight);
+
+    // 3. 收束在途撤销后，令全部文件冲突并以 CleanOnly 模式调用 undo -> record_replace_undo_held 保留真实 mode = 'cleanOnly'。
+    fx.store
+        .lock()
+        .unwrap()
+        .settle_replace_undo(&active_attempt, now_millis())
+        .unwrap();
+    fx.write("a.txt", b"changed a\n");
+    fx.write("b.txt", b"changed b\n");
+    let UndoReplaceOutcome::Completed { status, .. } = fx
+        .replace
+        .undo(&UndoReplaceRequest {
+            operation_id: operation_id.clone(),
+            mode: ReplaceUndoMode::CleanOnly,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("cleanOnly with 0 clean files should return Held");
+    };
+    assert_eq!(status, ReplaceUndoStatus::Held);
+    let attempts = fx
+        .store
+        .lock()
+        .unwrap()
+        .replace_undo_attempts(&operation_id)
+        .unwrap();
+    assert_eq!(
+        attempts.last().unwrap().1,
+        "cleanOnly",
+        "record_replace_undo_held must record real request mode rather than hardcoding holdAll"
     );
 }

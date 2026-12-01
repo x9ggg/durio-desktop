@@ -19,6 +19,7 @@ import type { ApplyBufferEditsResult, ReplaceBufferEdit } from './monacoBinding.
 import {
   collectDirtyBuffers,
   followReplace,
+  isFormSyncedWithPreview,
   replacePanelView,
   skipReasonText,
   undoConflictText,
@@ -107,7 +108,13 @@ function createHarness(overrides: {
     }>,
     refreshed: [] as Array<ReadonlyArray<{ target: string; version?: FileVersion }>>,
   };
-  let state: ReplaceState = { previewing: false, applying: false, undoing: false, recent: [] };
+  let state: ReplaceState = {
+    previewing: false,
+    refreshingPreview: false,
+    applying: false,
+    undoing: false,
+    recent: [],
+  };
   const host: ReplaceHost = {
     previewReplace: async (req) => {
       calls.preview.push(req);
@@ -582,4 +589,494 @@ test('collectDirtyBuffers gathers only editable dirty tabs in allowed workspaces
   assert.match(skipReasonText({ kind: 'becameDirty' }), /已变为未保存缓冲，已跳过写盘/);
   assert.match(undoConflictText({ kind: 'workspaceRelocatedDifferentObject' }), /不同目录对象/);
   assert.match(undoConflictText({ kind: 'dirtyBuffer' }), /未保存修改/);
+});
+
+test('form divergence from preview blocks replace actions until re-previewed', async () => {
+  const diskFile: ReplaceFilePreview = {
+    workspaceId: 'w1',
+    workspaceLabel: 'one',
+    path: 'a.ts',
+    target: '/ws/one/a.ts',
+    source: 'disk',
+    version: ver('v1'),
+    busy: false,
+    readOnlyPermission: false,
+    matches: [
+      {
+        matchIndex: 0,
+        line: 1,
+        column: 1,
+        length: 3,
+        before: '',
+        text: 'foo',
+        after: '',
+        replacementPreview: 'bar',
+      },
+    ],
+  };
+  const h = createHarness({
+    preview: async () => ({
+      outcome: 'previewed',
+      files: [diskFile],
+      stats: emptyStats({ searched: 1, matches: 1 }),
+      scopeLimited: false,
+      scopeLimitReasons: [],
+    }),
+  });
+  h.controller.attachProject(sampleProject(true));
+  const initialForm = baseForm({ text: 'foo', replacement: 'bar', scope: 'currentWorkspace' });
+  await h.controller.preview(initialForm);
+
+  assert.equal(isFormSyncedWithPreview(initialForm, h.state()), true);
+  const syncedView = replacePanelView(h.state(), initialForm);
+  assert.equal(syncedView.formDiverged, false);
+  assert.equal(syncedView.canReplaceAll, true);
+  assert.equal(syncedView.groups[0]!.canReplace, true);
+  assert.equal(syncedView.groups[0]!.matches[0]!.canReplace, true);
+
+  // 修改替换文本、搜索开关或范围但未重新预览 -> 必须禁用全部替换入口并拒绝执行。
+  const driftedVariants: ReplaceForm[] = [
+    { ...initialForm, replacement: 'BAZ' },
+    { ...initialForm, text: 'other' },
+    { ...initialForm, caseSensitive: true },
+    { ...initialForm, regex: true },
+    { ...initialForm, scope: 'wholeProject' },
+    { ...initialForm, include: '*.ts' },
+  ];
+  for (const drifted of driftedVariants) {
+    assert.equal(isFormSyncedWithPreview(drifted, h.state()), false);
+    const view = replacePanelView(h.state(), drifted);
+    assert.equal(view.formDiverged, true);
+    assert.match(view.formDivergedHint ?? '', /请先点击「预览替换」/);
+    assert.equal(view.canReplaceAll, false);
+    assert.equal(view.groups[0]!.canReplace, false);
+    assert.equal(view.groups[0]!.matches[0]!.canReplace, false);
+  }
+
+  const driftedForm = { ...initialForm, replacement: 'BAZ' };
+  await h.controller.replaceAll(driftedForm);
+  await h.controller.replaceFile(diskFile, driftedForm);
+  await h.controller.replaceMatch(diskFile, diskFile.matches[0]!, driftedForm);
+  assert.equal(h.calls.apply.length, 0, 'drifted form must never invoke host.applyReplace');
+  assert.equal(h.state().notice?.tone, 'active');
+  assert.match(h.state().notice?.text ?? '', /请先点击「预览替换」/);
+
+  // 重新预览后恢复同步，替换入口重新启用。
+  await h.controller.preview(driftedForm);
+  assert.equal(isFormSyncedWithPreview(driftedForm, h.state()), true);
+  assert.equal(replacePanelView(h.state(), driftedForm).formDiverged, false);
+  assert.equal(replacePanelView(h.state(), driftedForm).canReplaceAll, true);
+});
+
+test('scope-limited preview binds explicit previewed matchIndices on replaceFile, replaceAll, and confirmForceBusy', async () => {
+  const limitedDisk: ReplaceFilePreview = {
+    workspaceId: 'w1',
+    workspaceLabel: 'one',
+    path: 'big.ts',
+    target: '/ws/one/big.ts',
+    source: 'disk',
+    version: ver('v-big'),
+    busy: false,
+    readOnlyPermission: false,
+    matches: [
+      { matchIndex: 0, line: 1, column: 1, length: 3, before: '', text: 'foo', after: '', replacementPreview: 'bar' },
+      { matchIndex: 2, line: 2, column: 1, length: 3, before: '', text: 'foo', after: '', replacementPreview: 'bar' },
+    ],
+  };
+  const limitedBusy: ReplaceFilePreview = {
+    ...limitedDisk,
+    path: 'busy.ts',
+    target: '/ws/one/busy.ts',
+    version: ver('v-busy'),
+    busy: true,
+    matches: [
+      { matchIndex: 1, line: 1, column: 1, length: 3, before: '', text: 'foo', after: '', replacementPreview: 'bar' },
+    ],
+  };
+  const h = createHarness({
+    preview: async () => ({
+      outcome: 'previewed',
+      files: [limitedDisk, limitedBusy],
+      stats: emptyStats({ limit: 'matches', searched: 2, matches: 3 }),
+      scopeLimited: true,
+      scopeLimitReasons: ['已达到搜索上限（10,000 处匹配），仅替换当前已预览范围'],
+    }),
+    apply: async (req) => ({
+      outcome: 'completed',
+      operationId: `op-${h.calls.apply.length}`,
+      status: 'partiallyApplied',
+      applied: [],
+      skipped: req.targets
+        .filter((t) => t.path === 'busy.ts' && req.forceBusyTargets.length === 0)
+        .map((t) => ({
+          workspaceId: t.workspaceId,
+          path: t.path,
+          expectedVersion: t.expectedVersion,
+          reason: { kind: 'busy' as const },
+          detail: '活跃执行写入中',
+        })),
+      failed: [],
+      dirtyBuffers: [],
+      canUndo: false,
+    }),
+  });
+  h.controller.attachProject(sampleProject());
+  const form = baseForm();
+  await h.controller.preview(form);
+
+  await h.controller.replaceFile(limitedDisk, form);
+  assert.deepEqual(h.calls.apply[0]!.targets[0]!.matchIndices, [0, 2]);
+
+  await h.controller.replaceAll(form);
+  assert.deepEqual(h.calls.apply[1]!.targets, [
+    { workspaceId: 'w1', path: 'big.ts', expectedVersion: ver('v-big'), matchIndices: [0, 2] },
+    { workspaceId: 'w1', path: 'busy.ts', expectedVersion: ver('v-busy'), matchIndices: [1] },
+  ]);
+  assert.deepEqual(h.state().pendingBusy?.items[0]?.matchIndices, [1]);
+
+  await h.controller.confirmForceBusy();
+  assert.deepEqual(h.calls.apply[2]!.targets, [
+    { workspaceId: 'w1', path: 'busy.ts', expectedVersion: ver('v-busy'), matchIndices: [1] },
+  ]);
+});
+
+test('sequential replace and undo silently refresh preview while preserving notice and report', async () => {
+  let diskVersion = 'v1';
+  let dirtyRev = 4;
+  let dirtyRemaining = 2;
+  let diskRemaining = 2;
+  const makeDiskPreview = (): ReplaceFilePreview => ({
+    workspaceId: 'w1',
+    workspaceLabel: 'one',
+    path: 'seq.ts',
+    target: '/ws/one/seq.ts',
+    source: 'disk',
+    version: ver(diskVersion),
+    busy: false,
+    readOnlyPermission: false,
+    matches: Array.from({ length: diskRemaining }, (_, idx) => ({
+      matchIndex: idx,
+      line: idx + 1,
+      column: 1,
+      length: 3,
+      before: '',
+      text: 'foo',
+      after: '',
+      replacementPreview: 'bar',
+    })),
+  });
+  const makeDirtyPreview = (): ReplaceFilePreview => ({
+    workspaceId: 'w1',
+    workspaceLabel: 'one',
+    path: 'dirty.ts',
+    target: '/ws/one/dirty.ts',
+    source: 'dirtyBuffer',
+    version: ver('base-d'),
+    revision: dirtyRev,
+    generation: 1,
+    busy: false,
+    readOnlyPermission: false,
+    matches: Array.from({ length: dirtyRemaining }, (_, idx) => ({
+      matchIndex: idx,
+      line: idx + 1,
+      column: 1,
+      length: 3,
+      before: '',
+      text: 'foo',
+      after: '',
+      replacementPreview: 'bar',
+      replacementText: 'bar',
+    })),
+  });
+
+  const h = createHarness({
+    preview: async () => ({
+      outcome: 'previewed',
+      files: [...(diskRemaining > 0 ? [makeDiskPreview()] : []), ...(dirtyRemaining > 0 ? [makeDirtyPreview()] : [])],
+      stats: emptyStats({ searched: 2, matches: diskRemaining + dirtyRemaining }),
+      scopeLimited: false,
+      scopeLimitReasons: [],
+    }),
+    apply: async (req) => {
+      diskVersion = 'v2';
+      diskRemaining = 1;
+      return {
+        outcome: 'completed',
+        operationId: 'op-seq',
+        status: 'applied',
+        applied: [
+          {
+            workspaceId: 'w1',
+            path: 'seq.ts',
+            absolute: '/ws/one/seq.ts',
+            beforeVersion: req.targets[0]!.expectedVersion,
+            afterVersion: ver('v2'),
+            replacedCount: 1,
+          },
+        ],
+        skipped: [],
+        failed: [],
+        dirtyBuffers: [],
+        canUndo: true,
+      };
+    },
+    applyBufferEdits: (_target, _gen, rev, edits) => {
+      dirtyRev = rev + 1;
+      dirtyRemaining -= edits.length;
+      return { applied: true, count: edits.length, revision: dirtyRev };
+    },
+    undo: async (req) => {
+      diskVersion = 'v1';
+      diskRemaining = 2;
+      return {
+        outcome: 'completed',
+        attemptId: 'att-seq',
+        operationId: req.operationId,
+        status: 'undone',
+        restored: [{ workspaceId: 'w1', path: 'seq.ts', absolute: '/ws/one/seq.ts', restoredVersion: ver('v1') }],
+        alreadyRestored: [],
+        conflicts: [],
+        cleanRemaining: 0,
+        dirtyBufferReminders: [],
+      };
+    },
+  });
+
+  h.controller.attachProject(sampleProject());
+  const form = baseForm();
+  await h.controller.preview(form);
+  assert.equal(h.calls.preview.length, 1);
+
+  // 1. 磁盘逐条替换后自动静默刷新预览，保留 notice 与 lastReport，下一次替换拿到新版本 v2。
+  const firstPreview = h.state().preview;
+  assert.equal(firstPreview?.outcome, 'previewed');
+  const firstDisk = firstPreview.files.find((f) => f.source === 'disk')!;
+  await h.controller.replaceMatch(firstDisk, firstDisk.matches[0]!, form);
+
+  assert.equal(h.calls.preview.length, 2, 'mutating disk replace must trigger silent preview refresh');
+  assert.equal(h.state().refreshingPreview, false);
+  assert.match(h.state().notice?.text ?? '', /已写入 1 个磁盘文件/);
+  assert.equal(h.state().lastReport?.operationId, 'op-seq');
+  const secondPreview = h.state().preview;
+  assert.equal(secondPreview?.outcome, 'previewed');
+  const refreshedDisk = secondPreview.files.find((f) => f.source === 'disk')!;
+  assert.deepEqual(refreshedDisk.version, ver('v2'));
+  assert.equal(refreshedDisk.matches.length, 1);
+
+  // 2. 脏缓冲逐条替换后自动静默刷新预览，保留 ⌘Z 提示且下一次替换拿到新 revision 5。
+  const firstDirty = secondPreview.files.find((f) => f.source === 'dirtyBuffer')!;
+  await h.controller.replaceMatch(firstDirty, firstDirty.matches[0]!, form);
+  assert.equal(h.calls.preview.length, 3, 'mutating dirty-buffer replace must trigger silent preview refresh');
+  assert.match(h.state().notice?.text ?? '', /按 ⌘Z 可单次撤销/);
+  const thirdPreview = h.state().preview;
+  assert.equal(thirdPreview?.outcome, 'previewed');
+  const refreshedDirty = thirdPreview.files.find((f) => f.source === 'dirtyBuffer')!;
+  assert.equal(refreshedDirty.revision, 5);
+  assert.equal(refreshedDirty.matches.length, 1);
+
+  // 3. 撤销替换写盘恢复后也自动静默刷新预览，同时保留 lastUndo 与 notice。
+  await h.controller.undo('op-seq', 'holdAll');
+  assert.equal(h.calls.preview.length, 4, 'mutating undo must trigger silent preview refresh');
+  assert.equal(h.state().lastUndo?.status, 'undone');
+  assert.match(h.state().notice?.text ?? '', /已撤销替换并恢复 1 个磁盘文件/);
+  const fourthPreview = h.state().preview;
+  assert.equal(fourthPreview?.outcome, 'previewed');
+  assert.equal(fourthPreview.files.find((f) => f.source === 'disk')?.matches.length, 2);
+});
+
+test('mixed replace refusal or IPC error preserves dirty-buffer memory edit report and cmd+Z notice', async () => {
+  const dirtyOk: ReplaceFilePreview = {
+    workspaceId: 'w1',
+    workspaceLabel: 'one',
+    path: 'dirty-ok.ts',
+    target: '/ws/one/dirty-ok.ts',
+    source: 'dirtyBuffer',
+    version: ver('b1'),
+    revision: 2,
+    generation: 1,
+    busy: false,
+    readOnlyPermission: false,
+    matches: [
+      {
+        matchIndex: 0,
+        line: 1,
+        column: 1,
+        length: 3,
+        before: '',
+        text: 'foo',
+        after: '',
+        replacementPreview: 'bar',
+        replacementText: 'bar',
+      },
+    ],
+  };
+  const dirtyStale: ReplaceFilePreview = {
+    ...dirtyOk,
+    path: 'dirty-stale.ts',
+    target: '/ws/one/dirty-stale.ts',
+    revision: 99,
+  };
+  const diskTarget: ReplaceFilePreview = {
+    workspaceId: 'w1',
+    workspaceLabel: 'one',
+    path: 'disk.ts',
+    target: '/ws/one/disk.ts',
+    source: 'disk',
+    version: ver('d1'),
+    busy: false,
+    readOnlyPermission: false,
+    matches: [
+      { matchIndex: 0, line: 1, column: 1, length: 3, before: '', text: 'foo', after: '', replacementPreview: 'bar' },
+    ],
+  };
+
+  // A. host.applyReplace 返回 refused：仍保留脏缓冲内存替换证据、跳过项与 ⌘Z 提示，不置顶层 error。
+  const hRefused = createHarness({
+    preview: async () => ({
+      outcome: 'previewed',
+      files: [dirtyOk, dirtyStale, diskTarget],
+      stats: emptyStats({ searched: 3, matches: 3 }),
+      scopeLimited: false,
+      scopeLimitReasons: [],
+    }),
+    applyBufferEdits: (target, _gen, rev, edits) =>
+      target.endsWith('dirty-stale.ts')
+        ? { applied: false, reason: 'stale' }
+        : { applied: true, count: edits.length, revision: rev + 1 },
+    apply: async () => ({
+      outcome: 'refused',
+      reason: { kind: 'unavailable' },
+      detail: '核心库只读',
+    }),
+  });
+  hRefused.controller.attachProject(sampleProject());
+  const form = baseForm();
+  await hRefused.controller.preview(form);
+  await hRefused.controller.replaceAll(form);
+
+  assert.equal(hRefused.state().error, undefined, 'mixed partial failure must keep panel visible without wiping state');
+  assert.equal(hRefused.state().notice?.tone, 'err');
+  assert.match(hRefused.state().notice?.text ?? '', /核心库只读/);
+  assert.match(hRefused.state().notice?.text ?? '', /按 ⌘Z 单次撤销/);
+  assert.equal(hRefused.state().lastReport?.dirtyBuffers.length, 1);
+  assert.equal(hRefused.state().lastReport?.dirtyBuffers[0]?.path, 'dirty-ok.ts');
+  assert.equal(hRefused.state().lastReport?.dirtySkipped.length, 1);
+  assert.match(hRefused.state().lastReport?.dirtySkipped[0]?.detail ?? '', /未保存缓冲内容已变化/);
+  assert.equal(hRefused.calls.preview.length, 2, 'successful memory edits should still refresh preview');
+
+  // B. host.applyReplace 抛 IPC 异常：同样保留脏缓冲内存替换报告与 ⌘Z 提示，不置顶层 error 遮盖面板。
+  const hThrows = createHarness({
+    preview: async () => ({
+      outcome: 'previewed',
+      files: [dirtyOk, diskTarget],
+      stats: emptyStats({ searched: 2, matches: 2 }),
+      scopeLimited: false,
+      scopeLimitReasons: [],
+    }),
+    apply: async () => {
+      throw new Error('IPC channel closed');
+    },
+  });
+  hThrows.controller.attachProject(sampleProject());
+  await hThrows.controller.preview(form);
+  await hThrows.controller.replaceAll(form);
+
+  assert.equal(hThrows.state().error, undefined);
+  assert.equal(hThrows.state().notice?.tone, 'err');
+  assert.match(hThrows.state().notice?.text ?? '', /IPC channel closed/);
+  assert.match(hThrows.state().notice?.text ?? '', /按 ⌘Z 单次撤销/);
+  assert.equal(hThrows.state().lastReport?.dirtyBuffers.length, 1);
+  assert.equal(hThrows.state().lastReport?.dirtyBuffers[0]?.path, 'dirty-ok.ts');
+});
+
+test('undo surfaces refresh conflicts, clears stale undo target on checkpointCleared, guards recentSeq, and counts heldFiles', async () => {
+  const firstRecent = Promise.withResolvers<ReplaceOperationSummary[]>();
+  const secondRecent = Promise.withResolvers<ReplaceOperationSummary[]>();
+  const thirdRecent = Promise.withResolvers<ReplaceOperationSummary[]>();
+  let recentCall = 0;
+
+  const heldOp: ReplaceOperationSummary = {
+    id: 'op-held',
+    projectId: 'p1',
+    queryText: 'foo',
+    replacement: 'bar',
+    status: 'applied',
+    appliedFiles: 0,
+    restoredFiles: 0,
+    heldFiles: 2,
+    skippedFiles: 0,
+    failedFiles: 0,
+    unknownFiles: 0,
+    dirtyBuffers: [],
+    createdAt: 100,
+    endedAt: 101,
+    clearedAt: null,
+    canUndo: true,
+  };
+  const freshOp: ReplaceOperationSummary = {
+    ...heldOp,
+    id: 'op-cleared',
+    appliedFiles: 1,
+    heldFiles: 1,
+  };
+
+  let undoStep = 0;
+  const h = createHarness({
+    recent: async () => {
+      recentCall += 1;
+      if (recentCall === 1) return firstRecent.promise;
+      if (recentCall === 2) return secondRecent.promise;
+      return thirdRecent.promise;
+    },
+    refreshReplaced: async () => ({ refreshed: [], conflicted: ['/ws/one/open.ts'] }),
+    undo: async (req) => {
+      undoStep += 1;
+      if (undoStep === 1) {
+        return {
+          outcome: 'completed',
+          attemptId: 'att-1',
+          operationId: req.operationId,
+          status: 'undone',
+          restored: [{ workspaceId: 'w1', path: 'open.ts', absolute: '/ws/one/open.ts', restoredVersion: ver('v0') }],
+          alreadyRestored: [],
+          conflicts: [],
+          cleanRemaining: 0,
+          dirtyBufferReminders: [],
+        };
+      }
+      return {
+        outcome: 'refused',
+        reason: { kind: 'checkpointCleared' },
+        detail: '已清理',
+      };
+    },
+  });
+
+  const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  h.controller.attachProject(sampleProject());
+  // 1. Undo 刷新窗口冲突：升级 tone 为 active、写入 notice 与 refreshedConflictPaths。
+  await h.controller.undo('op-refresh', 'holdAll');
+  assert.equal(h.state().notice?.tone, 'active');
+  assert.match(h.state().notice?.text ?? '', /1 个打开标签存在未保存编辑，已保留内存修改并标出磁盘版本冲突/);
+  assert.deepEqual(h.state().lastUndo?.refreshedConflictPaths, ['/ws/one/open.ts']);
+
+  // 2. 乱序 loadRecent：后发起的第 2 次先返回，先发起的第 1 次后返回时必须被 recentSeq 丢弃。
+  secondRecent.resolve([freshOp]);
+  await flush();
+  assert.equal(h.state().recent[0]?.id, 'op-cleared');
+  // Held 条目计数 = appliedFiles + heldFiles = 2（不是仅算 appliedFiles）。
+  assert.match(replacePanelView(h.state()).undoTarget?.label ?? '', /2 个磁盘文件/);
+
+  firstRecent.resolve([heldOp]);
+  await flush();
+  assert.equal(h.state().recent[0]?.id, 'op-cleared', 'stale older loadRecent must not overwrite newer recent list');
+
+  // 3. Undo 被 checkpointCleared 拒绝时（即便后续 loadRecent 尚未返回），立刻同步清除 canUndo 使 undoTarget 消失。
+  await h.controller.undo('op-cleared', 'holdAll');
+  assert.equal(h.state().lastUndo?.status, 'refused');
+  assert.equal(h.state().recent.find((op) => op.id === 'op-cleared')?.canUndo, false);
+  assert.equal(replacePanelView(h.state()).undoTarget, undefined);
+  thirdRecent.resolve([]);
+  await flush();
 });

@@ -113,6 +113,8 @@ export type LastUndoReport = {
 
 export type ReplaceState = {
   previewing: boolean;
+  /** 替换／撤销成功后在后台静默刷新预览，保留 notice 与报告不闪烁。 */
+  refreshingPreview: boolean;
   applying: boolean;
   undoing: boolean;
   projectId?: string;
@@ -131,6 +133,45 @@ export type ReplaceState = {
   lastUndo?: LastUndoReport;
   recent: ReplaceOperationSummary[];
 };
+
+function stringListEqual(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
+  return a.length === b.length && a.every((value, idx) => value === b[idx]);
+}
+
+function scopeEqual(a: SearchQuery['scope'], b: SearchQuery['scope']): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === 'currentWorkspace' && b.kind === 'currentWorkspace') {
+    return a.workspaceId === b.workspaceId;
+  }
+  if (a.kind === 'wholeProject' && b.kind === 'wholeProject') {
+    return a.projectId === b.projectId;
+  }
+  return false;
+}
+
+const FORM_DIVERGED_HINT = '搜索或替换条件已修改，请先点击「预览替换」更新结果后再执行替换。';
+
+/** 检查当前表单输入是否与已展示的替换预览同源，避免修改表单未重新预览时误执行旧预览。 */
+export function isFormSyncedWithPreview(form: ReplaceForm, state: ReplaceState): boolean {
+  if (state.lastQuery === undefined || state.lastReplacement === undefined) return false;
+  const effectiveScope: SearchScopeKind = state.multiWorkspace
+    ? (form.scope ?? 'currentWorkspace')
+    : 'currentWorkspace';
+  const candidate = toQuery(form, buildSearchScope(effectiveScope, state));
+  const last = state.lastQuery;
+  return (
+    candidate.text === last.text &&
+    candidate.caseSensitive === last.caseSensitive &&
+    candidate.wholeWord === last.wholeWord &&
+    candidate.regex === last.regex &&
+    candidate.includeIgnored === last.includeIgnored &&
+    stringListEqual(candidate.include, last.include) &&
+    stringListEqual(candidate.exclude, last.exclude) &&
+    scopeEqual(candidate.scope, last.scope) &&
+    form.replacement === state.lastReplacement
+  );
+}
 
 /** 从编辑器状态与 MonacoBinding 收集当前项目内全部可编辑的未保存脏缓冲快照。 */
 export function collectDirtyBuffers(
@@ -306,6 +347,8 @@ export type ReplacePanelProjection = {
   groups: ReplaceFileGroupView[];
   problem?: string;
   stale?: string;
+  formDiverged: boolean;
+  formDivergedHint?: string;
   scopeLimited: boolean;
   scopeLimitReasons: string[];
   totalReplaceableFiles: number;
@@ -321,13 +364,14 @@ function isFileReplaceable(file: ReplaceFilePreview): boolean {
   return file.readOnly === undefined && !file.readOnlyPermission;
 }
 
-export function replacePanelView(state: ReplaceState): ReplacePanelProjection {
+export function replacePanelView(state: ReplaceState, form?: ReplaceForm): ReplacePanelProjection {
   const undoTarget = resolveUndoTarget(state);
   if (state.error) {
     return {
       summary: [],
       groups: [],
       problem: state.error,
+      formDiverged: false,
       scopeLimited: false,
       scopeLimitReasons: [],
       totalReplaceableFiles: 0,
@@ -342,6 +386,7 @@ export function replacePanelView(state: ReplaceState): ReplacePanelProjection {
     return {
       summary: [],
       groups: [],
+      formDiverged: false,
       scopeLimited: false,
       scopeLimitReasons: [],
       totalReplaceableFiles: 0,
@@ -356,6 +401,7 @@ export function replacePanelView(state: ReplaceState): ReplacePanelProjection {
       summary: [],
       groups: [],
       problem: previewProblem(preview),
+      formDiverged: false,
       scopeLimited: false,
       scopeLimitReasons: [],
       totalReplaceableFiles: 0,
@@ -366,6 +412,7 @@ export function replacePanelView(state: ReplaceState): ReplacePanelProjection {
     };
   }
 
+  const formDiverged = form !== undefined && !isFormSyncedWithPreview(form, state);
   const showWorkspace =
     !!state.multiWorkspace ||
     state.lastScope === 'wholeProject' ||
@@ -376,11 +423,12 @@ export function replacePanelView(state: ReplaceState): ReplacePanelProjection {
   let totalReplaceableMatches = 0;
 
   const groups: ReplaceFileGroupView[] = preview.files.map((file) => {
-    const canReplace = isFileReplaceable(file);
-    if (canReplace) {
+    const fileReplaceable = isFileReplaceable(file);
+    if (fileReplaceable) {
       totalReplaceableFiles += 1;
       totalReplaceableMatches += file.matches.length;
     }
+    const canReplace = fileReplaceable && !formDiverged && !state.refreshingPreview;
     return {
       key: `${file.workspaceId}:${file.path}:${file.source}`,
       workspaceId: file.workspaceId,
@@ -419,12 +467,20 @@ export function replacePanelView(state: ReplaceState): ReplacePanelProjection {
     summary: previewSummary(preview.stats, preview.files.length, showWorkspace),
     groups,
     ...(state.stale ? { stale: `预览后磁盘有 ${state.stale} 次变化，结果可能已过期；建议重新预览后再替换。` } : {}),
+    formDiverged,
+    ...(formDiverged ? { formDivergedHint: FORM_DIVERGED_HINT } : {}),
     scopeLimited: preview.scopeLimited,
     scopeLimitReasons: preview.scopeLimitReasons,
     totalReplaceableFiles,
     totalReplaceableMatches,
     replaceAllLabel,
-    canReplaceAll: totalReplaceableMatches > 0 && !state.applying && !state.previewing && !state.undoing,
+    canReplaceAll:
+      totalReplaceableMatches > 0 &&
+      !formDiverged &&
+      !state.applying &&
+      !state.previewing &&
+      !state.refreshingPreview &&
+      !state.undoing,
     ...(undoTarget ? { undoTarget } : {}),
   };
 }
@@ -441,9 +497,10 @@ function resolveUndoTarget(
   }
   const latest = state.recent.find((op) => op.canUndo);
   if (!latest) return undefined;
+  const undoableDiskFiles = latest.appliedFiles + latest.heldFiles;
   return {
     operationId: latest.id,
-    label: `撤销替换「${latest.queryText}」→「${latest.replacement}」（${latest.appliedFiles} 个磁盘文件）`,
+    label: `撤销替换「${latest.queryText}」→「${latest.replacement}」（${undoableDiskFiles} 个磁盘文件）`,
     dirtyCount: latest.dirtyBuffers.length,
   };
 }
@@ -472,9 +529,16 @@ type SelectionSlice = {
  * 全局替换控制器：统一协调预览、脏缓冲单次原子事务替换、磁盘两段式替换、busy 二次确认与撤销替换。
  */
 export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, render: (state: ReplaceState) => void) {
-  let state: ReplaceState = { previewing: false, applying: false, undoing: false, recent: [] };
+  let state: ReplaceState = {
+    previewing: false,
+    refreshingPreview: false,
+    applying: false,
+    undoing: false,
+    recent: [],
+  };
   let epoch = 0;
   let seq = 0;
+  let recentSeq = 0;
 
   const emit = (next: ReplaceState) => {
     state = next;
@@ -487,9 +551,10 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
 
   const loadRecent = async (projectId: string | undefined, myEpoch: number) => {
     if (!projectId) return;
+    const myRecentSeq = ++recentSeq;
     try {
       const recent = await host.recentReplaceOperations(projectId, 10);
-      if (myEpoch !== epoch) return;
+      if (myEpoch !== epoch || myRecentSeq !== recentSeq) return;
       patch({ recent });
     } catch {
       // 读取历史失败不阻断面板使用
@@ -499,9 +564,11 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
   const resetContext = (context: SearchContext) => {
     epoch += 1;
     seq += 1;
+    recentSeq += 1;
     const myEpoch = epoch;
     emit({
       previewing: false,
+      refreshingPreview: false,
       applying: false,
       undoing: false,
       ...context,
@@ -510,8 +577,92 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
     void loadRecent(context.projectId, myEpoch);
   };
 
+  const markOperationNotUndoable = (operationId: string) => ({
+    lastReport:
+      state.lastReport && state.lastReport.operationId === operationId
+        ? { ...state.lastReport, canUndo: false }
+        : state.lastReport,
+    recent: state.recent.map((op) => (op.id === operationId ? { ...op, canUndo: false } : op)),
+  });
+
+  const refreshPreviewSilently = async (myEpoch: number) => {
+    if (state.preview?.outcome !== 'previewed' || !state.lastQuery) return;
+    const mySeq = ++seq;
+    const query = state.lastQuery;
+    const replacement = state.lastReplacement ?? '';
+    patch({ refreshingPreview: true });
+    try {
+      const outcome = await host.previewReplace({
+        query,
+        replacement,
+        dirtyBuffers: editorPort.dirtyBuffers(),
+      });
+      if (myEpoch !== epoch || mySeq !== seq) return;
+      patch({
+        preview: outcome,
+        stale: undefined,
+        refreshingPreview: false,
+      });
+    } catch {
+      if (myEpoch !== epoch || mySeq !== seq) return;
+      patch({ refreshingPreview: false });
+    }
+  };
+
+  const ensureFormSynced = (form?: ReplaceForm): boolean => {
+    if (form === undefined || isFormSyncedWithPreview(form, state)) return true;
+    patch({
+      notice: { tone: 'active', text: FORM_DIVERGED_HINT },
+    });
+    return false;
+  };
+
+  const fileMatchIndices = (file: ReplaceFilePreview): number[] | null => {
+    if (state.preview?.outcome === 'previewed' && state.preview.scopeLimited && file.source === 'disk') {
+      return file.matches.map((m) => m.matchIndex);
+    }
+    return null;
+  };
+
+  const reportPartialDirtyOnDiskFailure = async (
+    diskFailureText: string,
+    dirtyReplaced: DirtyBufferReplacedItem[],
+    dirtySkipped: Array<{ workspaceId: string; path: string; detail: string }>,
+    myEpoch: number,
+  ) => {
+    const parts: string[] = [diskFailureText];
+    if (dirtyReplaced.length > 0) {
+      const hits = dirtyReplaced.reduce((sum, item) => sum + item.replacedCount, 0);
+      parts.push(`已在内存中替换 ${dirtyReplaced.length} 个未保存缓冲（${hits} 处，按 ⌘Z 单次撤销）`);
+    }
+    if (dirtySkipped.length > 0) {
+      parts.push(`未保存缓冲跳过 ${dirtySkipped.length} 项`);
+    }
+    patch({
+      applying: false,
+      error: undefined,
+      notice: { tone: 'err', text: parts.join('；') },
+      lastReport: {
+        operationId: null,
+        canUndo: false,
+        applied: [],
+        skipped: [],
+        failed: [],
+        dirtyBuffers: dirtyReplaced,
+        dirtySkipped,
+        refreshedConflictPaths: [],
+        persistenceError: null,
+      },
+      pendingBusy: undefined,
+      lastUndo: undefined,
+    });
+    if (dirtyReplaced.length > 0) {
+      await refreshPreviewSilently(myEpoch);
+    }
+  };
+
   const executeSelection = async (slices: SelectionSlice[]) => {
-    if (state.applying || state.undoing) return;
+    if (state.applying || state.undoing || state.previewing || state.refreshingPreview) return;
     const myEpoch = epoch;
     const query = state.lastQuery;
     const replacement = state.lastReplacement ?? '';
@@ -614,7 +765,11 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
           persistenceError: null,
         },
         pendingBusy: undefined,
+        lastUndo: undefined,
       });
+      if (dirtyReplaced.length > 0) {
+        await refreshPreviewSilently(myEpoch);
+      }
       return;
     }
 
@@ -642,10 +797,19 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
       });
     } catch (error) {
       if (myEpoch !== epoch) return;
-      patch({
-        applying: false,
-        error: `无法执行全局替换：${String(error)}`,
-      });
+      if (dirtyReplaced.length > 0 || dirtySkipped.length > 0) {
+        await reportPartialDirtyOnDiskFailure(
+          `磁盘替换调用失败：${String(error)}`,
+          dirtyReplaced,
+          dirtySkipped,
+          myEpoch,
+        );
+      } else {
+        patch({
+          applying: false,
+          error: `无法执行全局替换：${String(error)}`,
+        });
+      }
     }
   };
 
@@ -669,10 +833,19 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
           : outcome.outcome === 'invalidGlob'
             ? `glob「${outcome.glob}」无效：${outcome.detail}`
             : outcome.detail;
-      patch({
-        applying: false,
-        notice: { tone: 'err', text: `未写入磁盘：${detail}` },
-      });
+      if (ctx.dirtyReplaced.length > 0 || ctx.dirtySkipped.length > 0) {
+        await reportPartialDirtyOnDiskFailure(
+          `未写入磁盘：${detail}`,
+          ctx.dirtyReplaced,
+          ctx.dirtySkipped,
+          ctx.myEpoch,
+        );
+      } else {
+        patch({
+          applying: false,
+          notice: { tone: 'err', text: `未写入磁盘：${detail}` },
+        });
+      }
       return;
     }
 
@@ -751,6 +924,9 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
       lastUndo: undefined,
     });
     void loadRecent(ctx.projectId, ctx.myEpoch);
+    if (outcome.applied.length > 0 || ctx.dirtyReplaced.length > 0) {
+      await refreshPreviewSilently(ctx.myEpoch);
+    }
   };
 
   render(state);
@@ -760,7 +936,7 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
     attachProject: (project: ProjectView | null | undefined) => resetContext(projectSearchContext(project)),
 
     preview: async (form: ReplaceForm) => {
-      if (!form.text) return;
+      if (!form.text || state.applying || state.undoing) return;
       const myEpoch = epoch;
       const mySeq = ++seq;
       const scopeKind = form.scope ?? 'currentWorkspace';
@@ -769,6 +945,7 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
       const dirtyBuffers = editorPort.dirtyBuffers();
       patch({
         previewing: true,
+        refreshingPreview: false,
         error: undefined,
         stale: undefined,
         notice: undefined,
@@ -798,16 +975,25 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
       }
     },
 
-    replaceMatch: (file: ReplaceFilePreview, match: ReplaceMatchPreview) =>
-      executeSelection([{ file, matchIndices: [match.matchIndex] }]),
+    replaceMatch: (file: ReplaceFilePreview, match: ReplaceMatchPreview, form?: ReplaceForm) => {
+      if (state.applying || state.undoing || state.previewing || state.refreshingPreview) return Promise.resolve();
+      if (!ensureFormSynced(form)) return Promise.resolve();
+      return executeSelection([{ file, matchIndices: [match.matchIndex] }]);
+    },
 
-    replaceFile: (file: ReplaceFilePreview) => executeSelection([{ file, matchIndices: null }]),
+    replaceFile: (file: ReplaceFilePreview, form?: ReplaceForm) => {
+      if (state.applying || state.undoing || state.previewing || state.refreshingPreview) return Promise.resolve();
+      if (!ensureFormSynced(form)) return Promise.resolve();
+      return executeSelection([{ file, matchIndices: fileMatchIndices(file) }]);
+    },
 
-    replaceAll: () => {
+    replaceAll: (form?: ReplaceForm) => {
+      if (state.applying || state.undoing || state.previewing || state.refreshingPreview) return Promise.resolve();
       if (state.preview?.outcome !== 'previewed') return Promise.resolve();
+      if (!ensureFormSynced(form)) return Promise.resolve();
       const slices: SelectionSlice[] = state.preview.files
         .filter(isFileReplaceable)
-        .map((file) => ({ file, matchIndices: null }));
+        .map((file) => ({ file, matchIndices: fileMatchIndices(file) }));
       return executeSelection(slices);
     },
 
@@ -830,7 +1016,7 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
     /** 二次确认「强制替换被跳过项」：仅放行用户明确勾选的 busy 子集，并原样携带原预览 FileVersion。 */
     confirmForceBusy: async () => {
       const pending = state.pendingBusy;
-      if (!pending || state.applying || state.undoing) return;
+      if (!pending || state.applying || state.undoing || state.previewing || state.refreshingPreview) return;
       const chosen = pending.items.filter((item) => item.selected);
       if (chosen.length === 0) {
         patch({ pendingBusy: undefined });
@@ -882,7 +1068,7 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
     },
 
     undo: async (operationId: string, mode: ReplaceUndoMode = 'holdAll') => {
-      if (state.undoing || state.applying) return;
+      if (state.undoing || state.applying || state.previewing || state.refreshingPreview) return;
       const myEpoch = epoch;
       patch({ undoing: true, error: undefined, notice: undefined });
       try {
@@ -890,8 +1076,13 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
         if (myEpoch !== epoch) return;
         if (outcome.outcome === 'refused') {
           const text = undoRefusalText(outcome.reason, outcome.detail);
+          const clearUndoable =
+            outcome.reason.kind === 'checkpointCleared' || outcome.reason.kind === 'notFound'
+              ? markOperationNotUndoable(operationId)
+              : {};
           patch({
             undoing: false,
+            ...clearUndoable,
             notice: { tone: 'err', text },
             lastUndo: {
               operationId,
@@ -946,17 +1137,26 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
           text = `没有可恢复的磁盘文件${dirtyHint}。`;
         }
 
+        if (refreshed.conflicted.length > 0) {
+          if (tone === 'ok') tone = 'active';
+          text = `${text}（另有 ${refreshed.conflicted.length} 个打开标签存在未保存编辑，已保留内存修改并标出磁盘版本冲突）`;
+        }
+
         const stillCanUndo =
           outcome.status === 'held' || outcome.status === 'partiallyUndone' || outcome.conflicts.length > 0;
-        const nextReport =
-          state.lastReport && state.lastReport.operationId === operationId
-            ? { ...state.lastReport, canUndo: stillCanUndo }
-            : state.lastReport;
+        const undoablePatch = stillCanUndo
+          ? {
+              lastReport:
+                state.lastReport && state.lastReport.operationId === operationId
+                  ? { ...state.lastReport, canUndo: true }
+                  : state.lastReport,
+            }
+          : markOperationNotUndoable(operationId);
 
         patch({
           undoing: false,
           notice: { tone, text },
-          lastReport: nextReport,
+          ...undoablePatch,
           lastUndo: {
             operationId: outcome.operationId,
             status: outcome.status,
@@ -970,6 +1170,9 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
           },
         });
         void loadRecent(state.projectId, myEpoch);
+        if (outcome.restored.length > 0) {
+          await refreshPreviewSilently(myEpoch);
+        }
       } catch (error) {
         if (myEpoch !== epoch) return;
         patch({

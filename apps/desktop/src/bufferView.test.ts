@@ -2614,4 +2614,17 @@ test('refreshReplaced updates clean open tab and preserves memory edits if dirti
   assert.deepEqual(tab.base, v('before'), 'base version stays at pre-edit version');
   assert.deepEqual(tab.external, { kind: 'changed', disk: v('after') });
   assert.match(state.notice?.text ?? '', /刷新期间已产生未保存编辑/);
+
+  // 3. 调用 refreshReplaced 前就已经脏的标签：不发磁盘读取、保留内存编辑、同时标出 external 变化与 editor notice。
+  const preDirtyBench = await attached();
+  await preDirtyBench.load(file('/ws/pre-dirty.ts', v('before'), 'old text\n'));
+  preDirtyBench.edit('/ws/pre-dirty.ts');
+  const opensBefore = preDirtyBench.calls.asText.length;
+  const preDirtyRes = await preDirtyBench.editor.refreshReplaced([{ target: '/ws/pre-dirty.ts', version: v('after') }]);
+  assert.deepEqual(preDirtyRes, { refreshed: [], conflicted: ['/ws/pre-dirty.ts'] });
+  assert.equal(preDirtyBench.calls.asText.length, opensBefore, 'pre-dirty tab must not trigger disk read');
+  assert.equal(isDirty(preDirtyBench.tab('/ws/pre-dirty.ts')), true);
+  assert.deepEqual(preDirtyBench.tab('/ws/pre-dirty.ts').external, { kind: 'changed', disk: v('after') });
+  assert.equal(preDirtyBench.last().notice?.tone, 'active');
+  assert.match(preDirtyBench.last().notice?.text ?? '', /存在未保存编辑，已保留内存修改并标出磁盘版本冲突/);
 });

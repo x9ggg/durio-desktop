@@ -156,6 +156,15 @@ pub type ReplaceUndoAttemptRow = (
     Vec<UndoAttemptItem>,
 );
 
+/// 登记撤销尝试（`begin_replace_undo` / `record_replace_undo_held`）在事务内复核后的精确结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BeginUndoOutcome {
+    Started(String),
+    NotFound,
+    Cleared,
+    Active,
+}
+
 /// 替换检查点保留清理的候选事实。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReplaceRetentionCandidate {
@@ -444,15 +453,14 @@ impl CoreStore {
         )
     }
 
-    /// Phase 1（撤销）：在同一事务内核查检查点未被保留清理且无并发撤销，登记 `replace_undo_attempt`。
-    /// 若检查点已清理返回 `Ok(None)`。
+    /// Phase 1（撤销）：在同一事务内核查检查点存在、未被保留清理且无并发撤销，登记 `replace_undo_attempt`。
     pub fn begin_replace_undo(
         &mut self,
         operation_id: &str,
         mode: ReplaceUndoMode,
         items: &[UndoAttemptItem],
         now: i64,
-    ) -> rusqlite::Result<Option<String>> {
+    ) -> rusqlite::Result<BeginUndoOutcome> {
         let id = uuid::Uuid::now_v7().to_string();
         let tx = self.conn.transaction()?;
         let state: Option<(Option<i64>, bool)> = tx
@@ -466,10 +474,13 @@ impl CoreStore {
             )
             .optional()?;
         let Some((cleared_at, active)) = state else {
-            return Ok(None);
+            return Ok(BeginUndoOutcome::NotFound);
         };
-        if cleared_at.is_some() || active {
-            return Ok(None);
+        if cleared_at.is_some() {
+            return Ok(BeginUndoOutcome::Cleared);
+        }
+        if active {
+            return Ok(BeginUndoOutcome::Active);
         }
         let items_json = serde_json::to_string(items).expect("撤销项可序列化");
         tx.execute(
@@ -478,35 +489,45 @@ impl CoreStore {
             params![id, operation_id, enum_text(&mode), now, items_json],
         )?;
         tx.commit()?;
-        Ok(Some(id))
+        Ok(BeginUndoOutcome::Started(id))
     }
 
-    /// 整批暂缓（HoldAll 遇冲突、零磁盘写入）：在单事务内记下暂缓尝试、保留恢复前依据，并将冲突条目标为 `held`
-    /// 以便保留清理感知暂缓保护。检查点已清理时返回 `Ok(None)`。
+    /// 整批暂缓（零磁盘写入）：在单事务内同时复核检查点未被清理且无并发在途撤销，记下暂缓尝试与真实模式、
+    /// 保留恢复前依据，并将冲突条目标为 `held` 以便保留清理感知暂缓保护。
     pub fn record_replace_undo_held(
         &mut self,
         operation_id: &str,
+        mode: ReplaceUndoMode,
         items: &[UndoAttemptItem],
         held_entry_ids: &[i64],
         now: i64,
-    ) -> rusqlite::Result<Option<String>> {
+    ) -> rusqlite::Result<BeginUndoOutcome> {
         let id = uuid::Uuid::now_v7().to_string();
         let tx = self.conn.transaction()?;
-        let cleared: Option<Option<i64>> = tx
+        let state: Option<(Option<i64>, bool)> = tx
             .query_row(
-                "SELECT cleared_at FROM replace_operation WHERE id = ?1",
+                &format!(
+                    "SELECT ro.cleared_at, {} FROM replace_operation ro WHERE ro.id = ?1",
+                    replace_undo_in_flight("ro")
+                ),
                 [operation_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let Some(None) = cleared else {
-            return Ok(None);
+        let Some((cleared_at, active)) = state else {
+            return Ok(BeginUndoOutcome::NotFound);
         };
+        if cleared_at.is_some() {
+            return Ok(BeginUndoOutcome::Cleared);
+        }
+        if active {
+            return Ok(BeginUndoOutcome::Active);
+        }
         let items_json = serde_json::to_string(items).expect("撤销项可序列化");
         tx.execute(
             "INSERT INTO replace_undo_attempt (id, operation_id, mode, status, requested_at, ended_at, items_json)
-             VALUES (?1, ?2, 'holdAll', 'held', ?3, ?3, ?4)",
-            params![id, operation_id, now, items_json],
+             VALUES (?1, ?2, ?3, 'held', ?4, ?4, ?5)",
+            params![id, operation_id, enum_text(&mode), now, items_json],
         )?;
         for &entry_id in held_entry_ids {
             tx.execute(
@@ -516,7 +537,7 @@ impl CoreStore {
             )?;
         }
         tx.commit()?;
-        Ok(Some(id))
+        Ok(BeginUndoOutcome::Started(id))
     }
 
     /// Phase 2（撤销）：记录单项恢复结果（同步更新条目状态与撤销尝试明细）。

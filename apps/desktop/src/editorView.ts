@@ -665,6 +665,12 @@ async function refreshReplaced(
     if (isDirty(tab)) {
       if (item.version && tab.base.sha256 !== item.version.sha256) {
         patch(s, item.target, { external: { kind: 'changed', disk: item.version } });
+        update(s, {
+          notice: {
+            tone: 'active',
+            text: `${tab.file.path} 存在未保存编辑，已保留内存修改并标出磁盘版本冲突。`,
+          },
+        });
       }
       conflicted.push(item.target);
       continue;
