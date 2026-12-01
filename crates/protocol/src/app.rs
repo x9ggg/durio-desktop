@@ -4524,8 +4524,51 @@ pub struct GlobalInstructionsSummary {
     pub status_note: String,
 }
 
-/// 项目页「说明文件与规则」分节针对单个 Workspace 的只读视图（票 155）。
-/// 根说明文件生效结论与 Turn 准备、Verification Plan 共享同一单源解析入口。
+/// 单个 `.durio/rules/*.md` 规则文件在项目页清单中的生效状态（票 156）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RuleFileEffectiveState {
+    /// 有效且已启用：Run 启动时纳入快照，命中 `paths`（或 `globs`）时按需单次注入。
+    Active,
+    /// 有效但已停用（按工作目录说明文件总开关或单文件覆盖开关停用）。
+    Disabled,
+    /// 解析无效或超限（缺少 frontmatter、空 `paths`、YAML 语法错误、非法 glob、空正文、超单文件解析上限或超候选数上限）。
+    Invalid,
+    /// 安全或读取缺口（越界 symlink、符号链接损坏、非 UTF-8、命中已知秘密或 I/O 失败）。
+    Missing,
+}
+
+/// 项目页「说明文件与规则」中展示的单条顶层 `.durio/rules/*.md` 规则文件视图（票 156）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleFileView {
+    /// 相对目标 Workspace 根目录的路径（如 `.durio/rules/api.md`；目录越界时为 `.durio` 或 `.durio/rules`）。
+    pub rel_path: String,
+    /// 解析出的工作目录相对路径 glob 模式列表（解析失败、含秘密或越界时为空）。
+    pub patterns: Vec<String>,
+    /// 单文件覆盖开关当前值（来自 `workspace_instruction_override`，默认 `true`）。
+    pub enabled: bool,
+    /// 是否允许切换单文件开关（顶层 `.durio/rules/<name>.md` 为 `true`，目录级越界告警为 `false`）。
+    pub toggleable: bool,
+    /// 综合工作目录总开关、单文件开关、安全边界与 frontmatter 解析后的生效状态。
+    pub effective_state: RuleFileEffectiveState,
+    /// 状态说明或无效／停用／缺口原因。
+    pub reason: String,
+    /// 规则正文原始 UTF-8 字节数（已去 frontmatter）；无法解析时为原文件字节数或 None。
+    #[ts(type = "number | null")]
+    pub bytes: Option<u64>,
+    /// 单条按 32 KiB 预算截断后的预计注入字节数（仅 `Active` 时有值）。
+    #[ts(type = "number | null")]
+    pub injected_bytes: Option<u64>,
+    /// 单条规则正文是否超过 32 KiB 上限、命中时将截断注入。
+    pub truncated: bool,
+    /// 预计注入的 `≈` token 估算（单源 `ceil(injected_bytes / 4)`，仅 `Active` 时有值）。
+    #[ts(type = "number | null")]
+    pub estimated_tokens: Option<u64>,
+}
+
+/// 项目页「说明文件与规则」分节针对单个 Workspace 的只读视图（票 155、票 156）。
+/// 根说明文件生效结论与 Turn 准备、Verification Plan 共享同一单源解析入口；规则文件与 Run 启动快照共享同一单源解析入口。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceInstructionsView {
@@ -4533,7 +4576,7 @@ pub struct WorkspaceInstructionsView {
     pub workspace_label: String,
     pub workspace_root: String,
     pub directory: DirectoryState,
-    /// 工作目录说明文件总开关（`!instructions_disabled`）；关闭时跳过项目根说明文件，但全局指令照常生效。
+    /// 工作目录说明文件总开关（`!instructions_disabled`）；关闭时跳过项目根说明文件与规则文件，但全局指令照常生效。
     pub master_enabled: bool,
     /// 应用顶层全局指令摘要（附直达顶层面板入口）。
     pub global_instructions: GlobalInstructionsSummary,
@@ -4548,4 +4591,13 @@ pub struct WorkspaceInstructionsView {
     /// 单份说明文件与全局指令各自的独立注入上限（32 KiB）。
     #[ts(type = "number")]
     pub byte_limit: u64,
+    /// 目标 Workspace 顶层 `.durio/rules/*.md` 规则文件清单（按相对路径字典序，票 156）。
+    pub rule_files: Vec<RuleFileView>,
+    /// 单次 Run 规则文件动态注入合计预算上限（独立 32 KiB，不与全局指令和根说明文件共享，票 156）。
+    #[ts(type = "number")]
+    pub rule_budget_limit: u64,
+    /// 顶层 `.durio/rules/` 规则候选文件数上限（64，票 156）。
+    pub rule_candidate_limit: u32,
+    /// 规则目录是否存在超出候选数上限或目录遍历上限的情况（票 156）。
+    pub rules_truncated: bool,
 }

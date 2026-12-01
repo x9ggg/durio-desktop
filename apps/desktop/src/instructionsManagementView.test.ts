@@ -53,6 +53,10 @@ function sampleWorkspaceView(overrides: Partial<WorkspaceInstructionsView> = {})
     onDemandTruncated: false,
     scanWarnings: [],
     byteLimit: 32768,
+    ruleFiles: [],
+    ruleBudgetLimit: 32768,
+    ruleCandidateLimit: 64,
+    rulesTruncated: false,
     ...overrides,
   };
 }
@@ -191,4 +195,207 @@ test('isInstructionWatchEvent filters to target workspace instruction/README cha
     isInstructionWatchEvent({ kind: 'resync', workspaceId: 'ws-a', cause: { kind: 'rootChanged' } }, 'ws-a'),
     true,
   );
+  // 票 156：真实绝对 OS 监听路径（剥离 workspaceRoot 后匹配顶层 `.durio`、`.durio/rules` 与 `.durio/rules/*.md`）。
+  const root = '/repos/repo-a';
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio'] }, 'ws-a', root),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules'] },
+      'ws-a',
+      root,
+    ),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/AGENTS.md'] }, 'ws-a', root),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/sub/nested.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/sub/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/notes.txt'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a/.durio/rules/.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/other/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent(
+      { kind: 'changed', workspaceId: 'ws-a', paths: ['/repos/repo-a-extra/.durio/rules/api.md'] },
+      'ws-a',
+      root,
+    ),
+    false,
+  );
+  // 相对路径回退同样支持顶层 `.durio/rules/*.md`，拒绝嵌套与非 `.md`。
+  assert.equal(isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio'] }, 'ws-a'), true);
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio/rules'] }, 'ws-a'),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio/rules/api.md'] }, 'ws-a'),
+    true,
+  );
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio/rules/sub/nested.md'] }, 'ws-a'),
+    false,
+  );
+  assert.equal(
+    isInstructionWatchEvent({ kind: 'changed', workspaceId: 'ws-a', paths: ['.durio/rules/notes.txt'] }, 'ws-a'),
+    false,
+  );
+});
+
+test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggles, truncation, invalid/missing reasons, and tokens', () => {
+  const proj = projectWorkspaceInstructions(
+    sampleWorkspaceView({
+      rulesTruncated: true,
+      ruleFiles: [
+        {
+          relPath: '.durio/rules/01-api.md',
+          patterns: ['src/api/**/*.ts', 'src/rpc/*.ts', 'src/api/**/*.ts'],
+          enabled: true,
+          toggleable: true,
+          effectiveState: 'active',
+          reason: '命中匹配路径时单次注入；单条正文超过 32768 字节上限，将按 UTF-8 字符边界截断',
+          bytes: 40000,
+          injectedBytes: 32768,
+          truncated: true,
+          estimatedTokens: 8192,
+        },
+        {
+          relPath: '.durio/rules/02-disabled.md',
+          patterns: ['src/ui/**/*.tsx'],
+          enabled: false,
+          toggleable: true,
+          effectiveState: 'disabled',
+          reason: '已按单文件开关停用',
+          bytes: 120,
+          injectedBytes: null,
+          truncated: false,
+          estimatedTokens: null,
+        },
+        {
+          relPath: '.durio/rules/03-broken.md',
+          patterns: [],
+          enabled: false,
+          toggleable: false,
+          effectiveState: 'invalid',
+          reason: '缺少有效的 YAML frontmatter',
+          bytes: 64,
+          injectedBytes: null,
+          truncated: false,
+          estimatedTokens: null,
+        },
+        {
+          relPath: '.durio/rules/04-escape.md',
+          patterns: [],
+          enabled: false,
+          toggleable: false,
+          effectiveState: 'missing',
+          reason: '符号链接指向当前 Workspace 之外',
+          bytes: null,
+          injectedBytes: null,
+          truncated: false,
+          estimatedTokens: null,
+        },
+      ],
+    }),
+  );
+
+  assert.equal(proj.rulesSlot.truncated, true);
+  assert.equal(proj.rulesSlot.candidateLimit, 64);
+  assert.match(proj.rulesSlot.budgetSummary, /32 KiB.*64 份/);
+  assert.equal(proj.rulesSlot.files.length, 4);
+
+  const [active, disabled, invalid, missing] = proj.rulesSlot.files;
+  assert.deepEqual(active?.patterns, ['src/api/**/*.ts', 'src/rpc/*.ts']);
+  assert.equal(active?.stateLabel, '按需生效');
+  assert.equal(active?.tone, 'ok');
+  assert.equal(active?.canToggle, true);
+  assert.match(active?.truncatedBadge ?? '', /32 KiB 规则预算上限/);
+  assert.match(active?.sizeSummary ?? '', /40,000 字节 → 命中时预计注入 32,768 字节 · 约 ≈ 8,192 tokens（预览估算）/);
+
+  assert.equal(disabled?.stateLabel, '已停用');
+  assert.equal(disabled?.tone, 'active');
+  assert.equal(disabled?.enabled, false);
+  assert.equal(disabled?.canToggle, true);
+  assert.deepEqual(disabled?.patterns, ['src/ui/**/*.tsx']);
+  assert.match(disabled?.sizeSummary ?? '', /120 字节（当前不注入）/);
+
+  assert.equal(invalid?.stateLabel, '无效规则');
+  assert.equal(invalid?.tone, 'err');
+  assert.equal(invalid?.toggleable, false);
+  assert.equal(invalid?.canToggle, false);
+
+  assert.equal(missing?.stateLabel, '安全／读取拦截');
+  assert.equal(missing?.tone, 'err');
+  assert.equal(missing?.sizeSummary, undefined);
+
+  // 总开关关闭时，原本可切换的规则全部变为不可切换，但保留原单文件开关勾选态与模式展示。
+  const masterOff = projectWorkspaceInstructions(
+    sampleWorkspaceView({
+      masterEnabled: false,
+      ruleFiles: [
+        {
+          relPath: '.durio/rules/01-api.md',
+          patterns: ['src/api/**/*.ts'],
+          enabled: true,
+          toggleable: true,
+          effectiveState: 'disabled',
+          reason: '已按 Workspace 关闭说明文件加载',
+          bytes: 100,
+          injectedBytes: null,
+          truncated: false,
+          estimatedTokens: null,
+        },
+      ],
+    }),
+  );
+  assert.equal(masterOff.rulesSlot.files[0]?.canToggle, false);
+  assert.equal(masterOff.rulesSlot.files[0]?.enabled, true);
+  assert.match(masterOff.rulesSlot.description, /总开关已关闭/);
 });

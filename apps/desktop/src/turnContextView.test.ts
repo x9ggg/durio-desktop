@@ -649,3 +649,77 @@ test('票 155: turnContextView distinguishes globalInstructions, instructionFile
   assert.equal(clearedView.rowMeta[3]?.triggerPath, undefined);
   assert.equal(clearedView.rowMeta[1]?.estimatedTokens, undefined);
 });
+
+test('票 156: turnContextView projects sent, truncated, budget-exhausted, invalid, and secret-blocked ruleFile items', () => {
+  const items: ContextItem[] = [
+    {
+      ordinal: 1,
+      role: 'ruleFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: '.durio/rules/01-api.md',
+      lines: null,
+      version: { sha256: 'aaaaaaaa11111111', size: 40000 },
+      state: { state: 'sent', snapshot: 'blob-r1', bytes: 32768, truncated: true },
+      triggerPath: 'src/api/users.ts',
+    },
+    {
+      ordinal: 2,
+      role: 'ruleFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: '.durio/rules/02-dto.md',
+      lines: null,
+      version: { sha256: 'bbbbbbbb22222222', size: 1200 },
+      state: { state: 'notLoaded', reason: '剩余规则注入预算不足' },
+      triggerPath: 'src/api/users.ts',
+    },
+    {
+      ordinal: 3,
+      role: 'ruleFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: '.durio/rules/03-bad.md',
+      lines: null,
+      version: { sha256: 'cccccccc33333333', size: 48 },
+      state: { state: 'notLoaded', reason: '缺少有效的 YAML frontmatter' },
+    },
+    {
+      ordinal: 4,
+      role: 'ruleFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: '.durio/rules/04-secret.md',
+      lines: null,
+      version: { sha256: 'dddddddd44444444', size: 60 },
+      state: { state: 'missing', reason: '规则文件命中当前已知的秘密，已拒绝自动注入' },
+    },
+  ];
+  const view = turnContextView({ id: 'u156', gateChoice: null, context: items }, false, 'wA');
+
+  assert.equal(view.rows.length, 4);
+  assert.equal(view.rows[0]?.title, '规则文件 · [repo-a] .durio/rules/01-api.md');
+  assert.equal(view.rows[0]?.viewable, true);
+  assert.match(view.rows[0]?.detail ?? '', /32768 字节 · 已按注入上限截断 · 触发路径 src\/api\/users\.ts/);
+  assert.equal(view.rowMeta[1]?.estimatedTokens, 8192);
+  assert.equal(view.rowMeta[1]?.triggerPath, 'src/api/users.ts');
+
+  assert.equal(view.rows[1]?.viewable, false);
+  assert.equal(view.rows[1]?.tone, 'active');
+  assert.match(view.rows[1]?.detail ?? '', /未加载：剩余规则注入预算不足 · 触发路径 src\/api\/users\.ts/);
+  assert.equal(view.rowMeta[2]?.triggerPath, 'src/api/users.ts');
+  assert.equal(view.rowMeta[2]?.estimatedTokens, undefined);
+
+  assert.equal(view.rows[2]?.tone, 'active');
+  assert.match(view.rows[2]?.detail ?? '', /未加载：缺少有效的 YAML frontmatter/);
+  assert.equal(view.rowMeta[3]?.triggerPath, undefined);
+
+  assert.equal(view.rows[3]?.tone, 'err');
+  assert.match(view.rows[3]?.detail ?? '', /缺口：规则文件命中当前已知的秘密/);
+
+  assert.equal(view.breakdown.shown, true);
+  assert.deepEqual(
+    view.breakdown.buckets.map((b) => [b.role, b.count, b.bytes, b.estimatedTokens]),
+    [['ruleFile', 1, 32768, 8192]],
+  );
+});

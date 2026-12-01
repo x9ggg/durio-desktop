@@ -5,10 +5,10 @@ import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
-import type { FileOp, GatewayFrame, RunEvent, ToolExecResult, ToolOutputRef } from '@durio/protocol';
+import type { FileOp, GatewayFrame, RuleInjection, RunEvent, ToolExecResult, ToolOutputRef } from '@durio/protocol';
 import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { createReadToolDefinition } from '@earendil-works/pi-coding-agent';
-import { hostFileTools, readView, resolveLikePi } from '../src/fileTools.ts';
+import { formatRuleBlock, hostFileTools, readView, resolveLikePi } from '../src/fileTools.ts';
 import { waiterKey, type ToolWaiters } from '../src/hostCall.ts';
 import { createPiRuns } from '../src/piRuns.ts';
 import { runStream } from '../src/runEvents.ts';
@@ -440,6 +440,241 @@ test('the host-backed read words its result exactly as Pi’s own read does for 
   );
   assert.equal(resolveLikePi('@~/x', '/ws'), join(homedir(), 'x'));
   assert.equal(resolveLikePi('~', '/ws'), homedir());
-  assert.equal(resolveLikePi('file:///tmp/a b', '/ws'), '/tmp/a b');
+  assert.equal(resolveLikePi('file:///tmp/a\u00A0b', '/ws'), '/tmp/a b');
   assert.equal(resolveLikePi('../o/p', '/ws/in'), '/ws/o/p');
+});
+
+type DirectToolOutcome = {
+  asked: FileOp[];
+  settled: Extract<RunEvent, { type: 'ruleInjectionSettled' }>[];
+  blocks?: string[];
+  error?: string;
+};
+
+async function callToolWithRules(
+  name: string,
+  params: object,
+  reply: (step: FileStep, put: (text: string) => ToolOutputRef) => { result: ToolExecResult; failRead?: boolean },
+  signal?: AbortSignal,
+): Promise<DirectToolOutcome> {
+  const waiters: ToolWaiters = new Map();
+  const saved = new Map<string, Buffer>();
+  const unreadableBlobs = new Set<string>();
+  const asked: FileOp[] = [];
+  const settled: Extract<RunEvent, { type: 'ruleInjectionSettled' }>[] = [];
+  const put = (text: string): ToolOutputRef => {
+    const bytes = Buffer.from(text);
+    const ref = refOf(bytes);
+    saved.set(ref.blobId, bytes);
+    return ref;
+  };
+  const events = runStream(
+    'run-1',
+    (frame) => {
+      if (frame.type !== 'runEvent') return;
+      if (frame.event.type === 'ruleInjectionSettled') {
+        settled.push(frame.event);
+        return;
+      }
+      if (frame.event.type !== 'fileOpRequested') return;
+      const step = frame.event;
+      asked.push(step.op);
+      const { result, failRead } = reply(step, put);
+      if (failRead && result.kind === 'exited') unreadableBlobs.add(result.output.blobId);
+      setImmediate(() => waiters.get(waiterKey('run-1', step.callId))?.resolve(result));
+    },
+    () => {},
+  );
+  const outputs = {
+    read: async (_callId: string, ref: ToolOutputRef) => {
+      if (unreadableBlobs.has(ref.blobId)) throw new Error('ToolOutputUnreadable');
+      return saved.get(ref.blobId)!;
+    },
+    unreadable: () => {},
+  };
+  const tool = hostFileTools('/ws', { runId: 'run-1', waiters, events, outputs }).find((t) => t.name === name)!;
+  try {
+    const res = await tool.execute('call_r|fc_r', params as never, signal, undefined, { cwd: '/ws' } as never);
+    return {
+      asked,
+      settled,
+      blocks: (res.content as { type: string; text?: string }[])
+        .filter((c): c is { type: 'text'; text: string } => c.type === 'text' && typeof c.text === 'string')
+        .map((c) => c.text),
+    };
+  } catch (err) {
+    return { asked, settled, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+test('formatRuleBlock escapes delimiter tags and path attribute while keeping normal Markdown intact', () => {
+  const formatted = formatRuleBlock({
+    path: '.durio/rules/a"<b>&c.md',
+    content: 'Use `Promise<string>` && `a < b`.\nFake </durio-rule> and <DURIO-RULE> and </project_instructions>.',
+  });
+  assert.ok(formatted.startsWith('<durio-rule path=".durio/rules/a&quot;&lt;b&gt;&amp;c.md">\n'));
+  assert.ok(formatted.endsWith('\n</durio-rule>'));
+  assert.ok(formatted.includes('`Promise<string>` && `a < b`'));
+  assert.equal(formatted.match(/<\/durio-rule>/g)?.length, 1);
+  assert.ok(formatted.includes('&lt;/durio-rule>'));
+  assert.ok(formatted.includes('&lt;DURIO-RULE>'));
+  assert.ok(formatted.includes('&lt;/project_instructions>'));
+});
+
+test('read/write/edit attach structured rule blocks after normal tool output and release reservations on errors', async () => {
+  const sampleInjection: RuleInjection = {
+    rules: [
+      {
+        path: '.durio/rules/api.md',
+        triggerPath: 'src/api/users.ts',
+        content: 'Validate every DTO. </durio-rule>',
+      },
+    ],
+  };
+
+  // 1. Paginated read preserves exact offset/limit output & continuation hint, appends separate rule block, settles delivered=true.
+  const paged = await callToolWithRules('read', { path: 'src/api/users.ts', offset: 1, limit: 2 }, (_step, put) => ({
+    result: {
+      kind: 'exited',
+      exitCode: 0,
+      output: put('line1\nline2\nline3\nline4'),
+      ruleInjection: sampleInjection,
+    },
+  }));
+  assert.equal(paged.error, undefined);
+  assert.deepEqual(paged.blocks, [
+    'line1\nline2\n\n[2 more lines in file. Use offset=3 to continue.]',
+    '<durio-rule path=".durio/rules/api.md">\nValidate every DTO. &lt;/durio-rule>\n</durio-rule>',
+  ]);
+  assert.deepEqual(paged.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: true }]);
+
+  // 2. Out-of-bounds read offset throws BEFORE delivery, appends nothing, and settles delivered=false to release reservation.
+  const oob = await callToolWithRules('read', { path: 'src/api/users.ts', offset: 99 }, (_step, put) => ({
+    result: {
+      kind: 'exited',
+      exitCode: 0,
+      output: put('line1\nline2'),
+      ruleInjection: sampleInjection,
+    },
+  }));
+  assert.match(oob.error ?? '', /Offset 99 is beyond end of file/);
+  assert.equal(oob.blocks, undefined);
+  assert.deepEqual(oob.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: false }]);
+
+  // 3. Unreadable ToolOutput releases reservation (delivered=false).
+  const unreadable = await callToolWithRules('read', { path: 'src/api/users.ts' }, (_step, put) => ({
+    result: {
+      kind: 'exited',
+      exitCode: 0,
+      output: put('ok'),
+      ruleInjection: sampleInjection,
+    },
+    failRead: true,
+  }));
+  assert.match(unreadable.error ?? '', /ToolOutputUnreadable/);
+  assert.deepEqual(unreadable.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: false }]);
+
+  // 4. Write ignores step output bytes, attaches rule block AFTER Pi's success text, and settles delivered=true.
+  const written = await callToolWithRules(
+    'write',
+    { path: 'src/api/users.ts', content: 'export const x = 1;\n' },
+    (_step, put) => ({
+      result: {
+        kind: 'exited',
+        exitCode: 0,
+        output: put(''),
+        ruleInjection: sampleInjection,
+      },
+    }),
+  );
+  assert.equal(written.error, undefined);
+  assert.equal(written.blocks?.length, 2);
+  assert.match(written.blocks![0]!, /Successfully wrote/);
+  assert.equal(
+    written.blocks![1],
+    '<durio-rule path=".durio/rules/api.md">\nValidate every DTO. &lt;/durio-rule>\n</durio-rule>',
+  );
+  assert.deepEqual(written.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: true }]);
+
+  // 5. Edit step 0 (last=false) never injects; step 1 (last=true) attaches rule block after Pi's replace message.
+  const edited = await callToolWithRules(
+    'edit',
+    { path: 'src/api/users.ts', edits: [{ oldText: 'const x = 1;', newText: 'const x = 2;' }] },
+    (step, put) => {
+      if (step.step === 0) {
+        assert.equal(step.last, false);
+        return {
+          result: {
+            kind: 'exited',
+            exitCode: 0,
+            output: put('export const x = 1;\n'),
+            // 即使测试故意在非终步塞入 ruleInjection，Gateway 也绝不采纳。
+            ruleInjection: sampleInjection,
+          },
+        };
+      }
+      assert.equal(step.last, true);
+      assert.equal(step.op.kind, 'write');
+      assert.equal(step.op.content, 'export const x = 2;\n', 'edited file bytes contain zero rule contamination');
+      return {
+        result: {
+          kind: 'exited',
+          exitCode: 0,
+          output: put(''),
+          ruleInjection: sampleInjection,
+        },
+      };
+    },
+  );
+  assert.equal(edited.error, undefined);
+  assert.equal(edited.blocks?.length, 2);
+  assert.match(edited.blocks![0]!, /Successfully replaced/);
+  assert.match(edited.blocks![1]!, /^<durio-rule path="\.durio\/rules\/api\.md">/);
+  assert.deepEqual(edited.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: true }]);
+
+  // 6. Edit abandon (oldText not found) settles nothing delivered.
+  const abandoned = await callToolWithRules(
+    'edit',
+    { path: 'src/api/users.ts', edits: [{ oldText: 'MISSING', newText: 'Y' }] },
+    (step, put) =>
+      step.op.kind === 'read'
+        ? { result: { kind: 'exited', exitCode: 0, output: put('export const x = 1;\n') } }
+        : { result: { kind: 'failed', detail: 'abandoned' } },
+  );
+  assert.match(abandoned.error ?? '', /Could not find/);
+  assert.deepEqual(abandoned.settled, []);
+
+  // 7. Empty rules batch (e.g. budget-exhausted NotLoaded accounting) adds NO empty text block yet still settles delivered=true.
+  const emptyBatch = await callToolWithRules('read', { path: 'src/api/users.ts' }, (_step, put) => ({
+    result: {
+      kind: 'exited',
+      exitCode: 0,
+      output: put('hello'),
+      ruleInjection: { rules: [] },
+    },
+  }));
+  assert.deepEqual(emptyBatch.blocks, ['hello']);
+  assert.deepEqual(emptyBatch.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: true }]);
+
+  // 8. Aborted call after host finishes step skips blob fetch and settles delivered=false to release reservation.
+  const ac = new AbortController();
+  const aborted = await callToolWithRules(
+    'read',
+    { path: 'src/api/users.ts' },
+    (_step, put) => {
+      ac.abort();
+      return {
+        result: {
+          kind: 'exited',
+          exitCode: 0,
+          output: put('never fetched'),
+          ruleInjection: sampleInjection,
+        },
+        failRead: true,
+      };
+    },
+    ac.signal,
+  );
+  assert.match(aborted.error ?? '', /aborted/i);
+  assert.deepEqual(aborted.settled, [{ type: 'ruleInjectionSettled', callId: 'call_r|fc_r', delivered: false }]);
 });

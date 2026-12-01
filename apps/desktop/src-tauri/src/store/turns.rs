@@ -90,6 +90,70 @@ impl CoreStore {
             })?
             .collect()
     }
+
+    /// 在单个事务内向指定 Run 所属 Turn 的 `turn_context` 动态追加规则文件记录（票 156）：
+    /// - 原子核验 Run 尚未清理内容、按 `COALESCE(MAX(ordinal), 0) + 1` 分配顺序号；
+    /// - 原子核验同 Turn／Run 去重：同一 `path` 的 `ruleFile` 已存在 `sent` 行时不重复写入 `sent`，
+    ///   已存在 `sent`/`notLoaded`/`missing` 行时不重复写入未加载／缺口行。
+    ///
+    /// 返回本次实际写入的条数。
+    pub fn append_run_rule_context(
+        &mut self,
+        run_id: &str,
+        records: &[ContextRecord],
+    ) -> rusqlite::Result<usize> {
+        if records.is_empty() {
+            return Ok(0);
+        }
+        let tx = self.conn.transaction()?;
+        let row: Option<(String, Option<i64>)> = tx
+            .query_row(
+                "SELECT turn_id, content_cleared_at FROM run WHERE id = ?1",
+                [run_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let Some((turn_id, None)) = row else {
+            return Ok(0);
+        };
+        let mut next_ordinal: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(ordinal), 0) + 1 FROM turn_context WHERE turn_id = ?1",
+            [&turn_id],
+            |r| r.get(0),
+        )?;
+        let mut inserted = 0usize;
+        for record in records {
+            if let Some(path) = record.path.as_deref() {
+                let duplicate: bool = match &record.outcome {
+                    ContextOutcome::Sent { .. } => tx.query_row(
+                        "SELECT EXISTS (
+                             SELECT 1 FROM turn_context
+                             WHERE turn_id = ?1 AND role = 'ruleFile' AND path = ?2 AND state = 'sent'
+                         )",
+                        params![&turn_id, path],
+                        |r| r.get(0),
+                    )?,
+                    _ => tx.query_row(
+                        "SELECT EXISTS (
+                             SELECT 1 FROM turn_context
+                             WHERE turn_id = ?1 AND role = 'ruleFile' AND path = ?2
+                               AND state IN ('sent', 'notLoaded', 'missing')
+                         )",
+                        params![&turn_id, path],
+                        |r| r.get(0),
+                    )?,
+                };
+                if duplicate {
+                    continue;
+                }
+            }
+            insert_context(&tx, &turn_id, next_ordinal, record)?;
+            next_ordinal += 1;
+            inserted += 1;
+        }
+        tx.commit()?;
+        Ok(inserted)
+    }
 }
 
 /// 一次输入落到的 Session、Task 与 AgentInstance。

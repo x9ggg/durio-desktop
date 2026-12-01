@@ -1582,9 +1582,11 @@ function ProjectInstructionsSection({
   }, []);
 
   // 当项目内工作目录列表或默认活动目录变化且当前选中项不再存在时，自动切回有效目录。
-  const effectiveWorkspaceId = project.workspaces.some((w) => w.workspace.id === selectedWorkspaceId)
-    ? selectedWorkspaceId
-    : defaultWorkspaceId;
+  const effectiveWorkspace =
+    project.workspaces.find((w) => w.workspace.id === selectedWorkspaceId) ??
+    project.workspaces.find((w) => w.workspace.id === defaultWorkspaceId);
+  const effectiveWorkspaceId = effectiveWorkspace?.workspace.id ?? '';
+  const effectiveWorkspaceRoot = effectiveWorkspace?.workspace.rootPath;
   const selectedWorkspaceRef = useRef(effectiveWorkspaceId);
   selectedWorkspaceRef.current = effectiveWorkspaceId;
 
@@ -1643,7 +1645,7 @@ function ProjectInstructionsSection({
     };
     const unlistenPromise = listen<FileWatchEvent>(EVENT_FILE_WATCH, (event) => {
       if (!active) return;
-      if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId)) return;
+      if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId, effectiveWorkspaceRoot)) return;
       scheduleRefresh();
     });
     return () => {
@@ -1651,7 +1653,7 @@ function ProjectInstructionsSection({
       if (timer !== undefined) clearTimeout(timer);
       void unlistenPromise.then((fn) => fn());
     };
-  }, [effectiveWorkspaceId]);
+  }, [effectiveWorkspaceId, effectiveWorkspaceRoot]);
 
   const handleToggleMaster = async (enabled: boolean) => {
     const wsId = effectiveWorkspaceId;
@@ -1900,10 +1902,77 @@ function ProjectInstructionsSection({
             )}
           </div>
 
-          {/* 4. 规则文件预留子区（票 156 挂接点） */}
-          <div data-subsection="rules-slot" className="rounded-lg border border-dashed border-line bg-subtle p-3.5">
-            <p className="font-medium text-primary">{view.rulesSlot.title}</p>
+          {/* 4. 规则文件子区（票 156：顶层 .durio/rules/*.md 列表、路径模式、单文件启停与预算估算） */}
+          <div data-subsection="rules-slot" className="rounded-lg border border-line bg-subtle p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium text-primary">{view.rulesSlot.title}</p>
+              <span className="font-mono text-[11px] text-muted">{view.rulesSlot.budgetSummary}</span>
+            </div>
             <p className="mt-1 text-muted">{view.rulesSlot.description}</p>
+            {view.rulesSlot.truncated && (
+              <p role="status" className="mt-2 font-medium text-active">
+                顶层 .durio/rules/ 候选文件或目录项超过上限（候选上限 {view.rulesSlot.candidateLimit}{' '}
+                份），超限文件已记为未加载且不会自动注入。
+              </p>
+            )}
+            {view.rulesSlot.files.length === 0 ? (
+              <p className="mt-2 text-muted">未在工作目录顶层 .durio/rules/ 下发现 .md 规则文件。</p>
+            ) : (
+              <ul className="mt-2.5 flex flex-col gap-2">
+                {view.rulesSlot.files.map((rule) => (
+                  <li
+                    key={rule.relPath}
+                    data-rule-file={rule.relPath}
+                    data-rule-state={rule.effectiveState}
+                    className="rounded-md border border-line bg-raised p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[rule.tone]}`} />
+                        <span className="font-mono font-medium break-all text-primary">{rule.relPath}</span>
+                        <span className={`font-medium ${TONE_TEXT[rule.tone]}`}>{rule.stateLabel}</span>
+                        {rule.truncatedBadge && (
+                          <span className="rounded border border-active/40 bg-subtle px-1.5 py-0.5 text-[11px] text-active">
+                            {rule.truncatedBadge}
+                          </span>
+                        )}
+                      </div>
+                      {rule.toggleable ? (
+                        <label className="flex cursor-pointer items-center gap-1.5 text-body">
+                          <input
+                            type="checkbox"
+                            aria-label={`启用 ${rule.relPath}`}
+                            checked={rule.enabled}
+                            disabled={!rule.canToggle || Boolean(busyKey)}
+                            onChange={(e) => void handleToggleFile(rule.relPath, e.target.checked)}
+                          />
+                          <span>
+                            {rule.enabled ? '单文件已启用' : '单文件已停用'}
+                            {busyKey === rule.relPath ? '（保存中…）' : ''}
+                          </span>
+                        </label>
+                      ) : (
+                        <span className="text-[11px] text-muted">不可启用</span>
+                      )}
+                    </div>
+                    {rule.patterns.length > 0 && (
+                      <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${rule.relPath} 匹配路径模式`}>
+                        {rule.patterns.map((pattern) => (
+                          <li
+                            key={pattern}
+                            className="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-body"
+                          >
+                            {pattern}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="mt-1 text-body">{rule.reason}</p>
+                    {rule.sizeSummary && <p className="mt-1 font-mono text-muted">{rule.sizeSummary}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}

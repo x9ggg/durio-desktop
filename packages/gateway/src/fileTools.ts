@@ -29,8 +29,21 @@ import {
   type ToolDefinition,
   type WriteOperations,
 } from '@earendil-works/pi-coding-agent';
-import type { FileOp, FileTool } from '@durio/protocol';
+import type { FileOp, FileTool, InjectedRule, RuleInjection } from '@durio/protocol';
 import { askHost, fetched, modelCallId, type HostLink } from './hostCall.ts';
+
+function escapeRuleAttr(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function escapeRuleTags(content: string): string {
+  return content.replace(/<(\/?\s*(?:durio-rule|project_instructions))(?![a-z0-9_-])/gi, '&lt;$1');
+}
+
+/** 将宿主经独立结构化通道返回的规则包装为转义定界的 `<durio-rule>` 独立内容块（票 156）。 */
+export function formatRuleBlock(rule: Pick<InjectedRule, 'path' | 'content'>): string {
+  return `<durio-rule path="${escapeRuleAttr(rule.path)}">\n${escapeRuleTags(rule.content)}\n</durio-rule>`;
+}
 
 const GREP_LIMIT = 100;
 const FIND_LIMIT = 1000;
@@ -45,6 +58,9 @@ class HostSteps {
   /** 已有回复的最后一步不是 `last`：宿主那边的 ToolCall 还没有结束。 */
   private open = false;
   private inflight: Promise<unknown> = Promise.resolve();
+  /** 宿主在最终成功文件步骤附带的待交付规则批次（票 156）；与原始文件字节严格分离。 */
+  private pendingRuleInjection: RuleInjection | undefined;
+  private rulesSettled = false;
   private readonly link: HostLink;
   private readonly callId: string;
   private readonly tool: FileTool;
@@ -69,10 +85,40 @@ class HostSteps {
     if (this.signal?.aborted) throw new Error('Operation aborted');
     const answer = this.ask(op, last, this.signal);
     this.inflight = answer.catch(() => {});
-    const { result } = await answer;
+    const { result, stopped } = await answer;
     this.open = !last;
     if (result.kind === 'failed') throw new Error(result.detail);
-    return { exitCode: result.exitCode, bytes: await fetched(this.callId, result.output, this.link.outputs) };
+    if (last && result.exitCode === 0 && result.ruleInjection !== undefined) {
+      this.pendingRuleInjection = result.ruleInjection;
+    }
+    if (stopped) throw new Error(stopped);
+    if (this.signal?.aborted) throw new Error('Operation aborted');
+    const bytes = await fetched(this.callId, result.output, this.link.outputs);
+    if (this.signal?.aborted) throw new Error('Operation aborted');
+    return { exitCode: result.exitCode, bytes };
+  }
+
+  /** 正常分页、截断或结果消息构造完成形成最终 `AgentToolResult` 后，附加独立 `<durio-rule>` 块并回报宿主已交付（票 156）。 */
+  deliverRules(result: AgentToolResult<unknown>): AgentToolResult<unknown> {
+    const injection = this.pendingRuleInjection;
+    if (!injection || this.rulesSettled) return result;
+    if (this.signal?.aborted) throw new Error('Operation aborted');
+    const blocks = injection.rules.map((rule) => ({
+      type: 'text' as const,
+      text: formatRuleBlock(rule),
+    }));
+    const withRules: AgentToolResult<unknown> =
+      blocks.length > 0 ? { ...result, content: [...result.content, ...blocks] } : result;
+    this.rulesSettled = true;
+    this.link.events.emit({ type: 'ruleInjectionSettled', callId: this.callId, delivered: true });
+    return withRules;
+  }
+
+  /** 工具步骤抛错（如 `read` offset 越界、输出读取失败或中止）时释放宿主侧规则预留（票 156）。 */
+  releaseRules() {
+    if (!this.pendingRuleInjection || this.rulesSettled) return;
+    this.rulesSettled = true;
+    this.link.events.emit({ type: 'ruleInjectionSettled', callId: this.callId, delivered: false });
   }
 
   /** Pi 的工具结束（成功、失败或中止）之后：等在途的一步有回复；宿主的 ToolCall 仍未结束时以 `abandon` 结束它。 */
@@ -132,8 +178,10 @@ function hosted(
       const steps = new HostSteps(link, toolCallId, tool, signal);
       let reason = 'Pi 没有写入就结束了这次调用';
       try {
-        return await run(steps, args);
+        const result = await run(steps, args);
+        return steps.deliverRules(result);
       } catch (error) {
+        steps.releaseRules();
         reason = error instanceof Error ? error.message : String(error);
         throw error;
       } finally {

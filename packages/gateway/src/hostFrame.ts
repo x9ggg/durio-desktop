@@ -19,13 +19,22 @@ const rejectReasonValid = {
 const allStrings = (f: Fields, keys: string[]) => keys.every((k) => typeof f[k] === 'string');
 const isNonNegativeSafeInt = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 
+/** 宿主随成功文件操作下发的独立规则注入批次（票 156）。 */
+function ruleInjectionValid(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (isFields(value) && listOf(value.rules, (rule) => allStrings(rule, ['path', 'triggerPath', 'content'])))
+  );
+}
+
 /** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */
 const toolResultValid = {
   exited: (r: Fields) =>
     Number.isSafeInteger(r.exitCode) &&
     isFields(r.output) &&
     typeof r.output.blobId === 'string' &&
-    isNonNegativeSafeInt(r.output.byteLen),
+    isNonNegativeSafeInt(r.output.byteLen) &&
+    ruleInjectionValid(r.ruleInjection),
   failed: (r: Fields) => typeof r.detail === 'string',
 } satisfies Record<ToolExecResult['kind'], (result: Fields) => boolean>;
 

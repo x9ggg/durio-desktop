@@ -86,6 +86,12 @@ impl Redactor {
 #[derive(Clone, Default)]
 pub struct KnownSecrets(Arc<Mutex<SettingsSecrets>>);
 
+impl std::fmt::Debug for KnownSecrets {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("KnownSecrets(<redacted>)")
+    }
+}
+
 impl KnownSecrets {
     pub fn learn(&self, secret: &str) {
         let confirmed = &mut unpoisoned(&self.0).confirmed;

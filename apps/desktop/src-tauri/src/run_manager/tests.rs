@@ -4077,6 +4077,7 @@ mod quit;
 mod recovery;
 mod replay;
 mod review_boundaries;
+mod rules;
 mod services;
 mod stop;
 mod trace_export;

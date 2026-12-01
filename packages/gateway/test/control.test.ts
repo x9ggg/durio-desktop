@@ -215,6 +215,20 @@ test('a tool result from the host is accepted only with its run, call and a comp
 
   for (const result of [
     { kind: 'exited', exitCode: 3, output: { blobId: 'b'.repeat(64), byteLen: 4 } },
+    {
+      kind: 'exited',
+      exitCode: 0,
+      output: { blobId: 'b'.repeat(64), byteLen: 4 },
+      ruleInjection: {
+        rules: [{ path: '.durio/rules/api.md', triggerPath: 'src/api/users.ts', content: 'Always validate' }],
+      },
+    },
+    {
+      kind: 'exited',
+      exitCode: 0,
+      output: { blobId: 'b'.repeat(64), byteLen: 0 },
+      ruleInjection: { rules: [] },
+    },
     { kind: 'failed', detail: 'supervisor unavailable' },
   ]) {
     assert.deepEqual(parse(finished(result)), { ok: true, frame: JSON.parse(finished(result)) });
@@ -238,6 +252,23 @@ test('a tool result from the host is accepted only with its run, call and a comp
     [finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: -1 } }), '工具结果缺少字段'],
     [
       finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: Number.MAX_SAFE_INTEGER + 1 } }),
+      '工具结果缺少字段',
+    ],
+    [
+      finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0 }, ruleInjection: 'bad' }),
+      '工具结果缺少字段',
+    ],
+    [
+      finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0 }, ruleInjection: { rules: 'nope' } }),
+      '工具结果缺少字段',
+    ],
+    [
+      finished({
+        kind: 'exited',
+        exitCode: 0,
+        output: { blobId: 'b', byteLen: 0 },
+        ruleInjection: { rules: [{ path: '.durio/rules/a.md', triggerPath: 'src/a.ts' }] },
+      }),
       '工具结果缺少字段',
     ],
     [finished({ kind: 'cancelled', output: '' }), '工具结果的类型未知'],

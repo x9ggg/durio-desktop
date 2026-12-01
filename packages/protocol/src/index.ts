@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -205,7 +205,7 @@ access: Array<RequestedAccess>,
 /**
  * 模型给出的用途说明，只作展示，不构成授权。
  */
-purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, };
+purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, } | { "type": "ruleInjectionSettled", callId: string, delivered: boolean, };
 
 /**
  * Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
@@ -365,9 +365,41 @@ limits: ModelLimits, };
 export type ModelLimits = { contextWindow: number, maxOutputTokens: number, reasoning: boolean, };
 
 /**
- * 宿主执行一次 shell ToolCall 的结果。
+ * 单条按路径命中、经宿主脱敏与预算裁切后交付给模型的规则内容（票 156）。
+ * 随 [`ToolExecResult::Exited`] 的独立结构化字段传给 Gateway，绝不拼进原始文件字节或工具输出 Blob。
  */
-export type ToolExecResult = { "kind": "exited", exitCode: number, output: ToolOutputRef, } | { "kind": "failed", detail: string, };
+export type InjectedRule = { 
+/**
+ * 目标 Workspace 内相对路径（如 `.durio/rules/api.md`）。
+ */
+path: string, 
+/**
+ * 触发本条规则的目标 Workspace 相对路径（如 `src/api/users.ts`）。
+ */
+triggerPath: string, 
+/**
+ * 经脱敏并按独立 32 KiB 规则预算裁切后的规则正文。
+ */
+content: string, };
+
+/**
+ * 一次成功文件操作附带的规则注入批次（票 156）：存在即表示宿主已为本 `call_id` 登记规则预留或预算超限记账，
+ * 等待 Gateway 在最终 `AgentToolResult` 交付或失败时回报 [`RunEvent::RuleInjectionSettled`]。
+ */
+export type RuleInjection = { 
+/**
+ * 待作为独立 `<durio-rule>` 块附在最终 `AgentToolResult` 之后的规则列表（预算耗尽仅待记 `NotLoaded` 时可为空）。
+ */
+rules: Array<InjectedRule>, };
+
+/**
+ * 宿主执行一次 shell ToolCall 或文件工具步骤的结果。
+ */
+export type ToolExecResult = { "kind": "exited", exitCode: number, output: ToolOutputRef, 
+/**
+ * 本次文件操作新命中的规则注入批次（票 156）；与原始文件字节严格分离，由 Gateway 附在最终 `AgentToolResult` 之后。
+ */
+ruleInjection?: RuleInjection, } | { "kind": "failed", detail: string, };
 
 /**
  * 已保存的完整工具输出：Blob 标识（内容的 SHA-256 十六进制）与字节数。
@@ -3581,12 +3613,62 @@ export type GlobalInstructionsSummary = { enabled: boolean, hasContent: boolean,
 statusNote: string, };
 
 /**
- * 项目页「说明文件与规则」分节针对单个 Workspace 的只读视图（票 155）。
- * 根说明文件生效结论与 Turn 准备、Verification Plan 共享同一单源解析入口。
+ * 单个 `.durio/rules/*.md` 规则文件在项目页清单中的生效状态（票 156）。
+ */
+export type RuleFileEffectiveState = "active" | "disabled" | "invalid" | "missing";
+
+/**
+ * 项目页「说明文件与规则」中展示的单条顶层 `.durio/rules/*.md` 规则文件视图（票 156）。
+ */
+export type RuleFileView = { 
+/**
+ * 相对目标 Workspace 根目录的路径（如 `.durio/rules/api.md`；目录越界时为 `.durio` 或 `.durio/rules`）。
+ */
+relPath: string, 
+/**
+ * 解析出的工作目录相对路径 glob 模式列表（解析失败、含秘密或越界时为空）。
+ */
+patterns: Array<string>, 
+/**
+ * 单文件覆盖开关当前值（来自 `workspace_instruction_override`，默认 `true`）。
+ */
+enabled: boolean, 
+/**
+ * 是否允许切换单文件开关（顶层 `.durio/rules/<name>.md` 为 `true`，目录级越界告警为 `false`）。
+ */
+toggleable: boolean, 
+/**
+ * 综合工作目录总开关、单文件开关、安全边界与 frontmatter 解析后的生效状态。
+ */
+effectiveState: RuleFileEffectiveState, 
+/**
+ * 状态说明或无效／停用／缺口原因。
+ */
+reason: string, 
+/**
+ * 规则正文原始 UTF-8 字节数（已去 frontmatter）；无法解析时为原文件字节数或 None。
+ */
+bytes: number | null, 
+/**
+ * 单条按 32 KiB 预算截断后的预计注入字节数（仅 `Active` 时有值）。
+ */
+injectedBytes: number | null, 
+/**
+ * 单条规则正文是否超过 32 KiB 上限、命中时将截断注入。
+ */
+truncated: boolean, 
+/**
+ * 预计注入的 `≈` token 估算（单源 `ceil(injected_bytes / 4)`，仅 `Active` 时有值）。
+ */
+estimatedTokens: number | null, };
+
+/**
+ * 项目页「说明文件与规则」分节针对单个 Workspace 的只读视图（票 155、票 156）。
+ * 根说明文件生效结论与 Turn 准备、Verification Plan 共享同一单源解析入口；规则文件与 Run 启动快照共享同一单源解析入口。
  */
 export type WorkspaceInstructionsView = { workspaceId: string, workspaceLabel: string, workspaceRoot: string, directory: DirectoryState, 
 /**
- * 工作目录说明文件总开关（`!instructions_disabled`）；关闭时跳过项目根说明文件，但全局指令照常生效。
+ * 工作目录说明文件总开关（`!instructions_disabled`）；关闭时跳过项目根说明文件与规则文件，但全局指令照常生效。
  */
 masterEnabled: boolean, 
 /**
@@ -3612,4 +3694,20 @@ scanWarnings: Array<string>,
 /**
  * 单份说明文件与全局指令各自的独立注入上限（32 KiB）。
  */
-byteLimit: number, };
+byteLimit: number, 
+/**
+ * 目标 Workspace 顶层 `.durio/rules/*.md` 规则文件清单（按相对路径字典序，票 156）。
+ */
+ruleFiles: Array<RuleFileView>, 
+/**
+ * 单次 Run 规则文件动态注入合计预算上限（独立 32 KiB，不与全局指令和根说明文件共享，票 156）。
+ */
+ruleBudgetLimit: number, 
+/**
+ * 顶层 `.durio/rules/` 规则候选文件数上限（64，票 156）。
+ */
+ruleCandidateLimit: number, 
+/**
+ * 规则目录是否存在超出候选数上限或目录遍历上限的情况（票 156）。
+ */
+rulesTruncated: boolean, };
