@@ -19,6 +19,7 @@ use super::projects::{
     switch_after_project_removal,
 };
 use super::recovery::{ACTIVE_TERMINAL_INSTANCE, UNSETTLED_TOOL_CALL};
+use super::replace::replace_operation_in_flight;
 use super::restore::restoring;
 use super::runs::run_unfinished;
 
@@ -514,16 +515,43 @@ fn collect_restore_blockers(
         BlockerScope::Project(pid) => (Some(pid), "(ro.project_id = ?1 OR w.project_id = ?1)"),
         BlockerScope::All => (None, "1 = 1"),
     };
-    let replace_sql = format!(
-        "SELECT DISTINCT u.id, coalesce(e.workspace_id, ro.workspace_id, ''), coalesce(w.root_path, e.root_path, '')
+    let replace_op_sql = format!(
+        "SELECT ro.id,
+                coalesce(ro.workspace_id, min(e.workspace_id), ''),
+                coalesce(min(w.root_path), min(e.root_path), '')
+         FROM replace_operation ro
+         LEFT JOIN replace_checkpoint_entry e ON e.operation_id = ro.id
+         LEFT JOIN workspace w ON w.id = coalesce(e.workspace_id, ro.workspace_id)
+         WHERE {replace_where} AND {}
+         GROUP BY ro.id
+         ORDER BY min(ro.created_at) ASC, ro.id ASC",
+        replace_operation_in_flight("ro")
+    );
+    let mut stmt = conn.prepare(&replace_op_sql)?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(replace_param))?;
+    while let Some(row) = rows.next()? {
+        out.push(ExecutionBlocker {
+            kind: ExecutionBlockerKind::RestoringBatch,
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            workspace_root: row.get(2)?,
+            label: "全局替换".to_owned(),
+            detail: "全局替换正在写入磁盘，请等待操作完成".to_owned(),
+        });
+    }
+    let replace_undo_sql = format!(
+        "SELECT u.id,
+                coalesce(min(e.workspace_id), ro.workspace_id, ''),
+                coalesce(min(w.root_path), min(e.root_path), '')
          FROM replace_undo_attempt u
          JOIN replace_operation ro ON ro.id = u.operation_id
          LEFT JOIN replace_checkpoint_entry e ON e.operation_id = ro.id
          LEFT JOIN workspace w ON w.id = coalesce(e.workspace_id, ro.workspace_id)
          WHERE {replace_where} AND u.ended_at IS NULL AND u.settled_at IS NULL
-         ORDER BY u.requested_at ASC, u.id ASC"
+         GROUP BY u.id
+         ORDER BY min(u.requested_at) ASC, u.id ASC"
     );
-    let mut stmt = conn.prepare(&replace_sql)?;
+    let mut stmt = conn.prepare(&replace_undo_sql)?;
     let mut rows = stmt.query(rusqlite::params_from_iter(replace_param))?;
     while let Some(row) = rows.next()? {
         out.push(ExecutionBlocker {

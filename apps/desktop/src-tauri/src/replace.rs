@@ -52,7 +52,7 @@ use crate::store::{
 };
 use crate::workspace::{Workbench, access_problem};
 use crate::workspace_files::{RegisteredRoot, require_version};
-use crate::write_lease::{DiskPhaseLease, WriteCoordinator, WriteScope};
+use crate::write_lease::{WriteCoordinator, WriteScope};
 
 /// 读取某 Workspace 当前正被活跃 Run 写入的相对路径集合；产品中接 `RunManager::busy_files`，测试可注入。
 pub type BusyProvider = Arc<dyn Fn(&str) -> Vec<String> + Send + Sync>;
@@ -305,11 +305,12 @@ impl ReplaceService {
             .map(|t| (t.workspace_id.as_str(), t.path.as_str()))
             .collect();
 
-        // 按 workspace_id 排序分组，确保跨多 Workspace 取得 EditorWrite 与发布租约顺序一致、零死锁。
+        // 阶段 1：按 workspace_id 排序先取得全部 EditorWrite 交接（期间绝不持有任何 Publication 租约），
+        // 避免跨多重叠 Workspace 等待 WebView 探针期间与并发 protect_baseline 发生 AB-BA 死锁。
         let ws_ids = distinct_workspace_ids(&request.targets);
         let mut ws_info: HashMap<String, WorkspaceApplyCtx> = HashMap::new();
         let mut editor_leases: Vec<EditorWrite<'_>> = Vec::new();
-        let mut pub_leases: Vec<DiskPhaseLease> = Vec::new();
+        let mut reserved_ws = Vec::new();
         let mut dirty_abs: HashSet<String> = HashSet::new();
 
         for ws_id in &ws_ids {
@@ -334,44 +335,59 @@ impl ReplaceService {
             };
             dirty_abs.extend(dirty);
             editor_leases.push(editor_write);
+            reserved_ws.push((ws_id.clone(), ws, recorded_id));
+        }
 
-            match self
-                .workbench
-                .begin_publication_for_async(ws_id, &self.writes)
-                .await?
-            {
-                Ok((live_ws, live_id, pub_lease)) => {
-                    if live_ws.root_path != ws.root_path || live_id != recorded_id {
-                        drop(pub_lease);
-                        ws_info.insert(
-                            ws_id.clone(),
-                            WorkspaceApplyCtx {
-                                root_path: live_ws.root_path,
-                                identity: live_id.or(recorded_id),
-                                busy_set: HashSet::new(),
-                                unavailable: Some(
-                                    "工作目录在准备写盘期间发生路径或对象身份变更，已跳过"
-                                        .to_owned(),
-                                ),
-                            },
-                        );
-                    } else {
-                        pub_leases.push(pub_lease);
-                        let busy_set: HashSet<String> = (self.busy)(ws_id).into_iter().collect();
-                        ws_info.insert(
-                            ws_id.clone(),
-                            WorkspaceApplyCtx {
-                                root_path: live_ws.root_path,
-                                identity: live_id.or(recorded_id),
-                                busy_set,
-                                unavailable: None,
-                            },
-                        );
-                    }
+        // 阶段 2：单次原子取得全部目标 Workspace 的 Publication 租约，随后在持锁状态下复核路径、身份与可用性。
+        let pub_scopes: Vec<WriteScope> = reserved_ws
+            .iter()
+            .map(|(_, ws, recorded_id)| WriteScope::new(&ws.root_path, *recorded_id))
+            .collect();
+        let pub_leases = self.writes.publish_all_async(pub_scopes).await;
+
+        for (ws_id, ws, recorded_id) in reserved_ws {
+            let Some((live_ws, live_id)) = self.workbench.registration_of(&ws_id)? else {
+                ws_info.insert(
+                    ws_id,
+                    WorkspaceApplyCtx {
+                        root_path: ws.root_path,
+                        identity: recorded_id,
+                        busy_set: HashSet::new(),
+                        unavailable: Some(refusal_detail(&FileRefusal::NoWorkspace)),
+                    },
+                );
+                continue;
+            };
+            if live_ws.root_path != ws.root_path || live_id != recorded_id {
+                ws_info.insert(
+                    ws_id,
+                    WorkspaceApplyCtx {
+                        root_path: live_ws.root_path,
+                        identity: live_id.or(recorded_id),
+                        busy_set: HashSet::new(),
+                        unavailable: Some(
+                            "工作目录在准备写盘期间发生路径或对象身份变更，已跳过".to_owned(),
+                        ),
+                    },
+                );
+                continue;
+            }
+            match Workbench::verify_registered_available(live_ws, live_id) {
+                Ok(live_ws) => {
+                    let busy_set: HashSet<String> = (self.busy)(&ws_id).into_iter().collect();
+                    ws_info.insert(
+                        ws_id,
+                        WorkspaceApplyCtx {
+                            root_path: live_ws.root_path,
+                            identity: live_id.or(recorded_id),
+                            busy_set,
+                            unavailable: None,
+                        },
+                    );
                 }
                 Err(reason) => {
                     ws_info.insert(
-                        ws_id.clone(),
+                        ws_id,
                         WorkspaceApplyCtx {
                             root_path: ws.root_path,
                             identity: recorded_id,
@@ -533,8 +549,9 @@ impl ReplaceService {
             hook(&operation_id);
         }
 
-        // Phase 2：在仍持有 EditorWrite 与 DiskPhaseLease 的条件下逐文件写盘并立即落库结局。
-        // 任何持久化失败立即中止，绝不开启下一个文件的磁盘写入。
+        // Phase 2：在仍持有 EditorWrite 与 DiskPhaseLeases 的条件下逐文件写盘并立即落库结局。
+        // 磁盘写回成功后立即纳入 applied（绝不因后续持久化失败掩盖已发生的磁盘写入）；
+        // 任何持久化失败立即了结 replace_operation 并中止，绝不开启下一个文件的磁盘写入。
         let mut applied: Vec<ReplaceAppliedItem> = Vec::new();
         let mut failed: Vec<ReplaceFailedItem> = Vec::new();
         let mut persistence_error: Option<String> = None;
@@ -545,7 +562,19 @@ impl ReplaceService {
             let ended = now_millis();
             match outcome {
                 Ok(after_version) => {
-                    if let Err(e) = CoreStore::lock(&self.store)?.record_replace_entry_outcome(
+                    applied.push(ReplaceAppliedItem {
+                        workspace_id: write.workspace_id.clone(),
+                        path: write.rel_path.clone(),
+                        absolute: Path::new(&write.root_path)
+                            .join(&write.rel_path)
+                            .display()
+                            .to_string(),
+                        before_version: write.expected_before.clone(),
+                        after_version: after_version.clone(),
+                        replaced_count: write.replaced_count,
+                    });
+                    let mut store = CoreStore::lock(&self.store)?;
+                    if let Err(e) = store.record_replace_entry_outcome(
                         entry_id,
                         ReplaceEntryStatus::Applied,
                         Some(&after_version),
@@ -557,39 +586,38 @@ impl ReplaceService {
                             "持久化 {} 的替换结果失败，已立即中止后续磁盘写入：{e}",
                             write.rel_path
                         ));
+                        let _ = store.settle_replace_operation(&operation_id, now_millis());
                         break;
                     }
-                    applied.push(ReplaceAppliedItem {
-                        workspace_id: write.workspace_id.clone(),
-                        path: write.rel_path.clone(),
-                        absolute: Path::new(&write.root_path)
-                            .join(&write.rel_path)
-                            .display()
-                            .to_string(),
-                        before_version: write.expected_before.clone(),
-                        after_version,
-                        replaced_count: write.replaced_count,
-                    });
                 }
                 Err(DiskWriteAbort::Skipped(skip)) => {
-                    if let Err(e) = CoreStore::lock(&self.store)?.record_replace_entry_outcome(
+                    let skip_detail = skip.detail.clone();
+                    skipped.push(*skip);
+                    let mut store = CoreStore::lock(&self.store)?;
+                    if let Err(e) = store.record_replace_entry_outcome(
                         entry_id,
                         ReplaceEntryStatus::Skipped,
                         None,
                         0,
-                        Some(&skip.detail),
+                        Some(&skip_detail),
                         ended,
                     ) {
                         persistence_error = Some(format!(
                             "持久化 {} 的跳过状态失败，已立即中止后续磁盘写入：{e}",
                             write.rel_path
                         ));
+                        let _ = store.settle_replace_operation(&operation_id, now_millis());
                         break;
                     }
-                    skipped.push(*skip);
                 }
                 Err(DiskWriteAbort::Failed(detail)) => {
-                    if let Err(e) = CoreStore::lock(&self.store)?.record_replace_entry_outcome(
+                    failed.push(ReplaceFailedItem {
+                        workspace_id: write.workspace_id.clone(),
+                        path: write.rel_path.clone(),
+                        detail: detail.clone(),
+                    });
+                    let mut store = CoreStore::lock(&self.store)?;
+                    if let Err(e) = store.record_replace_entry_outcome(
                         entry_id,
                         ReplaceEntryStatus::Failed,
                         None,
@@ -601,23 +629,15 @@ impl ReplaceService {
                             "持久化 {} 的失败状态失败，已立即中止后续磁盘写入：{e}",
                             write.rel_path
                         ));
+                        let _ = store.settle_replace_operation(&operation_id, now_millis());
                         break;
                     }
-                    failed.push(ReplaceFailedItem {
-                        workspace_id: write.workspace_id.clone(),
-                        path: write.rel_path.clone(),
-                        detail,
-                    });
                 }
             }
         }
 
-        let final_status = if persistence_error.is_some() {
-            if !applied.is_empty() {
-                ReplaceOperationStatus::PartiallyApplied
-            } else {
-                ReplaceOperationStatus::Unknown
-            }
+        let mut final_status = if persistence_error.is_some() {
+            ReplaceOperationStatus::Unknown
         } else if !applied.is_empty() && skipped.is_empty() && failed.is_empty() {
             ReplaceOperationStatus::Applied
         } else if !applied.is_empty() || !skipped.is_empty() {
@@ -626,14 +646,15 @@ impl ReplaceService {
             ReplaceOperationStatus::Unknown
         };
 
-        if persistence_error.is_none()
-            && let Err(e) = CoreStore::lock(&self.store)?.finish_replace_operation(
-                &operation_id,
-                final_status,
-                now_millis(),
-            )
-        {
-            persistence_error = Some(format!("记下替换结束状态失败：{e}"));
+        if persistence_error.is_none() {
+            let mut store = CoreStore::lock(&self.store)?;
+            if let Err(e) =
+                store.finish_replace_operation(&operation_id, final_status, now_millis())
+            {
+                persistence_error = Some(format!("记下替换结束状态失败：{e}"));
+                final_status = ReplaceOperationStatus::Unknown;
+                let _ = store.settle_replace_operation(&operation_id, now_millis());
+            }
         }
 
         drop(pub_leases);
@@ -953,7 +974,8 @@ impl ReplaceService {
             });
         }
 
-        // 查询各目标 Workspace 的实时路径与身份，取得并持有 EditorWrite 与 DiskPhaseLease。
+        // 阶段 1：先按 workspace_id 排序取得全部 EditorWrite 交接（期间零 Publication 租约持有），
+        // 阶段 2：再单次原子取得全部 Publication 租约并复核各 Workspace 路径与身份。
         let ws_ids: Vec<String> = candidates
             .iter()
             .map(|e| e.workspace_id.clone())
@@ -962,7 +984,7 @@ impl ReplaceService {
             .collect();
         let mut ws_live: HashMap<String, WorkspaceUndoCtx> = HashMap::new();
         let mut editor_leases: Vec<EditorWrite<'_>> = Vec::new();
-        let mut pub_leases: Vec<DiskPhaseLease> = Vec::new();
+        let mut reserved_ws = Vec::new();
         let mut dirty_abs: HashSet<String> = HashSet::new();
 
         for ws_id in &ws_ids {
@@ -973,6 +995,7 @@ impl ReplaceService {
                     WorkspaceUndoCtx {
                         root_path: String::new(),
                         removed: true,
+                        unavailable: None,
                     },
                 );
                 continue;
@@ -1014,19 +1037,53 @@ impl ReplaceService {
             };
             dirty_abs.extend(dirty);
             editor_leases.push(editor_write);
+            reserved_ws.push((ws_id.clone(), ws, current_identity));
+        }
 
-            let pub_lease = self
-                .writes
-                .publish_async(WriteScope::new(&ws.root_path, current_identity))
-                .await;
-            pub_leases.push(pub_lease);
-            ws_live.insert(
-                ws_id.clone(),
-                WorkspaceUndoCtx {
-                    root_path: ws.root_path,
-                    removed: false,
-                },
-            );
+        let pub_scopes: Vec<WriteScope> = reserved_ws
+            .iter()
+            .map(|(_, ws, recorded_id)| WriteScope::new(&ws.root_path, *recorded_id))
+            .collect();
+        let pub_leases = self.writes.publish_all_async(pub_scopes).await;
+
+        for (ws_id, ws, recorded_id) in reserved_ws {
+            match self.workbench.registration_of(&ws_id)? {
+                None => {
+                    ws_live.insert(
+                        ws_id,
+                        WorkspaceUndoCtx {
+                            root_path: String::new(),
+                            removed: true,
+                            unavailable: None,
+                        },
+                    );
+                }
+                Some((live_ws, live_id))
+                    if live_ws.root_path != ws.root_path || live_id != recorded_id =>
+                {
+                    ws_live.insert(
+                        ws_id,
+                        WorkspaceUndoCtx {
+                            root_path: live_ws.root_path,
+                            removed: false,
+                            unavailable: Some(
+                                "工作目录在准备撤销期间发生路径或对象身份变更，已暂缓恢复"
+                                    .to_owned(),
+                            ),
+                        },
+                    );
+                }
+                Some((live_ws, _)) => {
+                    ws_live.insert(
+                        ws_id,
+                        WorkspaceUndoCtx {
+                            root_path: live_ws.root_path,
+                            removed: false,
+                            unavailable: None,
+                        },
+                    );
+                }
+            }
         }
 
         // 三重预检：磁盘版本 == after_version、Workspace 实时 DirectoryIdentity == (root_volume, root_object)、实时编辑器非脏。
@@ -1236,15 +1293,25 @@ impl ReplaceService {
             hook(&attempt_id);
         }
 
-        // Phase 2（撤销写盘）：仍持有全部 EditorWrite 与 DiskPhaseLease，逐项临发布再核对版本与 DirectoryIdentity。
+        // Phase 2（撤销写盘）：仍持有全部 EditorWrite 与 DiskPhaseLeases，逐项临发布再核对版本与 DirectoryIdentity。
+        // 磁盘写回成功后立即纳入 restored（绝不因后续持久化失败掩盖已写盘文件或伪报 Held）。
         let mut restored: Vec<ReplaceRestoredItem> = Vec::new();
         let mut persistence_error: Option<String> = None;
 
         for plan in &clean_plans {
             match write_verified_undo(plan) {
                 Ok(restored_version) => {
+                    restored.push(ReplaceRestoredItem {
+                        workspace_id: plan.workspace_id.clone(),
+                        path: plan.rel_path.clone(),
+                        absolute: Path::new(&plan.current_root)
+                            .join(&plan.rel_path)
+                            .display()
+                            .to_string(),
+                        restored_version: restored_version.clone(),
+                    });
                     attempt_items[plan.item_index].outcome = Some(UndoItemOutcome::Restored {
-                        version: restored_version.clone(),
+                        version: restored_version,
                     });
                     let mut store = CoreStore::lock(&self.store)?;
                     if let Err(e) = store.record_replace_undo_item(
@@ -1260,21 +1327,13 @@ impl ReplaceService {
                         let _ = store.settle_replace_undo(&attempt_id, now_millis());
                         break;
                     }
-                    restored.push(ReplaceRestoredItem {
-                        workspace_id: plan.workspace_id.clone(),
-                        path: plan.rel_path.clone(),
-                        absolute: Path::new(&plan.current_root)
-                            .join(&plan.rel_path)
-                            .display()
-                            .to_string(),
-                        restored_version,
-                    });
                 }
                 Err(conflict) => {
                     attempt_items[plan.item_index].outcome = Some(UndoItemOutcome::Held {
                         reason: conflict.reason.clone(),
                     });
                     attempt_items[plan.item_index].detail = Some(conflict.detail.clone());
+                    conflicts.push(*conflict);
                     let mut store = CoreStore::lock(&self.store)?;
                     if let Err(e) = store.record_replace_undo_item(
                         &attempt_id,
@@ -1289,14 +1348,13 @@ impl ReplaceService {
                         let _ = store.settle_replace_undo(&attempt_id, now_millis());
                         break;
                     }
-                    conflicts.push(*conflict);
                 }
             }
         }
 
-        let all_resolved = conflicts.is_empty() && persistence_error.is_none();
-        let (undo_status, attempt_status, next_op_status) = if all_resolved && !restored.is_empty()
-        {
+        let (mut undo_status, attempt_status, next_op_status) = if persistence_error.is_some() {
+            (ReplaceUndoStatus::Unknown, "unknown", op.status)
+        } else if conflicts.is_empty() && !restored.is_empty() {
             (
                 ReplaceUndoStatus::Undone,
                 "undone",
@@ -1323,6 +1381,7 @@ impl ReplaceService {
                 now_millis(),
             ) {
                 persistence_error = Some(format!("记下撤销结束状态失败：{e}"));
+                undo_status = ReplaceUndoStatus::Unknown;
                 let _ = store.settle_replace_undo(&attempt_id, now_millis());
             }
         }
@@ -1370,6 +1429,15 @@ impl ReplaceService {
                 None,
             ));
         };
+        if let Some(ref detail) = ws.unavailable {
+            return Err(fail(
+                ReplaceUndoConflictReason::WorkspaceUnavailable {
+                    detail: detail.clone(),
+                },
+                detail.clone(),
+                None,
+            ));
+        }
         let Some(expected_identity) = entry.root_identity else {
             return Err(fail(
                 ReplaceUndoConflictReason::WorkspaceRelocatedDifferentObject,
@@ -1534,6 +1602,7 @@ struct WorkspaceApplyCtx {
 struct WorkspaceUndoCtx {
     root_path: String,
     removed: bool,
+    unavailable: Option<String>,
 }
 
 struct PreparedDiskWrite {

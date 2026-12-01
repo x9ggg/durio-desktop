@@ -27,6 +27,7 @@ use crate::store::{
 use crate::turn_context::{Found, INSTRUCTIONS_DISABLED_REASON, read_in, text_of};
 
 pub mod rules;
+pub(crate) use rules::contains_secret_any;
 pub use rules::{
     RULE_BUDGET_LIMIT, RULE_CANDIDATE_LIMIT, ReserveAttempt, RunRuleTracker, format_rule_block,
     resolve_workspace_rules,
@@ -448,12 +449,7 @@ pub(crate) fn prime_known_secrets(store: &Mutex<CoreStore>, sources: &ModelSourc
 
 /// 检查文本是否命中宿主当前已知秘密（同时覆及 `confirmed` 与 `pending` 集合）。
 pub(crate) fn contains_known_secret(sources: &ModelSources, text: &str) -> bool {
-    if text.is_empty() {
-        return false;
-    }
-    sources
-        .known_secrets()
-        .with_settings_secrets(|secrets| secrets.contains_secret(text))
+    contains_secret_any(sources.known_secrets(), None, text)
 }
 
 /// 完整备份前核查防线（票 155 防线 ③）：检查指定只读核心库连接上的已保存全局指令是否命中当前已知秘密；

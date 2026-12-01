@@ -690,7 +690,7 @@ export function Workbench({
       <ProjectSidebar
         state={projectsState}
         controller={projects}
-        onQuickSwitch={() => void files.control.quick.show('#')}
+        onQuickSwitch={() => void files.showQuick('#')}
         onCloneRepository={() => openCloneDialog('newProject')}
         archivedFocusSeq={archivedFocusSeq}
       />
@@ -715,14 +715,14 @@ export function Workbench({
               </button>
               <button
                 type="button"
-                onClick={() => void files.control.quick.show('#')}
+                onClick={() => void files.showQuick('#')}
                 className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
               >
                 切换项目（⌘P #）
               </button>
               <button
                 type="button"
-                onClick={() => void files.control.quick.show('>')}
+                onClick={() => void files.showQuick('>')}
                 className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
               >
                 命令（⌘⇧P）

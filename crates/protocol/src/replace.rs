@@ -350,6 +350,7 @@ pub enum ReplaceUndoStatus {
     Held,
     AlreadyUndone,
     NothingToUndo,
+    Unknown,
 }
 
 /// 撤销替换在预检前即被拒绝的原因。

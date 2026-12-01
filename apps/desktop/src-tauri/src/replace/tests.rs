@@ -19,7 +19,9 @@ use std::time::Duration;
 
 use durio_protocol::app::{
     AcceptScope, BufferGateEvent, ChangeSource, ConflictChoice, CopyChoice, EditorProbeAnswer,
-    FileVersion, LiveGateFile, OpenWorkspace, RelocateWorkspace, RestoreConflict,
+    EraseProjectOutcome, EraseProjectRefusal, ExecutionBlockerKind, FileOperation,
+    FileOperationOutcome, FileVersion, ListDirectory, LiveGateFile, OpenWorkspace,
+    RelocateWorkspace, RemoveWorkspace, RemoveWorkspaceRefusal, RestoreConflict,
     RestoreItemOutcome, RestoreOutcome, SearchQuery, SearchScope,
 };
 use durio_protocol::replace::{
@@ -58,6 +60,8 @@ struct Fx {
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
     workbench: Arc<Workbench>,
+    project_files: Arc<ProjectFiles>,
+    writes: Arc<WriteCoordinator>,
     buffers: Arc<Buffers>,
     busy: Arc<Mutex<HashMap<String, Vec<String>>>>,
     gates: Arc<Mutex<Vec<BufferGateEvent>>>,
@@ -147,6 +151,8 @@ impl Fx {
             store,
             blobs,
             workbench,
+            project_files,
+            writes,
             buffers,
             busy,
             gates,
@@ -2532,6 +2538,7 @@ async fn undo_settles_attempt_when_finish_replace_undo_fails_avoiding_wedged_blo
     );
 
     let UndoReplaceOutcome::Completed {
+        status,
         persistence_error,
         restored,
         ..
@@ -2546,6 +2553,7 @@ async fn undo_settles_attempt_when_finish_replace_undo_fails_avoiding_wedged_blo
     else {
         panic!("undo with finish failure should return Completed with persistence_error");
     };
+    assert_eq!(status, ReplaceUndoStatus::Unknown);
     assert!(persistence_error.is_some());
     assert_eq!(restored.len(), 1);
     assert_eq!(fx.read("a.txt"), b"old val\n");
@@ -2667,5 +2675,787 @@ async fn concurrent_active_undo_refuses_both_begin_and_held_with_undo_in_flight_
         attempts.last().unwrap().1,
         "cleanOnly",
         "record_replace_undo_held must record real request mode rather than hardcoding holdAll"
+    );
+}
+
+/// 回归（Defect #2）：嵌套／重叠多 Workspace（`/proj` + `/proj/sub`）执行 `apply` 与 `undo` 时，
+/// 必须先完成全部 `EditorWrite` 交接（期间零 `Publication` 租约持有）再原子取得全部 `Publication` 租约，
+/// 避免在等待第二个 Workspace 的 WebView 探针期间与并发 `WriteCoordinator::protect_baseline` 发生 AB-BA 死锁。
+#[tokio::test]
+async fn overlapping_multi_workspace_apply_and_undo_never_deadlock_with_protect_baseline() {
+    let fx = Fx::new().await;
+    let sub_dir = fx.ws.join("sub");
+    fs::create_dir_all(&sub_dir).unwrap();
+    let durio_protocol::app::AddWorkspace::Added { view: sub_view, .. } = fx
+        .workbench
+        .add_workspace(&fx.project_id, async { Ok(Some(sub_dir.clone())) })
+        .await
+    else {
+        panic!("adding nested sub-workspace should succeed");
+    };
+    let sub_ws_id = sub_view.workspace.id;
+    let (_, sub_identity) = fx.workbench.registration_of(&sub_ws_id).unwrap().unwrap();
+    let sub_scope = WriteScope::new(&sub_dir, sub_identity);
+
+    fx.write("root.txt", b"old root\n");
+    fs::write(sub_dir.join("child.txt"), b"old child\n").unwrap();
+    fx.buffers.bind_editor();
+
+    let capture_blocked = Arc::new(tokio::sync::Notify::new());
+    let capture_blocked_hook = capture_blocked.clone();
+    fx.writes
+        .capture_waiting_for_publication
+        .set(Box::new(move || {
+            capture_blocked_hook.notify_waiters();
+        }))
+        .ok();
+
+    let whole_query = SearchQuery {
+        scope: Some(SearchScope::WholeProject {
+            project_id: fx.project_id.clone(),
+        }),
+        ..fx.query("old", false)
+    };
+    let targets = vec![
+        ReplaceFileTarget {
+            workspace_id: fx.workspace_id.clone(),
+            path: "root.txt".to_owned(),
+            expected_version: fx.version("root.txt"),
+            match_indices: None,
+        },
+        ReplaceFileTarget {
+            workspace_id: sub_ws_id.clone(),
+            path: "child.txt".to_owned(),
+            expected_version: version(&fs::read(sub_dir.join("child.txt")).unwrap()),
+            match_indices: None,
+        },
+    ];
+
+    // Helper: 回答第 1 个 Workspace 的探针；收到第 2 个 Workspace 的探针时并发调用 protect_baseline(/proj/sub)，
+    // 验证其不被先导 Publication 阻塞，随后释放 Capture 并回答第 2 个探针。
+    let run_probe_race = |start_idx: usize| {
+        let gates = fx.gates.clone();
+        let buffers = fx.buffers.clone();
+        let writes = fx.writes.clone();
+        let sub_scope = sub_scope.clone();
+        let capture_blocked = capture_blocked.clone();
+        tokio::spawn(async move {
+            let mut next = start_idx;
+            let mut probes = Vec::with_capacity(2);
+            while probes.len() < 2 {
+                let maybe = {
+                    let guard = gates.lock().unwrap();
+                    if next < guard.len() {
+                        let ev = guard[next].clone();
+                        next += 1;
+                        Some(ev)
+                    } else {
+                        None
+                    }
+                };
+                if let Some(BufferGateEvent::Probe { request }) = maybe {
+                    if probes.is_empty() {
+                        buffers
+                            .answer_probe(
+                                &request.id,
+                                &request.workspace_id,
+                                EditorProbeAnswer::Checked { files: Vec::new() },
+                            )
+                            .unwrap();
+                    }
+                    probes.push(request);
+                } else {
+                    tokio::task::yield_now().await;
+                }
+            }
+            let second = probes.pop().unwrap();
+            let (cap_tx, cap_rx) = tokio::sync::oneshot::channel();
+            let cap_task = tokio::spawn(async move {
+                let lease = writes.protect_baseline(&sub_scope).await;
+                let _ = cap_tx.send(lease);
+            });
+            // 若旧实现在探针 #2 之前就持有了 /proj 的 Publication 租约，protect_baseline 会触发 capture_blocked 并死锁；
+            // 修复后此时零 Publication 租约被持有，protect_baseline 立即成功返回。
+            let cap_lease = tokio::select! {
+                res = cap_rx => Some(res.expect("protect_baseline task should not panic")),
+                _ = capture_blocked.notified() => None,
+            };
+            buffers
+                .answer_probe(
+                    &second.id,
+                    &second.workspace_id,
+                    EditorProbeAnswer::Checked { files: Vec::new() },
+                )
+                .unwrap();
+            drop(cap_lease);
+            tokio::time::timeout(Duration::from_secs(2), cap_task)
+                .await
+                .expect("protect_baseline must complete without AB-BA deadlock")
+                .unwrap();
+        })
+    };
+
+    // 1. 验证 apply 阶段零 AB-BA 死锁。
+    let probe_apply = run_probe_race(0);
+    let ApplyReplaceOutcome::Completed {
+        operation_id,
+        applied,
+        ..
+    } = tokio::time::timeout(
+        Duration::from_secs(2),
+        fx.replace.apply(&ApplyReplaceRequest {
+            project_id: fx.project_id.clone(),
+            query: whole_query,
+            replacement: "new".to_owned(),
+            targets,
+            force_busy_targets: Vec::new(),
+            scope_limited: false,
+            dirty_buffers: Vec::new(),
+        }),
+    )
+    .await
+    .expect("multi-workspace apply must not deadlock with protect_baseline")
+    .unwrap()
+    else {
+        panic!("apply should succeed");
+    };
+    probe_apply.await.unwrap();
+    assert_eq!(applied.len(), 2);
+    assert_eq!(fx.read("root.txt"), b"new root\n");
+    assert_eq!(fs::read(sub_dir.join("child.txt")).unwrap(), b"new child\n");
+
+    // 2. 验证 undo 阶段零 AB-BA 死锁。
+    let gate_offset = fx.gates.lock().unwrap().len();
+    let probe_undo = run_probe_race(gate_offset);
+    let UndoReplaceOutcome::Completed {
+        status, restored, ..
+    } = tokio::time::timeout(
+        Duration::from_secs(2),
+        fx.replace.undo(&UndoReplaceRequest {
+            operation_id,
+            mode: ReplaceUndoMode::HoldAll,
+        }),
+    )
+    .await
+    .expect("multi-workspace undo must not deadlock with protect_baseline")
+    .unwrap()
+    else {
+        panic!("undo should succeed");
+    };
+    probe_undo.await.unwrap();
+    assert_eq!(status, ReplaceUndoStatus::Undone);
+    assert_eq!(restored.len(), 2);
+    assert_eq!(fx.read("root.txt"), b"old root\n");
+    assert_eq!(fs::read(sub_dir.join("child.txt")).unwrap(), b"old child\n");
+}
+
+/// 回归（Defect #3 + #4 Seam 1）：
+/// 1. 在途 `replace_operation`（Phase 1 已提交、Phase 2 尚未结束）必须阻断 Q6 `execution_blockers`
+///    （`remove_workspace`、`erase_project`、`all_execution_blockers` / `restore_from_full_backup`），
+///    但不误拦同项目无关 Workspace；正常结束后阻塞自动清零。
+/// 2. `apply` Phase 2 在第 1 个文件落盘后持久化失败时：
+///    - 必须把已写盘的 File #1 如实列入 `applied`（供编辑器刷新打开的干净标签）；
+///    - 立即中止，绝不写入 File #2；
+///    - 当场了结 `replace_operation`，绝不残留幻影 Q6 阻塞卡死至重启。
+#[tokio::test]
+async fn inflight_replace_operation_blocks_q6_and_phase2_persistence_failure_reports_written_file_without_wedging_blockers()
+ {
+    // Part A: 在途 replace_operation 必须出现在 Workspace / Project / All 三级 Q6 execution_blockers。
+    let fx = Fx::new().await;
+    fx.write("a.txt", b"needle 1\n");
+    // 同项目添加第二个不参与本次替换的 Workspace ws2，验证 Workspace 作用域精准不误拦。
+    let durio_protocol::app::AddWorkspace::Added { view: ws2_view, .. } = fx
+        .workbench
+        .add_workspace(&fx.project_id, async { Ok(Some(fx.ws2.clone())) })
+        .await
+    else {
+        panic!("adding ws2 should succeed");
+    };
+    let ws2_id = ws2_view.workspace.id;
+
+    let file_watch = Arc::new(FileWatch::new(Arc::new(|_| {})));
+    let erasure = Arc::new(ProjectErasure::new(
+        fx.store.clone(),
+        fx.blobs.clone(),
+        fx.area.clone(),
+        file_watch,
+    ));
+
+    let store_hook = fx.store.clone();
+    let erasure_hook = erasure.clone();
+    let project_id_hook = fx.project_id.clone();
+    let ws1_id_hook = fx.workspace_id.clone();
+    let ws2_id_hook = ws2_id.clone();
+    let verified_inflight = Arc::new(Mutex::new(false));
+    let verified_flag = verified_inflight.clone();
+    fx.replace
+        .before_disk_write
+        .set(Box::new(move |op_id| {
+            // 1) All（restore_from_full_backup 入口）必须包含该在途 replace_operation。
+            let all = store_hook.lock().unwrap().all_execution_blockers().unwrap();
+            assert!(
+                all.iter()
+                    .any(|b| b.kind == ExecutionBlockerKind::RestoringBatch && b.id == op_id),
+                "all_execution_blockers must include in-flight replace_operation {op_id}: {all:?}"
+            );
+
+            // 2) remove_workspace(ws1) 必须因在途 replace_operation 被拒。
+            let rm_ws1 = erasure_hook.remove_workspace(&ws1_id_hook).unwrap();
+            let RemoveWorkspace::Refused {
+                reason:
+                    RemoveWorkspaceRefusal::ActiveExecutions {
+                        blockers: ws1_blockers,
+                    },
+            } = rm_ws1
+            else {
+                panic!("remove_workspace(ws1) must refuse during in-flight replace: {rm_ws1:?}");
+            };
+            assert!(
+                ws1_blockers
+                    .iter()
+                    .any(|b| b.kind == ExecutionBlockerKind::RestoringBatch && b.id == op_id),
+                "{ws1_blockers:?}"
+            );
+
+            // 3) erase_project(project_id) 必须因在途 replace_operation 被拒。
+            let erased = erasure_hook
+                .erase_project(&project_id_hook, &CopyChoice::default())
+                .unwrap();
+            let EraseProjectOutcome::Refused {
+                reason:
+                    EraseProjectRefusal::ActiveExecutions {
+                        blockers: proj_blockers,
+                    },
+            } = erased
+            else {
+                panic!("erase_project must refuse during in-flight replace: {erased:?}");
+            };
+            assert!(
+                proj_blockers
+                    .iter()
+                    .any(|b| b.kind == ExecutionBlockerKind::RestoringBatch && b.id == op_id),
+                "{proj_blockers:?}"
+            );
+
+            // 4) 同项目未参与本次替换的 ws2 不应被 ws1 的单目录替换误拦（可直接通过公开 remove_workspace 移除）。
+            let rm_ws2 = erasure_hook.remove_workspace(&ws2_id_hook).unwrap();
+            assert!(
+                matches!(rm_ws2, RemoveWorkspace::Removed { .. }),
+                "unrelated workspace must not be blocked by single-workspace replace: {rm_ws2:?}"
+            );
+
+            *verified_flag.lock().unwrap() = true;
+        }))
+        .ok();
+
+    let q = fx.query("needle", false);
+    let ReplacePreviewOutcome::Previewed { files, .. } = fx.preview_disk(q.clone(), "done") else {
+        panic!("preview should succeed");
+    };
+    let ApplyReplaceOutcome::Completed { applied, .. } =
+        fx.apply_from_preview(q, "done", &files).await
+    else {
+        panic!("apply should succeed");
+    };
+    assert!(*verified_inflight.lock().unwrap());
+    assert_eq!(applied.len(), 1);
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .all_execution_blockers()
+            .unwrap()
+            .is_empty(),
+        "completed replace_operation must clear Q6 blockers"
+    );
+
+    // Part B: apply Phase 2 在 File #1 写盘成功后持久化失败 ->
+    // File #1 必须出现在 applied 中，File #2 绝不写盘，且 replace_operation 已了结（零残留 Q6 阻塞）。
+    let fx_p2 = Fx::new().await;
+    fx_p2.write("a.txt", b"needle 1\n");
+    fx_p2.write("b.txt", b"needle 2\n");
+    let q2 = fx_p2.query("needle", false);
+    let ReplacePreviewOutcome::Previewed { mut files, .. } = fx_p2.preview_disk(q2.clone(), "done")
+    else {
+        panic!("preview should succeed");
+    };
+    files.sort_by(|x, y| x.path.cmp(&y.path));
+    fx_p2.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_apply_p2 BEFORE UPDATE ON replace_checkpoint_entry \
+         BEGIN SELECT RAISE(ABORT, 'injected apply phase2 failure'); END;",
+    );
+    let ApplyReplaceOutcome::Completed {
+        operation_id,
+        status,
+        applied,
+        can_undo,
+        persistence_error,
+        ..
+    } = fx_p2.apply_from_preview(q2, "done", &files).await
+    else {
+        panic!("apply phase2 failure should return Completed with persistence_error");
+    };
+    assert!(persistence_error.is_some());
+    assert_eq!(status, ReplaceOperationStatus::Unknown);
+    assert!(!can_undo);
+    assert_eq!(
+        applied.len(),
+        1,
+        "already-written file 1 MUST be reported in applied so clean open tabs refresh"
+    );
+    assert_eq!(applied[0].path, "a.txt");
+    assert_eq!(fx_p2.read("a.txt"), b"done 1\n");
+    assert_eq!(fx_p2.read("b.txt"), b"needle 2\n");
+
+    let store = fx_p2.store.lock().unwrap();
+    let op_row = store.replace_operation(&operation_id).unwrap().unwrap();
+    assert_eq!(op_row.status, ReplaceOperationStatus::Unknown);
+    assert!(
+        op_row.ended_at.is_some(),
+        "replace_operation must be settled on Phase-2 persistence failure"
+    );
+    assert!(
+        store.all_execution_blockers().unwrap().is_empty(),
+        "settled Phase-2 persistence failure must NEVER wedge Q6 blockers"
+    );
+}
+
+/// 回归（Defect #4 Seam 3）：`undo` Phase 2 在第 1 个文件已写回磁盘后持久化失败时，
+/// 绝不能伪报 `ReplaceUndoStatus::Held`（零磁盘写入）或丢弃 `restored`，
+/// 必须返回 `ReplaceUndoStatus::Unknown`、在 `restored` 中如实列出已写盘的 File #1、
+/// 立即中止不写 File #2，并当场了结撤销尝试不留幻影阻塞。
+#[tokio::test]
+async fn undo_phase2_persistence_failure_after_disk_write_returns_unknown_lists_restored_and_settles()
+ {
+    let fx = Fx::new().await;
+    fx.write("a.txt", b"old 1\n");
+    fx.write("b.txt", b"old 2\n");
+    let q = fx.query("old", false);
+    let ReplacePreviewOutcome::Previewed { mut files, .. } = fx.preview_disk(q.clone(), "new")
+    else {
+        panic!("preview should succeed");
+    };
+    files.sort_by(|x, y| x.path.cmp(&y.path));
+    let ApplyReplaceOutcome::Completed { operation_id, .. } =
+        fx.apply_from_preview(q, "new", &files).await
+    else {
+        panic!("apply should succeed");
+    };
+    assert_eq!(fx.read("a.txt"), b"new 1\n");
+    assert_eq!(fx.read("b.txt"), b"new 2\n");
+
+    // 注入拦截 Phase 2 `record_replace_undo_item` 的触发器（不影响 Phase 1 INSERT）。
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_undo_p2 BEFORE UPDATE ON replace_checkpoint_entry \
+         BEGIN SELECT RAISE(ABORT, 'injected undo phase2 failure'); END;",
+    );
+
+    let UndoReplaceOutcome::Completed {
+        status,
+        restored,
+        persistence_error,
+        ..
+    } = fx
+        .replace
+        .undo(&UndoReplaceRequest {
+            operation_id: operation_id.clone(),
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("undo phase2 failure should return Completed with persistence_error");
+    };
+
+    assert!(persistence_error.is_some());
+    assert_ne!(
+        status,
+        ReplaceUndoStatus::Held,
+        "undo with an already-written disk file MUST NEVER masquerade as Held"
+    );
+    assert_eq!(status, ReplaceUndoStatus::Unknown);
+    assert_eq!(
+        restored.len(),
+        1,
+        "file 1 was already restored on disk and MUST appear in restored so clean open tabs refresh"
+    );
+    assert_eq!(restored[0].path, "a.txt");
+    assert_eq!(
+        fx.read("a.txt"),
+        b"old 1\n",
+        "file 1 was restored on disk before persistence failed"
+    );
+    assert_eq!(
+        fx.read("b.txt"),
+        b"new 2\n",
+        "file 2 must NEVER be written after persistence failure on file 1"
+    );
+
+    let store = fx.store.lock().unwrap();
+    assert!(!store.replace_undo_active(&operation_id).unwrap());
+    assert!(
+        store.all_execution_blockers().unwrap().is_empty(),
+        "settled undo attempt must not wedge Q6 blockers"
+    );
+}
+
+/// 规格 154 Seam B（票 158 + 票 157）：
+/// 1. 同一活跃 Agent `ChangeBatch` 期间同时发生 158 `FileOperation::Move` 与 157 `replace`／`undo`：
+///    两者均不污染 `change_batch`，双边移动路径与替换／撤销路径均正确标为 `IncludesYourEdits`，
+///    且 Agent 整批恢复（`HoldBatch`）全部暂缓、零覆写；
+/// 2. 157 替换文件后经 158 `Move` 移走，再触发 157 `undo`：必须返回 `ReplaceUndoStatus::Held`
+///    （`Deleted` 冲突）、零磁盘写入且绝不覆写移动后的文件；
+/// 3. `store/review.rs` 核验：`replace_undo_attempt` 在同对象重新定位与 `finish_replace_undo` 失败收束
+///    （`coalesce(ended_at, settled_at)`）后仍被 `written_saves` 准确归因。
+#[tokio::test]
+async fn seam_b_move_and_replace_undo_combined_provenance_and_move_then_undo_holds() {
+    let lookup_object = |pf: &ProjectFiles, ws_id: &str, dir: &str, name: &str| -> String {
+        let ListDirectory::Listed { entries, .. } = pf.list_directory_in(Some(ws_id), dir).unwrap()
+        else {
+            panic!("listing {dir} should succeed");
+        };
+        entries
+            .into_iter()
+            .find(|e| e.name == name)
+            .expect("entry should exist")
+            .object
+    };
+
+    // Part 1: 同一 Agent ChangeBatch 同时重叠 158 Move 与 157 replace + undo。
+    let r = review_fx().await;
+    r.write("src/moved.txt", "move-orig\n");
+    r.write("shared.txt", "agent_v0 foo\n");
+    r.write("undone.txt", "agent_v0 bar\n");
+    fs::create_dir_all(r.ws.join("dst")).unwrap();
+    let project_id = r.workbench.current_project().unwrap().unwrap().project.id;
+    let writes = WriteCoordinator::new();
+    let buffers = Buffers::new(r.store.clone(), Arc::new(|_| {}));
+    let project_files = Arc::new(ProjectFiles::new(
+        r.workbench.clone(),
+        writes.clone(),
+        Box::new(|p| fs::remove_file(p)),
+    ));
+    let replace = ReplaceService::new(
+        r.store.clone(),
+        r.blobs.clone(),
+        r.workbench.clone(),
+        project_files.clone(),
+        buffers.clone(),
+        writes.clone(),
+        Arc::new(|_| Vec::new()),
+    );
+    let restore = Restore::new(r.store.clone(), r.blobs.clone(), buffers, writes);
+
+    let batch = r.open_batch();
+    let batches_before = r.review.batches(&r.workspace_id).unwrap().len();
+    r.write("shared.txt", "agent_v1 foo\n");
+    r.write("undone.txt", "agent_v1 bar\n");
+
+    // 158 Move: src/moved.txt -> dst/moved.txt，随后 Agent 重建 src/moved.txt。
+    let moved_obj = lookup_object(&project_files, &r.workspace_id, "src", "moved.txt");
+    let move_res = project_files
+        .perform_in(
+            Some(&r.workspace_id),
+            &FileOperation::Move {
+                path: "src/moved.txt".into(),
+                object: moved_obj,
+                target_dir: "dst".into(),
+            },
+        )
+        .unwrap();
+    assert!(
+        matches!(move_res, FileOperationOutcome::Done { ref path, .. } if path == "dst/moved.txt"),
+        "{move_res:?}"
+    );
+    r.write("src/moved.txt", "agent-recreated-source\n");
+
+    // 157 replace on shared.txt (foo -> user_foo)
+    let make_query = |text: &str| SearchQuery {
+        text: text.to_owned(),
+        case_sensitive: false,
+        whole_word: false,
+        regex: false,
+        include: Vec::new(),
+        exclude: Vec::new(),
+        include_ignored: false,
+        scope: Some(SearchScope::CurrentWorkspace {
+            workspace_id: r.workspace_id.clone(),
+        }),
+    };
+    let q_foo = make_query("foo");
+    let ReplacePreviewOutcome::Previewed { files: f_foo, .. } = replace
+        .preview(&ReplacePreviewRequest {
+            query: q_foo.clone(),
+            replacement: "user_foo".into(),
+            dirty_buffers: Vec::new(),
+        })
+        .unwrap()
+    else {
+        panic!("preview foo should succeed");
+    };
+    let ApplyReplaceOutcome::Completed { applied, .. } = replace
+        .apply(&ApplyReplaceRequest {
+            project_id: project_id.clone(),
+            query: q_foo,
+            replacement: "user_foo".into(),
+            targets: vec![ReplaceFileTarget {
+                workspace_id: r.workspace_id.clone(),
+                path: "shared.txt".into(),
+                expected_version: f_foo[0].version.clone(),
+                match_indices: None,
+            }],
+            force_busy_targets: Vec::new(),
+            scope_limited: false,
+            dirty_buffers: Vec::new(),
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("apply foo should succeed");
+    };
+    assert_eq!(applied.len(), 1);
+
+    // 157 replace + undo on undone.txt (bar -> user_bar -> undone back to bar)
+    let q_bar = make_query("bar");
+    let ReplacePreviewOutcome::Previewed { files: f_bar, .. } = replace
+        .preview(&ReplacePreviewRequest {
+            query: q_bar.clone(),
+            replacement: "user_bar".into(),
+            dirty_buffers: Vec::new(),
+        })
+        .unwrap()
+    else {
+        panic!("preview bar should succeed");
+    };
+    let ApplyReplaceOutcome::Completed {
+        operation_id: op_bar,
+        ..
+    } = replace
+        .apply(&ApplyReplaceRequest {
+            project_id: project_id.clone(),
+            query: q_bar,
+            replacement: "user_bar".into(),
+            targets: vec![ReplaceFileTarget {
+                workspace_id: r.workspace_id.clone(),
+                path: "undone.txt".into(),
+                expected_version: f_bar[0].version.clone(),
+                match_indices: None,
+            }],
+            force_busy_targets: Vec::new(),
+            scope_limited: false,
+            dirty_buffers: Vec::new(),
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("apply bar should succeed");
+    };
+    let UndoReplaceOutcome::Completed {
+        status: undo_bar_status,
+        ..
+    } = replace
+        .undo(&UndoReplaceRequest {
+            operation_id: op_bar,
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("undo bar should succeed");
+    };
+    assert_eq!(undo_bar_status, ReplaceUndoStatus::Undone);
+
+    r.settle(&batch);
+    assert_eq!(
+        r.review.batches(&r.workspace_id).unwrap().len(),
+        batches_before,
+        "158 Move and 157 replace/undo must NEVER create Agent change_batch records"
+    );
+
+    let reviews = r.reviews();
+    for path in ["src/moved.txt", "dst/moved.txt", "shared.txt", "undone.txt"] {
+        let file = reviews[0]
+            .files
+            .iter()
+            .find(|f| f.path == path)
+            .unwrap_or_else(|| panic!("expected {path} in batch review"));
+        assert!(
+            file.sources.contains(&ChangeSource::IncludesYourEdits),
+            "path {path} must carry IncludesYourEdits: {:?}",
+            file.sources
+        );
+    }
+
+    let RestoreOutcome::Done {
+        restore: restore_rec,
+    } = restore
+        .restore(&durio_protocol::app::RestoreChanges {
+            batch_id: batch.clone(),
+            scope: AcceptScope::Batch,
+            paths: Vec::new(),
+            on_conflict: ConflictChoice::HoldBatch,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("restore should return Done(Held)");
+    };
+    assert_eq!(restore_rec.state, durio_protocol::app::RestoreState::Held);
+    for path in ["src/moved.txt", "dst/moved.txt", "shared.txt", "undone.txt"] {
+        assert!(
+            restore_rec.items.iter().any(|i| {
+                i.path == path
+                    && matches!(
+                        i.outcome,
+                        Some(RestoreItemOutcome::Conflict {
+                            conflict: RestoreConflict::MixedSource
+                        })
+                    )
+            }),
+            "expected MixedSource conflict on {path}: {:?}",
+            restore_rec.items
+        );
+    }
+    assert_eq!(
+        fs::read(r.ws.join("dst/moved.txt")).unwrap(),
+        b"move-orig\n"
+    );
+    assert_eq!(
+        fs::read(r.ws.join("shared.txt")).unwrap(),
+        b"agent_v1 user_foo\n"
+    );
+    assert_eq!(
+        fs::read(r.ws.join("undone.txt")).unwrap(),
+        b"agent_v1 bar\n"
+    );
+
+    // Part 2: 157 replace 写盘后，158 Move 移走该文件，再触发 157 undo -> Held(Deleted) + 零覆写。
+    let fx = Fx::new().await;
+    fx.write("src/target.txt", b"before token\n");
+    fs::create_dir_all(fx.ws.join("dst")).unwrap();
+    let q = fx.query("token", false);
+    let ReplacePreviewOutcome::Previewed { files, .. } = fx.preview_disk(q.clone(), "after") else {
+        panic!("preview should succeed");
+    };
+    let ApplyReplaceOutcome::Completed {
+        operation_id: op_move,
+        applied,
+        ..
+    } = fx.apply_from_preview(q, "after", &files).await
+    else {
+        panic!("apply should succeed");
+    };
+    assert_eq!(applied.len(), 1);
+    assert_eq!(fx.read("src/target.txt"), b"before after\n");
+
+    let target_obj = lookup_object(&fx.project_files, &fx.workspace_id, "src", "target.txt");
+    let moved = fx
+        .project_files
+        .perform_in(
+            Some(&fx.workspace_id),
+            &FileOperation::Move {
+                path: "src/target.txt".into(),
+                object: target_obj,
+                target_dir: "dst".into(),
+            },
+        )
+        .unwrap();
+    assert!(
+        matches!(moved, FileOperationOutcome::Done { ref path, .. } if path == "dst/target.txt"),
+        "{moved:?}"
+    );
+
+    let UndoReplaceOutcome::Completed {
+        status,
+        restored,
+        conflicts,
+        ..
+    } = fx
+        .replace
+        .undo(&UndoReplaceRequest {
+            operation_id: op_move,
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("undo after 158 Move must return Completed(Held)");
+    };
+    assert_eq!(status, ReplaceUndoStatus::Held);
+    assert!(restored.is_empty(), "Held must perform zero disk writes");
+    assert_eq!(conflicts.len(), 1);
+    assert_eq!(conflicts[0].path, "src/target.txt");
+    assert_eq!(conflicts[0].reason, ReplaceUndoConflictReason::Deleted);
+    assert!(
+        !fx.ws.join("src/target.txt").exists(),
+        "undo must never recreate moved-away file"
+    );
+    assert_eq!(
+        fx.read("dst/target.txt"),
+        b"before after\n",
+        "moved file content must remain intact"
+    );
+
+    // Part 3: 验证 store/review.rs 清理：finish_replace_undo 失败收束后（ended_at IS NULL, settled_at IS NOT NULL）
+    // 且 Workspace 同对象重新定位后，written_saves 仍按 coalesce(ended_at, settled_at) 与 workspace JOIN 准确命中。
+    let fx_prov = Fx::new().await;
+    fx_prov.write("reloc.txt", b"old_val\n");
+    let orig_sha = version(b"old_val\n").sha256;
+    let q_p = fx_prov.query("old_val", false);
+    let ReplacePreviewOutcome::Previewed { files: pf, .. } =
+        fx_prov.preview_disk(q_p.clone(), "new_val")
+    else {
+        panic!("preview should succeed");
+    };
+    let ApplyReplaceOutcome::Completed {
+        operation_id: op_prov,
+        ..
+    } = fx_prov.apply_from_preview(q_p, "new_val", &pf).await
+    else {
+        panic!("apply should succeed");
+    };
+    fx_prov.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_finish_prov BEFORE UPDATE ON replace_operation \
+         BEGIN SELECT RAISE(ABORT, 'injected finish failure'); END;",
+    );
+    let UndoReplaceOutcome::Completed {
+        status: prov_status,
+        persistence_error,
+        ..
+    } = fx_prov
+        .replace
+        .undo(&UndoReplaceRequest {
+            operation_id: op_prov,
+            mode: ReplaceUndoMode::HoldAll,
+        })
+        .await
+        .unwrap()
+    else {
+        panic!("undo should return Completed");
+    };
+    assert_eq!(prov_status, ReplaceUndoStatus::Unknown);
+    assert!(persistence_error.is_some());
+
+    // 模拟同对象重新定位后，written_saves 按新路径与 coalesce(ended_at, settled_at) 均可命中已恢复的 orig_sha。
+    let relocated_root = fx_prov.root.join("ws1-relocated");
+    fx_prov
+        .store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test(&format!(
+            "UPDATE workspace SET root_path = '{}' WHERE id = '{}';",
+            relocated_root.display(),
+            fx_prov.workspace_id
+        ));
+    let relocated_abs = relocated_root.join("reloc.txt").display().to_string();
+    let saves = fx_prov
+        .store
+        .lock()
+        .unwrap()
+        .written_saves(&relocated_abs)
+        .unwrap();
+    assert!(
+        saves.iter().any(|s| s.sha256 == orig_sha),
+        "written_saves must match settled partial undo across relocated workspace via coalesce(ended_at, settled_at) + workspace JOIN: {saves:?}"
     );
 }

@@ -29,8 +29,8 @@ use crate::identification::{
 pub(crate) use crate::instructions::{AGENTS, CLAUDE, INSTRUCTION_BYTE_LIMIT as INJECTION_LIMIT};
 use crate::instructions::{
     GLOBAL_INSTRUCTIONS_TURN_MISSING, GLOBAL_INSTRUCTIONS_VIRTUAL_PATH, ResolvedRootOutcome,
-    RunRuleTracker, format_rule_block, resolve_root_instructions, resolve_workspace_rules,
-    truncate_to_limit,
+    RunRuleTracker, contains_secret_any, format_rule_block, resolve_root_instructions,
+    resolve_workspace_rules, truncate_to_limit,
 };
 use crate::redact::{KnownSecrets, Redactor};
 use crate::store::{ContextOutcome, ContextRecord, StoredGlobalInstructions};
@@ -173,7 +173,7 @@ pub fn prepare_in_project(
         rules.match_startup_attachments(&target_attachment_paths, known_secrets, redactor);
 
     let mut instructions = Vec::new();
-    if let Some(global) = global_instruction(target.global_instructions, redactor) {
+    if let Some(global) = global_instruction(target.global_instructions, known_secrets, redactor) {
         instructions.push(global);
     }
     instructions.extend(instruction_files(target, redactor));
@@ -439,10 +439,12 @@ pub(crate) fn text_of(bytes: &[u8], redactor: &Redactor) -> Result<String, Strin
 /// 应用顶层全局指令的 Turn 准备防线（票 155 防线 ②）：
 /// - 为空时不注入空块且不记冗杂条目；
 /// - 停用时不注入，显式记为 `NotLoaded`（无快照 Blob）；
-/// - 启用且非空时使用最新 `Redactor` 复核：命中已知秘密则拒绝注入并记为 `Missing`（零明文进 Blob／提示词／Trace／导出）；
+/// - 启用且非空时使用 `KnownSecrets`（同时覆及 `confirmed` 与 `pending`）与最新 `Redactor` 复核：
+///   命中已知秘密则拒绝注入并记为 `Missing`（零明文进 Blob／提示词／Trace／导出）；
 /// - 否则按独立 32 KiB 预算截断并作为首项注入（严格先于目标 Workspace 根说明文件）。
 fn global_instruction(
     stored: Option<&StoredGlobalInstructions>,
+    known_secrets: &KnownSecrets,
     redactor: &Redactor,
 ) -> Option<Pending> {
     let stored = stored?;
@@ -451,7 +453,7 @@ fn global_instruction(
     }
     let outcome = if !stored.enabled {
         Outcome::NotLoaded("全局指令已停用".into())
-    } else if redactor.contains_secret(&stored.content) {
+    } else if contains_secret_any(known_secrets, Some(redactor), &stored.content) {
         Outcome::Missing(GLOBAL_INSTRUCTIONS_TURN_MISSING.into())
     } else {
         let (text, truncated) = truncate_to_limit(stored.content.clone(), INJECTION_LIMIT);

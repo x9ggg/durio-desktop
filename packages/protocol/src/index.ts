@@ -3878,7 +3878,7 @@ export type ReplaceRestoredItem = { workspaceId: string, path: string, absolute:
 /**
  * 撤销替换的整体结局状态。
  */
-export type ReplaceUndoStatus = "undone" | "partiallyUndone" | "held" | "alreadyUndone" | "nothingToUndo";
+export type ReplaceUndoStatus = "undone" | "partiallyUndone" | "held" | "alreadyUndone" | "nothingToUndo" | "unknown";
 
 /**
  * 撤销替换在预检前即被拒绝的原因。

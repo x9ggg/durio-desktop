@@ -1080,3 +1080,77 @@ test('undo surfaces refresh conflicts, clears stale undo target on checkpointCle
   thirdRecent.resolve([]);
   await flush();
 });
+
+test('undo Unknown or persistenceError refreshes already-written files, never treats outcome as Held, and reports DB/disk divergence', async () => {
+  const existingOp: ReplaceOperationSummary = {
+    id: 'op-diverge',
+    projectId: 'p1',
+    queryText: 'foo',
+    replacement: 'bar',
+    status: 'applied',
+    appliedFiles: 2,
+    restoredFiles: 0,
+    heldFiles: 0,
+    skippedFiles: 0,
+    failedFiles: 0,
+    unknownFiles: 0,
+    dirtyBuffers: [],
+    createdAt: 100,
+    endedAt: 101,
+    clearedAt: null,
+    canUndo: true,
+  };
+  let recentCalls = 0;
+  const h = createHarness({
+    recent: async () => {
+      recentCalls += 1;
+      return recentCalls === 1 ? [existingOp] : [{ ...existingOp, status: 'unknown', canUndo: false }];
+    },
+    undo: async (req) => ({
+      outcome: 'completed',
+      attemptId: 'att-diverge',
+      operationId: req.operationId,
+      status: 'unknown',
+      restored: [
+        {
+          workspaceId: 'w1',
+          path: 'a.ts',
+          absolute: '/ws/one/a.ts',
+          restoredVersion: ver('v-orig-a'),
+        },
+      ],
+      alreadyRestored: [],
+      conflicts: [
+        {
+          workspaceId: 'w1',
+          path: 'b.ts',
+          reason: { kind: 'outcomeUnknown', detail: '后续未落库' },
+          detail: '后续未落库',
+        },
+      ],
+      cleanRemaining: 1,
+      dirtyBufferReminders: [],
+      persistenceError: '持久化 a.ts 的撤销结果失败，已立即中止后续恢复写入',
+    }),
+  });
+
+  h.controller.attachProject(sampleProject());
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  assert.equal(replacePanelView(h.state()).undoTarget?.operationId, 'op-diverge');
+
+  await h.controller.undo('op-diverge', 'holdAll');
+
+  // 1. 即使发生持久化异常，已写回磁盘的文件仍必须调用 editorPort.refreshReplaced 刷新打开的干净标签。
+  assert.equal(h.calls.refreshed.length, 1);
+  assert.deepEqual(h.calls.refreshed[0], [{ target: '/ws/one/a.ts', version: ver('v-orig-a') }]);
+
+  // 2. 绝不按 Held 展示，而是以 err 提示磁盘与核心库可能不一致，并禁止「仅恢复干净项」与继续乐观撤回。
+  assert.equal(h.state().lastUndo?.status, 'unknown');
+  assert.equal(h.state().lastUndo?.cleanRemaining, 0);
+  assert.equal(h.state().notice?.tone, 'err');
+  assert.match(h.state().notice?.text ?? '', /持久化异常/);
+  assert.match(h.state().notice?.text ?? '', /核心库状态可能与磁盘不一致/);
+  assert.doesNotMatch(h.state().notice?.text ?? '', /整批暂缓|零磁盘写入/);
+  assert.equal(h.state().recent.find((op) => op.id === 'op-diverge')?.canUndo, false);
+  assert.equal(replacePanelView(h.state()).undoTarget, undefined);
+});

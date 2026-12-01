@@ -27,6 +27,7 @@ import type {
   ReplaceUndoConflictReason,
   ReplaceUndoMode,
   ReplaceUndoRefusal,
+  ReplaceUndoStatus,
   SearchQuery,
   SearchStats,
   UndoReplaceOutcome,
@@ -100,7 +101,7 @@ export type LastReplaceReport = {
 
 export type LastUndoReport = {
   operationId: string;
-  status: 'undone' | 'partiallyUndone' | 'held' | 'alreadyUndone' | 'nothingToUndo' | 'refused';
+  status: ReplaceUndoStatus | 'refused';
   detail?: string;
   restored: ReplaceRestoredItem[];
   alreadyRestored: ReplaceRestoredItem[];
@@ -1117,11 +1118,17 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
             ? `；另有 ${outcome.dirtyBufferReminders.length} 个未保存缓冲替换项（${outcome.dirtyBufferReminders.map((d) => d.path).join('、')}），请切换到对应标签按 ⌘Z 单次撤销`
             : '';
 
+        const isPersistenceUnknown = Boolean(outcome.persistenceError) || outcome.status === 'unknown';
         let tone: 'ok' | 'active' | 'err' = 'ok';
         let text: string;
-        if (outcome.persistenceError) {
+        if (isPersistenceUnknown) {
           tone = 'err';
-          text = `撤销写盘持久化异常：${outcome.persistenceError}${dirtyHint}`;
+          const restoredNote =
+            outcome.restored.length > 0
+              ? `已有 ${outcome.restored.length} 个磁盘文件写回并刷新，核心库状态可能与磁盘不一致；`
+              : '核心库持久化状态未知，请核对磁盘与历史记录；';
+          const detail = outcome.persistenceError ?? '撤销状态未知，已中止后续写盘';
+          text = `撤销写盘持久化异常：${restoredNote}${detail}${dirtyHint}`;
         } else if (outcome.status === 'undone') {
           text = `已撤销替换并恢复 ${outcome.restored.length} 个磁盘文件${dirtyHint}。`;
         } else if (outcome.status === 'partiallyUndone') {
@@ -1143,7 +1150,8 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
         }
 
         const stillCanUndo =
-          outcome.status === 'held' || outcome.status === 'partiallyUndone' || outcome.conflicts.length > 0;
+          !isPersistenceUnknown &&
+          (outcome.status === 'held' || outcome.status === 'partiallyUndone' || outcome.conflicts.length > 0);
         const undoablePatch = stillCanUndo
           ? {
               lastReport:
@@ -1163,7 +1171,7 @@ export function followReplace(host: ReplaceHost, editorPort: ReplaceEditorPort, 
             restored: outcome.restored,
             alreadyRestored: outcome.alreadyRestored,
             conflicts: outcome.conflicts,
-            cleanRemaining: outcome.cleanRemaining,
+            cleanRemaining: isPersistenceUnknown ? 0 : outcome.cleanRemaining,
             dirtyBufferReminders: outcome.dirtyBufferReminders,
             refreshedConflictPaths: refreshed.conflicted,
             persistenceError: outcome.persistenceError ?? null,

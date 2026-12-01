@@ -832,3 +832,102 @@ fn cross_workspace_attachments_accept_available_sibling_and_reject_unavailable_o
         "{foreign_err}"
     );
 }
+
+/// 规格 154 Seam A（票 155 + 票 156）：当 `ModelConfig::save` 在 `KnownSecrets.pending` 中暂存尚未写入
+/// Keychain 的新凭证（`redactor` 尚未包含该值）时，Turn 准备防线 ② 必须同时拦截全局指令与
+/// `.durio/rules/*.md`，两者均记为 `Missing` 且零明文进入 `instructions`、`prompt_text` 或任意 Blob。
+#[test]
+fn pending_known_secret_blocks_both_global_instructions_and_rules_during_turn_prep() {
+    let fx = fx();
+    let pending_secret = "sk-synthetic-pending-only-secret-154";
+    fx.write("src/app.ts", "export const ok = true;\n");
+    fx.write(
+        ".durio/rules/secret-rule.md",
+        format!("---\npaths:\n  - \"src/**\"\n---\nUse {pending_secret} when calling upstream.\n"),
+    );
+
+    let known = KnownSecrets::default();
+    known.learn(SECRET);
+    let _pending_guard = known.track_settings_input(pending_secret);
+    // 模拟真实并发窗口：已确认的 Redactor 只含 confirmed（不含 pending_secret）。
+    let redactor = known.redactor();
+    assert!(!redactor.contains_secret(pending_secret));
+
+    let global = StoredGlobalInstructions {
+        content: format!("Global convention with {pending_secret} inside"),
+        enabled: true,
+        updated_at: Some(1_700_000_000_000),
+    };
+
+    let prepared = prepare_in_project(
+        TargetContext {
+            workspace_id: Some("ws-a"),
+            root: &fx.root,
+            instructions_disabled: false,
+            global_instructions: Some(&global),
+            file_overrides: None,
+            siblings: &[],
+            known_secrets: Some(&known),
+        },
+        "inspect src/app.ts",
+        &[AttachmentRequest::File {
+            path: "src/app.ts".into(),
+            workspace_id: Some("ws-a".into()),
+        }],
+        &redactor,
+        &fx.blobs,
+        None,
+    )
+    .unwrap();
+
+    // 1. 全局指令与规则文件必须均被拦截为 Missing（无快照 Blob）。
+    let global_record = prepared
+        .records
+        .iter()
+        .find(|r| r.role == ContextRole::GlobalInstructions)
+        .expect("global instruction record must be present");
+    assert_eq!(
+        global_record.outcome,
+        ContextOutcome::Missing(GLOBAL_INSTRUCTIONS_TURN_MISSING.into()),
+        "global instructions containing a pending KnownSecret must record Missing"
+    );
+
+    let rule_record = prepared
+        .records
+        .iter()
+        .find(|r| {
+            r.role == ContextRole::RuleFile
+                && r.path.as_deref() == Some(".durio/rules/secret-rule.md")
+        })
+        .expect("rule file record must be present");
+    assert!(
+        matches!(rule_record.outcome, ContextOutcome::Missing(_)),
+        "rule file containing a pending KnownSecret must record Missing: {:?}",
+        rule_record.outcome
+    );
+
+    // 2. 零明文进入发往模型的指令、提示词或任何已落盘 Blob。
+    assert!(
+        !prepared
+            .instructions
+            .iter()
+            .any(|i| i.content.contains(pending_secret)),
+        "pending secret must never enter injected instructions: {:?}",
+        prepared.instructions
+    );
+    assert!(!prepared.prompt_text.contains(pending_secret));
+    let prompt_bytes = fx.blobs.get_verified(prepared.prompt.id()).unwrap();
+    assert!(
+        !String::from_utf8_lossy(&prompt_bytes).contains(pending_secret),
+        "pending secret must never appear in saved prompt blob"
+    );
+    for rec in &prepared.records {
+        if let ContextOutcome::Sent { snapshot, .. } = &rec.outcome {
+            let bytes = fx.blobs.get_verified(snapshot.id()).unwrap();
+            assert!(
+                !String::from_utf8_lossy(&bytes).contains(pending_secret),
+                "pending secret must never appear in any context snapshot blob: {rec:?}"
+            );
+        }
+    }
+}

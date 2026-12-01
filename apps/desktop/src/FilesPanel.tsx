@@ -224,7 +224,7 @@ export function useFiles(
   useFileEvents(control);
   useQuickOpenShortcut(showQuick);
   const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor, git.status);
-  return { tree, search, replace, quick, quickShowSeq, git, gitPanel, control, workspace, project };
+  return { tree, search, replace, quick, quickShowSeq, showQuick, git, gitPanel, control, workspace, project };
 }
 
 /** 当前 Project 或其下 Workspace 集合／目录可用性变化：按项目重新附着单／多根树、搜索与快速打开。 */
@@ -344,7 +344,7 @@ export function FilesPanel({
         <h2 className="mr-2 text-[15px] font-semibold text-primary">文件</h2>
         <PageButton page="tree" current={page} onSelect={setPage} label="文件树" />
         <PageButton page="search" current={page} onSelect={setPage} label="搜索与替换" />
-        <button type="button" onClick={() => void files.control.quick.show(view.enabled ? '' : '#')} className={BUTTON}>
+        <button type="button" onClick={() => void files.showQuick(view.enabled ? '' : '#')} className={BUTTON}>
           快速打开（⌘P）
         </button>
       </div>
@@ -1440,13 +1440,30 @@ function SearchPanel({
       )}
 
       {replaceState.lastUndo &&
-        (replaceState.lastUndo.conflicts.length > 0 ||
+        (replaceState.lastUndo.persistenceError !== null ||
+          replaceState.lastUndo.status === 'unknown' ||
+          replaceState.lastUndo.conflicts.length > 0 ||
           replaceState.lastUndo.dirtyBufferReminders.length > 0 ||
           replaceState.lastUndo.refreshedConflictPaths.length > 0) && (
           <section
             aria-label="撤销替换详情"
             className="flex flex-col gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
           >
+            {(replaceState.lastUndo.persistenceError !== null || replaceState.lastUndo.status === 'unknown') && (
+              <p className="font-medium text-err">
+                持久化异常（磁盘与核心库可能不一致，已中止后续写盘）：
+                {replaceState.lastUndo.persistenceError ?? '撤销状态未知'}
+                {replaceState.lastUndo.restored.length > 0 && (
+                  <span className="ml-1 font-mono">
+                    （已写回磁盘并刷新：
+                    {replaceState.lastUndo.restored
+                      .map((item) => formatItemPath(item.workspaceId, item.path))
+                      .join('、')}
+                    ）
+                  </span>
+                )}
+              </p>
+            )}
             {replaceState.lastUndo.conflicts.length > 0 && (
               <>
                 <p className="font-medium text-active">撤销冲突项（已保持原状，未覆写）：</p>
@@ -1458,18 +1475,20 @@ function SearchPanel({
                     </li>
                   ))}
                 </ul>
-                {replaceState.lastUndo.cleanRemaining > 0 && (
-                  <div>
-                    <button
-                      type="button"
-                      disabled={busyWorking}
-                      onClick={() => void files.control.replace.undo(replaceState.lastUndo!.operationId, 'cleanOnly')}
-                      className={BUTTON}
-                    >
-                      仅恢复干净项（{replaceState.lastUndo.cleanRemaining} 个文件）
-                    </button>
-                  </div>
-                )}
+                {replaceState.lastUndo.persistenceError === null &&
+                  replaceState.lastUndo.status !== 'unknown' &&
+                  replaceState.lastUndo.cleanRemaining > 0 && (
+                    <div>
+                      <button
+                        type="button"
+                        disabled={busyWorking}
+                        onClick={() => void files.control.replace.undo(replaceState.lastUndo!.operationId, 'cleanOnly')}
+                        className={BUTTON}
+                      >
+                        仅恢复干净项（{replaceState.lastUndo.cleanRemaining} 个文件）
+                      </button>
+                    </div>
+                  )}
               </>
             )}
             {replaceState.lastUndo.refreshedConflictPaths.length > 0 && (

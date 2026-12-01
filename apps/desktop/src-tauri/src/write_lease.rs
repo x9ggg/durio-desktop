@@ -141,14 +141,41 @@ impl WriteCoordinator {
         self.enter_disk_phase(&mut queue, scope, DiskPhase::Publication)
     }
 
-    /// 异步路径的用户磁盘发布阶段（票 157 全局替换与撤销替换）：等待重叠基线扫描退出而不阻塞 Tokio 工作线程。
-    pub(crate) async fn publish_async(self: &Arc<Self>, scope: WriteScope) -> DiskPhaseLease {
+    /// 异步路径一次性原子取得多个范围的用户磁盘发布阶段（票 157 跨多 Workspace 替换与撤销）：
+    /// 在单次 `queue` 锁内确认全部范围均不与任何进行中的基线扫描重叠后一并登记，
+    /// 避免逐个取得发布租约并在持有先导租约期间 `.await` 引发与 `protect_baseline` 的 AB-BA 死锁。
+    pub(crate) async fn publish_all_async(
+        self: &Arc<Self>,
+        scopes: Vec<WriteScope>,
+    ) -> DiskPhaseLeases {
+        if scopes.is_empty() {
+            return DiskPhaseLeases {
+                coordinator: self.clone(),
+                ids: Vec::new(),
+                phase: DiskPhase::Publication,
+            };
+        }
         let mut changed = self.changed.subscribe();
         loop {
             {
                 let mut queue = unpoisoned(&self.queue);
-                if !queue.capturing.values().any(|other| scope.overlaps(other)) {
-                    return self.enter_disk_phase(&mut queue, scope, DiskPhase::Publication);
+                let blocked = scopes
+                    .iter()
+                    .any(|scope| queue.capturing.values().any(|other| scope.overlaps(other)));
+                if !blocked {
+                    let ids = scopes
+                        .into_iter()
+                        .map(|scope| {
+                            let id = queue.next_id();
+                            queue.publishing.insert(id, scope);
+                            id
+                        })
+                        .collect();
+                    return DiskPhaseLeases {
+                        coordinator: self.clone(),
+                        ids,
+                        phase: DiskPhase::Publication,
+                    };
                 }
             }
             let _ = changed.changed().await;
@@ -280,6 +307,36 @@ impl Drop for DiskPhaseLease {
         self.phase
             .scopes(&mut unpoisoned(&coordinator.queue))
             .remove(&self.id);
+        match self.phase {
+            DiskPhase::Publication => coordinator.changed.send_replace(()),
+            DiskPhase::Capture => {
+                coordinator.publication_ready.notify_all();
+                coordinator.changed.send_replace(());
+            }
+        }
+    }
+}
+
+/// 原子取得的一组多范围磁盘阶段租约；丢弃时在单次锁内一并释放并唤醒等待者。
+pub(crate) struct DiskPhaseLeases {
+    coordinator: Arc<WriteCoordinator>,
+    ids: Vec<u64>,
+    phase: DiskPhase,
+}
+
+impl Drop for DiskPhaseLeases {
+    fn drop(&mut self) {
+        if self.ids.is_empty() {
+            return;
+        }
+        let coordinator = &self.coordinator;
+        {
+            let mut queue = unpoisoned(&coordinator.queue);
+            let table = self.phase.scopes(&mut queue);
+            for id in &self.ids {
+                table.remove(id);
+            }
+        }
         match self.phase {
             DiskPhase::Publication => coordinator.changed.send_replace(()),
             DiskPhase::Capture => {

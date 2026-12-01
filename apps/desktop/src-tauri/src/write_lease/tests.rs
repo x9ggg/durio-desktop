@@ -139,3 +139,46 @@ fn an_ask_takes_its_place_in_the_queue_when_made_not_when_first_polled() {
     drop(held);
     assert!(poll(&mut later).is_some());
 }
+
+/// 票 157 / Defect #2：多范围 `publish_all_async` 必须全有或全无原子准入，并在丢弃时一次性唤醒等待中的扫描。
+#[test]
+fn publish_all_async_admits_all_scopes_atomically_without_partial_publication() {
+    let writes = WriteCoordinator::new();
+    let parent = scope("/proj");
+    let child = scope("/proj/sub");
+    let sibling = scope("/other");
+
+    // 1. `/proj/sub` 正在进行基线扫描时，申请 `[parent, child, sibling]` 必须等待且绝不先登记 `sibling` 或 `parent`。
+    let cap_child = Box::pin(writes.protect_baseline(&child))
+        .now_or_never()
+        .expect("no publication active");
+    let mut pub_all =
+        Box::pin(writes.publish_all_async(vec![parent.clone(), child.clone(), sibling.clone()]));
+    assert!(
+        pub_all.as_mut().now_or_never().is_none(),
+        "publish_all_async must wait while any scope overlaps an active Capture"
+    );
+
+    // 关键：等待期间 `sibling` 未被半途写入 `publishing`，因此 `/other` 的基线扫描立即可进入且不死锁。
+    let cap_sibling = Box::pin(writes.protect_baseline(&sibling))
+        .now_or_never()
+        .expect("partial publication must not be registered while publish_all_async waits");
+    drop(cap_sibling);
+
+    // 2. 释放 `/proj/sub` 扫描后，全部范围在单次锁内一并准入；随后对 `parent` 与 `sibling` 的扫描均须等待。
+    drop(cap_child);
+    let pub_leases = pub_all
+        .as_mut()
+        .now_or_never()
+        .expect("all scopes admitted atomically once blocking Capture drops");
+
+    let mut cap_parent = Box::pin(writes.protect_baseline(&parent));
+    let mut cap_other = Box::pin(writes.protect_baseline(&sibling));
+    assert!(cap_parent.as_mut().now_or_never().is_none());
+    assert!(cap_other.as_mut().now_or_never().is_none());
+
+    // 3. 丢弃单一多范围守卫后，所有等待中的扫描均被唤醒。
+    drop(pub_leases);
+    assert!(cap_parent.as_mut().now_or_never().is_some());
+    assert!(cap_other.as_mut().now_or_never().is_some());
+}

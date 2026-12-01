@@ -1494,3 +1494,394 @@ fn preview_and_storage_usage_surface_deduplicated_warnings_for_unreadable_dirs()
         usage.warnings
     );
 }
+
+/// 规格 154 Seam C 跨票统一生命周期测试（票 155 + 票 157 + 票 159）：
+/// 在同一核心库同时填入 155（`global_instructions` + `workspace_instruction_override`）、
+/// 157（`replace_operation` + `replace_checkpoint_entry` + 非空 `replace_undo_attempt` + 共享与独占 `before_blob`）
+/// 与 159（`registered` 与 `cloning` 两态 `clone_operation`），完整走通：
+/// `create_backup_with_sources`（防线 ③） -> `inspect_backup` -> `erase_project`（三张特性表零残余、
+/// 全局指令／共享 `before_blob`／磁盘仓库目录完好、快照恢复＋账本重放绝不复活）
+/// -> `restore_backup` -> 重开（`CloneService::reconcile_unfinished` 将 `cloning` 核对为 `unknown`，
+/// 且 `PRAGMA foreign_key_check == 0`）。
+#[test]
+fn seam_c_unified_155_157_159_backup_erasure_ledger_and_restore_reconcile() {
+    use durio_protocol::app::FullBackupRestoreOutcome;
+    use durio_protocol::clone::CloneStatus;
+    use durio_protocol::replace::{ReplaceOperationStatus, ReplaceUndoMode};
+
+    use crate::clone::{CloneDeps, CloneService};
+    use crate::full_backup::{create_backup_with_sources, inspect_backup, restore_backup};
+    use crate::lifecycle::Lifecycle;
+    use crate::model_service::ModelSources;
+    use crate::store::{UndoAttemptItem, UndoItemOutcome};
+    use crate::test_support::FakeCredentials;
+    use crate::toolchain::{Locations, LoginShell, Toolchain};
+
+    let (data, area, store, blobs, _files, svc) = open_fixture();
+    let outside = tempfile::tempdir().unwrap();
+    let home = outside.path().join("home");
+    let backup_parent = outside.path().join("backups");
+    let dir_a = outside.path().join("repo-a-cloned");
+    let dir_b = outside.path().join("repo-b");
+    let staging_b = outside.path().join(".durio-clone-b.partial");
+    std::fs::create_dir_all(home.join("Library").join("Keychains")).unwrap();
+    std::fs::create_dir_all(&backup_parent).unwrap();
+    std::fs::create_dir_all(&dir_a).unwrap();
+    std::fs::create_dir_all(&dir_b).unwrap();
+    std::fs::create_dir_all(&staging_b).unwrap();
+    std::fs::write(dir_a.join("SENTINEL.txt"), b"cloned-disk-repo-intact\n").unwrap();
+    std::fs::write(dir_b.join("main.rs"), b"fn main() {}\n").unwrap();
+
+    let root_a = dir_a.canonicalize().unwrap();
+    let root_b = dir_b.canonicalize().unwrap();
+    let staging_b_real = staging_b.canonicalize().unwrap();
+    let parent_real = outside.path().canonicalize().unwrap();
+
+    let (project_a, ws_a, project_b, ws_b) = {
+        let mut s = store.lock().unwrap();
+        let ws_a = s.register_workspace(root_a.to_str().unwrap()).unwrap();
+        let ws_b = s.register_workspace(root_b.to_str().unwrap()).unwrap();
+        (ws_a.project_id.clone(), ws_a, ws_b.project_id.clone(), ws_b)
+    };
+
+    // 构造共享 before_blob（被 Project A 与 Project B 的 replace_checkpoint_entry 共同引用）与 A 独占过期 Blob。
+    let shared_bytes = b"seam-c-shared-replace-before\n";
+    let exclusive_bytes = b"seam-c-exclusive-replace-before\n";
+    let shared_blob = blobs.put(shared_bytes, "application/octet-stream").unwrap();
+    let exclusive_blob = blobs
+        .put(exclusive_bytes, "application/octet-stream")
+        .unwrap();
+    // 回拨独占 Blob 的 mtime 超过 24 小时宽限期，确保 erase_project 立即回收它同时保住共享 Blob。
+    std::fs::File::open(blobs.path_for_test(exclusive_blob.id()))
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - Duration::from_secs(2 * 86_400))
+        .unwrap();
+
+    let global_text = "Seam C 全局指令：绝不编造未验证结果";
+    let undo_items_json = serde_json::to_string(&vec![UndoAttemptItem {
+        entry_id: 1,
+        workspace_id: ws_a.id.clone(),
+        root_path: root_a.display().to_string(),
+        rel_path: "shared.txt".into(),
+        before_disk: Some(FileVersion {
+            sha256: "after-sha-a".into(),
+            size: 12,
+        }),
+        expected_after: Some(FileVersion {
+            sha256: "after-sha-a".into(),
+            size: 12,
+        }),
+        outcome: Some(UndoItemOutcome::Restored {
+            version: FileVersion {
+                sha256: shared_blob.id().to_owned(),
+                size: shared_bytes.len() as u64,
+            },
+        }),
+        detail: None,
+    }])
+    .unwrap();
+
+    let vol = "00112233445566778899AABBCCDDEEFF";
+    {
+        let mut s = store.lock().unwrap();
+        // 155: 保存全局指令（安全明文）与双项目 workspace_instruction_override。
+        s.save_global_instructions(global_text, true).unwrap();
+        s.set_workspace_instruction_override(&ws_a.id, "AGENTS.md", false)
+            .unwrap();
+        s.set_workspace_instruction_override(&ws_a.id, ".durio/rules/rust.md", false)
+            .unwrap();
+        s.set_workspace_instruction_override(&ws_b.id, "AGENTS.md", false)
+            .unwrap();
+
+        // 157 + 159: 写入 blob、replace_operation、replace_checkpoint_entry、非空 replace_undo_attempt，
+        // 以及 clone_operation（Project A: registered；Project B: cloning 未收束）。
+        s.inject_failure_for_test(&format!(
+            "INSERT OR IGNORE INTO blob (id, byte_len, media_type, created_at) VALUES
+               ('{sh_id}', {sh_len}, 'application/octet-stream', 500),
+               ('{ex_id}', {ex_len}, 'application/octet-stream', 500);
+
+             INSERT INTO replace_operation (
+                 id, project_id, scope_kind, workspace_id, query_text, replacement,
+                 case_sensitive, whole_word, regex, include_globs, exclude_globs,
+                 include_ignored, scope_limited, dirty_buffers, status, created_at, ended_at
+             ) VALUES
+               ('rop-a', '{project_a}', 'currentWorkspace', '{ws_a_id}', 'old', 'new',
+                0, 0, 0, '[]', '[]', 0, 0, '[]', 'partiallyUndone', 10000, 10010),
+               ('rop-b', '{project_b}', 'currentWorkspace', '{ws_b_id}', 'old', 'new',
+                0, 0, 0, '[]', '[]', 0, 0, '[]', 'applied', 10000, 10010);
+
+             INSERT INTO replace_checkpoint_entry (
+                 operation_id, seq, workspace_id, root_path, root_volume, root_object,
+                 rel_path, before_blob, expected_before_sha256, expected_before_size,
+                 after_sha256, after_size, encoding, mixed_eol, replaced_count,
+                 status, requested_at, ended_at
+             ) VALUES
+               ('rop-a', 0, '{ws_a_id}', '{root_a}', X'{vol}', 101,
+                'shared.txt', '{sh_id}', '{sh_id}', {sh_len},
+                'after-sha-a', 12, 'utf8', 0, 1, 'restored', 10000, 10005),
+               ('rop-a', 1, '{ws_a_id}', '{root_a}', X'{vol}', 101,
+                'exclusive.txt', '{ex_id}', '{ex_id}', {ex_len},
+                'after-sha-ex', 12, 'utf8', 0, 1, 'applied', 10000, 10006),
+               ('rop-b', 0, '{ws_b_id}', '{root_b}', X'{vol}', 202,
+                'shared.txt', '{sh_id}', '{sh_id}', {sh_len},
+                'after-sha-b', 12, 'utf8', 0, 1, 'applied', 10000, 10007);
+
+             INSERT INTO replace_undo_attempt (
+                 id, operation_id, mode, status, requested_at, ended_at, items_json
+             ) VALUES (
+                 'rundo-a', 'rop-a', '{mode}', 'partiallyUndone', 10020, 10025, '{undo_json}'
+             );
+
+             INSERT INTO clone_operation (
+                 id, source_url, parent_path, parent_volume, parent_object, folder_name,
+                 staging_path, staging_volume, staging_object, target_path, target_volume, target_object,
+                 placement_mode, project_id, workspace_id, status, staging_retained, started_at, ended_at
+             ) VALUES
+               ('clone-a-reg', 'https://example.invalid/org/repo-a.git', '{parent}', X'{vol}', 1, 'repo-a-cloned',
+                '{parent}/.durio-clone-a.partial', X'{vol}', 2, '{root_a}', X'{vol}', 3,
+                'newProject', '{project_a}', '{ws_a_id}', 'registered', 0, 10030, 10035),
+               ('clone-b-cloning', 'https://example.invalid/org/repo-b-next.git', '{parent}', X'{vol}', 1, 'repo-b-next',
+                '{staging_b}', X'{vol}', 4, '{parent}/repo-b-next', NULL, NULL,
+                'addToProject', '{project_b}', NULL, 'cloning', 1, 10040, NULL);",
+            sh_id = shared_blob.id(),
+            sh_len = shared_bytes.len(),
+            ex_id = exclusive_blob.id(),
+            ex_len = exclusive_bytes.len(),
+            ws_a_id = ws_a.id,
+            ws_b_id = ws_b.id,
+            root_a = root_a.display(),
+            root_b = root_b.display(),
+            mode = serde_json::to_value(ReplaceUndoMode::CleanOnly)
+                .unwrap()
+                .as_str()
+                .unwrap(),
+            undo_json = undo_items_json.replace('\'', "''"),
+            parent = parent_real.display(),
+            staging_b = staging_b_real.display(),
+        ));
+    }
+
+    // 1. 经防线 ③ 创建完整备份并核验 inspect_backup 完好。
+    let creds = Arc::new(FakeCredentials::default());
+    let sources = Arc::new(ModelSources::new(
+        Box::new(|_| None),
+        creds,
+        "durio.test.seam-c".into(),
+    ));
+    sources.known_secrets().learn("sk-seam-c-unrelated-secret");
+    let protected = ProtectedDirs::new(&home, area.root());
+    let created = create_backup_with_sources(
+        &area,
+        &blobs,
+        &protected,
+        &backup_parent,
+        "0.1.0-seam-c",
+        &sources,
+    )
+    .unwrap();
+    let backup_dir = PathBuf::from(&created.directory);
+    let inspection = inspect_backup(&backup_dir, &area, SCHEMA_VERSION, &sources).unwrap();
+    assert!(inspection.valid, "{inspection:?}");
+    assert!(inspection.missing_blobs.is_empty());
+
+    // 2. 制作清除前快照（VACUUM INTO）以验证快照恢复＋账本重放绝不复活 Project A 的 155/157/159 行。
+    let backups_dir = area.backups_dir();
+    std::fs::create_dir_all(&backups_dir).unwrap();
+    let now_sec = (crate::shared::now_millis() / 1000) as u64 + 10;
+    let pre_erasure_snap_name = {
+        let ts = uuid::Timestamp::from_unix(uuid::NoContext, now_sec, 0);
+        format!("core-v{SCHEMA_VERSION}-{}.db", uuid::Uuid::new_v7(ts))
+    };
+    let pre_erasure_snap_path = backups_dir.join(&pre_erasure_snap_name);
+    store.lock().unwrap().inject_failure_for_test(&format!(
+        "VACUUM INTO '{}';",
+        pre_erasure_snap_path.display()
+    ));
+
+    // 3. 彻底清除 Project A（Project B 的 cloning 克隆不阻断 Project A）。
+    let erased = svc
+        .erase_project(&project_a, &CopyChoice::default())
+        .unwrap();
+    assert!(
+        matches!(erased, EraseProjectOutcome::Erased { .. }),
+        "erase_project(Project A) should succeed: {erased:?}"
+    );
+    {
+        let s = store.lock().unwrap();
+        for id in [
+            project_a.as_str(),
+            ws_a.id.as_str(),
+            "rop-a",
+            "rundo-a",
+            "clone-a-reg",
+        ] {
+            assert_eq!(
+                s.rows_holding_for_test(id),
+                Vec::<(String, String)>::new(),
+                "zero residual rows permitted for {id} across 155/157/159 tables"
+            );
+        }
+        assert_eq!(s.global_instructions().unwrap().content, global_text);
+        assert_eq!(
+            s.workspace_instruction_overrides(&ws_b.id)
+                .unwrap()
+                .get("AGENTS.md"),
+            Some(&false)
+        );
+        assert!(s.replace_operation("rop-b").unwrap().is_some());
+        assert!(s.clone_operation("clone-b-cloning").unwrap().is_some());
+        assert_eq!(s.foreign_key_violations_for_test(), Vec::<String>::new());
+    }
+    // 共享 before_blob、全局指令与 Project A 磁盘仓库目录 100% 完好；A 独占过期 Blob 已回收。
+    assert_eq!(
+        blobs.get_verified(shared_blob.id()).unwrap(),
+        shared_bytes,
+        "shared before_blob must survive erasing Project A"
+    );
+    assert!(
+        blobs.get(exclusive_blob.id()).is_err(),
+        "aged exclusive before_blob of Project A should be collected"
+    );
+    assert_eq!(
+        std::fs::read(root_a.join("SENTINEL.txt")).unwrap(),
+        b"cloned-disk-repo-intact\n",
+        "erasing Project A must NEVER touch cloned repo files on disk"
+    );
+
+    // 4. 快照恢复 + 账本重放：Project A 的 155/157/159 行绝不复活！
+    drop(svc);
+    drop(store);
+    crate::snapshot_restore::restore(&area, &pre_erasure_snap_name, SCHEMA_VERSION).unwrap();
+    let (mut snap_store, _) = CoreStore::open(area.clone()).unwrap();
+    assert!(!snap_store.rows_holding_for_test(&project_a).is_empty());
+    let replayed =
+        crate::snapshot_restore::replay_ledger_after_restore(&area, &mut snap_store, &blobs)
+            .unwrap();
+    assert_eq!(replayed, Some(1));
+    for id in [
+        project_a.as_str(),
+        ws_a.id.as_str(),
+        "rop-a",
+        "rundo-a",
+        "clone-a-reg",
+    ] {
+        assert_eq!(
+            snap_store.rows_holding_for_test(id),
+            Vec::<(String, String)>::new(),
+            "erased Project A row {id} must never resurrect after snapshot restore + ledger replay"
+        );
+    }
+    assert_eq!(
+        snap_store.global_instructions().unwrap().content,
+        global_text
+    );
+    assert_eq!(blobs.get_verified(shared_blob.id()).unwrap(), shared_bytes);
+    assert_eq!(
+        snap_store.foreign_key_violations_for_test(),
+        Vec::<String>::new()
+    );
+    drop(snap_store);
+    drop(data);
+
+    // 5. 从第 1 步完整备份恢复到全新应用数据区 -> 重开 -> reconcile_unfinished -> foreign_key_check == 0。
+    let restore_root = outside.path().join("restored-app-data");
+    std::fs::create_dir_all(&restore_root).unwrap();
+    let restore_area = Arc::new(AppDataArea::acquire(&restore_root).unwrap());
+    let restore_blobs = BlobStore::new(restore_area.clone());
+    let restored = restore_backup(
+        &restore_area,
+        &restore_blobs,
+        &backup_dir,
+        SCHEMA_VERSION,
+        &sources,
+        false,
+    )
+    .unwrap();
+    assert!(
+        matches!(restored, FullBackupRestoreOutcome::Restored { .. }),
+        "restore_backup should succeed: {restored:?}"
+    );
+
+    let (reopened_store, _) = CoreStore::open(restore_area.clone()).unwrap();
+    assert_eq!(
+        reopened_store.foreign_key_violations_for_test(),
+        Vec::<String>::new(),
+        "PRAGMA foreign_key_check must return 0 violations right after restore_backup reopen"
+    );
+    assert_eq!(
+        reopened_store.global_instructions().unwrap().content,
+        global_text
+    );
+    assert_eq!(
+        reopened_store
+            .workspace_instruction_overrides(&ws_a.id)
+            .unwrap()
+            .get(".durio/rules/rust.md"),
+        Some(&false)
+    );
+    let restored_rop_a = reopened_store.replace_operation("rop-a").unwrap().unwrap();
+    assert_eq!(
+        restored_rop_a.status,
+        ReplaceOperationStatus::PartiallyUndone
+    );
+    assert_eq!(reopened_store.replace_entries("rop-a").unwrap().len(), 2);
+    assert_eq!(
+        reopened_store.replace_undo_attempts("rop-a").unwrap().len(),
+        1
+    );
+    assert_eq!(
+        restore_blobs.get_verified(shared_blob.id()).unwrap(),
+        shared_bytes
+    );
+
+    // 运行启动克隆核对：cloning -> unknown（且披露 staging_retained == true），registered 保持不变。
+    let reopened_store = Arc::new(Mutex::new(reopened_store));
+    let restore_wb = Arc::new(Workbench::new(
+        reopened_store.clone(),
+        ProtectedDirs::new(&home, restore_area.root()),
+    ));
+    let exec_home = outside.path().join("exec-home");
+    std::fs::create_dir_all(&exec_home).unwrap();
+    let toolchain = Arc::new(Toolchain::new(
+        reopened_store.clone(),
+        Locations {
+            home: home.clone(),
+            homebrew: outside.path().join("no-homebrew"),
+            command_line_tools: outside.path().join("no-clt"),
+            bundled_node: outside.path().join("no-node"),
+            control: vec![restore_area.root().to_path_buf()],
+            temp_roots: vec![PathBuf::from("/private/tmp")],
+            exec_home,
+            login_shell: LoginShell {
+                program: Err("test".into()),
+                timeout: Duration::from_secs(1),
+            },
+        },
+    ));
+    let clone_svc = CloneService::new(CloneDeps {
+        store: reopened_store.clone(),
+        workbench: restore_wb,
+        toolchain,
+        known_secrets: restore_area.logs().secrets.clone(),
+        lifecycle: Arc::new(Lifecycle::default()),
+        notify: Arc::new(|_| {}),
+        home,
+    });
+    let reconciled = clone_svc.reconcile_unfinished().unwrap();
+    assert_eq!(reconciled.len(), 1);
+    assert_eq!(reconciled[0].id, "clone-b-cloning");
+    assert_eq!(reconciled[0].status, CloneStatus::Unknown);
+    assert!(reconciled[0].staging_retained);
+    assert!(reconciled[0].ended_at.is_some());
+
+    let reg_after = clone_svc.operation("clone-a-reg").unwrap().unwrap();
+    assert_eq!(reg_after.status, CloneStatus::Registered);
+    assert_eq!(
+        reopened_store
+            .lock()
+            .unwrap()
+            .foreign_key_violations_for_test(),
+        Vec::<String>::new(),
+        "PRAGMA foreign_key_check must return 0 violations after reconcile_unfinished"
+    );
+}

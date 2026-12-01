@@ -364,32 +364,43 @@ impl CoreStore {
                 });
             }
         }
-        // 撤销替换写盘及未收束／未知撤销意图（与批次窗口重叠时同样纳入用户写入集合）。
-        let undo_rows: Vec<(String, Option<i64>, String)> = self
+        // 撤销替换写盘及未收束／未知撤销意图（与批次窗口重叠时同样纳入用户写入集合，
+        // 并按 workspace_id 关联当前 workspace.root_path，保持同对象重新定位后的路径匹配一致）。
+        let undo_rows: Vec<(String, Option<i64>, String, Option<String>)> = self
             .conn
             .prepare(
-                "SELECT status, ended_at, items_json FROM replace_undo_attempt
-                 WHERE requested_at <= ?2
-                   AND coalesce(ended_at, settled_at, requested_at) >= ?1",
+                "SELECT u.status, u.ended_at, je.value, w.root_path
+                 FROM replace_undo_attempt u
+                 JOIN json_each(u.items_json) je
+                 LEFT JOIN workspace w ON w.id = json_extract(je.value, '$.workspaceId')
+                 WHERE u.requested_at <= ?2
+                   AND coalesce(u.ended_at, u.settled_at, u.requested_at) >= ?1",
             )?
             .query_map(params![opened, until], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
             })?
             .collect::<rusqlite::Result<_>>()?;
-        for (attempt_status, ended_at, items_json) in undo_rows {
-            let items: Vec<UndoAttemptItem> = parse_json(&items_json)?;
-            for item in items {
-                let recorded = match &item.outcome {
-                    Some(UndoItemOutcome::Restored { .. }) => Some(true),
-                    Some(UndoItemOutcome::Failed { .. } | UndoItemOutcome::Unknown { .. }) => {
-                        Some(false)
-                    }
-                    None if attempt_status != "held" || ended_at.is_none() => Some(false),
-                    _ => None,
-                };
-                if let Some(recorded) = recorded {
+        for (attempt_status, ended_at, item_json, current_root) in undo_rows {
+            let item: UndoAttemptItem = parse_json(&item_json)?;
+            let recorded = match &item.outcome {
+                Some(UndoItemOutcome::Restored { .. }) => Some(true),
+                Some(UndoItemOutcome::Failed { .. } | UndoItemOutcome::Unknown { .. }) => {
+                    Some(false)
+                }
+                None if attempt_status != "held" || ended_at.is_none() => Some(false),
+                _ => None,
+            };
+            if let Some(recorded) = recorded {
+                let first = PathBuf::from(&item.root_path).join(&item.rel_path);
+                writes.push(UserWrite {
+                    path: first,
+                    recorded,
+                });
+                if let Some(current_root) = current_root
+                    && current_root != item.root_path
+                {
                     writes.push(UserWrite {
-                        path: PathBuf::from(&item.root_path).join(&item.rel_path),
+                        path: PathBuf::from(&current_root).join(&item.rel_path),
                         recorded,
                     });
                 }
@@ -413,6 +424,7 @@ impl CoreStore {
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
+        let target = Path::new(path);
         let replace_rows: Vec<(String, String, String, String, i64)> = self
             .conn
             .prepare(
@@ -426,26 +438,31 @@ impl CoreStore {
             })?
             .collect::<rusqlite::Result<_>>()?;
         for (rec_root, cur_root, rel, sha256, ended_at) in replace_rows {
-            let matches_rec = Path::new(&rec_root).join(&rel) == Path::new(path);
-            let matches_cur = Path::new(&cur_root).join(&rel) == Path::new(path);
+            let matches_rec = Path::new(&rec_root).join(&rel) == target;
+            let matches_cur = Path::new(&cur_root).join(&rel) == target;
             if matches_rec || matches_cur {
                 saves.push(WrittenSave { sha256, ended_at });
             }
         }
-        let undo_rows: Vec<(i64, String)> = self
+        let undo_rows: Vec<(i64, String, Option<String>)> = self
             .conn
             .prepare(
-                "SELECT ended_at, items_json FROM replace_undo_attempt
-                 WHERE ended_at IS NOT NULL",
+                "SELECT coalesce(u.ended_at, u.settled_at), je.value, w.root_path
+                 FROM replace_undo_attempt u
+                 JOIN json_each(u.items_json) je
+                 LEFT JOIN workspace w ON w.id = json_extract(je.value, '$.workspaceId')
+                 WHERE coalesce(u.ended_at, u.settled_at) IS NOT NULL",
             )?
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
             .collect::<rusqlite::Result<_>>()?;
-        for (ended_at, items_json) in undo_rows {
-            let items: Vec<UndoAttemptItem> = parse_json(&items_json)?;
-            for item in items {
-                if let Some(UndoItemOutcome::Restored { version }) = item.outcome
-                    && Path::new(&item.root_path).join(&item.rel_path) == Path::new(path)
-                {
+        for (ended_at, item_json, current_root) in undo_rows {
+            let item: UndoAttemptItem = parse_json(&item_json)?;
+            if let Some(UndoItemOutcome::Restored { version }) = item.outcome {
+                let matches_rec = Path::new(&item.root_path).join(&item.rel_path) == target;
+                let matches_cur = current_root
+                    .as_deref()
+                    .is_some_and(|cur_root| Path::new(cur_root).join(&item.rel_path) == target);
+                if matches_rec || matches_cur {
                     saves.push(WrittenSave {
                         sha256: version.sha256,
                         ended_at,

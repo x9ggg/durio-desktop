@@ -23,6 +23,11 @@ use super::runs::{enum_text, insert_blob, parse_enum};
 use super::{CoreStore, identity_columns, recorded_identity};
 use crate::blob_store::BlobRef;
 
+/// 「替换操作正在写入磁盘中」的唯一 SQL 谓词（供 Q6 活跃执行拦截共用）。
+pub(super) fn replace_operation_in_flight(op_alias: &str) -> String {
+    format!("({op_alias}.status = 'pending' AND {op_alias}.ended_at IS NULL)")
+}
+
 /// 「替换操作正在撤销中」的唯一 SQL 谓词（供保留清理、撤销并发校验与项目彻底清除共用）。
 pub(super) fn replace_undo_in_flight(op_alias: &str) -> String {
     format!(
@@ -365,6 +370,22 @@ impl CoreStore {
         if updated != 1 {
             return Err(rusqlite::Error::QueryReturnedNoRows);
         }
+        Ok(())
+    }
+
+    /// 中途持久化失败时当场了结未结束的替换操作，避免永久阻塞 Q6 活跃执行拦截与保留清理。
+    pub fn settle_replace_operation(
+        &mut self,
+        operation_id: &str,
+        now: i64,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE replace_operation
+             SET ended_at = ?2,
+                 status = CASE WHEN status = 'pending' THEN 'unknown' ELSE status END
+             WHERE id = ?1 AND ended_at IS NULL",
+            params![operation_id, now],
+        )?;
         Ok(())
     }
 
