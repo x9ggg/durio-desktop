@@ -499,7 +499,7 @@ fn intended(root: &Path, operation: &FileOperation) -> Vec<PathBuf> {
             let from = existing(path)?;
             let name = Path::new(path).file_name()?;
             let to_dir = real_dir(root, Path::new(target_dir)).ok()?;
-            if !to_dir.starts_with(root) {
+            if !from.starts_with(root) || !to_dir.starts_with(root) {
                 return None;
             }
             Some(vec![from, to_dir.join(name)])

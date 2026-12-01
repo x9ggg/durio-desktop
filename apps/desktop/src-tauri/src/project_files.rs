@@ -115,7 +115,7 @@ impl ProjectFiles {
         for ws in active {
             let other = PathBuf::from(&ws.root_path);
             if other != root && other.starts_with(root) {
-                map.insert(other, ws.id);
+                map.entry(other).or_insert(ws.id);
             }
         }
         Ok(map)

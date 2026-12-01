@@ -19,6 +19,8 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import {
+  crossesGitRepositoryBoundary,
+  defaultMoveCandidateIndex,
   dialogView,
   directoryBoundary,
   dragItemsForRow,
@@ -29,8 +31,10 @@ import {
   gitRowsForTree,
   isMultiRootTree,
   moveTargetCandidates,
+  normalizeTargetDir,
   noticeText,
   outcomeText,
+  resolveMoveDialogSubmission,
   rootHeaderText,
   sameGitRepository,
   selectedEntries,
@@ -43,6 +47,7 @@ import {
   type Row,
   type TreeState,
 } from './fileTreeView.ts';
+import { foldBatchFileItems } from './fileTreeBatch.ts';
 import { followEditor, tabsView, unsavedUnder, type EditorState, type Move, type Snapshot } from './editorView.ts';
 
 const entry = (path: string, kind: EntryKind = 'file', ignored = false): TreeEntry => ({
@@ -1240,30 +1245,40 @@ function batchBench(options?: {
           };
         }
         const root = rootPaths.get(request.targetWorkspaceId) ?? '/ws';
+        const { active, folded: foldedSpecs } = foldBatchFileItems(request.items);
+        const succeeded = active.map(({ item }) => {
+          const name = item.path.slice(item.path.lastIndexOf('/') + 1);
+          const toPath = request.targetDir ? `${request.targetDir}/${name}` : name;
+          return {
+            workspaceId: item.workspaceId,
+            fromPath: item.path,
+            toPath,
+            fromAbsolute: `${root}/${item.path}`,
+            toAbsolute: `${root}/${toPath}`,
+          };
+        });
+        const okKeys = new Set(active.map(({ item, keyPath }) => `${item.workspaceId}\0${keyPath}`));
         return {
           outcome: 'completed',
           workspaceId: request.targetWorkspaceId,
           targetDir: request.targetDir,
-          succeeded: request.items.map((item) => {
-            const name = item.path.slice(item.path.lastIndexOf('/') + 1);
-            const toPath = request.targetDir ? `${request.targetDir}/${name}` : name;
-            return {
-              workspaceId: item.workspaceId,
-              fromPath: item.path,
-              toPath,
-              fromAbsolute: `${root}/${item.path}`,
-              toAbsolute: `${root}/${toPath}`,
-            };
-          }),
+          succeeded,
           failed: [],
-          folded: [],
+          folded: foldedSpecs.map((spec) => ({
+            workspaceId: spec.workspaceId,
+            path: spec.path,
+            coveredBy: spec.coveredBy,
+            ancestorSucceeded: okKeys.has(`${spec.workspaceId}\0${spec.coveredByKey}`),
+          })),
         };
       },
       batchDelete: async (request) => {
         calls.batchDeletes.push(request);
         if (options?.onBatchDelete) return options.onBatchDelete(request);
+        const { active, folded: foldedSpecs } = foldBatchFileItems(request.items);
+        const okKeys = new Set(active.map(({ item, keyPath }) => `${item.workspaceId}\0${keyPath}`));
         return {
-          succeeded: request.items.map((item) => {
+          succeeded: active.map(({ item }) => {
             const root = rootPaths.get(item.workspaceId) ?? '/ws';
             return {
               workspaceId: item.workspaceId,
@@ -1272,7 +1287,12 @@ function batchBench(options?: {
             };
           }),
           failed: [],
-          folded: [],
+          folded: foldedSpecs.map((spec) => ({
+            workspaceId: spec.workspaceId,
+            path: spec.path,
+            coveredBy: spec.coveredBy,
+            ancestorSucceeded: okKeys.has(`${spec.workspaceId}\0${spec.coveredByKey}`),
+          })),
         };
       },
       busy: async (workspaceId) => ({ workspaceId, paths: options?.busyByWs?.[workspaceId] ?? [] }),
@@ -1327,24 +1347,47 @@ test('ticket 158: multi-select supports Cmd toggle, Shift range, context menu pr
   await b.tree.clickRow(aRow, { shiftKey: true });
   assert.deepEqual(selectedItemKeys(b.last()), ['src/app.ts', 'src/util.ts', 'a.txt']);
 
-  // 键盘等价：⌘+ArrowDown 只移焦点、Space 切换非连续选中、⇧+ArrowUp 扩展区间、⌘⇧M 触发「移动到…」、Escape 退出。
+  // 键盘等价：同步返回 handled 供 onKeyDown 立即 preventDefault()，再等待异步动作完成。
   b.tree.select('dir');
-  await b.tree.treeKey({ key: 'ArrowDown', metaKey: true });
+  const moveFocus = b.tree.treeKey({ key: 'ArrowDown', metaKey: true });
+  assert.equal(moveFocus.handled, true, 'ArrowDown must report handled synchronously');
+  await moveFocus.done;
   assert.equal(b.last().focusedKey, 'dir-2');
   assert.deepEqual(selectedItemKeys(b.last()), ['dir']);
-  await b.tree.treeKey({ key: ' ' });
+
+  const toggleSpace = b.tree.treeKey({ key: ' ' });
+  assert.equal(toggleSpace.handled, true, 'Space must report handled synchronously');
+  await toggleSpace.done;
   assert.deepEqual(selectedItemKeys(b.last()), ['dir', 'dir-2']);
 
+  // ⌘+A 同步消费并全选当前工作目录可见条目；无关按键返回 handled === false。
+  assert.equal(b.tree.treeKey({ key: 'x' }).handled, false);
+  const selectAll = b.tree.treeKey({ key: 'a', metaKey: true });
+  assert.equal(selectAll.handled, true);
+  assert.ok(selectedItemKeys(b.last()).length >= 4);
+
   // ⌘⇧M 无鼠标触发「移动到…」，Escape 取消对话，再 Escape 收起多选。
-  await b.tree.treeKey({ key: 'M', metaKey: true, shiftKey: true });
+  assert.equal(b.tree.treeKey({ key: 'M', metaKey: true, shiftKey: true }).handled, true);
   assert.equal(b.last().dialog?.kind, 'move');
-  await b.tree.treeKey({ key: 'Escape' });
+  assert.equal(b.tree.treeKey({ key: 'Escape' }).handled, true);
   assert.equal(b.last().dialog, undefined);
-  await b.tree.treeKey({ key: 'Escape' });
+  assert.equal(b.tree.treeKey({ key: 'Escape' }).handled, true);
   assert.equal(selectedItemKeys(b.last()).length, 1);
 
+  // ArrowRight 同步报告 handled 且通过 done 完成懒加载展开；Enter 同步报告 handled 且打开文件。
+  b.tree.select('dir');
+  const expandDir = b.tree.treeKey({ key: 'ArrowRight' });
+  assert.equal(expandDir.handled, true);
+  await expandDir.done;
+  assert.ok(b.last().expanded.includes('dir'));
+  b.tree.select('a.txt');
+  const openEnter = b.tree.treeKey({ key: 'Enter' });
+  assert.equal(openEnter.handled, true);
+  await openEnter.done;
+  assert.deepEqual(b.calls.opened, [{ workspaceId: 'w1', path: 'a.txt' }]);
+
   // Backspace 键盘触发删除确认框。
-  await b.tree.treeKey({ key: 'Backspace' });
+  assert.equal(b.tree.treeKey({ key: 'Backspace' }).handled, true);
   assert.equal(b.last().dialog?.kind, 'delete');
 });
 
@@ -1568,40 +1611,59 @@ test('ticket 158: centralized busy and dirty-tab confirmation on drop/move/delet
   assert.match(delView.text, /dir\/x\.ts 有未保存的修改/);
   assert.equal(b.calls.batchDeletes.length, 0);
 
-  // 确认前 a.txt 突发 busy：仅放行已确认的 dir 与 dir-2，扣留 a.txt。
+  // 确认前 a.txt 突发 busy：放行已确认的 dir（连同其被折叠子项 dir/x.ts 交由宿主折叠）与 dir-2，扣留 a.txt。
   b.tree.busyChanged({ workspaceId: 'w1', paths: ['dir/sub/y.ts', 'a.txt'] });
   await b.tree.confirmDelete();
   assert.equal(b.calls.batchDeletes.length, 1);
   assert.deepEqual(
     b.calls.batchDeletes[0]!.items.map((i) => i.path),
-    ['dir', 'dir-2'],
+    ['dir', 'dir-2', 'dir/x.ts'],
   );
   assert.equal(b.last().batchReport?.failed[0]?.path, 'a.txt');
+  assert.deepEqual(b.last().batchReport?.foldedSkipped, []);
 });
 
 test('ticket 158: partial-success sync updates ONLY succeeded items and reports per-item reasons and failed-ancestor skips', async () => {
-  // 1. 批量移动部分成功：a.txt 成功、dir 冲突失败、折叠子项 dir/x.ts 不得同步也不得记成功。
+  // 1. 批量移动部分成功：同时选中 dir、dir/x.ts 与 a.txt；前端把 dir/x.ts 随 dir 一并送交宿主，
+  //    宿主折叠后因 dir 冲突失败而返回 ancestorSucceeded=false，前端如实列入 foldedSkipped 且绝不同步。
   const moveBench = batchBench({
-    onBatchMove: () => ({
-      outcome: 'completed',
-      workspaceId: 'w1',
-      targetDir: 'dst',
-      succeeded: [
-        {
-          workspaceId: 'w1',
-          fromPath: 'a.txt',
-          toPath: 'dst/a.txt',
-          fromAbsolute: '/ws/a.txt',
-          toAbsolute: '/ws/dst/a.txt',
-        },
-      ],
-      failed: [{ workspaceId: 'w1', path: 'dir', outcome: { outcome: 'exists', path: 'dst/dir' } }],
-      folded: [{ workspaceId: 'w1', path: 'dir/x.ts', coveredBy: 'dir', ancestorSucceeded: false }],
-    }),
+    onBatchMove: (req) => {
+      const { active, folded } = foldBatchFileItems(req.items);
+      assert.deepEqual(
+        active.map((a) => a.item.path),
+        ['dir', 'a.txt'],
+      );
+      assert.deepEqual(
+        folded.map((f) => [f.path, f.coveredBy]),
+        [['dir/x.ts', 'dir']],
+      );
+      return {
+        outcome: 'completed',
+        workspaceId: 'w1',
+        targetDir: 'dst',
+        succeeded: [
+          {
+            workspaceId: 'w1',
+            fromPath: 'a.txt',
+            toPath: 'dst/a.txt',
+            fromAbsolute: '/ws/a.txt',
+            toAbsolute: '/ws/dst/a.txt',
+          },
+        ],
+        failed: [{ workspaceId: 'w1', path: 'dir', outcome: { outcome: 'exists', path: 'dst/dir' } }],
+        folded: folded.map((f) => ({
+          workspaceId: f.workspaceId,
+          path: f.path,
+          coveredBy: f.coveredBy,
+          ancestorSucceeded: false,
+        })),
+      };
+    },
   });
   await moveBench.tree.attach('w1', '/ws');
   await moveBench.tree.toggle('dir');
   moveBench.tree.select('dir');
+  moveBench.tree.toggleSelect('dir/x.ts');
   moveBench.tree.toggleSelect('a.txt');
   await moveBench.tree.dropItems(selectedEntries(moveBench.last()), 'w1', 'dst', 'obj:dst');
 
@@ -1616,17 +1678,26 @@ test('ticket 158: partial-success sync updates ONLY succeeded items and reports 
     { workspaceId: 'w1', path: 'dir/x.ts', coveredBy: 'dir' },
   ]);
 
-  // 2. 批量删除部分成功：仅对成功项调用 effects.removed，失败项与父失败折叠子项保持原状。
+  // 2. 批量删除部分成功：同时选中 dir、dir/x.ts 与 a.txt；dir 失败时仅同步 a.txt，并如实列出 dir/x.ts 被跳过。
   const delBench = batchBench({
-    onBatchDelete: () => ({
-      succeeded: [{ workspaceId: 'w1', path: 'a.txt', absolute: '/ws/a.txt' }],
-      failed: [{ workspaceId: 'w1', path: 'dir', outcome: { outcome: 'changed', path: 'dir' } }],
-      folded: [{ workspaceId: 'w1', path: 'dir/x.ts', coveredBy: 'dir', ancestorSucceeded: false }],
-    }),
+    onBatchDelete: (req) => {
+      const { folded } = foldBatchFileItems(req.items);
+      return {
+        succeeded: [{ workspaceId: 'w1', path: 'a.txt', absolute: '/ws/a.txt' }],
+        failed: [{ workspaceId: 'w1', path: 'dir', outcome: { outcome: 'changed', path: 'dir' } }],
+        folded: folded.map((f) => ({
+          workspaceId: f.workspaceId,
+          path: f.path,
+          coveredBy: f.coveredBy,
+          ancestorSucceeded: false,
+        })),
+      };
+    },
   });
   await delBench.tree.attach('w1', '/ws');
   await delBench.tree.toggle('dir');
   delBench.tree.select('dir');
+  delBench.tree.toggleSelect('dir/x.ts');
   delBench.tree.toggleSelect('a.txt');
   delBench.tree.startDelete();
   await delBench.tree.confirmDelete();
@@ -1640,9 +1711,71 @@ test('ticket 158: partial-success sync updates ONLY succeeded items and reports 
     { workspaceId: 'w1', path: 'dir/x.ts', coveredBy: 'dir' },
   ]);
 
-  // 3. 验证组件折叠纯函数：路径分量匹配且跨 Workspace 绝不误折叠；所有新 FileOperationOutcome 文案完整。
+  // 3. 当已选父目录在前端因新增未确认 busy 被扣留时，其折叠子项不送交宿主，并直接记入 foldedSkipped。
+  const withheldBench = batchBench({ busyByWs: { w1: ['dir/sub/y.ts'] } });
+  await withheldBench.tree.attach('w1', '/ws');
+  await withheldBench.tree.toggle('dir');
+  withheldBench.tree.select('dir');
+  withheldBench.tree.toggleSelect('dir/x.ts');
+  withheldBench.tree.toggleSelect('a.txt');
+  withheldBench.tree.startDelete();
+  withheldBench.tree.busyChanged({ workspaceId: 'w1', paths: ['dir/sub/y.ts', 'dir/new-busy.ts'] });
+  await withheldBench.tree.confirmDelete();
+  assert.deepEqual(
+    withheldBench.calls.batchDeletes[0]!.items.map((i) => i.path),
+    ['a.txt'],
+    'folded child of withheld ancestor must NOT be sent to host',
+  );
+  assert.equal(withheldBench.last().batchReport?.succeededCount, 1);
+  assert.equal(withheldBench.last().batchReport?.failed[0]?.path, 'dir');
+  assert.deepEqual(withheldBench.last().batchReport?.foldedSkipped, [
+    { workspaceId: 'w1', path: 'dir/x.ts', coveredBy: 'dir' },
+  ]);
+
+  // 4. 退化到 host.perform（无 batchMove / batchDelete）时同样按祖先优先折叠并报告父失败跳过。
+  const fallbackOps: FileOperation[] = [];
+  let fallbackState: TreeState = { listings: {}, expanded: [''], working: false, busy: [] };
+  const fallbackTree = followTree(
+    {
+      list: async (path) =>
+        path === ''
+          ? listed('', [entry('dir', 'directory'), entry('dst', 'directory'), entry('a.txt')])
+          : path === 'dir'
+            ? listed('dir', [entry('dir/x.ts')])
+            : listed(path, []),
+      perform: async (op) => {
+        fallbackOps.push(op);
+        if (op.kind === 'move' && op.path === 'dir') {
+          return { outcome: 'exists', path: 'dst/dir' };
+        }
+        return done(op);
+      },
+      busy: async (workspaceId) => ({ workspaceId, paths: [] }),
+    },
+    { open: async () => {}, moved: async () => {}, removed: async () => {}, unsaved: () => [] },
+    (next) => {
+      fallbackState = next;
+    },
+  );
+  await fallbackTree.attach('w1', '/ws');
+  await fallbackTree.toggle('dir');
+  fallbackTree.select('dir');
+  fallbackTree.toggleSelect('dir/x.ts');
+  fallbackTree.toggleSelect('a.txt');
+  await fallbackTree.dropItems(selectedEntries(fallbackState), 'w1', 'dst', 'obj:dst');
+  assert.deepEqual(
+    fallbackOps.map((o) => ('path' in o ? o.path : '')),
+    ['dir', 'a.txt'],
+    'fallback host folds dir/x.ts under dir before calling perform',
+  );
+  assert.deepEqual(fallbackState.batchReport?.foldedSkipped, [
+    { workspaceId: 'w1', path: 'dir/x.ts', coveredBy: 'dir' },
+  ]);
+
+  // 5. 验证组件折叠纯函数（含重复子项绑定最浅层祖先、跨 Workspace 隔离）与全部新 FileOperationOutcome 文案。
   const folded = foldSelectedItems([
     { key: 'w1:dir', workspaceId: 'w1', path: 'dir', entry: entry('dir', 'directory') },
+    { key: 'w1:dir/x.ts', workspaceId: 'w1', path: 'dir/x.ts', entry: entry('dir/x.ts') },
     { key: 'w1:dir/x.ts', workspaceId: 'w1', path: 'dir/x.ts', entry: entry('dir/x.ts') },
     { key: 'w1:dir-2/z.ts', workspaceId: 'w1', path: 'dir-2/z.ts', entry: entry('dir-2/z.ts') },
     { key: 'w2:dir/x.ts', workspaceId: 'w2', path: 'dir/x.ts', entry: entry('dir/x.ts') },
@@ -1653,7 +1786,10 @@ test('ticket 158: partial-success sync updates ONLY succeeded items and reports 
   );
   assert.deepEqual(
     folded.folded.map((f) => [f.item.key, f.coveredBy]),
-    [['w1:dir/x.ts', 'dir']],
+    [
+      ['w1:dir/x.ts', 'dir'],
+      ['w1:dir/x.ts', 'dir'],
+    ],
   );
 
   assert.match(
@@ -1823,4 +1959,122 @@ test('ticket 158: end-to-end tree + editor sync migrates dirty tab paths and dra
   assert.equal(movedTabView.dirty, true);
   assert.equal(keptTabView.mark, '');
   assert.equal(keptTabView.dirty, true);
+});
+
+test('ticket 158: MoveTargetDialog blocks disabled candidates without root fallback, non-Git workspaces avoid false Git warnings, and target path / refresh / anchor invariants hold', async () => {
+  // 1. 非 Git 工作目录（notRepository）中，普通子目录与根目录绝不误标「不同 Git 仓库」，仅跨越嵌套仓库边界时才标。
+  const nonGitStatus: GitTreeStatus = { state: 'notRepository', nested: ['vendor/nested-repo'] };
+  assert.equal(crossesGitRepositoryBoundary(nonGitStatus, 'root.ts', 'src'), false);
+  assert.equal(crossesGitRepositoryBoundary(nonGitStatus, 'src/a.ts', ''), false);
+  assert.equal(crossesGitRepositoryBoundary(nonGitStatus, 'root.ts', 'vendor/nested-repo'), true);
+  assert.equal(crossesGitRepositoryBoundary(nonGitStatus, 'vendor/nested-repo/a.ts', 'src'), true);
+  assert.equal(crossesGitRepositoryBoundary(nonGitStatus, 'vendor/nested-repo/a.ts', 'vendor/nested-repo/sub'), false);
+  assert.equal(crossesGitRepositoryBoundary(undefined, 'root.ts', 'src'), 'unknown');
+
+  const b = batchBench({
+    dirsByWs: {
+      w1: {
+        '': listed('', [
+          entry('dir', 'directory'),
+          entry('dst', 'directory'),
+          entry('vendor', 'directory'),
+          entry('root.ts'),
+        ]),
+        dir: listed('dir', [entry('dir/sub', 'directory')]),
+        vendor: listed('vendor', [entry('vendor/nested-repo', 'directory')]),
+      },
+    },
+    gitByWs: { w1: nonGitStatus },
+  });
+  await b.tree.attach('w1', '/ws');
+  await b.tree.toggle('dir');
+  await b.tree.toggle('vendor');
+
+  b.tree.select('root.ts');
+  b.tree.startMove();
+  const rootFileCands = moveTargetCandidates(b.last(), '', nonGitStatus);
+  const byPath = new Map(rootFileCands.map((c) => [c.path, c]));
+  assert.equal(byPath.get('')?.crossesGitRepo, false, 'non-Git root must not be flagged as different Git repo');
+  assert.equal(byPath.get('dst')?.crossesGitRepo, false, 'regular dir in non-Git workspace must not be flagged');
+  assert.equal(byPath.get('vendor/nested-repo')?.crossesGitRepo, true, 'crossing into nested repo must be flagged');
+  // 顶层文件默认高亮应跳过禁用的根目录（index 0），选中首个可用目录（dir）。
+  assert.equal(defaultMoveCandidateIndex(rootFileCands), 1);
+
+  // 2. 选中 dir/sub 打开「移动到…」后，高亮禁用的 dir 或 dir/sub 时提交被阻断，绝不回退到 query='' 误移入根目录。
+  b.tree.cancel();
+  b.tree.select('dir/sub');
+  b.tree.startMove();
+  const subCands = moveTargetCandidates(b.last(), '', nonGitStatus);
+  const dirIdx = subCands.findIndex((c) => c.path === 'dir');
+  const selfIdx = subCands.findIndex((c) => c.path === 'dir/sub');
+  const dstIdx = subCands.findIndex((c) => c.path === 'dst');
+  assert.deepEqual(resolveMoveDialogSubmission(subCands, dirIdx, ''), {
+    kind: 'blocked',
+    reason: '已在当前目录',
+  });
+  assert.deepEqual(resolveMoveDialogSubmission(subCands, selfIdx, ''), {
+    kind: 'blocked',
+    reason: '不能移入自身或子目录',
+  });
+  assert.deepEqual(resolveMoveDialogSubmission(subCands, dstIdx, ''), {
+    kind: 'submit',
+    targetDir: 'dst',
+    targetDirObject: 'obj:dst',
+  });
+  // 仅当无匹配候选时，才提交手输原始 query。
+  assert.deepEqual(resolveMoveDialogSubmission([], -1, 'custom/unloaded'), {
+    kind: 'submit',
+    targetDir: 'custom/unloaded',
+  });
+
+  // 3. normalizeTargetDir 仅把空串、'.'、单独 '/' 规范化为根目录，保留任意以 '/' 开头的绝对路径交由宿主拒绝。
+  assert.equal(normalizeTargetDir(''), '');
+  assert.equal(normalizeTargetDir(' . '), '');
+  assert.equal(normalizeTargetDir('/'), '');
+  assert.equal(normalizeTargetDir('dst///'), 'dst');
+  assert.equal(normalizeTargetDir('/etc'), '/etc');
+  assert.equal(normalizeTargetDir('/etc/passwd'), '/etc/passwd');
+
+  // 4. 移动目标若通过工作区内 symlink 别名落盘到规范父目录，同时刷新规范目标父目录；全失败 DnD 保留 selectionAnchorKey。
+  const aliasBench = batchBench({
+    onBatchMove: () => ({
+      outcome: 'completed',
+      workspaceId: 'w1',
+      targetDir: 'alias_dst',
+      succeeded: [
+        {
+          workspaceId: 'w1',
+          fromPath: 'a.txt',
+          toPath: 'real_dst/a.txt',
+          fromAbsolute: '/ws/a.txt',
+          toAbsolute: '/ws/real_dst/a.txt',
+        },
+      ],
+      failed: [],
+      folded: [],
+    }),
+  });
+  await aliasBench.tree.attach('w1', '/ws');
+  aliasBench.calls.lists.length = 0;
+  aliasBench.tree.select('a.txt');
+  await aliasBench.tree.dropItems(selectedEntries(aliasBench.last()), 'w1', 'alias_dst');
+  const refreshed = aliasBench.calls.lists.map((c) => c.path);
+  assert.ok(refreshed.includes('alias_dst'));
+  assert.ok(refreshed.includes('real_dst'), 'canonical parentOf(moved.toPath) must also refresh');
+
+  const failBench = batchBench({
+    onBatchMove: () => ({
+      outcome: 'completed',
+      workspaceId: 'w1',
+      targetDir: 'dst',
+      succeeded: [],
+      failed: [{ workspaceId: 'w1', path: 'a.txt', outcome: { outcome: 'exists', path: 'dst/a.txt' } }],
+      folded: [],
+    }),
+  });
+  await failBench.tree.attach('w1', '/ws');
+  failBench.tree.select('a.txt');
+  assert.equal(failBench.last().selectionAnchorKey, 'a.txt');
+  await failBench.tree.dropItems(selectedEntries(failBench.last()), 'w1', 'dst');
+  assert.equal(failBench.last().selectionAnchorKey, 'a.txt', 'total-failure DnD preserves selectionAnchorKey');
 });

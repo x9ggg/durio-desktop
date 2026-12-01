@@ -4,7 +4,7 @@
 //! - 逐项在临发布前重新核对源 `object_id` 与目标目录身份，经 `begin_publication_for` 执行并按两段式写入 `file_operation` 表。
 
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::{Component, PathBuf};
 
 use durio_platform::DirectoryIdentity;
 use durio_protocol::app::{
@@ -15,11 +15,19 @@ use durio_protocol::app::{
 
 use super::{ProjectFiles, relative};
 
+/// 经同 Workspace 折叠后需要实际执行的活动条目及其规范化匹配键。
+struct ActiveItem {
+    item: BatchFileItem,
+    /// 与 `FoldedSpec.covered_by_key` 一致的匹配键（合法非空相对路径按 `Normal` 分量规范化，非法路径保留原串）。
+    key_path: String,
+}
+
 /// 一项被同 Workspace 内已选祖先涵盖（或重复选择）的待折叠条目。
 struct FoldedSpec {
     workspace_id: String,
     path: String,
     covered_by: String,
+    covered_by_key: String,
 }
 
 impl ProjectFiles {
@@ -65,25 +73,26 @@ impl ProjectFiles {
             self.snapshot_initial_target(request, &active)?;
 
         let mut succeeded = Vec::new();
+        let mut succeeded_keys: HashSet<(&str, &str)> = HashSet::new();
         let mut failed = Vec::new();
-        for (index, item) in active.iter().enumerate() {
-            before_item(index, item);
+        for (index, entry) in active.iter().enumerate() {
+            before_item(index, &entry.item);
             let outcome = self.move_one_in_batch(
-                item,
+                &entry.item,
                 &request.target_dir,
                 &mut expected_target_object,
                 &mut expected_target_identity,
             )?;
             match outcome {
-                Ok(moved) => succeeded.push(moved),
+                Ok(moved) => {
+                    succeeded_keys
+                        .insert((entry.item.workspace_id.as_str(), entry.key_path.as_str()));
+                    succeeded.push(moved);
+                }
                 Err(failure) => failed.push(failure),
             }
         }
 
-        let succeeded_keys: HashSet<(&str, &str)> = succeeded
-            .iter()
-            .map(|item| (item.workspace_id.as_str(), item.from_path.as_str()))
-            .collect();
         let folded = finish_folded(folded_specs, &succeeded_keys);
 
         Ok(BatchMoveOutcome::Completed {
@@ -99,7 +108,7 @@ impl ProjectFiles {
     fn snapshot_initial_target(
         &self,
         request: &BatchMoveRequest,
-        active: &[BatchFileItem],
+        active: &[ActiveItem],
     ) -> Result<(Option<String>, Option<DirectoryIdentity>), String> {
         let mut expected_object = request.target_dir_object.clone();
         let mut expected_identity = None;
@@ -215,18 +224,19 @@ impl ProjectFiles {
     ) -> Result<BatchDeleteOutcome, String> {
         let (active, folded_specs) = fold_batch_items(&request.items);
         let mut succeeded = Vec::new();
+        let mut succeeded_keys: HashSet<(&str, &str)> = HashSet::new();
         let mut failed = Vec::new();
-        for (index, item) in active.iter().enumerate() {
-            before_item(index, item);
-            match self.delete_one_in_batch(item)? {
-                Ok(deleted) => succeeded.push(deleted),
+        for (index, entry) in active.iter().enumerate() {
+            before_item(index, &entry.item);
+            match self.delete_one_in_batch(&entry.item)? {
+                Ok(deleted) => {
+                    succeeded_keys
+                        .insert((entry.item.workspace_id.as_str(), entry.key_path.as_str()));
+                    succeeded.push(deleted);
+                }
                 Err(failure) => failed.push(failure),
             }
         }
-        let succeeded_keys: HashSet<(&str, &str)> = succeeded
-            .iter()
-            .map(|item| (item.workspace_id.as_str(), item.path.as_str()))
-            .collect();
         let folded = finish_folded(folded_specs, &succeeded_keys);
         Ok(BatchDeleteOutcome {
             succeeded,
@@ -283,75 +293,100 @@ impl ProjectFiles {
     }
 }
 
-/// 按路径分量且严格限定同一 Workspace 折叠冗余子项（与精确重复项）：
+/// 按路径分量且严格限定同一 Workspace 折叠冗余子项（与规范化后的重复项）：
 /// - 只有合法的非空相对路径可以折叠同 Workspace 内以它为严格分量前缀的后代；
-/// - 同一项存在多个已选祖先时，绑定到最浅层的活动祖先（使 `ancestor_succeeded` 始终对应实际执行的祖先）；
+/// - 同一项（含重复出现的子项）存在多个已选祖先时，统一绑定到最浅层的活动祖先，确保 `ancestor_succeeded` 始终对应实际执行的祖先；
+/// - 规范化 `Normal` 路径分量，使 `dir` 与 `dir/`、`a//b` 等等价路径按同一键去重与匹配；
 /// - 跨 Workspace 同名路径绝不互相折叠；`dir` 绝不折叠 `dir-2/a.ts`。
-fn fold_batch_items(items: &[BatchFileItem]) -> (Vec<BatchFileItem>, Vec<FoldedSpec>) {
-    // 1. 先去重完全相同的 (workspace_id, path)，保留首次出现。
-    let mut seen: HashSet<(&str, &str)> = HashSet::new();
-    let mut unique: Vec<&BatchFileItem> = Vec::with_capacity(items.len());
-    let mut folded = Vec::new();
+fn fold_batch_items(items: &[BatchFileItem]) -> (Vec<ActiveItem>, Vec<FoldedSpec>) {
+    // 1. 先按 Workspace 收集全部合法非空相对路径的规范化候选，去重并按分量深度从浅到深排序。
+    let mut candidate_seen: HashSet<(&str, String)> = HashSet::new();
+    let mut candidates_by_ws: HashMap<&str, Vec<(String, usize)>> = HashMap::new();
     for item in items {
-        let key = (item.workspace_id.as_str(), item.path.as_str());
-        if seen.insert(key) {
-            unique.push(item);
-        } else {
-            folded.push(FoldedSpec {
-                workspace_id: item.workspace_id.clone(),
-                path: item.path.clone(),
-                covered_by: item.path.clone(),
-            });
-        }
-    }
-
-    // 2. 按 Workspace 收集可作为祖先的有效非空相对路径，并按分量深度从浅到深排序。
-    let mut candidates_by_ws: HashMap<&str, Vec<(&str, usize)>> = HashMap::new();
-    for item in &unique {
-        if let Some(depth) = valid_relative_depth(&item.path) {
+        if let Some((norm, depth)) = normalized_relative(&item.path)
+            && candidate_seen.insert((item.workspace_id.as_str(), norm.clone()))
+        {
             candidates_by_ws
                 .entry(item.workspace_id.as_str())
                 .or_default()
-                .push((item.path.as_str(), depth));
+                .push((norm, depth));
         }
     }
     for list in candidates_by_ws.values_mut() {
         list.sort_by_key(|(_, depth)| *depth);
     }
 
-    // 3. 对每个唯一项检查是否存在同 Workspace 内更浅的严格分量前缀祖先。
-    let mut active = Vec::with_capacity(unique.len());
-    for item in unique {
-        let Some(depth) = valid_relative_depth(&item.path) else {
-            active.push(item.clone());
-            continue;
-        };
-        let item_path = Path::new(&item.path);
-        let covering = candidates_by_ws
-            .get(item.workspace_id.as_str())
-            .and_then(|list| {
-                list.iter()
-                    .take_while(|(_, anc_depth)| *anc_depth < depth)
-                    .find(|(anc, _)| item_path.starts_with(Path::new(anc)))
-                    .map(|(anc, _)| (*anc).to_owned())
+    // 2. 单遍扫描：优先绑定同 Workspace 最浅层的严格分量前缀活动祖先，再对活动项本身按规范键去重。
+    let mut seen_active: HashSet<(String, String)> = HashSet::new();
+    let mut active = Vec::with_capacity(items.len());
+    let mut folded = Vec::new();
+    for item in items {
+        if let Some((norm, depth)) = normalized_relative(&item.path) {
+            let covering = candidates_by_ws
+                .get(item.workspace_id.as_str())
+                .and_then(|list| {
+                    list.iter()
+                        .take_while(|(_, anc_depth)| *anc_depth < depth)
+                        .find(|(anc, _)| is_strict_component_prefix(anc, &norm))
+                        .map(|(anc, _)| anc.clone())
+                });
+            if let Some(covered_by) = covering {
+                folded.push(FoldedSpec {
+                    workspace_id: item.workspace_id.clone(),
+                    path: item.path.clone(),
+                    covered_by_key: covered_by.clone(),
+                    covered_by,
+                });
+            } else if seen_active.insert((item.workspace_id.clone(), norm.clone())) {
+                active.push(ActiveItem {
+                    item: item.clone(),
+                    key_path: norm,
+                });
+            } else {
+                folded.push(FoldedSpec {
+                    workspace_id: item.workspace_id.clone(),
+                    path: item.path.clone(),
+                    covered_by_key: norm.clone(),
+                    covered_by: norm,
+                });
+            }
+        } else if seen_active.insert((item.workspace_id.clone(), item.path.clone())) {
+            active.push(ActiveItem {
+                item: item.clone(),
+                key_path: item.path.clone(),
             });
-        if let Some(covered_by) = covering {
+        } else {
             folded.push(FoldedSpec {
                 workspace_id: item.workspace_id.clone(),
                 path: item.path.clone(),
-                covered_by,
+                covered_by: item.path.clone(),
+                covered_by_key: item.path.clone(),
             });
-        } else {
-            active.push(item.clone());
         }
     }
     (active, folded)
 }
 
-fn valid_relative_depth(path: &str) -> Option<usize> {
+/// 将 `relative(path)` 接受的非空相对路径规范化为 `/` 连接的 `Normal` 分量序列并返回深度。
+fn normalized_relative(path: &str) -> Option<(String, usize)> {
     let rel = relative(path)?;
-    let depth = rel.components().count();
-    (depth > 0).then_some(depth)
+    let parts: Vec<&str> = rel
+        .components()
+        .map(|c| match c {
+            Component::Normal(s) => s.to_str(),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    if parts.is_empty() {
+        return None;
+    }
+    Some((parts.join("/"), parts.len()))
+}
+
+fn is_strict_component_prefix(ancestor: &str, descendant: &str) -> bool {
+    descendant.len() > ancestor.len()
+        && descendant.starts_with(ancestor)
+        && descendant.as_bytes()[ancestor.len()] == b'/'
 }
 
 fn finish_folded(
@@ -361,8 +396,8 @@ fn finish_folded(
     specs
         .into_iter()
         .map(|spec| {
-            let ancestor_succeeded =
-                succeeded_keys.contains(&(spec.workspace_id.as_str(), spec.covered_by.as_str()));
+            let ancestor_succeeded = succeeded_keys
+                .contains(&(spec.workspace_id.as_str(), spec.covered_by_key.as_str()));
             BatchFoldedItem {
                 workspace_id: spec.workspace_id,
                 path: spec.path,

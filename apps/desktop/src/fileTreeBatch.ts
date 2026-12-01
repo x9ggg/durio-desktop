@@ -1,6 +1,7 @@
 // 文件树多选折叠、目录边界分类（普通目录／嵌套仓库／已登记子工作目录）、集中 busy／脏标签确认与批量汇报（票 158，纯函数）。
 import type {
   BatchDeleteOutcome,
+  BatchFileItem,
   BatchMoveOutcome,
   FileOperationOutcome,
   GitTreeStatus,
@@ -12,6 +13,17 @@ export type SelectedTreeItem = {
   workspaceId: string | undefined;
   path: string;
   entry: TreeEntry;
+};
+
+export type FoldedTreeItem = {
+  item: SelectedTreeItem;
+  coveredBy: string;
+};
+
+export type FoldedSkippedDetail = {
+  workspaceId: string;
+  path: string;
+  coveredBy: string;
 };
 
 export type DirectoryBoundary = 'directory' | 'nestedRepo' | 'subWorkspace';
@@ -52,7 +64,7 @@ export type BatchOperationReport = {
   kind: 'move' | 'delete';
   succeededCount: number;
   failed: BatchFailureDetail[];
-  foldedSkipped: Array<{ workspaceId: string; path: string; coveredBy: string }>;
+  foldedSkipped: FoldedSkippedDetail[];
   summary: string;
 };
 
@@ -62,63 +74,152 @@ export function isStrictComponentPrefix(ancestor: string, descendant: string): b
   return descendant.startsWith(`${ancestor}/`);
 }
 
+/** 规范化相对路径分量（去除多余 `/`）；空串、`.`、`..` 或绝对路径返回 undefined。 */
+function normalizedRelativePath(path: string): { norm: string; depth: number } | undefined {
+  if (!path || path.startsWith('/')) return undefined;
+  const parts = path.split('/').filter((segment) => segment !== '' && segment !== '.');
+  if (parts.length === 0 || parts.some((segment) => segment === '..')) return undefined;
+  return { norm: parts.join('/'), depth: parts.length };
+}
+
 /**
  * 按路径分量且严格限定同一 Workspace 折叠已被选中父目录涵盖的冗余子项（与宿主 `fold_batch_items` 规则同源）：
- * - 重复选择的同一项折叠到自身；
- * - 同 Workspace 下存在更浅层选中祖先时绑定到最浅层活动祖先；
+ * - 同一项（含重复出现的子项）存在同 Workspace 更浅层选中祖先时，统一绑定到最浅层活动祖先；
+ * - 无更浅祖先的重复选择折叠到自身活动项；
  * - 跨 Workspace 同名路径绝不互相折叠。
  */
 export function foldSelectedItems(items: ReadonlyArray<SelectedTreeItem>): {
   effective: SelectedTreeItem[];
-  folded: Array<{ item: SelectedTreeItem; coveredBy: string }>;
+  folded: FoldedTreeItem[];
 } {
-  const seen = new Set<string>();
-  const unique: SelectedTreeItem[] = [];
-  const folded: Array<{ item: SelectedTreeItem; coveredBy: string }> = [];
-
-  for (const item of items) {
-    const id = `${item.workspaceId ?? ''}\0${item.path}`;
-    if (seen.has(id)) {
-      folded.push({ item, coveredBy: item.path });
-      continue;
-    }
-    seen.add(id);
-    unique.push(item);
-  }
-
+  const candidateSeen = new Set<string>();
   const byWs = new Map<string, Array<{ path: string; depth: number }>>();
-  for (const item of unique) {
-    if (!item.path) continue;
+  for (const item of items) {
+    const parsed = normalizedRelativePath(item.path);
+    if (!parsed) continue;
     const wsKey = item.workspaceId ?? '';
-    const depth = item.path.split('/').length;
+    const id = `${wsKey}\0${parsed.norm}`;
+    if (candidateSeen.has(id)) continue;
+    candidateSeen.add(id);
     const list = byWs.get(wsKey) ?? [];
-    list.push({ path: item.path, depth });
+    list.push({ path: parsed.norm, depth: parsed.depth });
     byWs.set(wsKey, list);
   }
   for (const list of byWs.values()) {
     list.sort((a, b) => a.depth - b.depth);
   }
 
+  const seenActive = new Set<string>();
   const effective: SelectedTreeItem[] = [];
-  for (const item of unique) {
+  const folded: FoldedTreeItem[] = [];
+  for (const item of items) {
     const wsKey = item.workspaceId ?? '';
-    const depth = item.path ? item.path.split('/').length : 0;
-    const candidates = byWs.get(wsKey) ?? [];
-    const ancestor = candidates.find((cand) => cand.depth < depth && isStrictComponentPrefix(cand.path, item.path));
-    if (ancestor) {
-      folded.push({ item, coveredBy: ancestor.path });
+    const parsed = normalizedRelativePath(item.path);
+    if (parsed) {
+      const candidates = byWs.get(wsKey) ?? [];
+      const ancestor = candidates.find(
+        (cand) => cand.depth < parsed.depth && isStrictComponentPrefix(cand.path, parsed.norm),
+      );
+      if (ancestor) {
+        folded.push({ item, coveredBy: ancestor.path });
+        continue;
+      }
+      const id = `${wsKey}\0${parsed.norm}`;
+      if (seenActive.has(id)) {
+        folded.push({ item, coveredBy: parsed.norm });
+      } else {
+        seenActive.add(id);
+        effective.push(item);
+      }
     } else {
-      effective.push(item);
+      const id = `${wsKey}\0${item.path}`;
+      if (seenActive.has(id)) {
+        folded.push({ item, coveredBy: item.path });
+      } else {
+        seenActive.add(id);
+        effective.push(item);
+      }
     }
   }
   return { effective, folded };
 }
 
-/** 规范化用户输入的目标目录相对路径（空串、`.`、`/` 均表示根目录）。 */
+/** 供无批量宿主端点时的退化路径复用，与 Rust `fold_batch_items` 保持一致的祖先优先折叠。 */
+export function foldBatchFileItems(items: ReadonlyArray<BatchFileItem>): {
+  active: Array<{ item: BatchFileItem; keyPath: string }>;
+  folded: Array<{ workspaceId: string; path: string; coveredBy: string; coveredByKey: string }>;
+} {
+  const candidateSeen = new Set<string>();
+  const byWs = new Map<string, Array<{ path: string; depth: number }>>();
+  for (const item of items) {
+    const parsed = normalizedRelativePath(item.path);
+    if (!parsed) continue;
+    const id = `${item.workspaceId}\0${parsed.norm}`;
+    if (candidateSeen.has(id)) continue;
+    candidateSeen.add(id);
+    const list = byWs.get(item.workspaceId) ?? [];
+    list.push({ path: parsed.norm, depth: parsed.depth });
+    byWs.set(item.workspaceId, list);
+  }
+  for (const list of byWs.values()) {
+    list.sort((a, b) => a.depth - b.depth);
+  }
+
+  const seenActive = new Set<string>();
+  const active: Array<{ item: BatchFileItem; keyPath: string }> = [];
+  const folded: Array<{ workspaceId: string; path: string; coveredBy: string; coveredByKey: string }> = [];
+  for (const item of items) {
+    const parsed = normalizedRelativePath(item.path);
+    if (parsed) {
+      const candidates = byWs.get(item.workspaceId) ?? [];
+      const ancestor = candidates.find(
+        (cand) => cand.depth < parsed.depth && isStrictComponentPrefix(cand.path, parsed.norm),
+      );
+      if (ancestor) {
+        folded.push({
+          workspaceId: item.workspaceId,
+          path: item.path,
+          coveredBy: ancestor.path,
+          coveredByKey: ancestor.path,
+        });
+        continue;
+      }
+      const id = `${item.workspaceId}\0${parsed.norm}`;
+      if (seenActive.has(id)) {
+        folded.push({
+          workspaceId: item.workspaceId,
+          path: item.path,
+          coveredBy: parsed.norm,
+          coveredByKey: parsed.norm,
+        });
+      } else {
+        seenActive.add(id);
+        active.push({ item, keyPath: parsed.norm });
+      }
+    } else {
+      const id = `${item.workspaceId}\0${item.path}`;
+      if (seenActive.has(id)) {
+        folded.push({
+          workspaceId: item.workspaceId,
+          path: item.path,
+          coveredBy: item.path,
+          coveredByKey: item.path,
+        });
+      } else {
+        seenActive.add(id);
+        active.push({ item, keyPath: item.path });
+      }
+    }
+  }
+  return { active, folded };
+}
+
+/** 规范化用户输入的目标目录相对路径（空串、`.`、单独 `/` 表示根目录；保留任意以 `/` 开头的绝对路径交由宿主拒绝）。 */
 export function normalizeTargetDir(raw: string): string {
-  const trimmed = raw.trim().replace(/^\/+|\/+$/g, '');
-  if (trimmed === '' || trimmed === '.') return '';
-  return trimmed;
+  const trimmed = raw.trim();
+  if (trimmed === '' || trimmed === '.' || trimmed === '/') return '';
+  if (trimmed.startsWith('/')) return trimmed;
+  return trimmed.replace(/\/+$/, '');
 }
 
 /**
@@ -191,6 +292,56 @@ export function sameGitRepository(
     return false;
   }
   return fromOwner === toOwner;
+}
+
+/**
+ * 判断同一 Workspace 内源路径与目标目录是否跨越 Git 仓库边界（供「移动到…」标注「不同 Git 仓库」）：
+ * - Git 状态未知或读取失败返回 `'unknown'`；
+ * - 无论工作目录本身是否为 Git 仓库，只有两端所属的最深嵌套仓库根不同时才跨越边界；
+ *   因此在非 Git 工作目录的两个普通目录之间移动返回 `false`，不误报「不同 Git 仓库」。
+ */
+export function crossesGitRepositoryBoundary(
+  gitStatus: GitTreeStatus | undefined,
+  fromPath: string,
+  targetDir: string,
+): boolean | 'unknown' {
+  if (!gitStatus || gitStatus.state === 'failed') return 'unknown';
+  const fromOwner = nestedRepoOwner(gitStatus.nested, fromPath);
+  const toOwner = nestedRepoOwner(gitStatus.nested, targetDir);
+  return fromOwner !== toOwner;
+}
+
+/** 选择「移动到…」候选列表的默认高亮索引：优先首个可用项，全禁用时退回 0，空列表返回 -1。 */
+export function defaultMoveCandidateIndex(candidates: ReadonlyArray<MoveTargetCandidate>): number {
+  if (candidates.length === 0) return -1;
+  const enabled = candidates.findIndex((c) => !c.disabledReason);
+  return Math.max(enabled, 0);
+}
+
+/**
+ * 解析「移动到…」对话框的提交动作（票 158）：
+ * - 有匹配候选且当前高亮项可用 -> 提交该候选路径与对象身份；
+ * - 有匹配候选但当前高亮项已禁用 -> 阻止提交（绝不静默回退到原始 `query` 误移入根目录）；
+ * - 仅当无任何匹配候选时，才提交用户手动输入的原始路径 `query`。
+ */
+export function resolveMoveDialogSubmission(
+  candidates: ReadonlyArray<MoveTargetCandidate>,
+  activeIndex: number,
+  query: string,
+): { kind: 'submit'; targetDir: string; targetDirObject?: string } | { kind: 'blocked'; reason: string } {
+  if (candidates.length > 0) {
+    const idx = Math.max(0, Math.min(activeIndex, candidates.length - 1));
+    const active = candidates[idx]!;
+    if (active.disabledReason) {
+      return { kind: 'blocked', reason: active.disabledReason };
+    }
+    return {
+      kind: 'submit',
+      targetDir: active.path,
+      ...(active.object !== undefined ? { targetDirObject: active.object } : {}),
+    };
+  }
+  return { kind: 'submit', targetDir: query };
 }
 
 export function busyHitKey(hit: BusyHit): string {
@@ -283,6 +434,7 @@ export function buildBatchMoveReport(
   outcome: Extract<BatchMoveOutcome, { outcome: 'completed' }>,
   withheld: ReadonlyArray<BatchFailureDetail>,
   outcomeText: (o: Exclude<FileOperationOutcome, { outcome: 'done' }>) => string,
+  extraFoldedSkipped: ReadonlyArray<FoldedSkippedDetail> = [],
 ): { tone: 'ok' | 'active' | 'err'; summary: string; report?: BatchOperationReport } {
   const failed: BatchFailureDetail[] = [
     ...outcome.failed.map((f) => ({
@@ -292,9 +444,12 @@ export function buildBatchMoveReport(
     })),
     ...withheld,
   ];
-  const foldedSkipped = outcome.folded
-    .filter((f) => !f.ancestorSucceeded)
-    .map((f) => ({ workspaceId: f.workspaceId, path: f.path, coveredBy: f.coveredBy }));
+  const foldedSkipped: FoldedSkippedDetail[] = [
+    ...outcome.folded
+      .filter((f) => !f.ancestorSucceeded)
+      .map((f) => ({ workspaceId: f.workspaceId, path: f.path, coveredBy: f.coveredBy })),
+    ...extraFoldedSkipped,
+  ];
   const targetLabel = outcome.targetDir || '根目录';
   const okCount = outcome.succeeded.length;
 
@@ -309,10 +464,11 @@ export function buildBatchMoveReport(
   const reasons = failed.map((f) => `${f.path}：${f.reason}`);
   const foldedNotes = foldedSkipped.map((f) => `${f.path}（父目录 ${f.coveredBy} 未移动，已跳过）`);
   const detailText = [...reasons, ...foldedNotes].join('；');
+  const issueCount = failed.length + foldedSkipped.length;
   const summary =
     okCount > 0
-      ? `部分移动完成：已移动 ${okCount} 项到 ${targetLabel}，${failed.length} 项失败／跳过（${detailText}）`
-      : `未能移动（${failed.length} 项失败／跳过）：${detailText}`;
+      ? `部分移动完成：已移动 ${okCount} 项到 ${targetLabel}，${issueCount} 项失败／跳过（${detailText}）`
+      : `未能移动（${issueCount} 项失败／跳过）：${detailText}`;
   return {
     tone: okCount > 0 ? 'active' : 'err',
     summary,
@@ -330,6 +486,7 @@ export function buildBatchDeleteReport(
   outcome: BatchDeleteOutcome,
   withheld: ReadonlyArray<BatchFailureDetail>,
   outcomeText: (o: Exclude<FileOperationOutcome, { outcome: 'done' }>) => string,
+  extraFoldedSkipped: ReadonlyArray<FoldedSkippedDetail> = [],
 ): { tone: 'ok' | 'active' | 'err'; summary: string; report?: BatchOperationReport } {
   const failed: BatchFailureDetail[] = [
     ...outcome.failed.map((f) => ({
@@ -339,9 +496,12 @@ export function buildBatchDeleteReport(
     })),
     ...withheld,
   ];
-  const foldedSkipped = outcome.folded
-    .filter((f) => !f.ancestorSucceeded)
-    .map((f) => ({ workspaceId: f.workspaceId, path: f.path, coveredBy: f.coveredBy }));
+  const foldedSkipped: FoldedSkippedDetail[] = [
+    ...outcome.folded
+      .filter((f) => !f.ancestorSucceeded)
+      .map((f) => ({ workspaceId: f.workspaceId, path: f.path, coveredBy: f.coveredBy })),
+    ...extraFoldedSkipped,
+  ];
   const okCount = outcome.succeeded.length;
 
   if (failed.length === 0 && foldedSkipped.length === 0) {
@@ -355,10 +515,11 @@ export function buildBatchDeleteReport(
   const reasons = failed.map((f) => `${f.path}：${f.reason}`);
   const foldedNotes = foldedSkipped.map((f) => `${f.path}（父目录 ${f.coveredBy} 未删除，已跳过）`);
   const detailText = [...reasons, ...foldedNotes].join('；');
+  const issueCount = failed.length + foldedSkipped.length;
   const summary =
     okCount > 0
-      ? `部分移到废纸篓：已移入 ${okCount} 项（可在访达中恢复），${failed.length} 项失败／跳过（${detailText}）`
-      : `未能移到废纸篓（${failed.length} 项失败／跳过）：${detailText}`;
+      ? `部分移到废纸篓：已移入 ${okCount} 项（可在访达中恢复），${issueCount} 项失败／跳过（${detailText}）`
+      : `未能移到废纸篓（${issueCount} 项失败／跳过）：${detailText}`;
   return {
     tone: okCount > 0 ? 'active' : 'err',
     summary,

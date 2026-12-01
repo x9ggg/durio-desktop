@@ -27,6 +27,7 @@ import {
 } from '@durio/protocol';
 import { unsavedUnder, type Editor, type EditorState } from './editorView.ts';
 import {
+  defaultMoveCandidateIndex,
   dialogView,
   dragItemsForRow,
   dropTargetOf,
@@ -37,6 +38,7 @@ import {
   isRowFocused,
   moveTargetCandidates,
   noticeText,
+  resolveMoveDialogSubmission,
   selectedEntries,
   selectedTarget,
   treeRows,
@@ -402,7 +404,8 @@ function FileTree({
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium text-err">
               {state.batchReport.kind === 'move' ? '批量移动明细' : '批量移到废纸篓明细'}（成功{' '}
-              {state.batchReport.succeededCount} 项，失败／跳过 {state.batchReport.failed.length} 项）
+              {state.batchReport.succeededCount} 项，失败／跳过{' '}
+              {state.batchReport.failed.length + state.batchReport.foldedSkipped.length} 项）
             </span>
             <button type="button" onClick={tree.dismissBatchReport} className={BUTTON}>
               关闭
@@ -430,11 +433,15 @@ function FileTree({
         aria-multiselectable={true}
         tabIndex={0}
         onKeyDown={(e) => {
-          void tree
-            .treeKey({ key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })
-            .then((handled) => {
-              if (handled) e.preventDefault();
-            });
+          const target = e.target as HTMLElement | null;
+          if ((e.key === 'Enter' || e.key === ' ') && target?.closest('[data-tree-aux-action]')) return;
+          const result = tree.treeKey({
+            key: e.key,
+            metaKey: e.metaKey,
+            ctrlKey: e.ctrlKey,
+            shiftKey: e.shiftKey,
+          });
+          if (result.handled) e.preventDefault();
         }}
         onDragOver={(e) => {
           if (!dragItems || multi || !state.workspaceId) return;
@@ -836,6 +843,7 @@ function TreeRow({
           onSelectWorkspace && (
             <button
               type="button"
+              data-tree-aux-action="true"
               onClick={() => void onSelectWorkspace(row.workspaceId)}
               className="shrink-0 rounded border border-line px-1.5 py-0.5 font-sans text-[10px] text-primary hover:bg-subtle"
             >
@@ -880,17 +888,15 @@ function MoveTargetDialog({
   tree: Tree;
 }) {
   const [query, setQuery] = useState(view.value);
-  const [activeIndex, setActiveIndex] = useState(0);
   const candidates = moveTargetCandidates(state, query, gitStatus);
-  const safeIndex = candidates.length > 0 ? Math.min(activeIndex, candidates.length - 1) : -1;
+  const [activeIndex, setActiveIndex] = useState(() => defaultMoveCandidateIndex(candidates));
+  const safeIndex = candidates.length > 0 ? Math.max(0, Math.min(activeIndex, candidates.length - 1)) : -1;
   const activeCandidate = safeIndex >= 0 ? candidates[safeIndex] : undefined;
+  const submission = resolveMoveDialogSubmission(candidates, safeIndex, query);
 
   const submitCurrent = () => {
-    if (activeCandidate && !activeCandidate.disabledReason) {
-      void tree.submitMove(activeCandidate.path, activeCandidate.object);
-      return;
-    }
-    void tree.submitMove(query);
+    if (submission.kind !== 'submit') return;
+    void tree.submitMove(submission.targetDir, submission.targetDirObject);
   };
 
   return (
@@ -909,7 +915,7 @@ function MoveTargetDialog({
         }
         if (e.key === 'ArrowDown' && candidates.length > 0) {
           e.preventDefault();
-          setActiveIndex((idx) => Math.min(candidates.length - 1, idx + 1));
+          setActiveIndex((idx) => Math.min(candidates.length - 1, Math.max(0, idx) + 1));
           return;
         }
         if (e.key === 'ArrowUp' && candidates.length > 0) {
@@ -918,8 +924,13 @@ function MoveTargetDialog({
           return;
         }
         if (e.key === 'ArrowRight' && activeCandidate?.expandable) {
-          e.preventDefault();
-          void tree.expandMoveTarget(activeCandidate.path);
+          const input = e.target instanceof HTMLInputElement ? e.target : null;
+          const atEnd =
+            !input || (input.selectionStart === input.value.length && input.selectionEnd === input.value.length);
+          if (atEnd) {
+            e.preventDefault();
+            void tree.expandMoveTarget(activeCandidate.path);
+          }
         }
       }}
       className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
@@ -933,8 +944,9 @@ function MoveTargetDialog({
         autoFocus
         value={query}
         onChange={(e) => {
-          setQuery(e.target.value);
-          setActiveIndex(0);
+          const nextQuery = e.target.value;
+          setQuery(nextQuery);
+          setActiveIndex(defaultMoveCandidateIndex(moveTargetCandidates(state, nextQuery, gitStatus)));
         }}
         className="rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
       />
@@ -993,7 +1005,7 @@ function MoveTargetDialog({
         )}
       </div>
       <div className="flex gap-2">
-        <button type="submit" disabled={working} className={BUTTON}>
+        <button type="submit" disabled={working || submission.kind === 'blocked'} className={BUTTON}>
           {view.confirm}
         </button>
         <button type="button" onClick={tree.cancel} className={BUTTON}>

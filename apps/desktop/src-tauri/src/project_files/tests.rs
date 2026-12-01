@@ -2331,3 +2331,247 @@ async fn batch_delete_folds_within_same_workspace_only_and_handles_partial_succe
     );
     assert!(!root_b.join("dir/a.ts").exists(), "ws_b dir/a.ts trashed");
 }
+
+#[tokio::test]
+async fn batch_folding_binds_duplicate_descendants_to_shallowest_active_ancestor() {
+    use durio_protocol::app::{
+        BatchDeleteRequest, BatchFileItem, BatchMoveOutcome, BatchMoveRequest,
+    };
+
+    let fx = fx().await;
+    fx.put("dir/a.ts", b"a");
+    fx.put("dir/sub/b.ts", b"b");
+    fx.dir("dst");
+    let ws_id = fx.workbench.current().unwrap().unwrap().workspace.id;
+
+    // 1. 批量移动：父目录成功时，重复出现的子项与多层后代全部绑定到最浅层活动祖先 "dir" 且 ancestor_succeeded == true。
+    let dir_obj = fx.object("dir");
+    let a_obj = fx.object("dir/a.ts");
+    let sub_obj = fx.object("dir/sub");
+    let b_obj = fx.object("dir/sub/b.ts");
+    let BatchMoveOutcome::Completed {
+        succeeded,
+        failed,
+        folded,
+        ..
+    } = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_id.clone(),
+            target_workspace_id: ws_id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: None,
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir".to_owned(),
+                    object: dir_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/a.ts".to_owned(),
+                    object: a_obj.clone(),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/a.ts".to_owned(),
+                    object: a_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/sub".to_owned(),
+                    object: sub_obj,
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/sub/b.ts".to_owned(),
+                    object: b_obj.clone(),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/sub/b.ts".to_owned(),
+                    object: b_obj,
+                },
+            ],
+        })
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert!(failed.is_empty());
+    assert_eq!(folded.len(), 5);
+    for item in &folded {
+        assert_eq!(item.covered_by, "dir");
+        assert!(
+            item.ancestor_succeeded,
+            "every duplicate/nested child must reflect succeeded active ancestor: {item:?}"
+        );
+    }
+
+    // 2. 批量删除：父目录失败时，所有重复子项同样统一绑定到 "dir" 且 ancestor_succeeded == false。
+    fx.trash_fails.store(true, Ordering::SeqCst);
+    let del = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dst/dir".to_owned(),
+                    object: fx.object("dst/dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dst/dir/a.ts".to_owned(),
+                    object: fx.object("dst/dir/a.ts"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dst/dir/a.ts".to_owned(),
+                    object: fx.object("dst/dir/a.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    fx.trash_fails.store(false, Ordering::SeqCst);
+    assert!(del.succeeded.is_empty());
+    assert_eq!(del.failed.len(), 1);
+    assert_eq!(del.folded.len(), 2);
+    for item in &del.folded {
+        assert_eq!(item.covered_by, "dst/dir");
+        assert!(!item.ancestor_succeeded);
+    }
+}
+
+#[tokio::test]
+async fn batch_folding_normalizes_non_canonical_slashes_and_matches_symlink_alias_ancestors() {
+    use durio_protocol::app::{
+        BatchDeleteRequest, BatchFileItem, BatchMoveOutcome, BatchMoveRequest,
+    };
+
+    let fx = fx().await;
+    fx.put("dir/a.ts", b"a");
+    fx.put("dir2/b.ts", b"b");
+    fx.put("real/sub/x.ts", b"x");
+    fx.put("mv_dir/c.ts", b"c");
+    fx.dir("dst");
+    symlink("real", fx.ws.join("alias")).unwrap();
+    let ws_id = fx.workbench.current().unwrap().unwrap().workspace.id;
+
+    // 1. batch_delete：["dir", "dir/", "dir//a.ts"] 按规范路径去重折叠，不因重复进入 active 而报 Changed。
+    let del_slashes = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir".to_owned(),
+                    object: fx.object("dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir/".to_owned(),
+                    object: fx.object("dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir//a.ts".to_owned(),
+                    object: fx.object("dir/a.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(del_slashes.succeeded.len(), 1);
+    assert!(del_slashes.failed.is_empty());
+    assert_eq!(del_slashes.folded.len(), 2);
+    for item in &del_slashes.folded {
+        assert_eq!(item.covered_by, "dir");
+        assert!(item.ancestor_succeeded);
+    }
+
+    // 2. batch_delete：尾斜杠父项 ["dir2/", "dir2/b.ts"] 成功后，被折叠子项 ancestor_succeeded == true。
+    let del_trailing = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir2/".to_owned(),
+                    object: fx.object("dir2"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "dir2/b.ts".to_owned(),
+                    object: fx.object("dir2/b.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(del_trailing.succeeded.len(), 1);
+    assert!(del_trailing.failed.is_empty());
+    assert_eq!(del_trailing.folded.len(), 1);
+    assert_eq!(del_trailing.folded[0].covered_by, "dir2");
+    assert!(del_trailing.folded[0].ancestor_succeeded);
+
+    // 3. batch_delete：经工作区内 symlink 别名删除 ["alias/sub", "alias/sub/x.ts"]，即使返回规范路径 "real/sub"，
+    //    折叠子项仍按执行祖先键准确标记 ancestor_succeeded == true。
+    let del_alias = fx
+        .files
+        .batch_delete(&BatchDeleteRequest {
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "alias/sub".to_owned(),
+                    object: fx.object("real/sub"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "alias/sub/x.ts".to_owned(),
+                    object: fx.object("real/sub/x.ts"),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(del_alias.succeeded.len(), 1);
+    assert_eq!(del_alias.succeeded[0].path, "real/sub");
+    assert!(del_alias.failed.is_empty());
+    assert_eq!(del_alias.folded.len(), 1);
+    assert_eq!(del_alias.folded[0].covered_by, "alias/sub");
+    assert!(del_alias.folded[0].ancestor_succeeded);
+
+    // 4. batch_move：尾斜杠与重斜杠 ["mv_dir/", "mv_dir//c.ts"] 同样按规范键匹配成功祖先。
+    let BatchMoveOutcome::Completed {
+        succeeded,
+        failed,
+        folded,
+        ..
+    } = fx
+        .files
+        .batch_move(&BatchMoveRequest {
+            source_workspace_id: ws_id.clone(),
+            target_workspace_id: ws_id.clone(),
+            target_dir: "dst".to_owned(),
+            target_dir_object: None,
+            items: vec![
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "mv_dir/".to_owned(),
+                    object: fx.object("mv_dir"),
+                },
+                BatchFileItem {
+                    workspace_id: ws_id.clone(),
+                    path: "mv_dir//c.ts".to_owned(),
+                    object: fx.object("mv_dir/c.ts"),
+                },
+            ],
+        })
+        .unwrap()
+    else {
+        panic!("completed");
+    };
+    assert_eq!(succeeded.len(), 1);
+    assert!(failed.is_empty());
+    assert_eq!(folded.len(), 1);
+    assert_eq!(folded[0].covered_by, "mv_dir");
+    assert!(folded[0].ancestor_succeeded);
+}

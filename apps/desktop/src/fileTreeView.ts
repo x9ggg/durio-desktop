@@ -24,18 +24,24 @@ import {
   buildBatchMoveReport,
   busyHitKey,
   collectBusyHits,
+  crossesGitRepositoryBoundary,
+  defaultMoveCandidateIndex,
   directoryBoundary,
+  foldBatchFileItems,
   foldSelectedItems,
   formatPathSummary,
   isStrictComponentPrefix,
   normalizeTargetDir,
   partitionByConfirmedBusy,
+  resolveMoveDialogSubmission,
   sameGitRepository,
   type BatchFailureDetail,
   type BatchOperationReport,
   type BusyHit,
   type DirectoryBoundary,
   type DirectoryBoundaryInfo,
+  type FoldedSkippedDetail,
+  type FoldedTreeItem,
   type MoveTargetCandidate,
   type SelectedTreeItem,
 } from './fileTreeBatch.ts';
@@ -46,16 +52,28 @@ import { createWatchCoalescer, type WatchCoalescer } from './watchCoalesce.ts';
 import { describeDirectory } from './workspaceView.ts';
 
 export {
+  crossesGitRepositoryBoundary,
+  defaultMoveCandidateIndex,
   directoryBoundary,
   foldSelectedItems,
   normalizeTargetDir,
+  resolveMoveDialogSubmission,
   sameGitRepository,
   type BatchFailureDetail,
   type BatchOperationReport,
   type DirectoryBoundary,
   type DirectoryBoundaryInfo,
+  type FoldedSkippedDetail,
+  type FoldedTreeItem,
   type MoveTargetCandidate,
   type SelectedTreeItem,
+};
+
+export type TreeKeyResult = {
+  /** 是否在当前事件派发周期内同步消费该按键（用于同步调用 `event.preventDefault()`）。 */
+  handled: boolean;
+  /** 若按键触发了目录展开／折叠或打开文件，等待其完成的 Promise。 */
+  done: Promise<void>;
 };
 
 export type Listing =
@@ -83,12 +101,13 @@ export type TreeDialog =
       unsaved: string[];
       problem?: string;
       busy?: string;
+      busyAll?: string[];
       confirmedBusyKeys?: string[];
     }
   | {
       kind: 'batchDelete';
       items: SelectedTreeItem[];
-      foldedCount: number;
+      folded: FoldedTreeItem[];
       unsaved: string[];
       busy: string[];
       confirmedBusyKeys: string[];
@@ -98,7 +117,7 @@ export type TreeDialog =
       kind: 'move';
       workspaceId?: string;
       items: SelectedTreeItem[];
-      foldedCount: number;
+      folded: FoldedTreeItem[];
       targetDir: string;
       targetDirObject?: string;
       unsaved: string[];
@@ -780,16 +799,20 @@ function contextSelectRow(s: Session, row: Extract<Row, { kind: 'entry' | 'root'
   selectSingle(s, row.path, row.workspaceId ?? activeWorkspaceOf(s.state));
 }
 
-async function handleTreeKey(
+const RESOLVED = Promise.resolve();
+const NOT_HANDLED: TreeKeyResult = { handled: false, done: RESOLVED };
+const HANDLED_SYNC = (done: Promise<void> = RESOLVED): TreeKeyResult => ({ handled: true, done });
+
+function handleTreeKey(
   s: Session,
   event: { key: string; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean },
-): Promise<boolean> {
+): TreeKeyResult {
   const meta = !!(event.metaKey || event.ctrlKey);
   const lower = event.key.toLowerCase();
   if (event.key === 'Escape') {
     if (s.state.dialog) {
       update(s, { dialog: undefined });
-      return true;
+      return HANDLED_SYNC();
     }
     const keys = selectedItemKeys(s.state);
     if (keys.length > 1) {
@@ -797,21 +820,21 @@ async function handleTreeKey(
       const item = entryByKey(s.state, keep);
       if (item) selectSingle(s, item.path, item.workspaceId);
       else update(s, { selected: undefined, selectedKeys: [], selectionAnchorKey: undefined });
-      return true;
+      return HANDLED_SYNC();
     }
-    return false;
+    return NOT_HANDLED;
   }
-  if (s.state.dialog) return false;
+  if (s.state.dialog) return NOT_HANDLED;
 
   if (meta && event.shiftKey && lower === 'm') {
     startMove(s);
-    return true;
+    return HANDLED_SYNC();
   }
   if (meta && lower === 'a') {
     const entries = treeRows(s.state).filter((r): r is Extract<Row, { kind: 'entry' }> => r.kind === 'entry');
     const targetWs = activeWorkspaceOf(s.state);
     const inWs = isMultiRootTree(s.state) ? entries.filter((r) => r.workspaceId === targetWs) : entries;
-    if (inWs.length === 0) return true;
+    if (inWs.length === 0) return HANDLED_SYNC();
     const keys = inWs.map((r) => r.key);
     const last = inWs.at(-1)!;
     update(s, {
@@ -821,14 +844,14 @@ async function handleTreeKey(
       selectionAnchorKey: keys[0],
       focusedKey: last.key,
     });
-    return true;
+    return HANDLED_SYNC();
   }
   if (event.key === 'Backspace' || event.key === 'Delete') {
     if (selectedEntries(s.state).length > 0) {
       startDelete(s);
-      return true;
+      return HANDLED_SYNC();
     }
-    return false;
+    return NOT_HANDLED;
   }
   if (event.key === 'F2') {
     if (selectedEntries(s.state).length === 1) {
@@ -837,15 +860,15 @@ async function handleTreeKey(
         entry,
         ...(workspaceId !== undefined ? { workspaceId } : {}),
       }));
-      return true;
+      return HANDLED_SYNC();
     }
-    return false;
+    return NOT_HANDLED;
   }
 
   const focusable = treeRows(s.state).filter(
     (r): r is Extract<Row, { kind: 'root' | 'entry' }> => r.kind === 'root' || r.kind === 'entry',
   );
-  if (focusable.length === 0) return false;
+  if (focusable.length === 0) return NOT_HANDLED;
   const focusKey =
     s.state.focusedKey ??
     selectedItemKeys(s.state).at(-1) ??
@@ -858,13 +881,13 @@ async function handleTreeKey(
     const step = event.key === 'ArrowDown' ? 1 : -1;
     if (event.shiftKey) {
       const entries = focusable.filter((r): r is Extract<Row, { kind: 'entry' }> => r.kind === 'entry');
-      if (entries.length === 0) return true;
+      if (entries.length === 0) return HANDLED_SYNC();
       const entryIdx = focusKey ? entries.findIndex((r) => r.key === focusKey) : -1;
       const nextIdx =
         entryIdx < 0 ? (step > 0 ? 0 : entries.length - 1) : Math.max(0, Math.min(entries.length - 1, entryIdx + step));
       const target = entries[nextIdx]!;
       selectRange(s, target.path, target.workspaceId ?? activeWorkspaceOf(s.state), false);
-      return true;
+      return HANDLED_SYNC();
     }
     const nextIdx =
       currentIdx < 0
@@ -880,76 +903,71 @@ async function handleTreeKey(
     } else {
       selectSingle(s, target.path, target.workspaceId ?? activeWorkspaceOf(s.state));
     }
-    return true;
+    return HANDLED_SYNC();
   }
 
   const focused = currentIdx >= 0 ? focusable[currentIdx] : undefined;
-  if (!focused) return false;
+  if (!focused) return NOT_HANDLED;
 
   if (event.key === ' ') {
     if (focused.kind === 'entry') {
       toggleSelect(s, focused.path, focused.workspaceId ?? activeWorkspaceOf(s.state));
-      return true;
     }
-    return false;
+    return HANDLED_SYNC();
   }
   if (event.key === 'Enter') {
     if (focused.kind === 'root') {
       selectRoot(s, focused.workspaceId);
-      if (focused.available) await toggle(s, '', focused.workspaceId);
-    } else {
-      await activate(s, focused.entry, focused.workspaceId ?? activeWorkspaceOf(s.state));
+      return HANDLED_SYNC(focused.available ? toggle(s, '', focused.workspaceId) : RESOLVED);
     }
-    return true;
+    return HANDLED_SYNC(activate(s, focused.entry, focused.workspaceId ?? activeWorkspaceOf(s.state)));
   }
   if (event.key === 'ArrowRight') {
     if (focused.kind === 'root' && focused.available) {
-      if (!focused.expanded) await toggle(s, '', focused.workspaceId);
-      else if (currentIdx + 1 < focusable.length) {
+      if (!focused.expanded) return HANDLED_SYNC(toggle(s, '', focused.workspaceId));
+      if (currentIdx + 1 < focusable.length) {
         const next = focusable[currentIdx + 1]!;
         if (next.kind === 'entry' && next.workspaceId === focused.workspaceId) {
           selectSingle(s, next.path, next.workspaceId);
         }
       }
-      return true;
+      return HANDLED_SYNC();
     }
     if (focused.kind === 'entry' && focused.entry.kind === 'directory') {
       const wsId = focused.workspaceId ?? activeWorkspaceOf(s.state);
-      if (!focused.expanded) await toggle(s, focused.path, wsId);
-      else if (currentIdx + 1 < focusable.length) {
+      if (!focused.expanded) return HANDLED_SYNC(toggle(s, focused.path, wsId));
+      if (currentIdx + 1 < focusable.length) {
         const next = focusable[currentIdx + 1]!;
         if (next.kind === 'entry' && isStrictComponentPrefix(focused.path, next.path)) {
           selectSingle(s, next.path, next.workspaceId ?? wsId);
         }
       }
-      return true;
+      return HANDLED_SYNC();
     }
-    return false;
+    return NOT_HANDLED;
   }
   if (event.key === 'ArrowLeft') {
     if (focused.kind === 'root' && focused.available && focused.expanded) {
-      await toggle(s, '', focused.workspaceId);
-      return true;
+      return HANDLED_SYNC(toggle(s, '', focused.workspaceId));
     }
     if (focused.kind === 'entry') {
       const wsId = focused.workspaceId ?? activeWorkspaceOf(s.state);
       if (focused.entry.kind === 'directory' && focused.expanded) {
-        await toggle(s, focused.path, wsId);
-        return true;
+        return HANDLED_SYNC(toggle(s, focused.path, wsId));
       }
       const parent = parentOf(focused.path);
       if (parent) {
         selectSingle(s, parent, wsId);
-        return true;
+        return HANDLED_SYNC();
       }
       if (isMultiRootTree(s.state) && wsId) {
         selectRoot(s, wsId);
-        return true;
+        return HANDLED_SYNC();
       }
     }
-    return false;
+    return NOT_HANDLED;
   }
-  return false;
+  return NOT_HANDLED;
 }
 
 /** 拖拽某一行时携带的条目集合：若该行属于当前多选，则携带全部多选项；否则仅携带该行。 */
@@ -1071,6 +1089,25 @@ function formatBusyHits(state: TreeState, hits: ReadonlyArray<BusyHit>): string[
   });
 }
 
+function partitionFoldedByAllowed(
+  folded: ReadonlyArray<FoldedTreeItem>,
+  allowed: ReadonlyArray<SelectedTreeItem>,
+  fallbackWorkspaceId: string | undefined,
+): { forwarded: FoldedTreeItem[]; withheldSkipped: FoldedSkippedDetail[] } {
+  const allowedKeys = new Set(allowed.map((item) => `${item.workspaceId ?? fallbackWorkspaceId ?? ''}\0${item.path}`));
+  const forwarded: FoldedTreeItem[] = [];
+  const withheldSkipped: FoldedSkippedDetail[] = [];
+  for (const entry of folded) {
+    const wsId = entry.item.workspaceId ?? fallbackWorkspaceId ?? '';
+    if (allowedKeys.has(`${wsId}\0${entry.coveredBy}`)) {
+      forwarded.push(entry);
+    } else {
+      withheldSkipped.push({ workspaceId: wsId, path: entry.item.path, coveredBy: entry.coveredBy });
+    }
+  }
+  return { forwarded, withheldSkipped };
+}
+
 function startDelete(s: Session) {
   const items = selectedEntries(s.state);
   if (items.length === 0) return;
@@ -1096,7 +1133,7 @@ function startDelete(s: Session) {
     dialog: {
       kind: 'batchDelete',
       items: effective,
-      foldedCount: folded.length,
+      folded,
       unsaved,
       busy: formatBusyHits(s.state, busyHits),
       confirmedBusyKeys: busyHits.map(busyHitKey),
@@ -1127,7 +1164,7 @@ function startMove(s: Session) {
       kind: 'move',
       workspaceId,
       items: effective,
-      foldedCount: folded.length,
+      folded,
       targetDir: '',
       unsaved,
       busy: formatBusyHits(s.state, busyHits),
@@ -1174,7 +1211,7 @@ async function dropItems(
         kind: 'move',
         workspaceId: targetWs,
         items: effective,
-        foldedCount: folded.length,
+        folded,
         targetDir,
         ...(resolvedTargetObj !== undefined ? { targetDirObject: resolvedTargetObj } : {}),
         unsaved,
@@ -1188,7 +1225,7 @@ async function dropItems(
     });
     return;
   }
-  await executeBatchMove(s, targetWs, effective, targetDir, resolvedTargetObj, []);
+  await executeBatchMove(s, targetWs, effective, folded, targetDir, resolvedTargetObj, [], []);
 }
 
 async function submitMove(s: Session, rawTargetDir: string, explicitTargetObject?: string) {
@@ -1247,7 +1284,8 @@ async function submitMove(s: Session, rawTargetDir: string, explicitTargetObject
     path: item.path,
     reason: `确认后新增 durio 正在修改的文件（${formatBusyHits(s.state, newBusy).join('、')}），未经确认已跳过。`,
   }));
-  await executeBatchMove(s, wsId, allowed, targetDir, targetDirObject, withheldDetails);
+  const { forwarded, withheldSkipped } = partitionFoldedByAllowed(dialog.folded, allowed, wsId);
+  await executeBatchMove(s, wsId, allowed, forwarded, targetDir, targetDirObject, withheldDetails, withheldSkipped);
 }
 
 async function submit(s: Session, name: string) {
@@ -1282,10 +1320,15 @@ async function confirmDelete(s: Session) {
     const hasUnconfirmed = liveBusyHits.some((hit) => !confirmedSet.has(busyHitKey(hit)));
     if (hasUnconfirmed) {
       const firstUnconfirmed = liveBusyHits.find((hit) => !confirmedSet.has(busyHitKey(hit))) ?? liveBusyHits[0]!;
+      const orderedBusy = [
+        firstUnconfirmed.path,
+        ...liveBusyHits.filter((hit) => hit !== firstUnconfirmed).map((hit) => hit.path),
+      ];
       update(s, {
         dialog: {
           ...dialog,
           busy: firstUnconfirmed.path,
+          busyAll: orderedBusy,
           confirmedBusyKeys: liveBusyHits.map(busyHitKey),
         },
       });
@@ -1316,7 +1359,8 @@ async function confirmDelete(s: Session) {
     path: item.path,
     reason: `确认后新增 durio 正在修改的文件（${formatBusyHits(s.state, newBusy).join('、')}），未经确认已跳过。`,
   }));
-  await executeBatchDelete(s, allowed, withheldDetails);
+  const { forwarded, withheldSkipped } = partitionFoldedByAllowed(dialog.folded, allowed, s.state.workspaceId);
+  await executeBatchDelete(s, allowed, forwarded, withheldDetails, withheldSkipped);
 }
 
 /** 批量移动执行与部分成功同步（仅同步成功项的标签／草稿键与展开目录，并刷新源／目标两端目录）。 */
@@ -1324,9 +1368,11 @@ async function executeBatchMove(
   s: Session,
   workspaceId: string | undefined,
   items: ReadonlyArray<SelectedTreeItem>,
+  forwardedFolded: ReadonlyArray<FoldedTreeItem>,
   targetDir: string,
   targetDirObject: string | undefined,
   withheld: ReadonlyArray<BatchFailureDetail>,
+  withheldFolded: ReadonlyArray<FoldedSkippedDetail>,
 ) {
   const wsId = workspaceId ?? activeWorkspaceOf(s.state);
   if (!wsId) return;
@@ -1334,12 +1380,13 @@ async function executeBatchMove(
   const dialog = s.state.dialog;
   update(s, { working: true });
 
+  const requestItems = [...items, ...forwardedFolded.map((entry) => entry.item)];
   const request: BatchMoveRequest = {
     sourceWorkspaceId: wsId,
     targetWorkspaceId: wsId,
     targetDir,
     ...(targetDirObject !== undefined ? { targetDirObject } : {}),
-    items: items.map((item) => ({
+    items: requestItems.map((item) => ({
       workspaceId: item.workspaceId ?? wsId,
       path: item.path,
       object: item.entry.object,
@@ -1372,14 +1419,19 @@ async function executeBatchMove(
     return;
   }
 
-  // 刷新涉及的全部源父目录与目标目录。
+  // 刷新涉及的全部源父目录与目标目录（含规范化后的实际落盘父目录）。
   const dirsToRefresh = new Set<string>([targetDir]);
-  for (const moved of outcome.succeeded) dirsToRefresh.add(parentOf(moved.fromPath));
+  for (const moved of outcome.succeeded) {
+    dirsToRefresh.add(parentOf(moved.fromPath));
+    dirsToRefresh.add(parentOf(moved.toPath));
+  }
   for (const failed of outcome.failed) dirsToRefresh.add(parentOf(failed.path));
   for (const item of items) dirsToRefresh.add(parentOf(item.path));
 
-  const { tone, summary, report } = buildBatchMoveReport(outcome, withheld, outcomeText);
-  const totalFailure = outcome.succeeded.length === 0 && (outcome.failed.length > 0 || withheld.length > 0);
+  const { tone, summary, report } = buildBatchMoveReport(outcome, withheld, outcomeText, withheldFolded);
+  const totalFailure =
+    outcome.succeeded.length === 0 &&
+    (outcome.failed.length > 0 || withheld.length > 0 || (report?.foldedSkipped.length ?? 0) > 0);
 
   if (totalFailure && dialog && s.state.dialog === dialog) {
     update(s, {
@@ -1410,7 +1462,7 @@ async function executeBatchMove(
     selected: lastMoved ? lastMoved.toPath : s.state.selected,
     ...(lastMoved ? { selectedWorkspaceId: wsId } : {}),
     selectedKeys: movedKeys.length > 0 ? movedKeys : selectedItemKeys(s.state),
-    selectionAnchorKey: movedKeys[0],
+    selectionAnchorKey: movedKeys[0] ?? s.state.selectionAnchorKey,
     focusedKey: movedKeys.at(-1) ?? s.state.focusedKey,
     expanded: relocated.expanded,
     listings: relocated.listings,
@@ -1448,14 +1500,17 @@ async function executeBatchMove(
 async function executeBatchDelete(
   s: Session,
   items: ReadonlyArray<SelectedTreeItem>,
+  forwardedFolded: ReadonlyArray<FoldedTreeItem>,
   withheld: ReadonlyArray<BatchFailureDetail>,
+  withheldFolded: ReadonlyArray<FoldedSkippedDetail>,
 ) {
   const epoch = s.epoch;
   const dialog = s.state.dialog;
   update(s, { working: true });
 
+  const requestItems = [...items, ...forwardedFolded.map((entry) => entry.item)];
   const request: BatchDeleteRequest = {
-    items: items.map((item) => ({
+    items: requestItems.map((item) => ({
       workspaceId: item.workspaceId ?? s.state.workspaceId ?? '',
       path: item.path,
       object: item.entry.object,
@@ -1488,8 +1543,10 @@ async function executeBatchDelete(
   for (const ok of outcome.succeeded) markRefresh(ok.workspaceId, ok.path);
   for (const fail of outcome.failed) markRefresh(fail.workspaceId, fail.path);
 
-  const { tone, summary, report } = buildBatchDeleteReport(outcome, withheld, outcomeText);
-  const totalFailure = outcome.succeeded.length === 0 && (outcome.failed.length > 0 || withheld.length > 0);
+  const { tone, summary, report } = buildBatchDeleteReport(outcome, withheld, outcomeText, withheldFolded);
+  const totalFailure =
+    outcome.succeeded.length === 0 &&
+    (outcome.failed.length > 0 || withheld.length > 0 || (report?.foldedSkipped.length ?? 0) > 0);
   if (totalFailure && dialog && s.state.dialog === dialog) {
     update(s, {
       dialog: { ...dialog, problem: summary },
@@ -1552,14 +1609,18 @@ async function runBatchMoveHost(host: TreeHost, request: BatchMoveRequest): Prom
       targetWorkspaceId: request.targetWorkspaceId,
     };
   }
+  const { active, folded: foldedSpecs } = foldBatchFileItems(request.items);
   const succeeded: Extract<BatchMoveOutcome, { outcome: 'completed' }>['succeeded'] = [];
+  const succeededKeys = new Set<string>();
   const failed: Extract<BatchMoveOutcome, { outcome: 'completed' }>['failed'] = [];
-  for (const item of request.items) {
+  for (const entry of active) {
+    const item = entry.item;
     const res = await host.perform(
       { kind: 'move', path: item.path, object: item.object, targetDir: request.targetDir },
       item.workspaceId,
     );
     if (res.outcome === 'done') {
+      succeededKeys.add(`${item.workspaceId}\0${entry.keyPath}`);
       succeeded.push({
         workspaceId: item.workspaceId,
         fromPath: item.path,
@@ -1577,23 +1638,41 @@ async function runBatchMoveHost(host: TreeHost, request: BatchMoveRequest): Prom
     targetDir: request.targetDir,
     succeeded,
     failed,
-    folded: [],
+    folded: foldedSpecs.map((spec) => ({
+      workspaceId: spec.workspaceId,
+      path: spec.path,
+      coveredBy: spec.coveredBy,
+      ancestorSucceeded: succeededKeys.has(`${spec.workspaceId}\0${spec.coveredByKey}`),
+    })),
   };
 }
 
 async function runBatchDeleteHost(host: TreeHost, request: BatchDeleteRequest): Promise<BatchDeleteOutcome> {
   if (host.batchDelete) return host.batchDelete(request);
+  const { active, folded: foldedSpecs } = foldBatchFileItems(request.items);
   const succeeded: BatchDeleteOutcome['succeeded'] = [];
+  const succeededKeys = new Set<string>();
   const failed: BatchDeleteOutcome['failed'] = [];
-  for (const item of request.items) {
+  for (const entry of active) {
+    const item = entry.item;
     const res = await host.perform({ kind: 'delete', path: item.path, object: item.object }, item.workspaceId);
     if (res.outcome === 'done') {
+      succeededKeys.add(`${item.workspaceId}\0${entry.keyPath}`);
       succeeded.push({ workspaceId: item.workspaceId, path: res.path, absolute: res.absolute });
     } else {
       failed.push({ workspaceId: item.workspaceId, path: item.path, outcome: res });
     }
   }
-  return { succeeded, failed, folded: [] };
+  return {
+    succeeded,
+    failed,
+    folded: foldedSpecs.map((spec) => ({
+      workspaceId: spec.workspaceId,
+      path: spec.path,
+      coveredBy: spec.coveredBy,
+      ancestorSucceeded: succeededKeys.has(`${spec.workspaceId}\0${spec.coveredByKey}`),
+    })),
+  };
 }
 
 function applyRelocatedKeys(
@@ -1736,6 +1815,10 @@ const DONE: Record<
     });
     await s.effects.moved({ from: done.previous ?? '', to: done.absolute, fromPath: from, toPath: done.path });
     await list(s, workspaceId, moveOp.targetDir, epoch);
+    const actualParent = parentOf(done.path);
+    if (s.epoch === epoch && actualParent !== moveOp.targetDir) {
+      await list(s, workspaceId, actualParent, epoch);
+    }
     for (const k of relocated.expanded.filter((p) => !relocated.listings[p])) {
       if (s.epoch !== epoch) return;
       const parsed = splitNodeKey(s.state, k);
@@ -2077,7 +2160,11 @@ export function dialogView(state: TreeState): DialogView | undefined {
   }
   const busy = dialog.busy;
   if (busy === undefined) return view;
-  const text = `durio 正在修改此文件（${busy}）：可以等待它写完，或仍执行；执行后 Agent 的下一步会重新核对。`;
+  const extraBusy =
+    dialog.kind === 'delete' && dialog.busyAll && dialog.busyAll.length > 1
+      ? `（另有 ${dialog.busyAll.slice(1).join('、')}）`
+      : '';
+  const text = `durio 正在修改此文件（${busy}）${extraBusy}：可以等待它写完，或仍执行；执行后 Agent 的下一步会重新核对。`;
   return { ...view, text: view.text ? `${text}${view.text}` : text, confirm: '仍执行', cancel: '等待' };
 }
 
@@ -2118,7 +2205,7 @@ function kindView(state: TreeState): DialogView | undefined {
         const wsLabel = multi ? rootLabelOf(state, item.workspaceId) : undefined;
         return wsLabel ? `[${wsLabel}] ${item.path}` : item.path;
       });
-      const foldedNote = dialog.foldedCount > 0 ? `（含已折叠的 ${dialog.foldedCount} 个子项）` : '';
+      const foldedNote = dialog.folded.length > 0 ? `（含已折叠的 ${dialog.folded.length} 个子项）` : '';
       const summary = formatPathSummary(itemLabels);
       return {
         ...base,
@@ -2132,7 +2219,7 @@ function kindView(state: TreeState): DialogView | undefined {
     case 'move': {
       const itemPaths = dialog.items.map((i) => `${tag}${i.path}`);
       const targetLabel = dialog.targetDir ? `${tag}${dialog.targetDir}` : label ? `[${label}] 根目录` : '根目录';
-      const foldedNote = dialog.foldedCount > 0 ? `（含已折叠的 ${dialog.foldedCount} 个子项）` : '';
+      const foldedNote = dialog.folded.length > 0 ? `（含已折叠的 ${dialog.folded.length} 个子项）` : '';
       const dirtyNote =
         dialog.unsaved.length > 0
           ? `${dialog.unsaved.join('、')} 有未保存的修改：移动后未保存缓冲与草稿键会自动跟随新路径，仍保持未保存状态。`
@@ -2183,7 +2270,7 @@ export function moveTargetCandidates(state: TreeState, query = '', singleGit?: G
 
   const out: MoveTargetCandidate[] = [];
   const allAtRoot = dialog.items.every((item) => parentOf(item.path) === '');
-  const rootCrossesGit = dialog.items.some((item) => sameGitRepository(git, item.path, '') === false);
+  const rootCrossesGit = dialog.items.some((item) => crossesGitRepositoryBoundary(git, item.path, '') === true);
   out.push({
     path: '',
     label: rootLabel ? `[${rootLabel}] 根目录` : '根目录',
@@ -2209,7 +2296,9 @@ export function moveTargetCandidates(state: TreeState, query = '', singleGit?: G
       const disabledReason = isCycle ? '不能移入自身或子目录' : isSameParent ? '已在当前目录' : undefined;
       const childListing = state.listings[nodeKey(state, wsId, entry.path)];
       const expanded = childListing?.kind === 'listed';
-      const crossesGitRepo = dialog.items.some((item) => sameGitRepository(git, item.path, entry.path) === false);
+      const crossesGitRepo = dialog.items.some(
+        (item) => crossesGitRepositoryBoundary(git, item.path, entry.path) === true,
+      );
       out.push({
         path: entry.path,
         label: entry.path,
