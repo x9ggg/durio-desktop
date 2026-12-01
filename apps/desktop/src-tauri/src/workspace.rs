@@ -643,6 +643,23 @@ impl Workbench {
         Ok(publish_registered(workspace, recorded, writes))
     }
 
+    /// 异步路径绑定到指定 Workspace（票 157）：等待重叠基线扫描结束，核对目录可用并返回实时登记身份与发布租约。
+    pub(crate) async fn begin_publication_for_async(
+        &self,
+        workspace_id: &str,
+        writes: &Arc<WriteCoordinator>,
+    ) -> Result<Result<(Workspace, Option<DirectoryIdentity>, DiskPhaseLease), FileRefusal>, String>
+    {
+        let Some((workspace, recorded)) = self.registration_of(workspace_id)? else {
+            return Ok(Err(FileRefusal::NoWorkspace));
+        };
+        let publication = writes
+            .publish_async(WriteScope::new(&workspace.root_path, recorded))
+            .await;
+        Ok(available(workspace_view(workspace, recorded))
+            .map(|workspace| (workspace, recorded, publication)))
+    }
+
     /// 将一次用户磁盘操作绑定到当前登记。等已有的基线扫描结束，再核对仍是登记的目录。
     pub(crate) fn begin_publication(
         &self,
@@ -688,7 +705,7 @@ impl Workbench {
             .map_err(|e| format!("读取当前 Workspace 失败：{e}"))
     }
 
-    fn registration_of(
+    pub(crate) fn registration_of(
         &self,
         workspace_id: &str,
     ) -> Result<Option<(Workspace, Option<DirectoryIdentity>)>, String> {

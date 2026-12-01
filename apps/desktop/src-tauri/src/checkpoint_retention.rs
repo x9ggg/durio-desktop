@@ -6,7 +6,7 @@ use durio_protocol::app::{BatchReview, DiskObject, RestoreState, ReviewFile, Rev
 
 use crate::blob_store::BlobStore;
 use crate::review::Review;
-use crate::store::{CoreStore, RetentionCandidate};
+use crate::store::{CoreStore, ReplaceRetentionCandidate, RetentionCandidate};
 
 /// 保留规则的期限与容量。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,6 +104,32 @@ pub struct Retention {
     pub before_clear: std::sync::OnceLock<ClearProbe>,
 }
 
+/// 一个待参与 5 GB／30 天共享保留清理的统一候选：Agent 改动批次或手动全局替换操作（票 157）。
+enum UnifiedCandidate {
+    Batch(RetentionCandidate),
+    Replace(ReplaceRetentionCandidate),
+}
+
+impl UnifiedCandidate {
+    fn id(&self) -> &str {
+        match self {
+            Self::Batch(c) => &c.batch_id,
+            Self::Replace(c) => &c.operation_id,
+        }
+    }
+
+    fn ended_at(&self) -> i64 {
+        match self {
+            Self::Batch(c) => c.ended_at,
+            Self::Replace(c) => c.ended_at,
+        }
+    }
+
+    fn sort_key(&self) -> (i64, &str) {
+        (self.ended_at(), self.id())
+    }
+}
+
 impl Retention {
     pub fn new(store: Arc<Mutex<CoreStore>>, blobs: Arc<BlobStore>) -> Self {
         Self::with_limits(store, blobs, LIMITS)
@@ -135,20 +161,43 @@ impl Retention {
         }
     }
 
+    /// 一次全局替换手动检查点此刻是否受保护（进行中、撤销中或暂缓冲突中；票 157）。
+    pub fn replace_hold(&self, operation_id: &str) -> Result<Option<Hold>, String> {
+        let candidate = CoreStore::lock(&self.store)?
+            .replace_retention_candidate(operation_id)
+            .map_err(unread)?;
+        Ok(candidate.as_ref().and_then(judge_replace))
+    }
+
     fn hold_of(&self, candidate: &RetentionCandidate) -> Result<Option<Hold>, String> {
         let review = self.review.batch_review(&candidate.batch_id)?;
         Ok(judge(candidate, review.as_ref()))
     }
 
-    /// 从断点起清理过期与超出容量的检查点，最早收束的在前；`clock` 读到 `until` 时让出，下次从断点继续。
+    fn unified_candidates(
+        &self,
+        after: Option<&(i64, String)>,
+    ) -> Result<Vec<UnifiedCandidate>, String> {
+        let store = CoreStore::lock(&self.store)?;
+        let batches = store.retention_candidates(after).map_err(unread)?;
+        let replaces = store.replace_retention_candidates(after).map_err(unread)?;
+        let mut all: Vec<UnifiedCandidate> = batches
+            .into_iter()
+            .map(UnifiedCandidate::Batch)
+            .chain(replaces.into_iter().map(UnifiedCandidate::Replace))
+            .collect();
+        all.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
+        Ok(all)
+    }
+
+    /// 从断点起清理过期与超出容量的检查点（Agent 批次与手动全局替换统一按时间顺序共享 5 GB／30 天预算），
+    /// 最早收束的在前；`clock` 读到 `until` 时让出，下次从断点继续。
     pub fn sweep(&mut self, clock: &dyn Fn() -> i64, until: i64) -> Pass {
         let mut pass = Pass {
             from: self.cursor.clone(),
             ..Pass::default()
         };
-        let candidates = match CoreStore::lock(&self.store)
-            .and_then(|s| s.retention_candidates(self.cursor.as_ref()).map_err(unread))
-        {
+        let candidates = match self.unified_candidates(self.cursor.as_ref()) {
             Ok(candidates) => candidates,
             Err(e) => {
                 pass.failed.push(e);
@@ -161,40 +210,43 @@ impl Retention {
                 pass.to = self.cursor.clone();
                 return pass;
             }
-            let expired = candidate.ended_at + self.limits.max_age_ms <= now;
+            let expired = candidate.ended_at() + self.limits.max_age_ms <= now;
             match self.over_capacity() {
                 Ok(over) if !expired && !over => break,
-                Ok(_) => pass.count(&candidate.batch_id, self.clear(&candidate, now)),
+                Ok(_) => {
+                    let verdict = self.clear_unified(&candidate, now);
+                    pass.count(candidate.id(), verdict);
+                }
                 Err(e) => {
                     pass.failed.push(e);
                     return pass;
                 }
             }
-            self.cursor = Some((candidate.ended_at, candidate.batch_id));
+            self.cursor = Some((candidate.ended_at(), candidate.id().to_owned()));
         }
         pass.to = self.cursor.take();
         pass.complete = true;
         pass
     }
 
-    /// 写入批次开始前：检查点占用超过上限时，从最早收束的开始清理可以安全清理的；每处理一个候选都重读去重后的占用，
+    /// 写入批次或全局替换检查点开始前：检查点占用超过上限时，从最早收束的开始清理可以安全清理的
+    /// （Agent 批次与手动全局替换统一按 5 GB 共享容量参与）；每处理一个候选都重读去重后的占用，
     /// 回到上限内就放行。已被别处清理或改为受保护的跳过，无法核实的保留并继续（评审修复 P-5）。仍超过上限时返回拒绝
-    /// 的说明：逐个列出挡住的批次、实际原因与出路（评审修复 S-3）。
+    /// 的说明：逐个列出挡住的对象、实际原因与出路（评审修复 S-3）。
     pub fn make_room(&self) -> Result<(), String> {
         if !self.over_capacity()? {
             return Ok(());
         }
-        let candidates = CoreStore::lock(&self.store)?
-            .retention_candidates(None)
-            .map_err(unchecked)?;
+        let candidates = self.unified_candidates(None)?;
         let mut blocked = vec![];
         for candidate in candidates {
-            match self.clear(&candidate, crate::shared::now_millis()) {
+            match self.clear_unified(&candidate, crate::shared::now_millis()) {
                 Verdict::Cleared | Verdict::Changed => {}
-                Verdict::Held(hold) => blocked.push((candidate.batch_id, way_out(hold))),
-                Verdict::Unverified(e) => {
-                    blocked.push((candidate.batch_id, format!("无法核实（{e}），可以稍后重试")))
-                }
+                Verdict::Held(hold) => blocked.push((candidate.id().to_owned(), way_out(hold))),
+                Verdict::Unverified(e) => blocked.push((
+                    candidate.id().to_owned(),
+                    format!("无法核实（{e}），可以稍后重试"),
+                )),
             }
             if !self.over_capacity()? {
                 return Ok(());
@@ -208,6 +260,13 @@ impl Retention {
             .checkpoint_bytes()
             .map_err(unchecked)?;
         Ok(bytes > self.limits.max_bytes)
+    }
+
+    fn clear_unified(&self, candidate: &UnifiedCandidate, now: i64) -> Verdict {
+        match candidate {
+            UnifiedCandidate::Batch(batch) => self.clear(batch, now),
+            UnifiedCandidate::Replace(replace) => self.clear_replace(replace, now),
+        }
     }
 
     /// 删除前按此刻的事实（重新读取批次）判断；核心库的清理事务里再核对一次固定、Run 与恢复。
@@ -227,6 +286,32 @@ impl Retention {
             store
                 .clear_batch_checkpoints(&candidate.batch_id, now)
                 .map_err(|e| format!("检查点没能清理：{e}"))
+        });
+        match cleared {
+            Ok(true) => Verdict::Cleared,
+            Ok(false) => Verdict::Changed,
+            Err(e) => Verdict::Unverified(e),
+        }
+    }
+
+    /// 清理全局替换手动检查点：先读最新保护状态，核心库清理事务内再次重查撤销中与 Held 保护，
+    /// 并原子释放 `before_blob` 引用且标记 `replace_operation` 为 `cleared`。
+    fn clear_replace(&self, candidate: &ReplaceRetentionCandidate, now: i64) -> Verdict {
+        #[cfg(test)]
+        if let Some(seam) = self.before_clear.get()
+            && let Err(e) = seam(&candidate.operation_id)
+        {
+            return Verdict::Unverified(e);
+        }
+        match self.replace_hold(&candidate.operation_id) {
+            Err(e) => return Verdict::Unverified(e),
+            Ok(Some(hold)) => return Verdict::Held(hold),
+            Ok(None) => {}
+        }
+        let cleared = CoreStore::lock(&self.store).and_then(|mut store| {
+            store
+                .clear_replace_checkpoints(&candidate.operation_id, now)
+                .map_err(|e| format!("替换检查点没能清理：{e}"))
         });
         match cleared {
             Ok(true) => Verdict::Cleared,
@@ -272,6 +357,19 @@ fn bytes_text(bytes: i64) -> String {
 
 fn unchecked(e: rusqlite::Error) -> String {
     format!("检查点占用核对失败，未开始写入：{e}")
+}
+
+fn judge_replace(candidate: &ReplaceRetentionCandidate) -> Option<Hold> {
+    if candidate.in_flight {
+        return Some(Hold::RunInFlight);
+    }
+    if candidate.undoing {
+        return Some(Hold::Restoring);
+    }
+    if candidate.held {
+        return Some(Hold::Conflict);
+    }
+    None
 }
 
 /// 保留理由，按核心库事实与批次此刻的审阅（不可审阅的批次没有审阅）。

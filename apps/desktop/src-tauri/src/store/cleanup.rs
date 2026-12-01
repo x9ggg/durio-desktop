@@ -530,6 +530,11 @@ fn referenced_after_cleanup(
                 ignore_cleared_placeholder,
                 cleared_turns,
             )?,
+            ("replace_checkpoint_entry", "before_blob") => conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM replace_checkpoint_entry WHERE before_blob = ?1)",
+                [blob],
+                |r| r.get(0),
+            )?,
             _ => conn.query_row(
                 &format!("SELECT EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)"),
                 [blob],

@@ -83,11 +83,15 @@ impl CoreStore {
             .optional()
     }
 
-    /// 检查点占用：全部检查点条目引用的不同 Blob 的字节数之和（去重）。
+    /// 检查点占用：Agent 批次检查点与全局替换手动检查点引用的全部不同 Blob 的字节数之和（按 Blob ID 去重；票 157）。
     pub fn checkpoint_bytes(&self) -> rusqlite::Result<i64> {
         self.conn.query_row(
             "SELECT coalesce(sum(byte_len), 0) FROM blob
-             WHERE id IN (SELECT content_blob FROM checkpoint_entry WHERE content_blob IS NOT NULL)",
+             WHERE id IN (
+                 SELECT content_blob FROM checkpoint_entry WHERE content_blob IS NOT NULL
+                 UNION
+                 SELECT before_blob FROM replace_checkpoint_entry WHERE before_blob IS NOT NULL
+             )",
             [],
             |r| r.get(0),
         )

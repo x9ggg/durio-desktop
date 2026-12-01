@@ -2562,3 +2562,56 @@ test('a late second gate choice after the gate closed is harmless and switches n
   assert.deepEqual(switched, []);
   assert.equal(b.last().sendGate, undefined);
 });
+
+test('refreshReplaced updates clean open tab and preserves memory edits if dirtied during async refresh window', async () => {
+  // 1. 干净标签刷新成功：同步更新内容与基线版本。
+  const cleanBench = await attached();
+  await cleanBench.load(file('/ws/a.ts', v('before'), 'old text\n'));
+  cleanBench.files.set('/ws/a.ts', file('/ws/a.ts', v('after'), 'new text\n'));
+
+  const ok = await cleanBench.editor.refreshReplaced([{ target: '/ws/a.ts', version: v('after') }]);
+  assert.deepEqual(ok, { refreshed: ['/ws/a.ts'], conflicted: [] });
+  assert.deepEqual(cleanBench.tab('/ws/a.ts').base, v('after'));
+  assert.equal(isDirty(cleanBench.tab('/ws/a.ts')), false);
+
+  // 2. 刷新窗口期间用户键入变脏：绝不覆写内存编辑，保留脏状态并标出磁盘版本冲突。
+  const gate = deferred<OpenedFile>();
+  let state: EditorState = { tabs: [], opening: false };
+  const editor = followEditor(
+    {
+      open: async (path) => {
+        if (state.tabs.length === 0) return { outcome: 'opened', file: file(path, v('before'), 'old text\n') };
+        return { outcome: 'opened', file: await gate.promise };
+      },
+      save: async () => ({ outcome: 'saved', version: v('saved') }),
+      saveAs: async () => ({ outcome: 'outsideWorkspace', path: '/out' }),
+      check: async () => [],
+      putDraft: async () => 1,
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd1',
+      answerProbe: async () => {},
+      answerGate: async () => {},
+    },
+    (next) => {
+      state = next;
+    },
+  );
+  await editor.attach('w1');
+  await editor.open('/ws/race.ts');
+  const gen = state.tabs[0]!.generation;
+  editor.loaded('/ws/race.ts', gen, { revision: 1, eol: 'lf' });
+
+  const refreshing = editor.refreshReplaced([{ target: '/ws/race.ts', version: v('after') }]);
+  // 用户在读取返回前键入，使标签变为未保存脏状态！
+  editor.edited('/ws/race.ts', gen, { revision: 2, eol: 'lf' });
+  gate.resolve(file('/ws/race.ts', v('after'), 'replaced on disk\n'));
+
+  const raceRes = await refreshing;
+  assert.deepEqual(raceRes, { refreshed: [], conflicted: ['/ws/race.ts'] });
+  const tab = state.tabs[0]!;
+  assert.equal(isDirty(tab), true, 'memory edits made during refresh window must NEVER be overwritten');
+  assert.deepEqual(tab.base, v('before'), 'base version stays at pre-edit version');
+  assert.deepEqual(tab.external, { kind: 'changed', disk: v('after') });
+  assert.match(state.notice?.text ?? '', /刷新期间已产生未保存编辑/);
+});

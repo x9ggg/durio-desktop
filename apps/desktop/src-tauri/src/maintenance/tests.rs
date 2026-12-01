@@ -47,6 +47,7 @@ const REFERENCE_COLUMNS: &[(&str, &str)] = &[
     ("attempt", "response_blob"),
     ("checkpoint_entry", "content_blob"),
     ("git_panel_operation", "result_blob"),
+    ("replace_checkpoint_entry", "before_blob"),
     ("tool_call", "output_blob"),
     ("tool_step", "output_blob"),
     ("turn", "prompt_blob"),

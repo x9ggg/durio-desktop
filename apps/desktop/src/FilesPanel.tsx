@@ -7,6 +7,8 @@ import {
   EVENT_FILE_WATCH,
   EVENT_FILES_BUSY,
   EVENT_RUN_CHANGED,
+  type ApplyReplaceOutcome,
+  type ApplyReplaceRequest,
   type AttachmentRequest,
   type BatchDeleteOutcome,
   type BatchDeleteRequest,
@@ -21,9 +23,14 @@ import {
   type ListDirectory,
   type ListFiles,
   type ProjectView,
+  type ReplaceOperationSummary,
+  type ReplacePreviewOutcome,
+  type ReplacePreviewRequest,
   type SearchOutcome,
   type SearchQuery,
   type SearchScope,
+  type UndoReplaceOutcome,
+  type UndoReplaceRequest,
 } from '@durio/protocol';
 import { unsavedUnder, type Editor, type EditorState } from './editorView.ts';
 import {
@@ -57,6 +64,16 @@ import { primaryWorkspace } from './projectView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import { treeAttachment } from './turnContextView.ts';
 import {
+  collectDirtyBuffers,
+  followReplace,
+  replacePanelView,
+  skipReasonText,
+  undoConflictText,
+  type ReplaceFileGroupView,
+  type ReplaceForm,
+  type ReplaceState,
+} from './replaceView.ts';
+import {
   followQuickOpen,
   followSearch,
   isQuickOpenKey,
@@ -86,6 +103,14 @@ export function useFiles(
   const branchCache = useRef(new Map<string, string | null>());
   const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false, busy: [] });
   const [search, setSearch] = useState<SearchState>({ running: false });
+  const [replace, setReplace] = useState<ReplaceState>({
+    previewing: false,
+    applying: false,
+    undoing: false,
+    recent: [],
+  });
+  const latestProject = useRef(project);
+  latestProject.current = project;
   const [quick, setQuick] = useState<QuickOpenState>({
     shown: false,
     loading: false,
@@ -131,6 +156,27 @@ export function useFiles(
         { search: (query: SearchQuery) => invoke<SearchOutcome>('search_project', { query }) },
         setSearch,
       ),
+      replace: followReplace(
+        {
+          previewReplace: (request: ReplacePreviewRequest) =>
+            invoke<ReplacePreviewOutcome>('preview_replace', { request }),
+          applyReplace: (request: ApplyReplaceRequest) => invoke<ApplyReplaceOutcome>('apply_replace', { request }),
+          undoReplace: (request: UndoReplaceRequest) => invoke<UndoReplaceOutcome>('undo_replace', { request }),
+          recentReplaceOperations: (projectId: string, limit?: number) =>
+            invoke<ReplaceOperationSummary[]>('recent_replace_operations', { projectId, limit: limit ?? 10 }),
+        },
+        {
+          dirtyBuffers: () => {
+            const ids = latestProject.current?.workspaces.map((w) => w.workspace.id);
+            const allowed = ids ? new Set(ids) : undefined;
+            return collectDirtyBuffers(latest.current, (key) => binding.snapshot(key), allowed);
+          },
+          applyBufferEdits: (target, generation, revision, edits) =>
+            binding.applyReplaceEdits(target, generation, revision, edits),
+          refreshReplaced: (targets) => editor.refreshReplaced(targets),
+        },
+        setReplace,
+      ),
       quick: followQuickOpen(
         {
           list: (scope?: SearchScope) => invoke<ListFiles>('list_files', { scope: scope ?? null }),
@@ -155,7 +201,7 @@ export function useFiles(
   useFileEvents(control);
   useQuickOpenKey(control.quick.show);
   const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor, git.status);
-  return { tree, search, quick, git, gitPanel, control, workspace, project };
+  return { tree, search, replace, quick, git, gitPanel, control, workspace, project };
 }
 
 /** 当前 Project 或其下 Workspace 集合／目录可用性变化：按项目重新附着单／多根树、搜索与快速打开。 */
@@ -176,6 +222,7 @@ function useFollowProject(control: Files['control'], project: ProjectView | null
     const current = projectRef.current;
     void control.tree.attachProject(current);
     control.search.attachProject(current);
+    control.replace.attachProject(current);
     control.quick.attachProject(current);
     void control.git.attach(primaryTarget.id);
     return () => {
@@ -190,6 +237,7 @@ function useFileEvents(control: Files['control']) {
     const subscription = listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => {
       void control.tree.fileEvent(payload);
       control.search.fileEvent(payload);
+      control.replace.fileEvent(payload);
       control.quick.fileEvent(payload);
       void control.git.fileEvent(payload);
     });
@@ -219,18 +267,36 @@ function useQuickOpenKey(show: (initialQuery?: string) => Promise<void>) {
   }, [show]);
 }
 
+/** 外部入口（如命令面板 `>`）请求聚焦文件面板指定子页签或全局替换输入框（票 157／160）。 */
+export type FilesPanelFocusRequest = {
+  target: 'tree' | 'search' | 'replace';
+  seq: number;
+};
+
 export function FilesPanel({
   files,
   editor,
   onAttach,
   onSelectWorkspace,
+  focusRequest,
 }: {
   files: Files;
   editor: Editor;
   onAttach: (attachment: AttachmentRequest) => void;
   onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+  focusRequest?: FilesPanelFocusRequest;
 }) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
+  const [replaceFocusSeq, setReplaceFocusSeq] = useState<{ mode: 'search' | 'replace'; seq: number }>();
+  useEffect(() => {
+    if (!focusRequest) return;
+    if (focusRequest.target === 'tree') {
+      setPage('tree');
+    } else {
+      setPage('search');
+      setReplaceFocusSeq({ mode: focusRequest.target, seq: focusRequest.seq });
+    }
+  }, [focusRequest]);
   const view = filesPanelView(files.tree, page);
   const activeWorkspaceId = files.project?.project.activeWorkspaceId ?? files.workspace?.workspace.id;
   return (
@@ -238,7 +304,7 @@ export function FilesPanel({
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-2 text-[15px] font-semibold text-primary">文件</h2>
         <PageButton page="tree" current={page} onSelect={setPage} label="文件树" />
-        <PageButton page="search" current={page} onSelect={setPage} label="搜索" />
+        <PageButton page="search" current={page} onSelect={setPage} label="搜索与替换" />
         <button type="button" onClick={() => void files.control.quick.show(view.enabled ? '' : '#')} className={BUTTON}>
           快速打开（⌘P）
         </button>
@@ -260,7 +326,13 @@ export function FilesPanel({
         />
       </div>
       <div hidden={!view.search}>
-        <SearchPanel state={files.search} files={files} editor={editor} />
+        <SearchPanel
+          state={files.search}
+          replaceState={files.replace}
+          files={files}
+          editor={editor}
+          focusRequest={replaceFocusSeq}
+        />
       </div>
     </section>
   );
@@ -1056,8 +1128,9 @@ function DialogBody({ view, working, tree }: { view: DialogView; working: boolea
 
 // —— 搜索 ——
 
-const NO_SEARCH: SearchForm = {
+const NO_SEARCH: ReplaceForm = {
   text: '',
+  replacement: '',
   caseSensitive: false,
   wholeWord: false,
   regex: false,
@@ -1105,41 +1178,114 @@ function ScopeToggle({
   );
 }
 
-function SearchPanel({ state, files, editor }: { state: SearchState; files: Files; editor: Editor }) {
-  const [form, setForm] = useState(NO_SEARCH);
-  const effectiveScope: SearchScopeKind = state.multiWorkspace
-    ? (form.scope ?? 'currentWorkspace')
-    : 'currentWorkspace';
-  const set = (change: Partial<SearchForm>) => setForm({ ...form, ...change });
+function SearchPanel({
+  state,
+  replaceState,
+  files,
+  editor,
+  focusRequest,
+}: {
+  state: SearchState;
+  replaceState: ReplaceState;
+  files: Files;
+  editor: Editor;
+  focusRequest?: { mode: 'search' | 'replace'; seq: number };
+}) {
+  const [form, setForm] = useState<ReplaceForm>(NO_SEARCH);
+  const [replaceExpanded, setReplaceExpanded] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
+  const formTextRef = useRef(form.text);
+  formTextRef.current = form.text;
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    if (focusRequest.mode === 'replace') {
+      setReplaceExpanded(true);
+      queueMicrotask(() => (formTextRef.current ? replaceInputRef.current : searchInputRef.current)?.focus());
+    } else {
+      queueMicrotask(() => searchInputRef.current?.focus());
+    }
+  }, [focusRequest]);
+
+  const multiWorkspace = state.multiWorkspace || replaceState.multiWorkspace;
+  const effectiveScope: SearchScopeKind = multiWorkspace ? (form.scope ?? 'currentWorkspace') : 'currentWorkspace';
+  const set = (change: Partial<ReplaceForm>) => setForm((prev) => ({ ...prev, ...change }));
   const view = searchView(state);
+  const repView = replacePanelView(replaceState);
+  const busyWorking = replaceState.previewing || replaceState.applying || replaceState.undoing;
+
+  const noticeTone =
+    replaceState.notice?.tone === 'err'
+      ? 'text-err'
+      : replaceState.notice?.tone === 'active'
+        ? 'text-active'
+        : 'text-ok';
+
   return (
     <div className="flex flex-col gap-2 text-sm">
       <form
-        aria-label="全局搜索"
+        aria-label="全局搜索与替换"
         className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void files.control.search.run({ ...form, scope: effectiveScope });
+          if (replaceExpanded) {
+            void files.control.replace.preview({ ...form, scope: effectiveScope });
+          } else {
+            void files.control.search.run({ ...form, scope: effectiveScope });
+          }
         }}
       >
-        {state.multiWorkspace && (
-          <ScopeToggle scope={effectiveScope} onChange={(scope) => set({ scope })} label="搜索范围" />
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {multiWorkspace ? (
+            <ScopeToggle scope={effectiveScope} onChange={(scope) => set({ scope })} label="搜索范围" />
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            aria-expanded={replaceExpanded}
+            onClick={() => setReplaceExpanded((open) => !open)}
+            className={BUTTON}
+          >
+            {replaceExpanded ? '收起替换' : '展开替换'}
+          </button>
+        </div>
         <div className="flex gap-2">
           <input
+            ref={searchInputRef}
             {...LITERAL}
             aria-label="搜索内容"
             value={form.text}
             onChange={(e) => set({ text: e.target.value })}
-            placeholder={
-              effectiveScope === 'wholeProject' ? '在整个项目中搜索（不含替换）' : '在当前工作目录中搜索（不含替换）'
-            }
+            placeholder={effectiveScope === 'wholeProject' ? '在整个项目中搜索或替换' : '在当前工作目录中搜索或替换'}
             className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
           />
-          <button type="submit" disabled={state.running} className={BUTTON}>
-            {state.running ? '搜索中…' : '搜索'}
+          <button type="submit" disabled={replaceExpanded ? busyWorking : state.running} className={BUTTON}>
+            {replaceExpanded ? (replaceState.previewing ? '预览中…' : '预览替换') : state.running ? '搜索中…' : '搜索'}
           </button>
         </div>
+        {replaceExpanded && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={replaceInputRef}
+              {...LITERAL}
+              aria-label="替换为"
+              value={form.replacement}
+              onChange={(e) => set({ replacement: e.target.value })}
+              placeholder={form.regex ? '替换为（支持 $1、$&、$$ 正则捕获组）' : '替换为'}
+              className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+            />
+            <button
+              type="button"
+              disabled={!repView.canReplaceAll}
+              onClick={() => void files.control.replace.replaceAll()}
+              className={BUTTON}
+            >
+              {replaceState.applying ? '替换中…' : repView.replaceAllLabel}
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-3 text-xs text-body">
           {OPTIONS.map(([key, label]) => (
             <label key={key} className="flex items-center gap-1">
@@ -1153,23 +1299,272 @@ function SearchPanel({ state, files, editor }: { state: SearchState; files: File
           <GlobInput label="排除的文件" value={form.exclude} onChange={(exclude) => set({ exclude })} />
         </div>
       </form>
-      <p role="alert" className="break-all text-err empty:hidden">
-        {view.problem}
-      </p>
-      <p role="status" className="text-active empty:hidden">
-        {view.stale}
-      </p>
-      <ul className="flex flex-col gap-0.5 text-xs text-muted">
-        {view.summary.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <ul aria-label="搜索结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
-        {view.groups.map((group) => (
-          <MatchList key={group.key} group={group} editor={editor} />
-        ))}
-      </ul>
+
+      {replaceState.notice && (
+        <p role={replaceState.notice.tone === 'err' ? 'alert' : 'status'} className={`break-all text-xs ${noticeTone}`}>
+          {replaceState.notice.text}
+        </p>
+      )}
+
+      {repView.undoTarget && (
+        <section
+          aria-label="撤销全局替换"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
+        >
+          <span className="text-primary">
+            {repView.undoTarget.label}
+            {repView.undoTarget.dirtyCount > 0 && (
+              <span className="ml-1 text-muted">（另含 {repView.undoTarget.dirtyCount} 个未保存缓冲，按 ⌘Z 撤销）</span>
+            )}
+          </span>
+          <button
+            type="button"
+            disabled={busyWorking}
+            onClick={() => void files.control.replace.undo(repView.undoTarget!.operationId, 'holdAll')}
+            className={BUTTON}
+          >
+            {replaceState.undoing ? '撤销中…' : '撤销替换'}
+          </button>
+        </section>
+      )}
+
+      {replaceState.pendingBusy && (
+        <section
+          aria-label="活跃执行占用项二次确认"
+          className="flex flex-col gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
+        >
+          <p className="font-medium text-active">
+            以下文件正被活跃执行写入，已默认跳过。如确认强制替换，仅放行勾选子集并仍按原预览磁盘版本核对：
+          </p>
+          <ul className="flex flex-col gap-1 font-mono">
+            {replaceState.pendingBusy.items.map((item) => (
+              <li key={`${item.workspaceId}:${item.path}`} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={item.selected}
+                  onChange={(e) =>
+                    files.control.replace.toggleBusySelection(item.workspaceId, item.path, e.target.checked)
+                  }
+                />
+                <span className="text-primary">{item.path}</span>
+                <span className="font-sans text-muted">（{item.detail}）</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={busyWorking || !replaceState.pendingBusy.items.some((i) => i.selected)}
+              onClick={() => void files.control.replace.confirmForceBusy()}
+              className={BUTTON}
+            >
+              强制替换被跳过项（{replaceState.pendingBusy.items.filter((i) => i.selected).length} 个文件）
+            </button>
+            <button type="button" onClick={() => files.control.replace.dismissBusyConfirmation()} className={BUTTON}>
+              取消
+            </button>
+          </div>
+        </section>
+      )}
+
+      {replaceState.lastUndo &&
+        (replaceState.lastUndo.conflicts.length > 0 || replaceState.lastUndo.dirtyBufferReminders.length > 0) && (
+          <section
+            aria-label="撤销替换详情"
+            className="flex flex-col gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
+          >
+            {replaceState.lastUndo.conflicts.length > 0 && (
+              <>
+                <p className="font-medium text-active">撤销冲突项（已保持原状，未覆写）：</p>
+                <ul className="flex flex-col gap-1 font-mono">
+                  {replaceState.lastUndo.conflicts.map((c) => (
+                    <li key={`${c.workspaceId}:${c.path}`} className="text-body">
+                      <span className="text-primary">{c.path}</span>：
+                      <span className="font-sans">{undoConflictText(c.reason)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {replaceState.lastUndo.cleanRemaining > 0 && (
+                  <div>
+                    <button
+                      type="button"
+                      disabled={busyWorking}
+                      onClick={() => void files.control.replace.undo(replaceState.lastUndo!.operationId, 'cleanOnly')}
+                      className={BUTTON}
+                    >
+                      仅恢复干净项（{replaceState.lastUndo.cleanRemaining} 个文件）
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {replaceState.lastUndo.dirtyBufferReminders.length > 0 && (
+              <p className="text-body">
+                未保存缓冲提醒：以下标签在替换时仅修改了编辑器内存、未写入磁盘检查点，请切回对应标签按 ⌘Z 单次撤销：
+                <span className="ml-1 font-mono text-primary">
+                  {replaceState.lastUndo.dirtyBufferReminders
+                    .map((d) => `${d.path}（${d.replacedCount} 处）`)
+                    .join('、')}
+                </span>
+              </p>
+            )}
+          </section>
+        )}
+
+      {replaceState.lastReport &&
+        (replaceState.lastReport.skipped.length > 0 ||
+          replaceState.lastReport.dirtySkipped.length > 0 ||
+          replaceState.lastReport.failed.length > 0) && (
+          <section
+            aria-label="替换跳过与失败明细"
+            className="flex flex-col gap-1 rounded-md border border-line bg-base px-3 py-2 text-xs"
+          >
+            {replaceState.lastReport.skipped.map((s) => (
+              <p key={`${s.workspaceId}:${s.path}:skip`} className="text-body">
+                <span className="font-mono text-primary">{s.path}</span>：已跳过（{skipReasonText(s.reason)}）
+              </p>
+            ))}
+            {replaceState.lastReport.dirtySkipped.map((s) => (
+              <p key={`${s.workspaceId}:${s.path}:dirty-skip`} className="text-body">
+                <span className="font-mono text-primary">{s.path}</span>：{s.detail}
+              </p>
+            ))}
+            {replaceState.lastReport.failed.map((f) => (
+              <p key={`${f.workspaceId}:${f.path}:fail`} className="text-err">
+                <span className="font-mono">{f.path}</span>：写入失败（{f.detail}）
+              </p>
+            ))}
+          </section>
+        )}
+
+      {replaceExpanded ? (
+        <>
+          <p role="alert" className="break-all text-err empty:hidden">
+            {repView.problem}
+          </p>
+          <p role="status" className="text-active empty:hidden">
+            {repView.stale}
+          </p>
+          {repView.scopeLimited && (
+            <div role="status" className="rounded-md border border-line bg-subtle px-3 py-1.5 text-xs text-active">
+              {repView.scopeLimitReasons.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          )}
+          <ul className="flex flex-col gap-0.5 text-xs text-muted">
+            {repView.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <ul aria-label="替换预览结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
+            {repView.groups.map((group) => (
+              <ReplaceMatchList
+                key={group.key}
+                group={group}
+                busyWorking={busyWorking}
+                editor={editor}
+                onReplaceFile={() => void files.control.replace.replaceFile(group.file)}
+                onReplaceMatch={(m) => void files.control.replace.replaceMatch(group.file, m)}
+              />
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <p role="alert" className="break-all text-err empty:hidden">
+            {view.problem}
+          </p>
+          <p role="status" className="text-active empty:hidden">
+            {view.stale}
+          </p>
+          <ul className="flex flex-col gap-0.5 text-xs text-muted">
+            {view.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <ul aria-label="搜索结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
+            {view.groups.map((group) => (
+              <MatchList key={group.key} group={group} editor={editor} />
+            ))}
+          </ul>
+        </>
+      )}
     </div>
+  );
+}
+
+function ReplaceMatchList({
+  group,
+  busyWorking,
+  editor,
+  onReplaceFile,
+  onReplaceMatch,
+}: {
+  group: ReplaceFileGroupView;
+  busyWorking: boolean;
+  editor: Editor;
+  onReplaceFile: () => void;
+  onReplaceMatch: (match: ReplaceFileGroupView['matches'][number]['match']) => void;
+}) {
+  return (
+    <li className="flex flex-col gap-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 font-mono text-xs text-primary">
+          {group.showWorkspace && (
+            <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+              [{group.workspaceLabel}]
+            </span>
+          )}
+          {group.path} <span className="text-muted">· {group.count}</span>
+          {group.source === 'dirtyBuffer' && (
+            <span className="ml-1.5 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-active">
+              未保存缓冲（单次 ⌘Z 撤销）
+            </span>
+          )}
+          {group.busy && (
+            <span className="ml-1.5 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-active">
+              活跃执行写入中
+            </span>
+          )}
+          {group.readOnly && (
+            <span className="ml-1.5 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-muted">只读</span>
+          )}
+        </p>
+        <button type="button" disabled={!group.canReplace || busyWorking} onClick={onReplaceFile} className={BUTTON}>
+          替换此文件
+        </button>
+      </div>
+      {group.matches.map((m) => (
+        <div key={m.key} className="flex items-center gap-2 rounded px-2 hover:bg-subtle">
+          <button
+            type="button"
+            onClick={() =>
+              void editor.navigate(
+                group.path,
+                { line: m.line, column: m.column, version: group.file.version },
+                group.workspaceId,
+              )
+            }
+            className="min-w-0 flex-1 truncate text-left font-mono text-xs text-body"
+          >
+            <span className="text-muted">{m.where}</span> {m.before}
+            <del className="bg-err/15 text-err">{m.text}</del>
+            <span className="mx-1 text-muted">→</span>
+            <ins className="bg-ok/15 text-ok no-underline">{m.replacementPreview}</ins>
+            {m.after}
+          </button>
+          <button
+            type="button"
+            disabled={!m.canReplace || busyWorking}
+            onClick={() => onReplaceMatch(m.match)}
+            className="shrink-0 rounded border border-line px-1.5 py-0.5 text-[11px] text-primary disabled:opacity-50"
+          >
+            替换
+          </button>
+        </div>
+      ))}
+    </li>
   );
 }
 

@@ -3613,3 +3613,193 @@ scanWarnings: Array<string>,
  * 单份说明文件与全局指令各自的独立注入上限（32 KiB）。
  */
 byteLimit: number, };
+
+/**
+ * 预览替换时由前端随请求传入的已打开未保存脏缓冲快照。
+ */
+export type DirtyBufferInput = { workspaceId: string, 
+/**
+ * 相对所属 Workspace 根目录的路径。
+ */
+path: string, 
+/**
+ * 真实绝对路径（与编辑器标签键一致）。
+ */
+target: string, 
+/**
+ * 编辑器当前内存全文。
+ */
+text: string, 
+/**
+ * Monaco 模型修订号（用于应用内存替换前核对缓冲未变化）。
+ */
+revision: number, 
+/**
+ * 编辑器标签模型生命周期代次。
+ */
+generation: number, 
+/**
+ * 缓冲依据的磁盘版本。
+ */
+base: FileVersion, };
+
+/**
+ * 预览全局替换请求：磁盘文件与已打开脏缓冲共用同一宿主匹配器。
+ */
+export type ReplacePreviewRequest = { query: SearchQuery, replacement: string, dirtyBuffers: Array<DirtyBufferInput>, };
+
+/**
+ * 预览文件条目的内容来源：磁盘文件或编辑器未保存缓冲。
+ */
+export type ReplacePreviewSource = "disk" | "dirtyBuffer";
+
+/**
+ * 单处匹配的替换预览：行、列从 1 开始，列与长度按 UTF-16 单元计（与 Monaco 一致）。
+ */
+export type ReplaceMatchPreview = { matchIndex: number, line: number, column: number, length: number, before: string, text: string, after: string, 
+/**
+ * 供界面展示的替换结果片段（过长时截短）。
+ */
+replacementPreview: string, 
+/**
+ * 仅脏缓冲携带完整未截断替换文本，供单次 Monaco 编辑事务直接使用；磁盘文件为 None（执行时按原文件全文重算）。
+ */
+replacementText?: string, };
+
+/**
+ * 单个文件的替换预览。
+ */
+export type ReplaceFilePreview = { workspaceId: string, workspaceLabel: string, path: string, target: string, source: ReplacePreviewSource, version: FileVersion, revision?: number, generation?: number, 
+/**
+ * 该文件此刻正被活跃 Run 写入。
+ */
+busy: boolean, 
+/**
+ * 按编辑器规则判定为只读的原因（如超行数／超长行）。
+ */
+readOnly?: ReadOnly, 
+/**
+ * 文件在文件系统上缺少写权限。
+ */
+readOnlyPermission: boolean, matches: Array<ReplaceMatchPreview>, };
+
+/**
+ * 全局替换预览结果。
+ */
+export type ReplacePreviewOutcome = { "outcome": "previewed", files: Array<ReplaceFilePreview>, stats: SearchStats, 
+/**
+ * 命中搜索上限或跳过不可用工作目录时为真，界面必须限定并标注「仅替换当前已预览范围」。
+ */
+scopeLimited: boolean, scopeLimitReasons: Array<string>, } | { "outcome": "invalidPattern", detail: string, } | { "outcome": "invalidGlob", glob: string, detail: string, } | { "outcome": "refused", reason: FileRefusal, };
+
+/**
+ * 单个磁盘替换目标：绑定预览时读到的 `expected_version` 与可选的逐处索引集合。
+ */
+export type ReplaceFileTarget = { workspaceId: string, path: string, expectedVersion: FileVersion, 
+/**
+ * None 表示替换该文件全部匹配；Some 表示仅替换选中的匹配序号。
+ */
+matchIndices?: Array<number>, };
+
+/**
+ * 用户二次确认强制替换的具体 busy 目标。
+ */
+export type ReplaceBusyTarget = { workspaceId: string, path: string, };
+
+/**
+ * 本次替换中在前端编辑器内存里完成的脏缓冲项（不写盘、不建磁盘检查点，供撤销替换提示 `⌘Z`）。
+ */
+export type DirtyBufferReplacedItem = { workspaceId: string, path: string, target: string, replacedCount: number, };
+
+/**
+ * 执行磁盘全局替换请求。
+ */
+export type ApplyReplaceRequest = { projectId: string, query: SearchQuery, replacement: string, scopeLimited: boolean, targets: Array<ReplaceFileTarget>, forceBusyTargets: Array<ReplaceBusyTarget>, dirtyBuffers: Array<DirtyBufferReplacedItem>, };
+
+/**
+ * 替换操作整体状态。
+ */
+export type ReplaceOperationStatus = "pending" | "applied" | "partiallyApplied" | "undone" | "partiallyUndone" | "cleared" | "notStarted" | "unknown";
+
+/**
+ * 替换检查点逐项状态。
+ */
+export type ReplaceEntryStatus = "pending" | "applied" | "skipped" | "failed" | "unknown" | "restored" | "held" | "cleared" | "notStarted";
+
+/**
+ * 单个磁盘文件被跳过替换的原因。
+ */
+export type ReplaceSkipReason = { "kind": "busy" } | { "kind": "becameDirty" } | { "kind": "versionChanged", current: FileVersion, } | { "kind": "deleted" } | { "kind": "readOnly", detail: string, } | { "kind": "restricted" } | { "kind": "workspaceUnavailable", detail: string, } | { "kind": "noMatches" } | { "kind": "invalidPath" } | { "kind": "unreadable", detail: string, };
+
+/**
+ * 替换成功写盘的一项。
+ */
+export type ReplaceAppliedItem = { workspaceId: string, path: string, absolute: string, beforeVersion: FileVersion, afterVersion: FileVersion, replacedCount: number, };
+
+/**
+ * 替换跳过的一项。
+ */
+export type ReplaceSkippedItem = { workspaceId: string, path: string, expectedVersion: FileVersion, reason: ReplaceSkipReason, detail: string, };
+
+/**
+ * 替换写入失败的一项。
+ */
+export type ReplaceFailedItem = { workspaceId: string, path: string, detail: string, };
+
+/**
+ * 执行磁盘全局替换的结果。
+ */
+export type ApplyReplaceOutcome = { "outcome": "completed", operationId: string, status: ReplaceOperationStatus, applied: Array<ReplaceAppliedItem>, skipped: Array<ReplaceSkippedItem>, failed: Array<ReplaceFailedItem>, dirtyBuffers: Array<DirtyBufferReplacedItem>, canUndo: boolean, persistenceError?: string, } | { "outcome": "invalidPattern", detail: string, } | { "outcome": "invalidGlob", glob: string, detail: string, } | { "outcome": "refused", detail: string, };
+
+/**
+ * 撤销替换冲突处理策略：默认整批暂缓，用户显式确认后可仅恢复干净项。
+ */
+export type ReplaceUndoMode = "holdAll" | "cleanOnly";
+
+/**
+ * 撤销替换请求。
+ */
+export type UndoReplaceRequest = { operationId: string, mode: ReplaceUndoMode, };
+
+/**
+ * 撤销替换预检或临发布复核发现的冲突原因。
+ */
+export type ReplaceUndoConflictReason = { "kind": "diskModified", expected: FileVersion, current: FileVersion, } | { "kind": "deleted" } | { "kind": "dirtyBuffer" } | { "kind": "workspaceRelocatedDifferentObject" } | { "kind": "workspaceUnavailable", detail: string, } | { "kind": "checkpointCorrupted", detail: string, } | { "kind": "outcomeUnknown", detail: string, } | { "kind": "unreadable", detail: string, };
+
+/**
+ * 撤销替换的一项冲突／暂缓明细。
+ */
+export type ReplaceUndoConflict = { workspaceId: string, path: string, reason: ReplaceUndoConflictReason, detail: string, };
+
+/**
+ * 撤销替换成功恢复的一项。
+ */
+export type ReplaceRestoredItem = { workspaceId: string, path: string, absolute: string, restoredVersion: FileVersion, };
+
+/**
+ * 撤销替换的整体结局状态。
+ */
+export type ReplaceUndoStatus = "undone" | "partiallyUndone" | "held" | "alreadyUndone" | "nothingToUndo";
+
+/**
+ * 撤销替换在预检前即被拒绝的原因。
+ */
+export type ReplaceUndoRefusal = { "kind": "notFound" } | { "kind": "checkpointCleared" } | { "kind": "operationInFlight" } | { "kind": "undoInFlight" } | { "kind": "storeFailed", detail: string, };
+
+/**
+ * 撤销替换的结果。
+ */
+export type UndoReplaceOutcome = { "outcome": "completed", attemptId?: string, operationId: string, status: ReplaceUndoStatus, restored: Array<ReplaceRestoredItem>, alreadyRestored: Array<ReplaceRestoredItem>, conflicts: Array<ReplaceUndoConflict>, 
+/**
+ * 当前可安全走「仅恢复干净项」的文件数量。
+ */
+cleanRemaining: number, 
+/**
+ * 原替换中包含的未保存脏缓冲项，界面须明确提示在编辑器标签使用 `⌘Z` 撤销。
+ */
+dirtyBufferReminders: Array<DirtyBufferReplacedItem>, persistenceError?: string, } | { "outcome": "refused", reason: ReplaceUndoRefusal, detail: string, };
+
+/**
+ * 一次替换操作的简要摘要（用于界面展示最近的「撤销替换」入口与状态）。
+ */
+export type ReplaceOperationSummary = { id: string, projectId: string, queryText: string, replacement: string, status: ReplaceOperationStatus, createdAt: number, endedAt: number | null, clearedAt: number | null, appliedFiles: number, restoredFiles: number, heldFiles: number, skippedFiles: number, failedFiles: number, unknownFiles: number, dirtyBuffers: Array<DirtyBufferReplacedItem>, canUndo: boolean, };

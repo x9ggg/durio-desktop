@@ -31,7 +31,7 @@ use crate::workspace::{Workbench, access_problem};
 use crate::write_lease::WriteCoordinator;
 
 mod batch;
-mod search;
+pub(crate) mod search;
 
 /// 把一个路径移到废纸篓；产品中是平台接缝，测试中可替换。
 pub type Trash = Box<dyn Fn(&Path) -> io::Result<()> + Send + Sync>;
@@ -173,8 +173,8 @@ impl ProjectFiles {
         })
     }
 
-    /// 解析搜索／快速打开范围：返回可遍历的根集合与不可用而被诚实跳过的 Workspace 清单。
-    fn resolve_scope(
+    /// 解析搜索／快速打开／全局替换范围：返回可遍历的根集合与不可用而被诚实跳过的 Workspace 清单。
+    pub(crate) fn resolve_scope(
         &self,
         scope: Option<&SearchScope>,
     ) -> Result<Result<ResolvedScope, FileRefusal>, String> {
@@ -794,7 +794,7 @@ fn single_name(name: &str) -> Result<&str, FileOperationOutcome> {
 }
 
 /// 相对根目录的路径：只由普通分量组成（空串为根目录本身）；绝对路径、`.`、`..` 都不是。
-fn relative(path: &str) -> Option<&Path> {
+pub(crate) fn relative(path: &str) -> Option<&Path> {
     let path = Path::new(path);
     path.components()
         .all(|c| matches!(c, Component::Normal(_)))
@@ -807,7 +807,7 @@ fn object_id(metadata: &std::fs::Metadata) -> String {
 }
 
 /// `path` 相对 `root` 的 `/` 分隔形式。
-fn relative_to(root: &Path, path: &Path) -> String {
+pub(crate) fn relative_to(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)
         .unwrap_or(path)
         .to_string_lossy()
@@ -931,15 +931,15 @@ pub(crate) fn walker(
     builder
 }
 
-pub(super) struct ScopedRoot {
-    pub(super) workspace_id: String,
-    pub(super) workspace_label: String,
-    pub(super) root: PathBuf,
+pub(crate) struct ScopedRoot {
+    pub(crate) workspace_id: String,
+    pub(crate) workspace_label: String,
+    pub(crate) root: PathBuf,
 }
 
-struct ResolvedScope {
-    roots: Vec<ScopedRoot>,
-    skipped: Vec<SkippedWorkspace>,
+pub(crate) struct ResolvedScope {
+    pub(crate) roots: Vec<ScopedRoot>,
+    pub(crate) skipped: Vec<SkippedWorkspace>,
 }
 
 /// 从一组 `(workspace_id, root_path)` 生成可读且无冲突的来源标签：默认取末级目录名，同名时向上补齐父目录段。
@@ -1044,7 +1044,7 @@ fn is_listed_file(entry: &DirEntry) -> bool {
 }
 
 /// 遍历中读不到的项：来源 Workspace、路径（相对根目录）与原因。
-fn walk_failure(scoped: &ScopedRoot, error: &ignore::Error) -> UnreadablePath {
+pub(crate) fn walk_failure(scoped: &ScopedRoot, error: &ignore::Error) -> UnreadablePath {
     let path = failed_path(error).map_or_else(String::new, |p| relative_to(&scoped.root, p));
     let problem = error.io_error().map(os_error).map_or_else(
         || FileProblem::Other {

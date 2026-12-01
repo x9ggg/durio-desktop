@@ -768,3 +768,36 @@ test('a canceled Monaco edit leaves its model unchanged when host protection end
   assert.equal((await renaming).isApplied, false);
   assert.equal(b.binding.snapshot(target).text, 'OLD_MODEL_TEXT\n');
 });
+
+test('applyReplaceEdits replaces multiple matches in a dirty buffer as a single atomic undo transaction with zero saves', async (t) => {
+  const b = await bound(undefined, { text: 'alpha foo\nmid foo end\n' });
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+
+  // 先把缓冲编辑为未保存脏状态，包含仅存在于未保存编辑中的第 3 处匹配。
+  typeInEditor('alpha foo\nmid foo end\nunsaved foo tail\n', 2);
+  const snapBefore = b.binding.snapshot(target);
+  assert.equal(isDirty(b.now().tabs[0]!), true);
+
+  const result = b.binding.applyReplaceEdits(target, snapBefore.generation, snapBefore.revision, [
+    { line: 1, column: 7, length: 3, text: 'BAR' },
+    { line: 2, column: 5, length: 3, text: 'BAR' },
+    { line: 3, column: 9, length: 3, text: 'BAR' },
+  ]);
+  assert.equal(result.applied, true);
+  assert.equal(b.binding.snapshot(target).text, 'alpha BAR\nmid BAR end\nunsaved BAR tail\n');
+  assert.equal(isDirty(b.now().tabs[0]!), true, 'dirty buffer must remain unsaved');
+  assert.equal(b.saves.length, 0, 'in-memory replace must NEVER trigger disk save');
+
+  // 单次 ⌘Z（model.undo()）一次撤销整批 3 处替换，回到替换前的未保存内容。
+  b.old.undo();
+  assert.equal(b.binding.snapshot(target).text, 'alpha foo\nmid foo end\nunsaved foo tail\n');
+  assert.equal(isDirty(b.now().tabs[0]!), true);
+  assert.equal(b.saves.length, 0);
+
+  // 修订号过期时拒绝写入，避免覆盖新键入。
+  const stale = b.binding.applyReplaceEdits(target, snapBefore.generation, 999, [
+    { line: 1, column: 7, length: 3, text: 'NO' },
+  ]);
+  assert.deepEqual(stale, { applied: false, reason: 'stale' });
+});

@@ -56,6 +56,17 @@ const DRAFT_DELAY = 400;
 /** 当前没有文本标签时编辑器显示的空内容。 */
 const NONE = { model: null };
 
+export type ReplaceBufferEdit = {
+  line: number;
+  column: number;
+  length: number;
+  text: string;
+};
+
+export type ApplyBufferEditsResult =
+  | { applied: true; count: number; revision: number }
+  | { applied: false; reason: 'missing' | 'readOnly' | 'stale' | 'empty' };
+
 export class MonacoBinding {
   private readonly models = new Map<string, Model>();
   private readonly views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
@@ -130,6 +141,41 @@ export class MonacoBinding {
   snapshot(key: string): Snapshot {
     const entry = this.models.get(key);
     return entry ? snapshotOf(entry) : EMPTY;
+  }
+
+  /**
+   * 票 157：对已打开的未保存脏缓冲执行内存替换——所有选中匹配合并为单次 Monaco 原子撤销事务
+   *（单次 ⌘Z 撤销该缓冲内整批替换），保持缓冲未保存、绝不触发写盘。
+   */
+  applyReplaceEdits(
+    key: string,
+    expectedGeneration: number,
+    expectedRevision: number,
+    edits: ReadonlyArray<ReplaceBufferEdit>,
+  ): ApplyBufferEditsResult {
+    if (edits.length === 0) return { applied: false, reason: 'empty' };
+    const entry = this.models.get(key);
+    if (!entry) return { applied: false, reason: 'missing' };
+    if (this.frozen || this.editor.writeProtected(key)) return { applied: false, reason: 'readOnly' };
+    if (entry.generation !== expectedGeneration || entry.model.getAlternativeVersionId() !== expectedRevision) {
+      return { applied: false, reason: 'stale' };
+    }
+    const ordered = [...edits].sort((a, b) => b.line - a.line || b.column - a.column);
+    const operations = ordered.map((edit) => ({
+      range: monaco.Range.fromPositions(
+        { lineNumber: edit.line, column: edit.column },
+        { lineNumber: edit.line, column: edit.column + edit.length },
+      ),
+      text: edit.text,
+    }));
+    entry.model.pushStackElement();
+    entry.model.pushEditOperations([], operations, () => null);
+    entry.model.pushStackElement();
+    return {
+      applied: true,
+      count: ordered.length,
+      revision: entry.model.getAlternativeVersionId(),
+    };
   }
 
   /** 与键入相同的 Monaco undo 栈与内容回调；这里只改缓冲，不调用保存。 */

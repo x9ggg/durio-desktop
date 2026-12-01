@@ -106,6 +106,7 @@ struct ProjectScopeIds {
     approvals: Vec<String>,
     model_requests: Vec<String>,
     restores: Vec<String>,
+    replace_operations: Vec<String>,
 }
 
 impl CoreStore {
@@ -475,6 +476,32 @@ fn collect_restore_blockers(
             detail: "改动批次正在恢复中，请等待恢复完成".to_owned(),
         });
     }
+    let (replace_param, replace_where) = match scope {
+        BlockerScope::Workspace(ws) => (Some(ws), "(ro.workspace_id = ?1 OR e.workspace_id = ?1)"),
+        BlockerScope::Project(pid) => (Some(pid), "(ro.project_id = ?1 OR w.project_id = ?1)"),
+        BlockerScope::All => (None, "1 = 1"),
+    };
+    let replace_sql = format!(
+        "SELECT DISTINCT u.id, coalesce(e.workspace_id, ro.workspace_id, ''), coalesce(w.root_path, e.root_path, '')
+         FROM replace_undo_attempt u
+         JOIN replace_operation ro ON ro.id = u.operation_id
+         LEFT JOIN replace_checkpoint_entry e ON e.operation_id = ro.id
+         LEFT JOIN workspace w ON w.id = coalesce(e.workspace_id, ro.workspace_id)
+         WHERE {replace_where} AND u.ended_at IS NULL AND u.settled_at IS NULL
+         ORDER BY u.requested_at ASC, u.id ASC"
+    );
+    let mut stmt = conn.prepare(&replace_sql)?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(replace_param))?;
+    while let Some(row) = rows.next()? {
+        out.push(ExecutionBlocker {
+            kind: ExecutionBlockerKind::RestoringBatch,
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            workspace_root: row.get(2)?,
+            label: "撤销全局替换".to_owned(),
+            detail: "全局替换检查点正在撤销恢复中，请等待恢复完成".to_owned(),
+        });
+    }
     Ok(())
 }
 
@@ -609,6 +636,17 @@ fn collect_project_scope_ids(
             OR basis_checkpoint IN (SELECT value FROM json_each(?2))",
         params![batch_json, checkpoint_json],
     )?;
+    let replace_operations = query_ids(
+        conn,
+        "SELECT id FROM replace_operation
+         WHERE project_id = ?1
+            OR workspace_id IN (SELECT value FROM json_each(?2))
+            OR id IN (
+                SELECT operation_id FROM replace_checkpoint_entry
+                WHERE workspace_id IN (SELECT value FROM json_each(?2))
+            )",
+        params![project_id, ws_json],
+    )?;
 
     Ok(ProjectScopeIds {
         workspaces,
@@ -627,6 +665,7 @@ fn collect_project_scope_ids(
         approvals,
         model_requests,
         restores,
+        replace_operations,
     })
 }
 
@@ -652,6 +691,7 @@ fn delete_project_leaf_to_root(
     let approvals = json_array(&ids.approvals);
     let model_requests = json_array(&ids.model_requests);
     let restores = json_array(&ids.restores);
+    let replace_operations = json_array(&ids.replace_operations);
 
     // 0. 核心库 FTS5 索引文档（触发器同步清理 fts_index，须先于所有父表删除以满足外键约束；票 153）
     super::fts::delete_for_erased_project(tx, project_id, &ws, &tasks, &runs, &turns)?;
@@ -748,6 +788,21 @@ fn delete_project_leaf_to_root(
     tx.execute(
         "DELETE FROM code_checkpoint WHERE id IN (SELECT value FROM json_each(?1))",
         [&checkpoints],
+    )?;
+    // 4b. 全局替换两段式手动检查点子树（票 157）
+    tx.execute(
+        "DELETE FROM replace_undo_attempt WHERE operation_id IN (SELECT value FROM json_each(?1))",
+        [&replace_operations],
+    )?;
+    tx.execute(
+        "DELETE FROM replace_checkpoint_entry
+         WHERE operation_id IN (SELECT value FROM json_each(?1))
+            OR workspace_id IN (SELECT value FROM json_each(?2))",
+        params![replace_operations, ws],
+    )?;
+    tx.execute(
+        "DELETE FROM replace_operation WHERE id IN (SELECT value FROM json_each(?1))",
+        [&replace_operations],
     )?;
 
     // 5. 审批与 Workspace 权限规则子树
@@ -905,6 +960,7 @@ fn count_project_rows(
     let approvals = json_array(&ids.approvals);
     let model_requests = json_array(&ids.model_requests);
     let restores = json_array(&ids.restores);
+    let replace_operations = json_array(&ids.replace_operations);
 
     let git_operations = count_sql(
         conn,
@@ -934,6 +990,7 @@ fn count_project_rows(
     total += ids.approvals.len() as u64;
     total += ids.model_requests.len() as u64;
     total += ids.restores.len() as u64;
+    total += ids.replace_operations.len() as u64;
     total += git_operations;
     total += drafts;
 
@@ -1013,6 +1070,19 @@ fn count_project_rows(
         conn,
         "SELECT count(*) FROM restore_item WHERE restore_id IN (SELECT value FROM json_each(?1))",
         [&restores],
+    )?;
+    total += count_sql(
+        conn,
+        "SELECT count(*) FROM replace_checkpoint_entry
+         WHERE operation_id IN (SELECT value FROM json_each(?1))
+            OR workspace_id IN (SELECT value FROM json_each(?2))",
+        params![replace_operations, ws],
+    )?;
+    total += count_sql(
+        conn,
+        "SELECT count(*) FROM replace_undo_attempt
+         WHERE operation_id IN (SELECT value FROM json_each(?1))",
+        [&replace_operations],
     )?;
     total += count_sql(
         conn,
@@ -1289,6 +1359,13 @@ fn project_blob_select_sql(table: &str, column: &str) -> Option<String> {
              WHERE g.result_blob IS NOT NULL AND w.project_id = ?1"
                 .to_owned(),
         ),
+        ("replace_checkpoint_entry", "before_blob") => Some(
+            "SELECT DISTINCT rce.before_blob FROM replace_checkpoint_entry rce
+             JOIN replace_operation ro ON ro.id = rce.operation_id
+             LEFT JOIN workspace w ON w.id = rce.workspace_id
+             WHERE rce.before_blob IS NOT NULL AND (ro.project_id = ?1 OR w.project_id = ?1)"
+                .to_owned(),
+        ),
         _ => None,
     }
 }
@@ -1394,6 +1471,18 @@ fn blob_referenced_outside_project(
                 params![blob_id, project_id],
                 |r| r.get(0),
             )?,
+            ("replace_checkpoint_entry", "before_blob") => conn.query_row(
+                "SELECT EXISTS (
+                     SELECT 1 FROM replace_checkpoint_entry rce
+                     JOIN replace_operation ro ON ro.id = rce.operation_id
+                     LEFT JOIN workspace w ON w.id = rce.workspace_id
+                     WHERE rce.before_blob = ?1
+                       AND ro.project_id <> ?2
+                       AND coalesce(w.project_id, ro.project_id) <> ?2
+                 )",
+                params![blob_id, project_id],
+                |r| r.get(0),
+            )?,
             // 未知的新增 Blob 引用列保守视为仍被外部引用。
             _ => conn.query_row(
                 &format!("SELECT EXISTS (SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?1)"),
@@ -1443,6 +1532,19 @@ fn collect_shared_blob_paths(
             paths.insert(r.get::<_, String>(0)?);
         }
     }
+    {
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT rce.rel_path FROM replace_checkpoint_entry rce
+             JOIN replace_operation ro ON ro.id = rce.operation_id
+             LEFT JOIN workspace w ON w.id = rce.workspace_id
+             WHERE (ro.project_id = ?1 OR w.project_id = ?1)
+               AND rce.before_blob IN (SELECT value FROM json_each(?2))",
+        )?;
+        let mut rows = stmt.query(params![project_id, shared_json])?;
+        while let Some(r) = rows.next()? {
+            paths.insert(r.get::<_, String>(0)?);
+        }
+    }
     Ok(paths.into_iter().collect())
 }
 
@@ -1466,6 +1568,7 @@ fn earliest_project_record(
                            WHERE workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1)
                  UNION ALL SELECT min(requested_at) FROM file_operation
                            WHERE workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1)
+                 UNION ALL SELECT min(created_at) FROM replace_operation WHERE project_id = ?1
              ) WHERE ts IS NOT NULL",
             [project_id],
             |r| r.get(0),

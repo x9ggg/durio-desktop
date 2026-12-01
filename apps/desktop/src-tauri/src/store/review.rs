@@ -15,6 +15,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::batches::{BaselineEntry, entry_row, gaps, insert_checkpoint, parse_json};
+use super::replace::{UndoAttemptItem, UndoItemOutcome};
 use super::runs::{enum_text, parse_enum};
 use super::terminals::workspace_label;
 use super::{CoreStore, checkpoint_root};
@@ -216,6 +217,7 @@ impl CoreStore {
         let window = (batch.opened_at, until);
         let mut user = self.user_saves(window)?;
         user.extend(self.user_file_operations(window)?);
+        user.extend(self.user_replace_writes(window)?);
         Ok(BatchWriters {
             agent: self.agent_targets(
                 &batch.run_id,
@@ -330,9 +332,76 @@ impl CoreStore {
         Ok(writes)
     }
 
-    /// 写入了内容的用户保存（`path` 是保存时的绝对路径），按记下结果的时间先后。
+    /// 批次期间重叠的全局替换写盘、悬停／未知替换意图与撤销替换写盘（票 157）：
+    /// 复用同一 [`USER_WRITE_WINDOW`] 窗口判定；绝不进入 Agent 批次，但完整计入混合来源归因。
+    fn user_replace_writes(&self, (opened, until): (i64, i64)) -> rusqlite::Result<Vec<UserWrite>> {
+        let mut writes = Vec::new();
+        let entry_rows: Vec<(String, String, String, String, Option<String>)> = self
+            .conn
+            .prepare(&format!(
+                "SELECT e.root_path, w.root_path, e.rel_path, e.status, e.after_sha256
+                 FROM replace_checkpoint_entry e
+                 JOIN workspace w ON w.id = e.workspace_id
+                 WHERE {USER_WRITE_WINDOW}
+                   AND e.status NOT IN ('skipped', 'notStarted')"
+            ))?
+            .query_map(params![opened, until], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        for (recorded_root, current_root, rel_path, status, after_sha) in entry_rows {
+            let recorded =
+                after_sha.is_some() && !matches!(status.as_str(), "pending" | "unknown" | "failed");
+            let first = PathBuf::from(&recorded_root).join(&rel_path);
+            writes.push(UserWrite {
+                path: first,
+                recorded,
+            });
+            if current_root != recorded_root {
+                writes.push(UserWrite {
+                    path: PathBuf::from(&current_root).join(&rel_path),
+                    recorded,
+                });
+            }
+        }
+        // 撤销替换写盘及未收束／未知撤销意图（与批次窗口重叠时同样纳入用户写入集合）。
+        let undo_rows: Vec<(String, Option<i64>, String)> = self
+            .conn
+            .prepare(
+                "SELECT status, ended_at, items_json FROM replace_undo_attempt
+                 WHERE requested_at <= ?2
+                   AND coalesce(ended_at, settled_at, requested_at) >= ?1",
+            )?
+            .query_map(params![opened, until], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        for (attempt_status, ended_at, items_json) in undo_rows {
+            let items: Vec<UndoAttemptItem> = parse_json(&items_json)?;
+            for item in items {
+                let recorded = match &item.outcome {
+                    Some(UndoItemOutcome::Restored { .. }) => Some(true),
+                    Some(UndoItemOutcome::Failed { .. } | UndoItemOutcome::Unknown { .. }) => {
+                        Some(false)
+                    }
+                    None if attempt_status != "held" || ended_at.is_none() => Some(false),
+                    _ => None,
+                };
+                if let Some(recorded) = recorded {
+                    writes.push(UserWrite {
+                        path: PathBuf::from(&item.root_path).join(&item.rel_path),
+                        recorded,
+                    });
+                }
+            }
+        }
+        Ok(writes)
+    }
+
+    /// 写入了内容的用户保存与全局替换／撤销写盘（`path` 是保存时的绝对路径），按记下结果的时间先后。
     pub fn written_saves(&self, path: &str) -> rusqlite::Result<Vec<WrittenSave>> {
-        self.conn
+        let mut saves: Vec<WrittenSave> = self
+            .conn
             .prepare(
                 "SELECT written_sha256, ended_at FROM file_save
                  WHERE path = ?1 AND written_sha256 IS NOT NULL ORDER BY ended_at, id",
@@ -343,7 +412,49 @@ impl CoreStore {
                     ended_at: r.get(1)?,
                 })
             })?
-            .collect()
+            .collect::<rusqlite::Result<_>>()?;
+        let replace_rows: Vec<(String, String, String, String, i64)> = self
+            .conn
+            .prepare(
+                "SELECT e.root_path, w.root_path, e.rel_path, e.after_sha256, e.ended_at
+                 FROM replace_checkpoint_entry e
+                 JOIN workspace w ON w.id = e.workspace_id
+                 WHERE e.after_sha256 IS NOT NULL AND e.ended_at IS NOT NULL",
+            )?
+            .query_map([], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        for (rec_root, cur_root, rel, sha256, ended_at) in replace_rows {
+            let matches_rec = Path::new(&rec_root).join(&rel) == Path::new(path);
+            let matches_cur = Path::new(&cur_root).join(&rel) == Path::new(path);
+            if matches_rec || matches_cur {
+                saves.push(WrittenSave { sha256, ended_at });
+            }
+        }
+        let undo_rows: Vec<(i64, String)> = self
+            .conn
+            .prepare(
+                "SELECT ended_at, items_json FROM replace_undo_attempt
+                 WHERE ended_at IS NOT NULL",
+            )?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (ended_at, items_json) in undo_rows {
+            let items: Vec<UndoAttemptItem> = parse_json(&items_json)?;
+            for item in items {
+                if let Some(UndoItemOutcome::Restored { version }) = item.outcome
+                    && Path::new(&item.root_path).join(&item.rel_path) == Path::new(path)
+                {
+                    saves.push(WrittenSave {
+                        sha256: version.sha256,
+                        ended_at,
+                    });
+                }
+            }
+        }
+        saves.sort_by_key(|s| s.ended_at);
+        Ok(saves)
     }
 
     /// 在一个事务里记下已核对的对象与版本，返回接受时间。

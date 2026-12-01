@@ -141,6 +141,20 @@ impl WriteCoordinator {
         self.enter_disk_phase(&mut queue, scope, DiskPhase::Publication)
     }
 
+    /// 异步路径的用户磁盘发布阶段（票 157 全局替换与撤销替换）：等待重叠基线扫描退出而不阻塞 Tokio 工作线程。
+    pub(crate) async fn publish_async(self: &Arc<Self>, scope: WriteScope) -> DiskPhaseLease {
+        let mut changed = self.changed.subscribe();
+        loop {
+            {
+                let mut queue = unpoisoned(&self.queue);
+                if !queue.capturing.values().any(|other| scope.overlaps(other)) {
+                    return self.enter_disk_phase(&mut queue, scope, DiskPhase::Publication);
+                }
+            }
+            let _ = changed.changed().await;
+        }
+    }
+
     /// 已有 Run 写入归属时取得扫描阶段。先阻止后来的发布，再等在途用户写入完成。
     pub(crate) async fn protect_baseline(self: &Arc<Self>, scope: &WriteScope) -> DiskPhaseLease {
         let mut changed = self.changed.subscribe();
@@ -268,7 +282,10 @@ impl Drop for DiskPhaseLease {
             .remove(&self.id);
         match self.phase {
             DiskPhase::Publication => coordinator.changed.send_replace(()),
-            DiskPhase::Capture => coordinator.publication_ready.notify_all(),
+            DiskPhase::Capture => {
+                coordinator.publication_ready.notify_all();
+                coordinator.changed.send_replace(());
+            }
         }
     }
 }
