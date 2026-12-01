@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+2026-12-01 经第一轮设计访谈（Q1–Q7，用户回复「全按推荐」）及 Codex（`gpt-6.2-astra` high，`durio-spec-review`）只读源码评审并由调度者作最终裁定后，正式发布修订版父规格[票 154：工作台 P2 收尾](issues/154-workbench-p2-closing.md)（基线 `4e0fe0e10`，`SCHEMA_VERSION = 55`，`Status: ready-for-agent`、`State: open`、`Sync: pending`）及 6 张垂直实现子票 [155](issues/155-global-instructions-and-instruction-management.md)–[160](issues/160-quick-open-workbench-commands.md)（`Parent: 154`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，按 4 波次无迁移冲突 DAG 组织：Wave 1 为 `155` [v55→v56] ∥ `158`；Wave 2 为 `156` [←155] ∥ `157` [v56→v57，←155、158]；Wave 3 为 `159` [v57→v58，←157]；Wave 4 为 `160` [←155、157、159]），覆盖 [P2 阶段清单](../../docs/acceptance/stages/p2.md)「工作台 P2 能力（票 22）」余下全部 3 条轨道（Track C 全局指令／按文件说明开关／顶层 `.durio/rules/*.md` 规则文件、Track D 全局替换撤销／文件树拖放与多选批量／QuickOpen `>` 命令、Track E 系统 `git clone` 克隆仓库），并同步清理 [GLOSSARY.md](../../GLOSSARY.md)「快速打开」中过期的「符号」字样。尚未批准实施，已作为纯文档提交至 `main`，未修改产品代码、未推送、未写 GitHub。入口见[规格一节](#工作台-p2-收尾规格2026-12-01)。下一段是同日较早的记录。
+
 2026-12-01 规格[票 150：持久化 P2 收尾](issues/150-persistence-p2-closing.md)及全部 3 张子票 [151](issues/151-full-backup-restore-and-revocation-ledger.md)–[153](issues/153-core-store-fts5-and-cleanup-sync.md) 在 `int/p2-persistence-closing-150` 完成双轴 `code-review` 修复（`b6d5634c4`）并获终审通过（`review-150-spec` 0 findings #241、`review-150-std` 0 hard violations #242），完整 `pnpm check` exit 0（**1,013 JS／TS** [desktop 795、Gateway 63、fixtures 155] ＋ **1,542 Rust**／0 失败／26 既有 ignored）。用户接受选项 1，`main` 从 `b006bf57d` 以 `git merge --ff-only` 快进至 `b6d5634c4`（来源分支 `int/p2-persistence-closing-150` 保留，已合并的 `ticket/151..153` 分支清理），[票 150](issues/150-persistence-p2-closing.md)–[票 153](issues/153-core-store-fts5-and-cleanup-sync.md) 正式本地 `closed`／`completed`。[P2 结果表](../../docs/acceptance/stages/p2.md#结果)追加 2026-12-01 行登记「责任：持久化 P2（票 19）」**通过**（9/9 项均已覆盖，如实注明 151–153 暂仅依赖自动证据，尚无专项原生 UI 冒烟）。未推送、未写 GitHub。下一段是同日较早的记录。
 
 2026-12-01 规格[票 150：持久化 P2 收尾](issues/150-persistence-p2-closing.md)的全部 3 张子实现票 [151](issues/151-full-backup-restore-and-revocation-ledger.md)–[153](issues/153-core-store-fts5-and-cleanup-sync.md) 已按 2 波次在集成分支 `int/p2-persistence-closing-150`（基于 `main` `b006bf57d`，产品代码止于 `409489c04`、`SCHEMA_VERSION = 55`）完成实现、独立双路核验（Rust／Protocol 与 TS／React）与跨票接缝测试：Wave 1（151 @ `f693de32d` 合并 `94225e506`、153 @ `573cc0631` 合并 `ac5b1efbd` ＋ 跨票 FTS 账本重放接缝测试 `77c23b359`）、Wave 2（152 @ `409489c04` 线性快进）。最终产品提交 `409489c04` 通过完整 `pnpm check` exit 0（JS／TS 1,011 通过、Rust 1,540 通过／0 失败／26 ignored，0 失败、0 警告）。父规格 `150` 保持 `State: open`，子票 `151`–`153` 均保持 `Status: ready-for-agent`、`State: open（已实现于 int/p2-persistence-closing-150，待用户接受）`（均未关闭）；原生界面验收尚未执行，[P2 阶段清单](../../docs/acceptance/stages/p2.md)「持久化 P2（票 19）」结果登记留待用户接受后执行；`main` 维持在 `b006bf57d` 未改动；未推送、未写 GitHub。入口见[规格一节](#持久化-p2-收尾规格2026-11-30)。下一段是 2026-11-30 的记录。
@@ -440,6 +442,27 @@
 | [152：核心库损坏检测、移旁、启动恢复门禁与 Blob 损坏视图用例](issues/152-core-store-corruption-sideline-and-recovery.md) | Wave 2 | [151](issues/151-full-backup-restore-and-revocation-ledger.md) | 无（承接 v55） | closed／completed（2026-12-01 用户接受并合入 main） |
 
 未同步：随 101–153 一并同步；当前未推送、未写 GitHub。
+
+## 工作台 P2 收尾规格（2026-12-01）
+
+来源是[票 22](issues/22-project-workbench.md#answer)、[票 09](issues/09-file-git-recovery.md#answer)、[票 19](issues/19-storage.md#answer)、[票 25](issues/25-isolation-route.md#answer)、[规格 141](issues/141-multi-project-and-multi-workspace.md)、2026-12-01 用户回复「全按推荐」确认的 Q1–Q7 决议，以及 Codex（`gpt-6.2-astra` high）只读源码评审后的最终收口裁定。闭环 [P2 阶段清单](../../docs/acceptance/stages/p2.md)「工作台 P2 能力（票 22）」余下全部 3 条轨道，并计划在交付接受后按 141 Q7 同步收口 `p2.md`／`p3.md`。
+
+| 票                                                                                                                      | Status          | State                                          |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------- |
+| [154：工作台 P2 收尾：全局指令与规则文件、全局替换与文件操作、工作台命令与克隆仓库](issues/154-workbench-p2-closing.md) | ready-for-agent | open（2026-12-01 修订并发布 6 张子票，待实施） |
+
+6 张子实现票均设 `Parent: 154`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，按 4 波次无迁移冲突 DAG 组织（每波至多 1 张票推进 Schema 迁移：Wave 1 为 `155` ∥ `158`；Wave 2 为 `156` ∥ `157`；Wave 3 为 `159`；Wave 4 为 `160`），尚未批准实施：
+
+| 子票                                                                                                          | 轨道／波次  | Blocked by                                                                                                                                                                     | Schema 变更    | State |
+| ------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ----- |
+| [155：全局指令、按文件说明开关与说明文件管理页](issues/155-global-instructions-and-instruction-management.md) | C1 / Wave 1 | none                                                                                                                                                                           | v55 → v56      | open  |
+| [158：文件树同根拖放移动与多选批量操作](issues/158-file-tree-move-and-batch-operations.md)                    | D2 / Wave 1 | none                                                                                                                                                                           | 无（承接 v55） | open  |
+| [156：`.durio/rules/*.md` 规则文件解析与按路径单次注入](issues/156-rule-files-and-path-matched-injection.md)  | C2 / Wave 2 | [155](issues/155-global-instructions-and-instruction-management.md)                                                                                                            | 无（承接 v56） | open  |
+| [157：全局替换、手动代码检查点与撤销替换](issues/157-global-replace-checkpoint-and-undo.md)                   | D1 / Wave 2 | [155](issues/155-global-instructions-and-instruction-management.md)、[158](issues/158-file-tree-move-and-batch-operations.md)                                                  | v56 → v57      | open  |
+| [159：系统 `git clone` 克隆仓库](issues/159-system-git-clone-repository.md)                                   | E1 / Wave 3 | [157](issues/157-global-replace-checkpoint-and-undo.md)                                                                                                                        | v57 → v58      | open  |
+| [160：QuickOpen `>` 工作台命令模式与 `⌘⇧P`](issues/160-quick-open-workbench-commands.md)                      | D3 / Wave 4 | [155](issues/155-global-instructions-and-instruction-management.md)、[157](issues/157-global-replace-checkpoint-and-undo.md)、[159](issues/159-system-git-clone-repository.md) | 无（承接 v58） | open  |
+
+未同步：随 101–160 一并同步；当前未推送、未写 GitHub。
 
 ## 使用方式
 
