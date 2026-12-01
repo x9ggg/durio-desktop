@@ -1141,7 +1141,7 @@ async fn cancel_vs_success_race_both_directions_are_consistent_and_never_delete_
             Some(Arc::new(move |_stage, _target| {
                 let id = op_id_for_hook.lock().unwrap().clone().unwrap();
                 if let Some(live) = service_for_hook.live.lock().unwrap().get(&id).cloned() {
-                    let _ = live.request_cancel(super::CancelReason::User);
+                    drop(live.request_cancel(super::CancelReason::User));
                 }
             }));
         let started = fx
@@ -1611,4 +1611,290 @@ async fn project_erasure_clears_referencing_clone_rows_without_touching_disk_rep
         "keep on disk\n"
     );
     assert!(disk_repo_a.join(".git").is_dir());
+}
+
+/// 回归：封堵 `file://` 三类 `ProtectedDirs` 绕过（`symlink/..`、`sneaky -> sneaky.git` 隐式补全、
+/// `wrapper/.git` 符号链接／`gitdir:` 指针文件／`commondir` 指针、悬空符号链接 `..` 及符号链接环）。
+#[tokio::test]
+async fn file_url_blocks_symlink_dotdot_implicit_dotgit_and_gitdir_pointer_bypasses() {
+    let fx = CloneFixture::new();
+    let protected = fx.workbench.protected();
+
+    // 在受保护的 app-data 内创建一个真实的 bare 仓库，验证每种绕过路径都在校验边界被拦下。
+    let secret_bare = fx.area.root().join("secret-protected.git");
+    std::fs::create_dir_all(&secret_bare).unwrap();
+    run_git(
+        &secret_bare,
+        &["init", "--bare", "-b", "main"],
+        &fx.root_path,
+    );
+    let seed = fx.root_path.join("secret-seed");
+    std::fs::create_dir_all(&seed).unwrap();
+    run_git(&seed, &["init", "-b", "main"], &fx.root_path);
+    run_git(&seed, &["config", "user.name", "Fixture"], &fx.root_path);
+    run_git(
+        &seed,
+        &["config", "user.email", "fixture@example.invalid"],
+        &fx.root_path,
+    );
+    std::fs::write(seed.join("secret.txt"), "top-secret\n").unwrap();
+    run_git(&seed, &["add", "."], &fx.root_path);
+    run_git(&seed, &["commit", "-m", "secret"], &fx.root_path);
+    run_git(
+        &seed,
+        &[
+            "push",
+            secret_bare.to_str().unwrap(),
+            "HEAD:refs/heads/main",
+        ],
+        &fx.root_path,
+    );
+
+    let safe = fx.root_path.join("safe-sources");
+    std::fs::create_dir_all(&safe).unwrap();
+
+    // (a) `<safe>/link -> <app_data>/secret-protected.git/objects`，再经 `link/..` 与 `link/%2e%2e` 跳回受保护仓库。
+    let link_objects = safe.join("link-objects");
+    std::os::unix::fs::symlink(secret_bare.join("objects"), &link_objects).unwrap();
+    let dotdot_url = format!("{}/..", file_url(&link_objects));
+    let encoded_dotdot_url = format!("{}/%2e%2e", file_url(&link_objects));
+
+    // (b) `<safe>/sneaky` 不存在，但 `<safe>/sneaky.git` 指向受保护仓库（Git `enter_repo` 隐式追加 `.git`）。
+    std::os::unix::fs::symlink(&secret_bare, safe.join("sneaky.git")).unwrap();
+    let implicit_dotgit_url = file_url(&safe.join("sneaky"));
+
+    // (c1) 普通目录 `<safe>/wrapper-sym` 下 `.git` 是指向受保护仓库的符号链接。
+    let wrapper_sym = safe.join("wrapper-sym");
+    std::fs::create_dir_all(&wrapper_sym).unwrap();
+    std::os::unix::fs::symlink(&secret_bare, wrapper_sym.join(".git")).unwrap();
+
+    // (c2) 普通目录 `<safe>/wrapper-abs-ptr` 下 `.git` 是绝对路径 `gitdir:` 指针文件。
+    let wrapper_abs_ptr = safe.join("wrapper-abs-ptr");
+    std::fs::create_dir_all(&wrapper_abs_ptr).unwrap();
+    std::fs::write(
+        wrapper_abs_ptr.join(".git"),
+        format!("gitdir: {}\n", secret_bare.display()),
+    )
+    .unwrap();
+
+    // (c3) 普通目录 `<safe>/wrapper-rel-ptr` 下 `.git` 是相对路径 `gitdir:` 指针文件。
+    let wrapper_rel_ptr = safe.join("wrapper-rel-ptr");
+    std::fs::create_dir_all(&wrapper_rel_ptr).unwrap();
+    std::fs::write(
+        wrapper_rel_ptr.join(".git"),
+        "gitdir: ../../app-data/secret-protected.git\n",
+    )
+    .unwrap();
+
+    // (c4) 伪装 worktree 目录 `<safe>/wrapper-commondir/.git/commondir` 指向受保护仓库。
+    let wrapper_common = safe.join("wrapper-commondir");
+    std::fs::create_dir_all(wrapper_common.join(".git")).unwrap();
+    std::fs::write(
+        wrapper_common.join(".git/commondir"),
+        format!("{}\n", secret_bare.display()),
+    )
+    .unwrap();
+
+    // (d) 悬空符号链接指向系统禁区下的不存在子项，再 `..` 回到 `/System/Library`。
+    let dangling = safe.join("dangling-sys");
+    std::os::unix::fs::symlink("/System/Library/does-not-exist-durio", &dangling).unwrap();
+    let dangling_dotdot_url = format!("{}/..", file_url(&dangling));
+
+    for (label, bypass_url) in [
+        ("symlink/..", dotdot_url),
+        ("symlink/%2e%2e", encoded_dotdot_url),
+        ("implicit .git fallback", implicit_dotgit_url),
+        ("wrapper/.git symlink", file_url(&wrapper_sym)),
+        ("wrapper/.git abs gitdir", file_url(&wrapper_abs_ptr)),
+        ("wrapper/.git rel gitdir", file_url(&wrapper_rel_ptr)),
+        ("wrapper/.git commondir", file_url(&wrapper_common)),
+        ("dangling symlink/..", dangling_dotdot_url),
+    ] {
+        assert!(
+            matches!(
+                validate_clone_url(&bypass_url, protected),
+                Err(CloneRefusal::ProtectedSourcePath { .. })
+            ),
+            "validate_clone_url must refuse {label}: `{bypass_url}`"
+        );
+        let outcome = fx
+            .service
+            .start(CloneRequest {
+                url: bypass_url.clone(),
+                parent_dir: fx.parent_dir.display().to_string(),
+                folder_name: format!("out-{}", label.replace(['/', ' ', '.', '%'], "-")),
+                placement: ClonePlacement::NewProject,
+            })
+            .await;
+        assert!(
+            matches!(
+                outcome,
+                StartCloneOutcome::Refused {
+                    reason: CloneRefusal::ProtectedSourcePath { .. }
+                }
+            ),
+            "start() must refuse {label}: `{bypass_url}`, got {outcome:?}"
+        );
+    }
+
+    // (e) 符号链接环不会死循环，而是被直接拒绝。
+    let loop_a = safe.join("loop-a");
+    let loop_b = safe.join("loop-b");
+    std::os::unix::fs::symlink(&loop_b, &loop_a).unwrap();
+    std::os::unix::fs::symlink(&loop_a, &loop_b).unwrap();
+    assert!(matches!(
+        validate_clone_url(&file_url(&loop_a), protected),
+        Err(CloneRefusal::InvalidUrl { .. })
+    ));
+}
+
+/// 回归：`shutdown()` 在 `start()` 刚通过准入、尚处于 Phase 1 阶段（`tokio::spawn` 尚未运行）时到达，
+/// 仍必须无条件等待该克隆完成收束、清理暂存目录，并记录「应用退出」取消原因而非「用户已取消」。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn shutdown_awaits_admitted_clone_during_startup_and_records_shutdown_reason() {
+    let fx = CloneFixture::new();
+    let (_bare, url) = fx.create_bare_repo("shutdown-race", &[("a.txt", "hello\n")]);
+
+    let svc_for_hook = fx.service.clone();
+    let shutdown_handle_slot: Arc<Mutex<Option<tokio::task::JoinHandle<Vec<String>>>>> =
+        Arc::new(Mutex::new(None));
+    let slot_for_hook = shutdown_handle_slot.clone();
+
+    fx.service.test_hooks.lock().unwrap().before_phase1 = Some(Arc::new(move |_op_id| {
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+        let svc = svc_for_hook.clone();
+        let handle = tokio::runtime::Handle::current().spawn(async move {
+            let fut = svc.shutdown();
+            let _ = entered_tx.send(());
+            fut.await
+        });
+        *slot_for_hook.lock().unwrap() = Some(handle);
+        // 等到 `shutdown()` 任务至少开始调度（进入 `request_cancel(CancelReason::Shutdown)`）。
+        let _ = entered_rx.recv_timeout(Duration::from_secs(2));
+        std::thread::sleep(Duration::from_millis(30));
+    }));
+
+    let started = fx
+        .service
+        .start(CloneRequest {
+            url,
+            parent_dir: fx.parent_dir.display().to_string(),
+            folder_name: "shutdown-race-out".into(),
+            placement: ClonePlacement::NewProject,
+        })
+        .await;
+    let StartCloneOutcome::Started { operation } = started else {
+        panic!("expected Started: {started:?}");
+    };
+
+    let shutdown_handle = shutdown_handle_slot
+        .lock()
+        .unwrap()
+        .take()
+        .expect("before_phase1 must have spawned shutdown");
+    let warnings = shutdown_handle.await.unwrap();
+    assert!(
+        warnings.is_empty(),
+        "unexpected shutdown warnings: {warnings:?}"
+    );
+
+    // `shutdown()` 返回时该克隆必须已完全落定，暂存目录已清理、目标目录未写入、详情如实标注应用退出。
+    let final_op = fx.service.operation(&operation.id).unwrap().unwrap();
+    assert_eq!(final_op.status, CloneStatus::Cancelled, "{final_op:?}");
+    assert!(final_op.ended_at.is_some());
+    assert!(!final_op.staging_retained);
+    assert!(
+        final_op
+            .detail
+            .as_deref()
+            .is_some_and(|d| d.contains("应用退出")),
+        "expected shutdown cancellation detail, got {:?}",
+        final_op.detail
+    );
+    assert!(fx.staging_entries().is_empty());
+    assert!(!fx.parent_dir.join("shutdown-race-out").exists());
+}
+
+/// 回归：同一 `operation_id` 的并发 `retry_registration` 被串行守卫拦截返回 `NotEligible`，
+/// 绝不双并发撞入 Workbench，且发出的每个 `CloneProgressEvent` 状态与携带的 `operation.status` 一致。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_retry_registration_is_serialized_and_never_emits_contradictory_event() {
+    let fx = CloneFixture::new();
+
+    let seed_ws = fx.parent_dir.join("retry-race-proj");
+    std::fs::create_dir(&seed_ws).unwrap();
+    let OpenWorkspace::Opened { project, .. } =
+        fx.workbench.open(async { Ok(Some(seed_ws.clone())) }).await
+    else {
+        panic!("open project failed");
+    };
+
+    let (_bare, url) = fx.create_bare_repo("retry-race", &[("lib.rs", "pub fn ok() {}\n")]);
+    let wb_hook = fx.workbench.clone();
+    let pid_hook = project.id.clone();
+    fx.service.test_hooks.lock().unwrap().before_registration = Some(Arc::new(move |_| {
+        wb_hook.archive_project(&pid_hook, true).unwrap();
+    }));
+
+    let StartCloneOutcome::Started { operation: op } = fx
+        .service
+        .start(CloneRequest {
+            url,
+            parent_dir: fx.parent_dir.display().to_string(),
+            folder_name: "retry-race-cloned".into(),
+            placement: ClonePlacement::AddToProject {
+                project_id: project.id.clone(),
+            },
+        })
+        .await
+    else {
+        panic!("start failed");
+    };
+    let settled = fx.service.wait_for_test(&op.id).await.unwrap();
+    assert_eq!(settled.status, CloneStatus::Published);
+
+    // 恢复项目，准备并发重试登记。
+    fx.workbench.unarchive_project(&project.id).unwrap();
+    fx.service.test_hooks.lock().unwrap().before_registration = None;
+
+    let svc_for_hook = fx.service.clone();
+    let second_outcome: Arc<Mutex<Option<RetryCloneRegistrationOutcome>>> =
+        Arc::new(Mutex::new(None));
+    let second_slot = second_outcome.clone();
+    fx.service.test_hooks.lock().unwrap().on_retry_entered = Some(Arc::new(move |op_id| {
+        let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+        let svc = svc_for_hook.clone();
+        let id = op_id.to_owned();
+        let slot = second_slot.clone();
+        tokio::runtime::Handle::current().spawn(async move {
+            let res = svc.retry_registration(&id, None).await;
+            *slot.lock().unwrap() = Some(res);
+            let _ = done_tx.send(());
+        });
+        done_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("concurrent retry must return immediately as NotEligible");
+    }));
+
+    let first = fx.service.retry_registration(&op.id, None).await;
+    assert!(
+        matches!(first, RetryCloneRegistrationOutcome::Registered { .. }),
+        "first retry must succeed: {first:?}"
+    );
+    let second = second_outcome.lock().unwrap().take().unwrap();
+    assert!(
+        matches!(second, RetryCloneRegistrationOutcome::NotEligible { .. }),
+        "second concurrent retry must be refused as NotEligible: {second:?}"
+    );
+
+    // 核对所有流式事件不存在 `event.status != event.operation.status` 的自相矛盾状态。
+    let all_events = fx.events.lock().unwrap();
+    for ev in all_events.iter() {
+        if let Some(ev_op) = &ev.operation {
+            assert_eq!(
+                ev.status, ev_op.status,
+                "contradictory CloneProgressEvent: {ev:?}"
+            );
+        }
+    }
 }

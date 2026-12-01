@@ -59,6 +59,7 @@ export type CloneDialogState = {
 
 export type CloneDialogAction =
   | { type: 'reset'; defaultPlacement?: ClonePlacementMode; canAddToCurrentProject?: boolean }
+  | { type: 'syncProjectAvailability'; canAddToCurrentProject: boolean }
   | { type: 'setGitReadiness'; readiness: CloneGitReadiness }
   | { type: 'failGitReadiness'; error: unknown }
   | { type: 'setRecentOperations'; operations: CloneOperationView[] }
@@ -91,14 +92,37 @@ export function isCloneActiveStatus(status: CloneStatus): boolean {
   return status === 'pending' || status === 'cloning';
 }
 
+/** 克隆状态单调推进校验：`pending -> cloning -> published -> registered`，终态绝不回退为在途态或更早阶段。 */
+export function canTransitionCloneStatus(current: CloneStatus, incoming: CloneStatus): boolean {
+  if (current === incoming) return true;
+  switch (current) {
+    case 'pending':
+      return true;
+    case 'cloning':
+      return incoming !== 'pending';
+    case 'published':
+      return incoming === 'registered';
+    case 'registered':
+    case 'cancelled':
+    case 'failed':
+    case 'unknown':
+      return false;
+  }
+}
+
+export function isCloneFormLocked(
+  state: Pick<CloneDialogState, 'submitting' | 'cancelling' | 'activeOperation'>,
+): boolean {
+  if (state.submitting || state.cancelling) return true;
+  return Boolean(state.activeOperation && isCloneActiveStatus(state.activeOperation.status));
+}
+
 export function canAddToProject(project: ProjectView | null | undefined): project is ProjectView {
   return Boolean(project && project.project.archivedAt === null);
 }
 
 export function canCloseCloneDialog(state: CloneDialogState): boolean {
-  if (state.submitting || state.cancelling) return false;
-  if (state.activeOperation && isCloneActiveStatus(state.activeOperation.status)) return false;
-  return true;
+  return !isCloneFormLocked(state);
 }
 
 /** 构造对话框初始状态：默认打开为新项目，允许显式传入入口预设落位（如项目页「工作目录」）。 */
@@ -378,9 +402,10 @@ export function validateCloneUrlInput(rawUrl: string): string | undefined {
   return undefined;
 }
 
-/** 校验目标文件夹名：单级安全路径分量。 */
+/** 校验目标文件夹名：单级安全路径分量（预览、校验与提交使用同一空白口径）。 */
 export function validateCloneFolderNameInput(name: string): string | undefined {
   if (!name.trim()) return '请输入目标文件夹名。';
+  if (name !== name.trim()) return '目标文件夹名首尾不能包含空白字符。';
   if (name === '.' || name === '..') return '目标文件夹名不能为 `.` 或 `..`。';
   if (name.includes('/') || name.includes('\\') || name.includes('\0')) {
     return '目标文件夹名只能是单级目录名，不能包含路径分隔符。';
@@ -390,13 +415,12 @@ export function validateCloneFolderNameInput(name: string): string | undefined {
   return undefined;
 }
 
-/** 计算最终落位目录预览路径。 */
+/** 计算最终落位目录预览路径（与提交到宿主的 `folderName` 口径一致）。 */
 export function computeCloneTargetPath(parentDir: string, folderName: string): string | undefined {
   const parent = parentDir.trim();
-  const folder = folderName.trim();
-  if (!parent || !folder) return undefined;
+  if (!parent || !folderName.trim()) return undefined;
   const normalizedParent = parent === '/' ? '' : parent.replace(/\/+$/, '');
-  return `${normalizedParent}/${folder}`;
+  return `${normalizedParent}/${folderName}`;
 }
 
 /** 校验整张克隆表单并组装可直接提交宿主的 `CloneRequest`。 */
@@ -555,8 +579,44 @@ export function describeClonePlacement(placement: ClonePlacement, projects?: Pro
 }
 
 function upsertOperation(list: CloneOperationView[], op: CloneOperationView): CloneOperationView[] {
+  const existing = list.find((item) => item.id === op.id);
+  if (existing && !canTransitionCloneStatus(existing.status, op.status)) {
+    return list;
+  }
   const filtered = list.filter((item) => item.id !== op.id);
   return [op, ...filtered].slice(0, 20);
+}
+
+function mergeRecentOperations(
+  existingList: CloneOperationView[],
+  incomingList: CloneOperationView[],
+  activeOperation: CloneOperationView | null,
+): CloneOperationView[] {
+  const knownById = new Map<string, CloneOperationView>();
+  for (const item of existingList) {
+    knownById.set(item.id, item);
+  }
+  if (activeOperation) {
+    const prev = knownById.get(activeOperation.id);
+    if (!prev || canTransitionCloneStatus(prev.status, activeOperation.status)) {
+      knownById.set(activeOperation.id, activeOperation);
+    }
+  }
+  const merged: CloneOperationView[] = [];
+  const seen = new Set<string>();
+  for (const incoming of incomingList) {
+    seen.add(incoming.id);
+    const known = knownById.get(incoming.id);
+    if (known && !canTransitionCloneStatus(known.status, incoming.status)) {
+      merged.push(known);
+    } else {
+      merged.push(incoming);
+    }
+  }
+  if (activeOperation && !seen.has(activeOperation.id)) {
+    merged.unshift(activeOperation);
+  }
+  return merged.slice(0, 20);
 }
 
 function noticeForTerminalOperation(op: CloneOperationView): CloneNotice | undefined {
@@ -598,13 +658,14 @@ function applyRetryRegistrationOutcome(
   state: CloneDialogState,
   outcome: RetryCloneRegistrationOutcome,
 ): CloneDialogState {
+  const locked = isCloneFormLocked(state);
   switch (outcome.outcome) {
     case 'registered': {
       const op = outcome.operation;
       return {
         ...state,
         retryingRegistrationId: undefined,
-        activeOperation: state.activeOperation?.id === op.id ? op : state.activeOperation,
+        activeOperation: locked ? state.activeOperation : op,
         recentOperations: upsertOperation(state.recentOperations, op),
         error: undefined,
         notice: { tone: 'ok', text: op.detail ?? `已完成登记：${op.targetPath}` },
@@ -615,7 +676,7 @@ function applyRetryRegistrationOutcome(
       return {
         ...state,
         retryingRegistrationId: undefined,
-        activeOperation: state.activeOperation?.id === op.id ? op : state.activeOperation,
+        activeOperation: locked ? state.activeOperation : op,
         recentOperations: upsertOperation(state.recentOperations, op),
         error: outcome.detail,
         notice: {
@@ -652,6 +713,11 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
         gitReadinessError: state.gitReadinessError,
         recentOperations: state.recentOperations,
       };
+    case 'syncProjectAvailability':
+      if (!action.canAddToCurrentProject && !isCloneFormLocked(state) && state.placementMode === 'addToProject') {
+        return { ...state, placementMode: 'newProject' };
+      }
+      return state;
     case 'setGitReadiness':
       return { ...state, gitReadiness: action.readiness, gitReadinessError: undefined };
     case 'failGitReadiness':
@@ -661,7 +727,10 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
         gitReadinessError: `无法检查系统 Git 可用性：${String(action.error)}`,
       };
     case 'setRecentOperations':
-      return { ...state, recentOperations: action.operations };
+      return {
+        ...state,
+        recentOperations: mergeRecentOperations(state.recentOperations, action.operations, state.activeOperation),
+      };
     case 'setUrl': {
       const nextFolderName = state.folderNameManual ? state.folderName : deriveCloneFolderName(action.value);
       return {
@@ -689,6 +758,7 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
         ...state,
         submitting: true,
         cancelling: false,
+        activeOperation: null,
         error: undefined,
         notice: undefined,
         progress: emptyProgressBuffer(),
@@ -702,13 +772,18 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
         };
       }
       const op = action.outcome.operation;
+      const existing = state.recentOperations.find((item) => item.id === op.id);
+      const effectiveOp = existing && !canTransitionCloneStatus(existing.status, op.status) ? existing : op;
+      const terminal = !isCloneActiveStatus(effectiveOp.status);
       return {
         ...state,
         submitting: false,
-        activeOperation: op,
-        recentOperations: upsertOperation(state.recentOperations, op),
+        activeOperation: effectiveOp,
+        recentOperations: upsertOperation(state.recentOperations, effectiveOp),
         error: undefined,
-        notice: { tone: 'active', text: `正在克隆到 ${op.targetPath}…` },
+        notice: terminal
+          ? noticeForTerminalOperation(effectiveOp)
+          : { tone: 'active', text: `正在克隆到 ${effectiveOp.targetPath}…` },
       };
     }
     case 'failStart':
@@ -725,8 +800,12 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
       if (!state.activeOperation || state.activeOperation.id !== event.operationId) {
         return { ...state, recentOperations: nextRecent };
       }
+      const incomingStatus = event.operation?.status ?? event.status;
+      if (!canTransitionCloneStatus(state.activeOperation.status, incomingStatus)) {
+        return { ...state, recentOperations: nextRecent };
+      }
       const nextProgress = event.chunk ? appendCloneProgressChunk(state.progress, event.chunk) : state.progress;
-      const nextOp = event.operation ?? { ...state.activeOperation, status: event.status };
+      const nextOp = event.operation ?? { ...state.activeOperation, status: incomingStatus };
       const terminal = !isCloneActiveStatus(nextOp.status);
       return {
         ...state,
@@ -753,14 +832,20 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
         };
       }
       const op = action.outcome.operation;
+      const nextActive =
+        state.activeOperation?.id === op.id
+          ? canTransitionCloneStatus(state.activeOperation.status, op.status)
+            ? op
+            : state.activeOperation
+          : state.activeOperation;
       const notice =
         action.outcome.outcome === 'alreadyFinished'
-          ? (noticeForTerminalOperation(op) ?? { tone: 'active', text: '该克隆在取消前已结束。' })
-          : noticeForTerminalOperation(op);
+          ? (noticeForTerminalOperation(nextActive ?? op) ?? { tone: 'active', text: '该克隆在取消前已结束。' })
+          : noticeForTerminalOperation(nextActive ?? op);
       return {
         ...state,
         cancelling: false,
-        activeOperation: state.activeOperation?.id === op.id ? op : state.activeOperation,
+        activeOperation: nextActive,
         recentOperations: upsertOperation(state.recentOperations, op),
         notice,
       };
@@ -786,6 +871,7 @@ export function reduceCloneDialog(state: CloneDialogState, action: CloneDialogAc
         error: `重试登记失败：${String(action.error)}`,
       };
     case 'selectRecentOperation':
+      if (isCloneFormLocked(state)) return state;
       return {
         ...state,
         activeOperation: action.operation,

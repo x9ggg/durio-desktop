@@ -459,7 +459,7 @@ fn collect_clone_blockers(
     let sql = format!(
         "SELECT c.id, coalesce(c.workspace_id, ''), c.target_path, c.folder_name
          FROM clone_operation c
-         WHERE {where_scope} AND c.status IN ('pending', 'cloning') AND c.ended_at IS NULL
+         WHERE {where_scope} AND c.status IN ('pending', 'cloning', 'published') AND c.ended_at IS NULL
          ORDER BY c.started_at ASC, c.id ASC"
     );
     let mut stmt = conn.prepare(&sql)?;

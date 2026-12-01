@@ -7,7 +7,7 @@
 //! - 两段式耐久意图记录（`clone_operation`），崩溃重启核对未收束记录并标为 `unknown`（绝不自动盲删）；
 //! - 独占暂存目录无覆盖发布、独立进程组确认收束（`killpg(pg, 0) == ESRCH`）后按身份校验清理、发布与登记解耦。
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::ErrorKind;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -60,7 +60,7 @@ const STAGING_SUFFIX: &str = ".partial";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum LivePhase {
     Running,
-    CancelRequested,
+    CancelRequested(CancelReason),
     Publishing,
     Finished,
 }
@@ -71,36 +71,65 @@ enum CancelReason {
     Shutdown,
 }
 
+impl CancelReason {
+    fn pre_spawn_message(self) -> &'static str {
+        match self {
+            CancelReason::User => "用户已取消克隆",
+            CancelReason::Shutdown => "应用退出前已终止并收束克隆操作",
+        }
+    }
+
+    fn post_exit_message(self, code_desc: &str) -> String {
+        match self {
+            CancelReason::User => format!("用户已取消克隆（git {code_desc}）"),
+            CancelReason::Shutdown => format!("应用退出已终止克隆（git {code_desc}）"),
+        }
+    }
+
+    fn pre_publish_message(self) -> &'static str {
+        match self {
+            CancelReason::User => "用户已取消克隆（发布前中止，未写入目标目录）",
+            CancelReason::Shutdown => "应用退出前已终止克隆（发布前中止，未写入目标目录）",
+        }
+    }
+}
+
 struct LiveClone {
     target_path: PathBuf,
     phase: Mutex<LivePhase>,
     cancel_tx: Mutex<Option<oneshot::Sender<CancelReason>>>,
-    completion: Mutex<Option<Shared<BoxFuture<'static, CloneOperationView>>>>,
+    completion_tx: Mutex<Option<oneshot::Sender<Option<CloneOperationView>>>>,
+    completion: Shared<BoxFuture<'static, Option<CloneOperationView>>>,
 }
 
 impl LiveClone {
     fn new(target_path: PathBuf, cancel_tx: oneshot::Sender<CancelReason>) -> Self {
+        let (completion_tx, completion_rx) = oneshot::channel::<Option<CloneOperationView>>();
+        let completion = async move { completion_rx.await.ok().flatten() }
+            .boxed()
+            .shared();
         Self {
             target_path,
             phase: Mutex::new(LivePhase::Running),
             cancel_tx: Mutex::new(Some(cancel_tx)),
-            completion: Mutex::new(None),
+            completion_tx: Mutex::new(Some(completion_tx)),
+            completion,
         }
     }
 
     fn request_cancel(
         &self,
         reason: CancelReason,
-    ) -> Option<Shared<BoxFuture<'static, CloneOperationView>>> {
+    ) -> Shared<BoxFuture<'static, Option<CloneOperationView>>> {
         let mut phase = unpoisoned(&self.phase);
         if *phase == LivePhase::Running {
-            *phase = LivePhase::CancelRequested;
+            *phase = LivePhase::CancelRequested(reason);
             if let Some(tx) = unpoisoned(&self.cancel_tx).take() {
                 let _ = tx.send(reason);
             }
         }
         drop(phase);
-        unpoisoned(&self.completion).clone()
+        self.completion.clone()
     }
 
     fn try_enter_publishing(&self) -> bool {
@@ -113,13 +142,59 @@ impl LiveClone {
         }
     }
 
-    fn mark_finished(&self) {
+    fn complete(&self, outcome: Option<CloneOperationView>) {
         *unpoisoned(&self.phase) = LivePhase::Finished;
         unpoisoned(&self.cancel_tx).take();
+        if let Some(tx) = unpoisoned(&self.completion_tx).take() {
+            let _ = tx.send(outcome);
+        }
     }
 
-    fn is_cancel_requested(&self) -> bool {
-        *unpoisoned(&self.phase) == LivePhase::CancelRequested
+    fn cancel_reason(&self) -> Option<CancelReason> {
+        match *unpoisoned(&self.phase) {
+            LivePhase::CancelRequested(reason) => Some(reason),
+            _ => None,
+        }
+    }
+}
+
+/// 保证任务异常 panic 时也能移除 `live` 条目并唤醒所有等待 `completion` 的取消／退出方。
+struct LiveCompletionGuard {
+    id: String,
+    service: Arc<CloneService>,
+    live: Arc<LiveClone>,
+    fallback: Option<CloneOperationView>,
+}
+
+impl LiveCompletionGuard {
+    fn finish(mut self, outcome: CloneOperationView) {
+        self.fallback = None;
+        unpoisoned(&self.service.live).remove(&self.id);
+        self.live.complete(Some(outcome));
+    }
+}
+
+impl Drop for LiveCompletionGuard {
+    fn drop(&mut self) {
+        if let Some(mut failed) = self.fallback.take() {
+            failed.status = CloneStatus::Failed;
+            failed.ended_at = Some(now_millis());
+            failed.detail = Some("克隆执行任务异常中止".into());
+            unpoisoned(&self.service.live).remove(&self.id);
+            self.live.complete(Some(failed));
+        }
+    }
+}
+
+/// 保证单个 `operation_id` 同一时刻只允许一次 `retry_registration` 执行。
+struct RetryGuard<'a> {
+    set: &'a Mutex<HashSet<String>>,
+    id: String,
+}
+
+impl Drop for RetryGuard<'_> {
+    fn drop(&mut self) {
+        unpoisoned(self.set).remove(&self.id);
     }
 }
 
@@ -144,12 +219,16 @@ type PathHook = Arc<dyn Fn(&Path) + Send + Sync>;
 #[cfg(test)]
 #[derive(Default)]
 struct TestHooks {
+    /// 准入 `live.insert` 之后、Phase 1 落盘之前回调（可触发 `shutdown()` 与启动竞态）。
+    before_phase1: Option<OpIdHook>,
     /// 进程组确认收束后、进入发布前回调（可触发取消交错、修改预存在空目录或外部替换暂存目录）。
     after_reaped: Option<PathPairHook>,
     /// 进入 `Publishing` 之后、开始改名之前回调（可触发晚到的取消请求）。
     after_entering_publishing: Option<OpIdHook>,
     /// 发布落位后、登记前回调（可模拟克隆期间目标项目被归档）。
     before_registration: Option<PathHook>,
+    /// `retry_registration` 获取并发锁之后、进入登记之前回调（可触发并发重试竞态）。
+    on_retry_entered: Option<OpIdHook>,
     /// 测试中强行模拟无法确认进程组收束，验证绝不盲删暂存目录。
     force_unconfirmed_reap: bool,
     /// 测试中覆盖 git 可执行程序（仅用于构造慢速/挂起进程组或跨块秘密 stderr 夹具）。
@@ -172,6 +251,7 @@ pub struct CloneService {
     stop_grace: Duration,
     kill_wait: Duration,
     live: Mutex<HashMap<String, Arc<LiveClone>>>,
+    retrying: Mutex<HashSet<String>>,
     #[cfg(test)]
     test_hooks: Mutex<TestHooks>,
 }
@@ -204,6 +284,7 @@ impl CloneService {
             stop_grace: STOP_GRACE,
             kill_wait: KILL_WAIT,
             live: Mutex::new(HashMap::new()),
+            retrying: Mutex::new(HashSet::new()),
             #[cfg(test)]
             test_hooks: Mutex::new(TestHooks::default()),
         })
@@ -374,6 +455,14 @@ impl CloneService {
             return StartCloneOutcome::Refused { reason };
         }
 
+        #[cfg(test)]
+        {
+            let hook = unpoisoned(&self.test_hooks).before_phase1.clone();
+            if let Some(hook) = hook {
+                hook(&id);
+            }
+        }
+
         // Phase 1：创建独占暂存目录并提交 `clone_operation` 意图记录（先于子进程派生）。
         let parent_path = PathBuf::from(parent_root.path());
         let parent_identity = parent_root.identity();
@@ -406,6 +495,7 @@ impl CloneService {
             Ok(committed) => committed,
             Err(reason) => {
                 unpoisoned(&self.live).remove(&id);
+                live_entry.complete(None);
                 return StartCloneOutcome::Refused { reason };
             }
         };
@@ -427,28 +517,16 @@ impl CloneService {
 
         let service = self.clone();
         let live_for_task = live_entry.clone();
-        let fallback_view = initial_view.clone();
-        let task = tokio::spawn(async move {
-            let result = service
-                .clone()
-                .run_clone(prepared, live_for_task.clone(), cancel_rx)
-                .await;
-            live_for_task.mark_finished();
-            unpoisoned(&service.live).remove(&id);
-            result
+        let guard = LiveCompletionGuard {
+            id: id.clone(),
+            service: service.clone(),
+            live: live_for_task.clone(),
+            fallback: Some(initial_view.clone()),
+        };
+        tokio::spawn(async move {
+            let result = service.run_clone(prepared, live_for_task, cancel_rx).await;
+            guard.finish(result);
         });
-        let completion: Shared<BoxFuture<'static, CloneOperationView>> = async move {
-            task.await.unwrap_or_else(|err| {
-                let mut failed = fallback_view;
-                failed.status = CloneStatus::Failed;
-                failed.ended_at = Some(now_millis());
-                failed.detail = Some(format!("克隆执行任务异常中止：{err}"));
-                failed
-            })
-        }
-        .boxed()
-        .shared();
-        *unpoisoned(&live_entry.completion) = Some(completion);
 
         StartCloneOutcome::Started {
             operation: Box::new(initial_view),
@@ -461,8 +539,7 @@ impl CloneService {
         let live = unpoisoned(&self.live).get(operation_id).cloned();
         if let Some(live) = live {
             let completion = live.request_cancel(CancelReason::User);
-            if let Some(completion) = completion {
-                let final_op = completion.await;
+            if let Some(final_op) = completion.await {
                 return if final_op.status == CloneStatus::Cancelled {
                     CancelCloneOutcome::Cancelled {
                         operation: Box::new(final_op),
@@ -489,6 +566,20 @@ impl CloneService {
         operation_id: &str,
         placement_override: Option<ClonePlacement>,
     ) -> RetryCloneRegistrationOutcome {
+        // 串行化同一 `operation_id` 的并发重试，避免双并发撞入 Workbench 发出自相矛盾的状态事件。
+        {
+            let mut retrying = unpoisoned(&self.retrying);
+            if !retrying.insert(operation_id.to_owned()) {
+                return RetryCloneRegistrationOutcome::NotEligible {
+                    detail: "该克隆操作已有正在进行的重试登记，请勿重复提交".into(),
+                };
+            }
+        }
+        let _retry_guard = RetryGuard {
+            set: &self.retrying,
+            id: operation_id.to_owned(),
+        };
+
         let op = match CoreStore::lock(&self.store).and_then(|s| {
             s.clone_operation(operation_id)
                 .map_err(|e| format!("读取克隆记录失败：{e}"))
@@ -512,6 +603,14 @@ impl CloneService {
             return RetryCloneRegistrationOutcome::NotEligible {
                 detail: "该克隆操作仍在处理中，请稍候再试".into(),
             };
+        }
+
+        #[cfg(test)]
+        {
+            let hook = unpoisoned(&self.test_hooks).on_retry_entered.clone();
+            if let Some(hook) = hook {
+                hook(operation_id);
+            }
         }
 
         let target_path = PathBuf::from(&op.target_path);
@@ -598,7 +697,7 @@ impl CloneService {
                     .unwrap_or_else(|| op.view());
                 self.emit_progress(CloneProgressEvent {
                     operation_id: op.id.clone(),
-                    status: CloneStatus::Published,
+                    status: view.status,
                     chunk: None,
                     operation: Some(view.clone()),
                     registration: Some(registration.clone()),
@@ -614,15 +713,16 @@ impl CloneService {
 
     /// 应用退出时监督终止所有在途克隆进程组并等待收束（票 159）。
     pub(crate) async fn shutdown(&self) -> Vec<String> {
-        let pending: Vec<Shared<BoxFuture<'static, CloneOperationView>>> = {
+        let pending: Vec<Shared<BoxFuture<'static, Option<CloneOperationView>>>> = {
             let live = unpoisoned(&self.live);
             live.values()
-                .filter_map(|entry| entry.request_cancel(CancelReason::Shutdown))
+                .map(|entry| entry.request_cancel(CancelReason::Shutdown))
                 .collect()
         };
         let results = join_all(pending).await;
         results
             .into_iter()
+            .flatten()
             .filter_map(|op| {
                 if op.staging_retained {
                     Some(format!(
@@ -642,9 +742,9 @@ impl CloneService {
     pub(crate) async fn wait_for_test(&self, operation_id: &str) -> Option<CloneOperationView> {
         let completion = unpoisoned(&self.live)
             .get(operation_id)
-            .and_then(|entry| unpoisoned(&entry.completion).clone());
+            .map(|entry| entry.completion.clone());
         if let Some(completion) = completion {
-            Some(completion.await)
+            completion.await
         } else {
             self.operation(operation_id).ok().flatten()
         }
@@ -656,12 +756,12 @@ impl CloneService {
         live: Arc<LiveClone>,
         cancel_rx: oneshot::Receiver<CancelReason>,
     ) -> CloneOperationView {
-        if live.is_cancel_requested() {
+        if let Some(reason) = live.cancel_reason() {
             return self
                 .finish_after_cancel_or_error(
                     &prepared,
                     CloneStatus::Cancelled,
-                    "用户已取消克隆",
+                    reason.pre_spawn_message(),
                     true,
                 )
                 .await;
@@ -766,11 +866,16 @@ impl CloneService {
         };
         let reaped = self.collect_and_reap(&mut child, leader, grace).await;
 
-        let stderr_tail = tokio::time::timeout(Duration::from_secs(2), stderr_task)
-            .await
-            .ok()
-            .and_then(Result::ok)
-            .unwrap_or_default();
+        let mut stderr_task = stderr_task;
+        let stderr_tail = match tokio::time::timeout(Duration::from_secs(2), &mut stderr_task).await
+        {
+            Ok(Ok(tail)) => tail,
+            Ok(Err(_)) => String::new(),
+            Err(_) => {
+                stderr_task.abort();
+                String::new()
+            }
+        };
 
         #[cfg(test)]
         {
@@ -818,7 +923,8 @@ impl CloneService {
         // 核对真实退出码。
         let exit_ok = reaped.status.is_some_and(|s| s.success());
         if !exit_ok {
-            let status = if live.is_cancel_requested() {
+            let cancel_reason = live.cancel_reason();
+            let status = if cancel_reason.is_some() {
                 CloneStatus::Cancelled
             } else {
                 CloneStatus::Failed
@@ -831,8 +937,8 @@ impl CloneService {
                 None => "未能取得退出状态".into(),
             };
             let trimmed_tail = stderr_tail.trim();
-            let detail = if status == CloneStatus::Cancelled {
-                format!("用户已取消克隆（git {code_desc}）")
+            let detail = if let Some(reason) = cancel_reason {
+                reason.post_exit_message(&code_desc)
             } else if trimmed_tail.is_empty() {
                 format!("git clone 执行失败（{code_desc}）")
             } else {
@@ -845,11 +951,12 @@ impl CloneService {
 
         // 退出码 0 且整个进程组已确认收束：原子竞争发布点（取消 vs 发布）。
         if !live.try_enter_publishing() {
+            let reason = live.cancel_reason().unwrap_or(CancelReason::User);
             return self
                 .finish_after_cancel_or_error(
                     &prepared,
                     CloneStatus::Cancelled,
-                    "用户已取消克隆（发布前中止，未写入目标目录）",
+                    reason.pre_publish_message(),
                     true,
                 )
                 .await;

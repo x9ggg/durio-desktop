@@ -717,6 +717,10 @@ export function Workbench({
           currentProject={currentProject}
           projects={projectsState.projects}
           onClose={() => setCloneDialog((prev) => ({ ...prev, open: false }))}
+          onDoneClose={() => {
+            setCloneDialog((prev) => ({ ...prev, open: false }));
+            setViewMode('workbench');
+          }}
           onRegistered={() => projects.refresh()}
         />
         <QuitPanel {...editor} />

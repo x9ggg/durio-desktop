@@ -22,6 +22,7 @@ import {
   describeCloneStatus,
   initialCloneDialogState,
   isCloneActiveStatus,
+  isCloneFormLocked,
   reduceCloneDialog,
   validateCloneForm,
   visibleProgressLines,
@@ -48,6 +49,7 @@ export type CloneDialogProps = {
   currentProject: ProjectView | null | undefined;
   projects: ProjectView[];
   onClose: () => void;
+  onDoneClose?: () => void;
   onRegistered: () => void | Promise<void>;
 };
 
@@ -57,6 +59,7 @@ export function CloneDialog({
   currentProject,
   projects,
   onClose,
+  onDoneClose,
   onRegistered,
 }: CloneDialogProps) {
   const addAllowed = canAddToProject(currentProject);
@@ -67,17 +70,31 @@ export function CloneDialog({
   const [pickingDir, setPickingDir] = useState(false);
 
   const mountedRef = useRef(true);
+  const wasOpenRef = useRef(false);
+  const openSessionRef = useRef(0);
+  const recentSeqRef = useRef(0);
   const activeOpIdRef = useRef<string | null>(null);
   const bufferedEventsRef = useRef<Map<string, CloneProgressEvent[]>>(new Map());
   const notifiedRegisteredRef = useRef<Set<string>>(new Set());
+  const defaultPlacementRef = useRef(defaultPlacement);
+  const addAllowedRef = useRef(addAllowed);
+  const onCloseRef = useRef(onClose);
   const onRegisteredRef = useRef(onRegistered);
+  const closable = canCloseCloneDialog(state);
+  const closableRef = useRef(closable);
+
+  defaultPlacementRef.current = defaultPlacement;
+  addAllowedRef.current = addAllowed;
+  onCloseRef.current = onClose;
   onRegisteredRef.current = onRegistered;
+  closableRef.current = closable;
   activeOpIdRef.current = state.activeOperation?.id ?? null;
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      openSessionRef.current += 1;
     };
   }, []);
 
@@ -87,40 +104,80 @@ export function CloneDialog({
     void onRegisteredRef.current();
   }, []);
 
-  const refreshReadinessAndRecent = useCallback(async () => {
+  const refreshReadinessAndRecent = useCallback(async (session: number) => {
     try {
       const readiness = await invoke<CloneGitReadiness>('clone_git_readiness');
-      if (mountedRef.current) dispatch({ type: 'setGitReadiness', readiness });
+      if (mountedRef.current && openSessionRef.current === session) {
+        dispatch({ type: 'setGitReadiness', readiness });
+      }
     } catch (error: unknown) {
-      if (mountedRef.current) dispatch({ type: 'failGitReadiness', error });
+      if (mountedRef.current && openSessionRef.current === session) {
+        dispatch({ type: 'failGitReadiness', error });
+      }
     }
+    const recentSeq = ++recentSeqRef.current;
     try {
       const operations = await invoke<CloneOperationView[]>('list_clone_operations', { limit: 10 });
-      if (mountedRef.current) dispatch({ type: 'setRecentOperations', operations });
+      if (mountedRef.current && openSessionRef.current === session && recentSeqRef.current === recentSeq) {
+        dispatch({ type: 'setRecentOperations', operations });
+      }
     } catch {
       // 近期记录读取失败不阻断新建克隆表单。
     }
   }, []);
 
-  // 打开对话框时重置表单并刷新系统 Git 状态与近期记录。
+  // 仅在对话框从关闭转为打开（false -> true）时重置表单与刷新状态；绝不因打开期间项目列表变化抹掉完成态或在途克隆。
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        openSessionRef.current += 1;
+        setPickingDir(false);
+      }
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+    const session = ++openSessionRef.current;
     setFieldErrors({});
+    setPickingDir(false);
     bufferedEventsRef.current.clear();
     dispatch({
       type: 'reset',
-      defaultPlacement,
-      canAddToCurrentProject: addAllowed,
+      defaultPlacement: defaultPlacementRef.current,
+      canAddToCurrentProject: addAllowedRef.current,
     });
-    void refreshReadinessAndRecent();
-  }, [open, defaultPlacement, addAllowed, refreshReadinessAndRecent]);
+    void refreshReadinessAndRecent(session);
+  }, [open, refreshReadinessAndRecent]);
+
+  // 对话框打开期间若当前活动项目变为不可用，仅非破坏性地回退落位模式，保留用户输入、完成卡片与在途克隆。
+  useEffect(() => {
+    if (!open) return;
+    dispatch({ type: 'syncProjectAvailability', canAddToCurrentProject: addAllowed });
+  }, [open, addAllowed]);
+
+  // 全局监听 Escape，避免输入框在克隆期间禁用、焦点退回 document.body 后 Escape 失效。
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && closableRef.current) {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   // 订阅流式克隆进度事件；对启动响应返回前先到的事件按 operationId 暂存，防止极快本地克隆丢事件。
   useEffect(() => {
     if (!open) return;
     let active = true;
+    const session = openSessionRef.current;
     const unlistenPromise = listen<CloneProgressEvent>(EVENT_CLONE_PROGRESS, (event) => {
-      if (!active || !mountedRef.current) return;
+      if (!active || !mountedRef.current || openSessionRef.current !== session) return;
       const payload = event.payload;
       if (activeOpIdRef.current === payload.operationId) {
         dispatch({ type: 'receiveProgress', event: payload });
@@ -155,24 +212,24 @@ export function CloneDialog({
 
   const activeOp = state.activeOperation;
   const activeRunning = Boolean(activeOp && isCloneActiveStatus(activeOp.status));
-  const formLocked = state.submitting || activeRunning || state.cancelling;
-  const closable = canCloseCloneDialog(state);
+  const formLocked = isCloneFormLocked(state);
 
   async function handlePickParentDir() {
     if (formLocked || pickingDir) return;
+    const session = openSessionRef.current;
     setPickingDir(true);
     try {
       const picked = await invoke<string | null>('pick_clone_parent_dir');
-      if (mountedRef.current && picked) {
+      if (mountedRef.current && openSessionRef.current === session && picked) {
         dispatch({ type: 'setParentDir', value: picked });
         setFieldErrors((prev) => ({ ...prev, parentDir: undefined }));
       }
     } catch (error: unknown) {
-      if (mountedRef.current) {
+      if (mountedRef.current && openSessionRef.current === session) {
         setFieldErrors((prev) => ({ ...prev, parentDir: `无法打开系统目录面板：${String(error)}` }));
       }
     } finally {
-      if (mountedRef.current) setPickingDir(false);
+      if (mountedRef.current && openSessionRef.current === session) setPickingDir(false);
     }
   }
 
@@ -184,11 +241,12 @@ export function CloneDialog({
       setFieldErrors(validation.errors);
       return;
     }
+    const session = openSessionRef.current;
     setFieldErrors({});
     dispatch({ type: 'beginStart' });
     try {
       const outcome = await invoke<StartCloneOutcome>('start_clone', { request: validation.request });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || openSessionRef.current !== session) return;
       dispatch({ type: 'finishStart', outcome });
       if (outcome.outcome === 'started') {
         const opId = outcome.operation.id;
@@ -201,10 +259,10 @@ export function CloneDialog({
             if (ev.status === 'registered') notifyRegisteredOnce(opId);
           }
         }
-        // 回读一次持久记录，兜底极快克隆在事件通道建连前已结束的场景。
+        // 回读一次持久记录，兜底极快克隆在事件通道建连前已结束的场景（reducer 内单调守卫防乱序回退）。
         try {
           const latest = await invoke<CloneOperationView | null>('clone_operation', { operationId: opId });
-          if (mountedRef.current && latest && latest.status !== outcome.operation.status) {
+          if (mountedRef.current && openSessionRef.current === session && latest) {
             dispatch({
               type: 'receiveProgress',
               event: {
@@ -222,40 +280,44 @@ export function CloneDialog({
         }
       }
     } catch (error: unknown) {
-      if (mountedRef.current) dispatch({ type: 'failStart', error });
+      if (mountedRef.current && openSessionRef.current === session) dispatch({ type: 'failStart', error });
     }
   }
 
   async function handleCancelClone() {
     if (!activeOp || !activeRunning || state.cancelling) return;
+    const session = openSessionRef.current;
     dispatch({ type: 'beginCancel' });
     try {
       const outcome = await invoke<CancelCloneOutcome>('cancel_clone', { operationId: activeOp.id });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || openSessionRef.current !== session) return;
       dispatch({ type: 'finishCancel', outcome });
       if (outcome.outcome === 'alreadyFinished' && outcome.operation.status === 'registered') {
         notifyRegisteredOnce(outcome.operation.id);
       }
     } catch (error: unknown) {
-      if (mountedRef.current) dispatch({ type: 'failCancel', error });
+      if (mountedRef.current && openSessionRef.current === session) dispatch({ type: 'failCancel', error });
     }
   }
 
   async function handleRetryRegistration(operationId: string, placement: ClonePlacement | null) {
-    if (state.retryingRegistrationId) return;
+    if (formLocked || state.retryingRegistrationId) return;
+    const session = openSessionRef.current;
     dispatch({ type: 'beginRetryRegistration', operationId });
     try {
       const outcome = await invoke<RetryCloneRegistrationOutcome>('retry_clone_registration', {
         operationId,
         placement,
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || openSessionRef.current !== session) return;
       dispatch({ type: 'finishRetryRegistration', outcome });
       if (outcome.outcome === 'registered') {
         notifyRegisteredOnce(outcome.operation.id);
       }
     } catch (error: unknown) {
-      if (mountedRef.current) dispatch({ type: 'failRetryRegistration', error });
+      if (mountedRef.current && openSessionRef.current === session) {
+        dispatch({ type: 'failRetryRegistration', error });
+      }
     }
   }
 
@@ -268,9 +330,6 @@ export function CloneDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="clone-repo-dialog-title"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && closable) onClose();
-      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
     >
       <div className="flex max-h-[88vh] w-full max-w-[640px] flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-raised p-5 text-sm">
@@ -299,7 +358,7 @@ export function CloneDialog({
         <GitReadinessBanner
           readiness={state.gitReadiness}
           error={state.gitReadinessError}
-          onRecheck={() => void refreshReadinessAndRecent()}
+          onRecheck={() => void refreshReadinessAndRecent(openSessionRef.current)}
         />
 
         {/* 克隆配置表单 */}
@@ -474,6 +533,16 @@ export function CloneDialog({
           </div>
         </form>
 
+        {/* 当前无活动卡片时仍可见的状态通知 */}
+        {!activeOp && state.notice && (
+          <p
+            role="status"
+            className={`break-all rounded-md bg-subtle px-3 py-2 text-xs ${TONE_TEXT[state.notice.tone]}`}
+          >
+            {state.notice.text}
+          </p>
+        )}
+
         {/* 当前克隆进度与终态操作区 */}
         {activeOp && (
           <ActiveCloneCard
@@ -484,7 +553,7 @@ export function CloneDialog({
             retrying={state.retryingRegistrationId === activeOp.id}
             onRetryOriginal={() => void handleRetryRegistration(activeOp.id, null)}
             onRetryAsNewProject={() => void handleRetryRegistration(activeOp.id, { mode: 'newProject' })}
-            onDoneClose={onClose}
+            onDoneClose={onDoneClose ?? onClose}
           />
         )}
 
@@ -515,7 +584,7 @@ export function CloneDialog({
                         <>
                           <button
                             type="button"
-                            disabled={Boolean(state.retryingRegistrationId)}
+                            disabled={formLocked || Boolean(state.retryingRegistrationId)}
                             onClick={() => void handleRetryRegistration(item.id, null)}
                             className={PRIMARY_BUTTON}
                           >
@@ -524,7 +593,7 @@ export function CloneDialog({
                           {item.placement.mode === 'addToProject' && (
                             <button
                               type="button"
-                              disabled={Boolean(state.retryingRegistrationId)}
+                              disabled={formLocked || Boolean(state.retryingRegistrationId)}
                               onClick={() => void handleRetryRegistration(item.id, { mode: 'newProject' })}
                               className={BUTTON}
                             >
@@ -535,6 +604,7 @@ export function CloneDialog({
                       )}
                       <button
                         type="button"
+                        disabled={formLocked}
                         onClick={() => dispatch({ type: 'selectRecentOperation', operation: item })}
                         className={BUTTON}
                       >

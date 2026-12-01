@@ -4,6 +4,7 @@ import type { CloneOperationView, CloneProgressEvent, CloneRefusal, ProjectView 
 import {
   appendCloneProgressChunk,
   canCloseCloneDialog,
+  canTransitionCloneStatus,
   computeCloneTargetPath,
   deriveCloneFolderName,
   describeClonePlacement,
@@ -11,6 +12,7 @@ import {
   describeCloneStatus,
   emptyProgressBuffer,
   initialCloneDialogState,
+  isCloneFormLocked,
   reduceCloneDialog,
   validateCloneFolderNameInput,
   validateCloneForm,
@@ -125,7 +127,19 @@ test('validateCloneUrlInput and validateCloneFolderNameInput enforce host securi
   }
 
   assert.equal(validateCloneFolderNameInput('my-repo_1.0'), undefined);
-  for (const badFolder of ['', '   ', '.', '..', 'a/b', 'a\\b', 'bad\nname', 'a'.repeat(256), '中'.repeat(86)]) {
+  assert.equal(validateCloneFolderNameInput('hello world'), undefined);
+  for (const badFolder of [
+    '',
+    '   ',
+    ' demo ',
+    '.',
+    '..',
+    'a/b',
+    'a\\b',
+    'bad\nname',
+    'a'.repeat(256),
+    '中'.repeat(86),
+  ]) {
     assert.notEqual(validateCloneFolderNameInput(badFolder), undefined, `expected invalid folder: ${badFolder}`);
   }
 
@@ -398,4 +412,161 @@ test('describeCloneRefusal, describeCloneStatus, and describeClonePlacement cove
     describeClonePlacement({ mode: 'addToProject', projectId: 'missing' }, [sampleProject()]),
     '加入已有项目',
   );
+});
+
+test('syncProjectAvailability never wipes completion card, form draft, or active clone', () => {
+  // 欢迎页打开（addAllowed = false）完成克隆后新项目就绪（addAllowed = true）时，完成卡片必须保持完好。
+  let state = initialCloneDialogState({ defaultPlacement: 'newProject', canAddToCurrentProject: false });
+  const doneOp = sampleOp({ id: 'welcome-1', status: 'registered', endedAt: 120, detail: '已打开为新项目' });
+  state = reduceCloneDialog(state, {
+    type: 'finishStart',
+    outcome: { outcome: 'started', operation: sampleOp({ id: 'welcome-1', status: 'pending' }) },
+  });
+  state = reduceCloneDialog(state, {
+    type: 'receiveProgress',
+    event: { operationId: 'welcome-1', status: 'registered', chunk: 'done.\n', operation: doneOp, registration: null },
+  });
+  state = reduceCloneDialog(state, { type: 'syncProjectAvailability', canAddToCurrentProject: true });
+  assert.equal(state.activeOperation?.id, 'welcome-1');
+  assert.equal(state.activeOperation?.status, 'registered');
+  assert.equal(state.notice?.tone, 'ok');
+  assert.deepEqual(visibleProgressLines(state.progress), ['done.']);
+
+  // 编辑草稿期间当前项目被归档（addAllowed -> false）：仅回退 placementMode 为 newProject，绝不清空用户输入。
+  let draft = initialCloneDialogState({ defaultPlacement: 'addToProject', canAddToCurrentProject: true });
+  draft = reduceCloneDialog(draft, { type: 'setUrl', value: 'https://github.com/org/keep-me.git' });
+  draft = reduceCloneDialog(draft, { type: 'setParentDir', value: '/Users/dev/Work' });
+  draft = reduceCloneDialog(draft, { type: 'syncProjectAvailability', canAddToCurrentProject: false });
+  assert.equal(draft.placementMode, 'newProject');
+  assert.equal(draft.url, 'https://github.com/org/keep-me.git');
+  assert.equal(draft.parentDir, '/Users/dev/Work');
+  assert.equal(draft.folderName, 'keep-me');
+
+  // 正在克隆期间项目可用性翻转：绝不解除表单锁定或丢失 activeOperation。
+  draft = reduceCloneDialog(draft, {
+    type: 'finishStart',
+    outcome: { outcome: 'started', operation: sampleOp({ id: 'running-1', status: 'cloning' }) },
+  });
+  draft = reduceCloneDialog(draft, { type: 'syncProjectAvailability', canAddToCurrentProject: false });
+  assert.equal(draft.activeOperation?.id, 'running-1');
+  assert.equal(isCloneFormLocked(draft), true);
+  assert.equal(canCloseCloneDialog(draft), false);
+});
+
+test('monotonic status guards prevent out-of-order readbacks or late chunks from regressing terminal state', () => {
+  assert.equal(canTransitionCloneStatus('pending', 'cloning'), true);
+  assert.equal(canTransitionCloneStatus('cloning', 'pending'), false);
+  assert.equal(canTransitionCloneStatus('published', 'registered'), true);
+  assert.equal(canTransitionCloneStatus('published', 'cloning'), false);
+  assert.equal(canTransitionCloneStatus('registered', 'cloning'), false);
+  assert.equal(canTransitionCloneStatus('cancelled', 'cloning'), false);
+  assert.equal(canTransitionCloneStatus('failed', 'pending'), false);
+  assert.equal(canTransitionCloneStatus('unknown', 'cloning'), false);
+
+  let state = initialCloneDialogState();
+  const pendingOp = sampleOp({ id: 'op-mono', status: 'pending' });
+  const cloningOp = sampleOp({ id: 'op-mono', status: 'cloning' });
+  const registeredOp = sampleOp({ id: 'op-mono', status: 'registered', endedAt: 500, detail: '已完成登记' });
+
+  state = reduceCloneDialog(state, { type: 'finishStart', outcome: { outcome: 'started', operation: pendingOp } });
+  state = reduceCloneDialog(state, {
+    type: 'receiveProgress',
+    event: { operationId: 'op-mono', status: 'registered', chunk: null, operation: registeredOp, registration: null },
+  });
+  assert.equal(state.activeOperation?.status, 'registered');
+  assert.equal(canCloseCloneDialog(state), true);
+
+  // 乱序回读 `clone_operation` 返回旧的 `cloning`，绝不能把终态打回 `cloning` 或锁死对话框。
+  state = reduceCloneDialog(state, {
+    type: 'receiveProgress',
+    event: { operationId: 'op-mono', status: 'cloning', chunk: null, operation: cloningOp, registration: null },
+  });
+  assert.equal(state.activeOperation?.status, 'registered');
+  assert.equal(state.recentOperations[0]?.status, 'registered');
+  assert.equal(canCloseCloneDialog(state), true);
+
+  // 迟到的 stderr 片段（`status: 'cloning', operation: null`）同样不得回退终态。
+  state = reduceCloneDialog(state, {
+    type: 'receiveProgress',
+    event: {
+      operationId: 'op-mono',
+      status: 'cloning',
+      chunk: 'late trailing output\n',
+      operation: null,
+      registration: null,
+    },
+  });
+  assert.equal(state.activeOperation?.status, 'registered');
+  assert.equal(canCloseCloneDialog(state), true);
+
+  // 迟到的 `list_clone_operations` 旧快照不得覆盖近期列表中已达终态的记录。
+  state = reduceCloneDialog(state, { type: 'setRecentOperations', operations: [cloningOp] });
+  assert.equal(state.recentOperations[0]?.status, 'registered');
+
+  // 同一打开周期发起第二次克隆时，`beginStart` 先清空上一次已完成的卡片，防止拒绝时露出旧卡片。
+  state = reduceCloneDialog(state, { type: 'beginStart' });
+  assert.equal(state.activeOperation, null);
+  state = reduceCloneDialog(state, {
+    type: 'finishStart',
+    outcome: { outcome: 'refused', reason: { kind: 'invalidUrl', detail: '无效地址' } },
+  });
+  assert.equal(state.activeOperation, null);
+  assert.match(state.error ?? '', /无效地址/);
+});
+
+test('selectRecentOperation is blocked during active clone, and retrying from recent surfaces outcome card', () => {
+  const publishedHistoric = sampleOp({
+    id: 'hist-pub',
+    status: 'published',
+    endedAt: 100,
+    detail: '上次登记失败，仓库已保留',
+  });
+  const runningOp = sampleOp({ id: 'live-1', status: 'cloning' });
+
+  // 克隆进行中点击历史「查看详情」必须是空操作，绝不能覆盖或孤立在途克隆。
+  let state = initialCloneDialogState();
+  state = reduceCloneDialog(state, { type: 'setRecentOperations', operations: [publishedHistoric] });
+  state = reduceCloneDialog(state, { type: 'finishStart', outcome: { outcome: 'started', operation: runningOp } });
+  const lockedBefore = state;
+  state = reduceCloneDialog(state, { type: 'selectRecentOperation', operation: publishedHistoric });
+  assert.equal(state, lockedBefore);
+  assert.equal(state.activeOperation?.id, 'live-1');
+
+  // 重新打开对话框（activeOperation === null）直接从待处理历史列表点击重试登记，无论成败都应提升展示结果。
+  let idle = initialCloneDialogState();
+  idle = reduceCloneDialog(idle, { type: 'setRecentOperations', operations: [publishedHistoric] });
+  assert.equal(idle.activeOperation, null);
+
+  idle = reduceCloneDialog(idle, { type: 'beginRetryRegistration', operationId: 'hist-pub' });
+  idle = reduceCloneDialog(idle, {
+    type: 'finishRetryRegistration',
+    outcome: {
+      outcome: 'failed',
+      operation: publishedHistoric,
+      registration: { kind: 'failed', detail: '项目仍已归档' },
+      detail: '项目仍已归档',
+    },
+  });
+  assert.equal(idle.activeOperation?.id, 'hist-pub');
+  assert.equal(idle.activeOperation?.status, 'published');
+  assert.match(idle.notice?.text ?? '', /完好保留/);
+
+  const regHistoric = sampleOp({
+    id: 'hist-pub',
+    status: 'registered',
+    endedAt: 200,
+    detail: '已重试登记为新项目',
+  });
+  idle = reduceCloneDialog(idle, { type: 'beginRetryRegistration', operationId: 'hist-pub' });
+  idle = reduceCloneDialog(idle, {
+    type: 'finishRetryRegistration',
+    outcome: {
+      outcome: 'registered',
+      operation: regHistoric,
+      registration: { kind: 'failed', detail: '' },
+    },
+  });
+  assert.equal(idle.activeOperation?.id, 'hist-pub');
+  assert.equal(idle.activeOperation?.status, 'registered');
+  assert.equal(idle.notice?.tone, 'ok');
 });

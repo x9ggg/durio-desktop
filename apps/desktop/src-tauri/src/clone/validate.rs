@@ -2,6 +2,7 @@
 //!
 //! 所有外部输入在进入宿主边界时解析一次，失败即拒绝（`CODING_STANDARDS.md`）。
 
+use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 
@@ -9,6 +10,9 @@ use durio_protocol::app::NotOpenedReason;
 use durio_protocol::clone::CloneRefusal;
 
 use crate::workspace::ProtectedDirs;
+
+const MAX_SYMLINK_HOPS: usize = 40;
+const MAX_GITDIR_POINTER_BYTES: u64 = 8 * 1024;
 
 /// 全部临时 `-c` 护栏选项，必须严格位于 `clone` 子命令之前，绝不持久化写入目标 `.git/config`。
 pub(crate) const GIT_CLONE_GUARDRAIL_CONFIGS: &[&str] = &[
@@ -34,15 +38,6 @@ pub(crate) const GIT_CLONE_GUARDRAIL_CONFIGS: &[&str] = &[
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ValidatedUrl {
     pub raw: String,
-    pub kind: ValidatedUrlKind,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ValidatedUrlKind {
-    Http,
-    Ssh,
-    Scp,
-    File { resolved_path: PathBuf },
 }
 
 /// 构造固定参数顺序的 `git -c ... clone --progress --no-recurse-submodules -- <url> <staging_dir>` 参数数组。
@@ -143,7 +138,6 @@ fn validate_http_url(raw: &str, rest: &str) -> Result<ValidatedUrl, CloneRefusal
     }
     Ok(ValidatedUrl {
         raw: raw.to_owned(),
-        kind: ValidatedUrlKind::Http,
     })
 }
 
@@ -177,7 +171,6 @@ fn validate_ssh_url(raw: &str, rest: &str) -> Result<ValidatedUrl, CloneRefusal>
     validate_host_port(host_port)?;
     Ok(ValidatedUrl {
         raw: raw.to_owned(),
-        kind: ValidatedUrlKind::Ssh,
     })
 }
 
@@ -235,7 +228,6 @@ fn validate_scp_url(raw: &str) -> Result<ValidatedUrl, CloneRefusal> {
     }
     Ok(ValidatedUrl {
         raw: raw.to_owned(),
-        kind: ValidatedUrlKind::Scp,
     })
 }
 
@@ -271,34 +263,113 @@ fn validate_file_url(
             detail: "`file://` 解码后的路径无效".into(),
         });
     }
-    let candidate = PathBuf::from(&decoded);
-    let resolved = resolve_for_protected_check(&candidate);
-    if let Some(reason) = protected.refusal(&resolved) {
-        return Err(CloneRefusal::ProtectedSourcePath {
-            detail: format!(
-                "`file://` 源路径命中受保护目录（{}）：{}",
-                protected_reason_label(&reason),
-                resolved.display()
-            ),
-        });
+
+    // 校验原始路径以及 Git `enter_repo()` 可能隐式探测的全部候选仓库路径（`<p>`、`<p>/.git`、`<p>.git`、`<p>.git/.git`），
+    // 并解析其中的符号链接、`gitdir:` 指针文件与 `commondir` 指向，杜绝通过 `link/..`、`.git` 补全或指针文件绕过禁区。
+    let trimmed = {
+        let s = decoded.trim_end_matches('/');
+        if s.is_empty() { "/" } else { s }
+    };
+    let candidate = PathBuf::from(trimmed);
+    let mut probe_paths = vec![PathBuf::from(&decoded)];
+    if decoded != trimmed {
+        probe_paths.push(candidate.clone());
     }
-    // 若原始路径未规范化前已直接落在禁区，同样拒绝。
-    let lexical = lexically_normalize(&candidate);
-    if let Some(reason) = protected.refusal(&lexical) {
-        return Err(CloneRefusal::ProtectedSourcePath {
-            detail: format!(
-                "`file://` 源路径命中受保护目录（{}）：{}",
-                protected_reason_label(&reason),
-                lexical.display()
-            ),
-        });
+    probe_paths.push(candidate.join(".git"));
+    if trimmed != "/" && !trimmed.ends_with(".git") {
+        let dot_git = PathBuf::from(format!("{trimmed}.git"));
+        probe_paths.push(dot_git.join(".git"));
+        probe_paths.push(dot_git);
     }
+
+    for probe in &probe_paths {
+        check_file_probe_against_protected(probe, protected)?;
+    }
+
     Ok(ValidatedUrl {
         raw: raw.to_owned(),
-        kind: ValidatedUrlKind::File {
-            resolved_path: resolved,
-        },
     })
+}
+
+fn check_file_probe_against_protected(
+    probe: &Path,
+    protected: &ProtectedDirs,
+) -> Result<(), CloneRefusal> {
+    let resolved = try_resolve_for_protected_check(probe)?;
+    reject_if_protected(&resolved, protected)?;
+    let lexical = lexically_normalize(probe);
+    reject_if_protected(&lexical, protected)?;
+
+    // 若候选路径是 `.git` 指针文件（`gitdir: <target>`），同样解析并核查其目标路径与 `commondir`。
+    if let Some(gitdir_target) = read_gitdir_pointer(&resolved) {
+        let resolved_gitdir = try_resolve_for_protected_check(&gitdir_target)?;
+        reject_if_protected(&resolved_gitdir, protected)?;
+        reject_if_protected(&lexically_normalize(&gitdir_target), protected)?;
+        if let Some(common_target) = read_commondir_pointer(&resolved_gitdir) {
+            let resolved_common = try_resolve_for_protected_check(&common_target)?;
+            reject_if_protected(&resolved_common, protected)?;
+            reject_if_protected(&lexically_normalize(&common_target), protected)?;
+        }
+    } else if resolved.is_dir()
+        && let Some(common_target) = read_commondir_pointer(&resolved)
+    {
+        let resolved_common = try_resolve_for_protected_check(&common_target)?;
+        reject_if_protected(&resolved_common, protected)?;
+        reject_if_protected(&lexically_normalize(&common_target), protected)?;
+    }
+
+    Ok(())
+}
+
+fn reject_if_protected(path: &Path, protected: &ProtectedDirs) -> Result<(), CloneRefusal> {
+    if let Some(reason) = protected.refusal(path) {
+        return Err(CloneRefusal::ProtectedSourcePath {
+            detail: format!(
+                "`file://` 源路径命中受保护目录（{}）：{}",
+                protected_reason_label(&reason),
+                path.display()
+            ),
+        });
+    }
+    Ok(())
+}
+
+fn read_small_text_file(path: &Path) -> Option<String> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > MAX_GITDIR_POINTER_BYTES {
+        return None;
+    }
+    std::fs::read_to_string(path).ok()
+}
+
+fn read_gitdir_pointer(path: &Path) -> Option<PathBuf> {
+    let content = read_small_text_file(path)?;
+    let first_line = content.lines().next()?.trim();
+    let rest = first_line.strip_prefix("gitdir:")?.trim();
+    if rest.is_empty() {
+        return None;
+    }
+    let target = PathBuf::from(rest);
+    if target.is_absolute() {
+        Some(target)
+    } else {
+        Some(path.parent()?.join(target))
+    }
+}
+
+fn read_commondir_pointer(gitdir: &Path) -> Option<PathBuf> {
+    let commondir_file = gitdir.join("commondir");
+    let content = read_small_text_file(&commondir_file)?;
+    let first_line = content.lines().next()?.trim();
+    if first_line.is_empty() {
+        return None;
+    }
+    let target = PathBuf::from(first_line);
+    if target.is_absolute() {
+        Some(target)
+    } else {
+        Some(gitdir.join(target))
+    }
 }
 
 /// 校验目标文件夹名：单一安全路径分量（拒绝空串、`.`、`..`、`/`、`\`、控制字符与过长名称）。
@@ -464,28 +535,75 @@ fn hex_nibble(b: u8) -> Option<u8> {
     }
 }
 
-/// 尽可能解析真实路径（含符号链接）；若末段尚不存在，则规范化最近存在的祖先并拼接剩余词法分量。
-pub(crate) fn resolve_for_protected_check(path: &Path) -> PathBuf {
-    let normalized = lexically_normalize(path);
-    if let Ok(real) = normalized.canonicalize() {
-        return real;
-    }
-    let mut tail = Vec::new();
-    let mut cursor = normalized.as_path();
-    while let Some(parent) = cursor.parent() {
-        if let Some(name) = cursor.file_name() {
-            tail.push(name.to_os_string());
+/// 从左到右按 POSIX 语义解析真实路径（含悬空符号链接与 `symlink/..`）：
+/// 每次遇到 `..` 之前先对已累积前缀做真实路径展开，绝不在符号链接解析前词法折叠 `..`。
+fn try_resolve_for_protected_check(path: &Path) -> Result<PathBuf, CloneRefusal> {
+    let mut current = PathBuf::new();
+    let mut queue: VecDeque<OsString> = VecDeque::new();
+    for comp in path.components() {
+        match comp {
+            Component::RootDir => current = PathBuf::from("/"),
+            Component::CurDir => {}
+            Component::ParentDir => queue.push_back(OsString::from("..")),
+            Component::Normal(part) => queue.push_back(part.to_os_string()),
+            Component::Prefix(prefix) => current.push(prefix.as_os_str()),
         }
-        if let Ok(real_parent) = parent.canonicalize() {
-            let mut out = real_parent;
-            for segment in tail.into_iter().rev() {
-                out.push(segment);
+    }
+    if current.as_os_str().is_empty() {
+        current = PathBuf::from("/");
+    }
+    let mut hops = 0usize;
+    while let Some(part) = queue.pop_front() {
+        if part == ".." {
+            if let Ok(real) = current.canonicalize() {
+                current = real;
             }
-            return out;
+            current.pop();
+            if current.as_os_str().is_empty() {
+                current = PathBuf::from("/");
+            }
+            continue;
         }
-        cursor = parent;
+        let next = current.join(&part);
+        match std::fs::symlink_metadata(&next) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                if hops >= MAX_SYMLINK_HOPS {
+                    return Err(CloneRefusal::InvalidUrl {
+                        detail: "`file://` 源路径符号链接跳转次数超出上限".into(),
+                    });
+                }
+                hops += 1;
+                let target = std::fs::read_link(&next).map_err(|err| CloneRefusal::InvalidUrl {
+                    detail: format!("无法解析 `file://` 源路径符号链接：{err}"),
+                })?;
+                let is_abs = target.is_absolute();
+                let mut replacement = Vec::new();
+                for comp in target.components() {
+                    match comp {
+                        Component::RootDir | Component::CurDir => {}
+                        Component::ParentDir => replacement.push(OsString::from("..")),
+                        Component::Normal(seg) => replacement.push(seg.to_os_string()),
+                        Component::Prefix(prefix) => {
+                            replacement.push(prefix.as_os_str().to_os_string())
+                        }
+                    }
+                }
+                if is_abs {
+                    current = PathBuf::from("/");
+                }
+                for seg in replacement.into_iter().rev() {
+                    queue.push_front(seg);
+                }
+            }
+            Ok(_) => {
+                current = next.canonicalize().unwrap_or(next);
+            }
+            Err(_) => {
+                current = next;
+            }
+        }
     }
-    normalized
+    Ok(current.canonicalize().unwrap_or(current))
 }
 
 fn lexically_normalize(path: &Path) -> PathBuf {
