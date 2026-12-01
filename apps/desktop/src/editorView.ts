@@ -648,6 +648,76 @@ async function reloadTab(s: Session, key: string): Promise<Tab | undefined> {
   return currentTab(s, replacement);
 }
 
+/**
+ * 票 157：全局替换／撤销写盘后刷新已打开的干净标签：
+ * - 若调用前已脏，绝不覆写内存编辑，仅标记外部版本变化；
+ * - 若调用前干净、但在异步读取期间用户键入变脏，再次核对 `isDirty(latest)` 后保留内存编辑并标出磁盘版本冲突。
+ */
+async function refreshReplaced(
+  s: Session,
+  targets: ReadonlyArray<{ target: string; version?: FileVersion }>,
+): Promise<{ refreshed: string[]; conflicted: string[] }> {
+  const refreshed: string[] = [];
+  const conflicted: string[] = [];
+  for (const item of targets) {
+    const tab = find(s, item.target);
+    if (!tab) continue;
+    if (isDirty(tab)) {
+      if (item.version && tab.base.sha256 !== item.version.sha256) {
+        patch(s, item.target, { external: { kind: 'changed', disk: item.version } });
+        update(s, {
+          notice: {
+            tone: 'active',
+            text: `${tab.file.path} 存在未保存编辑，已保留内存修改并标出磁盘版本冲突。`,
+          },
+        });
+      }
+      conflicted.push(item.target);
+      continue;
+    }
+    const snapshotGen = tab.generation;
+    const file = await read(s, tab.file.path, false, tab.workspaceId);
+    const latest = find(s, item.target);
+    if (!latest || latest.generation !== snapshotGen || !file) continue;
+    if (file.target !== item.target) {
+      fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
+      conflicted.push(item.target);
+      continue;
+    }
+    if (isDirty(latest)) {
+      patch(s, item.target, { external: { kind: 'changed', disk: file.version } });
+      update(s, {
+        notice: {
+          tone: 'active',
+          text: `${latest.file.path} 在刷新期间已产生未保存编辑，已保留内存修改并标出磁盘版本冲突。`,
+        },
+      });
+      conflicted.push(item.target);
+      continue;
+    }
+    const nextWorkspaceId = ownerWorkspaceOf(file, latest.workspaceId);
+    const ownershipChanged = nextWorkspaceId !== latest.workspaceId;
+    if (ownershipChanged && nextWorkspaceId !== undefined) {
+      s.projectWorkspaces.add(nextWorkspaceId);
+    }
+    patch(s, item.target, {
+      ...fresh(s, file, nextWorkspaceId),
+      ...CLEARED,
+      saved: undefined,
+      current: undefined,
+      problem: undefined,
+    });
+    update(s, {
+      opening: false,
+      comparing: s.state.comparing?.key === item.target ? undefined : s.state.comparing,
+    });
+    if (ownershipChanged) persistCurrentProjectTabs(s);
+    await forget(s, item.target);
+    refreshed.push(item.target);
+  }
+  return { refreshed, conflicted };
+}
+
 function closeTab(s: Session, key: string) {
   const tab = find(s, key);
   if (tab && isDirty(tab)) update(s, { closing: key });
@@ -724,6 +794,8 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     overwrite: (key: string, snapshot: Snapshot) => overwrite(s, key, snapshot),
     /** 放弃缓冲，重新读取磁盘版本。 */
     reload: async (key: string) => !!(await reloadTab(s, key)),
+    /** 票 157：全局替换／撤销写盘后刷新干净标签；刷新窗口内变脏则保留内存编辑并标出冲突。 */
+    refreshReplaced: (targets: ReadonlyArray<{ target: string; version?: FileVersion }>) => refreshReplaced(s, targets),
     activate: (key: string) => {
       update(s, { active: key });
       persistCurrentProjectTabs(s);

@@ -768,3 +768,67 @@ test('a canceled Monaco edit leaves its model unchanged when host protection end
   assert.equal((await renaming).isApplied, false);
   assert.equal(b.binding.snapshot(target).text, 'OLD_MODEL_TEXT\n');
 });
+
+test('applyReplaceEdits replaces multiple matches in a dirty buffer as a single atomic undo transaction with zero saves', async (t) => {
+  const b = await bound(undefined, { text: 'alpha foo\nmid foo end\n' });
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+
+  // 先把缓冲编辑为未保存脏状态，包含仅存在于未保存编辑中的第 3 处匹配。
+  typeInEditor('alpha foo\nmid foo end\nunsaved foo tail\n', 2);
+  const snapBefore = b.binding.snapshot(target);
+  assert.equal(isDirty(b.now().tabs[0]!), true);
+
+  const result = b.binding.applyReplaceEdits(target, snapBefore.generation, snapBefore.revision, [
+    { line: 1, column: 7, length: 3, text: 'BAR' },
+    { line: 2, column: 5, length: 3, text: 'BAR' },
+    { line: 3, column: 9, length: 3, text: 'BAR' },
+  ]);
+  assert.equal(result.applied, true);
+  assert.equal(b.binding.snapshot(target).text, 'alpha BAR\nmid BAR end\nunsaved BAR tail\n');
+  assert.equal(isDirty(b.now().tabs[0]!), true, 'dirty buffer must remain unsaved');
+  assert.equal(b.saves.length, 0, 'in-memory replace must NEVER trigger disk save');
+
+  // 单次 ⌘Z（model.undo()）一次撤销整批 3 处替换，回到替换前的未保存内容。
+  b.old.undo();
+  assert.equal(b.binding.snapshot(target).text, 'alpha foo\nmid foo end\nunsaved foo tail\n');
+  assert.equal(isDirty(b.now().tabs[0]!), true);
+  assert.equal(b.saves.length, 0);
+
+  // 修订号过期时拒绝写入，避免覆盖新键入。
+  const stale = b.binding.applyReplaceEdits(target, snapBefore.generation, 999, [
+    { line: 1, column: 7, length: 3, text: 'NO' },
+  ]);
+  assert.deepEqual(stale, { applied: false, reason: 'stale' });
+});
+
+test('applyReplaceEdits handles non-BMP UTF-16 columns, CRLF line endings, and multiple matches on the same line atomically', async (t) => {
+  const initial = '🚀 foo 𠮷 foo\r\n第二行 foo\r\n';
+  const b = await bound(undefined, { text: initial });
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+
+  // 编辑为脏缓冲，保留 CRLF 与非 BMP 字符（🚀 与 𠮷 各占 2 个 UTF-16 code units）。
+  const dirtyText = '🚀 foo 𠮷 foo\r\n第二行 foo 末尾 foo\r\n';
+  typeInEditor(dirtyText, 2);
+  const snap = b.binding.snapshot(target);
+
+  // 第 1 行："🚀 " 占 3 个 UTF-16 units -> 第 1 个 foo 在 col 4；"🚀 foo 𠮷 " 占 10 个 UTF-16 units -> 第 2 个 foo 在 col 11。
+  // 第 2 行："第二行 " 占 4 个 UTF-16 units -> 第 1 个 foo 在 col 5；"第二行 foo 末尾 " 占 11 个 UTF-16 units -> 第 2 个 foo 在 col 12。
+  // 故意以乱序传入，验证 applyReplaceEdits 倒序应用不会造成同行偏移错位。
+  const res = b.binding.applyReplaceEdits(target, snap.generation, snap.revision, [
+    { line: 1, column: 4, length: 3, text: 'LONGER' },
+    { line: 2, column: 5, length: 3, text: 'X' },
+    { line: 1, column: 11, length: 3, text: 'Y' },
+    { line: 2, column: 12, length: 3, text: 'Z' },
+  ]);
+  assert.equal(res.applied, true);
+  assert.equal(res.count, 4);
+  assert.equal(b.binding.snapshot(target).text, '🚀 LONGER 𠮷 Y\r\n第二行 X 末尾 Z\r\n');
+  assert.equal(b.saves.length, 0);
+
+  // 单次 undo 恢复整批 4 处同／跨行非 BMP 替换。
+  b.old.undo();
+  assert.equal(b.binding.snapshot(target).text, dirtyText);
+  assert.equal(isDirty(b.now().tabs[0]!), true);
+});

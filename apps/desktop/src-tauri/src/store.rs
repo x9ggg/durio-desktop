@@ -46,6 +46,7 @@ mod process_release;
 mod project_erasure;
 mod projects;
 mod recovery;
+mod replace;
 mod restore;
 mod review;
 mod runs;
@@ -90,6 +91,10 @@ pub use projects::{
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
+pub use replace::{
+    BeginUndoOutcome, NewReplaceEntry, NewReplaceOperation, ReplaceRetentionCandidate,
+    StoredReplaceEntry, UndoAttemptItem, UndoItemOutcome,
+};
 pub use restore::{NewRestoreItem, RestoredWrite};
 pub(crate) use review::BatchWriters;
 pub(crate) use review::RecordedAcceptance;
@@ -1500,6 +1505,83 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     DROP TABLE turn_context;
     ALTER TABLE turn_context_56 RENAME TO turn_context;
     CREATE INDEX turn_context_snapshot_blob ON turn_context(snapshot_blob);
+", "
+    -- 票 157：全局替换、两段式手动代码检查点与撤销替换（Schema v56 → v57）。
+    -- 独立于 Agent change_batch；遵循票 19 Q10 先落原字节 Blob 与逐文件 pending 意图再写盘，
+    -- 撤销替换同样先写 replace_undo_attempt 意图并保留恢复前依据，纳入 BatchWriters 混合来源归因、
+    -- 项目彻底清除与 5 GB 共享检查点保留上限。
+    CREATE TABLE replace_operation (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        scope_kind TEXT NOT NULL CHECK (scope_kind IN ('currentWorkspace', 'wholeProject')),
+        workspace_id TEXT REFERENCES workspace(id),
+        query_text TEXT NOT NULL,
+        replacement TEXT NOT NULL,
+        case_sensitive INTEGER NOT NULL CHECK (case_sensitive IN (0, 1)),
+        whole_word INTEGER NOT NULL CHECK (whole_word IN (0, 1)),
+        regex INTEGER NOT NULL CHECK (regex IN (0, 1)),
+        include_globs TEXT NOT NULL,
+        exclude_globs TEXT NOT NULL,
+        include_ignored INTEGER NOT NULL CHECK (include_ignored IN (0, 1)),
+        scope_limited INTEGER NOT NULL DEFAULT 0 CHECK (scope_limited IN (0, 1)),
+        dirty_buffers TEXT NOT NULL DEFAULT '[]',
+        status TEXT NOT NULL CHECK (status IN (
+            'pending', 'applied', 'partiallyApplied', 'undone',
+            'partiallyUndone', 'cleared', 'notStarted', 'unknown'
+        )),
+        created_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        cleared_at INTEGER,
+        CHECK ((status = 'cleared') = (cleared_at IS NOT NULL))
+    ) STRICT;
+    CREATE INDEX replace_operation_project ON replace_operation(project_id, created_at DESC);
+
+    CREATE TABLE replace_checkpoint_entry (
+        id INTEGER PRIMARY KEY,
+        operation_id TEXT NOT NULL REFERENCES replace_operation(id),
+        seq INTEGER NOT NULL CHECK (seq >= 0),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        root_path TEXT NOT NULL,
+        root_volume BLOB CHECK (root_volume IS NULL OR length(root_volume) = 16),
+        root_object INTEGER CHECK ((root_object IS NULL) = (root_volume IS NULL)),
+        rel_path TEXT NOT NULL CHECK (length(rel_path) > 0),
+        before_blob TEXT REFERENCES blob(id),
+        expected_before_sha256 TEXT NOT NULL,
+        expected_before_size INTEGER NOT NULL CHECK (expected_before_size >= 0),
+        after_sha256 TEXT,
+        after_size INTEGER CHECK (after_size IS NULL OR after_size >= 0),
+        encoding TEXT NOT NULL CHECK (encoding IN ('utf8', 'utf8Bom', 'utf16LeBom', 'utf16BeBom')),
+        mixed_eol INTEGER NOT NULL CHECK (mixed_eol IN (0, 1)),
+        replaced_count INTEGER NOT NULL DEFAULT 0 CHECK (replaced_count >= 0),
+        status TEXT NOT NULL CHECK (status IN (
+            'pending', 'applied', 'skipped', 'failed', 'unknown',
+            'restored', 'held', 'cleared', 'notStarted'
+        )),
+        skip_reason TEXT,
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE (operation_id, seq),
+        CHECK ((after_sha256 IS NULL) = (after_size IS NULL)),
+        CHECK (status NOT IN ('pending', 'applied', 'held') OR (before_blob IS NOT NULL AND root_volume IS NOT NULL))
+    ) STRICT;
+    CREATE INDEX replace_checkpoint_entry_op ON replace_checkpoint_entry(operation_id, seq);
+    CREATE INDEX replace_checkpoint_entry_before_blob ON replace_checkpoint_entry(before_blob);
+    CREATE INDEX replace_checkpoint_entry_ws_time ON replace_checkpoint_entry(workspace_id, requested_at, ended_at);
+
+    CREATE TABLE replace_undo_attempt (
+        id TEXT PRIMARY KEY,
+        operation_id TEXT NOT NULL REFERENCES replace_operation(id),
+        mode TEXT NOT NULL CHECK (mode IN ('holdAll', 'cleanOnly')),
+        status TEXT NOT NULL CHECK (status IN (
+            'pending', 'undone', 'partiallyUndone', 'held',
+            'nothingRestored', 'failed', 'unknown'
+        )),
+        requested_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        settled_at INTEGER,
+        items_json TEXT NOT NULL DEFAULT '[]'
+    ) STRICT;
+    CREATE INDEX replace_undo_attempt_op ON replace_undo_attempt(operation_id, requested_at);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -2248,9 +2330,23 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 155 的全局指令表、Workspace 说明文件覆盖表与 `turn_context` 扩展（只用于旧库升级测试夹具）。
+    /// 撤去票 157 的全局替换与撤销检查点表（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_replace_checkpoints_for_test(&self) {
+        assert_eq!(self.row_count_for_test("replace_undo_attempt"), 0);
+        assert_eq!(self.row_count_for_test("replace_checkpoint_entry"), 0);
+        assert_eq!(self.row_count_for_test("replace_operation"), 0);
+        self.inject_failure_for_test(
+            "DROP TABLE IF EXISTS replace_undo_attempt;
+             DROP TABLE IF EXISTS replace_checkpoint_entry;
+             DROP TABLE IF EXISTS replace_operation;",
+        );
+    }
+
+    /// 撤去票 155 的全局指令表、Workspace 说明文件覆盖表与 `turn_context` 扩展（连同其后票 157 的替换检查点表；只用于旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_global_instructions_for_test(&self) {
+        self.revert_replace_checkpoints_for_test();
         assert_eq!(self.row_count_for_test("global_instructions"), 0);
         assert_eq!(self.row_count_for_test("workspace_instruction_override"), 0);
         self.inject_failure_for_test(
@@ -2520,6 +2616,30 @@ impl CoreStore {
         self.conn
             .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
             .unwrap()
+    }
+
+    /// 测试用：当前核心库 `PRAGMA user_version`。
+    #[cfg(test)]
+    pub fn schema_version_for_test(&self) -> u32 {
+        self.conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap()
+    }
+
+    /// 测试用：`PRAGMA foreign_key_check` 返回的全部外键违例描述（空向量表示零违例）。
+    #[cfg(test)]
+    pub fn foreign_key_violations_for_test(&self) -> Vec<String> {
+        let mut stmt = self.conn.prepare("PRAGMA foreign_key_check").unwrap();
+        stmt.query_map([], |r| {
+            let table: String = r.get(0)?;
+            let rowid: Option<i64> = r.get(1)?;
+            let parent: String = r.get(2)?;
+            let fkid: i64 = r.get(3)?;
+            Ok(format!("{table}(rowid={rowid:?}) -> {parent}#{fkid}"))
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
     }
 
     /// 取得多处共享的核心库连接；持锁者曾 panic 时不再使用（可能停在写到一半的状态）。

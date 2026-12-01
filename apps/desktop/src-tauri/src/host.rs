@@ -26,6 +26,7 @@ use crate::model_service::ModelSources;
 use crate::model_settings::ModelConfig;
 use crate::prices::Prices;
 use crate::project_files::ProjectFiles;
+use crate::replace::ReplaceService;
 use crate::restore::Restore;
 use crate::review::Review;
 use crate::run_manager::{RunDeps, RunManager, UiEvent};
@@ -330,6 +331,8 @@ pub struct Host {
     pub files: Arc<FileWatch>,
     /// 文件树、用户文件操作、快速打开与全局搜索（票 52）。
     pub project: Arc<ProjectFiles>,
+    /// 全局替换、两段式手动代码检查点与撤销替换（票 157）。
+    pub replace: Arc<ReplaceService>,
     /// 项目工具链的发现、登记与核对（票 54）；随包 Node 不在其中。
     pub toolchain: Arc<Toolchain>,
     /// 模型服务设置与新 Run 此刻会选用的服务（票 69、票 70）。
@@ -598,6 +601,7 @@ impl Host {
             }),
         });
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
+        let replace_store = store.clone();
         let panel_parts = (workbench.clone(), blobs.clone());
         let maintenance_parts = (store.clone(), blobs.clone());
         let cleanup = Arc::new(crate::trace_cleanup::TraceCleanup::new(
@@ -632,6 +636,33 @@ impl Host {
             Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
         let writes = runs.writes();
+        let project = Arc::new(ProjectFiles::new(
+            workbench.clone(),
+            writes.clone(),
+            Box::new(|path| durio_platform::current().move_to_trash(path)),
+        ));
+        let replace = {
+            let busy_runs = runs.clone();
+            Arc::new(ReplaceService::new(
+                replace_store,
+                blobs.clone(),
+                workbench.clone(),
+                project.clone(),
+                buffers.clone(),
+                writes.clone(),
+                Arc::new(move |ws_id| busy_runs.busy_files(ws_id)),
+            ))
+        };
+        {
+            let replace = replace.clone();
+            if let Err(err) = tokio::task::spawn_blocking(move || replace.reconcile_pending())
+                .await
+                .map_err(|e| format!("核对悬停全局替换任务失败：{e}"))
+                .and_then(std::convert::identity)
+            {
+                eprintln!("[durio] 核对悬停全局替换记录失败：{err}");
+            }
+        }
         let git_panel = GitPanel::new(
             panel_parts.0,
             supervisors.clone(),
@@ -657,11 +688,8 @@ impl Host {
             blobs,
             full_backup_op: Arc::new(tokio::sync::Mutex::new(())),
             editor: Arc::new(Editor::new(workbench.clone(), writes.clone())),
-            project: Arc::new(ProjectFiles::new(
-                workbench.clone(),
-                writes.clone(),
-                Box::new(|path| durio_platform::current().move_to_trash(path)),
-            )),
+            project,
+            replace,
             buffers,
             files,
             workbench,

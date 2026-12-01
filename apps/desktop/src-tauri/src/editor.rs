@@ -604,7 +604,7 @@ fn read_file(real: &Path) -> Result<Vec<u8>, FileRefusal> {
 }
 
 /// 此刻的内容能否按原编码编辑；不能时是只读原因。
-fn editable_encoding(bytes: &[u8]) -> Result<TextEncoding, ReadOnly> {
+pub(crate) fn editable_encoding(bytes: &[u8]) -> Result<TextEncoding, ReadOnly> {
     match classify(bytes, false) {
         Classified::Text {
             access: Access::Editable(encoding),
@@ -866,7 +866,7 @@ fn large(size: u64, text: &str) -> Option<LargeLimit> {
 }
 
 /// 原文件以哪种行尾为主（CRLF 多于单独的 LF 时为 CRLF），以及是否混用（含单独的 CR）。
-fn line_endings(text: &str) -> (LineEnding, bool) {
+pub(crate) fn line_endings(text: &str) -> (LineEnding, bool) {
     let crlf = text.matches("\r\n").count();
     let lf = text.matches('\n').count() - crlf;
     let cr = text.matches('\r').count() - crlf;
@@ -878,6 +878,17 @@ fn line_endings(text: &str) -> (LineEnding, bool) {
     (eol, cr > 0 || (crlf > 0 && lf > 0))
 }
 
+/// 按原编码与 BOM 写回字节，完整保留文本中每一行原有的行尾字节（含混合 LF／CRLF 与非 BMP 字符；票 157）。
+/// 全局替换绝不走会统一全文件行尾的常规保存 [`encode`] 路径。
+pub(crate) fn encode_preserving_eol(text: &str, encoding: TextEncoding) -> Vec<u8> {
+    match encoding {
+        TextEncoding::Utf8 => text.as_bytes().to_vec(),
+        TextEncoding::Utf8Bom => [UTF8_BOM, text.as_bytes()].concat(),
+        TextEncoding::Utf16LeBom => utf16(UTF16_LE_BOM, text, u16::to_le_bytes),
+        TextEncoding::Utf16BeBom => utf16(UTF16_BE_BOM, text, u16::to_be_bytes),
+    }
+}
+
 /// 写入的字节：各种换行统一为 `eol`，按原编码编码并带回原有的 BOM。
 fn encode(text: &str, encoding: TextEncoding, eol: LineEnding) -> Vec<u8> {
     let unified = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -885,12 +896,7 @@ fn encode(text: &str, encoding: TextEncoding, eol: LineEnding) -> Vec<u8> {
         LineEnding::Lf => unified,
         LineEnding::Crlf => unified.replace('\n', "\r\n"),
     };
-    match encoding {
-        TextEncoding::Utf8 => text.into_bytes(),
-        TextEncoding::Utf8Bom => [UTF8_BOM, text.as_bytes()].concat(),
-        TextEncoding::Utf16LeBom => utf16(UTF16_LE_BOM, &text, u16::to_le_bytes),
-        TextEncoding::Utf16BeBom => utf16(UTF16_BE_BOM, &text, u16::to_be_bytes),
-    }
+    encode_preserving_eol(&text, encoding)
 }
 
 fn utf16(bom: &[u8], text: &str, unit: fn(u16) -> [u8; 2]) -> Vec<u8> {

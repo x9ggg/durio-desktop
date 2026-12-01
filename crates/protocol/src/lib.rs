@@ -16,6 +16,7 @@ pub mod git_panel;
 pub mod identification;
 pub mod lifecycle;
 pub mod recovery;
+pub mod replace;
 pub mod supervisor;
 pub mod terminal;
 pub mod verification;
@@ -488,6 +489,32 @@ pub fn typescript() -> String {
         decl::<app::RuleFileEffectiveState>(&cfg),
         decl::<app::RuleFileView>(&cfg),
         decl::<app::WorkspaceInstructionsView>(&cfg),
+        decl::<replace::DirtyBufferInput>(&cfg),
+        decl::<replace::ReplacePreviewRequest>(&cfg),
+        decl::<replace::ReplacePreviewSource>(&cfg),
+        decl::<replace::ReplaceMatchPreview>(&cfg),
+        decl::<replace::ReplaceFilePreview>(&cfg),
+        decl::<replace::ReplacePreviewOutcome>(&cfg),
+        decl::<replace::ReplaceFileTarget>(&cfg),
+        decl::<replace::ReplaceBusyTarget>(&cfg),
+        decl::<replace::DirtyBufferReplacedItem>(&cfg),
+        decl::<replace::ApplyReplaceRequest>(&cfg),
+        decl::<replace::ReplaceOperationStatus>(&cfg),
+        decl::<replace::ReplaceEntryStatus>(&cfg),
+        decl::<replace::ReplaceSkipReason>(&cfg),
+        decl::<replace::ReplaceAppliedItem>(&cfg),
+        decl::<replace::ReplaceSkippedItem>(&cfg),
+        decl::<replace::ReplaceFailedItem>(&cfg),
+        decl::<replace::ApplyReplaceOutcome>(&cfg),
+        decl::<replace::ReplaceUndoMode>(&cfg),
+        decl::<replace::UndoReplaceRequest>(&cfg),
+        decl::<replace::ReplaceUndoConflictReason>(&cfg),
+        decl::<replace::ReplaceUndoConflict>(&cfg),
+        decl::<replace::ReplaceRestoredItem>(&cfg),
+        decl::<replace::ReplaceUndoStatus>(&cfg),
+        decl::<replace::ReplaceUndoRefusal>(&cfg),
+        decl::<replace::UndoReplaceOutcome>(&cfg),
+        decl::<replace::ReplaceOperationSummary>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

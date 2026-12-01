@@ -6,7 +6,7 @@
 //!   通知 UI 并等待用户三选，不超时；写入方放弃等待时记为撤回。发送任务时的门控由 UI 呈现，决定在这里登记。
 //!   决定只说明用户选了什么，是否落盘以编辑器的保存记录为准。
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -220,6 +220,25 @@ impl Buffers {
             permit.0.extend(undecided);
         }
         Ok(None)
+    }
+
+    /// 替换与撤销替换专属的实时编辑器交接（票 157，不走通用 `WriteFirst` 门控）：
+    /// 通过 [`Self::reserve_editor`] 取得并持有 `EditorWrite` 交接直至写盘完成；
+    /// 合并实时脏缓冲与落库草稿返回当前所有脏目标绝对路径，由调用方按替换（跳过）或撤销（Held）策略处理。
+    pub(crate) async fn inspect_and_reserve_for_replace(
+        &self,
+        workspace_id: &str,
+        targets: &[String],
+    ) -> Result<(BTreeSet<String>, EditorWrite<'_>), OverwriteFailure> {
+        if targets.is_empty() {
+            return Ok((BTreeSet::new(), EditorWrite::default()));
+        }
+        let (live, editor) = self.reserve_editor(workspace_id, targets).await?;
+        let dirty: BTreeSet<String> = self
+            .dirty_files(workspace_id, targets, live)?
+            .into_keys()
+            .collect();
+        Ok((dirty, editor))
     }
 
     async fn reserve_editor(

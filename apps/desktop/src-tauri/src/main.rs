@@ -28,6 +28,7 @@ mod project_erasure;
 mod project_files;
 mod redact;
 mod relay;
+mod replace;
 mod restore;
 mod review;
 mod run_manager;
@@ -81,6 +82,10 @@ use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecor
 use durio_protocol::identification::ProjectIdentification;
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
 use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
+use durio_protocol::replace::{
+    ApplyReplaceOutcome, ApplyReplaceRequest, ReplaceOperationSummary, ReplacePreviewOutcome,
+    ReplacePreviewRequest, UndoReplaceOutcome, UndoReplaceRequest,
+};
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
 use durio_protocol::verification::{
@@ -1008,6 +1013,46 @@ async fn search_project(
     off_main(move || project.search(&query)).await?
 }
 
+/// 预览全局替换（票 157）：同源匹配器扫描磁盘与未保存脏缓冲，包含正则捕获组与范围受限标注。
+#[tauri::command]
+async fn preview_replace(
+    host: State<'_, Host>,
+    request: ReplacePreviewRequest,
+) -> Result<ReplacePreviewOutcome, String> {
+    let replace = host.replace.clone();
+    off_main(move || replace.preview(&request)).await?
+}
+
+/// 执行磁盘全局替换（票 157）：实时 `EditorWrite` 交接 + 两段式手动检查点 + BOM/混合行尾保真写入。
+#[tauri::command]
+async fn apply_replace(
+    host: State<'_, Host>,
+    request: ApplyReplaceRequest,
+) -> Result<ApplyReplaceOutcome, String> {
+    host.replace.apply(&request).await
+}
+
+/// 撤销一次全局替换（票 157）：三重预检（磁盘版本、DirectoryIdentity、实时编辑器非脏），默认整批暂缓。
+#[tauri::command]
+async fn undo_replace(
+    host: State<'_, Host>,
+    request: UndoReplaceRequest,
+) -> Result<UndoReplaceOutcome, String> {
+    host.replace.undo(&request).await
+}
+
+/// 列出指定项目最近的全局替换操作摘要（票 157）。
+#[tauri::command]
+async fn recent_replace_operations(
+    host: State<'_, Host>,
+    project_id: String,
+    limit: Option<usize>,
+) -> Result<Vec<ReplaceOperationSummary>, String> {
+    let replace = host.replace.clone();
+    let limit = limit.unwrap_or(10).min(50);
+    off_main(move || replace.recent_operations(&project_id, limit)).await?
+}
+
 /// 已登记的项目工具链与这次按文件系统现状核对的结果（票 54）。
 #[tauri::command]
 async fn toolchain_status(host: State<'_, Host>) -> Result<ToolchainView, String> {
@@ -1923,6 +1968,10 @@ fn main() {
             batch_delete_files,
             list_files,
             search_project,
+            preview_replace,
+            apply_replace,
+            undo_replace,
+            recent_replace_operations,
             toolchain_status,
             discover_toolchain,
             register_toolchain,

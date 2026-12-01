@@ -135,6 +135,7 @@ impl CoreStore {
         super::process_release::register_unknown(&tx, now)?;
         // 上次的宿主已终止（数据区只由一个进程持有），它没走完的恢复在开放维护与清除之前了结（评审修复 D-1）。
         super::restore::settle_restores(&tx, None, now)?;
+        super::replace::settle_replace_undos(&tx, None, now)?;
         tx.commit()?;
         Ok(Leftovers {
             runs,
