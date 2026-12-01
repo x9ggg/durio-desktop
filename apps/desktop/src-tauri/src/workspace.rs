@@ -429,6 +429,13 @@ impl Workbench {
             .map_err(|e| format!("读取已登记的 Workspace 失败：{e}"))
     }
 
+    /// 全部未软移除的已登记 Workspace（票 158：用于识别与保护嵌套的子 Workspace 根目录）。
+    pub(crate) fn active_registrations(&self) -> Result<Vec<Workspace>, String> {
+        CoreStore::lock(&self.store)?
+            .active_workspaces()
+            .map_err(|e| format!("读取活动 Workspace 失败：{e}"))
+    }
+
     /// 向既有活动项目添加工作目录（票 145、规格 141 §2.1）：
     /// - 经 `workspace::check()` 校验真实目录（支持多 Git 仓库与非 Git 目录）；
     /// - 若目录已登记在其他活动或已归档项目，拒绝重复登记并返回所属项目信息；

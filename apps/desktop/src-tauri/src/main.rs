@@ -57,7 +57,8 @@ use data_area::AppDataArea;
 use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AddWorkspace, ApprovalAnswer, ApprovalDecision,
-    ArchiveProjectOutcome, AttemptRecords, BatchReview, BufferDraft, CheckFile, ContentCleanup,
+    ArchiveProjectOutcome, AttemptRecords, BatchDeleteOutcome, BatchDeleteRequest,
+    BatchMoveOutcome, BatchMoveRequest, BatchReview, BufferDraft, CheckFile, ContentCleanup,
     CopyChoice, CoreStoreCorruption, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
     EraseProjectOutcome, FileDiff, FileOperation, FileOperationOutcome, FreshStoreCreated,
     FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision,
@@ -914,7 +915,7 @@ async fn list_directory(
     off_main(move || project.list_directory_in(workspace_id.as_deref(), &path)).await?
 }
 
-/// 用户在文件树中的新建、重命名或删除（移到废纸篓）；不覆盖已有内容（票 52、票 146）。
+/// 用户在文件树中的新建、重命名、移动或删除（移到废纸篓）；不覆盖已有内容（票 52、票 146、票 158）。
 #[tauri::command]
 async fn perform_file_operation(
     host: State<'_, Host>,
@@ -923,6 +924,26 @@ async fn perform_file_operation(
 ) -> Result<FileOperationOutcome, String> {
     let project = host.project.clone();
     off_main(move || project.perform_in(workspace_id.as_deref(), &operation)).await?
+}
+
+/// 同一 Workspace 内的批量移动（票 158）：显式绑定来源与目标 Workspace，拒绝跨工作目录移动。
+#[tauri::command]
+async fn batch_move_files(
+    host: State<'_, Host>,
+    request: BatchMoveRequest,
+) -> Result<BatchMoveOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.batch_move(&request)).await?
+}
+
+/// 批量移到废纸篓（票 158）：按路径分量在同 Workspace 内折叠冗余子项，不永久删除。
+#[tauri::command]
+async fn batch_delete_files(
+    host: State<'_, Host>,
+    request: BatchDeleteRequest,
+) -> Result<BatchDeleteOutcome, String> {
+    let project = host.project.clone();
+    off_main(move || project.batch_delete(&request)).await?
 }
 
 /// 快速打开的文件清单：此刻遍历当前 Workspace 或整个项目（票 52、票 146）。
@@ -1852,6 +1873,8 @@ fn main() {
             busy_files,
             list_directory,
             perform_file_operation,
+            batch_move_files,
+            batch_delete_files,
             list_files,
             search_project,
             toolchain_status,

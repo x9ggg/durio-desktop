@@ -8,6 +8,10 @@ import {
   EVENT_FILES_BUSY,
   EVENT_RUN_CHANGED,
   type AttachmentRequest,
+  type BatchDeleteOutcome,
+  type BatchDeleteRequest,
+  type BatchMoveOutcome,
+  type BatchMoveRequest,
   type BusyFiles,
   type FileOperation,
   type FileOperationOutcome,
@@ -24,16 +28,23 @@ import {
 import { unsavedUnder, type Editor, type EditorState } from './editorView.ts';
 import {
   dialogView,
+  dragItemsForRow,
+  dropTargetOf,
   filesPanelView,
   followTree,
   gitRowsForTree,
   isMultiRootTree,
+  isRowFocused,
+  moveTargetCandidates,
   noticeText,
+  selectedEntries,
   selectedTarget,
   treeRows,
   workspaceTarget,
+  type DecoratedRow,
   type DialogView,
   type Row,
+  type SelectedTreeItem,
   type Tree,
   type TreeState,
 } from './fileTreeView.ts';
@@ -101,6 +112,8 @@ export function useFiles(
             invoke<ListDirectory>('list_directory', { workspaceId: workspaceId ?? null, path }),
           perform: (operation: FileOperation, workspaceId) =>
             invoke<FileOperationOutcome>('perform_file_operation', { workspaceId: workspaceId ?? null, operation }),
+          batchMove: (request: BatchMoveRequest) => invoke<BatchMoveOutcome>('batch_move_files', { request }),
+          batchDelete: (request: BatchDeleteRequest) => invoke<BatchDeleteOutcome>('batch_delete_files', { request }),
           busy: (workspaceId) => invoke<BusyFiles>('busy_files', { workspaceId }),
           gitStatus: (workspaceId) => invoke<GitTreeStatus>('git_tree_status', { workspaceId }),
         },
@@ -304,15 +317,18 @@ function FileTree({
 }) {
   const multi = isMultiRootTree(state);
   const [menu, setMenu] = useState<TreeMenuTarget>();
+  const [dragItems, setDragItems] = useState<SelectedTreeItem[]>();
+  const [dropKey, setDropKey] = useState<string>();
+  const selection = selectedEntries(state);
   const openMenu = (row: Extract<Row, { kind: 'entry' | 'root' }>) => {
     if (row.kind === 'root') {
       if (!row.available) return;
-      tree.selectRoot(row.workspaceId);
+      tree.contextSelectRow(row);
       setMenu({ kind: 'root', workspaceId: row.workspaceId, rootPath: row.rootPath, label: row.label });
       return;
     }
     const workspaceId = row.workspaceId ?? state.workspaceId;
-    tree.select(row.path, workspaceId);
+    tree.contextSelectRow(row);
     const rootPath = workspaceId
       ? (state.roots?.find((r) => r.workspaceId === workspaceId)?.rootPath ?? state.root)
       : state.root;
@@ -327,7 +343,13 @@ function FileTree({
   // 否则右键非主根的暂存／放弃会误改主 Workspace 的同名路径（票 146）。
   const menuEntry = menu?.kind === 'entry' ? menu : undefined;
   const menuMatchesPrimaryGit =
-    !!menuEntry && !!git.workspaceId && (menuEntry.workspaceId ?? state.workspaceId) === git.workspaceId;
+    !!menuEntry &&
+    selection.length <= 1 &&
+    !!git.workspaceId &&
+    (menuEntry.workspaceId ?? state.workspaceId) === git.workspaceId;
+  const noticeTone =
+    state.notice?.tone === 'err' ? 'text-err' : state.notice?.tone === 'active' ? 'text-active' : 'text-ok';
+  const rows = gitRowsForTree(treeRows(state), state, git.status);
   return (
     <div className="flex flex-col gap-2">
       {multi ? (
@@ -347,13 +369,14 @@ function FileTree({
       ) : (
         <GitTreeHeader state={git} control={gitControl} />
       )}
-      <TreeToolbar state={state} tree={tree} onAttach={onAttach} />
+      <TreeToolbar state={state} selectionCount={selection.length} tree={tree} onAttach={onAttach} />
       {menu && (
         <TreeContextMenu
           menu={menu}
+          selectionCount={selection.length}
           tree={tree}
           activeWorkspaceId={activeWorkspaceId}
-          showNonPrimaryGitHint={multi && menu.kind === 'entry' && !menuMatchesPrimaryGit}
+          showNonPrimaryGitHint={multi && menu.kind === 'entry' && selection.length <= 1 && !menuMatchesPrimaryGit}
           onSelectWorkspace={onSelectWorkspace}
           close={() => setMenu(undefined)}
         />
@@ -365,17 +388,94 @@ function FileTree({
         path={menuMatchesPrimaryGit ? menuEntry.path : undefined}
         close={() => setMenu(undefined)}
       />
-      <p role="status" className="text-sm break-all text-ok empty:hidden">
+      <p
+        role={state.notice?.tone === 'err' ? 'alert' : 'status'}
+        className={`text-sm break-all empty:hidden ${noticeTone}`}
+      >
         {noticeText(state)}
       </p>
-      <TreeDialogForm state={state} tree={tree} />
-      <div role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
-        {gitRowsForTree(treeRows(state), state, git.status).map((row) => (
+      {state.batchReport && (
+        <div
+          role="alert"
+          className="flex flex-col gap-1 rounded-md border border-line bg-subtle px-3 py-2 text-xs text-body"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-err">
+              {state.batchReport.kind === 'move' ? '批量移动明细' : '批量移到废纸篓明细'}（成功{' '}
+              {state.batchReport.succeededCount} 项，失败／跳过 {state.batchReport.failed.length} 项）
+            </span>
+            <button type="button" onClick={tree.dismissBatchReport} className={BUTTON}>
+              关闭
+            </button>
+          </div>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {state.batchReport.failed.map((item) => (
+              <li key={`${item.workspaceId}:${item.path}`} className="break-all text-err">
+                <span className="font-mono">{item.path}</span>：{item.reason}
+              </li>
+            ))}
+            {state.batchReport.foldedSkipped.map((item) => (
+              <li key={`folded:${item.workspaceId}:${item.path}`} className="break-all text-muted">
+                <span className="font-mono">{item.path}</span>：父目录{' '}
+                <span className="font-mono">{item.coveredBy}</span> 未完成，已跳过
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <TreeDialogForm state={state} gitStatus={git.status} tree={tree} />
+      <div
+        role="tree"
+        aria-label="文件树"
+        aria-multiselectable={true}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          void tree
+            .treeKey({ key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })
+            .then((handled) => {
+              if (handled) e.preventDefault();
+            });
+        }}
+        onDragOver={(e) => {
+          if (!dragItems || multi || !state.workspaceId) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        }}
+        onDrop={(e) => {
+          if (!dragItems || multi || !state.workspaceId) return;
+          e.preventDefault();
+          const items = dragItems;
+          setDragItems(undefined);
+          setDropKey(undefined);
+          void tree.dropItems(items, state.workspaceId, '');
+        }}
+        className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm focus:outline-none"
+      >
+        {rows.map((row) => (
           <TreeRow
             key={row.key}
             row={row}
+            state={state}
             tree={tree}
             activeWorkspaceId={activeWorkspaceId}
+            dragging={!!dragItems}
+            isDropTarget={dropKey === row.key}
+            onDragStartRow={(entryRow) => setDragItems(dragItemsForRow(state, entryRow))}
+            onDragEndRow={() => {
+              setDragItems(undefined);
+              setDropKey(undefined);
+            }}
+            onDragOverRow={(targetRow) => setDropKey(targetRow.key)}
+            onDragLeaveRow={(targetRow) => setDropKey((prev) => (prev === targetRow.key ? undefined : prev))}
+            onDropOnRow={(targetRow) => {
+              const items = dragItems;
+              setDragItems(undefined);
+              setDropKey(undefined);
+              if (!items) return;
+              const target = dropTargetOf(state, targetRow);
+              if (!target) return;
+              void tree.dropItems(items, target.workspaceId, target.targetDir, target.targetDirObject);
+            }}
             onSelectWorkspace={onSelectWorkspace}
             onMenu={openMenu}
           />
@@ -409,13 +509,25 @@ function GitTreeHeader({ state, control }: { state: GitTreeView; control: Files[
 
 const reveal = (path: string) => invoke<void>('show_file', { path, reveal: true });
 
-function TreeToolbar({ state, tree, onAttach }: { state: TreeState; tree: Tree; onAttach: Attach }) {
+function TreeToolbar({
+  state,
+  selectionCount,
+  tree,
+  onAttach,
+}: {
+  state: TreeState;
+  selectionCount: number;
+  tree: Tree;
+  onAttach: Attach;
+}) {
   const target = selectedTarget(state);
   const absolute = target.absolute;
   const canCreate = !!target.workspaceId;
-  const attachment = treeAttachment(state);
+  const hasSelection = selectionCount > 0;
+  const singleSelected = selectionCount === 1 && !!absolute;
+  const attachment = selectionCount <= 1 ? treeAttachment(state) : undefined;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         disabled={!canCreate}
@@ -432,18 +544,21 @@ function TreeToolbar({ state, tree, onAttach }: { state: TreeState; tree: Tree; 
       >
         新建文件夹
       </button>
-      <button type="button" disabled={!absolute} onClick={tree.startRename} className={BUTTON}>
+      <button type="button" disabled={!singleSelected} onClick={tree.startRename} className={BUTTON}>
         重命名
       </button>
-      <button type="button" disabled={!absolute} onClick={tree.startDelete} className={BUTTON}>
-        删除
+      <button type="button" disabled={!hasSelection} onClick={tree.startMove} className={BUTTON}>
+        移动到…
       </button>
-      <button type="button" disabled={!absolute} onClick={() => void reveal(absolute!)} className={BUTTON}>
+      <button type="button" disabled={!hasSelection} onClick={tree.startDelete} className={BUTTON}>
+        {selectionCount > 1 ? `移到废纸篓（${selectionCount}）` : '删除'}
+      </button>
+      <button type="button" disabled={!singleSelected} onClick={() => void reveal(absolute!)} className={BUTTON}>
         在访达中显示
       </button>
       <button
         type="button"
-        disabled={!absolute}
+        disabled={!singleSelected}
         onClick={() => void navigator.clipboard.writeText(absolute!)}
         className={BUTTON}
       >
@@ -452,6 +567,7 @@ function TreeToolbar({ state, tree, onAttach }: { state: TreeState; tree: Tree; 
       <button type="button" disabled={!attachment} onClick={() => onAttach(attachment!)} className={BUTTON}>
         加入下一 Turn
       </button>
+      {selectionCount > 1 && <span className="text-xs text-muted">已选 {selectionCount} 项</span>}
     </div>
   );
 }
@@ -464,9 +580,10 @@ const TONE: Record<Row['tone'], string> = {
   err: 'text-err',
 };
 
-/** 右键菜单：严格携带目标根节点／条目所属的 workspaceId，不跨根误触发主 Workspace 的 Git 写操作。 */
+/** 右键菜单：严格携带目标根节点／条目所属的 workspaceId，多选时保留多选并提供批量移动与批量移到废纸篓。 */
 function TreeContextMenu({
   menu,
+  selectionCount,
   tree,
   activeWorkspaceId,
   showNonPrimaryGitHint,
@@ -474,18 +591,21 @@ function TreeContextMenu({
   close,
 }: {
   menu: TreeMenuTarget;
+  selectionCount: number;
   tree: Tree;
   activeWorkspaceId?: string;
   showNonPrimaryGitHint: boolean;
   onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   close: () => void;
 }) {
+  const isBatch = menu.kind === 'entry' && selectionCount > 1;
   const absolute = menu.kind === 'root' ? menu.rootPath : menu.absolute;
-  const targetLabel = menu.kind === 'root' ? menu.label : menu.path;
+  const targetLabel = isBatch ? `已选 ${selectionCount} 项` : menu.kind === 'root' ? menu.label : menu.path;
   const canSetActive =
     !!onSelectWorkspace &&
     !!menu.workspaceId &&
     menu.workspaceId !== activeWorkspaceId &&
+    !isBatch &&
     (menu.kind === 'root' || showNonPrimaryGitHint);
   return (
     <div
@@ -507,40 +627,57 @@ function TreeContextMenu({
           设为当前工作目录
         </button>
       )}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          tree.startCreate('createFile', menu.workspaceId);
-          close();
-        }}
-        className={BUTTON}
-      >
-        新建文件
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          tree.startCreate('createDirectory', menu.workspaceId);
-          close();
-        }}
-        className={BUTTON}
-      >
-        新建文件夹
-      </button>
-      {menu.kind === 'entry' && (
+      {!isBatch && (
         <>
           <button
             type="button"
             role="menuitem"
             onClick={() => {
-              tree.startRename();
+              tree.startCreate('createFile', menu.workspaceId);
               close();
             }}
             className={BUTTON}
           >
-            重命名
+            新建文件
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              tree.startCreate('createDirectory', menu.workspaceId);
+              close();
+            }}
+            className={BUTTON}
+          >
+            新建文件夹
+          </button>
+        </>
+      )}
+      {menu.kind === 'entry' && (
+        <>
+          {!isBatch && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                tree.startRename();
+                close();
+              }}
+              className={BUTTON}
+            >
+              重命名
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              tree.startMove();
+              close();
+            }}
+            className={BUTTON}
+          >
+            移动到…
           </button>
           <button
             type="button"
@@ -551,11 +688,11 @@ function TreeContextMenu({
             }}
             className={BUTTON}
           >
-            删除
+            {isBatch ? `移到废纸篓（${selectionCount}）` : '删除'}
           </button>
         </>
       )}
-      {absolute && (
+      {!isBatch && absolute && (
         <>
           <button
             type="button"
@@ -589,42 +726,85 @@ function TreeContextMenu({
   );
 }
 
-/** 一行：根节点展示目录名、分支／不可用状态与当前工作目录切换入口，条目可点击（打开文件或展开目录），说明行只显示文字。 */
+/** 一行：支持 ⌘/⇧ 多选、同 Workspace 拖放移动，并区分嵌套仓库与已登记子工作目录徽标。 */
 function TreeRow({
   row,
+  state,
   tree,
   activeWorkspaceId,
+  dragging,
+  isDropTarget,
+  onDragStartRow,
+  onDragEndRow,
+  onDragOverRow,
+  onDragLeaveRow,
+  onDropOnRow,
   onSelectWorkspace,
   onMenu,
 }: {
-  row: Row & { git: string };
+  row: DecoratedRow;
+  state: TreeState;
   tree: Tree;
   activeWorkspaceId?: string;
+  dragging: boolean;
+  isDropTarget: boolean;
+  onDragStartRow: (row: Extract<Row, { kind: 'entry' }>) => void;
+  onDragEndRow: () => void;
+  onDragOverRow: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
+  onDragLeaveRow: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
+  onDropOnRow: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
   onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   onMenu: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
 }) {
   const title = row.kind === 'root' ? row.rootPath : row.kind === 'entry' ? row.path : row.text;
   const isActiveRoot = row.kind === 'root' && row.workspaceId === activeWorkspaceId;
+  const focused = isRowFocused(state, row);
+  const canDropHere = dragging && (row.kind === 'entry' || (row.kind === 'root' && row.available));
+  const subWsBadge = row.kind === 'entry' && row.boundary?.kind === 'subWorkspace' ? row.boundary.badge : '';
+  const shownGit = subWsBadge ? '' : row.git;
   return (
     <div
       role="treeitem"
       tabIndex={-1}
       aria-selected={row.selected}
       aria-expanded={row.expanded}
-      className={row.kind === 'root' ? 'flex items-center gap-1.5' : undefined}
+      draggable={row.kind === 'entry'}
+      onDragStart={(e) => {
+        if (row.kind !== 'entry') return;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('application/x-durio-tree', row.key);
+        onDragStartRow(row);
+      }}
+      onDragEnd={onDragEndRow}
+      onDragOver={(e) => {
+        if (row.kind === 'note' || !canDropHere) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        onDragOverRow(row);
+      }}
+      onDragLeave={() => {
+        if (row.kind !== 'note') onDragLeaveRow(row);
+      }}
+      onDrop={(e) => {
+        if (row.kind === 'note' || !canDropHere) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDropOnRow(row);
+      }}
+      className={`${row.kind === 'root' ? 'flex items-center gap-1.5' : ''} ${isDropTarget ? 'rounded bg-subtle ring-1 ring-durio' : ''}`}
     >
       <button
         type="button"
         style={{ paddingLeft: `${row.depth * 16}px` }}
         title={title}
-        onClick={() => void tree.activateRow(row)}
+        onClick={(e) => void tree.clickRow(row, { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })}
         onContextMenu={(event) => {
           if (row.kind === 'note') return;
           if (row.kind === 'root' && !row.available) return;
           event.preventDefault();
           onMenu(row);
         }}
-        className={`${row.kind === 'root' ? 'min-w-0 flex-1 font-semibold' : 'w-full'} rounded px-1 text-left aria-selected:bg-subtle ${TONE[row.tone]}`}
+        className={`${row.kind === 'root' ? 'min-w-0 flex-1 font-semibold' : 'w-full'} rounded px-1 text-left ${row.selected ? 'bg-subtle' : ''} ${focused ? 'ring-1 ring-line' : ''} ${TONE[row.tone]}`}
       >
         <span className="inline-block w-4 text-muted">{row.mark}</span>
         {row.text}
@@ -633,8 +813,13 @@ function TreeRow({
             {row.unavailableLabel}
           </span>
         )}
-        <span hidden={!row.git} className="ml-2 text-active">
-          {row.git}
+        {subWsBadge && (
+          <span className="ml-2 rounded border border-line bg-subtle px-1.5 py-0.5 font-sans text-[10px] text-body">
+            {subWsBadge}
+          </span>
+        )}
+        <span hidden={!shownGit} className="ml-2 text-active">
+          {shownGit}
         </span>
         {row.busy && (
           <span role="img" aria-label="durio 正在修改此文件" title="durio 正在修改此文件" className="ml-1 text-durio">
@@ -662,11 +847,162 @@ function TreeRow({
   );
 }
 
-/** 新建／重命名的名称输入，或删除前的确认；不成功时原因留在这里。 */
-function TreeDialogForm({ state, tree }: { state: TreeState; tree: Tree }) {
+/** 新建／重命名的名称输入、「移动到…」无鼠标目标目录选择框，或删除／移动前的集中确认。 */
+function TreeDialogForm({ state, gitStatus, tree }: { state: TreeState; gitStatus?: GitTreeStatus; tree: Tree }) {
   const view = dialogView(state);
   if (!view) return null;
+  if (state.dialog?.kind === 'move' && !state.dialog.confirmOnly) {
+    return (
+      <MoveTargetDialog
+        key={view.title}
+        state={state}
+        view={view}
+        gitStatus={gitStatus}
+        working={state.working}
+        tree={tree}
+      />
+    );
+  }
   return <DialogBody key={view.title} view={view} working={state.working} tree={tree} />;
+}
+
+function MoveTargetDialog({
+  state,
+  view,
+  gitStatus,
+  working,
+  tree,
+}: {
+  state: TreeState;
+  view: DialogView;
+  gitStatus?: GitTreeStatus;
+  working: boolean;
+  tree: Tree;
+}) {
+  const [query, setQuery] = useState(view.value);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const candidates = moveTargetCandidates(state, query, gitStatus);
+  const safeIndex = candidates.length > 0 ? Math.min(activeIndex, candidates.length - 1) : -1;
+  const activeCandidate = safeIndex >= 0 ? candidates[safeIndex] : undefined;
+
+  const submitCurrent = () => {
+    if (activeCandidate && !activeCandidate.disabledReason) {
+      void tree.submitMove(activeCandidate.path, activeCandidate.object);
+      return;
+    }
+    void tree.submitMove(query);
+  };
+
+  return (
+    <form
+      role={view.role}
+      aria-label={view.title}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submitCurrent();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          tree.cancel();
+          return;
+        }
+        if (e.key === 'ArrowDown' && candidates.length > 0) {
+          e.preventDefault();
+          setActiveIndex((idx) => Math.min(candidates.length - 1, idx + 1));
+          return;
+        }
+        if (e.key === 'ArrowUp' && candidates.length > 0) {
+          e.preventDefault();
+          setActiveIndex((idx) => Math.max(0, idx - 1));
+          return;
+        }
+        if (e.key === 'ArrowRight' && activeCandidate?.expandable) {
+          e.preventDefault();
+          void tree.expandMoveTarget(activeCandidate.path);
+        }
+      }}
+      className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+    >
+      <p className="break-all font-medium text-primary">{view.title}</p>
+      <p className="break-all text-xs text-body empty:hidden">{view.text}</p>
+      <input
+        {...LITERAL}
+        aria-label="目标目录路径"
+        placeholder="筛选或输入相对目录路径（留空为根目录）"
+        autoFocus
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setActiveIndex(0);
+        }}
+        className="rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+      />
+      <div
+        role="listbox"
+        aria-label="目标目录列表"
+        className="flex max-h-[180px] flex-col gap-0.5 overflow-auto rounded border border-line bg-base p-1 font-mono text-xs"
+      >
+        {candidates.length === 0 ? (
+          <p className="px-2 py-1 text-muted">无匹配已加载目录，可直接按回车移动到输入路径「{query || '根目录'}」。</p>
+        ) : (
+          candidates.map((cand, index) => {
+            const isHighlighted = index === safeIndex;
+            return (
+              <div
+                key={cand.path || '__root__'}
+                role="option"
+                tabIndex={-1}
+                aria-selected={isHighlighted}
+                aria-disabled={!!cand.disabledReason}
+                className={`flex items-center justify-between gap-2 rounded px-2 py-1 ${isHighlighted ? 'bg-subtle' : ''} ${cand.disabledReason ? 'opacity-50' : ''}`}
+              >
+                <button
+                  type="button"
+                  disabled={!!cand.disabledReason || working}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => void tree.submitMove(cand.path, cand.object)}
+                  className="min-w-0 flex-1 truncate text-left text-primary"
+                >
+                  {cand.label}
+                  {cand.boundary.badge && (
+                    <span className="ml-2 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-body">
+                      {cand.boundary.badge}
+                    </span>
+                  )}
+                  {cand.crossesGitRepo && !cand.boundary.badge && (
+                    <span className="ml-2 font-sans text-[10px] text-active">不同 Git 仓库</span>
+                  )}
+                  {cand.disabledReason && (
+                    <span className="ml-2 font-sans text-[10px] text-muted">（{cand.disabledReason}）</span>
+                  )}
+                </button>
+                {cand.expandable && (
+                  <button
+                    type="button"
+                    aria-label={`展开 ${cand.label}`}
+                    onClick={() => void tree.expandMoveTarget(cand.path)}
+                    className={BUTTON}
+                  >
+                    展开子目录
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+      <div className="flex gap-2">
+        <button type="submit" disabled={working} className={BUTTON}>
+          {view.confirm}
+        </button>
+        <button type="button" onClick={tree.cancel} className={BUTTON}>
+          {view.cancel}
+        </button>
+      </div>
+      <p className="break-all text-err empty:hidden">{view.problem}</p>
+    </form>
+  );
 }
 
 function DialogBody({ view, working, tree }: { view: DialogView; working: boolean; tree: Tree }) {

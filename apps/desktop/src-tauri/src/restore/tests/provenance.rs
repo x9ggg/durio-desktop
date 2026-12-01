@@ -790,3 +790,137 @@ async fn an_agent_dev_server_during_a_pi_batch_reaches_the_whole_root() {
     assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"saved as\n"[..]));
     held_with_conflict_on(&record, "b.txt");
 }
+
+/// 票 158：文件树跨目录 Move 的源路径与目标路径双边均计入用户写入集合（含已记结果与结果未知意图），
+/// 与活跃 Run 并发改同路径时标为「混合来源」并暂缓整批恢复，且绝不独立产生 Agent Change Batch。
+#[tokio::test]
+async fn a_file_tree_move_records_both_source_and_target_paths_for_mixed_source_attribution() {
+    let fx = fx().await;
+    fx.r.write("src/a.txt", "orig\n");
+    fx.r.write("pkg/inner.txt", "pkg-orig\n");
+    fx.r.write("agent.txt", "a1\n");
+    fs::create_dir_all(fx.r.ws.join("dst")).unwrap();
+    let batch = fx.r.open_batch();
+    let batches_before = fx.r.review.batches(&fx.r.workspace_id).unwrap().len();
+
+    // 1. 已记结果的跨目录文件移动：src/a.txt -> dst/a.txt，随后同批次又在源路径重写 src/a.txt。
+    let src_a = fx.r.ws.join("src/a.txt");
+    let dst_a = fx.r.ws.join("dst/a.txt");
+    file_tree(
+        &fx,
+        FileOperation::Move {
+            path: "src/a.txt".into(),
+            object: "synthetic".into(),
+            target_dir: "dst".into(),
+        },
+        || fs::rename(&src_a, &dst_a).unwrap(),
+        FileOperationOutcome::Done {
+            path: "dst/a.txt".into(),
+            absolute: dst_a.display().to_string(),
+            previous: Some(src_a.display().to_string()),
+        },
+    );
+    fx.r.write("src/a.txt", "agent-recreated-source\n");
+    fx.r.write("agent.txt", "a2\n");
+
+    // 2. 结果未知（仅登记意图未写 outcome）的目录移动：pkg -> dst/pkg。
+    fx.r.store
+        .lock()
+        .unwrap()
+        .begin_file_operation(
+            &fx.r.workspace_id,
+            &FileOperation::Move {
+                path: "pkg".into(),
+                object: "synthetic".into(),
+                target_dir: "dst".into(),
+            },
+        )
+        .unwrap();
+    fs::rename(fx.r.ws.join("pkg"), fx.r.ws.join("dst/pkg")).unwrap();
+    fx.r.write("pkg/inner.txt", "agent-recreated-pkg\n");
+    fx.r.settle(&batch);
+
+    // 用户 Move 绝不新建 Agent Change Batch。
+    assert_eq!(
+        fx.r.review.batches(&fx.r.workspace_id).unwrap().len(),
+        batches_before
+    );
+
+    // 已记结果的移动：源路径 src/a.txt 与目标路径 dst/a.txt 双边均带 IncludesYourEdits 并判混合来源。
+    assert_eq!(
+        fx.r.file("src/a.txt").sources,
+        [ChangeSource::IncludesYourEdits]
+    );
+    assert_eq!(
+        fx.r.file("dst/a.txt").sources,
+        [ChangeSource::IncludesYourEdits]
+    );
+
+    // 结果未知的目录移动：源子树 pkg/inner.txt 与目标子树 dst/pkg/inner.txt 双边均带 AttributionUncertain。
+    assert_eq!(
+        fx.r.file("pkg/inner.txt").sources,
+        [ChangeSource::AttributionUncertain]
+    );
+    assert_eq!(
+        fx.r.file("dst/pkg/inner.txt").sources,
+        [ChangeSource::AttributionUncertain]
+    );
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    held_with_conflict_on(&record, "src/a.txt");
+    held_with_conflict_on(&record, "dst/a.txt");
+    held_with_conflict_on(&record, "pkg/inner.txt");
+    held_with_conflict_on(&record, "dst/pkg/inner.txt");
+    assert_eq!(fx.bytes("dst/a.txt").as_deref(), Some(&b"orig\n"[..]));
+    assert_eq!(
+        fx.bytes("dst/pkg/inner.txt").as_deref(),
+        Some(&b"pkg-orig\n"[..])
+    );
+}
+
+/// 票 158：Pi 精确目标只写入 agent.txt 时，用户 Move 位于范围外，整批恢复保留用户移动结果。
+#[tokio::test]
+async fn a_pi_batch_does_not_revert_a_user_file_tree_move_outside_its_reach() {
+    let fx = fx().await;
+    fx.r.write("agent.txt", "a1\n");
+    fx.r.write("src/user.txt", "user-content\n");
+    fs::create_dir_all(fx.r.ws.join("dst")).unwrap();
+    let batch = fx.r.open_batch();
+    handed_pi_writes(&fx, "call_pi", &[Some(&fx.r.ws.join("agent.txt"))]);
+    fx.r.write("agent.txt", "a2\n");
+
+    let from = fx.r.ws.join("src/user.txt");
+    let to = fx.r.ws.join("dst/user.txt");
+    file_tree(
+        &fx,
+        FileOperation::Move {
+            path: "src/user.txt".into(),
+            object: "synthetic".into(),
+            target_dir: "dst".into(),
+        },
+        || fs::rename(&from, &to).unwrap(),
+        FileOperationOutcome::Done {
+            path: "dst/user.txt".into(),
+            absolute: to.display().to_string(),
+            previous: Some(from.display().to_string()),
+        },
+    );
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert_eq!(fx.bytes("agent.txt").as_deref(), Some(&b"a1\n"[..]));
+    assert_eq!(
+        fx.bytes("dst/user.txt").as_deref(),
+        Some(&b"user-content\n"[..])
+    );
+    assert!(!fx.exists("src/user.txt"));
+    assert_eq!(
+        fx.r.file("dst/user.txt").sources,
+        [
+            ChangeSource::IncludesYourEdits,
+            ChangeSource::OutsideAgentReach
+        ]
+    );
+}

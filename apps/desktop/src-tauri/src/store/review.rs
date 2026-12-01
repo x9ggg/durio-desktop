@@ -493,6 +493,17 @@ fn intended(root: &Path, operation: &FileOperation) -> Vec<PathBuf> {
             let to = from.with_file_name(name);
             vec![from, to]
         }),
+        FileOperation::Move {
+            path, target_dir, ..
+        } => (|| {
+            let from = existing(path)?;
+            let name = Path::new(path).file_name()?;
+            let to_dir = real_dir(root, Path::new(target_dir)).ok()?;
+            if !to_dir.starts_with(root) {
+                return None;
+            }
+            Some(vec![from, to_dir.join(name)])
+        })(),
         FileOperation::Delete { path, .. } => existing(path).map(|at| vec![at]),
     };
     paths.unwrap_or_else(|| vec![root.to_path_buf()])

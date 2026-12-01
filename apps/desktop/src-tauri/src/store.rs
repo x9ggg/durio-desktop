@@ -2437,6 +2437,19 @@ impl CoreStore {
             .query_map([], workspace_row)?
             .collect()
     }
+
+    /// 全部未软移除的已登记 Workspace（含已归档项目下的目录；供子 Workspace 边界保护使用，票 158）。
+    pub fn active_workspaces(&self) -> rusqlite::Result<Vec<Workspace>> {
+        self.conn
+            .prepare(
+                "SELECT id, project_id, root_path, registered_at
+                 FROM workspace
+                 WHERE removed_at IS NULL
+                 ORDER BY rowid DESC",
+            )?
+            .query_map([], workspace_row)?
+            .collect()
+    }
 }
 
 fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
