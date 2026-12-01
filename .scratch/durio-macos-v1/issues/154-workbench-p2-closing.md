@@ -10,9 +10,9 @@ Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 本地新建并经 Codex 只读评审修订，已发布 6 张子票 155–160；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 全部 6 张子票 155–160 已在 int/p2-workbench-closing-154 实现并通过双轴 code-review，待用户接受与合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-01（经 Codex 只读评审修订并发布子票 155–160，未批准实施）
+Updated: 2026-12-02（子票 155–160 已在 int/p2-workbench-closing-154 实现并经双轴 code-review 终审通过，待用户接受）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中「工作台 P2 能力（票 22）」余下全部 3 条轨道（Track C 说明文件管理／全局指令／规则文件、Track D 全局替换与撤销／文件树拖放与多选批量／QuickOpen `>` 工作台命令、Track E 系统 `git clone` 克隆仓库）的收尾实施规格，承接[规格 141 多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)（Track A＋B），使用实现票分诊角色。范围与依据来自[票 22 Answer](22-project-workbench.md#answer)、[票 09 Answer](09-file-git-recovery.md#answer)、[票 19 Answer](19-storage.md#answer)、[票 25 Answer](25-isolation-route.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)，以及 2026-12-01 用户确认的 Q1–Q7 决议与 Codex（`gpt-6.2-astra` high）只读架构评审后的最终收口裁定（见 Comments）。前置决策票均已解决，[141](141-multi-project-and-multi-workspace.md) 与 [150](150-persistence-p2-closing.md) 已合入 `main`（`4e0fe0e10`，`SCHEMA_VERSION = 55`），本票无阻塞。
 
@@ -285,3 +285,10 @@ Updated: 2026-12-01（经 Codex 只读评审修订并发布子票 155–160，�
   6. **160 快捷键修复与穷尽清单**：修复 `isQuickOpenKey` 区分 `⌘P` 与 `⌘⇧P`，穷尽列出全部真实命令（补上聚焦 CommitBox 与打开 BranchPicker），纯前端模式不增无谓宿主协议。
   7. **DAG 与 18 项映射**：确立 4 波次 6 票 DAG（Wave 1: `155 ∥ 158`；Wave 2: `156 ∥ 157` [`157 ← 155, 158`]；Wave 3: `159 ← 157`；Wave 4: `160 ← 155, 157, 159`），补齐 `p2.md` 18 项含 P1 票 `51` 的完整归属表。
 - 2026-12-01：正式发布修订后的父规格 `154` 及 6 张垂直实现子票 [155](155-global-instructions-and-instruction-management.md)–[160](160-quick-open-workbench-commands.md)（均设 `Parent: 154`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施）。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-02，四波次集成与双轴 `code-review`（`int/p2-workbench-closing-154`，基于 `main` `9c8a8d0b4`，产品提交止于 `8bdf40c9d`，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，待用户接受）：完成全部 6 张子票 [155](155-global-instructions-and-instruction-management.md)–[160](160-quick-open-workbench-commands.md)的四波次实施、各票独立核验及双轴 `code-review` 修复与终审；最终产品提交 `8bdf40c9d` 通过完整 `pnpm check` exit 0（**2,674 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,608]／0 失败／26 ignored／0 警告）：
+  - Wave 1：[158](158-file-tree-move-and-batch-operations.md)（`ticket/158-file-tree-move-and-batch` @ `c219e9797`，合并 `625b9139d`，`verifier-ts` #25 ＋ `verifier-rust` #26）；[155](155-global-instructions-and-instruction-management.md)（`ticket/155-global-instructions-and-management` @ `e9167623c`，合并 `82654e608`，Schema v55→v56，`verifier-rust-2` #36 ＋ `verifier-ts` #42）。
+  - Wave 2：[156](156-rule-files-and-path-matched-injection.md)（`ticket/156-rule-files-path-injection` @ `69403edfb`，合并 `dbef007a0`，`PROTOCOL_VERSION = 14`，`verifier-ts` #74 ＋ `verifier-rust` #75）；[157](157-global-replace-checkpoint-and-undo.md)（`ticket/157-global-replace-checkpoint-undo` @ `5fb57727c`，合并 `fa200da6c`，Schema v56→v57，`verifier-rust-157` #85 ＋ `verifier-ts-157` #86）。
+  - Wave 3：[159](159-system-git-clone-repository.md)（`ticket/159-system-git-clone` @ `5e2b3973d`，合并 `a5efd6e03`，Schema v57→v58，`verifier-ts` #109 ＋ `verifier-rust` #110）。
+  - Wave 4：[160](160-quick-open-workbench-commands.md)（`ticket/160-quick-open-workbench-commands` @ `20b71ea25`，合并 `750cbe166`，纯前端，`verifier-ts` #121）。
+  - 双轴 `code-review`：对集成候选 `750cbe166` 开展 `review-154-std`（#126）与 `review-154-spec`（#127）审查，在 `fix/154-code-review` @ `8bdf40c9d`（线性快进至 `int/p2-workbench-closing-154`）修复全部 4 项阻塞缺陷（全局指令防线 ② `KnownSecrets.pending` 统一拦截、多 Workspace `ReplaceService::apply`/`undo` 原子 `publish_all_async` 消除 AB-BA 死锁、在途 `replace_operation` 纳入 Q6 `execution_blockers` 与失败收束、Phase-2 持久化失败如实汇报已写盘文件且撤销返回 `ReplaceUndoStatus::Unknown`）、新增跨票 Seam A/B/C 回归测试及 2 项清理（`store/review.rs` `workspace` 关联与 `coalesce(ended_at, settled_at)`、QuickOpen 统一经 `files.showQuick`），获终审批准：`review-154-std` **0 hard violations**（#141）、`review-154-spec` **0 findings**（#142）。
+  - 当前状态：父规格 `154` 保持 `Status: ready-for-agent`、`State: open`，子票 `155`–`160` 均保持 `Status: ready-for-agent`、`State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`（均未关闭）。原生界面验收尚未执行；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)与 [P3 阶段清单](../../../docs/acceptance/stages/p3.md)收口登记留待用户接受后执行；`main` 保持在 `9c8a8d0b4` 未改动；未推送、未写 GitHub。

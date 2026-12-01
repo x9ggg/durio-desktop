@@ -3,16 +3,16 @@
 ID: 159
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
 Assignee: none
 Blocked by: 157
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 从父规格 154 拆出并发布，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-01（从父规格 154 发布，Wave 3，Schema v57 → v58）
+Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track E1 · Wave 3；**唯一 Wave 3 Schema 迁移：v57 → v58**；仅因串行化核心库唯一 `MIGRATIONS` 序列与项目彻底清除表清点依赖 [157](157-global-replace-checkpoint-and-undo.md)）。依据：[票 22 Answer](22-project-workbench.md#answer)、[票 19 Answer](19-storage.md#answer)（Q10）、[票 25 Answer](25-isolation-route.md#answer)（宿主 Git 再执行）与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -46,17 +46,18 @@ Updated: 2026-12-01（从父规格 154 发布，Wave 3，Schema v57 → v58）
 
 ## Acceptance Criteria
 
-- [ ] 非空 v57 核心库升级到 v58 后旧数据完好、`PRAGMA foreign_key_check` 零异常，且旧库逆向升级链与核心库表清点断言通过；崩溃重启可识别未收束 `clone_operation` 并标为 `unknown`。
-- [ ] 在仅登记 CLT `git`、未登记 Node 工具链的环境下，能克隆本机 `file://` 裸仓并无缝接入打开为新项目或加入当前项目。
-- [ ] 全部安全护栏可复验证：
+- [x] 非空 v57 核心库升级到 v58 后旧数据完好、`PRAGMA foreign_key_check` 零异常，且旧库逆向升级链与核心库表清点断言通过；崩溃重启可识别未收束 `clone_operation` 并标为 `unknown`。
+- [x] 在仅登记 CLT `git`、未登记 Node 工具链的环境下，能克隆本机 `file://` 裸仓并无缝接入打开为新项目或加入当前项目。
+- [x] 全部安全护栏可复验证：
   - 受控 `init.templateDir` 注入无害标记 hook 作阳性对照（不加护栏会触发、经本命令执行零触发）；
   - 回读克隆出仓库的 `.git/config`，证明所有临时 `-c` 选项未持久化写入；
   - 含子模块的源仓库克隆时不自动递归检出子模块；
   - `-` 开头参数注入、HTTP／HTTPS 内嵌口令／token、裸本地路径、非允许协议、`file://` 指向禁区、非法目标文件夹名、`ProtectedDirs` 父／目标路径与已存在非空目标目录均被拒绝；
   - 流式进度 stderr 在跨 chunk 边界上仍能正确脱敏已知秘密。
-- [ ] 独占暂存发布与取消清理所有权成立：取消克隆（含取消与成功交错）会等进程组收束并仅清理本次独占暂存目录；预存在空目录正常落位且变为非空时拒绝覆盖并保留原目录；暂存目录被外部替换时拒绝盲删并如实报告；克隆发布成功但登记失败（如目标项目已归档）时磁盘仓库完好保留，且仅重试登记即可成功。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 新增自动化测试。
+- [x] 独占暂存发布与取消清理所有权成立：取消克隆（含取消与成功交错）会等进程组收束并仅清理本次独占暂存目录；预存在空目录正常落位且变为非空时拒绝覆盖并保留原目录；暂存目录被外部替换时拒绝盲删并如实报告；克隆发布成功但登记失败（如目标项目已归档）时磁盘仓库完好保留，且仅重试登记即可成功。
+- [x] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 新增自动化测试。
 
 ## Comments
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track E1 · Wave 3，Blocked by `157`，推进唯一 Wave 3 Schema 迁移 v57 → v58），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-02，实现与核验（分支 `ticket/159-system-git-clone` @ `5e2b3973d` [主实现 `254ef598f` ＋ 修复 `5e2b3973d`]，Wave 3，合并提交 `a5efd6e03`，Schema v57 → v58，待用户接受）：完成 `clone_operation` 两段式耐久表（含项目彻底清除清单登记、退出监督等待与重启 `reconcile_unfinished` 标 `unknown`）、`Toolchain::git_program()` 直调系统 `git -c ... clone --progress --no-recurse-submodules --`（临时 `-c` 不持久化至 `.git/config`、受控模板 hook 阳性对照零触发、URL／`file://` symlink+`..`+`.git`+`gitdir:`/`commondir` 指针全路径 `ProtectedDirs` 校验、流式 stderr 跨块脱敏）、独占暂存目录无覆盖发布与进程组收束安全清理、并发 `retry_registration` 串行化与登记失败磁盘仓库保留；前端交付 `<CloneDialog />` 与单调状态机 `cloneView.ts`（接入欢迎屏、侧栏、项目页与票 160 `>` 命令）。双路独立核验通过（`verifier-ts` #109、`verifier-rust` #110；`clone::tests` 14/14、`cloneView.test.ts` 9/9），并在 `8bdf40c9d` 补齐 Seam C 跨票回归测试（`seam_c_unified_155_157_159_backup_erasure_ledger_and_restore_reconcile`），通过双轴 `code-review` 终审（`review-154-std` #141、`review-154-spec` #142）与完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。

@@ -3,16 +3,16 @@
 ID: 157
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
 Assignee: none
 Blocked by: 155, 158
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 从父规格 154 拆出并发布，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-01（从父规格 154 发布，Wave 2，Schema v56 → v57）
+Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track D1 · Wave 2，与 [156](156-rule-files-and-path-matched-injection.md) 并行；**唯一 Wave 2 Schema 迁移：v56 → v57**；依赖 [155](155-global-instructions-and-instruction-management.md) 串行化核心库迁移序列，依赖 [158](158-file-tree-move-and-batch-operations.md) 避免 `store/review.rs`、`FilesPanel.tsx` 与编辑器交接热点碰撞）。依据：[票 22 Answer](22-project-workbench.md#answer)（Q17）、[票 09 Answer](09-file-git-recovery.md#answer)、[票 19 Answer](19-storage.md#answer)（Q10／Q12）与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -45,14 +45,15 @@ Updated: 2026-12-01（从父规格 154 发布，Wave 2，Schema v56 → v57）
 
 ## Acceptance Criteria
 
-- [ ] 非空 v56 核心库升级到 v57 后旧数据完好、`PRAGMA foreign_key_check` 零异常，且旧库逆向升级测试与核心库表清点断言全部通过。
-- [ ] 搜索面板支持替换预览（含正则捕获组）及逐处／逐文件／全部替换；命中搜索上限或有不可用根时限制或诚实标注仅替换已预览范围；磁盘替换保留 UTF-8／UTF-16 BOM、非 BMP 字符与未改行的混合行尾。
-- [ ] 两段式耐久与实时交接成立：原字节 Blob 与逐文件意图在任何磁盘写入之前提交，写盘途中模拟持久化失败或崩溃重启按事实核对状态；预览时脏缓冲仅在编辑器内存以单次 Monaco 事务替换且保未保存；临发布前由干净变为脏的文件跳过写盘并列原因；版本已变、受限、只读、busy 文件均跳过并逐项报原因；二次强制 busy 仅放行已确认子集且复核原版本。
-- [ ] 撤销替换经三重预检：全部一致时写回 `before_blob` 并幂等；任一文件在磁盘被修改、在编辑器变脏或所属 Workspace 经异对象重新定位后，默认整批暂缓零写入；选择「仅恢复干净项」仅恢复未冲突项并复核最终条件；脏缓冲替换项提示在编辑器用 `⌘Z` 撤销。
-- [ ] 替换与撤销（含结果未知意图）不进入 Agent `Change Batch`，但准确计入 `BatchWriters`：活跃 Run 与用户替换命中同路径时标「混合来源」，Agent 恢复不覆盖用户改动。
-- [ ] 替换检查点与 Agent 批次检查点按 Blob ID 去重共享 `5,000,000,000` bytes（5 GB）／30 天保留上限，清理事务重查恢复／暂缓保护并同步标不可恢复；同一 `before_blob` 被另一项目或 Trace 共享引用时，项目彻底清除与追踪清理均不误删该 Blob，且完整备份与恢复准确保留。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 新增自动化测试。
+- [x] 非空 v56 核心库升级到 v57 后旧数据完好、`PRAGMA foreign_key_check` 零异常，且旧库逆向升级测试与核心库表清点断言全部通过。
+- [x] 搜索面板支持替换预览（含正则捕获组）及逐处／逐文件／全部替换；命中搜索上限或有不可用根时限制或诚实标注仅替换已预览范围；磁盘替换保留 UTF-8／UTF-16 BOM、非 BMP 字符与未改行的混合行尾。
+- [x] 两段式耐久与实时交接成立：原字节 Blob 与逐文件意图在任何磁盘写入之前提交，写盘途中模拟持久化失败或崩溃重启按事实核对状态；预览时脏缓冲仅在编辑器内存以单次 Monaco 事务替换且保未保存；临发布前由干净变为脏的文件跳过写盘并列原因；版本已变、受限、只读、busy 文件均跳过并逐项报原因；二次强制 busy 仅放行已确认子集且复核原版本。
+- [x] 撤销替换经三重预检：全部一致时写回 `before_blob` 并幂等；任一文件在磁盘被修改、在编辑器变脏或所属 Workspace 经异对象重新定位后，默认整批暂缓零写入；选择「仅恢复干净项」仅恢复未冲突项并复核最终条件；脏缓冲替换项提示在编辑器用 `⌘Z` 撤销。
+- [x] 替换与撤销（含结果未知意图）不进入 Agent `Change Batch`，但准确计入 `BatchWriters`：活跃 Run 与用户替换命中同路径时标「混合来源」，Agent 恢复不覆盖用户改动。
+- [x] 替换检查点与 Agent 批次检查点按 Blob ID 去重共享 `5,000,000,000` bytes（5 GB）／30 天保留上限，清理事务重查恢复／暂缓保护并同步标不可恢复；同一 `before_blob` 被另一项目或 Trace 共享引用时，项目彻底清除与追踪清理均不误删该 Blob，且完整备份与恢复准确保留。
+- [x] 完整 `pnpm check` exit 0，含接缝 ① 与接缝 ③ 新增自动化测试。
 
 ## Comments
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track D1 · Wave 2，Blocked by `155, 158`，推进唯一 Wave 2 Schema 迁移 v56 → v57），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-02，实现与核验（分支 `ticket/157-global-replace-checkpoint-undo` @ `5fb57727c` [主实现 `bfcd81bcc` ＋ 修复 `5fb57727c`]，Wave 2，合并提交 `fa200da6c`，双轴评审加固 `8bdf40c9d`，Schema v56 → v57，待用户接受）：完成 `replace_operation`／`replace_checkpoint_entry`／`replace_undo_attempt` 两段式耐久表（绝不写入 `change_batch`）、`before_blob` 显式归属与 5 GB（`5,000,000,000` bytes）／30 天共享去重保留清理；落地同源预览与执行匹配器（含 UTF-8／UTF-16 BOM、非 BMP 与混合行尾保真、单文件／脏缓冲匹配上限截断识别）、实时 `EditorWrite` 交接与脏缓冲单次 Monaco 原子撤销替换、强制 busy 二次子集复核、三重预检撤销替换（版本／`DirectoryIdentity`／实时非脏）与 `BatchWriters` 混合来源归因。双路独立核验通过（`verifier-rust-157` #85、`verifier-ts-157` #86），随后在双轴 `code-review` 修复 `8bdf40c9d` 中补齐多 Workspace 原子 `WriteCoordinator::publish_all_async`（消除 AB-BA 死锁）、将 `replace_operation` 纳入 Q6 `execution_blockers` 与失败收束、新增 `ReplaceUndoStatus::Unknown` 如实汇报 Phase-2 持久化失败已写盘文件、优化 `store/review.rs` `workspace` 关联与 `coalesce(ended_at, settled_at)` 并新增 Seam B/C 回归测试，获终审批准（`review-154-std` #141、`review-154-spec` #142），完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。

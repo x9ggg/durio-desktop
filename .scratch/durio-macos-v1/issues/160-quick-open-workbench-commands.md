@@ -3,16 +3,16 @@
 ID: 160
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
 Assignee: none
 Blocked by: 155, 157, 159
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 从父规格 154 拆出并发布，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-01（从父规格 154 发布，Wave 4，无 Schema 变更）
+Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track D3 · Wave 4 收口；**不改动核心库 Schema**，纯前端模式不新增无谓宿主协议，直接挂接 [155](155-global-instructions-and-instruction-management.md)、[157](157-global-replace-checkpoint-and-undo.md) 与 [159](159-system-git-clone-repository.md) 交付的真实界面入口）。依据：[票 22 Answer](22-project-workbench.md#answer)（Q16）、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -48,11 +48,12 @@ Updated: 2026-12-01（从父规格 154 发布，Wave 4，无 Schema 变更）
 
 ## Acceptance Criteria
 
-- [ ] `⌘P` 仅打开文件快速打开，`⌘⇧P` 仅打开预填 `>` 的工作台命令模式，两者互不串扰；在输入框键入或删去 `>`／`#` 前缀可在文件、项目、命令三种模式间无损切换。
-- [ ] 穷尽命令清单中的每一条命令均绑定真实工作台回调（视图切换、文件树／全局搜索／全局替换聚焦、模型服务／工具链／数据管理／全局指令顶层面板、打开文件夹／克隆仓库／添加工作目录／归档视图、保存／关标签／切行尾、刷新 Git／初始化 Git／聚焦 CommitBox／打开 BranchPicker），无任何占位或空操作命令。
-- [ ] 中英文模糊筛选、上下键导航、回车执行、上下文不可用置灰（如无打开文件时禁用保存／关标签／切行尾，非 Git 目录时禁用 CommitBox／BranchPicker 并启用初始化 Git，Git 目录时禁用初始化 Git）以及 `Esc` 关闭回焦均有纯视图与交互测试覆盖。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ③ 全部新增自动化测试。
+- [x] `⌘P` 仅打开文件快速打开，`⌘⇧P` 仅打开预填 `>` 的工作台命令模式，两者互不串扰；在输入框键入或删去 `>`／`#` 前缀可在文件、项目、命令三种模式间无损切换。
+- [x] 穷尽命令清单中的每一条命令均绑定真实工作台回调（视图切换、文件树／全局搜索／全局替换聚焦、模型服务／工具链／数据管理／全局指令顶层面板、打开文件夹／克隆仓库／添加工作目录／归档视图、保存／关标签／切行尾、刷新 Git／初始化 Git／聚焦 CommitBox／打开 BranchPicker），无任何占位或空操作命令。
+- [x] 中英文模糊筛选、上下键导航、回车执行、上下文不可用置灰（如无打开文件时禁用保存／关标签／切行尾，非 Git 目录时禁用 CommitBox／BranchPicker 并启用初始化 Git，Git 目录时禁用初始化 Git）以及 `Esc` 关闭回焦均有纯视图与交互测试覆盖。
+- [x] 完整 `pnpm check` exit 0，含接缝 ③ 全部新增自动化测试。
 
 ## Comments
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track D3 · Wave 4 收口，Blocked by `155, 157, 159`，无 Schema 变更），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-02，实现与核验（分支 `ticket/160-quick-open-workbench-commands` @ `20b71ea25`，Wave 4，合并提交 `750cbe166`，双轴评审收口 `8bdf40c9d`，纯前端无 Schema／Protocol 变更，待用户接受）：修复 `isQuickOpenKey` 并以单一捕获阶段分发器 `quickOpenShortcut`/`dispatchQuickOpenShortcut` 严格区分 `⌘P`（文件）与 `⌘⇧P`（`>` 命令），扩展 `QuickOpenMode = 'file' | 'project' | 'command'` 无损切换；落地 `workbenchCommandView.ts` 全部 23 条穷尽零占位命令注册表及静态完备回调映射（完整挂接视图切换、文件树／搜索／替换聚焦、4 个顶层面板、打开文件夹／克隆仓库／添加工作目录／已归档、编辑器保存／关标签／LF-CRLF 与 Git 刷新／初始化／CommitBox／BranchPicker），实现上下文可用性诚实置灰、中英文多词模糊匹配、跳过禁用项的方向键导航与 `createQuickOpenFocusTracker` 取消回焦。独立核验通过（`verifier-ts` #121，`searchView.test.ts` + `workbenchCommandView.test.ts` 33/33），随后在 `8bdf40c9d` 统一经 `files.showQuick(...)` 路由全部 QuickOpen 触发路径，获双轴 `code-review` 终审批准（`review-154-std` #141、`review-154-spec` #142），完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。

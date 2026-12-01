@@ -3,16 +3,16 @@
 ID: 156
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
 Assignee: none
 Blocked by: 155
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-01 从父规格 154 拆出并发布，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-01（从父规格 154 发布，Wave 2，无 Schema 变更）
+Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track C2 · Wave 2，与 [157](157-global-replace-checkpoint-and-undo.md) 并行；**不改动核心库 Schema**，复用 [票 155](155-global-instructions-and-instruction-management.md) 的 `turn_context.role = 'ruleFile'`、`trigger_path`、`workspace_instruction_override` 与项目页分节骨架）。依据：[票 22 Answer](22-project-workbench.md#answer)、[票 25 Answer](25-isolation-route.md#answer)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -45,13 +45,14 @@ Updated: 2026-12-01（从父规格 154 发布，Wave 2，无 Schema 变更）
 
 ## Acceptance Criteria
 
-- [ ] 顶层 `.durio/rules/*.md` 解析支持 `paths`（字符串与数组）及 `globs` 别名；拒绝子目录扫描、越界 symlink（目录或文件）、`/` 开头与 `..` 模式、缺失 frontmatter、空 `paths`、YAML 语法错误、已知秘密与超候选上限文件，上述情形均记 `NotLoaded`/`Missing` 并附明确原因，绝不在 Run 开始自动注入。
-- [ ] 端到端 Run 夹具（假上游）证明：未命中规则的读写及兄弟 Workspace 同名相对路径时，模型请求零出现目标规则；Turn 目标附件命中时在首个模型请求前注入；`read`、`write`、`edit` 命中目标路径时，首次可见请求收到独立 `<durio-rule>` 块且同 Run 后续重复读写不再重复注入；回读被 `edit` 修改的磁盘源码、原 `read` 分页提示与完整工具输出 Blob 均零污染，Trace `turn_context` 准确记录 `role = ruleFile`、`trigger_path` 与内容快照。
-- [ ] 工具步失败、`abandon`、取消或 `read` offset 越界报错时，未交付给模型的规则不会记为 `sent` 且释放预留，随后同一 Run 对命中路径的成功读写仍能正常注入；单次 Run 规则累计超过 32 KiB 预算时按序截断／记 `NotLoaded` 不挤压全局指令与根说明文件。
-- [ ] Run 启动后在磁盘修改或新增 `.durio/rules/*.md`，在途 Run 仍使用启动快照，下一个 Run 读取最新内容；按文件开关关闭或 Workspace 总开关关闭时对应规则不注入。
-- [ ] 项目页完整展示顶层规则文件清单、匹配模式、异常原因与单文件开关，Trace 与前端视图测试覆盖全部状态。
-- [ ] 完整 `pnpm check` exit 0，含接缝 ①②③ 新增自动化测试。
+- [x] 顶层 `.durio/rules/*.md` 解析支持 `paths`（字符串与数组）及 `globs` 别名；拒绝子目录扫描、越界 symlink（目录或文件）、`/` 开头与 `..` 模式、缺失 frontmatter、空 `paths`、YAML 语法错误、已知秘密与超候选上限文件，上述情形均记 `NotLoaded`/`Missing` 并附明确原因，绝不在 Run 开始自动注入。
+- [x] 端到端 Run 夹具（假上游）证明：未命中规则的读写及兄弟 Workspace 同名相对路径时，模型请求零出现目标规则；Turn 目标附件命中时在首个模型请求前注入；`read`、`write`、`edit` 命中目标路径时，首次可见请求收到独立 `<durio-rule>` 块且同 Run 后续重复读写不再重复注入；回读被 `edit` 修改的磁盘源码、原 `read` 分页提示与完整工具输出 Blob 均零污染，Trace `turn_context` 准确记录 `role = ruleFile`、`trigger_path` 与内容快照。
+- [x] 工具步失败、`abandon`、取消或 `read` offset 越界报错时，未交付给模型的规则不会记为 `sent` 且释放预留，随后同一 Run 对命中路径的成功读写仍能正常注入；单次 Run 规则累计超过 32 KiB 预算时按序截断／记 `NotLoaded` 不挤压全局指令与根说明文件。
+- [x] Run 启动后在磁盘修改或新增 `.durio/rules/*.md`，在途 Run 仍使用启动快照，下一个 Run 读取最新内容；按文件开关关闭或 Workspace 总开关关闭时对应规则不注入。
+- [x] 项目页完整展示顶层规则文件清单、匹配模式、异常原因与单文件开关，Trace 与前端视图测试覆盖全部状态。
+- [x] 完整 `pnpm check` exit 0，含接缝 ①②③ 新增自动化测试。
 
 ## Comments
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track C2 · Wave 2，Blocked by `155`，不改动核心库 Schema），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-02，实现与核验（分支 `ticket/156-rule-files-path-injection` @ `69403edfb` [主实现 `7dfc046c2` ＋ 修复 `69403edfb`]，Wave 2，合并提交 `dbef007a0`，无 Schema 变更，`PROTOCOL_VERSION = 14`，待用户接受）：完成顶层 `.durio/rules/*.md` 发现、symlink 边界、64 文件候选上限与 YAML frontmatter `paths`/`globs` 解析（`instructions/rules.rs`）；落地 Run 启动内存快照、独立 32 KiB 规则预算、同 Run 跨附件与并发 ToolCall 去重，以及三时点严格分离（控制协议独立 `RuleInjection` 字段、Gateway `fileTools.ts` 在最终 `AgentToolResult` 后附加 `<durio-rule>` 块且零污染原始文件字节与工具输出 Blob、失败／`abandon`／取消／越界释放预留不记 `sent`）；接入项目页 `rules-slot` 与绝对路径 watch 刷新及 Trace 展示。双路独立核验通过（`verifier-ts` #74、`verifier-rust` #75；Seam 1 `instructions::rules::tests`、Seam 2 `run_manager::tests::rules` E2E 与 Seam 3 Gateway/前端测试全绿），并在 `8bdf40c9d` 补齐 Seam A 跨票测试、通过双轴 `code-review` 终审（`review-154-std` #141、`review-154-spec` #142）与完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
