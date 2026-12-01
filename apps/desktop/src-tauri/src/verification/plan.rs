@@ -10,6 +10,7 @@
 //! - 命令按包管理器形成（`<pm> run <脚本>`）；未识别时按 npm 并说明，几种锁文件并存时不判断、不执行。
 //! - 项目文本只能增加来源或提为必需；用户调整按条目沿用到之后的版本。
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -24,8 +25,9 @@ use crate::identification::{
     Manager, PACKAGE_JSON, PackageJsonRead, manager, present_lockfiles, read_package_json,
     scan_lockfiles,
 };
+use crate::instructions::resolve_root_instructions;
 use crate::redact::Redactor;
-use crate::turn_context::{AGENTS, CLAUDE, Found, read_in};
+use crate::turn_context::{Found, read_in};
 
 /// 一个需求来源：说明（如 `Turn 2 输入`）与原文。
 pub type Requirement = (String, String);
@@ -78,18 +80,27 @@ pub fn discover(
     previous: Option<&[PlanItem]>,
     redactor: &Redactor,
 ) -> Vec<PlanItem> {
-    discover_with_options(root, requirement, previous, redactor, true)
+    discover_with_options(
+        root,
+        requirement,
+        previous,
+        redactor,
+        true,
+        &BTreeMap::new(),
+    )
 }
 
-/// 同 [`discover`]，支持按 Workspace 说明文件加载开关跳过 `AGENTS.md`/`CLAUDE.md`（票 148）。
+/// 同 [`discover`]，与项目页、`turn_context` 共用单一说明文件解析入口（票 148、票 155）：
+/// 受 Workspace 总开关与按文件覆盖开关约束，已停用或被存在优先阻断的说明文件绝不旁路读取。
 pub fn discover_with_options(
     root: &Path,
     requirement: &[Requirement],
     previous: Option<&[PlanItem]>,
     redactor: &Redactor,
     include_instructions: bool,
+    instruction_overrides: &BTreeMap<String, bool>,
 ) -> Vec<PlanItem> {
-    let material = Material::read(root, redactor, include_instructions);
+    let material = Material::read(root, redactor, include_instructions, instruction_overrides);
     let mut items = Vec::new();
     if !requirement.is_empty() {
         items.push(requirement_item(requirement, redactor));
@@ -212,16 +223,18 @@ struct Material {
 }
 
 impl Material {
-    fn read(root: &Path, redactor: &Redactor, include_instructions: bool) -> Self {
+    fn read(
+        root: &Path,
+        redactor: &Redactor,
+        include_instructions: bool,
+        instruction_overrides: &BTreeMap<String, bool>,
+    ) -> Self {
         let package = package(root, redactor);
-        let mut found = if include_instructions {
-            let instruction = match read_in(root, AGENTS) {
-                Found::Absent => CLAUDE,
-                _ => AGENTS,
-            };
-            mentions(root, instruction, true, redactor)
-        } else {
-            Vec::new()
+        let resolved =
+            resolve_root_instructions(root, !include_instructions, instruction_overrides, redactor);
+        let mut found = match resolved.active_for_verification() {
+            Some(instruction) => mentions(root, instruction, true, redactor),
+            None => Vec::new(),
         };
         found.extend(mentions(root, README, false, redactor));
         let tsconfig = match read_in(root, TSCONFIG) {

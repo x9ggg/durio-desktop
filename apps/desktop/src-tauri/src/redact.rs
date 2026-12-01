@@ -37,7 +37,7 @@ impl Redactor {
         String::from_utf8(self.redact_bytes(text.as_bytes())).expect("替换不切断 UTF-8 字符")
     }
 
-    fn contains_secret(&self, text: &str) -> bool {
+    pub(crate) fn contains_secret(&self, text: &str) -> bool {
         self.secrets.iter().any(|secret| text.contains(secret))
     }
 

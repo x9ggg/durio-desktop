@@ -135,7 +135,9 @@ import {
   runWorkspaceFilterOptions,
   turnContextView,
   type ComposerWorkspaceSelector,
+  type ContextBreakdown,
   type ContextRow,
+  type ContextRowMeta,
   type InstructionsToggleView,
   type NextTurn,
   type Picked,
@@ -1158,6 +1160,7 @@ function TurnContextCard({
         )}
       </div>
       <ErrorLine error={instructionsError} />
+      {view.breakdown.shown && <ContextBreakdownBar breakdown={view.breakdown} />}
       {view.notes.map((note) => (
         <p key={note} className="text-muted">
           {note}
@@ -1165,24 +1168,71 @@ function TurnContextCard({
       ))}
       <ul className="mt-1 flex flex-col gap-2">
         {view.rows.map((row) => (
-          <ContextRowView key={`${runId}:${row.ordinal}`} runId={runId} row={row} cleared={cleared} />
+          <ContextRowView
+            key={`${runId}:${row.ordinal}`}
+            runId={runId}
+            row={row}
+            meta={view.rowMeta[row.ordinal]}
+            cleared={cleared}
+          />
         ))}
       </ul>
     </div>
   );
 }
 
-function ContextRowView({ runId, row, cleared }: { runId: string; row: ContextRow; cleared: boolean }) {
+function ContextBreakdownBar({ breakdown }: { breakdown: ContextBreakdown }) {
+  return (
+    <div data-testid="context-breakdown" className="mt-2 rounded border border-line bg-raised px-2.5 py-2 text-[11px]">
+      <p className="font-medium text-primary">{breakdown.summaryText}</p>
+      {breakdown.buckets.length > 0 && (
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          {breakdown.buckets.map((bucket) => (
+            <li
+              key={bucket.role}
+              data-role={bucket.role}
+              className="rounded border border-line bg-subtle px-2 py-0.5 text-body"
+            >
+              <span className="font-medium text-primary">{bucket.label}</span>
+              <span className="text-muted">
+                {' '}
+                · {bucket.bytes.toLocaleString('en-US')} 字节 · ≈ {bucket.estimatedTokens.toLocaleString('en-US')}{' '}
+                tokens
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ContextRowView({
+  runId,
+  row,
+  meta,
+  cleared,
+}: {
+  runId: string;
+  row: ContextRow;
+  meta?: ContextRowMeta;
+  cleared: boolean;
+}) {
   const content = useClearableContent<string>(cleared);
   const open = () =>
     content.load(() =>
       invoke<string | null>('turn_context_content', { runId, ordinal: row.ordinal }).then(contentText),
     );
   return (
-    <li className="flex flex-col gap-1">
-      <p className="flex items-start gap-2">
-        <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[row.tone]}`} />
+    <li className="flex flex-col gap-1" data-role={meta?.role}>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className={`size-2 shrink-0 rounded-full ${DOT[row.tone]}`} />
         <span className="font-mono break-all text-primary">{row.title}</span>
+        {meta?.estimatedTokens !== undefined && (
+          <span className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px] text-muted">
+            ≈ {meta.estimatedTokens.toLocaleString('en-US')} tokens
+          </span>
+        )}
       </p>
       <p className="break-all text-muted">{row.detail}</p>
       <button hidden={!row.viewable} type="button" onClick={open} className="self-start text-brand underline">

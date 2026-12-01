@@ -466,6 +466,15 @@ pub fn typescript() -> String {
         decl::<app::CoreStoreCorruption>(&cfg),
         decl::<app::StoreIntegrityReport>(&cfg),
         decl::<app::FreshStoreCreated>(&cfg),
+        decl::<app::GlobalInstructionsView>(&cfg),
+        decl::<app::SaveGlobalInstructions>(&cfg),
+        decl::<app::SaveGlobalInstructionsRefusal>(&cfg),
+        decl::<app::SaveGlobalInstructionsOutcome>(&cfg),
+        decl::<app::RootInstructionEffectiveState>(&cfg),
+        decl::<app::RootInstructionFileView>(&cfg),
+        decl::<app::OnDemandInstructionFile>(&cfg),
+        decl::<app::GlobalInstructionsSummary>(&cfg),
+        decl::<app::WorkspaceInstructionsView>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);

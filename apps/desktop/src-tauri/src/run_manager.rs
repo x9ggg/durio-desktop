@@ -1162,6 +1162,16 @@ impl RunManager {
         let notice = restore::provider_notice(&self.store, task)?;
         let sent = notice.map_or_else(|| input.to_owned(), |notice| format!("{notice}\n\n{input}"));
         let redactor = self.redactor();
+        let (global_instructions, file_overrides) = {
+            let store = self.store()?;
+            let global = store
+                .global_instructions()
+                .map_err(|e| format!("读取全局指令失败：{e}"))?;
+            let overrides = store
+                .workspace_instruction_overrides(&target.id)
+                .map_err(|e| format!("读取说明文件开关失败：{e}"))?;
+            (global, overrides)
+        };
         let plan = verification::draft_with_options(
             &self.store,
             root,
@@ -1169,12 +1179,15 @@ impl RunManager {
             input,
             &redactor,
             !target.instructions_disabled,
+            &file_overrides,
         )?;
         let prepared = turn_context::prepare_in_project(
             turn_context::TargetContext {
                 workspace_id: Some(&target.id),
                 root,
                 instructions_disabled: target.instructions_disabled,
+                global_instructions: Some(&global_instructions),
+                file_overrides: Some(&file_overrides),
                 siblings: &target.siblings,
             },
             &sent,

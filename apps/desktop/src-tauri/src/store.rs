@@ -38,6 +38,7 @@ mod file_ops;
 mod fts;
 mod git_effects;
 mod git_panel;
+mod instructions;
 mod model_settings;
 mod pauses;
 mod prices;
@@ -75,8 +76,10 @@ pub use fts::search_history_at;
 pub(crate) use fts::search_history_observed;
 pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
+pub use instructions::StoredGlobalInstructions;
+pub(crate) use instructions::global_instructions_on;
 pub use model_settings::ServiceUnchanged;
-pub(crate) use model_settings::service_state;
+pub(crate) use model_settings::{latest as model_settings_on, service_state};
 pub use pauses::PauseEnd;
 pub use project_erasure::{EraseProjectStored, ProjectErasing};
 pub use projects::{
@@ -1437,6 +1440,66 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     FROM verification_gap_acceptance vg
     JOIN task tk ON tk.id = vg.task_id
     WHERE trim(vg.conclusion || ' ' || vg.reason, char(9, 10, 13, 32)) <> '';
+", "
+    -- 票 155：全局指令、Workspace 按文件说明开关覆盖与 turn_context 表扩展（Schema v55 → v56）。
+    -- global_instructions 为应用级单行表，随完整备份导出，绝不受项目彻底清除或 Workspace 移除影响；
+    -- workspace_instruction_override 按 (workspace_id, rel_path) 记录单文件启停覆盖，纳入项目彻底清除链；
+    -- 在单事务内重建 turn_context，保留 STRICT、(turn_id, ordinal) 主键、全部成对 CHECK、出向外键、
+    -- turn_context_snapshot_blob 索引及既有 workspace_id（含历史 NULL），扩展 role 显式纳入
+    -- globalInstructions 与 ruleFile，并新增可空 trigger_path（历史行保持 NULL）。
+    CREATE TABLE global_instructions (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        content TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+        updated_at INTEGER NOT NULL
+    ) STRICT;
+
+    CREATE TABLE workspace_instruction_override (
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        rel_path TEXT NOT NULL CHECK (length(rel_path) > 0),
+        enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (workspace_id, rel_path)
+    ) STRICT;
+
+    CREATE TABLE turn_context_56 (
+        turn_id TEXT NOT NULL REFERENCES turn(id),
+        ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+        role TEXT NOT NULL CHECK (role IN (
+            'globalInstructions', 'instructionFile', 'ruleFile',
+            'projectManifest', 'projectFacts', 'attachment'
+        )),
+        path TEXT,
+        start_line INTEGER,
+        end_line INTEGER,
+        sha256 TEXT,
+        size INTEGER,
+        state TEXT NOT NULL CHECK (state IN ('sent', 'read', 'notLoaded', 'absent', 'missing')),
+        snapshot_blob TEXT REFERENCES blob(id),
+        truncated INTEGER,
+        detail TEXT,
+        workspace_id TEXT REFERENCES workspace(id),
+        trigger_path TEXT,
+        PRIMARY KEY (turn_id, ordinal),
+        CHECK ((state = 'sent') = (snapshot_blob IS NOT NULL)),
+        CHECK ((state = 'sent') = (truncated IS NOT NULL)),
+        CHECK ((state IN ('notLoaded', 'missing')) = (detail IS NOT NULL)),
+        CHECK ((sha256 IS NULL) = (size IS NULL)),
+        CHECK ((start_line IS NULL) = (end_line IS NULL))
+    ) STRICT;
+
+    INSERT INTO turn_context_56 (
+        rowid, turn_id, ordinal, role, path, start_line, end_line, sha256, size,
+        state, snapshot_blob, truncated, detail, workspace_id, trigger_path
+    )
+    SELECT rowid, turn_id, ordinal, role, path, start_line, end_line, sha256, size,
+           state, snapshot_blob, truncated, detail, workspace_id, NULL
+    FROM turn_context
+    ORDER BY rowid;
+
+    DROP TABLE turn_context;
+    ALTER TABLE turn_context_56 RENAME TO turn_context;
+    CREATE INDEX turn_context_snapshot_blob ON turn_context(snapshot_blob);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -2185,9 +2248,53 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 153 的核心库 FTS5 索引表与同步触发器（只用于旧库升级测试夹具）。
+    /// 撤去票 155 的全局指令表、Workspace 说明文件覆盖表与 `turn_context` 扩展（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_global_instructions_for_test(&self) {
+        assert_eq!(self.row_count_for_test("global_instructions"), 0);
+        assert_eq!(self.row_count_for_test("workspace_instruction_override"), 0);
+        self.inject_failure_for_test(
+            "DROP TABLE IF EXISTS workspace_instruction_override;
+             DROP TABLE IF EXISTS global_instructions;
+             CREATE TABLE turn_context_55 (
+                 turn_id TEXT NOT NULL REFERENCES turn(id),
+                 ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+                 role TEXT NOT NULL CHECK (role IN ('instructionFile', 'projectManifest', 'projectFacts', 'attachment')),
+                 path TEXT,
+                 start_line INTEGER,
+                 end_line INTEGER,
+                 sha256 TEXT,
+                 size INTEGER,
+                 state TEXT NOT NULL CHECK (state IN ('sent', 'read', 'notLoaded', 'absent', 'missing')),
+                 snapshot_blob TEXT REFERENCES blob(id),
+                 truncated INTEGER,
+                 detail TEXT,
+                 workspace_id TEXT REFERENCES workspace(id),
+                 PRIMARY KEY (turn_id, ordinal),
+                 CHECK ((state = 'sent') = (snapshot_blob IS NOT NULL)),
+                 CHECK ((state = 'sent') = (truncated IS NOT NULL)),
+                 CHECK ((state IN ('notLoaded', 'missing')) = (detail IS NOT NULL)),
+                 CHECK ((sha256 IS NULL) = (size IS NULL)),
+                 CHECK ((start_line IS NULL) = (end_line IS NULL))
+             ) STRICT;
+             INSERT INTO turn_context_55 (
+                 rowid, turn_id, ordinal, role, path, start_line, end_line, sha256, size,
+                 state, snapshot_blob, truncated, detail, workspace_id
+             )
+             SELECT rowid, turn_id, ordinal, role, path, start_line, end_line, sha256, size,
+                    state, snapshot_blob, truncated, detail, workspace_id
+             FROM turn_context
+             ORDER BY rowid;
+             DROP TABLE turn_context;
+             ALTER TABLE turn_context_55 RENAME TO turn_context;
+             CREATE INDEX turn_context_snapshot_blob ON turn_context(snapshot_blob);",
+        );
+    }
+
+    /// 撤去票 153 的核心库 FTS5 索引表与同步触发器（连同其后票 155 的表与列；只用于旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_fts_for_test(&self) {
+        self.revert_global_instructions_for_test();
         self.inject_failure_for_test(
             "DROP TRIGGER IF EXISTS fts_document_ai;
              DROP TRIGGER IF EXISTS fts_document_ad;

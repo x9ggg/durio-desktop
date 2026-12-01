@@ -762,6 +762,10 @@ fn delete_project_leaf_to_root(
         [&ws],
     )?;
     tx.execute(
+        "DELETE FROM workspace_instruction_override WHERE workspace_id IN (SELECT value FROM json_each(?1))",
+        [&ws],
+    )?;
+    tx.execute(
         "DELETE FROM approval WHERE id IN (SELECT value FROM json_each(?1))",
         [&approvals],
     )?;
@@ -1020,6 +1024,11 @@ fn count_project_rows(
     total += count_sql(
         conn,
         "SELECT count(*) FROM workspace_rule_set WHERE workspace_id IN (SELECT value FROM json_each(?1))",
+        [&ws],
+    )?;
+    total += count_sql(
+        conn,
+        "SELECT count(*) FROM workspace_instruction_override WHERE workspace_id IN (SELECT value FROM json_each(?1))",
         [&ws],
     )?;
     total += count_sql(

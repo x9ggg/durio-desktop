@@ -12,6 +12,7 @@ import type { Tone } from './runView.ts';
 import { isDirty, type EditorState, type Tab } from './editorView.ts';
 import { isMultiRootTree, selectedEntry, workspaceRootLabels, type TreeState } from './fileTreeView.ts';
 import { CLEARED } from './contentCleanupView.ts';
+import { estimateTokensFromBytes } from './globalInstructionsView.ts';
 import { workspaceDirName } from './projectView.ts';
 
 /** 下一 Turn 的附件及其操作（工作台持有，文件树、编辑器与发送框共用）。 */
@@ -304,12 +305,52 @@ export function instructionsToggleView(
 
 export type ContextRow = { ordinal: number; title: string; detail: string; tone: Tone; viewable: boolean };
 
+/** 票 155：单条上下文记录的附加展示元数据（实际注入 `≈` token 估算与按路径触发来源）。 */
+export type ContextRowMeta = {
+  role: ContextItem['role'];
+  roleLabel: string;
+  injectedBytes?: number;
+  estimatedTokens?: number;
+  triggerPath?: string;
+};
+
+/** 票 155：按角色分类的实际注入上下文分解（全局指令／说明文件／规则文件／项目事实／附件）。 */
+export type ContextBreakdownRole =
+  'globalInstructions' | 'instructionFile' | 'ruleFile' | 'projectFacts' | 'attachment';
+
+export type ContextBreakdownBucket = {
+  role: ContextBreakdownRole;
+  label: string;
+  count: number;
+  bytes: number;
+  estimatedTokens: number;
+};
+
+export type ContextBreakdown = {
+  shown: boolean;
+  cleared: boolean;
+  totalBytes: number;
+  totalEstimatedTokens: number;
+  buckets: ContextBreakdownBucket[];
+  summaryText: string;
+};
+
 const ROLE: Record<ContextItem['role'], string> = {
+  globalInstructions: '全局指令',
   instructionFile: '说明文件',
+  ruleFile: '规则文件',
   projectManifest: '项目清单',
   projectFacts: '项目事实',
   attachment: '附件',
 };
+
+const BREAKDOWN_ORDER: ContextBreakdownRole[] = [
+  'globalInstructions',
+  'instructionFile',
+  'ruleFile',
+  'projectFacts',
+  'attachment',
+];
 
 const GATE: Partial<Record<NonNullable<TurnView['gateChoice']>, string>> = {
   save: '发送前未保存门控：全部保存后发送',
@@ -322,10 +363,12 @@ function itemTitle(
   targetWorkspaceId?: string,
 ): string {
   const showWorkspace =
-    workspaceLabel &&
+    role !== 'globalInstructions' &&
+    Boolean(workspaceLabel) &&
     (targetWorkspaceId === undefined ||
       workspaceId !== targetWorkspaceId ||
       role === 'instructionFile' ||
+      role === 'ruleFile' ||
       role === 'attachment');
   const target = [showWorkspace ? `[${workspaceLabel}]` : '', path ?? ''].filter(Boolean).join(' ');
   const range = lines && linesText(lines.start, lines.end);
@@ -335,21 +378,82 @@ function itemTitle(
 function itemState(item: ContextItem): { detail: string; tone: Tone } {
   const version =
     item.version === null ? '' : ` · 版本 ${item.version.sha256.slice(0, 8)}（${item.version.size} 字节）`;
+  const trigger = item.triggerPath ? ` · 触发路径 ${item.triggerPath}` : '';
   const state = item.state;
   switch (state.state) {
     case 'sent': {
       const cut = state.truncated ? ' · 已按注入上限截断' : '';
-      return { detail: `已交给模型 · ${state.bytes} 字节${cut}${version}`, tone: 'ok' };
+      return { detail: `已交给模型 · ${state.bytes} 字节${cut}${trigger}${version}`, tone: 'ok' };
     }
     case 'read':
       return { detail: `已读取（用于项目事实），内容未交给模型${version}`, tone: 'ok' };
     case 'notLoaded':
-      return { detail: `未加载：${state.reason}${version}`, tone: 'active' };
+      return { detail: `未加载：${state.reason}${trigger}${version}`, tone: 'active' };
     case 'absent':
       return { detail: 'Workspace 根目录没有这个文件', tone: 'active' };
     case 'missing':
-      return { detail: `缺口：${state.reason}${version}`, tone: 'err' };
+      return { detail: `缺口：${state.reason}${trigger}${version}`, tone: 'err' };
   }
+}
+
+/**
+ * 票 155：基于 `turn_context` 实际交给模型（`state === 'sent'`）的字节数汇总 ContextBreakdown，
+ * 显式区分「全局指令」「说明文件」「规则文件」「项目事实」与「附件」并计算 `≈` token 估算。
+ */
+export function contextBreakdown(turn: TurnView, cleared = false): ContextBreakdown {
+  if (turn.context === null) {
+    return {
+      shown: false,
+      cleared,
+      totalBytes: 0,
+      totalEstimatedTokens: 0,
+      buckets: [],
+      summaryText: '',
+    };
+  }
+  if (cleared) {
+    return {
+      shown: true,
+      cleared: true,
+      totalBytes: 0,
+      totalEstimatedTokens: 0,
+      buckets: [],
+      summaryText: '内容已清理，实际注入字节与 ≈ token 估算不再展示',
+    };
+  }
+  const totals = new Map<ContextBreakdownRole, { count: number; bytes: number }>();
+  for (const item of turn.context) {
+    if (item.state.state !== 'sent') continue;
+    if (item.role === 'projectManifest') continue;
+    const prev = totals.get(item.role) ?? { count: 0, bytes: 0 };
+    totals.set(item.role, { count: prev.count + 1, bytes: prev.bytes + item.state.bytes });
+  }
+  const buckets: ContextBreakdownBucket[] = [];
+  let totalBytes = 0;
+  for (const role of BREAKDOWN_ORDER) {
+    const entry = totals.get(role);
+    if (!entry) continue;
+    totalBytes += entry.bytes;
+    buckets.push({
+      role,
+      label: ROLE[role],
+      count: entry.count,
+      bytes: entry.bytes,
+      estimatedTokens: estimateTokensFromBytes(entry.bytes),
+    });
+  }
+  const totalEstimatedTokens = estimateTokensFromBytes(totalBytes);
+  return {
+    shown: buckets.length > 0,
+    cleared: false,
+    totalBytes,
+    totalEstimatedTokens,
+    buckets,
+    summaryText:
+      buckets.length > 0
+        ? `实际注入合计 ${totalBytes.toLocaleString('en-US')} 字节 · 约 ≈ ${totalEstimatedTokens.toLocaleString('en-US')} tokens（实际注入估算）`
+        : '',
+  };
 }
 
 /**
@@ -360,21 +464,41 @@ export function turnContextView(
   turn: TurnView,
   cleared = false,
   targetWorkspaceId?: string,
-): { notes: string[]; rows: ContextRow[] } {
+): {
+  notes: string[];
+  rows: ContextRow[];
+  breakdown: ContextBreakdown;
+  rowMeta: Record<number, ContextRowMeta>;
+} {
   const notes: string[] = [];
   const gate = turn.gateChoice === null ? undefined : GATE[turn.gateChoice];
   if (gate) notes.push(gate);
+  const breakdown = contextBreakdown(turn, cleared);
   if (turn.context === null) {
     notes.push('此 Turn 受理时未记录上下文（早于票 60）：交给模型的只有输入本身');
-    return { notes, rows: [] };
+    return { notes, rows: [], breakdown, rowMeta: {} };
   }
-  const rows = turn.context.map((item) => ({
-    ordinal: item.ordinal,
-    title: itemTitle(item, targetWorkspaceId),
-    ...(cleared ? { detail: CLEARED, tone: 'active' as Tone } : itemState(item)),
-    viewable: !cleared && item.state.state === 'sent',
-  }));
-  return { notes, rows };
+  const rowMeta: Record<number, ContextRowMeta> = {};
+  const rows = turn.context.map((item) => {
+    rowMeta[item.ordinal] = {
+      role: item.role,
+      roleLabel: ROLE[item.role],
+      ...(!cleared && item.state.state === 'sent'
+        ? {
+            injectedBytes: item.state.bytes,
+            estimatedTokens: estimateTokensFromBytes(item.state.bytes),
+          }
+        : {}),
+      ...(!cleared && item.triggerPath ? { triggerPath: item.triggerPath } : {}),
+    };
+    return {
+      ordinal: item.ordinal,
+      title: itemTitle(item, targetWorkspaceId),
+      ...(cleared ? { detail: CLEARED, tone: 'active' as Tone } : itemState(item)),
+      viewable: !cleared && item.state.state === 'sent',
+    };
+  });
+  return { notes, rows, breakdown, rowMeta };
 }
 
 /** 读回的快照内容；Blob 不存在时说明缺失，不显示为空内容。 */

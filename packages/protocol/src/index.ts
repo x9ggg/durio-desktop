@@ -1660,7 +1660,7 @@ workspaceId?: string,
  */
 workspaceLabel?: string, 
 /**
- * 相对来源 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+ * 相对来源 Workspace 根目录的路径；项目事实与全局指令没有工作目录路径，为 None。
  */
 path: string | null, 
 /**
@@ -1670,9 +1670,13 @@ lines: LineRange | null,
 /**
  * 读取时的磁盘版本；没有读到文件时为 None。
  */
-version: FileVersion | null, state: ContextState, };
+version: FileVersion | null, state: ContextState, 
+/**
+ * 按路径触发本项上下文的工作目录相对路径（如规则文件按路径命中时的触发路径，票 155 建表预留）；无触发路径或历史记录为 None。
+ */
+triggerPath?: string, };
 
-export type ContextRole = "instructionFile" | "projectManifest" | "projectFacts" | "attachment";
+export type ContextRole = "globalInstructions" | "instructionFile" | "ruleFile" | "projectManifest" | "projectFacts" | "attachment";
 
 export type LineRange = { start: number, end: number, };
 
@@ -3387,3 +3391,167 @@ export type FreshStoreCreated = {
  * 被移旁保留的原受损核心库目录路径；若原核心库文件均已不存在则为 `None`。
  */
 replaced: string | null, };
+
+/**
+ * 应用顶层全局指令的只读视图（票 155）：跨所有项目生效，随完整备份快照导出，
+ * 不受项目彻底清除或 Workspace 移除影响。
+ */
+export type GlobalInstructionsView = { 
+/**
+ * 全局指令正文（UTF-8）。
+ */
+content: string, 
+/**
+ * 是否启用全局指令注入。
+ */
+enabled: boolean, 
+/**
+ * 最近一次保存时刻（UTC 毫秒）；尚未保存过时为 None。
+ */
+updatedAt: number | null, 
+/**
+ * 正文 UTF-8 字节数。
+ */
+bytes: number, 
+/**
+ * 全局指令正文上限（UTF-8 字节数，独立 32 KiB 预算）。
+ */
+maxBytes: number, 
+/**
+ * 按单源估算规则由 UTF-8 字节数换算的 `≈` token 估算值。
+ */
+estimatedTokens: number, 
+/**
+ * 已保存正文当前是否命中宿主已知秘密（覆盖「先存全局指令、后登记凭证」场景）。
+ */
+containsKnownSecret: boolean, 
+/**
+ * 命中已知秘密时的明确处理提示（不含秘密原文）；未命中时为 None。
+ */
+secretWarning: string | null, };
+
+/**
+ * 保存应用顶层全局指令的请求（票 155）。
+ */
+export type SaveGlobalInstructions = { content: string, enabled: boolean, };
+
+/**
+ * 拒绝保存全局指令的原因（票 155）；拒绝时核心库零改动。
+ */
+export type SaveGlobalInstructionsRefusal = { "kind": "tooLarge", bytes: number, maxBytes: number, } | { "kind": "containsKnownSecret", detail: string, } | { "kind": "store", detail: string, };
+
+/**
+ * 保存应用顶层全局指令的结果（票 155）。
+ */
+export type SaveGlobalInstructionsOutcome = { "outcome": "saved", view: GlobalInstructionsView, } | { "outcome": "refused", reason: SaveGlobalInstructionsRefusal, };
+
+/**
+ * 目标 Workspace 根说明文件在当前规则下的生效结论（票 155，单源解析器产出）。
+ */
+export type RootInstructionEffectiveState = "willLoad" | "notLoaded" | "absent" | "missing";
+
+/**
+ * Workspace 根说明文件（`AGENTS.md` 或 `CLAUDE.md`）的只读管理条目（票 155）。
+ */
+export type RootInstructionFileView = { 
+/**
+ * 相对 Workspace 根目录的路径（`AGENTS.md` 或 `CLAUDE.md`）。
+ */
+relPath: string, 
+/**
+ * 存在优先顺序（1 = `AGENTS.md`，2 = `CLAUDE.md`）。
+ */
+loadOrder: number, 
+/**
+ * 磁盘上是否存在该路径（含不可读的损坏或越界条目）。
+ */
+present: boolean, 
+/**
+ * 单文件启停开关（来自 `workspace_instruction_override`，默认 true）。
+ */
+enabled: boolean, 
+/**
+ * 按统一解析入口得出的当前生效结论。
+ */
+effectiveState: RootInstructionEffectiveState, 
+/**
+ * 覆盖关系、停用原因或读取失败原因说明。
+ */
+reason: string, 
+/**
+ * 原始文件 UTF-8 字节数（成功读到文本时）。
+ */
+bytes: number | null, 
+/**
+ * 预计注入字节数（受独立 32 KiB 上限约束；仅 `WillLoad` 时非空）。
+ */
+injectedBytes: number | null, 
+/**
+ * 注入时是否会按 32 KiB 上限截断。
+ */
+truncated: boolean, 
+/**
+ * 预计注入的 `≈` token 估算（预览估算；仅 `WillLoad` 时非空）。
+ */
+estimatedTokens: number | null, };
+
+/**
+ * Workspace 内的按需说明文件条目（根 `README.md` 与子目录 `AGENTS.md`/`CLAUDE.md`，票 155）：
+ * 不自动注入每轮 Turn，由模型或用户在需要时读取。
+ */
+export type OnDemandInstructionFile = { 
+/**
+ * 相对 Workspace 根目录的路径。
+ */
+relPath: string, 
+/**
+ * 分类说明（如「项目根 README · 需要时读取」「子目录说明文件 · 需要时读取」）。
+ */
+note: string, 
+/**
+ * 文件大小（字节，能观测到时）。
+ */
+bytes: number | null, };
+
+/**
+ * 项目页「说明文件与规则」分节展示的全局指令摘要（票 155）。
+ */
+export type GlobalInstructionsSummary = { enabled: boolean, hasContent: boolean, bytes: number, estimatedTokens: number, containsKnownSecret: boolean, secretWarning: string | null, 
+/**
+ * 相对 Workspace 根说明文件的生效说明。
+ */
+statusNote: string, };
+
+/**
+ * 项目页「说明文件与规则」分节针对单个 Workspace 的只读视图（票 155）。
+ * 根说明文件生效结论与 Turn 准备、Verification Plan 共享同一单源解析入口。
+ */
+export type WorkspaceInstructionsView = { workspaceId: string, workspaceLabel: string, workspaceRoot: string, directory: DirectoryState, 
+/**
+ * 工作目录说明文件总开关（`!instructions_disabled`）；关闭时跳过项目根说明文件，但全局指令照常生效。
+ */
+masterEnabled: boolean, 
+/**
+ * 应用顶层全局指令摘要（附直达顶层面板入口）。
+ */
+globalInstructions: GlobalInstructionsSummary, 
+/**
+ * 根说明文件按存在优先顺序排列的清单（`AGENTS.md` 优先于 `CLAUDE.md`）。
+ */
+rootFiles: Array<RootInstructionFileView>, 
+/**
+ * 按需说明文件清单（根 `README.md` 与子目录 `AGENTS.md`/`CLAUDE.md`）。
+ */
+onDemandFiles: Array<OnDemandInstructionFile>, 
+/**
+ * 按需说明文件扫描是否因目录规模上限而提前截断。
+ */
+onDemandTruncated: boolean, 
+/**
+ * 扫描期间未能读取的路径告警。
+ */
+scanWarnings: Array<string>, 
+/**
+ * 单份说明文件与全局指令各自的独立注入上限（32 KiB）。
+ */
+byteLimit: number, };

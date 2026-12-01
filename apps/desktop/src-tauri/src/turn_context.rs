@@ -11,6 +11,7 @@
 //!   附件不能按原样发送，整次提交不受理（不显示为已发送）。
 //! - 交给模型的每份内容先落盘为 Blob，再由受理事务引用（ADR 0001）；之后文件怎么变都不改写它们。
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use durio_protocol::app::{AttachmentRequest, ContextRole, FileVersion, LineRange};
@@ -24,13 +25,16 @@ use crate::identification::{
     LockfileOutcome, Manager, PackageJsonRead, manager, present_lockfiles, read_package_json,
     scan_lockfiles,
 };
+pub(crate) use crate::instructions::{AGENTS, CLAUDE, INSTRUCTION_BYTE_LIMIT as INJECTION_LIMIT};
+use crate::instructions::{
+    GLOBAL_INSTRUCTIONS_TURN_MISSING, GLOBAL_INSTRUCTIONS_VIRTUAL_PATH, ResolvedRootOutcome,
+    resolve_root_instructions, truncate_to_limit,
+};
 use crate::redact::Redactor;
-use crate::store::{ContextOutcome, ContextRecord};
+use crate::store::{ContextOutcome, ContextRecord, StoredGlobalInstructions};
 
 mod git_conflicts;
 
-/// 说明文件与项目事实各自的注入上限（票 23：说明文件注入 ≤ 32 KiB）。
-pub const INJECTION_LIMIT: usize = 32 * 1024;
 /// 目标 Workspace 关闭说明文件加载时记录的未加载原因（票 148）。
 pub const INSTRUCTIONS_DISABLED_REASON: &str = "已按 Workspace 关闭说明文件加载";
 /// 同项目非目标活动 Workspace 的说明文件不自动注入，显式记录的未加载原因（票 148）。
@@ -46,8 +50,6 @@ const TURN_LIMIT: usize = 100 * 1024 * 1024;
 #[cfg(test)]
 const TURN_LIMIT: usize = 200 * 1024;
 
-pub(crate) const AGENTS: &str = "AGENTS.md";
-pub(crate) const CLAUDE: &str = "CLAUDE.md";
 const FACTS_HEADER: &str = "Project facts that durio read from manifests at the workspace root. The files were \
 only read, nothing in them was run, and none of this grants any permission.";
 
@@ -73,12 +75,14 @@ pub struct SiblingWorkspace {
     pub available: bool,
 }
 
-/// 准备一个 Turn 上下文时的目标 Workspace 与同项目兄弟 Workspace 范围（票 148）。
+/// 准备一个 Turn 上下文时的目标 Workspace、全局指令、按文件说明开关与同项目兄弟 Workspace 范围（票 148、票 155）。
 #[derive(Debug, Clone, Copy)]
 pub struct TargetContext<'a> {
     pub workspace_id: Option<&'a str>,
     pub root: &'a Path,
     pub instructions_disabled: bool,
+    pub global_instructions: Option<&'a StoredGlobalInstructions>,
+    pub file_overrides: Option<&'a BTreeMap<String, bool>>,
     pub siblings: &'a [SiblingWorkspace],
 }
 
@@ -99,6 +103,8 @@ pub fn prepare(
             workspace_id: None,
             root,
             instructions_disabled: false,
+            global_instructions: None,
+            file_overrides: None,
             siblings: &[],
         },
         input,
@@ -109,10 +115,11 @@ pub fn prepare(
     )
 }
 
-/// 在多 Workspace 项目上下文中准备下一个 Turn 的上下文（票 148）：
+/// 在多 Workspace 项目上下文中准备下一个 Turn 的上下文（票 148、票 155）：
+/// - 全局指令启用且非空时严格先于目标 Workspace 根说明文件注入（独立 32 KiB 预算），
+///   即便目标 Workspace 关闭了说明文件总开关也照常生效；若复核命中已知秘密则拒绝注入并记为 `Missing`；
 /// - 附件允许引用同项目内其他可用兄弟 Workspace（记录来源 `workspace_id` + 相对路径），跨项目／已移除／不可用均拒绝；
-/// - 说明文件只加载目标 Workspace 的 `AGENTS.md`（优先）或 `CLAUDE.md`（回退，32 KiB 截断）；
-/// - 目标已关闭说明文件时记录 `NotLoaded("已按 Workspace 关闭说明文件加载")` 且不注入；
+/// - 根说明文件与项目页、Verification Plan 共用单一解析入口 [`resolve_root_instructions`]；
 /// - 同项目其他未移除兄弟 Workspace 的说明文件绝不注入，显式记录为 `NotLoaded("非本次目标工作目录，需要时读取")` 并带来源 `workspace_id`。
 pub fn prepare_in_project(
     target: TargetContext<'_>,
@@ -136,7 +143,11 @@ pub fn prepare_in_project(
             "附件合计 {total} 字节，超过一个 Turn 的上限 {TURN_LIMIT} 字节"
         ));
     }
-    let mut instructions = instruction_files(target, redactor);
+    let mut instructions = Vec::new();
+    if let Some(global) = global_instruction(target.global_instructions, redactor) {
+        instructions.push(global);
+    }
+    instructions.extend(instruction_files(target, redactor));
     instructions.extend(sibling_instruction_files(target.siblings));
     let (manifests, facts) = project_manifests(target.root, target.workspace_id, plan, redactor);
     let prompt_text = compose(input, &attached, target.workspace_id);
@@ -168,9 +179,12 @@ fn injected_instructions(
 ) -> Vec<InstructionText> {
     let mut injected: Vec<_> = instructions
         .iter()
-        .filter_map(|p| p.sent_text().map(|text| (p.path.clone(), text)))
-        .map(|(path, content)| InstructionText {
-            path: path.unwrap_or_default(),
+        .filter_map(|p| p.sent_text().map(|text| (p.role, p.path.clone(), text)))
+        .map(|(role, path, content)| InstructionText {
+            path: match role {
+                ContextRole::GlobalInstructions => GLOBAL_INSTRUCTIONS_VIRTUAL_PATH.to_owned(),
+                _ => path.unwrap_or_default(),
+            },
             content: content.to_owned(),
         })
         .collect();
@@ -192,6 +206,7 @@ struct Pending {
     lines: Option<LineRange>,
     version: Option<FileVersion>,
     outcome: Outcome,
+    trigger_path: Option<String>,
 }
 
 enum Outcome {
@@ -212,6 +227,7 @@ impl Pending {
             lines: None,
             version,
             outcome,
+            trigger_path: None,
         }
     }
 
@@ -247,6 +263,7 @@ impl Pending {
             lines: self.lines,
             version: self.version,
             outcome,
+            trigger_path: self.trigger_path,
         })
     }
 }
@@ -299,75 +316,127 @@ fn require_read_size(size: u64) -> Result<(), String> {
 }
 
 /// 可以交给模型的文本：可靠解码，且不含宿主已知的秘密。
-fn text_of(bytes: &[u8], redactor: &Redactor) -> Result<String, String> {
+pub(crate) fn text_of(bytes: &[u8], redactor: &Redactor) -> Result<String, String> {
     let Decoded::Text(_, text) = decode(bytes) else {
         return Err("不是可读的文本（二进制或无法解码）".into());
     };
-    if redactor.redact(&text) != text {
+    if redactor.contains_secret(&text) {
         return Err("含宿主已知的秘密，不能交给模型".into());
     }
     Ok(text)
 }
 
-// —— 说明文件 ——
+// —— 全局指令与说明文件 ——
 
-/// 按优先级的目标 Workspace 说明文件记录（见模块说明与票 148）。
-fn instruction_files(target: TargetContext<'_>, redactor: &Redactor) -> Vec<Pending> {
-    if target.instructions_disabled {
-        return disabled_instruction_files(target.root, target.workspace_id);
+/// 应用顶层全局指令的 Turn 准备防线（票 155 防线 ②）：
+/// - 为空时不注入空块且不记冗杂条目；
+/// - 停用时不注入，显式记为 `NotLoaded`（无快照 Blob）；
+/// - 启用且非空时使用最新 `Redactor` 复核：命中已知秘密则拒绝注入并记为 `Missing`（零明文进 Blob／提示词／Trace／导出）；
+/// - 否则按独立 32 KiB 预算截断并作为首项注入（严格先于目标 Workspace 根说明文件）。
+fn global_instruction(
+    stored: Option<&StoredGlobalInstructions>,
+    redactor: &Redactor,
+) -> Option<Pending> {
+    let stored = stored?;
+    if stored.content.trim().is_empty() {
+        return None;
     }
-    let agents = instruction(target.root, target.workspace_id, AGENTS, redactor);
-    let shadowed = match agents.outcome {
-        Outcome::Absent => {
-            return vec![
-                agents,
-                instruction(target.root, target.workspace_id, CLAUDE, redactor),
-            ];
-        }
-        Outcome::Missing(_) => "AGENTS.md 存在但没能读取，不改用 CLAUDE.md",
-        _ => "Workspace 根目录已有 AGENTS.md，按优先级不加载",
+    let outcome = if !stored.enabled {
+        Outcome::NotLoaded("全局指令已停用".into())
+    } else if redactor.contains_secret(&stored.content) {
+        Outcome::Missing(GLOBAL_INSTRUCTIONS_TURN_MISSING.into())
+    } else {
+        let (text, truncated) = truncate_to_limit(stored.content.clone(), INJECTION_LIMIT);
+        Outcome::Send { text, truncated }
     };
-    let claude = probe_instruction_file(target.root, CLAUDE);
-    let not_loaded = claude.map(|version| {
-        Pending::at(
-            ContextRole::InstructionFile,
-            CLAUDE,
-            version,
-            Outcome::NotLoaded(shadowed.into()),
-        )
-        .with_workspace(target.workspace_id, None)
-    });
-    std::iter::once(agents).chain(not_loaded).collect()
+    Some(Pending {
+        role: ContextRole::GlobalInstructions,
+        workspace_id: None,
+        workspace_label: None,
+        path: None,
+        lines: None,
+        version: None,
+        outcome,
+        trigger_path: None,
+    })
 }
 
-/// 目标 Workspace 关闭说明文件加载时，不注入任何说明文件，显式记录 `NotLoaded`（票 148）。
-fn disabled_instruction_files(root: &Path, workspace_id: Option<&str>) -> Vec<Pending> {
-    let mut records = Vec::new();
-    for name in [AGENTS, CLAUDE] {
-        if let Some(version) = probe_instruction_file(root, name) {
+/// 按优先级的目标 Workspace 说明文件记录：与项目页、Verification Plan 共用单一解析入口（票 148、票 155）。
+fn instruction_files(target: TargetContext<'_>, redactor: &Redactor) -> Vec<Pending> {
+    let empty_overrides = BTreeMap::new();
+    let overrides = target.file_overrides.unwrap_or(&empty_overrides);
+    let resolved = resolve_root_instructions(
+        target.root,
+        target.instructions_disabled,
+        overrides,
+        redactor,
+    );
+
+    if target.instructions_disabled {
+        let mut records: Vec<Pending> = resolved
+            .files
+            .into_iter()
+            .filter(|file| file.present)
+            .map(|file| {
+                Pending::at(
+                    ContextRole::InstructionFile,
+                    file.rel_path,
+                    file.version,
+                    Outcome::NotLoaded(INSTRUCTIONS_DISABLED_REASON.into()),
+                )
+                .with_workspace(target.workspace_id, None)
+            })
+            .collect();
+        if records.is_empty() {
             records.push(
                 Pending::at(
                     ContextRole::InstructionFile,
-                    name,
-                    version,
+                    AGENTS,
+                    None,
                     Outcome::NotLoaded(INSTRUCTIONS_DISABLED_REASON.into()),
                 )
-                .with_workspace(workspace_id, None),
+                .with_workspace(target.workspace_id, None),
             );
         }
+        return records;
     }
-    if records.is_empty() {
-        records.push(
-            Pending::at(
-                ContextRole::InstructionFile,
-                AGENTS,
-                None,
-                Outcome::NotLoaded(INSTRUCTIONS_DISABLED_REASON.into()),
-            )
-            .with_workspace(workspace_id, None),
-        );
+
+    let mut iter = resolved.files.into_iter();
+    let agents = iter
+        .next()
+        .expect("resolve_root_instructions 总是先返回 AGENTS.md");
+    let claude = iter
+        .next()
+        .expect("resolve_root_instructions 总是次返回 CLAUDE.md");
+    let agents_absent = matches!(agents.outcome, ResolvedRootOutcome::Absent);
+    let include_claude = agents_absent || claude.present;
+
+    let mut records = vec![pending_from_resolved(agents, target.workspace_id)];
+    if include_claude {
+        records.push(pending_from_resolved(claude, target.workspace_id));
     }
     records
+}
+
+fn pending_from_resolved(
+    file: crate::instructions::ResolvedRootFile,
+    workspace_id: Option<&str>,
+) -> Pending {
+    let outcome = match file.outcome {
+        ResolvedRootOutcome::Load {
+            text, truncated, ..
+        } => Outcome::Send { text, truncated },
+        ResolvedRootOutcome::NotLoaded(reason) => Outcome::NotLoaded(reason),
+        ResolvedRootOutcome::Absent => Outcome::Absent,
+        ResolvedRootOutcome::Missing(reason) => Outcome::Missing(reason),
+    };
+    Pending::at(
+        ContextRole::InstructionFile,
+        file.rel_path,
+        file.version,
+        outcome,
+    )
+    .with_workspace(workspace_id, None)
 }
 
 /// 同项目非目标活动 Workspace 的说明文件绝不注入，显式记录为未加载并携带来源 `workspace_id`（票 148）。
@@ -403,38 +472,9 @@ fn probe_instruction_file(root: &Path, name: &str) -> Option<Option<FileVersion>
     }
 }
 
-fn instruction(
-    root: &Path,
-    workspace_id: Option<&str>,
-    name: &str,
-    redactor: &Redactor,
-) -> Pending {
-    let (version, outcome) = match read_in(root, name) {
-        Found::Absent => (None, Outcome::Absent),
-        Found::Problem(reason) => (None, Outcome::Missing(reason)),
-        Found::Bytes(bytes, v) => match text_of(&bytes, redactor) {
-            Ok(text) => {
-                let (text, truncated) = truncated(text);
-                (Some(v), Outcome::Send { text, truncated })
-            }
-            Err(reason) => (Some(v), Outcome::Missing(reason)),
-        },
-    };
-    Pending::at(ContextRole::InstructionFile, name, version, outcome)
-        .with_workspace(workspace_id, None)
-}
-
 /// 不超过注入上限的前缀（落在字符边界上），以及是否截断。
-fn truncated(mut text: String) -> (String, bool) {
-    if text.len() <= INJECTION_LIMIT {
-        return (text, false);
-    }
-    let mut end = INJECTION_LIMIT;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    text.truncate(end);
-    (text, true)
+fn truncated(text: String) -> (String, bool) {
+    truncate_to_limit(text, INJECTION_LIMIT)
 }
 
 // —— 项目清单 ——
@@ -491,6 +531,7 @@ fn project_manifests(
         lines: None,
         version: None,
         outcome,
+        trigger_path: None,
     };
     (records, Some(facts))
 }
