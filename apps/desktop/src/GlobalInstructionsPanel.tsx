@@ -15,14 +15,17 @@ const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-xs text-primary h
 
 export function GlobalInstructionsPanel({
   panelRef,
+  recheckRevision = 0,
   onChanged,
 }: {
   panelRef?: React.RefObject<HTMLElement | null>;
+  recheckRevision?: number;
   onChanged?: () => void;
 }) {
   const [state, dispatch] = useReducer(reduceGlobalInstructions, undefined, initialGlobalInstructionsState);
   const mountedRef = useRef(true);
   const epochRef = useRef(0);
+  const prevRecheckRef = useRef(recheckRevision);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -31,13 +34,13 @@ export function GlobalInstructionsPanel({
     };
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preserveDirty = false) => {
     const epoch = ++epochRef.current;
-    dispatch({ type: 'beginLoad' });
+    dispatch({ type: 'beginLoad', background: preserveDirty });
     try {
       const view = await invoke<GlobalInstructionsView>('global_instructions');
       if (!mountedRef.current || epochRef.current !== epoch) return;
-      dispatch({ type: 'finishLoad', view });
+      dispatch({ type: 'finishLoad', view, preserveDirty });
     } catch (error: unknown) {
       if (!mountedRef.current || epochRef.current !== epoch) return;
       dispatch({ type: 'failLoad', error });
@@ -45,27 +48,34 @@ export function GlobalInstructionsPanel({
   }, []);
 
   useEffect(() => {
-    void refresh();
+    void refresh(false);
   }, [refresh]);
 
+  useEffect(() => {
+    if (recheckRevision === prevRecheckRef.current) return;
+    prevRecheckRef.current = recheckRevision;
+    void refresh(true);
+  }, [recheckRevision, refresh]);
+
+  const view = useMemo(() => projectGlobalInstructions(state), [state]);
+
   const handleSave = async () => {
-    if (state.saving) return;
+    if (state.saving || !view.canSave) return;
+    const epoch = ++epochRef.current;
     dispatch({ type: 'beginSave' });
     try {
       const request = buildSaveGlobalInstructionsRequest(state);
       const outcome = await invoke<SaveGlobalInstructionsOutcome>('save_global_instructions', { request });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || epochRef.current !== epoch) return;
       dispatch({ type: 'finishSave', outcome });
       if (outcome.outcome === 'saved') {
         onChanged?.();
       }
     } catch (error: unknown) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || epochRef.current !== epoch) return;
       dispatch({ type: 'failSave', error });
     }
   };
-
-  const view = useMemo(() => projectGlobalInstructions(state), [state]);
 
   return (
     <section
@@ -83,7 +93,7 @@ export function GlobalInstructionsPanel({
         <button
           type="button"
           disabled={state.loading || state.saving}
-          onClick={() => void refresh()}
+          onClick={() => void refresh(true)}
           className={BUTTON}
         >
           {state.loading ? '读取中…' : '重新核对'}

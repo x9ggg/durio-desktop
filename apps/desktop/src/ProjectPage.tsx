@@ -29,7 +29,8 @@ import {
   type WorkspaceInstructionsView,
 } from '@durio/protocol';
 import type { Editor } from './editorView.ts';
-import { projectWorkspaceInstructions } from './instructionsManagementView.ts';
+import { workspaceRootLabels } from './fileTreeView.ts';
+import { isInstructionWatchEvent, projectWorkspaceInstructions } from './instructionsManagementView.ts';
 import { LITERAL } from './literalInput.ts';
 import {
   confirmProjectErasure,
@@ -535,6 +536,7 @@ function ProjectWorkspacesSection({
   const mountedRef = useRef(true);
   const loadEpochRef = useRef(0);
   const actionEpochRef = useRef(0);
+  const skipNextSyncRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -582,6 +584,20 @@ function ProjectWorkspacesSection({
     void externalWorkspacesKey;
     void refreshWorkspaces();
   }, [refreshWorkspaces, externalWorkspacesKey]);
+
+  useEffect(() => {
+    const onInstructionsChanged = () => {
+      if (skipNextSyncRef.current) {
+        skipNextSyncRef.current = false;
+        return;
+      }
+      void refreshWorkspaces();
+    };
+    window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onInstructionsChanged);
+    return () => {
+      window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onInstructionsChanged);
+    };
+  }, [refreshWorkspaces]);
 
   const busyAny = state.busy !== 'idle';
 
@@ -677,6 +693,7 @@ function ProjectWorkspacesSection({
       });
       if (!mountedRef.current || actionEpochRef.current !== token) return;
       dispatch({ type: 'finishToggleInstructions', updated });
+      skipNextSyncRef.current = true;
       window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
       await onWorkspacesMutated();
     } catch (error: unknown) {
@@ -1543,10 +1560,17 @@ function ProjectInstructionsSection({
   const [syncRevision, setSyncRevision] = useState(0);
   const mountedRef = useRef(true);
   const epochRef = useRef(0);
+  const skipNextSyncRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
-    const onExternalToggle = () => setSyncRevision((n) => n + 1);
+    const onExternalToggle = () => {
+      if (skipNextSyncRef.current) {
+        skipNextSyncRef.current = false;
+        return;
+      }
+      setSyncRevision((n) => n + 1);
+    };
     window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onExternalToggle);
     return () => {
       mountedRef.current = false;
@@ -1558,9 +1582,17 @@ function ProjectInstructionsSection({
   const effectiveWorkspaceId = project.workspaces.some((w) => w.workspace.id === selectedWorkspaceId)
     ? selectedWorkspaceId
     : defaultWorkspaceId;
+  const selectedWorkspaceRef = useRef(effectiveWorkspaceId);
+  selectedWorkspaceRef.current = effectiveWorkspaceId;
+
+  const workspaceLabels = useMemo(
+    () => workspaceRootLabels(project.workspaces.map((w) => ({ id: w.workspace.id, rootPath: w.workspace.rootPath }))),
+    [project.workspaces],
+  );
 
   const refresh = useCallback(async () => {
-    if (!effectiveWorkspaceId) {
+    const wsId = effectiveWorkspaceId;
+    if (!wsId) {
       setRawView(undefined);
       setError(undefined);
       return;
@@ -1570,12 +1602,13 @@ function ProjectInstructionsSection({
     setError(undefined);
     try {
       const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
-        workspaceId: effectiveWorkspaceId,
+        workspaceId: wsId,
       });
-      if (!mountedRef.current || epochRef.current !== epoch) return;
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      if (next.workspaceId !== wsId) return;
       setRawView(next);
     } catch (err: unknown) {
-      if (!mountedRef.current || epochRef.current !== epoch) return;
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
       setError(`读取说明文件视图失败：${String(err)}`);
     } finally {
       if (mountedRef.current && epochRef.current === epoch) {
@@ -1593,52 +1626,76 @@ function ProjectInstructionsSection({
   useEffect(() => {
     if (!effectiveWorkspaceId) return;
     let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleRefresh = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (active) setSyncRevision((n) => n + 1);
+      }, 150);
+    };
     const unlistenPromise = listen<FileWatchEvent>(EVENT_FILE_WATCH, (event) => {
       if (!active) return;
-      const payload = event.payload;
-      if ('workspaceId' in payload && payload.workspaceId && payload.workspaceId !== effectiveWorkspaceId) return;
-      setSyncRevision((n) => n + 1);
+      if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId)) return;
+      scheduleRefresh();
     });
     return () => {
       active = false;
+      if (timer !== undefined) clearTimeout(timer);
       void unlistenPromise.then((fn) => fn());
     };
   }, [effectiveWorkspaceId]);
 
   const handleToggleMaster = async (enabled: boolean) => {
-    if (!effectiveWorkspaceId || busyKey) return;
+    const wsId = effectiveWorkspaceId;
+    if (!wsId || busyKey) return;
+    const epoch = ++epochRef.current;
     setBusyKey('master');
     setError(undefined);
     try {
       await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
-        workspaceId: effectiveWorkspaceId,
+        workspaceId: wsId,
         enabled,
       });
+      if (!mountedRef.current) return;
+      skipNextSyncRef.current = true;
       window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
       await onWorkspaceMasterChanged();
-      await refresh();
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
+        workspaceId: wsId,
+      });
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      if (next.workspaceId === wsId) setRawView(next);
     } catch (err: unknown) {
-      if (mountedRef.current) setError(`更新工作目录说明文件总开关失败：${String(err)}`);
+      if (mountedRef.current && epochRef.current === epoch && selectedWorkspaceRef.current === wsId) {
+        setError(`更新工作目录说明文件总开关失败：${String(err)}`);
+      }
     } finally {
-      if (mountedRef.current) setBusyKey(undefined);
+      if (mountedRef.current && epochRef.current === epoch) setBusyKey(undefined);
     }
   };
 
   const handleToggleFile = async (relPath: string, enabled: boolean) => {
-    if (!effectiveWorkspaceId || busyKey) return;
+    const wsId = effectiveWorkspaceId;
+    if (!wsId || busyKey) return;
+    const epoch = ++epochRef.current;
     setBusyKey(relPath);
     setError(undefined);
     try {
       const updated = await invoke<WorkspaceInstructionsView>('set_workspace_instruction_file_enabled', {
-        workspaceId: effectiveWorkspaceId,
+        workspaceId: wsId,
         relPath,
         enabled,
       });
-      if (mountedRef.current) setRawView(updated);
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      if (updated.workspaceId === wsId) setRawView(updated);
     } catch (err: unknown) {
-      if (mountedRef.current) setError(`更新 ${relPath} 开关失败：${String(err)}`);
+      if (mountedRef.current && epochRef.current === epoch && selectedWorkspaceRef.current === wsId) {
+        setError(`更新 ${relPath} 开关失败：${String(err)}`);
+      }
     } finally {
-      if (mountedRef.current) setBusyKey(undefined);
+      if (mountedRef.current && epochRef.current === epoch) setBusyKey(undefined);
     }
   };
 
@@ -1660,12 +1717,13 @@ function ProjectInstructionsSection({
               <select
                 aria-label="选择说明文件管理工作目录"
                 value={effectiveWorkspaceId}
+                disabled={Boolean(busyKey)}
                 onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary"
+                className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary disabled:opacity-40"
               >
                 {project.workspaces.map((ws) => (
                   <option key={ws.workspace.id} value={ws.workspace.id}>
-                    {ws.workspace.rootPath.split('/').filter(Boolean).at(-1) ?? ws.workspace.rootPath}
+                    {workspaceLabels.get(ws.workspace.id) ?? ws.workspace.rootPath}
                   </option>
                 ))}
               </select>

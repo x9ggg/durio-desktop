@@ -283,9 +283,15 @@ pub(crate) enum Found {
 
 /// 读取 `root` 下的 `path`：解析链接后须仍在 `root` 内、是普通文件且不超过读取上限。
 pub(crate) fn read_in(root: &Path, path: &str) -> Found {
-    let real = match root.join(path).canonicalize() {
+    let joined = root.join(path);
+    let real = match joined.canonicalize() {
         Ok(real) => real,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Found::Absent,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if joined.symlink_metadata().is_ok() {
+                return Found::Problem("符号链接目标不存在或无法解析".into());
+            }
+            return Found::Absent;
+        }
         Err(e) => return Found::Problem(format!("无法读取：{e}")),
     };
     if !real.starts_with(root) {

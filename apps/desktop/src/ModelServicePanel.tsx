@@ -2,7 +2,7 @@
 // 以及保存新修订（保存即供之后的新 Run 使用）。
 // 判断都在 modelServiceView.ts；凭证输入只随保存交给宿主写入登录钥匙串。
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ModelServiceChange, ModelServiceChanged, ModelSettingsView, SaveModelSettings } from '@durio/protocol';
 import { PriceBookPanel } from './PriceBookPanel.tsx';
 import { Line } from './ToolchainPanel.tsx';
@@ -18,9 +18,11 @@ const FIELDS: Array<{ key: keyof Draft; label: string; placeholder: string; type
   { key: 'credential', label: '凭证', placeholder: '留空则保留钥匙串中已有的凭证', type: 'password' },
 ];
 
-export function ModelServicePanel() {
+export function ModelServicePanel({ onChanged }: { onChanged?: () => void } = {}) {
   const [state, setState] = useState<ModelSettingsState>();
   const [error, setError] = useState<string>();
+  const onChangedRef = useRef(onChanged);
+  onChangedRef.current = onChanged;
   const panel = useMemo(
     () =>
       followModelSettings(
@@ -34,6 +36,7 @@ export function ModelServicePanel() {
           setError(undefined);
         },
         (e) => setError(`无法读取模型服务设置：${String(e)}`),
+        () => onChangedRef.current?.(),
       ),
     [],
   );

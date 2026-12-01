@@ -2,13 +2,27 @@
 // 与宿主统一说明文件解析入口保持一致，展示全局指令摘要与直达入口、Workspace 总开关、
 // 根说明文件加载顺序／覆盖关系／单文件启停／截断与预览估算、按需说明文件清单，以及预留规则文件子区。
 import type {
+  FileWatchEvent,
   OnDemandInstructionFile,
   RootInstructionEffectiveState,
   RootInstructionFileView,
   WorkspaceInstructionsView,
 } from '@durio/protocol';
-import { formatBytesAndTokens } from './globalInstructionsView.ts';
+import { estimateTokensFromBytes, formatBytesAndKnownTokens } from './globalInstructionsView.ts';
 import type { ViewTone } from './projectIdentificationView.ts';
+
+function isInstructionFilePath(path: string): boolean {
+  const name = path.split(/[\\/]/).filter(Boolean).at(-1);
+  if (!name) return false;
+  return name === 'AGENTS.md' || name === 'CLAUDE.md' || name.toLowerCase() === 'readme.md';
+}
+
+/** 仅当文件监听事件属于目标 Workspace 且涉及根／子目录说明文件、README 或 resync 时才触发重新扫描。 */
+export function isInstructionWatchEvent(event: FileWatchEvent, workspaceId: string): boolean {
+  if (event.workspaceId !== workspaceId) return false;
+  if (event.kind === 'resync') return true;
+  return event.paths.some(isInstructionFilePath);
+}
 
 export type RootInstructionRow = {
   relPath: string;
@@ -66,7 +80,8 @@ function projectRootFile(file: RootInstructionFileView, masterEnabled: boolean, 
   const badge = STATE_BADGE[file.effectiveState];
   let sizeSummary: string | undefined;
   if (file.effectiveState === 'willLoad' && file.injectedBytes !== null) {
-    const base = formatBytesAndTokens(file.injectedBytes, 'preview');
+    const tokens = file.estimatedTokens ?? estimateTokensFromBytes(file.injectedBytes);
+    const base = formatBytesAndKnownTokens(file.injectedBytes, tokens, 'preview');
     sizeSummary =
       file.truncated && file.bytes !== null
         ? `原文件 ${file.bytes.toLocaleString('en-US')} 字节 → 预计注入 ${base}`
@@ -119,7 +134,7 @@ export function projectWorkspaceInstructions(view: WorkspaceInstructionsView): W
 
   const estimateText =
     g.enabled && g.hasContent && !g.containsKnownSecret
-      ? `预计注入 ${formatBytesAndTokens(g.bytes, 'preview')}`
+      ? `预计注入 ${formatBytesAndKnownTokens(g.bytes, g.estimatedTokens, 'preview')}`
       : undefined;
 
   return {

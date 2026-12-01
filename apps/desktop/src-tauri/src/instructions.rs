@@ -451,7 +451,8 @@ pub(crate) fn contains_known_secret(sources: &ModelSources, text: &str) -> bool 
 }
 
 /// 完整备份前核查防线（票 155 防线 ③）：检查指定只读核心库连接上的已保存全局指令是否命中当前已知秘密；
-/// 若命中则直接拒绝创建备份并说明清理指引（绝不静默改写备份快照）。全部只读查询接入 `ObservedReadOnlyConn` 损坏观测。
+/// 若命中则直接拒绝创建备份并说明清理指引（绝不静默改写备份快照）。全部只读查询接入 `ObservedReadOnlyConn` 损坏观测；
+/// 与 `RunManager::export_scan` 保持一致的 fail-closed 口径：当全局指令非空且当前启用的模型服务凭证无法核对时，拒绝创建备份。
 pub(crate) fn verify_global_instructions_for_backup(
     conn: &crate::store::ObservedReadOnlyConn,
     sources: &ModelSources,
@@ -472,41 +473,59 @@ pub(crate) fn verify_global_instructions_for_backup(
     if stored.content.is_empty() {
         return Ok(());
     }
-    let saved = conn
-        .observe(model_settings_on(conn))
-        .map_err(|e| e.to_string());
-    let _ = crate::model_service::select(sources, saved);
     if contains_known_secret(sources, &stored.content) {
         return Err(GLOBAL_INSTRUCTIONS_BACKUP_REFUSAL.to_owned());
     }
-    Ok(())
+    let saved = conn
+        .observe(model_settings_on(conn))
+        .map_err(|e| format!("读取模型服务设置失败：{e}"))?;
+    let withheld = saved
+        .as_ref()
+        .is_some_and(|s| crate::model_service::unusable_state(s.state).is_some());
+    let selected = crate::model_service::select(sources, Ok(saved));
+    if contains_known_secret(sources, &stored.content) {
+        return Err(GLOBAL_INSTRUCTIONS_BACKUP_REFUSAL.to_owned());
+    }
+    match (&selected.active, &selected.service) {
+        (_, Ok(_)) => Ok(()),
+        (
+            durio_protocol::app::ActiveModel::Unusable {
+                source: durio_protocol::app::ModelSource::Settings { .. },
+                ..
+            },
+            Err(_),
+        ) if withheld => Ok(()),
+        (_, Err(reason)) => Err(format!(
+            "无法核对当前模型服务的凭证（{reason}），已拒绝创建完整备份"
+        )),
+    }
 }
 
 /// 校验按文件说明开关允许的相对路径：仅允许根目录 `AGENTS.md`、`CLAUDE.md`
-/// 或预留的 `.durio/rules/<name>.md` 单层规则文件路径。
+/// 或预留的 `.durio/rules/<name>.md` 单层规则文件路径（拒绝首尾空白与空文件名）。
 pub fn validate_override_rel_path(rel_path: &str) -> Result<String, String> {
-    let trimmed = rel_path.trim();
-    if trimmed.is_empty() {
+    if rel_path.is_empty() {
         return Err("说明文件路径不能为空".to_owned());
     }
-    if trimmed.contains('\0')
-        || trimmed.contains('\\')
-        || trimmed.starts_with('/')
-        || trimmed.chars().any(char::is_control)
+    if rel_path.trim() != rel_path
+        || rel_path.contains('\0')
+        || rel_path.contains('\\')
+        || rel_path.starts_with('/')
+        || rel_path.chars().any(char::is_control)
     {
         return Err(format!("非法说明文件路径：{rel_path}"));
     }
-    if trimmed == AGENTS || trimmed == CLAUDE {
-        return Ok(trimmed.to_owned());
+    if rel_path == AGENTS || rel_path == CLAUDE {
+        return Ok(rel_path.to_owned());
     }
-    if let Some(rest) = trimmed.strip_prefix(".durio/rules/")
-        && !rest.is_empty()
+    if let Some(rest) = rel_path.strip_prefix(".durio/rules/")
+        && rest.len() > ".md".len()
         && !rest.contains('/')
         && rest != "."
         && rest != ".."
         && rest.ends_with(".md")
     {
-        return Ok(trimmed.to_owned());
+        return Ok(rel_path.to_owned());
     }
     Err(format!(
         "仅支持切换根目录 AGENTS.md、CLAUDE.md 或 .durio/rules/*.md 的开关：{rel_path}"
@@ -556,16 +575,16 @@ pub fn scan_on_demand_files(root: &Path) -> (Vec<OnDemandInstructionFile>, bool,
         let Some(rel_str) = rel.to_str() else {
             continue;
         };
+        if files.len() >= MAX_ON_DEMAND_FILES {
+            truncated = true;
+            break;
+        }
         let bytes = entry.metadata().ok().map(|m| m.len());
         files.push(OnDemandInstructionFile {
             rel_path: rel_str.replace('\\', "/"),
             note: note.to_owned(),
             bytes,
         });
-        if files.len() >= MAX_ON_DEMAND_FILES {
-            truncated = true;
-            break;
-        }
     }
 
     // 根目录 README 排在最前，其余子目录说明文件按相对路径升序排列。

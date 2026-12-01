@@ -197,9 +197,16 @@ function useProjectWorkspaceInstructions(projectId: string | undefined, workspac
   activeProjectRef.current = projectId;
   const mountedRef = useRef(true);
   const toggleSeqRef = useRef(0);
+  const skipNextSyncRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
-    const onChanged = () => setSyncRevision((n) => n + 1);
+    const onChanged = () => {
+      if (skipNextSyncRef.current) {
+        skipNextSyncRef.current = false;
+        return;
+      }
+      setSyncRevision((n) => n + 1);
+    };
     window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
     return () => {
       mountedRef.current = false;
@@ -256,6 +263,8 @@ function useProjectWorkspaceInstructions(projectId: string | undefined, workspac
             : [...current, updated];
           return { projectId: scope, items, error: undefined };
         });
+        skipNextSyncRef.current = true;
+        window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
       } catch (e: unknown) {
         if (!mountedRef.current || activeProjectRef.current !== scope) return;
         setState((prev) => ({

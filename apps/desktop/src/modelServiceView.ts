@@ -244,6 +244,7 @@ export function followModelSettings(
   host: ModelSettingsHost,
   render: (state: ModelSettingsState) => void,
   onError: (error: unknown) => void,
+  onChanged?: () => void,
 ) {
   let state: ModelSettingsState = { view: undefined, draft: DEFAULT_DRAFT, busy: false };
   const update = (change: Partial<ModelSettingsState>) => {
@@ -268,6 +269,7 @@ export function followModelSettings(
         const revision = outcome.view.saved?.revision;
         const text = `已保存设置修订 ${revision}：之后的新 Run 使用它，进行中的 Run 保持受理时的选择。`;
         update({ busy: false, notice: { tone: 'ok', text } });
+        onChanged?.();
       } else {
         update({ busy: false, notice: { tone: 'err', text: `没有保存：${notSavedText(outcome.reason)}` } });
       }
@@ -285,6 +287,7 @@ export function followModelSettings(
         (view) => update({ view }),
       );
       update({ busy: false, notice: { tone: 'ok', text: changedText(change, changed.affectedRuns.length) } });
+      onChanged?.();
     } catch (error) {
       update({ busy: false, notice: { tone: 'err', text: `没有变更：${String(error)}` } });
     }

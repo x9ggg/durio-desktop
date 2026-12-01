@@ -714,11 +714,34 @@ fn single_source_root_resolver_syncs_project_page_turn_context_and_verification_
         );
     }
 
-    // 边界路径校验：拒绝越界或非允许相对路径。
+    // 边界路径校验：拒绝越界、首尾空白、空规则名或非允许相对路径。
     assert!(validate_override_rel_path("../AGENTS.md").is_err());
     assert!(validate_override_rel_path("/etc/passwd").is_err());
     assert!(validate_override_rel_path("src/main.rs").is_err());
+    assert!(validate_override_rel_path(" AGENTS.md ").is_err());
+    assert!(validate_override_rel_path(".durio/rules/.md").is_err());
     assert!(validate_override_rel_path(".durio/rules/ts.md").is_ok());
+
+    // 悬空 AGENTS.md 符号链接记为 Missing，绝不静默回退到 CLAUDE.md。
+    let dangling_dir = tempfile::tempdir().unwrap();
+    let dangling_root = dangling_dir.path().canonicalize().unwrap();
+    std::os::unix::fs::symlink(
+        dangling_root.join("missing-target.md"),
+        dangling_root.join(AGENTS),
+    )
+    .unwrap();
+    std::fs::write(dangling_root.join(CLAUDE), "fallback must not load").unwrap();
+    let dangling_resolved =
+        resolve_root_instructions(&dangling_root, false, &BTreeMap::new(), &redactor);
+    assert_eq!(dangling_resolved.active_for_verification(), None);
+    assert!(matches!(
+        dangling_resolved.files[0].outcome,
+        super::ResolvedRootOutcome::Missing(_)
+    ));
+    assert!(matches!(
+        dangling_resolved.files[1].outcome,
+        super::ResolvedRootOutcome::NotLoaded(_)
+    ));
 }
 
 /// AC5（接缝 ①）：追踪内容清理清空 `turn_context.trigger_path = NULL`、绝不将 `globalInstructions`/`ruleFile`
@@ -983,5 +1006,103 @@ fn cleanup_export_and_fts_respect_global_instructions_rule_file_and_trigger_path
             v["trigger_path"].is_null(),
             "cleared run export must null trigger_path: {line}"
         );
+    }
+}
+
+/// 票 155 防线 ③ fail-closed 回归：
+/// - 冷启动 `ModelSources` 且全局指令非空时，若已启用模型服务的钥匙串凭证不可读（如 `CredentialFailure::Denied`），
+///   `create_full_backup` 必须 fail-closed 拒绝创建备份，绝不留备份目录；
+/// - 模型服务已停用或已撤权（不读取凭证）时允许创建备份；
+/// - 全局指令为空时即便钥匙串拒绝读取也允许创建备份。
+#[test]
+fn full_backup_fails_closed_when_enabled_credential_unverifiable_for_non_empty_global_instructions()
+{
+    let data = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let blobs = Arc::new(BlobStore::new(area.clone()));
+    let protected = ProtectedDirs::new(home.path(), area.root());
+    let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+
+    // 配置一个启用的模型服务，并让冷启动的 FakeCredentials 对其返回 Denied。
+    store
+        .lock()
+        .unwrap()
+        .save_model_settings(&ModelSettings {
+            label: "LockedService".into(),
+            base_url: "https://api.example.invalid/v1".into(),
+            model_id: "gpt-test".into(),
+            credential_name: "locked-cred".into(),
+        })
+        .unwrap();
+    let denied_creds = Arc::new(FakeCredentials::default());
+    denied_creds.set(
+        "durio.test.instructions",
+        "locked-cred",
+        Err(durio_platform::CredentialFailure::Denied { code: -25293 }),
+    );
+
+    // 1. 全局指令为空时：即便钥匙串拒绝读取，也允许创建完整备份。
+    let out_empty = tempfile::tempdir().unwrap();
+    let cold_empty = sources_with_fake_credentials(denied_creds.clone());
+    create_backup_with_sources(
+        &area,
+        &blobs,
+        &protected,
+        out_empty.path(),
+        "0.1.0",
+        &cold_empty,
+    )
+    .expect("backup must succeed when global instructions are empty");
+
+    // 2. 写入非空全局指令后，冷启动 ModelSources 遇到已启用服务凭证不可读必须 fail-closed 拒绝且零产物。
+    store
+        .lock()
+        .unwrap()
+        .save_global_instructions("非空全局指令内容", true)
+        .unwrap();
+    let out_denied = tempfile::tempdir().unwrap();
+    let cold_denied = sources_with_fake_credentials(denied_creds.clone());
+    let err = create_backup_with_sources(
+        &area,
+        &blobs,
+        &protected,
+        out_denied.path(),
+        "0.1.0",
+        &cold_denied,
+    )
+    .expect_err("backup must fail closed when enabled credential cannot be verified");
+    assert!(
+        err.contains("无法核对当前模型服务的凭证"),
+        "expected fail-closed refusal message: {err}"
+    );
+    assert_eq!(
+        std::fs::read_dir(out_denied.path()).unwrap().count(),
+        0,
+        "fail-closed backup refusal must leave zero artifacts"
+    );
+
+    // 3. 模型服务处于停用或撤权状态时（明确不读取其凭证），完整备份可正常创建。
+    for change in [
+        durio_protocol::app::ModelServiceChange::Disable,
+        durio_protocol::app::ModelServiceChange::Revoke,
+    ] {
+        store
+            .lock()
+            .unwrap()
+            .change_model_service(change)
+            .unwrap()
+            .unwrap();
+        let out_withheld = tempfile::tempdir().unwrap();
+        let cold_withheld = sources_with_fake_credentials(denied_creds.clone());
+        create_backup_with_sources(
+            &area,
+            &blobs,
+            &protected,
+            out_withheld.path(),
+            "0.1.0",
+            &cold_withheld,
+        )
+        .expect("backup must succeed when model service is disabled or revoked");
     }
 }

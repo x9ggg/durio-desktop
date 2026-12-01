@@ -22,11 +22,15 @@ export function estimateTokensFromBytes(bytes: number): number {
   return Math.ceil(bytes / 4);
 }
 
-/** 格式化字节数与 `≈` token 估算（区分预览估算与实际注入估算）。 */
-export function formatBytesAndTokens(bytes: number, kind: 'preview' | 'injected'): string {
-  const tokens = estimateTokensFromBytes(bytes);
+/** 格式化字节数与给定 `≈` token 估算（优先采用宿主单源估算结果）。 */
+export function formatBytesAndKnownTokens(bytes: number, tokens: number, kind: 'preview' | 'injected'): string {
   const tag = kind === 'preview' ? '预览估算' : '实际注入估算';
   return `${bytes.toLocaleString('en-US')} 字节 · 约 ≈ ${tokens.toLocaleString('en-US')} tokens（${tag}）`;
+}
+
+/** 格式化字节数与 `≈` token 估算（区分预览估算与实际注入估算）。 */
+export function formatBytesAndTokens(bytes: number, kind: 'preview' | 'injected'): string {
+  return formatBytesAndKnownTokens(bytes, estimateTokensFromBytes(bytes), kind);
 }
 
 export type GlobalInstructionsNotice = {
@@ -45,8 +49,8 @@ export type GlobalInstructionsState = {
 };
 
 export type GlobalInstructionsAction =
-  | { type: 'beginLoad' }
-  | { type: 'finishLoad'; view: GlobalInstructionsView }
+  | { type: 'beginLoad'; background?: boolean }
+  | { type: 'finishLoad'; view: GlobalInstructionsView; preserveDirty?: boolean }
   | { type: 'failLoad'; error: unknown }
   | { type: 'editContent'; content: string }
   | { type: 'toggleEnabled'; enabled: boolean }
@@ -81,16 +85,21 @@ export function reduceGlobalInstructions(
 ): GlobalInstructionsState {
   switch (action.type) {
     case 'beginLoad':
-      return { ...state, loading: true, loadError: undefined };
-    case 'finishLoad':
+      return action.background ? state : { ...state, loading: true, loadError: undefined };
+    case 'finishLoad': {
+      const keepDirty =
+        Boolean(action.preserveDirty) &&
+        state.loaded !== undefined &&
+        (state.draftContent !== state.loaded.content || state.draftEnabled !== state.loaded.enabled);
       return {
         ...state,
         loading: false,
         loaded: action.view,
-        draftContent: action.view.content,
-        draftEnabled: action.view.enabled,
+        draftContent: keepDirty ? state.draftContent : action.view.content,
+        draftEnabled: keepDirty ? state.draftEnabled : action.view.enabled,
         loadError: undefined,
       };
+    }
     case 'failLoad':
       return {
         ...state,

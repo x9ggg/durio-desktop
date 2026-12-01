@@ -101,3 +101,44 @@ test('global instructions projection surfaces late-secret warning banner without
   assert.match(view.secretWarning, /拒绝注入/);
   assert.match(view.statusLine, /不会注入/);
 });
+
+test('background recheck after model service change surfaces secret warning without clobbering dirty draft', () => {
+  let state = initialGlobalInstructionsState();
+  state = reduceGlobalInstructions(state, {
+    type: 'finishLoad',
+    view: sampleView({ content: 'saved with sk-rotated', enabled: true }),
+  });
+
+  // 用户正在编辑未保存草稿。
+  state = reduceGlobalInstructions(state, { type: 'editContent', content: 'unsaved local edit' });
+  state = reduceGlobalInstructions(state, { type: 'toggleEnabled', enabled: false });
+
+  // 凭证登记触发后台重新核对：不闪烁 loading，保留未保存草稿，同时立刻呈现秘密告警。
+  state = reduceGlobalInstructions(state, { type: 'beginLoad', background: true });
+  assert.equal(state.loading, false);
+  state = reduceGlobalInstructions(state, {
+    type: 'finishLoad',
+    preserveDirty: true,
+    view: sampleView({
+      content: 'saved with sk-rotated',
+      enabled: true,
+      containsKnownSecret: true,
+      secretWarning: '已保存的全局指令命中当前已知的秘密',
+    }),
+  });
+  assert.equal(state.draftContent, 'unsaved local edit');
+  assert.equal(state.draftEnabled, false);
+  const proj = projectGlobalInstructions(state);
+  assert.equal(proj.dirty, true);
+  assert.match(proj.secretWarning ?? '', /已知的秘密/);
+
+  // 干净态下后台重新核对则同步更新草稿。
+  state = reduceGlobalInstructions(state, { type: 'resetDraft' });
+  state = reduceGlobalInstructions(state, {
+    type: 'finishLoad',
+    preserveDirty: true,
+    view: sampleView({ content: 'clean refreshed', enabled: false }),
+  });
+  assert.equal(state.draftContent, 'clean refreshed');
+  assert.equal(state.draftEnabled, false);
+});

@@ -138,6 +138,7 @@ function DevelopmentBanner() {
 function Started({ view }: { view: StartupView }) {
   const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
   const [globalInstructionsRevision, setGlobalInstructionsRevision] = useState(0);
+  const [modelSettingsRevision, setModelSettingsRevision] = useState(0);
   const globalInstructionsRef = useRef<HTMLElement | null>(null);
 
   const openGlobalInstructions = useCallback(() => {
@@ -167,15 +168,16 @@ function Started({ view }: { view: StartupView }) {
       {!view.blocked && (
         <>
           <GatewayPanel />
-          <ModelServicePanel />
+          <ModelServicePanel onChanged={() => setModelSettingsRevision((n) => n + 1)} />
           <GlobalInstructionsPanel
             panelRef={globalInstructionsRef}
+            recheckRevision={modelSettingsRevision}
             onChanged={() => setGlobalInstructionsRevision((n) => n + 1)}
           />
           <ToolchainPanel />
           <DataManagementPanel storeCorruption={storeCorruption} />
           <Workbench
-            globalInstructionsRevision={globalInstructionsRevision}
+            globalInstructionsRevision={globalInstructionsRevision + modelSettingsRevision}
             onOpenGlobalInstructions={openGlobalInstructions}
           />
         </>
