@@ -24,7 +24,7 @@ import {
 } from './projectView.ts';
 import { problemText } from './workspaceView.ts';
 
-export type QuickOpenMode = 'file' | 'project';
+export type QuickOpenMode = 'file' | 'project' | 'command';
 export type SearchScopeKind = 'currentWorkspace' | 'wholeProject';
 
 export type SearchContext = {
@@ -98,11 +98,17 @@ export type QuickOpenHost = {
 };
 
 export function quickOpenMode(query: string): QuickOpenMode {
-  return query.startsWith('#') ? 'project' : 'file';
+  if (query.startsWith('>')) return 'command';
+  if (query.startsWith('#')) return 'project';
+  return 'file';
 }
 
 export function quickOpenProjectFilter(query: string): string {
   return query.startsWith('#') ? query.slice(1).trimStart() : '';
+}
+
+export function quickOpenCommandFilter(query: string): string {
+  return query.startsWith('>') ? query.slice(1).trimStart() : '';
 }
 
 /** 快速打开最多显示的结果数。 */
@@ -337,9 +343,38 @@ export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenSt
     show: async (initialQuery = '') => {
       filesRequested = false;
       projectsRequested = false;
-      if (quickOpenMode(initialQuery) === 'project') {
+      const mode = quickOpenMode(initialQuery);
+      if (mode === 'command') {
         fileSeq += 1;
-        update({ shown: true, loading: false, query: initialQuery, stale: undefined, error: undefined });
+        projectSeq += 1;
+        const reset: Partial<QuickOpenState> = {
+          shown: true,
+          loading: false,
+          query: initialQuery,
+          files: undefined,
+          truncated: undefined,
+          unreadable: undefined,
+          skippedWorkspaces: undefined,
+          stale: undefined,
+          error: undefined,
+        };
+        if (state.projects !== undefined) reset.projects = undefined;
+        update(reset);
+        return;
+      }
+      if (mode === 'project') {
+        fileSeq += 1;
+        update({
+          shown: true,
+          loading: false,
+          query: initialQuery,
+          files: undefined,
+          truncated: undefined,
+          unreadable: undefined,
+          skippedWorkspaces: undefined,
+          stale: undefined,
+          error: undefined,
+        });
         await loadProjects();
         return;
       }
@@ -363,10 +398,11 @@ export function followQuickOpen(host: QuickOpenHost, render: (state: QuickOpenSt
     setQuery: (query: string) => {
       update({ query });
       if (!state.shown) return;
-      if (quickOpenMode(query) === 'project') {
+      const mode = quickOpenMode(query);
+      if (mode === 'project') {
         if (!projectsRequested) void loadProjects();
-      } else if (!filesRequested) {
-        void loadFiles();
+      } else if (mode === 'file') {
+        if (!filesRequested) void loadFiles();
       }
     },
     fileEvent: (event: FileWatchEvent) => {
@@ -437,6 +473,16 @@ export function quickOpenView(
   const mode = quickOpenMode(state.query);
   const scope = state.scope ?? 'currentWorkspace';
   const canToggleScope = !!state.multiWorkspace && !!state.projectId;
+  if (mode === 'command') {
+    return {
+      mode,
+      scope,
+      canToggleScope,
+      items: [],
+      projects: [],
+      status: '输入中文或英文关键词筛选工作台命令（↑↓ 选择，回车执行，Esc 关闭）',
+    };
+  }
   if (mode === 'project') {
     const bucket = state.projects;
     const allActive = sortActiveProjects(bucket?.items ?? []);
@@ -691,7 +737,59 @@ export function searchView(state: SearchState): {
   };
 }
 
-/** ⌘P：打开快速打开。 */
-export function isQuickOpenKey(event: { metaKey: boolean; key: string }): boolean {
-  return event.metaKey && event.key.toLowerCase() === 'p';
+export type QuickOpenShortcut = 'file' | 'command';
+
+export type ShortcutKeyEvent = {
+  metaKey: boolean;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  isComposing?: boolean;
+  key: string;
+};
+
+/** 统一快捷键判定（唯一来源）：⌘P 打开文件快速打开，⌘⇧P 打开工作台命令模式；忽略组合键与 IME 输入法组合态。 */
+export function quickOpenShortcut(event: ShortcutKeyEvent): QuickOpenShortcut | undefined {
+  if (event.isComposing || !event.metaKey || event.altKey || event.ctrlKey) return undefined;
+  if (event.key.toLowerCase() !== 'p') return undefined;
+  return event.shiftKey ? 'command' : 'file';
+}
+
+/** ⌘P：打开快速打开（文件模式），严格排除 ⌘⇧P 与其他修饰键。 */
+export function isQuickOpenKey(event: ShortcutKeyEvent): boolean {
+  return quickOpenShortcut(event) === 'file';
+}
+
+/** ⌘⇧P：打开快速打开（工作台命令模式 `>`）。 */
+export function isCommandPaletteKey(event: ShortcutKeyEvent): boolean {
+  return quickOpenShortcut(event) === 'command';
+}
+
+/** QuickOpen 自身对话框的标记属性，用于区分其他阻塞模态框。 */
+export const QUICK_OPEN_DIALOG_ATTR = 'data-quick-open-dialog';
+
+const BLOCKING_MODAL_SELECTOR = `[aria-modal="true"]:not([${QUICK_OPEN_DIALOG_ATTR}="true"]), dialog[open]:not([${QUICK_OPEN_DIALOG_ATTR}="true"])`;
+
+/** 检测页面此刻是否存在除 QuickOpen 之外的阻塞模态框（如退出确认、主机门控、克隆仓库等）。 */
+export function hasBlockingModalDialog(
+  root: { querySelector: (selector: string) => unknown } | null | undefined,
+): boolean {
+  if (!root) return false;
+  return Boolean(root.querySelector(BLOCKING_MODAL_SELECTOR));
+}
+
+/** 文件面板与主工作台共用的唯一快捷键分发入口；存在其他阻塞模态框时不抢占。 */
+export function dispatchQuickOpenShortcut(
+  event: ShortcutKeyEvent & { preventDefault: () => void },
+  options: {
+    blocked?: boolean;
+    open: (initialQuery: '' | '>') => void;
+  },
+): QuickOpenShortcut | undefined {
+  if (options.blocked) return undefined;
+  const shortcut = quickOpenShortcut(event);
+  if (!shortcut) return undefined;
+  event.preventDefault();
+  options.open(shortcut === 'command' ? '>' : '');
+  return shortcut;
 }

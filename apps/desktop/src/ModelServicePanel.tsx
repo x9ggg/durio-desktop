@@ -18,7 +18,13 @@ const FIELDS: Array<{ key: keyof Draft; label: string; placeholder: string; type
   { key: 'credential', label: '凭证', placeholder: '留空则保留钥匙串中已有的凭证', type: 'password' },
 ];
 
-export function ModelServicePanel({ onChanged }: { onChanged?: () => void } = {}) {
+export function ModelServicePanel({
+  panelRef,
+  onChanged,
+}: {
+  panelRef?: React.RefObject<HTMLElement | null>;
+  onChanged?: () => void;
+} = {}) {
   const [state, setState] = useState<ModelSettingsState>();
   const [error, setError] = useState<string>();
   const onChangedRef = useRef(onChanged);
@@ -45,7 +51,13 @@ export function ModelServicePanel({ onChanged }: { onChanged?: () => void } = {}
 
   const shown = modelServicePanel(state);
   return (
-    <section className="rounded-xl border border-line bg-raised p-5">
+    <section
+      ref={panelRef}
+      id="model-service-panel"
+      aria-label="模型服务"
+      tabIndex={-1}
+      className="rounded-xl border border-line bg-raised p-5 outline-none focus:ring-2 focus:ring-brand/40"
+    >
       <h2 className="mb-3 text-[15px] font-semibold text-primary">模型服务</h2>
       {shown.current ? (
         <Current view={shown.current} onChange={(change) => void panel.change(change)} />

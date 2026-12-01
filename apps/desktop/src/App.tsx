@@ -23,7 +23,7 @@ import { DataManagementPanel } from './DataManagementPanel.tsx';
 import { describeStoreCorruption, followStoreCorruption } from './dataManagementView.ts';
 import { HistorySearchPanel } from './HistorySearchPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
-import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
+import { FilesPanel, QuickOpenDialog, useFiles, type FilesPanelFocusRequest } from './FilesPanel.tsx';
 import { GlobalInstructionsPanel } from './GlobalInstructionsPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ProjectPage } from './ProjectPage.tsx';
@@ -39,7 +39,7 @@ import {
   type ProjectsController,
   type ProjectsState,
 } from './projectView.ts';
-import { ReviewPanel } from './ReviewPanel.tsx';
+import { ReviewPanel, type ReviewPanelFocusRequest } from './ReviewPanel.tsx';
 import type { ReviewSession } from './gitChangesView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
 import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
@@ -57,6 +57,11 @@ import {
   type StepState,
 } from './startupView.ts';
 import type { Tone } from './runView.ts';
+import {
+  buildWorkbenchCommandContext,
+  evaluateWorkbenchCommands,
+  type WorkbenchCommandHandlers,
+} from './workbenchCommandView.ts';
 import { activeWorkbench, workbenchPanel, type CurrentView } from './workspaceView.ts';
 
 export function App() {
@@ -141,14 +146,22 @@ function Started({ view }: { view: StartupView }) {
   const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
   const [globalInstructionsRevision, setGlobalInstructionsRevision] = useState(0);
   const [modelSettingsRevision, setModelSettingsRevision] = useState(0);
+  const modelServiceRef = useRef<HTMLElement | null>(null);
   const globalInstructionsRef = useRef<HTMLElement | null>(null);
+  const toolchainRef = useRef<HTMLElement | null>(null);
+  const dataManagementRef = useRef<HTMLElement | null>(null);
 
-  const openGlobalInstructions = useCallback(() => {
-    const el = globalInstructionsRef.current;
+  const focusTopPanel = useCallback((ref: React.RefObject<HTMLElement | null>) => {
+    const el = ref.current;
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.focus();
   }, []);
+
+  const openModelService = useCallback(() => focusTopPanel(modelServiceRef), [focusTopPanel]);
+  const openGlobalInstructions = useCallback(() => focusTopPanel(globalInstructionsRef), [focusTopPanel]);
+  const openToolchain = useCallback(() => focusTopPanel(toolchainRef), [focusTopPanel]);
+  const openDataManagement = useCallback(() => focusTopPanel(dataManagementRef), [focusTopPanel]);
 
   useEffect(() => {
     if (view.blocked) return;
@@ -170,16 +183,19 @@ function Started({ view }: { view: StartupView }) {
       {!view.blocked && (
         <>
           <GatewayPanel />
-          <ModelServicePanel onChanged={() => setModelSettingsRevision((n) => n + 1)} />
+          <ModelServicePanel panelRef={modelServiceRef} onChanged={() => setModelSettingsRevision((n) => n + 1)} />
           <GlobalInstructionsPanel
             panelRef={globalInstructionsRef}
             recheckRevision={modelSettingsRevision}
             onChanged={() => setGlobalInstructionsRevision((n) => n + 1)}
           />
-          <ToolchainPanel />
-          <DataManagementPanel storeCorruption={storeCorruption} />
+          <ToolchainPanel panelRef={toolchainRef} />
+          <DataManagementPanel panelRef={dataManagementRef} storeCorruption={storeCorruption} />
           <Workbench
             globalInstructionsRevision={globalInstructionsRevision + modelSettingsRevision}
+            onOpenModelService={openModelService}
+            onOpenToolchain={openToolchain}
+            onOpenDataManagement={openDataManagement}
             onOpenGlobalInstructions={openGlobalInstructions}
           />
         </>
@@ -398,6 +414,9 @@ export type WorkbenchProps = {
   topBarExtra?: ReactNode;
   renderProjectPage?: (project: ProjectView) => ReactNode;
   globalInstructionsRevision?: number;
+  onOpenModelService?: () => void;
+  onOpenToolchain?: () => void;
+  onOpenDataManagement?: () => void;
   onOpenGlobalInstructions?: () => void;
 };
 
@@ -406,17 +425,31 @@ export function Workbench({
   topBarExtra,
   renderProjectPage,
   globalInstructionsRevision = 0,
+  onOpenModelService,
+  onOpenToolchain,
+  onOpenDataManagement,
   onOpenGlobalInstructions,
 }: WorkbenchProps = {}) {
   const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
   const [viewMode, setViewMode] = useState<'workbench' | 'project' | 'history'>('workbench');
   const [erasureBanner, setErasureBanner] = useState<EraseProjectProjection>();
+  const [filesFocusRequest, setFilesFocusRequest] = useState<FilesPanelFocusRequest>();
+  const [reviewFocusRequest, setReviewFocusRequest] = useState<ReviewPanelFocusRequest>();
+  const [archivedFocusSeq, setArchivedFocusSeq] = useState(0);
+  const [historyFocusSeq, setHistoryFocusSeq] = useState(0);
+  const [addWorkspaceRequest, setAddWorkspaceRequest] = useState<{ projectId: string; seq: number }>();
   const [cloneDialog, setCloneDialog] = useState<{ open: boolean; defaultPlacement: ClonePlacementMode }>({
     open: false,
     defaultPlacement: 'newProject',
   });
   const openCloneDialog = useCallback((defaultPlacement: ClonePlacementMode = 'newProject') => {
     setCloneDialog({ open: true, defaultPlacement });
+  }, []);
+  const handleAddWorkspaceRequestHandled = useCallback((seq: number) => {
+    setAddWorkspaceRequest((prev) => (prev?.seq === seq ? undefined : prev));
+  }, []);
+  const handleHistoryFocusHandled = useCallback((seq: number) => {
+    setHistoryFocusSeq((prev) => (prev === seq ? 0 : prev));
   }, []);
   const projects = useMemo(
     () =>
@@ -511,10 +544,146 @@ export function Workbench({
         globalInstructionsRevision={globalInstructionsRevision}
         onOpenGlobalInstructions={onOpenGlobalInstructions}
         onCloneRepository={() => openCloneDialog(project.project.archivedAt === null ? 'addToProject' : 'newProject')}
+        addWorkspaceRequest={addWorkspaceRequest}
+        onAddWorkspaceRequestHandled={handleAddWorkspaceRequestHandled}
       />
     ));
   const showProjectPage = viewMode === 'project' && !!currentProject;
   const showHistorySearch = viewMode === 'history';
+  const workbenchVisible = !showProjectPage && !showHistorySearch;
+
+  const workbenchCommands = useMemo(
+    () =>
+      evaluateWorkbenchCommands(
+        buildWorkbenchCommandContext({
+          viewMode,
+          currentProject,
+          allProjects: projectsState.projects,
+          openingFolder: projectsState.opening,
+          treeState: files.tree,
+          editorState: editor.state,
+          git: files.git,
+          gitWorking: files.gitPanel.state.working,
+          topPanels: {
+            modelService: Boolean(onOpenModelService),
+            toolchain: Boolean(onOpenToolchain),
+            dataManagement: Boolean(onOpenDataManagement),
+            globalInstructions: Boolean(onOpenGlobalInstructions),
+          },
+        }),
+      ),
+    [
+      viewMode,
+      currentProject,
+      projectsState.projects,
+      projectsState.opening,
+      files.tree,
+      editor.state,
+      files.git,
+      files.gitPanel.state.working,
+      onOpenModelService,
+      onOpenToolchain,
+      onOpenDataManagement,
+      onOpenGlobalInstructions,
+    ],
+  );
+
+  const workbenchCommandHandlers: WorkbenchCommandHandlers = useMemo(
+    () => ({
+      'view.workbench': () => setViewMode('workbench'),
+      'view.project': () => {
+        if (currentProject) setViewMode('project');
+      },
+      'view.history': () => {
+        setViewMode('history');
+        setHistoryFocusSeq((seq) => seq + 1);
+      },
+      'panel.focusFileTree': () => {
+        setViewMode('workbench');
+        setFilesFocusRequest((prev) => ({ target: 'tree', seq: (prev?.seq ?? 0) + 1 }));
+      },
+      'panel.focusSearch': () => {
+        setViewMode('workbench');
+        setFilesFocusRequest((prev) => ({ target: 'search', seq: (prev?.seq ?? 0) + 1 }));
+      },
+      'panel.focusReplace': () => {
+        setViewMode('workbench');
+        setFilesFocusRequest((prev) => ({ target: 'replace', seq: (prev?.seq ?? 0) + 1 }));
+      },
+      'panel.modelService': () => onOpenModelService?.(),
+      'panel.toolchain': () => onOpenToolchain?.(),
+      'panel.dataManagement': () => onOpenDataManagement?.(),
+      'panel.globalInstructions': () => onOpenGlobalInstructions?.(),
+      'quickOpen.files': () => files.control.quick.setQuery(''),
+      'quickOpen.projects': () => files.control.quick.setQuery('#'),
+      'project.openFolder': () => void projects.openFolder(),
+      'project.cloneRepository': () => openCloneDialog('newProject'),
+      'project.addWorkspace': () => {
+        if (!currentProject || currentProject.project.archivedAt !== null) return;
+        setViewMode('project');
+        setAddWorkspaceRequest((prev) => ({
+          projectId: currentProject.project.id,
+          seq: (prev?.seq ?? 0) + 1,
+        }));
+      },
+      'project.viewArchived': () => setArchivedFocusSeq((seq) => seq + 1),
+      'editor.save': () => {
+        const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
+        if (activeTab?.file.content.kind !== 'text' || activeTab.file.content.readOnly !== null || activeTab.saving) {
+          return;
+        }
+        setViewMode('workbench');
+        editor.binding.save(activeTab.key);
+      },
+      'editor.closeTab': () => {
+        const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
+        if (!activeTab) return;
+        setViewMode('workbench');
+        editor.editor.close(activeTab.key);
+      },
+      'editor.toggleEol': () => {
+        const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
+        if (activeTab?.file.content.kind !== 'text' || activeTab.file.content.readOnly !== null) return;
+        const currentEol = activeTab.current?.eol ?? activeTab.file.content.eol;
+        setViewMode('workbench');
+        editor.binding.switchEol(activeTab.key, currentEol === 'crlf' ? 'lf' : 'crlf');
+      },
+      'git.refresh': () => {
+        void files.control.tree.refreshGit();
+        void files.control.git.refresh();
+      },
+      'git.init': () => {
+        setViewMode('workbench');
+        setReviewFocusRequest((prev) => ({ target: 'gitPanel', seq: (prev?.seq ?? 0) + 1 }));
+        void files.gitPanel.control.request({ kind: 'init' });
+      },
+      'git.focusCommitBox': () => {
+        setViewMode('workbench');
+        setReviewFocusRequest((prev) => ({ target: 'commitBox', seq: (prev?.seq ?? 0) + 1 }));
+      },
+      'git.openBranchPicker': () => {
+        setViewMode('workbench');
+        setReviewFocusRequest((prev) => ({ target: 'branchPicker', seq: (prev?.seq ?? 0) + 1 }));
+      },
+    }),
+    [
+      currentProject,
+      editor.binding,
+      editor.editor,
+      editor.state.active,
+      editor.state.tabs,
+      files.control.git,
+      files.control.quick,
+      files.control.tree,
+      files.gitPanel.control,
+      onOpenDataManagement,
+      onOpenGlobalInstructions,
+      onOpenModelService,
+      onOpenToolchain,
+      openCloneDialog,
+      projects,
+    ],
+  );
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
@@ -523,6 +692,7 @@ export function Workbench({
         controller={projects}
         onQuickSwitch={() => void files.control.quick.show('#')}
         onCloneRepository={() => openCloneDialog('newProject')}
+        archivedFocusSeq={archivedFocusSeq}
       />
       <div className="flex min-w-0 flex-col gap-6">
         <Panel title={currentProject ? currentProject.project.name : '工作台'}>
@@ -549,6 +719,13 @@ export function Workbench({
                 className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
               >
                 切换项目（⌘P #）
+              </button>
+              <button
+                type="button"
+                onClick={() => void files.control.quick.show('>')}
+                className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
+              >
+                命令（⌘⇧P）
               </button>
               <div role="tablist" aria-label="工作台视图" className="flex items-center gap-1">
                 <button
@@ -618,6 +795,8 @@ export function Workbench({
         {showHistorySearch && (
           <HistorySearchPanel
             currentProject={currentProject}
+            focusSeq={historyFocusSeq}
+            onFocusHandled={handleHistoryFocusHandled}
             onOpenHit={async (hit) => {
               if (hit.projectArchived) {
                 if (!(await projects.unarchiveProject(hit.projectId))) return;
@@ -635,12 +814,14 @@ export function Workbench({
             }}
           />
         )}
-        <div hidden={showProjectPage || showHistorySearch} className="flex min-w-0 flex-col gap-6">
+        <div hidden={!workbenchVisible} className="flex min-w-0 flex-col gap-6">
           <FilesPanel
             files={files}
             editor={editor.editor}
             onAttach={next.attach}
             onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
+            focusRequest={filesFocusRequest}
+            workbenchVisible={workbenchVisible}
           />
           <EditorPanel
             workspace={currentWorkspace}
@@ -694,6 +875,8 @@ export function Workbench({
             buffers={editor}
             draft={next}
             resolve={next.prefill}
+            focusRequest={reviewFocusRequest}
+            workbenchVisible={workbenchVisible}
           />
           <VerificationPanel
             workspace={currentWorkspace}
@@ -707,6 +890,8 @@ export function Workbench({
           files={files}
           editor={editor.editor}
           currentProjectId={currentProject?.project.id}
+          commands={workbenchCommands}
+          commandHandlers={workbenchCommandHandlers}
           onSwitchProject={(projectId) => void projects.switchProject(projectId)}
           onOpenFolder={() => void projects.openFolder()}
           onOpenFile={() => setViewMode('workbench')}

@@ -109,6 +109,10 @@ export type ProjectPageProps = {
   globalInstructionsRevision?: number;
   /** 可选：打开「克隆仓库…」对话框的入口回调（票 159）。 */
   onCloneRepository?: () => void;
+  /** 可选：外部入口（如命令面板 `>`）请求触发当前项目的「添加工作目录…」流程（票 160）。 */
+  addWorkspaceRequest?: { projectId: string; seq: number };
+  /** 通知外层已消费该次 `addWorkspaceRequest`，避免切换视图重挂后重复弹出目录选择器。 */
+  onAddWorkspaceRequestHandled?: (seq: number) => void;
   /** 可选：覆盖内置「工作目录」分节内容（便于测试或外层定制）。 */
   workspacesSection?: ReactNode;
   /** 可选：覆盖内置「危险区」分节内容（便于测试或外层定制）。 */
@@ -130,6 +134,8 @@ export function ProjectPage({
   onOpenGlobalInstructions,
   globalInstructionsRevision = 0,
   onCloneRepository,
+  addWorkspaceRequest,
+  onAddWorkspaceRequestHandled,
   workspacesSection,
   dangerZoneSection,
 }: ProjectPageProps) {
@@ -487,6 +493,8 @@ export function ProjectPage({
             onSwitchProject={onSwitchProject}
             onUnarchiveProject={onUnarchiveProject}
             onCloneRepository={onCloneRepository}
+            addWorkspaceRequest={addWorkspaceRequest}
+            onAddWorkspaceRequestHandled={onAddWorkspaceRequestHandled}
           />
         )}
       </section>
@@ -521,6 +529,8 @@ function ProjectWorkspacesSection({
   onSwitchProject,
   onUnarchiveProject,
   onCloneRepository,
+  addWorkspaceRequest,
+  onAddWorkspaceRequestHandled,
 }: {
   project: ProjectView;
   watchStatusesByWorkspace: Record<string, ProjectWatchStatus>;
@@ -529,6 +539,8 @@ function ProjectWorkspacesSection({
   onSwitchProject?: (projectId: string) => void | Promise<void>;
   onUnarchiveProject?: (projectId: string) => void | Promise<void>;
   onCloneRepository?: () => void;
+  addWorkspaceRequest?: { projectId: string; seq: number };
+  onAddWorkspaceRequestHandled?: (seq: number) => void;
 }) {
   const projectId = project.project.id;
   const externalWorkspacesKey = [
@@ -543,6 +555,9 @@ function ProjectWorkspacesSection({
   const loadEpochRef = useRef(0);
   const actionEpochRef = useRef(0);
   const skipNextSyncRef = useRef(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const handledAddSeqRef = useRef(0);
+  const handleAddWorkspaceRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     mountedRef.current = true;
@@ -651,6 +666,16 @@ function ProjectWorkspacesSection({
       dispatch({ type: 'failAdd', error });
     }
   };
+  handleAddWorkspaceRef.current = handleAddWorkspace;
+
+  useEffect(() => {
+    if (!addWorkspaceRequest || addWorkspaceRequest.projectId !== projectId) return;
+    if (handledAddSeqRef.current === addWorkspaceRequest.seq) return;
+    handledAddSeqRef.current = addWorkspaceRequest.seq;
+    onAddWorkspaceRequestHandled?.(addWorkspaceRequest.seq);
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    void handleAddWorkspaceRef.current();
+  }, [addWorkspaceRequest, onAddWorkspaceRequestHandled, projectId]);
 
   const handleRelocatePreview = async (workspaceId: string) => {
     if (busyAny) return;
@@ -728,7 +753,7 @@ function ProjectWorkspacesSection({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={sectionRef} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>

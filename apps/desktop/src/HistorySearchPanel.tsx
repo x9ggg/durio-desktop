@@ -21,9 +21,16 @@ import { LITERAL } from './literalInput.ts';
 export type HistorySearchPanelProps = {
   currentProject: ProjectView | null | undefined;
   onOpenHit: (hit: HistorySearchHit) => void | Promise<void>;
+  focusSeq?: number;
+  onFocusHandled?: (seq: number) => void;
 };
 
-export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchPanelProps) {
+export function HistorySearchPanel({
+  currentProject,
+  onOpenHit,
+  focusSeq = 0,
+  onFocusHandled,
+}: HistorySearchPanelProps) {
   const currentProjectId = currentProject?.project.id;
   const [state, setState] = useState<HistorySearchState>(() => initialHistorySearchState(Boolean(currentProjectId)));
   const [jumpError, setJumpError] = useState<string>();
@@ -31,6 +38,8 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
   const initialProjectRef = useRef(currentProjectId);
   const mountedRef = useRef(true);
   const jumpingRef = useRef(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const handledFocusSeqRef = useRef(0);
 
   const controller = useMemo(
     () =>
@@ -56,6 +65,14 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
   useEffect(() => {
     controller.setCurrentProject(currentProjectId);
   }, [controller, currentProjectId]);
+
+  useEffect(() => {
+    if (!focusSeq || handledFocusSeqRef.current === focusSeq) return;
+    handledFocusSeqRef.current = focusSeq;
+    onFocusHandled?.(focusSeq);
+    searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    searchInputRef.current?.focus();
+  }, [focusSeq, onFocusHandled]);
 
   const activeScope = effectiveScope(state.scope, currentProjectId);
   const modeNotice = describeSearchMode(state.result);
@@ -114,6 +131,7 @@ export function HistorySearchPanel({ currentProject, onOpenHit }: HistorySearchP
         }}
       >
         <input
+          ref={searchInputRef}
           type="search"
           aria-label="搜索历史关键词"
           value={state.query}

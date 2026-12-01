@@ -1,7 +1,7 @@
 // BranchPicker（票 97）：本地与远端跟踪分支、创建分支；切换先过未保存门控，被 Git 拒绝时列出阻塞文件。
 // 分组、标签、可用性与文案都来自 gitBranchView 的纯函数。
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GitBranches } from '@durio/protocol';
 import {
   branchFlow,
@@ -25,6 +25,7 @@ export function GitBranchPicker({
   panel,
   buffers,
   goCommit,
+  focusSeq = 0,
 }: {
   workspaceId: string;
   workspaceLabel?: string;
@@ -32,14 +33,33 @@ export function GitBranchPicker({
   panel: GitPanelControls;
   buffers: Buffers;
   goCommit: () => void;
+  focusSeq?: number;
 }) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const handledFocusSeqRef = useRef(0);
   const read = useBranches(workspaceId, git.status, panel.state.working);
   const view = branchPickerView(read.branches, panel.state.working);
   const title = workspaceLabel ? `${workspaceLabel} · ${view.title}` : view.title;
   const choose = (choice: 'save' | 'diskOnly' | 'cancel') =>
     void buffers.editor.resolveSend(choice, (key) => buffers.binding.snapshot(key));
+
+  useEffect(() => {
+    if (!focusSeq || handledFocusSeqRef.current === focusSeq) return;
+    handledFocusSeqRef.current = focusSeq;
+    const section = sectionRef.current;
+    if (!section) return;
+    section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const firstControl = section.querySelector<HTMLElement>('button:not(:disabled), input:not(:disabled)');
+    (firstControl ?? section).focus();
+  }, [focusSeq]);
+
   return (
-    <section className="mt-4 border-t border-line pt-3" aria-label="分支">
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      className="mt-4 rounded-md border-t border-line pt-3 outline-none focus:ring-2 focus:ring-brand/40"
+      aria-label="分支"
+    >
       <h3 className="text-sm font-medium text-primary">分支 · {title}</h3>
       <p role="status" className="mt-1 text-xs text-muted empty:hidden">
         {view.reason}

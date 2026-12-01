@@ -175,6 +175,12 @@ function useSessionReviews(
   return { batches, refresh };
 }
 
+/** 外部入口（如命令面板 `>`）请求聚焦改动面板中的提交框、分支切换器或 Git 操作区（票 160）。 */
+export type ReviewPanelFocusRequest = {
+  target: 'commitBox' | 'branchPicker' | 'gitPanel';
+  seq: number;
+};
+
 export function ReviewPanel({
   workspace,
   projectId,
@@ -187,6 +193,8 @@ export function ReviewPanel({
   buffers,
   draft,
   resolve,
+  focusRequest,
+  workbenchVisible = true,
 }: {
   workspace: WorkspaceView | null | undefined;
   projectId?: string;
@@ -199,12 +207,18 @@ export function ReviewPanel({
   buffers: Buffers;
   draft: TurnDraft;
   resolve: (draft: TurnDraft) => void;
+  focusRequest?: ReviewPanelFocusRequest;
+  workbenchVisible?: boolean;
 }) {
   const [notice, setNotice] = useState<Notice>();
   const [diff, setDiff] = useState<FileComparison>();
   const [scope, setScope] = useState('本会话批次改动');
   const [restored, setRestored] = useState<RestoreNotice>(NO_RESTORE);
   const [precheckText, setPrecheckText] = useState<string>();
+  const [commitFocus, setCommitFocus] = useState<{ workspaceId?: string; seq: number }>();
+  const [branchFocus, setBranchFocus] = useState<{ workspaceId?: string; seq: number }>();
+  const gitPanelRef = useRef<HTMLElement | null>(null);
+  const handledFocusSeqRef = useRef(0);
   const workspaceId = composerTarget(workspace).id;
   const activeProjectId = projectId ?? workspace?.workspace.projectId;
   const workspaceLabel = workspaceLabelFromPath(workspace?.workspace.rootPath);
@@ -278,6 +292,20 @@ export function ReviewPanel({
   };
   const progress = useGitInProgress(workspaceId, git.status, gitPanel.state.working);
   useEffect(() => setNotice((current) => noticeAfterDraftChange(current, draft)), [draft]);
+  useEffect(() => {
+    if (!focusRequest || !workbenchVisible) return;
+    if (handledFocusSeqRef.current === focusRequest.seq) return;
+    handledFocusSeqRef.current = focusRequest.seq;
+    if (focusRequest.target === 'commitBox') {
+      if (view.git) setScope('仓库未提交改动');
+      setCommitFocus({ workspaceId, seq: focusRequest.seq });
+    } else if (focusRequest.target === 'branchPicker') {
+      setBranchFocus({ workspaceId, seq: focusRequest.seq });
+    } else if (focusRequest.target === 'gitPanel') {
+      gitPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      gitPanelRef.current?.focus();
+    }
+  }, [focusRequest, view.git, workbenchVisible, workspaceId]);
   const shown = noticeView(notice);
 
   return (
@@ -358,8 +386,9 @@ export function ReviewPanel({
         workspace={workspace}
         batches={allBatches}
         tabs={buffers.state.tabs}
+        focusSeq={commitFocus && commitFocus.workspaceId === workspaceId ? commitFocus.seq : 0}
       />
-      <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} />
+      <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} panelRef={gitPanelRef} />
       {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
         <GitBranchPicker
           key={id}
@@ -369,6 +398,7 @@ export function ReviewPanel({
           panel={gitPanel}
           buffers={buffers}
           goCommit={() => setScope('仓库未提交改动')}
+          focusSeq={branchFocus && branchFocus.workspaceId === id ? branchFocus.seq : 0}
         />
       ))}
       {historyWorkspaces(workspaceId, view.gitReady).map((id) => (

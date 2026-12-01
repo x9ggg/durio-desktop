@@ -22,9 +22,10 @@ import { DOT, type Tone } from './runView.ts';
 export type DataManagementPanelProps = {
   /** 运行中已触发损坏停写保护态时由上层传入，锁定主界面备份／恢复入口并引导走顶部重启横幅（D2）。 */
   storeCorruption?: CoreStoreCorruption | null;
+  panelRef?: React.RefObject<HTMLElement | null>;
 };
 
-export function DataManagementPanel({ storeCorruption }: DataManagementPanelProps = {}) {
+export function DataManagementPanel({ storeCorruption, panelRef }: DataManagementPanelProps = {}) {
   const [state, dispatch] = useReducer(reduceDataManagement, undefined, initialDataManagementState);
   const mountedRef = useRef(true);
   const inFlightRef = useRef(false);
@@ -114,7 +115,13 @@ export function DataManagementPanel({ storeCorruption }: DataManagementPanelProp
   }
 
   return (
-    <section className="rounded-xl border border-line bg-raised p-5">
+    <section
+      ref={panelRef}
+      id="data-management-panel"
+      aria-label="数据管理"
+      tabIndex={-1}
+      className="rounded-xl border border-line bg-raised p-5 outline-none focus:ring-2 focus:ring-brand/40"
+    >
       <h2 className="mb-3 text-[15px] font-semibold text-primary">数据管理</h2>
 
       <div className="flex flex-col gap-3">
