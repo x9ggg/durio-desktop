@@ -236,7 +236,8 @@ fn revision_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RevisionRow> {
 }
 
 /// 最新修订及其服务的使用状态。
-fn latest(conn: &rusqlite::Connection) -> rusqlite::Result<Option<SavedModelSettings>> {
+/// 最新一条设置修订及其所属服务此刻的状态；没有任何修订时为 None。
+pub(crate) fn latest(conn: &rusqlite::Connection) -> rusqlite::Result<Option<SavedModelSettings>> {
     let found = conn
         .query_row(
             "SELECT revision, saved_at, label, base_url, model_id, credential_name, service_id

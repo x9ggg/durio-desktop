@@ -43,6 +43,7 @@ const GLOBAL_TABLES: &[&str] = &[
     "blob",
     "current_project",
     "exchange_rate",
+    "global_instructions",
     "model_service",
     "model_service_change",
     "model_settings",
@@ -100,6 +101,7 @@ const PROJECT_TABLES: &[&str] = &[
     "verification_gap_acceptance",
     "verification_plan",
     "workspace",
+    "workspace_instruction_override",
     "workspace_rule",
     "workspace_rule_set",
 ];
@@ -839,6 +841,7 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
 
     // 写入全局配置表（工具链、模型服务、价格规则、汇率、退出完成证明）—— 清除后必须逐字节不变。
     let global_tables_to_check = [
+        "global_instructions",
         "toolchain_tool",
         "toolchain_resource",
         "model_service",
@@ -853,7 +856,9 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
         let s = store.lock().unwrap();
         let vol = "00112233445566778899AABBCCDDEEFF";
         s.inject_failure_for_test(&format!(
-            "INSERT INTO toolchain_tool (kind, command_path, real_path, source, file_volume, file_object, file_size, file_modified_ns, registered_at)
+            "INSERT INTO global_instructions (id, content, enabled, updated_at)
+             VALUES (1, '请始终用简洁中文答复，绝不编造未验证结果', 1, 1000);
+             INSERT INTO toolchain_tool (kind, command_path, real_path, source, file_volume, file_object, file_size, file_modified_ns, registered_at)
              VALUES ('node', '/opt/node', '/opt/node', 'homebrew', X'{vol}', 1, 100, 10, 1000);
              INSERT INTO toolchain_resource (kind, position, path, dir_volume, dir_object)
              VALUES ('node', 0, '/opt', X'{vol}', 2);
@@ -932,6 +937,8 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
              INSERT INTO approval (id, run_id, tool_call_id, resources, purpose, rule_version, requested_at, expires_at, state, saved_as_rule, ended_at)
                VALUES ('appr-a', 'run-a', 'call-a', '[]', 'read', 0, 10002, 20000, 'approved', 1, 10003);
              INSERT INTO workspace_rule_set (workspace_id, version) VALUES ('{ws_a1}', 1);
+             INSERT INTO workspace_instruction_override (workspace_id, rel_path, enabled, updated_at)
+               VALUES ('{ws_a1}', 'AGENTS.md', 0, 10003), ('{ws_a2}', 'CLAUDE.md', 0, 10003);
              INSERT INTO workspace_rule (workspace_id, path, action, purpose, approval_id, saved_at)
                VALUES ('{ws_a1}', '/tmp/ext', 'read', 'read', 'appr-a', 10003);
              INSERT INTO run_event (run_id, seq, kind, digest, received_at) VALUES ('run-a', 1, 'started', 'd', 10000);
@@ -1013,7 +1020,9 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
              INSERT INTO command_receipt (scope, idempotency_key, content_sha256, operation_id, accepted_at)
                VALUES ('startRun', 'key-b-start', 'sha-b', 'run-b', 1000);
              INSERT INTO project_tab_layout (project_id, tabs_json, active_key, updated_at)
-               VALUES ('{project_b}', '[]', NULL, 1018);",
+               VALUES ('{project_b}', '[]', NULL, 1018);
+             INSERT INTO workspace_instruction_override (workspace_id, rel_path, enabled, updated_at)
+               VALUES ('{ws_b}', 'AGENTS.md', 0, 1019);",
             ws_a1 = ws_a1.id,
             ws_a2 = ws_a2.id,
             ws_b = ws_b.id,

@@ -26,8 +26,11 @@ import {
   type RemoveWorkspace,
   type ResyncCause,
   type StorageUsage,
+  type WorkspaceInstructionsView,
 } from '@durio/protocol';
 import type { Editor } from './editorView.ts';
+import { workspaceRootLabels } from './fileTreeView.ts';
+import { isInstructionWatchEvent, projectWorkspaceInstructions } from './instructionsManagementView.ts';
 import { LITERAL } from './literalInput.ts';
 import {
   confirmProjectErasure,
@@ -100,6 +103,10 @@ export type ProjectPageProps = {
   onProjectErased?: (outcome: Extract<EraseProjectOutcome, { outcome: 'erased' }>) => void | Promise<void>;
   /** 可选：跳转到工作台 Verification 面板的入口回调。 */
   onOpenVerification?: () => void;
+  /** 可选：跳转到顶层全局「指令」面板的入口回调（票 155）。 */
+  onOpenGlobalInstructions?: () => void;
+  /** 可选：顶层全局指令保存后的修订号，用于自动刷新「说明文件与规则」摘要（票 155）。 */
+  globalInstructionsRevision?: number;
   /** 可选：覆盖内置「工作目录」分节内容（便于测试或外层定制）。 */
   workspacesSection?: ReactNode;
   /** 可选：覆盖内置「危险区」分节内容（便于测试或外层定制）。 */
@@ -118,6 +125,8 @@ export function ProjectPage({
   onUnarchiveProject,
   onProjectErased,
   onOpenVerification,
+  onOpenGlobalInstructions,
+  globalInstructionsRevision = 0,
   workspacesSection,
   dangerZoneSection,
 }: ProjectPageProps) {
@@ -443,6 +452,21 @@ export function ProjectPage({
         )}
       </section>
 
+      {/* 说明文件与规则管理分节（票 155）：全局指令直达、Workspace 总开关、根说明文件优先级与按文件启停、按需说明文件及票 156 规则预留槽 */}
+      <section
+        aria-label="说明文件与规则"
+        data-section="instructions"
+        className="rounded-xl border border-line bg-raised p-5"
+      >
+        <ProjectInstructionsSection
+          key={project.project.id}
+          project={project}
+          globalInstructionsRevision={globalInstructionsRevision}
+          onOpenGlobalInstructions={onOpenGlobalInstructions}
+          onWorkspaceMasterChanged={handleWorkspacesMutated}
+        />
+      </section>
+
       {/* 工作目录分节（票 145、148、149）：添加／重复归属切换／重定位（Q3）／说明文件开关／移除（Q6） */}
       <section aria-label="工作目录" data-section="workspaces" className="rounded-xl border border-line bg-raised p-5">
         {workspacesSection ? (
@@ -512,6 +536,7 @@ function ProjectWorkspacesSection({
   const mountedRef = useRef(true);
   const loadEpochRef = useRef(0);
   const actionEpochRef = useRef(0);
+  const skipNextSyncRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -559,6 +584,20 @@ function ProjectWorkspacesSection({
     void externalWorkspacesKey;
     void refreshWorkspaces();
   }, [refreshWorkspaces, externalWorkspacesKey]);
+
+  useEffect(() => {
+    const onInstructionsChanged = () => {
+      if (skipNextSyncRef.current) {
+        skipNextSyncRef.current = false;
+        return;
+      }
+      void refreshWorkspaces();
+    };
+    window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onInstructionsChanged);
+    return () => {
+      window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onInstructionsChanged);
+    };
+  }, [refreshWorkspaces]);
 
   const busyAny = state.busy !== 'idle';
 
@@ -654,6 +693,7 @@ function ProjectWorkspacesSection({
       });
       if (!mountedRef.current || actionEpochRef.current !== token) return;
       dispatch({ type: 'finishToggleInstructions', updated });
+      skipNextSyncRef.current = true;
       window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
       await onWorkspacesMutated();
     } catch (error: unknown) {
@@ -1496,5 +1536,377 @@ function ProvenanceMeta({ sourceFile, identifiedAtText }: { sourceFile: string |
     <span className="ml-2 font-sans text-[11px] text-muted">
       {sourceFile ? `来源 ${sourceFile} · ${identifiedAtText}` : identifiedAtText}
     </span>
+  );
+}
+
+/** 项目页「说明文件与规则」分节（票 155）：共享宿主统一根说明解析入口，并预留票 156 规则文件子区。 */
+function ProjectInstructionsSection({
+  project,
+  globalInstructionsRevision,
+  onOpenGlobalInstructions,
+  onWorkspaceMasterChanged,
+}: {
+  project: ProjectView;
+  globalInstructionsRevision: number;
+  onOpenGlobalInstructions?: () => void;
+  onWorkspaceMasterChanged: () => void | Promise<void>;
+}) {
+  const defaultWorkspaceId = project.activeWorkspace?.workspace.id ?? project.workspaces[0]?.workspace.id ?? '';
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(defaultWorkspaceId);
+  const [rawView, setRawView] = useState<WorkspaceInstructionsView>();
+  const [loading, setLoading] = useState(false);
+  const [busyKey, setBusyKey] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [syncRevision, setSyncRevision] = useState(0);
+  const mountedRef = useRef(true);
+  const epochRef = useRef(0);
+  const loadSeqRef = useRef(0);
+  const toggleSeqRef = useRef(0);
+  const busyRef = useRef(false);
+  const skipNextSyncRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const onExternalToggle = () => {
+      if (skipNextSyncRef.current) {
+        skipNextSyncRef.current = false;
+        return;
+      }
+      setSyncRevision((n) => n + 1);
+    };
+    window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onExternalToggle);
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onExternalToggle);
+    };
+  }, []);
+
+  // 当项目内工作目录列表或默认活动目录变化且当前选中项不再存在时，自动切回有效目录。
+  const effectiveWorkspaceId = project.workspaces.some((w) => w.workspace.id === selectedWorkspaceId)
+    ? selectedWorkspaceId
+    : defaultWorkspaceId;
+  const selectedWorkspaceRef = useRef(effectiveWorkspaceId);
+  selectedWorkspaceRef.current = effectiveWorkspaceId;
+
+  const workspaceLabels = useMemo(
+    () => workspaceRootLabels(project.workspaces.map((w) => ({ id: w.workspace.id, rootPath: w.workspace.rootPath }))),
+    [project.workspaces],
+  );
+
+  const refresh = useCallback(async () => {
+    const wsId = effectiveWorkspaceId;
+    if (!wsId) {
+      epochRef.current += 1;
+      loadSeqRef.current += 1;
+      setLoading(false);
+      setRawView(undefined);
+      setError(undefined);
+      return;
+    }
+    const epoch = ++epochRef.current;
+    const loadSeq = ++loadSeqRef.current;
+    setLoading(true);
+    setError(undefined);
+    try {
+      const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
+        workspaceId: wsId,
+      });
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      if (next.workspaceId !== wsId) return;
+      setRawView(next);
+    } catch (err: unknown) {
+      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      setError(`读取说明文件视图失败：${String(err)}`);
+    } finally {
+      if (mountedRef.current && loadSeqRef.current === loadSeq) {
+        setLoading(false);
+      }
+    }
+  }, [effectiveWorkspaceId]);
+
+  useEffect(() => {
+    void globalInstructionsRevision;
+    void syncRevision;
+    void refresh();
+  }, [refresh, globalInstructionsRevision, syncRevision]);
+
+  useEffect(() => {
+    if (!effectiveWorkspaceId) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleRefresh = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (active) setSyncRevision((n) => n + 1);
+      }, 150);
+    };
+    const unlistenPromise = listen<FileWatchEvent>(EVENT_FILE_WATCH, (event) => {
+      if (!active) return;
+      if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId)) return;
+      scheduleRefresh();
+    });
+    return () => {
+      active = false;
+      if (timer !== undefined) clearTimeout(timer);
+      void unlistenPromise.then((fn) => fn());
+    };
+  }, [effectiveWorkspaceId]);
+
+  const handleToggleMaster = async (enabled: boolean) => {
+    const wsId = effectiveWorkspaceId;
+    if (!wsId || busyRef.current || busyKey) return;
+    busyRef.current = true;
+    const toggleSeq = ++toggleSeqRef.current;
+    epochRef.current += 1;
+    setBusyKey('master');
+    setError(undefined);
+    try {
+      await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+        workspaceId: wsId,
+        enabled,
+      });
+      if (!mountedRef.current) return;
+      skipNextSyncRef.current = true;
+      window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
+      await onWorkspaceMasterChanged();
+      if (!mountedRef.current || selectedWorkspaceRef.current !== wsId) return;
+      // 变更落盘后再推进读取代次，使切换期间并发触发的旧 refresh 无法覆盖最新视图。
+      const readEpoch = ++epochRef.current;
+      const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
+        workspaceId: wsId,
+      });
+      if (!mountedRef.current || epochRef.current !== readEpoch || selectedWorkspaceRef.current !== wsId) return;
+      if (next.workspaceId === wsId) setRawView(next);
+    } catch (err: unknown) {
+      if (mountedRef.current && toggleSeqRef.current === toggleSeq && selectedWorkspaceRef.current === wsId) {
+        setError(`更新工作目录说明文件总开关失败：${String(err)}`);
+      }
+    } finally {
+      if (toggleSeqRef.current === toggleSeq) {
+        busyRef.current = false;
+        if (mountedRef.current) setBusyKey(undefined);
+      }
+    }
+  };
+
+  const handleToggleFile = async (relPath: string, enabled: boolean) => {
+    const wsId = effectiveWorkspaceId;
+    if (!wsId || busyRef.current || busyKey) return;
+    busyRef.current = true;
+    const toggleSeq = ++toggleSeqRef.current;
+    const epoch = ++epochRef.current;
+    setBusyKey(relPath);
+    setError(undefined);
+    try {
+      const updated = await invoke<WorkspaceInstructionsView>('set_workspace_instruction_file_enabled', {
+        workspaceId: wsId,
+        relPath,
+        enabled,
+      });
+      if (!mountedRef.current || selectedWorkspaceRef.current !== wsId) return;
+      if (epochRef.current === epoch) {
+        if (updated.workspaceId === wsId) setRawView(updated);
+      } else {
+        // 切换期间有并发 refresh 推进了 epoch（可能读到变更前快照），补一次尾随刷新以收敛到最新状态。
+        void refresh();
+      }
+    } catch (err: unknown) {
+      if (mountedRef.current && toggleSeqRef.current === toggleSeq && selectedWorkspaceRef.current === wsId) {
+        setError(`更新 ${relPath} 开关失败：${String(err)}`);
+      }
+    } finally {
+      if (toggleSeqRef.current === toggleSeq) {
+        busyRef.current = false;
+        if (mountedRef.current) setBusyKey(undefined);
+      }
+    }
+  };
+
+  const view = useMemo(() => (rawView ? projectWorkspaceInstructions(rawView) : undefined), [rawView]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-[15px] font-semibold text-primary">说明文件与规则</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            与 Turn 上下文准备、Verification Plan 共享同一说明文件解析入口；展示加载顺序、覆盖关系、截断与预览估算。
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {project.workspaces.length > 1 && (
+            <label className="flex items-center gap-1.5 text-xs text-body">
+              <span>工作目录：</span>
+              <select
+                aria-label="选择说明文件管理工作目录"
+                value={effectiveWorkspaceId}
+                disabled={Boolean(busyKey)}
+                onChange={(e) => setSelectedWorkspaceId(e.target.value)}
+                className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary disabled:opacity-40"
+              >
+                {project.workspaces.map((ws) => (
+                  <option key={ws.workspace.id} value={ws.workspace.id}>
+                    {workspaceLabels.get(ws.workspace.id) ?? ws.workspace.rootPath}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            disabled={loading || Boolean(busyKey)}
+            onClick={() => void refresh()}
+            className={BUTTON}
+          >
+            {loading ? '正在刷新…' : '刷新清单'}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs break-all text-err">
+          {error}
+        </p>
+      )}
+
+      {!effectiveWorkspaceId ? (
+        <p className="text-xs text-muted">当前项目没有活动的工作目录；添加工作目录后可管理其说明文件。</p>
+      ) : !view ? (
+        <p className="text-xs text-muted">正在读取说明文件清单…</p>
+      ) : (
+        <div className="flex flex-col gap-3 text-xs">
+          {/* 1. 全局指令摘要与直达入口 */}
+          <div className="rounded-lg border border-line bg-subtle p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[view.globalInstructions.tone]}`} />
+                <span className="font-medium text-primary">全局指令（应用顶层）</span>
+                <span className={`font-medium ${TONE_TEXT[view.globalInstructions.tone]}`}>
+                  {view.globalInstructions.badge}
+                </span>
+              </div>
+              {onOpenGlobalInstructions && (
+                <button type="button" onClick={onOpenGlobalInstructions} className={BUTTON}>
+                  前往全局指令面板
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-body">{view.globalInstructions.statusNote}</p>
+            {view.globalInstructions.estimateText && (
+              <p className="mt-1 font-mono text-muted">{view.globalInstructions.estimateText}</p>
+            )}
+            {view.globalInstructions.secretWarning && (
+              <p role="alert" className="mt-1.5 font-medium text-err">
+                {view.globalInstructions.secretWarning}
+              </p>
+            )}
+          </div>
+
+          {/* 2. Workspace 总开关与根说明文件列表 */}
+          <div className="rounded-lg border border-line bg-subtle p-3.5">
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                aria-label={`切换 ${view.workspaceLabel} 说明文件总开关`}
+                checked={view.masterEnabled}
+                disabled={Boolean(busyKey)}
+                onChange={(e) => void handleToggleMaster(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span className="flex flex-col">
+                <span className="font-medium text-primary">
+                  {view.masterStatusText}
+                  {busyKey === 'master' ? '（保存中…）' : ''}
+                </span>
+                <span className="text-muted">{view.masterDetailText}</span>
+              </span>
+            </label>
+
+            <ul className="mt-3 flex flex-col gap-2">
+              {view.rootFiles.map((file) => (
+                <li
+                  key={file.relPath}
+                  data-instruction-file={file.relPath}
+                  className="rounded-md border border-line bg-raised p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[file.tone]}`} />
+                      <span className="rounded border border-line bg-subtle px-1.5 py-0.5 text-[11px] text-muted">
+                        {file.loadOrderLabel}
+                      </span>
+                      <span className="font-mono font-medium text-primary">{file.relPath}</span>
+                      <span className={`font-medium ${TONE_TEXT[file.tone]}`}>{file.stateLabel}</span>
+                      {file.truncatedBadge && (
+                        <span className="rounded border border-active/40 bg-subtle px-1.5 py-0.5 text-[11px] text-active">
+                          {file.truncatedBadge}
+                        </span>
+                      )}
+                    </div>
+                    <label className="flex cursor-pointer items-center gap-1.5 text-body">
+                      <input
+                        type="checkbox"
+                        aria-label={`启用 ${file.relPath}`}
+                        checked={file.enabled}
+                        disabled={!file.canToggle || Boolean(busyKey)}
+                        onChange={(e) => void handleToggleFile(file.relPath, e.target.checked)}
+                      />
+                      <span>
+                        {file.enabled ? '单文件已启用' : '单文件已停用'}
+                        {busyKey === file.relPath ? '（保存中…）' : ''}
+                      </span>
+                    </label>
+                  </div>
+                  <p className="mt-1 text-body">{file.reason}</p>
+                  {file.sizeSummary && <p className="mt-1 font-mono text-muted">{file.sizeSummary}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* 3. 按需说明文件列表（根 README.md 与子目录 AGENTS.md / CLAUDE.md） */}
+          <div className="rounded-lg border border-line bg-subtle p-3.5">
+            <p className="font-medium text-primary">按需说明文件（不自动注入每轮 Turn）</p>
+            {view.onDemandFiles.length === 0 ? (
+              <p className="mt-1 text-muted">未发现根 README.md 或子目录说明文件。</p>
+            ) : (
+              <ul className="mt-2 flex flex-col gap-1.5">
+                {view.onDemandFiles.map((file) => (
+                  <li
+                    key={file.relPath}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2.5 py-1.5"
+                  >
+                    <span className="font-mono break-all text-primary">{file.relPath}</span>
+                    <span className="text-muted">
+                      {file.note}
+                      {file.sizeText ? ` · ${file.sizeText}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {view.onDemandTruncated && (
+              <p className="mt-1.5 text-active">目录规模较大，按需说明文件列表已按上限截断。</p>
+            )}
+            {view.scanWarnings.length > 0 && (
+              <ul className="mt-1.5 list-disc pl-4 text-active">
+                {view.scanWarnings.map((warning) => (
+                  <li key={warning} className="break-all">
+                    {warning}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* 4. 规则文件预留子区（票 156 挂接点） */}
+          <div data-subsection="rules-slot" className="rounded-lg border border-dashed border-line bg-subtle p-3.5">
+            <p className="font-medium text-primary">{view.rulesSlot.title}</p>
+            <p className="mt-1 text-muted">{view.rulesSlot.description}</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

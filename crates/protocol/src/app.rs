@@ -2700,20 +2700,28 @@ pub struct ContextItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub workspace_label: Option<String>,
-    /// 相对来源 Workspace 根目录的路径；项目事实没有单一路径，为 None。
+    /// 相对来源 Workspace 根目录的路径；项目事实与全局指令没有工作目录路径，为 None。
     pub path: Option<String>,
     /// 选区的行范围（含两端）；整个文件为 None。
     pub lines: Option<LineRange>,
     /// 读取时的磁盘版本；没有读到文件时为 None。
     pub version: Option<FileVersion>,
     pub state: ContextState,
+    /// 按路径触发本项上下文的工作目录相对路径（如规则文件按路径命中时的触发路径，票 155 建表预留）；无触发路径或历史记录为 None。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub trigger_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ContextRole {
+    /// 应用顶层全局指令（跨所有项目生效，严格先于目标 Workspace 根说明文件注入，票 155）。
+    GlobalInstructions,
     /// Workspace 根说明文件（`AGENTS.md`，没有时为 `CLAUDE.md`）。
     InstructionFile,
+    /// Workspace 规则文件（`.durio/rules/*.md`，结构由票 155 预留、解析与注入由票 156 承接）。
+    RuleFile,
     /// 为命令发现与包管理器选择读取的项目清单（`package.json`、锁文件），只读取、不执行。
     ProjectManifest,
     /// 宿主从项目清单得出、交给模型的项目事实。
@@ -4367,4 +4375,177 @@ pub struct StoreIntegrityReport {
 pub struct FreshStoreCreated {
     /// 被移旁保留的原受损核心库目录路径；若原核心库文件均已不存在则为 `None`。
     pub replaced: Option<String>,
+}
+
+// —— 票 155：全局指令、按文件说明开关与说明文件管理页 ——
+
+/// 应用顶层全局指令的只读视图（票 155）：跨所有项目生效，随完整备份快照导出，
+/// 不受项目彻底清除或 Workspace 移除影响。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalInstructionsView {
+    /// 全局指令正文（UTF-8）。
+    pub content: String,
+    /// 是否启用全局指令注入。
+    pub enabled: bool,
+    /// 最近一次保存时刻（UTC 毫秒）；尚未保存过时为 None。
+    #[ts(type = "number | null")]
+    pub updated_at: Option<i64>,
+    /// 正文 UTF-8 字节数。
+    #[ts(type = "number")]
+    pub bytes: u64,
+    /// 全局指令正文上限（UTF-8 字节数，独立 32 KiB 预算）。
+    #[ts(type = "number")]
+    pub max_bytes: u64,
+    /// 按单源估算规则由 UTF-8 字节数换算的 `≈` token 估算值。
+    #[ts(type = "number")]
+    pub estimated_tokens: u64,
+    /// 已保存正文当前是否命中宿主已知秘密（覆盖「先存全局指令、后登记凭证」场景）。
+    pub contains_known_secret: bool,
+    /// 命中已知秘密时的明确处理提示（不含秘密原文）；未命中时为 None。
+    pub secret_warning: Option<String>,
+}
+
+/// 保存应用顶层全局指令的请求（票 155）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveGlobalInstructions {
+    pub content: String,
+    pub enabled: bool,
+}
+
+/// 拒绝保存全局指令的原因（票 155）；拒绝时核心库零改动。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveGlobalInstructionsRefusal {
+    /// 正文超过 32 KiB（UTF-8）上限。
+    TooLarge {
+        #[ts(type = "number")]
+        bytes: u64,
+        #[ts(type = "number")]
+        max_bytes: u64,
+    },
+    /// 正文命中宿主当前已知秘密（含待确认与已确认集合），拒绝保存以防凭证落入核心库、提示词或完整备份。
+    ContainsKnownSecret { detail: String },
+    /// 核心库写入失败或处于损坏停写保护态。
+    Store { detail: String },
+}
+
+/// 保存应用顶层全局指令的结果（票 155）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SaveGlobalInstructionsOutcome {
+    Saved {
+        view: GlobalInstructionsView,
+    },
+    Refused {
+        reason: SaveGlobalInstructionsRefusal,
+    },
+}
+
+/// 目标 Workspace 根说明文件在当前规则下的生效结论（票 155，单源解析器产出）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RootInstructionEffectiveState {
+    /// 下次 Turn 将注入模型上下文（同时供 Verification Plan 读取）。
+    WillLoad,
+    /// 文件存在，但按规则不加载（工作目录总开关关闭、单文件停用、或已被更高优先级根说明文件覆盖）。
+    NotLoaded,
+    /// 工作目录根下不存在该文件。
+    Absent,
+    /// 文件存在但无法读取（超限、非 UTF-8、越界或命中已知秘密），Turn 准备将记为 Missing。
+    Missing,
+}
+
+/// Workspace 根说明文件（`AGENTS.md` 或 `CLAUDE.md`）的只读管理条目（票 155）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RootInstructionFileView {
+    /// 相对 Workspace 根目录的路径（`AGENTS.md` 或 `CLAUDE.md`）。
+    pub rel_path: String,
+    /// 存在优先顺序（1 = `AGENTS.md`，2 = `CLAUDE.md`）。
+    pub load_order: u32,
+    /// 磁盘上是否存在该路径（含不可读的损坏或越界条目）。
+    pub present: bool,
+    /// 单文件启停开关（来自 `workspace_instruction_override`，默认 true）。
+    pub enabled: bool,
+    /// 按统一解析入口得出的当前生效结论。
+    pub effective_state: RootInstructionEffectiveState,
+    /// 覆盖关系、停用原因或读取失败原因说明。
+    pub reason: String,
+    /// 原始文件 UTF-8 字节数（成功读到文本时）。
+    #[ts(type = "number | null")]
+    pub bytes: Option<u64>,
+    /// 预计注入字节数（受独立 32 KiB 上限约束；仅 `WillLoad` 时非空）。
+    #[ts(type = "number | null")]
+    pub injected_bytes: Option<u64>,
+    /// 注入时是否会按 32 KiB 上限截断。
+    pub truncated: bool,
+    /// 预计注入的 `≈` token 估算（预览估算；仅 `WillLoad` 时非空）。
+    #[ts(type = "number | null")]
+    pub estimated_tokens: Option<u64>,
+}
+
+/// Workspace 内的按需说明文件条目（根 `README.md` 与子目录 `AGENTS.md`/`CLAUDE.md`，票 155）：
+/// 不自动注入每轮 Turn，由模型或用户在需要时读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct OnDemandInstructionFile {
+    /// 相对 Workspace 根目录的路径。
+    pub rel_path: String,
+    /// 分类说明（如「项目根 README · 需要时读取」「子目录说明文件 · 需要时读取」）。
+    pub note: String,
+    /// 文件大小（字节，能观测到时）。
+    #[ts(type = "number | null")]
+    pub bytes: Option<u64>,
+}
+
+/// 项目页「说明文件与规则」分节展示的全局指令摘要（票 155）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalInstructionsSummary {
+    pub enabled: bool,
+    pub has_content: bool,
+    #[ts(type = "number")]
+    pub bytes: u64,
+    #[ts(type = "number")]
+    pub estimated_tokens: u64,
+    pub contains_known_secret: bool,
+    pub secret_warning: Option<String>,
+    /// 相对 Workspace 根说明文件的生效说明。
+    pub status_note: String,
+}
+
+/// 项目页「说明文件与规则」分节针对单个 Workspace 的只读视图（票 155）。
+/// 根说明文件生效结论与 Turn 准备、Verification Plan 共享同一单源解析入口。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceInstructionsView {
+    pub workspace_id: String,
+    pub workspace_label: String,
+    pub workspace_root: String,
+    pub directory: DirectoryState,
+    /// 工作目录说明文件总开关（`!instructions_disabled`）；关闭时跳过项目根说明文件，但全局指令照常生效。
+    pub master_enabled: bool,
+    /// 应用顶层全局指令摘要（附直达顶层面板入口）。
+    pub global_instructions: GlobalInstructionsSummary,
+    /// 根说明文件按存在优先顺序排列的清单（`AGENTS.md` 优先于 `CLAUDE.md`）。
+    pub root_files: Vec<RootInstructionFileView>,
+    /// 按需说明文件清单（根 `README.md` 与子目录 `AGENTS.md`/`CLAUDE.md`）。
+    pub on_demand_files: Vec<OnDemandInstructionFile>,
+    /// 按需说明文件扫描是否因目录规模上限而提前截断。
+    pub on_demand_truncated: bool,
+    /// 扫描期间未能读取的路径告警。
+    pub scan_warnings: Vec<String>,
+    /// 单份说明文件与全局指令各自的独立注入上限（32 KiB）。
+    #[ts(type = "number")]
+    pub byte_limit: u64,
 }

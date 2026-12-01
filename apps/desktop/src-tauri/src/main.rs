@@ -15,6 +15,7 @@ mod git_read;
 mod host;
 mod identification;
 mod instance;
+mod instructions;
 mod ledger;
 mod lifecycle;
 mod maintenance;
@@ -62,18 +63,19 @@ use durio_protocol::app::{
     CopyChoice, CoreStoreCorruption, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
     EraseProjectOutcome, FileDiff, FileOperation, FileOperationOutcome, FreshStoreCreated,
     FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision,
-    GatewayStatusUpdate, HistoryGap, HistorySearchQuery, HistorySearchResult, ListDirectory,
-    ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
-    NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
-    ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState, ProjectWorkspaceView,
-    RecoveredDraft, RegisterToolchain, RelocateConfirmation, RelocateWorkspace, RemoveWorkspace,
-    RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunPage,
-    RunReadiness, RunSelection, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings,
-    SaveOutcome, SaveProjectTabs, SearchOutcome, SearchQuery, SearchScope, SnapshotRestoreOptions,
-    SnapshotRestored, StartupProgress, StartupReport, StopAnswer, StorageUsage,
-    StoreIntegrityReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
-    TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace, WorkspaceRules,
-    WorkspaceView,
+    GatewayStatusUpdate, GlobalInstructionsView, HistoryGap, HistorySearchQuery,
+    HistorySearchResult, ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged,
+    ModelSettings, ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace,
+    PriceBook, PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout, ProjectView,
+    ProjectWatchState, ProjectWorkspaceView, RecoveredDraft, RegisterToolchain,
+    RelocateConfirmation, RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome,
+    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
+    SaveAs, SaveAsOutcome, SaveFile, SaveGlobalInstructions, SaveGlobalInstructionsOutcome,
+    SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome, SearchQuery, SearchScope,
+    SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
+    StorageUsage, StoreIntegrityReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace,
+    WorkspaceInstructionsView, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::identification::ProjectIdentification;
@@ -631,6 +633,46 @@ async fn set_workspace_instructions_enabled(
 ) -> Result<ProjectWorkspaceView, String> {
     let workbench = host.workbench.clone();
     off_main(move || workbench.set_workspace_instructions_enabled(&workspace_id, enabled)).await?
+}
+
+/// 读取应用顶层全局指令视图与已知秘密核查告警（票 155）。
+#[tauri::command]
+async fn global_instructions(host: State<'_, Host>) -> Result<GlobalInstructionsView, String> {
+    let instructions = host.instructions.clone();
+    off_main(move || instructions.global_instructions()).await?
+}
+
+/// 保存应用顶层全局指令（票 155 防线 ①：UTF-8 ≤ 32 KiB 校验 + KnownSecrets 校验）。
+#[tauri::command]
+async fn save_global_instructions(
+    host: State<'_, Host>,
+    request: SaveGlobalInstructions,
+) -> Result<SaveGlobalInstructionsOutcome, String> {
+    let instructions = host.instructions.clone();
+    off_main(move || instructions.save_global_instructions(request)).await
+}
+
+/// 查询目标 Workspace 的说明文件管理只读视图（票 155：单源根说明解析 + 按需说明文件清单）。
+#[tauri::command]
+async fn workspace_instructions(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<WorkspaceInstructionsView, String> {
+    let instructions = host.instructions.clone();
+    off_main(move || instructions.workspace_instructions(&workspace_id)).await?
+}
+
+/// 按单个说明文件切换启用/停用覆盖开关（票 155）。
+#[tauri::command]
+async fn set_workspace_instruction_file_enabled(
+    host: State<'_, Host>,
+    workspace_id: String,
+    rel_path: String,
+    enabled: bool,
+) -> Result<WorkspaceInstructionsView, String> {
+    let instructions = host.instructions.clone();
+    off_main(move || instructions.set_instruction_file_enabled(&workspace_id, &rel_path, enabled))
+        .await?
 }
 
 /// 从项目软移除工作目录（票 149、Q6 裁定）：活跃执行拒绝；空闲移除保留历史、删除草稿与派生目录，绝不动磁盘文件。
@@ -1840,6 +1882,10 @@ fn main() {
             relocate_workspace,
             list_project_workspaces,
             set_workspace_instructions_enabled,
+            global_instructions,
+            save_global_instructions,
+            workspace_instructions,
+            set_workspace_instruction_file_enabled,
             remove_workspace,
             storage_usage,
             preview_project_erasure,

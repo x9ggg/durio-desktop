@@ -64,7 +64,7 @@ pub const ENTITIES: &[Entity] = &[
               ORDER BY c.rowid",
         key: &["turn_id", "ordinal"],
         blobs: &["snapshot_blob"],
-        content: &["detail"],
+        content: &["detail", "trigger_path"],
     },
     Entity {
         file: "model_requests",

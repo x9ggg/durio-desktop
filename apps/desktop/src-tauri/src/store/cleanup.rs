@@ -620,7 +620,9 @@ fn clear(
         [run_id, empty],
     )?;
     tx.execute(
-        &format!("UPDATE turn_context SET snapshot_blob = ?2 WHERE turn_id = {turn} AND snapshot_blob IS NOT NULL"),
+        &format!(
+            "UPDATE turn_context SET trigger_path = NULL, snapshot_blob = iif(snapshot_blob IS NULL, NULL, ?2) WHERE turn_id = {turn}"
+        ),
         [run_id, empty],
     )?;
     tx.execute(

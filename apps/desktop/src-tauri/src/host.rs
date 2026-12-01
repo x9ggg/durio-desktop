@@ -21,6 +21,7 @@ use crate::editor::Editor;
 use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch, GatewayShutdown};
 use crate::git_panel::GitPanel;
+use crate::instructions::InstructionsService;
 use crate::model_service::ModelSources;
 use crate::model_settings::ModelConfig;
 use crate::prices::Prices;
@@ -333,6 +334,8 @@ pub struct Host {
     pub toolchain: Arc<Toolchain>,
     /// 模型服务设置与新 Run 此刻会选用的服务（票 69、票 70）。
     pub model: Arc<ModelConfig>,
+    /// 全局指令、Workspace 说明文件统一解析与按文件开关管理（票 155）。
+    pub instructions: Arc<InstructionsService>,
     pub runs: Arc<RunManager>,
     /// 用户在工作台运行的终端（票 64）。
     pub terminals: Arc<Terminals>,
@@ -535,6 +538,7 @@ impl Host {
         let corruption = store.corruption();
         let store = Arc::new(Mutex::new(store));
         let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
+        let instructions = Arc::new(InstructionsService::new(store.clone(), model.clone()));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
         let home = test_home.map(Ok).unwrap_or_else(|| {
             durio_platform::current()
@@ -663,6 +667,7 @@ impl Host {
             workbench,
             toolchain,
             model: model_config,
+            instructions,
             review,
             verification,
             prices,
@@ -984,7 +989,7 @@ impl Host {
         if self.has_shutdown_started() || !self.lifecycle.is_idle_accepting() {
             return Err("应用正在退出或重启，不能创建完整备份".into());
         }
-        let (area, blobs, protected, _) = self.backup_parts();
+        let (area, blobs, protected, sources) = self.backup_parts();
         let parent = parent_dir.to_path_buf();
         let version = app_version.to_owned();
         let corruption = self.corruption.clone();
@@ -996,6 +1001,7 @@ impl Host {
                 &protected,
                 &parent,
                 &version,
+                Some(&sources),
                 Some(corruption),
             )
         })

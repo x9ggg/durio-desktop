@@ -22,6 +22,7 @@ import { describeStoreCorruption, followStoreCorruption } from './dataManagement
 import { HistorySearchPanel } from './HistorySearchPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles } from './FilesPanel.tsx';
+import { GlobalInstructionsPanel } from './GlobalInstructionsPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ProjectPage } from './ProjectPage.tsx';
 import { ProjectSidebar } from './ProjectSidebar.tsx';
@@ -136,6 +137,16 @@ function DevelopmentBanner() {
 /** 读到启动结果之后：启动诊断、统一启动恢复门禁，以及宿主就绪时的运行时损坏停写横幅与面板。 */
 function Started({ view }: { view: StartupView }) {
   const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
+  const [globalInstructionsRevision, setGlobalInstructionsRevision] = useState(0);
+  const [modelSettingsRevision, setModelSettingsRevision] = useState(0);
+  const globalInstructionsRef = useRef<HTMLElement | null>(null);
+
+  const openGlobalInstructions = useCallback(() => {
+    const el = globalInstructionsRef.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.focus();
+  }, []);
 
   useEffect(() => {
     if (view.blocked) return;
@@ -157,10 +168,18 @@ function Started({ view }: { view: StartupView }) {
       {!view.blocked && (
         <>
           <GatewayPanel />
-          <ModelServicePanel />
+          <ModelServicePanel onChanged={() => setModelSettingsRevision((n) => n + 1)} />
+          <GlobalInstructionsPanel
+            panelRef={globalInstructionsRef}
+            recheckRevision={modelSettingsRevision}
+            onChanged={() => setGlobalInstructionsRevision((n) => n + 1)}
+          />
           <ToolchainPanel />
           <DataManagementPanel storeCorruption={storeCorruption} />
-          <Workbench />
+          <Workbench
+            globalInstructionsRevision={globalInstructionsRevision + modelSettingsRevision}
+            onOpenGlobalInstructions={openGlobalInstructions}
+          />
         </>
       )}
     </>
@@ -376,10 +395,17 @@ function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' 
 export type WorkbenchProps = {
   topBarExtra?: ReactNode;
   renderProjectPage?: (project: ProjectView) => ReactNode;
+  globalInstructionsRevision?: number;
+  onOpenGlobalInstructions?: () => void;
 };
 
 /** 工作台：多项目侧栏、当前项目与主 Workspace（宿主读回）、窗口标题同步，以及按项目隔离的编辑与执行面板。 */
-export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {}) {
+export function Workbench({
+  topBarExtra,
+  renderProjectPage,
+  globalInstructionsRevision = 0,
+  onOpenGlobalInstructions,
+}: WorkbenchProps = {}) {
   const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
   const [viewMode, setViewMode] = useState<'workbench' | 'project' | 'history'>('workbench');
   const [erasureBanner, setErasureBanner] = useState<EraseProjectProjection>();
@@ -473,6 +499,8 @@ export function Workbench({ topBarExtra, renderProjectPage }: WorkbenchProps = {
           await projects.refresh();
         }}
         onOpenVerification={() => setViewMode('workbench')}
+        globalInstructionsRevision={globalInstructionsRevision}
+        onOpenGlobalInstructions={onOpenGlobalInstructions}
       />
     ));
   const showProjectPage = viewMode === 'project' && !!currentProject;

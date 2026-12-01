@@ -388,3 +388,35 @@ test('a service change shows the state the host reports and the running runs it 
   assert.deepEqual(f.last().notice, { tone: 'err', text: '没有变更：模型服务已删除，不能再变更' });
   assert.equal(f.last().busy, false);
 });
+
+test('票 155: followModelSettings notifies onChanged only when save or service change succeeds', async () => {
+  let notifications = 0;
+  let saveOutcome: SaveModelSettings = {
+    outcome: 'notSaved',
+    reason: { kind: 'invalid', field: 'modelId', detail: '不能为空' },
+  };
+  const panel = followModelSettings(
+    {
+      read: async () => view(1, fromSettings(1)),
+      save: async () => saveOutcome,
+      change: async () => ({ view: view(1, { kind: 'notConfigured' }, 'disabled'), affectedRuns: [] }),
+    },
+    () => {},
+    () => {},
+    () => {
+      notifications += 1;
+    },
+  );
+  await panel.refresh();
+  assert.equal(notifications, 0);
+
+  await panel.save();
+  assert.equal(notifications, 0, 'refused save must not notify');
+
+  saveOutcome = { outcome: 'saved', view: view(2, fromSettings(2)) };
+  await panel.save();
+  assert.equal(notifications, 1, 'successful save notifies listeners to re-check global instructions');
+
+  await panel.change('disable');
+  assert.equal(notifications, 2, 'service state change notifies listeners');
+});

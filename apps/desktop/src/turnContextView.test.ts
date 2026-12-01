@@ -570,3 +570,82 @@ test('票 148: turnContextView renders workspace attribution, disabled instructi
   assert.equal(toggleB.enabled, true);
   assert.match(toggleB.statusText, /已开启/);
 });
+
+test('票 155: turnContextView distinguishes globalInstructions, instructionFile, ruleFile, triggerPath, and ContextBreakdown tokens', () => {
+  const items: ContextItem[] = [
+    {
+      ordinal: 1,
+      role: 'globalInstructions',
+      path: null,
+      lines: null,
+      version: null,
+      state: { state: 'sent', snapshot: 'blob-g', bytes: 40, truncated: false },
+    },
+    {
+      ordinal: 2,
+      role: 'instructionFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: 'AGENTS.md',
+      lines: null,
+      version: { sha256: '1111111122222222', size: 120 },
+      state: { state: 'sent', snapshot: 'blob-a', bytes: 120, truncated: false },
+    },
+    {
+      ordinal: 3,
+      role: 'ruleFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: '.durio/rules/api.md',
+      lines: null,
+      version: { sha256: '3333333344444444', size: 60 },
+      state: { state: 'sent', snapshot: 'blob-r', bytes: 60, truncated: false },
+      triggerPath: 'src/api/users.ts',
+    },
+    {
+      ordinal: 4,
+      role: 'instructionFile',
+      workspaceId: 'wA',
+      workspaceLabel: 'repo-a',
+      path: 'CLAUDE.md',
+      lines: null,
+      version: null,
+      state: { state: 'notLoaded', reason: 'Workspace 根目录已有 AGENTS.md，按优先级不加载' },
+    },
+  ];
+  const turn: TurnView = { id: 'u155', gateChoice: null, context: items };
+  const view = turnContextView(turn, false, 'wA');
+
+  assert.equal(view.rows[0]?.title, '全局指令');
+  assert.equal(view.rows[1]?.title, '说明文件 · [repo-a] AGENTS.md');
+  assert.equal(view.rows[2]?.title, '规则文件 · [repo-a] .durio/rules/api.md');
+  assert.match(view.rows[2]?.detail ?? '', /触发路径 src\/api\/users\.ts/);
+
+  assert.equal(view.rowMeta[1]?.estimatedTokens, 10);
+  assert.equal(view.rowMeta[2]?.estimatedTokens, 30);
+  assert.equal(view.rowMeta[3]?.estimatedTokens, 15);
+  assert.equal(view.rowMeta[3]?.triggerPath, 'src/api/users.ts');
+  assert.equal(view.rowMeta[4]?.estimatedTokens, undefined);
+
+  assert.equal(view.breakdown.shown, true);
+  assert.equal(view.breakdown.cleared, false);
+  assert.equal(view.breakdown.totalBytes, 220);
+  assert.equal(view.breakdown.totalEstimatedTokens, 55);
+  assert.deepEqual(
+    view.breakdown.buckets.map((b) => [b.role, b.label, b.bytes, b.estimatedTokens]),
+    [
+      ['globalInstructions', '全局指令', 40, 10],
+      ['instructionFile', '说明文件', 120, 30],
+      ['ruleFile', '规则文件', 60, 15],
+    ],
+  );
+  assert.match(view.breakdown.summaryText, /220 字节.*≈ 55 tokens（实际注入估算）/);
+
+  // 追踪内容清理后不再展示实际注入字节与 token 估算，也不暴露 triggerPath。
+  const clearedView = turnContextView(turn, true, 'wA');
+  assert.equal(clearedView.breakdown.cleared, true);
+  assert.equal(clearedView.breakdown.buckets.length, 0);
+  assert.match(clearedView.breakdown.summaryText, /内容已清理/);
+  assert.equal(clearedView.rowMeta[3]?.triggerPath, undefined);
+  assert.equal(clearedView.rowMeta[1]?.estimatedTokens, undefined);
+});

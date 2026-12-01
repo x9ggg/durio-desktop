@@ -198,6 +198,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: None,
             version: version("a1", 40_000),
             outcome: agents,
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::InstructionFile,
@@ -206,6 +207,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: None,
             version: version("c1", 3),
             outcome: ContextOutcome::NotLoaded("已有 AGENTS.md".into()),
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::ProjectManifest,
@@ -214,6 +216,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: None,
             version: version("p1", 10),
             outcome: ContextOutcome::Read,
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::ProjectManifest,
@@ -222,6 +225,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: None,
             version: None,
             outcome: ContextOutcome::Missing("macOS 拒绝访问".into()),
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::ProjectFacts,
@@ -230,6 +234,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: None,
             version: None,
             outcome: facts,
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::Attachment,
@@ -238,6 +243,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: Some(LineRange { start: 3, end: 4 }),
             version: version("s1", 99),
             outcome: selection,
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::InstructionFile,
@@ -246,6 +252,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
             lines: None,
             version: None,
             outcome: ContextOutcome::Absent,
+            trigger_path: None,
         },
     ];
     let prompt = fx
@@ -280,6 +287,7 @@ fn the_turn_context_and_its_prompt_read_back_with_versions_after_the_store_is_re
         lines,
         version,
         state,
+        trigger_path: None,
     };
     let sent_state = |snapshot: &str, bytes, truncated| ContextState::Sent {
         snapshot: snapshot.into(),
@@ -860,6 +868,7 @@ fn turn_context_workspace_id_persists_and_upgrades_legacy_rows_without_guessing(
             lines: None,
             version: None,
             outcome: ContextOutcome::Absent,
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::InstructionFile,
@@ -868,6 +877,7 @@ fn turn_context_workspace_id_persists_and_upgrades_legacy_rows_without_guessing(
             lines: None,
             version: None,
             outcome: ContextOutcome::NotLoaded("非本次目标工作目录，需要时读取".into()),
+            trigger_path: None,
         },
         ContextRecord {
             role: ContextRole::Attachment,
@@ -882,6 +892,7 @@ fn turn_context_workspace_id_persists_and_upgrades_legacy_rows_without_guessing(
                 snapshot: att_blob,
                 truncated: false,
             },
+            trigger_path: None,
         },
         // Legacy-equivalent row with workspace_id = None
         ContextRecord {
@@ -894,6 +905,7 @@ fn turn_context_workspace_id_persists_and_upgrades_legacy_rows_without_guessing(
                 snapshot: facts_blob,
                 truncated: false,
             },
+            trigger_path: None,
         },
     ];
 

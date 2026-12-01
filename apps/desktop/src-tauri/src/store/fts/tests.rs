@@ -598,7 +598,9 @@ fn bodies_over_64_kib_truncate_safely_on_utf8_boundaries() {
 #[test]
 fn migration_v54_to_v55_backfills_uncleaned_entities_and_excludes_precleaned_runs_and_blobs() {
     let data = tempfile::tempdir().unwrap();
-    assert_eq!(SCHEMA_VERSION, 55, "ticket #153 owns schema v55");
+    const {
+        assert!(SCHEMA_VERSION >= 55, "ticket #153 owns schema v55");
+    }
     {
         let mut conn = Connection::open(data.path().join("core.db")).unwrap();
         let tx = conn.transaction().unwrap();
@@ -660,7 +662,7 @@ fn migration_v54_to_v55_backfills_uncleaned_entities_and_excludes_precleaned_run
             durio_protocol::app::StoreStartup::Ready {
                 schema: durio_protocol::app::SchemaChange::Upgraded {
                     from: 54,
-                    to: 55,
+                    to: SCHEMA_VERSION,
                     ..
                 },
                 ..
@@ -1178,6 +1180,7 @@ fn raw_request_response_tool_output_and_attachment_blobs_are_never_indexed() {
             snapshot: attach_blob.clone(),
             truncated: false,
         },
+        trigger_path: None,
     }];
     store
         .accept_run_once(

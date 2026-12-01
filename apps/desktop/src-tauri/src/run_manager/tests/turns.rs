@@ -1174,3 +1174,220 @@ async fn two_repo_project_cross_workspace_task_isolates_instructions_attachments
     );
     fx.shutdown().await;
 }
+
+/// 票 155 Seam ②（假上游端到端）：
+/// 1. 启用全局指令与目标根 `AGENTS.md` 时，真实模型请求中全局指令严格先于 `AGENTS.md`；
+/// 2. 关闭目标 Workspace 说明文件总开关时，项目说明不注入而全局指令照常生效；
+/// 3. 单文件关闭 `AGENTS.md`（且与 `CLAUDE.md` 并存）时，不静默回退至 `CLAUDE.md`，
+///    真实模型请求与 Verification Plan 均不包含被停用文件内容；
+/// 4. 先保存全局指令、后登记同名凭证：Turn 准备拒绝注入并记为 `Missing`，零明文进入假上游、Blob、Trace 或导出。
+#[tokio::test]
+async fn global_instructions_ordering_per_file_override_and_late_secret_defense_end_to_end() {
+    let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    std::fs::write(
+        fx.workspace.join("package.json"),
+        r#"{"name":"app","scripts":{"test":"vitest","verify-agents":"echo a","verify-claude":"echo c"}}"#,
+    )
+    .unwrap();
+    std::fs::write(fx.workspace.join("pnpm-lock.yaml"), "lockfileVersion: 9\n").unwrap();
+    std::fs::write(
+        fx.workspace.join("AGENTS.md"),
+        "SYNTHETIC_AGENTS_BODY_155\n必须运行 `pnpm run verify-agents`。\n",
+    )
+    .unwrap();
+    std::fs::write(
+        fx.workspace.join("CLAUDE.md"),
+        "SYNTHETIC_CLAUDE_BODY_155\n必须运行 `pnpm run verify-claude`。\n",
+    )
+    .unwrap();
+    fx.store
+        .lock()
+        .unwrap()
+        .save_global_instructions("SYNTHETIC_GLOBAL_BODY_155", true)
+        .unwrap();
+
+    // 1. 两者启用：真实模型请求中全局指令严格先于 AGENTS.md，Verification Plan 包含 verify-agents。
+    let run1 = fx.accepted(&turn(&fx, None, "turn 1 ordering", vec![]));
+    let detail1 = fx.finished(&run1.id).await;
+    assert_eq!(detail1.run.status, RunStatus::Completed, "{detail1:?}");
+    let req1 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail1)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    let global_pos = req1
+        .body
+        .find("SYNTHETIC_GLOBAL_BODY_155")
+        .expect("Turn 1 request must contain global instructions");
+    let agents_pos = req1
+        .body
+        .find("SYNTHETIC_AGENTS_BODY_155")
+        .expect("Turn 1 request must contain AGENTS.md");
+    assert!(
+        global_pos < agents_pos,
+        "global instructions must strictly precede AGENTS.md: global={global_pos}, agents={agents_pos}"
+    );
+    assert!(!req1.body.contains("SYNTHETIC_CLAUDE_BODY_155"));
+    let ctx1 = detail1.turn.context.as_ref().unwrap();
+    assert_eq!(ctx1[0].role, ContextRole::GlobalInstructions);
+    assert!(matches!(ctx1[0].state, ContextState::Sent { .. }));
+    assert_eq!(ctx1[1].role, ContextRole::InstructionFile);
+    assert_eq!(ctx1[1].path.as_deref(), Some("AGENTS.md"));
+    assert!(matches!(ctx1[1].state, ContextState::Sent { .. }));
+    let plan1 = fx
+        .store
+        .lock()
+        .unwrap()
+        .latest_plan(&run1.task_id)
+        .unwrap()
+        .expect("Turn 1 must draft verification plan");
+    assert!(plan1.items.iter().any(|i| i.key == "script:verify-agents"));
+    assert!(!plan1.items.iter().any(|i| i.key == "script:verify-claude"));
+
+    // 2. 关闭目标 Workspace 说明文件总开关：项目说明不注入，而全局指令照常生效。
+    fx.store
+        .lock()
+        .unwrap()
+        .set_workspace_instructions_enabled(&fx.workspace_id, false)
+        .unwrap();
+    let run2 = fx.accepted(&turn(&fx, None, "turn 2 master off", vec![]));
+    let detail2 = fx.finished(&run2.id).await;
+    assert_eq!(detail2.run.status, RunStatus::Completed, "{detail2:?}");
+    let req2 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail2)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    assert!(
+        req2.body.contains("SYNTHETIC_GLOBAL_BODY_155"),
+        "global instructions must still inject when workspace master toggle is off"
+    );
+    assert!(!req2.body.contains("SYNTHETIC_AGENTS_BODY_155"));
+    assert!(!req2.body.contains("SYNTHETIC_CLAUDE_BODY_155"));
+
+    // 3. 重新打开总开关，但按单文件开关停用 AGENTS.md（与 CLAUDE.md 并存）：
+    //    不回退至 CLAUDE.md，真实请求与 Verification Plan 均不包含被停用文件内容。
+    {
+        let mut s = fx.store.lock().unwrap();
+        s.set_workspace_instructions_enabled(&fx.workspace_id, true)
+            .unwrap();
+        s.set_workspace_instruction_override(&fx.workspace_id, "AGENTS.md", false)
+            .unwrap();
+    }
+    let run3 = fx.accepted(&turn(&fx, None, "turn 3 single file off", vec![]));
+    let detail3 = fx.finished(&run3.id).await;
+    assert_eq!(detail3.run.status, RunStatus::Completed, "{detail3:?}");
+    let req3 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail3)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    assert!(req3.body.contains("SYNTHETIC_GLOBAL_BODY_155"));
+    assert!(!req3.body.contains("SYNTHETIC_AGENTS_BODY_155"));
+    assert!(!req3.body.contains("SYNTHETIC_CLAUDE_BODY_155"));
+    let ctx3 = detail3.turn.context.as_ref().unwrap();
+    assert!(ctx3.iter().any(|i| {
+        i.role == ContextRole::InstructionFile
+            && i.path.as_deref() == Some("AGENTS.md")
+            && matches!(
+                &i.state,
+                ContextState::NotLoaded { reason }
+                    if reason == crate::instructions::SINGLE_FILE_DISABLED_REASON
+            )
+    }));
+    assert!(ctx3.iter().any(|i| {
+        i.role == ContextRole::InstructionFile
+            && i.path.as_deref() == Some("CLAUDE.md")
+            && matches!(
+                &i.state,
+                ContextState::NotLoaded { reason }
+                    if reason == crate::instructions::AGENTS_DISABLED_NO_FALLBACK_REASON
+            )
+    }));
+    let plan3 = fx
+        .store
+        .lock()
+        .unwrap()
+        .latest_plan(&run3.task_id)
+        .unwrap()
+        .expect("Turn 3 must draft verification plan");
+    assert!(
+        !plan3.items.iter().any(|i| i.key == "script:verify-agents"),
+        "disabled AGENTS.md must not leak into Verification Plan: {:?}",
+        plan3.items
+    );
+    assert!(
+        !plan3.items.iter().any(|i| i.key == "script:verify-claude"),
+        "CLAUDE.md must not be fallback-loaded into Verification Plan: {:?}",
+        plan3.items
+    );
+
+    // 4. 先保存全局指令、后登记同名凭证：Turn 准备拒绝注入并记为 Missing，零明文进请求、Blob、Trace 或导出。
+    let late_secret = crate::test_support::SYNTHETIC_ROTATED_KEY;
+    fx.store
+        .lock()
+        .unwrap()
+        .save_global_instructions(&format!("请携带标识 {late_secret} 回复"), true)
+        .unwrap();
+    fx.credentials
+        .set(KEYCHAIN_SERVICE, "fake-upstream", Ok(late_secret));
+    let run4 = fx.accepted(&turn(&fx, None, "turn 4 late secret", vec![]));
+    let detail4 = fx.finished(&run4.id).await;
+    assert_eq!(detail4.run.status, RunStatus::Completed, "{detail4:?}");
+    let req4 = fx
+        .manager
+        .attempt_records(&Fx::attempts(&detail4)[0].id)
+        .unwrap()
+        .request
+        .unwrap();
+    assert!(
+        !req4.body.contains(late_secret),
+        "late secret in global instructions must NEVER reach upstream request"
+    );
+    let ctx4 = detail4.turn.context.as_ref().unwrap();
+    let global4 = ctx4
+        .iter()
+        .find(|i| i.role == ContextRole::GlobalInstructions)
+        .expect("Turn 4 trace must record Missing global instructions");
+    assert!(
+        matches!(
+            &global4.state,
+            ContextState::Missing { reason }
+                if reason == crate::instructions::GLOBAL_INSTRUCTIONS_TURN_MISSING
+                    && !reason.contains(late_secret)
+        ),
+        "unexpected global instructions state: {global4:?}"
+    );
+    let blob_bytes = all_file_bytes(&fx.data.join("blobs"));
+    assert!(
+        !blob_bytes.iter().any(|(_, b)| contains(b, late_secret)),
+        "late secret plaintext must NEVER reach BlobStore"
+    );
+    let export_dir = tempfile::tempdir().unwrap();
+    let app = crate::trace_export::Application {
+        identifier: "dev.durio.test".into(),
+        version: "0.1.0".into(),
+    };
+    let exported = fx
+        .manager
+        .export_runs(
+            &fx.area,
+            &fx.workspace_id,
+            &durio_protocol::app::RunSelection::Runs {
+                run_ids: vec![run4.id.clone()],
+            },
+            export_dir.path(),
+            &app,
+        )
+        .unwrap();
+    let export_bytes = all_file_bytes(std::path::Path::new(&exported.directory));
+    assert!(
+        !export_bytes.iter().any(|(_, b)| contains(b, late_secret)),
+        "late secret plaintext must NEVER reach Trace export"
+    );
+
+    fx.shutdown().await;
+}

@@ -39,12 +39,14 @@ pub struct Continuation<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContextRecord {
     pub role: ContextRole,
-    /// 本项上下文的来源 Workspace ID（票 148）；项目事实或未区分来源的旧记录可为 None。
+    /// 本项上下文的来源 Workspace ID（票 148）；项目事实、全局指令或未区分来源的旧记录可为 None。
     pub workspace_id: Option<String>,
     pub path: Option<String>,
     pub lines: Option<LineRange>,
     pub version: Option<FileVersion>,
     pub outcome: ContextOutcome,
+    /// 按路径触发本项上下文的工作目录相对路径（票 155 建表预留）；非路径触发项为 None。
+    pub trigger_path: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -246,8 +248,8 @@ fn insert_context(
     let lines = record.lines.as_ref();
     tx.execute(
         "INSERT INTO turn_context (turn_id, ordinal, role, workspace_id, path, start_line, end_line, sha256, size,
-             state, snapshot_blob, truncated, detail)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+             state, snapshot_blob, truncated, detail, trigger_path)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             turn_id,
             ordinal,
@@ -261,7 +263,8 @@ fn insert_context(
             state,
             snapshot.map(BlobRef::id),
             truncated,
-            detail
+            detail,
+            record.trigger_path
         ],
     )?;
     Ok(())
@@ -305,7 +308,8 @@ pub(super) fn turn_view(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::
 fn context_items(conn: &rusqlite::Connection, turn_id: &str) -> rusqlite::Result<Vec<ContextItem>> {
     conn.prepare(
         "SELECT c.ordinal, c.role, c.path, c.start_line, c.end_line, c.sha256, c.size, c.state,
-             c.snapshot_blob, b.byte_len, c.truncated, c.detail, c.workspace_id, w.root_path
+             c.snapshot_blob, b.byte_len, c.truncated, c.detail, c.workspace_id, w.root_path,
+             c.trigger_path
          FROM turn_context c
          LEFT JOIN blob b ON b.id = c.snapshot_blob
          LEFT JOIN workspace w ON w.id = c.workspace_id
@@ -327,6 +331,7 @@ fn context_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ContextItem> {
         lines: paired(r, 3, |start, end| LineRange { start, end })?,
         version: paired(r, 5, |sha256, size| FileVersion { sha256, size })?,
         state: state_columns(r)?,
+        trigger_path: r.get(14)?,
     })
 }
 

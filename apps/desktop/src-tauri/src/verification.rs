@@ -26,9 +26,9 @@ pub use inputs::{Manifest, drift};
 use inputs::{file_version, manifest};
 pub use judge::{Confirmation, Current, report, stale};
 pub use outcome::{classify, conclusion, expected_report, located};
-#[cfg(test)]
-pub use plan::discover;
 pub use plan::{Impact, adjust, brief, matching, select};
+#[cfg(test)]
+pub use plan::{discover, discover_with_options};
 pub use repair::{GRANT as REPAIR_GRANT, held, started, state};
 
 #[cfg(test)]
@@ -36,7 +36,7 @@ mod judgment_tests;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -73,10 +73,18 @@ pub fn draft(
     input: &str,
     redactor: &Redactor,
 ) -> Result<Draft, String> {
-    draft_with_options(store, root, task_id, input, redactor, true)
+    draft_with_options(
+        store,
+        root,
+        task_id,
+        input,
+        redactor,
+        true,
+        &BTreeMap::new(),
+    )
 }
 
-/// 同 [`draft`]，支持按目标 Workspace 说明文件加载开关决定是否读取 `AGENTS.md`/`CLAUDE.md`（票 148）。
+/// 同 [`draft`]，支持按目标 Workspace 说明文件总开关与按文件覆盖开关共用单一解析入口（票 148、票 155）。
 pub fn draft_with_options(
     store: &Mutex<CoreStore>,
     root: &Path,
@@ -84,6 +92,7 @@ pub fn draft_with_options(
     input: &str,
     redactor: &Redactor,
     include_instructions: bool,
+    instruction_overrides: &BTreeMap<String, bool>,
 ) -> Result<Draft, String> {
     let (turns, previous) = match task_id {
         None => (Vec::new(), None),
@@ -111,6 +120,7 @@ pub fn draft_with_options(
             previous.as_deref(),
             redactor,
             include_instructions,
+            instruction_overrides,
         ),
         basis,
     })

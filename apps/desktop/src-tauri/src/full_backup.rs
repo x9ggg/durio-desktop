@@ -115,21 +115,51 @@ pub fn create_backup(
     parent_dir: &Path,
     app_version: &str,
 ) -> Result<FullBackupCreated, String> {
-    create_backup_observed(area, blobs, protected, parent_dir, app_version, None)
+    create_backup_observed(area, blobs, protected, parent_dir, app_version, None, None)
+}
+
+/// 测试辅助：带 `ModelSources`（已知秘密防线 ③）创建完整备份。
+#[cfg(test)]
+pub fn create_backup_with_sources(
+    area: &AppDataArea,
+    blobs: &BlobStore,
+    protected: &ProtectedDirs,
+    parent_dir: &Path,
+    app_version: &str,
+    sources: &ModelSources,
+) -> Result<FullBackupCreated, String> {
+    create_backup_observed(
+        area,
+        blobs,
+        protected,
+        parent_dir,
+        app_version,
+        Some(sources),
+        None,
+    )
 }
 
 /// 在用户选择的外部父目录 `parent_dir` 下创建完整备份，并将全部只读核心库读取接入统一的
-/// `StoreCorruptionGate`（命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB` 或快照 `quick_check` 异常时立即触发运行中停写）。
+/// `StoreCorruptionGate`（命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB` 或快照 `quick_check` 异常时立即触发运行中停写），
+/// 并在生成与校验快照前后核查已保存全局指令不含当前已知秘密（票 155 防线 ③）。
 pub(crate) fn create_backup_observed(
     area: &AppDataArea,
     blobs: &BlobStore,
     protected: &ProtectedDirs,
     parent_dir: &Path,
     app_version: &str,
+    sources: Option<&ModelSources>,
     corruption: Option<Arc<StoreCorruptionGate>>,
 ) -> Result<FullBackupCreated, String> {
     let real_parent = validate_backup_parent(area, protected, parent_dir)?;
     let _hold = blobs.export_hold();
+
+    if let Some(sources) = sources {
+        let core_src = area.core_db();
+        let src_conn = ObservedReadOnlyConn::open(&core_src, corruption.clone())
+            .map_err(|e| format!("无法以只读方式打开核心库 {}：{e}", core_src.display()))?;
+        crate::instructions::verify_global_instructions_for_backup(&src_conn, sources)?;
+    }
 
     let created_at = crate::shared::now_millis();
     let stamp = format_utc_stamp(created_at);
@@ -169,6 +199,7 @@ pub(crate) fn create_backup_observed(
         &real_parent,
         app_version,
         created_at,
+        sources,
         corruption,
     );
     if built.is_err() {
@@ -186,6 +217,7 @@ fn build_backup_in_staging(
     real_parent: &Path,
     app_version: &str,
     created_at: i64,
+    sources: Option<&ModelSources>,
     corruption: Option<Arc<StoreCorruptionGate>>,
 ) -> Result<FullBackupCreated, String> {
     // 1. 经共享的 `ObservedReadOnlyConn`（只读 + busy_timeout 5s + 损坏观测）对核心库执行 VACUUM INTO 落盘一致快照。
@@ -226,6 +258,9 @@ fn build_backup_in_staging(
     let schema_version: u32 = snap_conn
         .observe(snap_conn.pragma_query_value(None, "user_version", |r| r.get(0)))
         .map_err(|e| format!("无法读取备份核心库 schema 版本：{e}"))?;
+    if let Some(sources) = sources {
+        crate::instructions::verify_global_instructions_for_backup(&snap_conn, sources)?;
+    }
     let (core_db_bytes, core_db_sha256) = hash_file(&staged_db)?;
 
     // 3. 经唯一来源 `blob_reference_columns_on` 枚举此刻快照引用的全部去重 Blob。
