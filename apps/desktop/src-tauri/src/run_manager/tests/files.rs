@@ -134,11 +134,11 @@ async fn close_waiting_file_calls(another_read: bool) {
 }
 
 /// 只读不写的另一端：命名管道的写入端，打开时读取方（`cat`）已在读它。
-struct FifoWriter(std::fs::File);
+pub(super) struct FifoWriter(std::fs::File);
 
 impl FifoWriter {
     /// 等读取方打开管道（此时文件动作已交给监督器、正在执行），并保持写入端打开：读取方一直等内容。
-    async fn when_read(path: &std::path::Path) -> Self {
+    pub(super) async fn when_read(path: &std::path::Path) -> Self {
         for _ in 0..400 {
             let opened = std::fs::OpenOptions::new()
                 .write(true)
@@ -159,7 +159,7 @@ impl FifoWriter {
     }
 }
 
-fn mkfifo(path: &std::path::Path) {
+pub(super) fn mkfifo(path: &std::path::Path) {
     let status = std::process::Command::new("/usr/bin/mkfifo")
         .arg(path)
         .status()

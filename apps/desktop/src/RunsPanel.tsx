@@ -1233,7 +1233,7 @@ function ContextRowView({
       invoke<string | null>('turn_context_content', { runId, ordinal: row.ordinal }).then(contentText),
     );
   return (
-    <li className="flex flex-col gap-1" data-role={meta?.role}>
+    <li className="flex flex-col gap-1" data-role={meta?.role} data-trigger-path={meta?.triggerPath}>
       <p className="flex flex-wrap items-center gap-2">
         <span className={`size-2 shrink-0 rounded-full ${DOT[row.tone]}`} />
         <span className="font-mono break-all text-primary">{row.title}</span>

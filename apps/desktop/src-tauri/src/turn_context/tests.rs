@@ -628,6 +628,7 @@ fn target_exclusive_instructions_toggle_sibling_not_loaded_and_external_reload()
             global_instructions: None,
             file_overrides: None,
             siblings: &siblings,
+            known_secrets: None,
         },
         "hello",
         &[],
@@ -674,6 +675,7 @@ fn target_exclusive_instructions_toggle_sibling_not_loaded_and_external_reload()
             global_instructions: None,
             file_overrides: None,
             siblings: &siblings,
+            known_secrets: None,
         },
         "hello again",
         &[],
@@ -693,6 +695,7 @@ fn target_exclusive_instructions_toggle_sibling_not_loaded_and_external_reload()
             global_instructions: None,
             file_overrides: None,
             siblings: &siblings,
+            known_secrets: None,
         },
         "no instructions",
         &[],
@@ -756,6 +759,7 @@ fn cross_workspace_attachments_accept_available_sibling_and_reject_unavailable_o
         global_instructions: None,
         file_overrides: None,
         siblings: &siblings,
+        known_secrets: None,
     };
 
     // 同项目可用兄弟的文件与选区附件均受理并记录来源 workspace_id。

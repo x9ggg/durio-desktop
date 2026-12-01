@@ -244,16 +244,20 @@ impl RunManager {
 
     /// 结果已记下：暂停期间不交还 Provider，继续之后（或 Run 不再执行时）才交还；交还前在派发锁内撤掉该 ToolCall
     /// （文件工具还有后续步骤时留着等下一步，票 61），此后 Provider 推进下一步（[`Self::at_boundary`] 据此不再把它算作
-    /// 停在边界上）。
-    pub(super) async fn until_result_may_go(&self, key: &ToolKey) {
-        let unfinished = self
+    /// 停在边界上）。返回交还前该 ToolCall 是否已收到 Provider 取消。
+    pub(super) async fn until_result_may_go(&self, key: &ToolKey) -> bool {
+        let (cancelled, unfinished) = self
             .while_paused(key, |tools| {
-                (!self.pause_holds(&key.0)).then(|| self.hand_back(tools, key))
+                (!self.pause_holds(&key.0)).then(|| {
+                    let cancelled = tools.get(key).is_some_and(|tool| tool.cancelled);
+                    (cancelled, self.hand_back(tools, key))
+                })
             })
             .await;
         if let Some((call, why)) = unfinished {
             self.end_file_call(&key.0, call, &why);
         }
+        cancelled
     }
 
     /// 在派发锁内反复核对 `done`，有结论即返回；没有时停在边界上等下一次变化。

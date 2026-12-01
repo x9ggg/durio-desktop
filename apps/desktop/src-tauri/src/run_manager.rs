@@ -346,6 +346,8 @@ struct LiveRun {
     events: EventStream,
     /// 受理时选用的设置修订所属的模型服务（票 70）；开发接缝为 None。撤权时据此停止依赖它的 Run。
     service_id: Option<i64>,
+    /// 本 Run 启动时冻结的 `.durio/rules/*.md` 规则快照、独立 32 KiB 预算与并发去重状态机（票 156）。
+    rules: Arc<crate::instructions::RunRuleTracker>,
 }
 
 /// 一个执行中 Run 的 Gateway 事件流在宿主侧的位置（票 07、票 19 Q9）：下一个应生效的序号、先到的后续事件，
@@ -1112,6 +1114,7 @@ impl RunManager {
                     reads: Vec::new(),
                     events: EventStream::new(),
                     service_id: model.upstream().service_id,
+                    rules: prepared.rules,
                 },
             );
             let frame = HostFrame::StartRun {
@@ -1189,6 +1192,7 @@ impl RunManager {
                 global_instructions: Some(&global_instructions),
                 file_overrides: Some(&file_overrides),
                 siblings: &target.siblings,
+                known_secrets: Some(self.sources.known_secrets()),
             },
             &sent,
             &submission.attachments,
@@ -2060,6 +2064,9 @@ impl RunManager {
             RunEvent::ToolOutputUnreadable { call_id, detail } => {
                 self.on_unreadable_output(run_id, &call_id, &detail);
             }
+            RunEvent::RuleInjectionSettled { call_id, delivered } => {
+                self.on_rule_injection_settled(run_id, &call_id, delivered);
+            }
             RunEvent::Finished { outcome } if self.is_live(run_id) => {
                 let (status, output) = status_of(outcome, self.relay.take_reply(run_id));
                 self.end_run(run_id, &status, output.as_deref());
@@ -2134,7 +2141,7 @@ impl RunManager {
         match accepted {
             Some(true) => self.spawn_tool_answer(request),
             Some(false) => eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求"),
-            None => self.reply_tool(request, failed("该 ToolCall 已结束，这一步没有执行")),
+            None => self.reply_tool(request, failed("该 ToolCall 已结束，这一步没有执行"), false),
         }
     }
 
@@ -2283,6 +2290,7 @@ impl RunManager {
         self.close_endpoint(run_id);
         if let Some(run) = &mut run {
             run.end_reads();
+            run.rules.release_all();
         }
         let in_flight = {
             let mut tools = unpoisoned(&self.gate.tools);
@@ -2335,19 +2343,134 @@ impl RunManager {
         }
         // 暂停期间结果已记下但不交还（交还即开启下一次模型调用，票 58）；交还前撤掉该 ToolCall。
         let key = (request.run_id.clone(), request.call_id.clone());
-        self.until_result_may_go(&key).await;
+        let cancelled = self.until_result_may_go(&key).await;
+        let (result, has_rule_reservation) = if cancelled {
+            (result, false)
+        } else {
+            self.attach_matched_rules(&request, result).await
+        };
         self.changed(&request.run_id);
-        self.reply_tool(request, result);
+        self.reply_tool(request, result, has_rule_reservation);
     }
 
-    fn reply_tool(&self, request: ToolRequest, result: ToolExecResult) {
+    fn reply_tool(&self, request: ToolRequest, result: ToolExecResult, has_rule_reservation: bool) {
+        let run_id = request.run_id;
+        let call_id = request.call_id;
         let reply = HostFrame::ToolExecFinished {
-            run_id: request.run_id,
-            call_id: request.call_id,
+            run_id: run_id.clone(),
+            call_id: call_id.clone(),
             result,
         };
         if let Err(e) = self.gateway.send(reply) {
             eprintln!("[durio] 无法把工具结果交还 Gateway：{e}");
+            if has_rule_reservation {
+                self.release_rule_reservation(&run_id, &call_id);
+            }
+        }
+    }
+
+    /// 票 156：成功完成的文件工具最后一步（`read`/`write`/`edit`）在交还 Gateway 前按启动快照匹配并预留新规则；
+    /// 绝不改动原始文件字节或工具输出 Blob，仅通过结构化 `rule_injection` 字段下发，待 Gateway 回报
+    /// [`RunEvent::RuleInjectionSettled`] 后才提交 `turn_context(sent)` 或释放预留。
+    async fn attach_matched_rules(
+        &self,
+        request: &ToolRequest,
+        mut result: ToolExecResult,
+    ) -> (ToolExecResult, bool) {
+        let ToolExecResult::Exited {
+            exit_code: 0,
+            rule_injection,
+            ..
+        } = &mut result
+        else {
+            return (result, false);
+        };
+        let Some(path) = rule_trigger_path(request) else {
+            return (result, false);
+        };
+        let Some((rules, redactor)) = unpoisoned(&self.live)
+            .get(&request.run_id)
+            .map(|run| (run.rules.clone(), run.redactor.with_all(&self.redactor())))
+        else {
+            return (result, false);
+        };
+        if rules.is_empty() {
+            return (result, false);
+        }
+        let notify = rules.settled_notify();
+        loop {
+            if self.not_running(&request.run_id).is_some() {
+                return (result, false);
+            }
+            let notified = notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            match rules.try_reserve_for_file_op(
+                &request.call_id,
+                path,
+                self.sources.known_secrets(),
+                &redactor,
+            ) {
+                crate::instructions::ReserveAttempt::NoMatch => return (result, false),
+                crate::instructions::ReserveAttempt::Reserved(injection) => {
+                    *rule_injection = Some(injection);
+                    return (result, true);
+                }
+                crate::instructions::ReserveAttempt::Wait => {
+                    let mut progress = self.progress.subscribe();
+                    tokio::select! {
+                        biased;
+                        _ = async {
+                            while self.not_running(&request.run_id).is_none() {
+                                let _ = progress.changed().await;
+                            }
+                        } => return (result, false),
+                        _ = notified => {}
+                    }
+                }
+            }
+        }
+    }
+
+    fn release_rule_reservation(&self, run_id: &str, call_id: &str) {
+        let rules = unpoisoned(&self.live)
+            .get(run_id)
+            .map(|run| run.rules.clone());
+        if let Some(rules) = rules {
+            let _ = rules.settle(call_id, false);
+        }
+    }
+
+    /// Gateway 回报本次文件调用的规则交付结果：
+    /// - `delivered == true`：先落盘规则正文快照 Blob，再在单事务内分配 `ordinal`、核验去重并写入 `turn_context`；
+    /// - `delivered == false`：释放该调用的规则与预算预留，不写 `sent`，使后续成功读写仍可触发。
+    fn on_rule_injection_settled(&self, run_id: &str, call_id: &str, delivered: bool) {
+        let rules = unpoisoned(&self.live)
+            .get(run_id)
+            .map(|run| run.rules.clone());
+        let Some(rules) = rules else {
+            return;
+        };
+        let settled = rules.settle(call_id, delivered);
+        if !delivered || settled.is_empty() {
+            return;
+        }
+        let records = match settled.save_blobs(&self.blobs) {
+            Ok(records) => records,
+            Err(detail) => {
+                self.record_gap(run_id, &detail);
+                return;
+            }
+        };
+        let written = self.store().and_then(|mut store| {
+            store
+                .append_run_rule_context(run_id, &records)
+                .map_err(|e| format!("规则上下文写入核心库失败：{e}"))
+        });
+        match written {
+            Ok(n) if n > 0 => self.changed(run_id),
+            Ok(_) => {}
+            Err(detail) => self.record_gap(run_id, &detail),
         }
     }
 
@@ -3856,6 +3979,25 @@ fn process_of(outcome: &ExecOutcome) -> Option<(Option<u32>, ProcessCollection)>
     }
 }
 
+/// 仅 `read`/`write`/`edit` 的最终成功文件动作触发按路径规则匹配（`edit` 首步读、`abandon`、`ls`/`grep`/`find`/`bash` 绝不触发）。
+fn rule_trigger_path(request: &ToolRequest) -> Option<&str> {
+    let step = request.file.as_ref()?;
+    if !step.last {
+        return None;
+    }
+    match (step.tool, &step.op) {
+        (
+            durio_protocol::control::FileTool::Read,
+            durio_protocol::control::FileOp::Read { path },
+        )
+        | (
+            durio_protocol::control::FileTool::Write | durio_protocol::control::FileTool::Edit,
+            durio_protocol::control::FileOp::Write { path, .. },
+        ) => Some(path.as_str()),
+        _ => None,
+    }
+}
+
 /// 已记录的 ToolCall 结束状态与已保存的完整输出 → 交还 Provider 的结果（纯函数）。只交出 Blob 引用。
 fn tool_reply(end: ToolEnd, output: Option<&BlobRef>) -> ToolExecResult {
     match end {
@@ -3867,6 +4009,7 @@ fn tool_reply(end: ToolEnd, output: Option<&BlobRef>) -> ToolExecResult {
                     blob_id: output.id().to_owned(),
                     byte_len: output.byte_len() as u64,
                 },
+                rule_injection: None,
             }
         }
         ToolEnd::NotStarted { detail } | ToolEnd::Unknown { detail } => {

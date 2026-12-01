@@ -113,6 +113,10 @@ pub enum RunEvent {
     /// Gateway 没能完整读取宿主交回的工具输出（被拒、提前结束、长度或哈希不符），没有交给 Provider，
     /// 并已中止该 Run 的 Provider 会话。宿主按记录缺口停止该 Run。
     ToolOutputUnreadable { call_id: String, detail: String },
+    /// Gateway 回报本次文件工具调用附带的规则是否已确定交付到最终 `AgentToolResult`（票 156）：
+    /// `delivered == true` 时宿主在同一事务内落盘 `turn_context(role = ruleFile, state = sent, ...)`；
+    /// `delivered == false`（如 `read` offset 越界报错、输出读取失败、取消或工具报错）时宿主释放规则预留与预算占用，不记 `sent`。
+    RuleInjectionSettled { call_id: String, delivered: bool },
 }
 
 impl RunEvent {
@@ -127,6 +131,7 @@ impl RunEvent {
             RunEvent::ServiceRequested { .. } => "serviceRequested",
             RunEvent::ToolExecCancelled { .. } => "toolExecCancelled",
             RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
+            RunEvent::RuleInjectionSettled { .. } => "ruleInjectionSettled",
         }
     }
 }
@@ -383,7 +388,29 @@ pub struct PriorTurn {
     pub reply: Option<String>,
 }
 
-/// 宿主执行一次 shell ToolCall 的结果。
+/// 单条按路径命中、经宿主脱敏与预算裁切后交付给模型的规则内容（票 156）。
+/// 随 [`ToolExecResult::Exited`] 的独立结构化字段传给 Gateway，绝不拼进原始文件字节或工具输出 Blob。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InjectedRule {
+    /// 目标 Workspace 内相对路径（如 `.durio/rules/api.md`）。
+    pub path: String,
+    /// 触发本条规则的目标 Workspace 相对路径（如 `src/api/users.ts`）。
+    pub trigger_path: String,
+    /// 经脱敏并按独立 32 KiB 规则预算裁切后的规则正文。
+    pub content: String,
+}
+
+/// 一次成功文件操作附带的规则注入批次（票 156）：存在即表示宿主已为本 `call_id` 登记规则预留或预算超限记账，
+/// 等待 Gateway 在最终 `AgentToolResult` 交付或失败时回报 [`RunEvent::RuleInjectionSettled`]。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleInjection {
+    /// 待作为独立 `<durio-rule>` 块附在最终 `AgentToolResult` 之后的规则列表（预算耗尽仅待记 `NotLoaded` 时可为空）。
+    pub rules: Vec<InjectedRule>,
+}
+
+/// 宿主执行一次 shell ToolCall 或文件工具步骤的结果。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -396,6 +423,10 @@ pub enum ToolExecResult {
     Exited {
         exit_code: i32,
         output: ToolOutputRef,
+        /// 本次文件操作新命中的规则注入批次（票 156）；与原始文件字节严格分离，由 Gateway 附在最终 `AgentToolResult` 之后。
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        rule_injection: Option<RuleInjection>,
     },
     /// 命令未执行，或已开始但结果未知（例如执行监督器断开）；`detail` 说明是哪一种。不会自动重试。
     Failed { detail: String },
@@ -523,6 +554,10 @@ mod tests {
             RunEvent::ToolOutputUnreadable {
                 call_id: call_id(),
                 detail: "x".into(),
+            },
+            RunEvent::RuleInjectionSettled {
+                call_id: call_id(),
+                delivered: true,
             },
         ] {
             let wire = serde_json::to_value(&event).unwrap();

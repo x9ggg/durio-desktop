@@ -375,7 +375,7 @@ async fn conflict_resolution_refuses_missing_stale_unreadable_or_sensitive_conte
 }
 
 impl Fx {
-    fn accepted(&self, submission: &TurnSubmission) -> RunSummary {
+    pub(super) fn accepted(&self, submission: &TurnSubmission) -> RunSummary {
         match self.manager.start_run(submission) {
             Ok(RunAcceptance::Accepted {
                 run,
@@ -402,7 +402,11 @@ impl Fx {
             .unwrap_or_else(|| panic!("no context item for {path}"))
     }
 
-    fn content(&self, run_id: &str, item: &durio_protocol::app::ContextItem) -> Option<String> {
+    pub(super) fn content(
+        &self,
+        run_id: &str,
+        item: &durio_protocol::app::ContextItem,
+    ) -> Option<String> {
         self.manager.context_content(run_id, item.ordinal).unwrap()
     }
 }

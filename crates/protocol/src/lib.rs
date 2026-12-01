@@ -21,7 +21,7 @@ pub mod terminal;
 pub mod verification;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 13;
+pub const PROTOCOL_VERSION: u32 = 14;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -134,6 +134,8 @@ pub fn typescript() -> String {
         decl::<control::PriorTurn>(&cfg),
         decl::<control::RunModel>(&cfg),
         decl::<control::ModelLimits>(&cfg),
+        decl::<control::InjectedRule>(&cfg),
+        decl::<control::RuleInjection>(&cfg),
         decl::<control::ToolExecResult>(&cfg),
         decl::<control::ToolOutputRef>(&cfg),
         decl::<control::ToolOutputHeader>(&cfg),
@@ -483,6 +485,8 @@ pub fn typescript() -> String {
         decl::<app::RootInstructionFileView>(&cfg),
         decl::<app::OnDemandInstructionFile>(&cfg),
         decl::<app::GlobalInstructionsSummary>(&cfg),
+        decl::<app::RuleFileEffectiveState>(&cfg),
+        decl::<app::RuleFileView>(&cfg),
         decl::<app::WorkspaceInstructionsView>(&cfg),
     ] {
         out.push('\n');

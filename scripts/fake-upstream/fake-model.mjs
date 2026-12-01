@@ -141,6 +141,86 @@ const FILE_SCENARIOS = {
     accepts: () => false,
     reply: 'SYNTHETIC_UNREACHABLE',
   },
+  // 票 156：规则文件按路径触发与负向对照场景（不匹配路径 read + bash 读取匹配路径，均不得触发规则）。
+  'rules-neg-read': step('read', { path: 'docs/notes.txt' }, has('UNMATCHED_DOC_LINE'), 'rules-neg-bash'),
+  'rules-neg-bash': {
+    command: 'cat src/api/users.ts',
+    accepts: has('API_USER_LINE_1'),
+    reply: 'SYNTHETIC_RULES_NEG_DONE',
+  },
+  // 票 156：分页 read → 重复分页 read（同 Run 去重）→ 盲写 write → 盲改 edit（验证三点分离与零污染）。
+  'rules-ops-read1': step(
+    'read',
+    { path: 'src/api/users.ts', offset: 1, limit: 2 },
+    has('API_USER_LINE_1', 'API_USER_LINE_2', '[2 more lines in file. Use offset=3 to continue.]'),
+    'rules-ops-read2',
+  ),
+  'rules-ops-read2': step(
+    'read',
+    { path: 'src/api/users.ts', offset: 3, limit: 2 },
+    has('API_USER_LINE_3', 'API_USER_LINE_4'),
+    'rules-ops-write',
+  ),
+  'rules-ops-write': step(
+    'write',
+    { path: 'src/db/schema.sql', content: 'CREATE TABLE users(id INT);\n' },
+    has('Successfully wrote'),
+    'rules-ops-edit',
+  ),
+  'rules-ops-edit': {
+    tool: 'edit',
+    args: { path: 'src/ui/button.tsx', edits: [{ oldText: 'OLD_BTN', newText: 'NEW_BTN' }] },
+    accepts: has('Successfully replaced'),
+    reply: 'SYNTHETIC_RULES_OPS_DONE',
+  },
+  // 票 156：read offset 越界、edit abandon、缺失文件 read 失败后释放预留，后续成功调用仍可触发规则。
+  'rules-retry-oob': step(
+    'read',
+    { path: 'src/api/users.ts', offset: 99 },
+    has('beyond end of file'),
+    'rules-retry-read',
+  ),
+  'rules-retry-read': step(
+    'read',
+    { path: 'src/api/users.ts', offset: 1, limit: 2 },
+    has('API_USER_LINE_1'),
+    'rules-retry-abandon',
+  ),
+  'rules-retry-abandon': step(
+    'edit',
+    { path: 'src/ui/button.tsx', edits: [{ oldText: 'NOT_PRESENT_ANYWHERE', newText: 'X' }] },
+    has('Could not find'),
+    'rules-retry-edit',
+  ),
+  'rules-retry-edit': step(
+    'edit',
+    { path: 'src/ui/button.tsx', edits: [{ oldText: 'OLD_BTN', newText: 'FIXED_BTN' }] },
+    has('Successfully replaced'),
+    'rules-retry-miss',
+  ),
+  'rules-retry-miss': step('read', { path: 'src/db/missing.sql' }, () => true, 'rules-retry-write'),
+  'rules-retry-write': {
+    tool: 'write',
+    args: { path: 'src/db/missing.sql', content: 'SELECT 1;\n' },
+    accepts: has('Successfully wrote'),
+    reply: 'SYNTHETIC_RULES_RETRY_DONE',
+  },
+  // 票 156：在途冻结启动快照（首轮响应流暂停，待测试改写磁盘规则后放行 read）。
+  'rules-held-read': {
+    tool: 'read',
+    args: { path: 'src/api/users.ts' },
+    accepts: has('API_USER_LINE_1'),
+    reply: 'SYNTHETIC_RULES_HELD_DONE',
+    held: true,
+  },
+  // 票 156：独立 32 KiB 规则预算（首条超 32 KiB 截断占满，次条按预算不足记 NotLoaded 且不注入）。
+  'rules-budget-one': step('read', { path: 'src/a/one.ts' }, has('ONE_BODY'), 'rules-budget-two'),
+  'rules-budget-two': {
+    tool: 'read',
+    args: { path: 'src/b/two.ts' },
+    accepts: has('TWO_BODY'),
+    reply: 'SYNTHETIC_RULES_BUDGET_DONE',
+  },
 };
 
 /** 票 65：用户消息里 `durio-port=<端口>` 给出的端口。 */

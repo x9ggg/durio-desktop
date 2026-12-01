@@ -13,6 +13,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use durio_protocol::app::{AttachmentRequest, ContextRole, FileVersion, LineRange};
 use durio_protocol::control::InstructionText;
@@ -28,9 +29,10 @@ use crate::identification::{
 pub(crate) use crate::instructions::{AGENTS, CLAUDE, INSTRUCTION_BYTE_LIMIT as INJECTION_LIMIT};
 use crate::instructions::{
     GLOBAL_INSTRUCTIONS_TURN_MISSING, GLOBAL_INSTRUCTIONS_VIRTUAL_PATH, ResolvedRootOutcome,
-    resolve_root_instructions, truncate_to_limit,
+    RunRuleTracker, format_rule_block, resolve_root_instructions, resolve_workspace_rules,
+    truncate_to_limit,
 };
-use crate::redact::Redactor;
+use crate::redact::{KnownSecrets, Redactor};
 use crate::store::{ContextOutcome, ContextRecord, StoredGlobalInstructions};
 
 mod git_conflicts;
@@ -55,7 +57,7 @@ only read, nothing in them was run, and none of this grants any permission.";
 
 const TEXT: &str = "text/plain; charset=utf-8";
 
-/// 准备好的上下文：记录、已保存的用户消息，以及交给 Provider 的内容。
+/// 准备好的上下文：记录、已保存的用户消息、交给 Provider 的内容，以及本 Run 冻结的规则启动快照。
 pub struct Prepared {
     pub records: Vec<ContextRecord>,
     /// 已保存的用户消息（输入已脱敏）。
@@ -64,6 +66,8 @@ pub struct Prepared {
     pub prompt_text: String,
     pub instructions: Vec<InstructionText>,
     pub project_facts: Option<String>,
+    /// 本 Run 启动时冻结的 `.durio/rules/*.md` 规则快照、独立 32 KiB 预算与去重状态机（票 156）。
+    pub rules: Arc<RunRuleTracker>,
 }
 
 /// 同项目内非目标的活动（未软移除）兄弟 Workspace（票 148）。
@@ -75,7 +79,7 @@ pub struct SiblingWorkspace {
     pub available: bool,
 }
 
-/// 准备一个 Turn 上下文时的目标 Workspace、全局指令、按文件说明开关与同项目兄弟 Workspace 范围（票 148、票 155）。
+/// 准备一个 Turn 上下文时的目标 Workspace、全局指令、按文件说明开关与同项目兄弟 Workspace 范围（票 148、票 155、票 156）。
 #[derive(Debug, Clone, Copy)]
 pub struct TargetContext<'a> {
     pub workspace_id: Option<&'a str>,
@@ -84,6 +88,8 @@ pub struct TargetContext<'a> {
     pub global_instructions: Option<&'a StoredGlobalInstructions>,
     pub file_overrides: Option<&'a BTreeMap<String, bool>>,
     pub siblings: &'a [SiblingWorkspace],
+    /// 宿主已知秘密集合（同时覆及 `confirmed` 与 `pending`，票 156 规则解析防线）；测试未传入时仅用 `Redactor`。
+    pub known_secrets: Option<&'a KnownSecrets>,
 }
 
 /// 准备 `root`（Workspace 根目录）下一个 Turn 的上下文。附件不能按原样发送或内容没能保存时为 Err（原因）；
@@ -106,6 +112,7 @@ pub fn prepare(
             global_instructions: None,
             file_overrides: None,
             siblings: &[],
+            known_secrets: None,
         },
         input,
         attachments,
@@ -115,11 +122,13 @@ pub fn prepare(
     )
 }
 
-/// 在多 Workspace 项目上下文中准备下一个 Turn 的上下文（票 148、票 155）：
+/// 在多 Workspace 项目上下文中准备下一个 Turn 的上下文（票 148、票 155、票 156）：
 /// - 全局指令启用且非空时严格先于目标 Workspace 根说明文件注入（独立 32 KiB 预算），
 ///   即便目标 Workspace 关闭了说明文件总开关也照常生效；若复核命中已知秘密则拒绝注入并记为 `Missing`；
 /// - 附件允许引用同项目内其他可用兄弟 Workspace（记录来源 `workspace_id` + 相对路径），跨项目／已移除／不可用均拒绝；
 /// - 根说明文件与项目页、Verification Plan 共用单一解析入口 [`resolve_root_instructions`]；
+/// - 目标 Workspace 顶层 `.durio/rules/*.md` 拍下只读启动快照：先匹配 Turn 目标 Workspace 附件（兄弟 Workspace 同名相对路径绝不触发），
+///   无效／超限／越界／命中已知秘密／停用项记为 `NotLoaded`/`Missing` 且绝不自动注入；
 /// - 同项目其他未移除兄弟 Workspace 的说明文件绝不注入，显式记录为 `NotLoaded("非本次目标工作目录，需要时读取")` 并带来源 `workspace_id`。
 pub fn prepare_in_project(
     target: TargetContext<'_>,
@@ -143,12 +152,65 @@ pub fn prepare_in_project(
             "附件合计 {total} 字节，超过一个 Turn 的上限 {TURN_LIMIT} 字节"
         ));
     }
+
+    let empty_overrides = BTreeMap::new();
+    let overrides = target.file_overrides.unwrap_or(&empty_overrides);
+    let fallback_secrets = KnownSecrets::default();
+    let known_secrets = target.known_secrets.unwrap_or(&fallback_secrets);
+
+    let resolved_rules = resolve_workspace_rules(
+        target.root,
+        target.instructions_disabled,
+        overrides,
+        known_secrets,
+        Some(redactor),
+    );
+    let startup_unloaded_rules = resolved_rules.startup_unloaded_records(target.workspace_id);
+    let rules = Arc::new(resolved_rules.into_tracker(target.workspace_id, target.root));
+
+    let target_attachment_paths = target_workspace_attachment_paths(target, attachments, &rules);
+    let startup_rules =
+        rules.match_startup_attachments(&target_attachment_paths, known_secrets, redactor);
+
     let mut instructions = Vec::new();
     if let Some(global) = global_instruction(target.global_instructions, redactor) {
         instructions.push(global);
     }
     instructions.extend(instruction_files(target, redactor));
     instructions.extend(sibling_instruction_files(target.siblings));
+    for matched in startup_rules.sent {
+        instructions.push(Pending {
+            role: ContextRole::RuleFile,
+            workspace_id: target.workspace_id.map(str::to_owned),
+            workspace_label: None,
+            path: Some(matched.rel_path),
+            lines: None,
+            version: Some(matched.version),
+            outcome: Outcome::Send {
+                text: matched.content,
+                truncated: matched.truncated,
+            },
+            trigger_path: Some(matched.trigger_path),
+        });
+    }
+    for skipped in startup_rules.skipped {
+        let outcome = if skipped.is_missing {
+            Outcome::Missing(skipped.reason)
+        } else {
+            Outcome::NotLoaded(skipped.reason)
+        };
+        instructions.push(Pending {
+            role: ContextRole::RuleFile,
+            workspace_id: target.workspace_id.map(str::to_owned),
+            workspace_label: None,
+            path: Some(skipped.rel_path),
+            lines: None,
+            version: Some(skipped.version),
+            outcome,
+            trigger_path: Some(skipped.trigger_path),
+        });
+    }
+
     let (manifests, facts) = project_manifests(target.root, target.workspace_id, plan, redactor);
     let prompt_text = compose(input, &attached, target.workspace_id);
     let prompt = save(blobs, &redactor.redact(&prompt_text))?;
@@ -157,20 +219,50 @@ pub fn prepare_in_project(
         .as_ref()
         .and_then(Pending::sent_text)
         .map(str::to_owned);
-    let records = instructions
+    let mut records: Vec<ContextRecord> = instructions
         .into_iter()
         .chain(manifests)
         .chain(facts)
         .chain(attached)
         .map(|pending| pending.save(blobs))
         .collect::<Result<_, _>>()?;
+    records.extend(startup_unloaded_rules);
     Ok(Prepared {
         records,
         prompt,
         prompt_text,
         instructions: injected,
         project_facts,
+        rules,
     })
+}
+
+/// 仅提取归属目标 Workspace 的文件／选区附件的规范化相对路径（兄弟 Workspace 同名相对路径与 GitConflicts 绝不纳入）。
+fn target_workspace_attachment_paths(
+    target: TargetContext<'_>,
+    attachments: &[AttachmentRequest],
+    rules: &RunRuleTracker,
+) -> Vec<String> {
+    let mut paths = Vec::new();
+    for req in attachments {
+        let (path, ws_id) = match req {
+            AttachmentRequest::File { path, workspace_id }
+            | AttachmentRequest::Selection {
+                path, workspace_id, ..
+            } => (path.as_str(), workspace_id.as_deref()),
+            AttachmentRequest::GitConflicts => continue,
+        };
+        if let Some(other_id) = ws_id
+            && target.workspace_id != Some(other_id)
+        {
+            continue;
+        }
+        let joined = target.root.join(path);
+        if let Some(rel) = rules.target_rel_path(&joined.to_string_lossy()) {
+            paths.push(rel);
+        }
+    }
+    paths
 }
 
 fn injected_instructions(
@@ -180,12 +272,22 @@ fn injected_instructions(
     let mut injected: Vec<_> = instructions
         .iter()
         .filter_map(|p| p.sent_text().map(|text| (p.role, p.path.clone(), text)))
-        .map(|(role, path, content)| InstructionText {
-            path: match role {
-                ContextRole::GlobalInstructions => GLOBAL_INSTRUCTIONS_VIRTUAL_PATH.to_owned(),
-                _ => path.unwrap_or_default(),
+        .map(|(role, path, content)| match role {
+            ContextRole::GlobalInstructions => InstructionText {
+                path: GLOBAL_INSTRUCTIONS_VIRTUAL_PATH.to_owned(),
+                content: content.to_owned(),
             },
-            content: content.to_owned(),
+            ContextRole::RuleFile => {
+                let rel_path = path.unwrap_or_default();
+                InstructionText {
+                    content: format_rule_block(&rel_path, content),
+                    path: rel_path,
+                }
+            }
+            _ => InstructionText {
+                path: path.unwrap_or_default(),
+                content: content.to_owned(),
+            },
         })
         .collect();
     if attachments.contains(&AttachmentRequest::GitConflicts) {

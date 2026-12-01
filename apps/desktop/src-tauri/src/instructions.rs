@@ -26,6 +26,12 @@ use crate::store::{
 };
 use crate::turn_context::{Found, INSTRUCTIONS_DISABLED_REASON, read_in, text_of};
 
+pub mod rules;
+pub use rules::{
+    RULE_BUDGET_LIMIT, RULE_CANDIDATE_LIMIT, ReserveAttempt, RunRuleTracker, format_rule_block,
+    resolve_workspace_rules,
+};
+
 /// 单份说明文件与全局指令各自独立的 UTF-8 注入上限（32 KiB；票 23、票 155）。
 pub const INSTRUCTION_BYTE_LIMIT: usize = 32 * 1024;
 /// 全局指令发往 Provider `InstructionText` 时使用的虚拟路径标识。
@@ -696,10 +702,18 @@ impl InstructionsService {
         let directory =
             crate::workspace::directory_state(&stored_ws.workspace.root_path, stored_ws.identity);
         let root_path = Path::new(&stored_ws.workspace.root_path);
-        let redactor = self.sources.known_secrets().redactor();
+        let known_secrets = self.sources.known_secrets();
+        let redactor = known_secrets.redactor();
         let master_enabled = !stored_ws.instructions_disabled;
 
-        let (root_files, on_demand_files, on_demand_truncated, scan_warnings) = match &directory {
+        let (
+            root_files,
+            on_demand_files,
+            on_demand_truncated,
+            mut scan_warnings,
+            rule_files,
+            rules_truncated,
+        ) = match &directory {
             DirectoryState::Available { .. } => {
                 let resolved = resolve_root_instructions(
                     root_path,
@@ -708,7 +722,24 @@ impl InstructionsService {
                     &redactor,
                 );
                 let (on_demand, truncated, warnings) = scan_on_demand_files(root_path);
-                (resolved.project_views(), on_demand, truncated, warnings)
+                let resolved_rules = resolve_workspace_rules(
+                    root_path,
+                    stored_ws.instructions_disabled,
+                    &overrides,
+                    known_secrets,
+                    Some(&redactor),
+                );
+                let rule_views = resolved_rules.project_views();
+                let mut all_warnings = warnings;
+                all_warnings.extend(resolved_rules.scan_warnings);
+                (
+                    resolved.project_views(),
+                    on_demand,
+                    truncated,
+                    all_warnings,
+                    rule_views,
+                    resolved_rules.truncated,
+                )
             }
             DirectoryState::Unavailable { .. } => (
                 vec![
@@ -726,8 +757,11 @@ impl InstructionsService {
                 Vec::new(),
                 false,
                 vec!["工作目录当前不可用，无法扫描说明文件".to_owned()],
+                Vec::new(),
+                false,
             ),
         };
+        scan_warnings.truncate(32);
 
         let global_view = self.build_global_view(stored_global);
         let global_summary = summarize_global_instructions(&global_view, master_enabled);
@@ -744,6 +778,10 @@ impl InstructionsService {
             on_demand_truncated,
             scan_warnings,
             byte_limit: INSTRUCTION_BYTE_LIMIT as u64,
+            rule_files,
+            rule_budget_limit: RULE_BUDGET_LIMIT as u64,
+            rule_candidate_limit: RULE_CANDIDATE_LIMIT as u32,
+            rules_truncated,
         })
     }
 
