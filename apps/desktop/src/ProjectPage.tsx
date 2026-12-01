@@ -1560,6 +1560,9 @@ function ProjectInstructionsSection({
   const [syncRevision, setSyncRevision] = useState(0);
   const mountedRef = useRef(true);
   const epochRef = useRef(0);
+  const loadSeqRef = useRef(0);
+  const toggleSeqRef = useRef(0);
+  const busyRef = useRef(false);
   const skipNextSyncRef = useRef(false);
 
   useEffect(() => {
@@ -1593,11 +1596,15 @@ function ProjectInstructionsSection({
   const refresh = useCallback(async () => {
     const wsId = effectiveWorkspaceId;
     if (!wsId) {
+      epochRef.current += 1;
+      loadSeqRef.current += 1;
+      setLoading(false);
       setRawView(undefined);
       setError(undefined);
       return;
     }
     const epoch = ++epochRef.current;
+    const loadSeq = ++loadSeqRef.current;
     setLoading(true);
     setError(undefined);
     try {
@@ -1611,7 +1618,7 @@ function ProjectInstructionsSection({
       if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
       setError(`读取说明文件视图失败：${String(err)}`);
     } finally {
-      if (mountedRef.current && epochRef.current === epoch) {
+      if (mountedRef.current && loadSeqRef.current === loadSeq) {
         setLoading(false);
       }
     }
@@ -1648,8 +1655,10 @@ function ProjectInstructionsSection({
 
   const handleToggleMaster = async (enabled: boolean) => {
     const wsId = effectiveWorkspaceId;
-    if (!wsId || busyKey) return;
-    const epoch = ++epochRef.current;
+    if (!wsId || busyRef.current || busyKey) return;
+    busyRef.current = true;
+    const toggleSeq = ++toggleSeqRef.current;
+    epochRef.current += 1;
     setBusyKey('master');
     setError(undefined);
     try {
@@ -1661,24 +1670,31 @@ function ProjectInstructionsSection({
       skipNextSyncRef.current = true;
       window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
       await onWorkspaceMasterChanged();
-      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      if (!mountedRef.current || selectedWorkspaceRef.current !== wsId) return;
+      // 变更落盘后再推进读取代次，使切换期间并发触发的旧 refresh 无法覆盖最新视图。
+      const readEpoch = ++epochRef.current;
       const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
         workspaceId: wsId,
       });
-      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+      if (!mountedRef.current || epochRef.current !== readEpoch || selectedWorkspaceRef.current !== wsId) return;
       if (next.workspaceId === wsId) setRawView(next);
     } catch (err: unknown) {
-      if (mountedRef.current && epochRef.current === epoch && selectedWorkspaceRef.current === wsId) {
+      if (mountedRef.current && toggleSeqRef.current === toggleSeq && selectedWorkspaceRef.current === wsId) {
         setError(`更新工作目录说明文件总开关失败：${String(err)}`);
       }
     } finally {
-      if (mountedRef.current && epochRef.current === epoch) setBusyKey(undefined);
+      if (toggleSeqRef.current === toggleSeq) {
+        busyRef.current = false;
+        if (mountedRef.current) setBusyKey(undefined);
+      }
     }
   };
 
   const handleToggleFile = async (relPath: string, enabled: boolean) => {
     const wsId = effectiveWorkspaceId;
-    if (!wsId || busyKey) return;
+    if (!wsId || busyRef.current || busyKey) return;
+    busyRef.current = true;
+    const toggleSeq = ++toggleSeqRef.current;
     const epoch = ++epochRef.current;
     setBusyKey(relPath);
     setError(undefined);
@@ -1688,14 +1704,22 @@ function ProjectInstructionsSection({
         relPath,
         enabled,
       });
-      if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
-      if (updated.workspaceId === wsId) setRawView(updated);
+      if (!mountedRef.current || selectedWorkspaceRef.current !== wsId) return;
+      if (epochRef.current === epoch) {
+        if (updated.workspaceId === wsId) setRawView(updated);
+      } else {
+        // 切换期间有并发 refresh 推进了 epoch（可能读到变更前快照），补一次尾随刷新以收敛到最新状态。
+        void refresh();
+      }
     } catch (err: unknown) {
-      if (mountedRef.current && epochRef.current === epoch && selectedWorkspaceRef.current === wsId) {
+      if (mountedRef.current && toggleSeqRef.current === toggleSeq && selectedWorkspaceRef.current === wsId) {
         setError(`更新 ${relPath} 开关失败：${String(err)}`);
       }
     } finally {
-      if (mountedRef.current && epochRef.current === epoch) setBusyKey(undefined);
+      if (toggleSeqRef.current === toggleSeq) {
+        busyRef.current = false;
+        if (mountedRef.current) setBusyKey(undefined);
+      }
     }
   };
 

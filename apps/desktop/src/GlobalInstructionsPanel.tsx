@@ -25,6 +25,8 @@ export function GlobalInstructionsPanel({
   const [state, dispatch] = useReducer(reduceGlobalInstructions, undefined, initialGlobalInstructionsState);
   const mountedRef = useRef(true);
   const epochRef = useRef(0);
+  const savingRef = useRef(false);
+  const pendingRecheckRef = useRef(false);
   const prevRecheckRef = useRef(recheckRevision);
 
   useEffect(() => {
@@ -35,6 +37,10 @@ export function GlobalInstructionsPanel({
   }, []);
 
   const refresh = useCallback(async (preserveDirty = false) => {
+    if (savingRef.current) {
+      pendingRecheckRef.current = true;
+      return;
+    }
     const epoch = ++epochRef.current;
     dispatch({ type: 'beginLoad', background: preserveDirty });
     try {
@@ -54,26 +60,38 @@ export function GlobalInstructionsPanel({
   useEffect(() => {
     if (recheckRevision === prevRecheckRef.current) return;
     prevRecheckRef.current = recheckRevision;
+    if (savingRef.current) {
+      pendingRecheckRef.current = true;
+      return;
+    }
     void refresh(true);
   }, [recheckRevision, refresh]);
 
   const view = useMemo(() => projectGlobalInstructions(state), [state]);
 
   const handleSave = async () => {
-    if (state.saving || !view.canSave) return;
-    const epoch = ++epochRef.current;
+    if (savingRef.current || state.saving || !view.canSave) return;
+    savingRef.current = true;
+    // 推进 epoch，令保存前已发出但尚未返回的 refresh 响应失效，防止旧读取覆盖刚保存的结果。
+    epochRef.current += 1;
     dispatch({ type: 'beginSave' });
     try {
       const request = buildSaveGlobalInstructionsRequest(state);
       const outcome = await invoke<SaveGlobalInstructionsOutcome>('save_global_instructions', { request });
-      if (!mountedRef.current || epochRef.current !== epoch) return;
+      if (!mountedRef.current) return;
       dispatch({ type: 'finishSave', outcome });
       if (outcome.outcome === 'saved') {
         onChanged?.();
       }
     } catch (error: unknown) {
-      if (!mountedRef.current || epochRef.current !== epoch) return;
+      if (!mountedRef.current) return;
       dispatch({ type: 'failSave', error });
+    } finally {
+      savingRef.current = false;
+      if (mountedRef.current && pendingRecheckRef.current) {
+        pendingRecheckRef.current = false;
+        void refresh(true);
+      }
     }
   };
 
