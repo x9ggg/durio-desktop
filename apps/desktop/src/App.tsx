@@ -17,6 +17,8 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { CloneDialog } from './CloneDialog.tsx';
+import type { ClonePlacementMode } from './cloneView.ts';
 import { DataManagementPanel } from './DataManagementPanel.tsx';
 import { describeStoreCorruption, followStoreCorruption } from './dataManagementView.ts';
 import { HistorySearchPanel } from './HistorySearchPanel.tsx';
@@ -409,6 +411,13 @@ export function Workbench({
   const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
   const [viewMode, setViewMode] = useState<'workbench' | 'project' | 'history'>('workbench');
   const [erasureBanner, setErasureBanner] = useState<EraseProjectProjection>();
+  const [cloneDialog, setCloneDialog] = useState<{ open: boolean; defaultPlacement: ClonePlacementMode }>({
+    open: false,
+    defaultPlacement: 'newProject',
+  });
+  const openCloneDialog = useCallback((defaultPlacement: ClonePlacementMode = 'newProject') => {
+    setCloneDialog({ open: true, defaultPlacement });
+  }, []);
   const projects = useMemo(
     () =>
       followProjects(
@@ -501,6 +510,7 @@ export function Workbench({
         onOpenVerification={() => setViewMode('workbench')}
         globalInstructionsRevision={globalInstructionsRevision}
         onOpenGlobalInstructions={onOpenGlobalInstructions}
+        onCloneRepository={() => openCloneDialog(project.project.archivedAt === null ? 'addToProject' : 'newProject')}
       />
     ));
   const showProjectPage = viewMode === 'project' && !!currentProject;
@@ -512,6 +522,7 @@ export function Workbench({
         state={projectsState}
         controller={projects}
         onQuickSwitch={() => void files.control.quick.show('#')}
+        onCloneRepository={() => openCloneDialog('newProject')}
       />
       <div className="flex min-w-0 flex-col gap-6">
         <Panel title={currentProject ? currentProject.project.name : '工作台'}>
@@ -524,6 +535,13 @@ export function Workbench({
                 className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
               >
                 {panel.button.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => openCloneDialog('newProject')}
+                className="shrink-0 rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-subtle"
+              >
+                克隆仓库…
               </button>
               <button
                 type="button"
@@ -594,7 +612,7 @@ export function Workbench({
               )}
             </div>
           )}
-          <CurrentWorkspace view={panel.current} />
+          <CurrentWorkspace view={panel.current} onCloneRepository={() => openCloneDialog('newProject')} />
         </Panel>
         {showProjectPage && currentProject && projectPageRenderer(currentProject)}
         {showHistorySearch && (
@@ -693,6 +711,14 @@ export function Workbench({
           onOpenFolder={() => void projects.openFolder()}
           onOpenFile={() => setViewMode('workbench')}
         />
+        <CloneDialog
+          open={cloneDialog.open}
+          defaultPlacement={cloneDialog.defaultPlacement}
+          currentProject={currentProject}
+          projects={projectsState.projects}
+          onClose={() => setCloneDialog((prev) => ({ ...prev, open: false }))}
+          onRegistered={() => projects.refresh()}
+        />
         <QuitPanel {...editor} />
       </div>
     </div>
@@ -734,8 +760,21 @@ function useNextTurn(projectId: string | undefined): NextTurn {
   };
 }
 
-function CurrentWorkspace({ view }: { view: CurrentView }) {
-  if (!view.shown) return <p className="mt-4 text-sm text-muted">{view.message}</p>;
+function CurrentWorkspace({ view, onCloneRepository }: { view: CurrentView; onCloneRepository: () => void }) {
+  if (!view.shown) {
+    return (
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-subtle px-3 py-2.5">
+        <p className="text-sm text-muted">{view.message}</p>
+        <button
+          type="button"
+          onClick={onCloneRepository}
+          className="shrink-0 rounded-md border border-line bg-base px-3 py-1 text-xs font-medium text-primary hover:bg-raised"
+        >
+          克隆仓库…
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="mt-4 flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
       <p className="font-mono text-sm break-all text-primary">{view.root}</p>

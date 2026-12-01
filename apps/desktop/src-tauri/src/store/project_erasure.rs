@@ -229,6 +229,7 @@ pub(super) fn execution_blockers(
     collect_terminal_blockers(conn, scope, &mut blockers)?;
     collect_tool_call_blockers(conn, scope, &mut blockers)?;
     collect_git_panel_blockers(conn, scope, &mut blockers)?;
+    collect_clone_blockers(conn, scope, &mut blockers)?;
     collect_restore_blockers(conn, scope, &mut blockers)?;
     Ok(blockers)
 }
@@ -440,6 +441,38 @@ fn collect_git_panel_blockers(
             workspace_root: row.get(2)?,
             label: format!("Git 面板操作（{action_name}）"),
             detail: "在途 Git 面板操作尚未结束，请等待操作完成".to_owned(),
+        });
+    }
+    Ok(())
+}
+
+fn collect_clone_blockers(
+    conn: &Connection,
+    scope: BlockerScope<'_>,
+    out: &mut Vec<ExecutionBlocker>,
+) -> rusqlite::Result<()> {
+    let (param, where_scope) = match scope {
+        BlockerScope::Workspace(_) => return Ok(()),
+        BlockerScope::Project(pid) => (Some(pid), "c.project_id = ?1"),
+        BlockerScope::All => (None, "1 = 1"),
+    };
+    let sql = format!(
+        "SELECT c.id, coalesce(c.workspace_id, ''), c.target_path, c.folder_name
+         FROM clone_operation c
+         WHERE {where_scope} AND c.status IN ('pending', 'cloning') AND c.ended_at IS NULL
+         ORDER BY c.started_at ASC, c.id ASC"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
+    while let Some(row) = rows.next()? {
+        let folder_name: String = row.get(3)?;
+        out.push(ExecutionBlocker {
+            kind: ExecutionBlockerKind::GitOperation,
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            workspace_root: row.get(2)?,
+            label: format!("仓库克隆（{folder_name}）"),
+            detail: "正在克隆仓库，请先等待或取消该克隆操作".to_owned(),
         });
     }
     Ok(())
@@ -888,6 +921,13 @@ fn delete_project_leaf_to_root(
         "DELETE FROM git_panel_operation WHERE workspace_id IN (SELECT value FROM json_each(?1))",
         [&ws],
     )?;
+    // 票 159：仅清理指向被清除项目或工作目录的克隆记录，绝不删除磁盘上的仓库目录。
+    tx.execute(
+        "DELETE FROM clone_operation
+         WHERE project_id = ?1
+            OR workspace_id IN (SELECT value FROM json_each(?2))",
+        params![project_id, ws],
+    )?;
     tx.execute(
         "DELETE FROM history_gap
          WHERE project_id = ?1
@@ -1145,6 +1185,13 @@ fn count_project_rows(
         conn,
         "SELECT count(*) FROM file_operation WHERE workspace_id IN (SELECT value FROM json_each(?1))",
         [&ws],
+    )?;
+    total += count_sql(
+        conn,
+        "SELECT count(*) FROM clone_operation
+         WHERE project_id = ?1
+            OR workspace_id IN (SELECT value FROM json_each(?2))",
+        params![project_id, ws],
     )?;
     total += count_sql(
         conn,
@@ -1569,6 +1616,9 @@ fn earliest_project_record(
                  UNION ALL SELECT min(requested_at) FROM file_operation
                            WHERE workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1)
                  UNION ALL SELECT min(created_at) FROM replace_operation WHERE project_id = ?1
+                 UNION ALL SELECT min(started_at) FROM clone_operation
+                           WHERE project_id = ?1
+                              OR workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1)
              ) WHERE ts IS NOT NULL",
             [project_id],
             |r| r.get(0),

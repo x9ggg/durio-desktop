@@ -38,10 +38,12 @@ export function ProjectSidebar({
   state,
   controller,
   onQuickSwitch,
+  onCloneRepository,
 }: {
   state: ProjectsState;
   controller: ProjectsController;
   onQuickSwitch: () => void;
+  onCloneRepository?: () => void;
 }) {
   const { active, archived } = splitProjects(state.projects);
   const currentId = state.current?.project.id;
@@ -56,6 +58,17 @@ export function ProjectSidebar({
           <button type="button" onClick={onQuickSwitch} className={BUTTON} title="快速切换项目（⌘P 后键入 #）">
             # 切换
           </button>
+          {onCloneRepository && (
+            <button
+              type="button"
+              aria-label="克隆仓库"
+              title="克隆仓库…"
+              onClick={onCloneRepository}
+              className={BUTTON}
+            >
+              克隆…
+            </button>
+          )}
           <button
             type="button"
             aria-label="打开文件夹"
@@ -82,7 +95,7 @@ export function ProjectSidebar({
 
       {active.length === 0 ? (
         <p className="rounded-md bg-subtle px-3 py-2 text-xs text-muted">
-          暂无活动项目。点击「+」打开文件夹开始，或从下方已归档视图恢复。
+          暂无活动项目。点击「+」打开文件夹、点击「克隆…」克隆仓库，或从下方已归档视图恢复。
         </p>
       ) : (
         <ul aria-label="活动项目" className="flex flex-col gap-2">

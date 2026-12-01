@@ -107,6 +107,8 @@ export type ProjectPageProps = {
   onOpenGlobalInstructions?: () => void;
   /** 可选：顶层全局指令保存后的修订号，用于自动刷新「说明文件与规则」摘要（票 155）。 */
   globalInstructionsRevision?: number;
+  /** 可选：打开「克隆仓库…」对话框的入口回调（票 159）。 */
+  onCloneRepository?: () => void;
   /** 可选：覆盖内置「工作目录」分节内容（便于测试或外层定制）。 */
   workspacesSection?: ReactNode;
   /** 可选：覆盖内置「危险区」分节内容（便于测试或外层定制）。 */
@@ -127,6 +129,7 @@ export function ProjectPage({
   onOpenVerification,
   onOpenGlobalInstructions,
   globalInstructionsRevision = 0,
+  onCloneRepository,
   workspacesSection,
   dangerZoneSection,
 }: ProjectPageProps) {
@@ -483,6 +486,7 @@ export function ProjectPage({
             onSelectWorkspace={onSelectWorkspace}
             onSwitchProject={onSwitchProject}
             onUnarchiveProject={onUnarchiveProject}
+            onCloneRepository={onCloneRepository}
           />
         )}
       </section>
@@ -516,6 +520,7 @@ function ProjectWorkspacesSection({
   onSelectWorkspace,
   onSwitchProject,
   onUnarchiveProject,
+  onCloneRepository,
 }: {
   project: ProjectView;
   watchStatusesByWorkspace: Record<string, ProjectWatchStatus>;
@@ -523,6 +528,7 @@ function ProjectWorkspacesSection({
   onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   onSwitchProject?: (projectId: string) => void | Promise<void>;
   onUnarchiveProject?: (projectId: string) => void | Promise<void>;
+  onCloneRepository?: () => void;
 }) {
   const projectId = project.project.id;
   const externalWorkspacesKey = [
@@ -734,6 +740,11 @@ function ProjectWorkspacesSection({
           <button type="button" disabled={busyAny} onClick={() => void handleAddWorkspace()} className={BUTTON}>
             {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
           </button>
+          {onCloneRepository && (
+            <button type="button" disabled={busyAny} onClick={onCloneRepository} className={BUTTON}>
+              克隆仓库…
+            </button>
+          )}
           <button type="button" disabled={loading} onClick={() => void refreshWorkspaces()} className={BUTTON}>
             刷新列表
           </button>

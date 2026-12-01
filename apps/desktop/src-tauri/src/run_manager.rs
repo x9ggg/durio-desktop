@@ -177,6 +177,8 @@ pub enum UiEvent {
     TerminalOutput(durio_protocol::terminal::TerminalChunk),
     /// 运行中或手动核对命中核心库损坏，宿主进入停写保护态（票 152）。
     StoreCorruption(durio_protocol::app::CoreStoreCorruption),
+    /// 系统 `git clone` 流式脱敏进度与状态推进事件（票 159）。
+    CloneProgress(Box<durio_protocol::clone::CloneProgressEvent>),
 }
 
 impl UiEvent {
@@ -207,6 +209,10 @@ impl UiEvent {
             ),
             UiEvent::StoreCorruption(p) => (
                 durio_protocol::app::EVENT_STORE_CORRUPTION,
+                serde_json::to_value(p),
+            ),
+            UiEvent::CloneProgress(p) => (
+                durio_protocol::clone::EVENT_CLONE_PROGRESS,
                 serde_json::to_value(p),
             ),
         };

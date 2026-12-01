@@ -8,6 +8,7 @@
 //!   与修复预算（票 68）。
 
 pub mod app;
+pub mod clone;
 pub mod control;
 pub mod git;
 pub mod git_effects;
@@ -71,6 +72,10 @@ pub fn typescript() -> String {
         (
             "EVENT_STORE_CORRUPTION",
             format!("{:?}", app::EVENT_STORE_CORRUPTION),
+        ),
+        (
+            "EVENT_CLONE_PROGRESS",
+            format!("{:?}", clone::EVENT_CLONE_PROGRESS),
         ),
     ];
     let mut out =
@@ -515,6 +520,17 @@ pub fn typescript() -> String {
         decl::<replace::ReplaceUndoRefusal>(&cfg),
         decl::<replace::UndoReplaceOutcome>(&cfg),
         decl::<replace::ReplaceOperationSummary>(&cfg),
+        decl::<clone::ClonePlacement>(&cfg),
+        decl::<clone::CloneStatus>(&cfg),
+        decl::<clone::CloneRequest>(&cfg),
+        decl::<clone::CloneRefusal>(&cfg),
+        decl::<clone::CloneOperationView>(&cfg),
+        decl::<clone::StartCloneOutcome>(&cfg),
+        decl::<clone::CloneRegistration>(&cfg),
+        decl::<clone::CloneProgressEvent>(&cfg),
+        decl::<clone::CancelCloneOutcome>(&cfg),
+        decl::<clone::RetryCloneRegistrationOutcome>(&cfg),
+        decl::<clone::CloneGitReadiness>(&cfg),
     ] {
         out.push('\n');
         out.push_str(&d);
