@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281",
+  "git": {
+    "head": "b019f0993c7897037bf22542feb1001793051071",
+    "branch": "ticket/162-ui-primitives-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T16:46:28.133Z",
+  "finishedAt": "2026-12-02T16:46:28.409Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/literalInput.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/literalInput.ts",
+      "apps/desktop/src/literalInput.test.ts"
+    ],
+    "expectedTests": [
+      "recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; temp-dir recursive literal input guard RED"
+  },
+  "inputs": {
+    "apps/desktop/src/literalInput.test.ts": "dcbe30fea9394ef5fa96153ead0da562fe732982e716115980b1e09811093ecf",
+    "apps/desktop/src/literalInput.ts": "6b4c66aae8df0b3d56726efcd6002c8c0d3652fad9c013919775b27d2fb6858a"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/literalInput.test.ts": "dcbe30fea9394ef5fa96153ead0da562fe732982e716115980b1e09811093ecf",
+    "apps/desktop/src/literalInput.ts": "6b4c66aae8df0b3d56726efcd6002c8c0d3652fad9c013919775b27d2fb6858a"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash": "passed",
+    "every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it": "passed",
+    "recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories": "failed"
+  },
+  "artifacts": {
+    "plan.json": "9e28e2e58881bd9c44b762db9f6ffd7d60c638d11cef209b4b13fcbfdc378bbb",
+    "stdout.txt": "56ee10ceb8c7098e6e891635823bc8598c3ad0f31317bbcf2c77fb2444c005b3",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/literalInput.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/literalInput.ts",
+    "apps/desktop/src/literalInput.test.ts"
+  ],
+  "expectedTests": [
+    "LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash",
+    "every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it",
+    "recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; temp-dir recursive literal input guard GREEN"
+}
