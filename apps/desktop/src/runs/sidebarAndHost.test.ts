@@ -32,9 +32,13 @@ test('ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified t
   assert.match(sidebar, /aria-current=\{active \? 'page' : undefined\}/);
 });
 
-test('useRunHost and RunsPanel wire shared persistent host, event subscriptions, and immediate accepted-run recording', () => {
+test('useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders', () => {
   const hostSrc = readFileSync(new URL('./useRunHost.ts', import.meta.url), 'utf8');
-  const runsPanelSrc = readFileSync(new URL('../RunsPanel.tsx', import.meta.url), 'utf8');
+  const chatStreamSrc = readFileSync(new URL('../chat/ChatStreamView.tsx', import.meta.url), 'utf8');
+  const chatComposerSrc = readFileSync(new URL('../chat/ChatComposer.tsx', import.meta.url), 'utf8');
+  const floatingRunBarSrc = readFileSync(new URL('../chat/FloatingRunBar.tsx', import.meta.url), 'utf8');
+  const traceViewSrc = readFileSync(new URL('../trace/TraceView.tsx', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 
   for (const symbol of [
     'EVENT_RUN_CHANGED',
@@ -42,12 +46,27 @@ test('useRunHost and RunsPanel wire shared persistent host, event subscriptions,
     'EVENT_GATEWAY_STATUS',
     'createRunListController',
     'createRunDetailController',
+    'createHistoryHitResolver',
     'projectSessionTree',
     'resolveRunSelection',
+    'handleCleaned',
+    'openHistoryHit',
   ]) {
     assert.ok(hostSrc.includes(symbol), `useRunHost.ts must wire ${symbol}`);
   }
-  assert.match(runsPanelSrc, /runHost\?: RunHost/);
-  assert.match(runsPanelSrc, /recordAcceptedRun/);
-  assert.match(runsPanelSrc, /newSessionDraftStatus/);
+  assert.match(chatStreamSrc, /runHost: RunHost/);
+  assert.match(chatStreamSrc, /recordAcceptedRun/);
+  assert.match(chatStreamSrc, /newSessionDraftStatus/);
+  assert.match(chatStreamSrc, /du-msg-ai whitespace-pre-wrap/);
+  assert.doesNotMatch(
+    chatStreamSrc,
+    /dangerouslySetInnerHTML/,
+    'Agent replies must stay strict plain text without Markdown/HTML injection',
+  );
+  assert.match(chatComposerSrc, /onOpenModelSettings/);
+  assert.doesNotMatch(floatingRunBarSrc, /du-runbar-q/, 'FloatingRunBar must not render fake multi-turn queue');
+  assert.match(traceViewSrc, /runHost: RunHost/);
+  assert.match(appSrc, /<ChatStreamView\b/);
+  assert.match(appSrc, /<TraceView\b/);
+  assert.match(appSrc, /openHistoryHit/);
 });

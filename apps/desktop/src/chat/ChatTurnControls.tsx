@@ -1,0 +1,276 @@
+// 对话流与追踪详情共用的实时执行控制、越界审批与可清理内容组件（票 165）。
+import { invoke } from '@tauri-apps/api/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  ApprovalAnswer,
+  ApprovalView,
+  RunControlAnswer,
+  RunControlView,
+  RunSummary,
+  StopAnswer,
+  ToolCallView,
+} from '@durio/protocol';
+import { answerLine, canRevoke, decision, describeApproval, revokeLine, TEXT, type ToneText } from '../approvalView.ts';
+import {
+  controlAnswerLine,
+  controlButtons,
+  controlHistory,
+  controlRequest,
+  pauseLine,
+  type ControlButton,
+} from '../pauseView.ts';
+import { Facts } from '../RunsPanel.tsx';
+import { followClearableContent, type ClearableContentState } from '../runsPanelView.ts';
+import { DOT, stopAnswerLine } from '../runView.ts';
+import { Button } from '../ui/index.ts';
+
+export function ErrorLine({ error }: { error?: string }) {
+  return error ? <p className="mt-2 text-xs text-err">{error}</p> : null;
+}
+
+export function PathList({ title, lines }: { title: string; lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <div className="mt-2">
+      <p className="font-medium text-primary">{title}</p>
+      <ul className="font-mono text-[11px] break-all text-body">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 按需展开且会在内容清理后失效的原文／记录状态；`cleared` 为 true 时立即清掉并丢弃在途读取。 */
+export function useClearableContent<T>(cleared: boolean) {
+  const [state, setState] = useState<ClearableContentState<T>>({ value: undefined, error: undefined });
+  const controller = useMemo(() => followClearableContent<T>(setState), []);
+  useEffect(() => {
+    controller.setCleared(cleared);
+  }, [controller, cleared]);
+  useEffect(() => () => controller.cancel(), [controller]);
+  return {
+    value: cleared ? undefined : state.value,
+    error: cleared ? undefined : state.error,
+    load: (read: () => Promise<T>) => void controller.load(read),
+  };
+}
+
+/** 票 59：停止执行中的 Run；结果以宿主答复为准，Run 的实际状态随后从宿主重新读取。 */
+export function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const stop = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    void invoke<StopAnswer>('stop_run', { runId })
+      .then(stopAnswerLine, (err: unknown) => ({
+        tone: 'err' as const,
+        text: String(err),
+      }))
+      .then(setReply);
+  };
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-2 text-xs">
+      <span className={`empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</span>
+      {canStop ? (
+        <Button size="sm" variant="danger" icon="stop" onClick={stop}>
+          停止
+        </Button>
+      ) : null}
+    </span>
+  );
+}
+
+/** 把控制请求交给宿主；返回宿主的处理结果或失败原因。 */
+function sendControl(runId: string, button: ControlButton): Promise<ToneText> {
+  const { command, args } = controlRequest(runId, button, () => crypto.randomUUID());
+  return invoke<RunControlAnswer>(command, args).then(
+    (answer) => controlAnswerLine(button.kind, answer),
+    (e: unknown) => ({ tone: 'err', text: String(e) }),
+  );
+}
+
+function PauseState({ run }: { run: RunSummary }) {
+  const line = pauseLine(run);
+  if (!line) return null;
+  return (
+    <>
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={`size-2 rounded-full ${DOT[line.tone]}`} />
+        {line.label}
+      </p>
+      <p className="mt-1 text-body">{line.detail}</p>
+    </>
+  );
+}
+
+function CompactRunControls({
+  buttons,
+  reply,
+  onPress,
+}: {
+  buttons: ControlButton[];
+  reply: ToneText;
+  onPress: (button: ControlButton) => void;
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 text-xs">
+      {reply.text && <span className={TEXT[reply.tone]}>{reply.text}</span>}
+      {buttons.map((button) => (
+        <Button
+          key={button.kind}
+          size="sm"
+          variant={button.kind === 'resume' ? 'primary' : 'ghost'}
+          icon={button.kind === 'resume' ? 'play' : 'pause'}
+          onClick={() => onPress(button)}
+        >
+          {button.label}
+        </Button>
+      ))}
+    </span>
+  );
+}
+
+function ControlHistoryList({ controls }: { controls: RunControlView[] }) {
+  return (
+    <ul className="mt-1 text-[11px]">
+      {controlHistory(controls).map((line, i) => {
+        const item = controls[i];
+        const key = item ? `${item.requestedAt}:${item.kind}:${item.pauseId ?? ''}:${line.text}` : line.text;
+        return (
+          <li key={key} className={TEXT[line.tone]}>
+            {line.text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** 选中 Run 的暂停与继续（票 58）：宿主记录的暂停两态、可用的控制、本次答复与全部控制请求。 */
+export function RunControls({
+  run,
+  controls,
+  compact = false,
+}: {
+  run: RunSummary;
+  controls: RunControlView[];
+  compact?: boolean;
+}) {
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  const press = (button: ControlButton) =>
+    void sendControl(run.id, button).then((next) => {
+      if (active.current) setReply(next);
+    });
+  const buttons = controlButtons(run);
+  if (compact) return <CompactRunControls buttons={buttons} reply={reply} onPress={press} />;
+  return (
+    <div className="rounded-lg border border-line bg-subtle p-3 text-xs">
+      <PauseState run={run} />
+      <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
+        {buttons.map((button) => (
+          <Button
+            key={button.kind}
+            size="sm"
+            variant={button.kind === 'resume' ? 'primary' : 'default'}
+            icon={button.kind === 'resume' ? 'play' : 'pause'}
+            onClick={() => press(button)}
+          >
+            {button.label}
+          </Button>
+        ))}
+      </div>
+      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
+      <ControlHistoryList controls={controls} />
+    </div>
+  );
+}
+
+function sendAnswer(approvalId: string, kind: 'approve' | 'deny', save: boolean): Promise<ToneText> {
+  return invoke<ApprovalAnswer>('answer_approval', { approvalId, decision: decision(kind, save) }).then(
+    answerLine,
+    (e: unknown) => ({ tone: 'err', text: String(e) }),
+  );
+}
+
+function SaveAsRule(props: { shown: boolean; save: boolean; onSave: (save: boolean) => void }) {
+  if (!props.shown) return null;
+  return (
+    <label className="flex items-center gap-1.5 text-xs text-muted">
+      <input type="checkbox" checked={props.save} onChange={(e) => props.onSave(e.target.checked)} />
+      同时保存为 Workspace 规则（之后的 Run 按实际资源重验后复用）
+    </label>
+  );
+}
+
+function ApprovalActions(props: {
+  open: boolean;
+  savable: boolean;
+  onAnswer: (kind: 'approve' | 'deny', save: boolean) => void;
+}) {
+  const [save, setSave] = useState(false);
+  if (!props.open) return null;
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+      <Button size="sm" variant="primary" onClick={() => props.onAnswer('approve', save)}>
+        批准
+      </Button>
+      <Button size="sm" onClick={() => props.onAnswer('deny', save)}>
+        拒绝
+      </Button>
+      <SaveAsRule shown={props.savable} save={save} onSave={setSave} />
+    </div>
+  );
+}
+
+/** 一次越界审批（票 57）：实际资源、用途、Run、期限与规则版本；支持内联批准/拒绝/保存为规则与撤销。 */
+export function ApprovalCard({
+  approval,
+  tools,
+  run,
+}: {
+  approval: ApprovalView;
+  tools: ToolCallView[];
+  run: RunSummary;
+}) {
+  const shown = describeApproval(approval, tools, run.contentClearedAt !== null);
+  const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const answer = (kind: 'approve' | 'deny', save: boolean) => void sendAnswer(approval.id, kind, save).then(setReply);
+  const revoke = () =>
+    void invoke<ApprovalAnswer>('revoke_approval', { approvalId: approval.id })
+      .then(revokeLine, (e: unknown) => ({ tone: 'err' as const, text: String(e) }))
+      .then(setReply);
+
+  return (
+    <section
+      data-approval-open={shown.open}
+      aria-label={`越界审批：${shown.label}`}
+      className="rounded-lg border border-line bg-raised p-3 text-xs"
+    >
+      <p className="flex items-center gap-2 font-medium text-primary">
+        <span className={shown.open ? 'du-ring-dot' : `size-2 rounded-full ${DOT[shown.tone]}`} />
+        {shown.label}
+      </p>
+      <PathList title="需要批准的资源（实际路径）" lines={shown.resources} />
+      <p className="mt-2 text-body">{shown.purpose}</p>
+      <Facts facts={shown.facts} />
+      <ApprovalActions open={shown.open} savable={shown.savable} onAnswer={answer} />
+      {!shown.open && approval.state.state !== 'approved' && approval.state.state !== 'denied' && (
+        <p className="mt-1.5 text-muted">此审批已失效，不可再操作。</p>
+      )}
+      {canRevoke(approval, run.status) ? (
+        <Button size="sm" variant="danger" className="mt-2" onClick={revoke}>
+          撤销批准（依赖它的在途命令会被停止）
+        </Button>
+      ) : null}
+      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
+    </section>
+  );
+}

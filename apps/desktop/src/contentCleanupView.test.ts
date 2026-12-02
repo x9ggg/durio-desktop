@@ -542,23 +542,44 @@ test('C-1: overlapping ask() previews keep only the latest response, and executi
   assert.equal(cleaned, 0, 'w1 completion must not reset w2 selection');
 });
 
-test('C-1 + Fix 2: RunsPanel mounts ContentCleanupBar keyed by runScopeId and uses project scope under 全部工作目录', () => {
-  const source = readFileSync(new URL('./RunsPanel.tsx', import.meta.url), 'utf8');
+test('C-1 + Fix 2 + 票 165: TraceView owns ContentCleanupBar keyed by runScopeId and RunPickBar using projectId + workspaceFilter scope', () => {
+  const traceView = readFileSync(new URL('./trace/TraceView.tsx', import.meta.url), 'utf8');
+  const runsPanel = readFileSync(new URL('./RunsPanel.tsx', import.meta.url), 'utf8');
+  const runHost = readFileSync(new URL('./runs/useRunHost.ts', import.meta.url), 'utf8');
+
   assert.match(
-    source,
+    traceView,
     /<ContentCleanupBar\b[\s\S]*?\bkey=\{runScopeId\b/,
-    'ContentCleanupBar must be keyed by runScopeId',
+    'TraceView must key ContentCleanupBar by runScopeId',
   );
   assert.match(
-    source,
+    traceView,
     /<ContentCleanupBar\b[\s\S]*?\bprojectId=\{runScope\?\.projectId\b[\s\S]*?\bworkspaceId=\{runScope\?\.workspaceId\b/,
-    'ContentCleanupBar must receive projectId + workspaceFilter scope instead of pinning targetWorkspace',
+    'TraceView must pass projectId + workspaceFilter scope to ContentCleanupBar',
   );
   assert.match(
-    source,
-    /<RunPickBar\b[\s\S]*?\bprojectId=\{runScope\?\.projectId\b[\s\S]*?\bworkspaceId=\{runScope\?\.workspaceId\b/,
-    'RunPickBar must receive projectId + workspaceFilter scope instead of pinning targetWorkspace',
+    traceView,
+    /<ContentCleanupBar\b[\s\S]*?\bonCleaned=\{runHost\.handleCleaned\}/,
+    'TraceView cleanup must call shared runHost.handleCleaned to wipe stream/tree/detail caches',
   );
+  assert.match(
+    traceView,
+    /<RunPickBar\b[\s\S]*?\bprojectId=\{runScope\?\.projectId\b[\s\S]*?\bworkspaceId=\{runScope\?\.workspaceId\b/,
+    'TraceView must pass projectId + workspaceFilter scope to RunPickBar',
+  );
+  assert.match(runHost, /clearLiveCache\(\)/, 'useRunHost.handleCleaned must wipe live streaming output cache');
+  assert.match(
+    runHost,
+    /clearTransientRunsInState/,
+    'useRunHost.handleCleaned must wipe transient pendingAccepted/pinnedRun caches',
+  );
+  // 负断言：确认所有权已真实迁入 TraceView.tsx，RunsPanel.tsx 中不存在空桥或重复挂载。
+  assert.doesNotMatch(
+    runsPanel,
+    /<ContentCleanupBar\b/,
+    'RunsPanel must not hold duplicate or bridge ContentCleanupBar',
+  );
+  assert.doesNotMatch(runsPanel, /<RunPickBar\b/, 'RunsPanel must not hold duplicate or bridge RunPickBar');
 });
 
 test('Fix 2: followCleanupBar in 全部工作目录 (project scope) includes sibling-workspace runs and isolates filter switches', async () => {
