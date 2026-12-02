@@ -1,0 +1,440 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import type {
+  ApprovalView,
+  ChangeBatchView,
+  RunDetail,
+  RunReadiness,
+  RunSummary,
+  VerificationView,
+} from '@durio/protocol';
+import { CLEARED } from '../contentCleanupView.ts';
+import {
+  computeStreamBottomClearance,
+  projectChatTurns,
+  projectComposerModelChip,
+  projectFloatingRunBar,
+  projectVerificationStrip,
+} from './chatStreamModel.ts';
+
+function makeRun(over: Partial<RunSummary> = {}): RunSummary {
+  return {
+    id: 'run-1',
+    taskId: 'task-1',
+    sessionId: 'sess-1',
+    turnId: 'turn-1',
+    turnSeq: 1,
+    projectId: 'proj-1',
+    workspaceId: 'ws-1',
+    workspaceRoot: '/work/app',
+    workspaceLabel: 'app',
+    workspaceRemoved: false,
+    input: '请检查测试失败原因',
+    status: { state: 'completed' },
+    output: '已定位到路由守卫问题\n**raw markdown must stay literal**',
+    traceGap: null,
+    acceptedAt: 1000,
+    endedAt: 2000,
+    modelRequestCount: 1,
+    stopRequest: null,
+    unsettledProcesses: 0,
+    reconciledAt: null,
+    lastAttemptUnreachable: false,
+    pause: null,
+    contentClearedAt: null,
+    ...over,
+  };
+}
+
+function makeDetail(run: RunSummary, over: Partial<RunDetail> = {}): RunDetail {
+  return {
+    run,
+    binding: {} as RunDetail['binding'],
+    modelRequests: [],
+    toolCalls: [],
+    changeBatches: [],
+    turn: { id: run.turnId, gateChoice: null, context: null } as RunDetail['turn'],
+    approvals: [],
+    controls: [],
+    ...over,
+  };
+}
+
+test('projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache', () => {
+  const turn2 = makeRun({
+    id: 'run-2',
+    turnSeq: 2,
+    acceptedAt: 2000,
+    input: '第二轮输入',
+    output: '第二轮回复',
+    contentClearedAt: 9999,
+  });
+  const turn1 = makeRun({
+    id: 'run-1',
+    turnSeq: 1,
+    acceptedAt: 1000,
+    input: '第一轮输入',
+    output: '第一轮回复',
+  });
+  const offPageTurn3 = makeRun({
+    id: 'run-3',
+    turnSeq: 3,
+    acceptedAt: 3000,
+    input: '第三轮输入',
+    status: { state: 'running' },
+    output: null,
+  });
+  const otherSession = makeRun({ id: 'run-other', sessionId: 'sess-2', acceptedAt: 1500 });
+
+  const turns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [turn2, otherSession, turn1],
+    taskRuns: [turn1, turn2],
+    activeDetail: makeDetail(turn2),
+    pinnedRun: offPageTurn3,
+    live: { 'run-2': 'STALE SECRET LIVE OUTPUT', 'run-3': '实时纯文本输出' },
+    showWorkspaceBadge: false,
+  });
+
+  assert.deepEqual(
+    turns.map((t) => t.run.id),
+    ['run-1', 'run-2', 'run-3'],
+    'turns must be ordered chronologically ascending and deduplicated',
+  );
+  assert.equal(turns[0]!.userText, '第一轮输入');
+  assert.equal(turns[0]!.assistantText, '第一轮回复');
+
+  assert.equal(turns[1]!.userCleared, true);
+  assert.equal(turns[1]!.userText, CLEARED, 'cleaned turn user input must show 内容已清理');
+  assert.equal(turns[1]!.assistantCleared, true);
+  assert.equal(turns[1]!.assistantText, CLEARED, 'cleaned turn assistant output must never leak stale live cache');
+  assert.equal(turns[1]!.isSelectedRun, true);
+
+  assert.equal(turns[2]!.assistantText, '实时纯文本输出', 'live running turn shows plain-text streaming output');
+});
+
+test('projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices', () => {
+  const crashedRun = makeRun({
+    id: 'run-crashed',
+    status: { state: 'aborted', detail: '宿主重开前未结束' },
+    reconciledAt: 5000,
+    unsettledProcesses: 1,
+    pause: { state: 'paused', pauseId: 'p1', requestedAt: 4000, pausedAt: 4100 } as unknown as RunSummary['pause'],
+  });
+
+  assert.deepEqual(
+    projectChatTurns({
+      projectId: 'proj-1',
+      selectedSessionId: 'sess-1',
+      isNewSession: true,
+      projectRuns: [crashedRun],
+      taskRuns: [],
+      activeDetail: makeDetail(crashedRun),
+      live: {},
+      showWorkspaceBadge: false,
+    }),
+    [],
+    'new session blank mode must not render prior session turns',
+  );
+
+  const turns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [crashedRun],
+    taskRuns: [],
+    activeDetail: makeDetail(crashedRun, {
+      changeBatches: [
+        {
+          id: 'b1',
+          seq: 1,
+          state: 'open',
+          pinned: true,
+          checkpointClearedAt: null,
+          baseline: null,
+        } as unknown as ChangeBatchView,
+      ],
+    }),
+    live: {},
+    showWorkspaceBadge: false,
+  });
+
+  assert.equal(turns.length, 1);
+  const notices = turns[0]!.notices;
+  assert.ok(
+    notices.some((n) => n.title.includes('已暂停')),
+    'must surface pause notice',
+  );
+  assert.ok(
+    notices.some((n) => n.title.includes('停止未决')),
+    'must surface stop-pending notice',
+  );
+  assert.ok(
+    notices.some((n) => n.canRebuildContinue),
+    'reconciled selected run must offer 继续（新 Run） rebuild cue',
+  );
+  assert.equal(turns[0]!.changeBatches?.count, 1);
+  assert.equal(turns[0]!.changeBatches?.pinnedCount, 1);
+});
+
+test('projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue', () => {
+  const completed = makeRun({ id: 'run-done', status: { state: 'completed' } });
+  const completedTurns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [completed],
+    taskRuns: [],
+    activeDetail: makeDetail(completed),
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  assert.deepEqual(
+    projectFloatingRunBar({
+      sessionTurns: completedTurns,
+      projectRuns: [completed],
+      targetWorkspaceId: 'ws-1',
+      activeDetail: makeDetail(completed),
+    }),
+    { visible: false },
+    'completed run without unsettled processes or pending approval must hide RunBar',
+  );
+
+  // Pending approval on current session shows waiting RunBar even when right panel is closed.
+  const waitingRun = makeRun({ id: 'run-wait', status: { state: 'running' } });
+  const waitingDetail = makeDetail(waitingRun, {
+    approvals: [{ id: 'a1', state: { state: 'pending' } } as unknown as ApprovalView],
+  });
+  const waitingTurns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [waitingRun],
+    taskRuns: [],
+    activeDetail: waitingDetail,
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  const barWaiting = projectFloatingRunBar({
+    sessionTurns: waitingTurns,
+    projectRuns: [waitingRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: waitingDetail,
+  });
+  assert.equal(barWaiting.visible, true);
+  if (barWaiting.visible) {
+    assert.equal(barWaiting.state, 'waiting');
+    assert.equal(barWaiting.dotState, 'waiting');
+    assert.equal(barWaiting.hasPendingApproval, true);
+    assert.equal(barWaiting.run.id, 'run-wait');
+  }
+
+  // Target workspace running Run still surfaces in RunBar even when current chat view is blank (+ 新会话).
+  const bgRunning = makeRun({
+    id: 'run-bg',
+    sessionId: 'sess-other',
+    workspaceId: 'ws-1',
+    status: { state: 'running' },
+  });
+  const barFromNewSession = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [bgRunning],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(barFromNewSession.visible, true);
+  if (barFromNewSession.visible) {
+    assert.equal(barFromNewSession.state, 'running');
+    assert.equal(barFromNewSession.run.id, 'run-bg');
+  }
+});
+
+test('projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts', () => {
+  assert.equal(projectVerificationStrip(null, null).shown, false);
+
+  const view = {
+    taskId: 't1',
+    runId: 'r1',
+    plan: {
+      planId: 'p1',
+      taskId: 't1',
+      version: 2,
+      origin: { kind: 'discovered', turnId: 'u1' },
+      createdAt: 1,
+      items: [],
+    },
+    selection: [],
+    latest: [],
+    problems: [],
+    report: {
+      planVersion: 2,
+      conclusion: 'failed',
+      gaps: ['test'],
+      unsaved: [],
+      items: [],
+    },
+    repair: { stalled: 0, stop: null, grants: [] },
+    acceptances: [],
+  } as unknown as VerificationView;
+  const strip = projectVerificationStrip(view, 't1');
+  assert.equal(strip.shown, true);
+  assert.equal(strip.tone, 'err');
+  assert.match(strip.heading, /失败/);
+  assert.match(strip.separationNote, /Run 已结束不等于通过/);
+
+  const unconfigured = projectComposerModelChip(undefined);
+  assert.equal(unconfigured.configured, false);
+  const blocked = projectComposerModelChip({
+    blocked: '请先配置模型服务 API Key',
+    isolation: { state: 'passed' },
+    modelService: null,
+  } as unknown as RunReadiness);
+  assert.equal(blocked.configured, false);
+  assert.equal(blocked.label, '未配置模型服务');
+  assert.match(blocked.title, /API Key/);
+
+  const ready = projectComposerModelChip({
+    blocked: null,
+    isolation: { state: 'passed' },
+    modelService: {
+      label: 'OpenAI',
+      modelId: 'gpt-5',
+      protocol: 'openaiResponses',
+      credentialSource: 'keychain',
+    },
+  } as unknown as RunReadiness);
+  assert.equal(ready.configured, true);
+  assert.equal(ready.label, 'OpenAI · gpt-5');
+
+  assert.equal(computeStreamBottomClearance(0, false), 216);
+  assert.equal(computeStreamBottomClearance(0, true), 272);
+  assert.equal(computeStreamBottomClearance(Number.NaN, false), 216);
+  assert.equal(computeStreamBottomClearance(320, true), 352, 'must add 32px clearance above measured dock height');
+});
+
+test('projectChatTurns and projectFloatingRunBar cover workspace badges, failed/gap/stop notices, paused/pausing/unsettled RunBar states', () => {
+  // Missing projectId or selectedSessionId returns empty.
+  assert.deepEqual(
+    projectChatTurns({
+      projectId: undefined,
+      selectedSessionId: 'sess-1',
+      isNewSession: false,
+      projectRuns: [makeRun()],
+      taskRuns: [],
+      activeDetail: undefined,
+      live: {},
+      showWorkspaceBadge: false,
+    }),
+    [],
+  );
+
+  // Failed run with traceGap, removed workspace badge, retention-cleared batch, and live stopping note.
+  const failedRun = makeRun({
+    id: 'run-fail',
+    status: { state: 'failed', stage: 'model', detail: '上游超时' },
+    traceGap: 'SSE 断连',
+    workspaceRemoved: true,
+    workspaceLabel: '',
+    workspaceRoot: '/work/deleted-repo',
+  });
+  const turns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [failedRun],
+    taskRuns: [],
+    activeDetail: makeDetail(failedRun, {
+      changeBatches: [
+        {
+          id: 'b2',
+          seq: 2,
+          state: 'released',
+          pinned: false,
+          checkpointClearedAt: 8000,
+          baseline: null,
+        } as unknown as ChangeBatchView,
+      ],
+    }),
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  assert.equal(turns[0]!.workspaceBadge?.label, 'deleted-repo');
+  assert.equal(turns[0]!.workspaceBadge?.removed, true);
+  assert.equal(turns[0]!.changeBatches?.hasRetentionCleared, true);
+  assert.ok(turns[0]!.notices.some((n) => n.key === 'terminal-err' && n.title.includes('失败')));
+  assert.ok(turns[0]!.notices.some((n) => n.key === 'trace-gap' && n.detail === 'SSE 断连'));
+
+  // RunBar: paused, pausing, unsettledProcesses-only, and stopping live run.
+  const pausedRun = makeRun({
+    id: 'run-paused',
+    status: { state: 'running' },
+    pause: { state: 'paused', pauseId: 'p1', requestedAt: 1, pausedAt: 2 } as unknown as RunSummary['pause'],
+  });
+  const pausedBar = projectFloatingRunBar({
+    sessionTurns: projectChatTurns({
+      projectId: 'proj-1',
+      selectedSessionId: 'sess-1',
+      isNewSession: false,
+      projectRuns: [pausedRun],
+      taskRuns: [],
+      activeDetail: undefined,
+      live: {},
+      showWorkspaceBadge: false,
+    }),
+    projectRuns: [pausedRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(pausedBar.visible, true);
+  if (pausedBar.visible) assert.equal(pausedBar.state, 'paused');
+
+  const pausingRun = makeRun({
+    id: 'run-pausing',
+    status: { state: 'completed' },
+    pause: { state: 'pausing', pauseId: 'p2', requestedAt: 1, pausedAt: null } as unknown as RunSummary['pause'],
+  });
+  const pausingBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [pausingRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(pausingBar.visible, true);
+  if (pausingBar.visible) assert.equal(pausingBar.state, 'pausing');
+
+  const unsettledOnly = makeRun({
+    id: 'run-unsettled',
+    status: { state: 'aborted', detail: 'stop' },
+    unsettledProcesses: 1,
+  });
+  const unsettledBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [unsettledOnly],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(unsettledBar.visible, true);
+  if (unsettledBar.visible) {
+    assert.equal(unsettledBar.state, 'stopPending');
+    assert.equal(unsettledBar.hasUnsettledProcesses, true);
+  }
+
+  const stoppingLive = makeRun({
+    id: 'run-stopping',
+    status: { state: 'running' },
+    stopRequest: { reason: '用户停止', requestedAt: 10 } as unknown as RunSummary['stopRequest'],
+  });
+  const stoppingBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [stoppingLive],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(stoppingBar.visible, true);
+  if (stoppingBar.visible) {
+    assert.equal(stoppingBar.state, 'stopPending');
+    assert.equal(stoppingBar.label, '正在停止');
+  }
+});
