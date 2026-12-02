@@ -1,0 +1,51 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/rightPanel/rightPanelModel.test.ts",
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts",
+    "apps/desktop/src/reviewRestore.test.ts",
+    "apps/desktop/src/watchCoalesce.test.ts",
+    "apps/desktop/src/GitCommitBox.test.ts",
+    "apps/desktop/src/literalInput.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/rightPanel/rightPanelModel.ts",
+    "apps/desktop/src/rightPanel/rightPanelModel.test.ts",
+    "apps/desktop/src/rightPanel/commandPipeline.ts",
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts",
+    "apps/desktop/src/rightPanel/RightPanel.tsx",
+    "apps/desktop/src/rightPanel/ProcessTab.tsx",
+    "apps/desktop/src/rightPanel/UsageTab.tsx",
+    "apps/desktop/src/ReviewPanel.tsx",
+    "apps/desktop/src/VerificationPanel.tsx",
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/styles.css"
+  ],
+  "expectedTests": [
+    "right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs",
+    "right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion",
+    "projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope",
+    "projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径",
+    "prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter",
+    "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline",
+    "unavailability reasons pass through honestly across all 5 routes without firing handlers",
+    "QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus",
+    "editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope",
+    "single VerificationPanel JSX mount contract across the entire apps/desktop/src tree",
+    "RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders",
+    "ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width",
+    "App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps",
+    "App.tsx passes rereadGit to ReviewPanel and ReviewPanel wires restore through executeRestore (ticket 140)",
+    "ReviewPanel, VerificationPanel and gitTreeView share the watch coalescing policy (ticket 140)",
+    "L-2: GitCommitBox uses only theme text tokens declared in styles.css (never nonexistent text-warn)",
+    "every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; local sidecar Node; final green baseline for ticket 168"
+}

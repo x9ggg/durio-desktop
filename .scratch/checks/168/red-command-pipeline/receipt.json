@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f",
+  "git": {
+    "head": "fab1e6d1a37301f1b435a2b723b69b15bc064d9f",
+    "branch": "ticket/168-right-panel-tabs-and-commands"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T22:38:26.209Z",
+  "finishedAt": "2026-12-02T22:38:26.354Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/rightPanel/commandPipeline.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/rightPanel/commandPipeline.ts",
+      "apps/desktop/src/rightPanel/commandPipeline.test.ts"
+    ],
+    "expectedTests": [
+      "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; unit test for 23-command 5-route focus pipeline"
+  },
+  "inputs": {
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts": "0fa6dd4272d810b8b0efc493c1d2ab81879e973d49a7815c54404002ba679584",
+    "apps/desktop/src/rightPanel/commandPipeline.ts": "9255408261056e99152f3cab8ae4fbac915304da76f115cdf90caf8c05b0a3b5"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts": "0fa6dd4272d810b8b0efc493c1d2ab81879e973d49a7815c54404002ba679584",
+    "apps/desktop/src/rightPanel/commandPipeline.ts": "9255408261056e99152f3cab8ae4fbac915304da76f115cdf90caf8c05b0a3b5"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline": "failed",
+    "unavailability reasons pass through honestly across all 5 routes without firing handlers": "passed",
+    "QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus": "passed"
+  },
+  "artifacts": {
+    "plan.json": "7b0e99f466d10fb4465d4354294ed698dd8cd59ceb11e36f1cc73d9e09262976",
+    "stdout.txt": "a66ad33045d09c4c77b63b24d73f202e83c3c86149c0c2d4b2227d92a84eec37",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

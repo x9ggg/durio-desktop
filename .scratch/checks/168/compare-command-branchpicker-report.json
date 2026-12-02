@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/.scratch/checks/168/green-168-final/receipt.json",
+    "sha256": "f344074ce54a6d3a54bc6bffda2a7d915811bfd2cf91f8c5798affb21f7b3f1f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/.scratch/checks/168/mutant-command-branchpicker/receipt.json",
+    "sha256": "023ca70f4383bc40b4a1436988e5f737e333fe527a5050db8f3ea1aadebf5075"
+  },
+  "actualChanges": [
+    "apps/desktop/src/rightPanel/commandPipeline.ts"
+  ],
+  "failureContains": [
+    "branchPicker"
+  ],
+  "killedBy": [
+    "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline"
+  ]
+}

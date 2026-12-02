@@ -63,7 +63,9 @@ import { executeRestore } from './reviewRestore.ts';
 import { createWatchCoalescer } from './watchCoalesce.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
 import { restorePrecheckFlow } from './restoreGitView.ts';
+import { resolveReviewFocusScope } from './rightPanel/commandPipeline.ts';
 import type { TurnDraft } from './turnContextView.ts';
+import { Button, cx } from './ui/index.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
@@ -195,6 +197,7 @@ export function ReviewPanel({
   resolve,
   focusRequest,
   workbenchVisible = true,
+  onInlineDiffChange,
 }: {
   workspace: WorkspaceView | null | undefined;
   projectId?: string;
@@ -209,6 +212,7 @@ export function ReviewPanel({
   resolve: (draft: TurnDraft) => void;
   focusRequest?: ReviewPanelFocusRequest;
   workbenchVisible?: boolean;
+  onInlineDiffChange?: (open: boolean) => void;
 }) {
   const [notice, setNotice] = useState<Notice>();
   const [diff, setDiff] = useState<FileComparison>();
@@ -252,6 +256,13 @@ export function ReviewPanel({
     setDiff(fileComparison(workspaceId, path, comparison, batch));
   };
   useEffect(() => setDiff(undefined), [workspaceId, view.scope, sessionId]);
+  const targetDiffWorkspaceId = diff?.batch ? diff.workspaceId : workspaceId;
+  const activeDiffSelection = activeComparison(diff, targetDiffWorkspaceId, batches);
+  const inlineDiffOpen = Boolean(activeDiffSelection);
+  useEffect(() => {
+    onInlineDiffChange?.(inlineDiffOpen);
+  }, [inlineDiffOpen, onInlineDiffChange]);
+  useEffect(() => () => onInlineDiffChange?.(false), [onInlineDiffChange]);
   const accept = (request: AcceptChanges) =>
     void invoke<AcceptOutcome>('accept_changes', { request }).then((outcome) => {
       setNotice(acceptNotice(outcome));
@@ -296,8 +307,9 @@ export function ReviewPanel({
     if (!focusRequest || !workbenchVisible) return;
     if (handledFocusSeqRef.current === focusRequest.seq) return;
     handledFocusSeqRef.current = focusRequest.seq;
+    const nextScope = resolveReviewFocusScope(focusRequest.target, view.git);
+    if (nextScope) setScope(nextScope);
     if (focusRequest.target === 'commitBox') {
-      if (view.git) setScope('仓库未提交改动');
       setCommitFocus({ workspaceId, seq: focusRequest.seq });
     } else if (focusRequest.target === 'branchPicker') {
       setBranchFocus({ workspaceId, seq: focusRequest.seq });
@@ -309,39 +321,43 @@ export function ReviewPanel({
   const shown = noticeView(notice);
 
   return (
-    <section data-project-id={activeProjectId} className="rounded-xl border border-line bg-raised p-5">
-      <h2 className="mb-1 text-[15px] font-semibold text-primary">改动</h2>
-      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="改动范围">
-        {view.scopes.map((label) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={view.scope === label}
-            onClick={() => setScope(label)}
-            className={BUTTON}
-          >
-            {label}
-          </button>
-        ))}
-        <button type="button" onClick={() => void refreshGit()} className={`${BUTTON} ml-auto`}>
+    <section data-project-id={activeProjectId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="du-seg flex-1" role="tablist" aria-label="改动范围">
+          {view.scopes.map((label) => {
+            const selected = view.scope === label;
+            return (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setScope(label)}
+                className={cx('du-seg-b flex-1', selected && 'du-seg-on')}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <Button size="sm" variant="ghost" icon="refresh" onClick={() => void refreshGit()}>
           刷新 Git
-        </button>
+        </Button>
       </div>
-      <p role="status" className="mb-2 text-xs break-all text-muted empty:hidden">
+      <p role="status" className="text-xs break-all text-muted empty:hidden">
         {view.header}
       </p>
-      <p role="status" className={`mt-2 text-sm break-all empty:hidden ${shown.className}`}>
+      <p role="status" className={`text-sm break-all empty:hidden ${shown.className}`}>
         {shown.text}
       </p>
       <RestoreGitPrecheckView text={precheckText} cancel={precheck.cancel} proceed={precheck.continue} />
       <SelectedComparison
-        selection={diff}
-        batches={batches}
+        selection={activeDiffSelection}
         workspaceId={workspaceId}
         git={view.git}
         gitReady={view.gitReady}
         status={view.status}
+        visible={workbenchVisible}
         accept={accept}
         close={() => setDiff(undefined)}
       />
@@ -416,16 +432,15 @@ export function ReviewPanel({
 
 function SelectedComparison(props: {
   selection: FileComparison | undefined;
-  batches: BatchReview[];
   workspaceId: string | undefined;
   git: boolean;
   gitReady: boolean;
   status: GitTreeStatus | undefined;
+  visible: boolean;
   accept: (request: AcceptChanges) => void;
   close: () => void;
 }) {
-  const targetWorkspaceId = props.selection?.batch ? props.selection.workspaceId : props.workspaceId;
-  const selection = activeComparison(props.selection, targetWorkspaceId, props.batches);
+  const { selection } = props;
   if (!selection) return null;
   const sameWorkspace = selection.workspaceId === props.workspaceId;
   return (
@@ -435,6 +450,7 @@ function SelectedComparison(props: {
       git={props.git && sameWorkspace}
       gitReady={props.gitReady && sameWorkspace}
       status={sameWorkspace ? props.status : undefined}
+      visible={props.visible}
       accept={props.accept}
       close={props.close}
     />

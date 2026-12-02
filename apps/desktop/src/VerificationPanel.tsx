@@ -162,8 +162,8 @@ export function VerificationPanel({
   const problems = verificationProblems(view);
   const crossWorkspaceEvidence = crossWorkspaceEvidenceRows(view);
   return (
-    <section className="rounded-xl border border-line bg-raised p-5">
-      <h2 className="mb-1 text-[15px] font-semibold text-primary">Verification</h2>
+    <section aria-label="验证计划与报告" className="flex flex-col gap-1">
+      <h2 className="text-sm font-semibold text-primary">验证（Verification）</h2>
       <p className="text-xs text-muted">{VERIFICATION_NOTE}</p>
       <p className="mt-2 text-sm text-primary">{planHeading(view)}</p>
       <p role="status" className="mt-1 text-sm break-all text-err empty:hidden">

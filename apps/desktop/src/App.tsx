@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
   EVENT_STORE_CORRUPTION,
@@ -12,6 +12,7 @@ import {
   type GatewayStatusUpdate,
   type OpenWorkspace,
   type ProjectView,
+  type RunSummary,
   type StartupProgress,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
@@ -64,18 +65,28 @@ import { activeWorkbench, workbenchPanel } from './workspaceView.ts';
 import { THEME_OPTIONS, useTheme } from './theme/index.ts';
 import { Button, Icon, Mark, Segmented, StatusDot, type StatusDotState } from './ui/index.ts';
 import {
+  INITIAL_RIGHT_PANEL_WIDTH,
+  RightPanel,
+  activeEditorSnapshot,
+  createWorkbenchCommandHandlers,
+  dispatchShellFocusRequest,
+  isRightPanelWide,
+  prepareTraceJump,
+  setRightPanelAutoWide,
+  toggleRightPanelWidth,
+  type RightPanelWidthState,
+  type ShellFocusDispatchTargets,
+} from './rightPanel/index.ts';
+import {
   GlobalBanners,
-  RIGHT_PANEL_TABS,
   ShellFrame,
   TitleBar,
   WorkbenchShellBody,
-  canConsumeFocusRequest,
   resolveShellTitle,
   toCompatCommandViewMode,
   useShellState,
-  type RightPanelTab,
+  type SettingsSectionId,
   type ShellController,
-  type ShellFocusTarget,
 } from './shell/index.ts';
 
 const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
@@ -139,21 +150,23 @@ function BootstrapBody({
   return (
     <>
       {error && (
-        <Panel title="启动读取失败">
+        <section aria-label="启动读取失败" className="rounded-xl border border-line bg-raised p-5">
+          <h2 className="mb-3 text-[15px] font-semibold text-primary">启动读取失败</h2>
           <p className="text-sm text-err">{error}</p>
-        </Panel>
+        </section>
       )}
       {startup && (
         <>
-          <StartupPanel view={startup} />
+          <StartupDiagnosticsSection view={startup} />
           {startup.blocked && hasAnyRecoveryOption(startup) && <StartupRecoveryPanel capabilities={startup} />}
         </>
       )}
       {failure && (
-        <Panel title="启动诊断">
+        <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
+          <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
           <StatusLine tone="err" label="启动已阻止" detail={failure} />
           <DiagnosticsExport />
-        </Panel>
+        </section>
       )}
     </>
   );
@@ -255,15 +268,6 @@ async function followStartup(
   }
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-xl border border-line bg-raised p-5">
-      <h2 className="mb-3 text-[15px] font-semibold text-primary">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
   done: { mark: '✓', color: 'text-ok' },
   warn: { mark: '!', color: 'text-active' },
@@ -272,9 +276,10 @@ const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
   notReached: { mark: '·', color: 'text-muted' },
 };
 
-function StartupPanel({ view }: { view: StartupView }) {
+function StartupDiagnosticsSection({ view }: { view: StartupView }) {
   return (
-    <Panel title="启动诊断">
+    <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
+      <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
       <StatusLine
         tone={view.blocked ? 'err' : view.degraded ? 'active' : 'ok'}
         label={view.title}
@@ -282,7 +287,7 @@ function StartupPanel({ view }: { view: StartupView }) {
       />
       <StartupSteps steps={view.steps} />
       <DiagnosticsExport />
-    </Panel>
+    </section>
   );
 }
 
@@ -350,10 +355,11 @@ function GatewayPanel() {
   );
 
   return (
-    <Panel title="Gateway 连接">
+    <section aria-label="Gateway 连接" className="rounded-xl border border-line bg-raised p-5">
+      <h2 className="mb-3 text-[15px] font-semibold text-primary">Gateway 连接</h2>
       {error && <p className="mb-2 text-sm text-err">{error}</p>}
       {status ? <GatewayDetail status={status} /> : <p className="text-sm text-muted">正在读取宿主状态…</p>}
-    </Panel>
+    </section>
   );
 }
 
@@ -386,36 +392,24 @@ function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' 
   );
 }
 
-/** 票 144 / 163 集成槽位契约：供 Wave 3（#164/#166/#167）与独立挂载保持兼容。 */
+/** 满屏桌面工作台属性契约（票 168 收口：移除过渡期顶层竖排卡片回调）。 */
 export type WorkbenchProps = {
-  topBarExtra?: ReactNode;
-  renderProjectPage?: (project: ProjectView) => ReactNode;
   startupView?: StartupView;
   storeCorruption?: CoreStoreCorruption | null;
   globalInstructionsRevision?: number;
   modelSettingsRevision?: number;
   onModelSettingsChanged?: () => void;
   onGlobalInstructionsChanged?: () => void;
-  onOpenModelService?: () => void;
-  onOpenToolchain?: () => void;
-  onOpenDataManagement?: () => void;
-  onOpenGlobalInstructions?: () => void;
 };
 
 /** 满屏桌面工作台：五页壳层路由、响应式互斥布局、单次聚焦命令管线与常驻全局门禁。 */
 export function Workbench({
-  topBarExtra,
-  renderProjectPage,
   startupView,
   storeCorruption = null,
   globalInstructionsRevision = 0,
   modelSettingsRevision = 0,
   onModelSettingsChanged,
   onGlobalInstructionsChanged,
-  onOpenModelService,
-  onOpenToolchain,
-  onOpenDataManagement,
-  onOpenGlobalInstructions,
 }: WorkbenchProps = {}) {
   const shell = useShellState();
   const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
@@ -429,11 +423,44 @@ export function Workbench({
     open: false,
     defaultPlacement: 'newProject',
   });
+  const [rightWidthState, setRightWidthState] = useState<RightPanelWidthState>(INITIAL_RIGHT_PANEL_WIDTH);
+  const [inlineDiffOpen, setInlineDiffOpen] = useState(false);
+  const [processDetailExpanded, setProcessDetailExpanded] = useState(false);
 
+  const appearanceRef = useRef<HTMLElement | null>(null);
   const modelServiceRef = useRef<HTMLElement | null>(null);
   const globalInstructionsRef = useRef<HTMLElement | null>(null);
   const toolchainRef = useRef<HTMLElement | null>(null);
   const dataManagementRef = useRef<HTMLElement | null>(null);
+  const diagnosticsRef = useRef<HTMLElement | null>(null);
+  const shortcutsRef = useRef<HTMLElement | null>(null);
+
+  const settingsSectionRefs = useMemo<Record<SettingsSectionId, React.RefObject<HTMLElement | null>>>(
+    () => ({
+      appearance: appearanceRef,
+      model: modelServiceRef,
+      instructions: globalInstructionsRef,
+      toolchain: toolchainRef,
+      data: dataManagementRef,
+      diagnostics: diagnosticsRef,
+      shortcuts: shortcutsRef,
+    }),
+    [],
+  );
+
+  const autoWide =
+    (shell.state.rightPanelTab === 'changes' && inlineDiffOpen) ||
+    (shell.state.rightPanelTab === 'process' && processDetailExpanded);
+  useEffect(() => {
+    setRightWidthState((prev) => setRightPanelAutoWide(prev, autoWide));
+  }, [autoWide]);
+  const rightPanelWide = isRightPanelWide(rightWidthState);
+  useEffect(() => {
+    shell.setRightPanelWide(rightPanelWide);
+  }, [rightPanelWide, shell]);
+  const handleToggleRightPanelWide = useCallback(() => {
+    setRightWidthState((prev) => toggleRightPanelWidth(prev));
+  }, []);
 
   const openCloneDialog = useCallback((defaultPlacement: ClonePlacementMode = 'newProject') => {
     setCloneDialog({ open: true, defaultPlacement });
@@ -528,83 +555,72 @@ export function Workbench({
     [editor.state.syncByWorkspace],
   );
 
-  useShellFocusDispatch(shell, {
-    setFilesFocusRequest,
-    setReviewFocusRequest,
-    setArchivedFocusSeq,
-    setHistoryFocusSeq,
-    settingsRefs: {
-      'settings.model': modelServiceRef,
-      'settings.instructions': globalInstructionsRef,
-      'settings.toolchain': toolchainRef,
-      'settings.data': dataManagementRef,
+  const focusDispatchTargets = useMemo<ShellFocusDispatchTargets>(
+    () => ({
+      onFilesFocus: setFilesFocusRequest,
+      onReviewFocus: setReviewFocusRequest,
+      onArchivedFocus: setArchivedFocusSeq,
+      onHistoryFocus: setHistoryFocusSeq,
+      getSettingsElement: (section) => settingsSectionRefs[section].current,
+    }),
+    [settingsSectionRefs],
+  );
+  useShellFocusDispatch(shell, focusDispatchTargets);
+
+  const openModelSettings = useCallback(() => shell.requestFocus('settings.model'), [shell]);
+  const openInstructionsSettings = useCallback(() => shell.requestFocus('settings.instructions'), [shell]);
+
+  const handleOpenTrace = useCallback(
+    (targetRun: RunSummary | null) => {
+      const plan = prepareTraceJump(targetRun, runHost.traceWorkspaceFilter);
+      if (plan.clearWorkspaceFilter) runHost.setTraceWorkspaceFilter(null);
+      if (plan.pinRun) runHost.focusRun(plan.pinRun);
+      shell.setRoute(plan.nextRoute);
     },
-  });
+    [runHost, shell],
+  );
 
-  const openModelSettings = useCallback(() => {
-    if (onOpenModelService) {
-      onOpenModelService();
-      return;
-    }
-    shell.requestFocus('settings.model');
-  }, [onOpenModelService, shell]);
+  const verificationEditor = useMemo(
+    () => ({
+      ...editor.editor,
+      navigate: (...args: Parameters<typeof editor.editor.navigate>) => {
+        shell.setEditor(true);
+        return editor.editor.navigate(...args);
+      },
+    }),
+    [editor.editor, shell],
+  );
 
-  const openToolchainSettings = useCallback(() => {
-    if (onOpenToolchain) {
-      onOpenToolchain();
-      return;
-    }
-    shell.requestFocus('settings.toolchain');
-  }, [onOpenToolchain, shell]);
-
-  const openDataSettings = useCallback(() => {
-    if (onOpenDataManagement) {
-      onOpenDataManagement();
-      return;
-    }
-    shell.requestFocus('settings.data');
-  }, [onOpenDataManagement, shell]);
-
-  const openInstructionsSettings = useCallback(() => {
-    if (onOpenGlobalInstructions) {
-      onOpenGlobalInstructions();
-      return;
-    }
-    shell.requestFocus('settings.instructions');
-  }, [onOpenGlobalInstructions, shell]);
-
-  const projectPageRenderer =
-    renderProjectPage ??
-    ((project: ProjectView) => (
-      <ProjectPage
-        project={project}
-        watchStatus={projectWatchStatus}
-        watchStatusesByWorkspace={watchStatusesByWorkspace}
-        onBackToWorkbench={() => shell.setRoute('workbench')}
-        onProjectRenamed={() => void projects.refresh()}
-        onProjectChanged={() => void projects.refresh()}
-        onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
-        onSwitchProject={async (projectId) => {
+  const renderCurrentProjectPage = (project: ProjectView) => (
+    <ProjectPage
+      project={project}
+      watchStatus={projectWatchStatus}
+      watchStatusesByWorkspace={watchStatusesByWorkspace}
+      onBackToWorkbench={() => shell.setRoute('workbench')}
+      onProjectRenamed={() => void projects.refresh()}
+      onProjectChanged={() => void projects.refresh()}
+      onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
+      onSwitchProject={async (projectId) => {
+        await projects.switchProject(projectId);
+      }}
+      onUnarchiveProject={async (projectId) => {
+        if (await projects.unarchiveProject(projectId)) {
           await projects.switchProject(projectId);
-        }}
-        onUnarchiveProject={async (projectId) => {
-          if (await projects.unarchiveProject(projectId)) {
-            await projects.switchProject(projectId);
-          }
-        }}
-        onProjectErased={async (outcome) => {
-          setErasureBanner(describeEraseProjectOutcome(outcome));
-          shell.setRoute('workbench');
-          await projects.refresh();
-        }}
-        onOpenVerification={() => shell.openRightPanel('verification')}
-        globalInstructionsRevision={globalInstructionsRevision}
-        onOpenGlobalInstructions={openInstructionsSettings}
-        onCloneRepository={() => openCloneDialog(project.project.archivedAt === null ? 'addToProject' : 'newProject')}
-        addWorkspaceRequest={addWorkspaceRequest}
-        onAddWorkspaceRequestHandled={handleAddWorkspaceRequestHandled}
-      />
-    ));
+        }
+      }}
+      onProjectErased={async (outcome) => {
+        setErasureBanner(describeEraseProjectOutcome(outcome));
+        shell.setRoute('workbench');
+        await projects.refresh();
+      }}
+      onOpenVerification={() => shell.openRightPanel('verification')}
+      globalInstructionsRevision={globalInstructionsRevision}
+      onOpenGlobalInstructions={openInstructionsSettings}
+      onCloneRepository={() => openCloneDialog(project.project.archivedAt === null ? 'addToProject' : 'newProject')}
+      addWorkspaceRequest={addWorkspaceRequest}
+      onAddWorkspaceRequestHandled={handleAddWorkspaceRequestHandled}
+    />
+  );
 
   const workbenchCommands = useMemo(
     () =>
@@ -638,79 +654,43 @@ export function Workbench({
     ],
   );
 
+  const activeEditor = useMemo(() => activeEditorSnapshot(editor.state), [editor.state]);
   const workbenchCommandHandlers: WorkbenchCommandHandlers = useMemo(
-    () => ({
-      'view.workbench': () => shell.setRoute('workbench'),
-      'view.project': () => {
-        if (currentProject) shell.setRoute('project', true);
-      },
-      'view.history': () => shell.requestFocus('history.search'),
-      'panel.focusFileTree': () => shell.requestFocus('files.tree'),
-      'panel.focusSearch': () => shell.requestFocus('files.search'),
-      'panel.focusReplace': () => shell.requestFocus('files.replace'),
-      'panel.modelService': openModelSettings,
-      'panel.toolchain': openToolchainSettings,
-      'panel.dataManagement': openDataSettings,
-      'panel.globalInstructions': openInstructionsSettings,
-      'quickOpen.files': () => files.control.quick.setQuery(''),
-      'quickOpen.projects': () => files.control.quick.setQuery('#'),
-      'project.openFolder': () => void projects.openFolder(),
-      'project.cloneRepository': () => openCloneDialog('newProject'),
-      'project.addWorkspace': () => {
-        if (!currentProject || currentProject.project.archivedAt !== null) return;
-        shell.setRoute('project', true);
-        setAddWorkspaceRequest((prev) => ({
-          projectId: currentProject.project.id,
-          seq: (prev?.seq ?? 0) + 1,
-        }));
-      },
-      'project.viewArchived': () => shell.requestFocus('sidebar.archived'),
-      'editor.save': () => {
-        const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
-        if (activeTab?.file.content.kind !== 'text' || activeTab.file.content.readOnly !== null || activeTab.saving) {
-          return;
-        }
-        shell.setEditor(true);
-        editor.binding.save(activeTab.key);
-      },
-      'editor.closeTab': () => {
-        const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
-        if (!activeTab) return;
-        editor.editor.close(activeTab.key);
-      },
-      'editor.toggleEol': () => {
-        const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
-        if (activeTab?.file.content.kind !== 'text' || activeTab.file.content.readOnly !== null) return;
-        const currentEol = activeTab.current?.eol ?? activeTab.file.content.eol;
-        shell.setEditor(true);
-        editor.binding.switchEol(activeTab.key, currentEol === 'crlf' ? 'lf' : 'crlf');
-      },
-      'git.refresh': () => {
-        void files.control.tree.refreshGit();
-        void files.control.git.refresh();
-      },
-      'git.init': () => {
-        shell.requestFocus('review.gitPanel');
-        void files.gitPanel.control.request({ kind: 'init' });
-      },
-      'git.focusCommitBox': () => shell.requestFocus('review.commitBox'),
-      'git.openBranchPicker': () => shell.requestFocus('review.branchPicker'),
-    }),
+    () =>
+      createWorkbenchCommandHandlers({
+        currentProject: currentProject
+          ? { id: currentProject.project.id, archived: currentProject.project.archivedAt !== null }
+          : null,
+        activeEditor,
+        shell,
+        setQuickOpenQuery: files.control.quick.setQuery,
+        openFolder: () => void projects.openFolder(),
+        openCloneDialog: () => openCloneDialog('newProject'),
+        requestAddWorkspace: (projectId) =>
+          setAddWorkspaceRequest((prev) => ({
+            projectId,
+            seq: (prev?.seq ?? 0) + 1,
+          })),
+        saveEditor: editor.binding.save,
+        closeEditorTab: editor.editor.close,
+        switchEditorEol: editor.binding.switchEol,
+        refreshGit: () => {
+          void files.control.tree.refreshGit();
+          void files.control.git.refresh();
+        },
+        initGit: () => void files.gitPanel.control.request({ kind: 'init' }),
+      }),
     [
+      activeEditor,
       currentProject,
-      editor.binding,
-      editor.editor,
-      editor.state.active,
-      editor.state.tabs,
+      editor.binding.save,
+      editor.binding.switchEol,
+      editor.editor.close,
       files.control.git,
-      files.control.quick,
+      files.control.quick.setQuery,
       files.control.tree,
       files.gitPanel.control,
       openCloneDialog,
-      openDataSettings,
-      openInstructionsSettings,
-      openModelSettings,
-      openToolchainSettings,
       projects,
       shell,
     ],
@@ -723,7 +703,6 @@ export function Workbench({
       titleBar={
         <TitleBar
           title={shellTitle}
-          trailingExtra={topBarExtra}
           controls={{
             route: shell.state.route,
             sidebarVisible: shell.visibility.sidebarVisible,
@@ -852,7 +831,7 @@ export function Workbench({
               onOpenChangesTab={() => shell.openRightPanel('changes')}
               onOpenVerificationTab={() => shell.openRightPanel('verification')}
               onOpenModelSettings={openModelSettings}
-              onOpenTrace={() => shell.setRoute('trace')}
+              onOpenTrace={() => handleOpenTrace(runHost.activeDetail?.run ?? null)}
             />
           )
         }
@@ -920,11 +899,15 @@ export function Workbench({
           </div>
         }
         rightPanel={
-          <ShellRightPanelSlot
+          <RightPanel
             activeTab={shell.state.rightPanelTab}
             onSelectTab={shell.setRightPanelTab}
+            widthState={rightWidthState}
+            onToggleWide={handleToggleRightPanelWide}
+            onDetailExpandChange={setProcessDetailExpanded}
             onClose={shell.closeRightPanel}
-            onOpenTrace={() => shell.setRoute('trace')}
+            onOpenTrace={handleOpenTrace}
+            runHost={runHost}
             reviewSlot={
               <ReviewPanel
                 workspace={currentWorkspace}
@@ -940,6 +923,7 @@ export function Workbench({
                 resolve={next.prefill}
                 focusRequest={reviewFocusRequest}
                 workbenchVisible={shell.visibility.rightPanelVisible && shell.state.rightPanelTab === 'changes'}
+                onInlineDiffChange={setInlineDiffOpen}
               />
             }
             verificationSlot={
@@ -947,7 +931,7 @@ export function Workbench({
                 workspace={currentWorkspace}
                 project={currentProject}
                 taskId={selectedTaskId}
-                editor={editor.editor}
+                editor={verificationEditor}
               />
             }
           />
@@ -976,21 +960,23 @@ export function Workbench({
               <>
                 <GatewayPanel />
                 {startupView ? (
-                  <StartupPanel view={startupView} />
+                  <StartupDiagnosticsSection view={startupView} />
                 ) : (
-                  <Panel title="启动诊断">
+                  <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
+                    <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
                     <DiagnosticsExport />
-                  </Panel>
+                  </section>
                 )}
               </>
             }
+            sectionRefs={settingsSectionRefs}
             modelServiceRef={modelServiceRef}
             globalInstructionsRef={globalInstructionsRef}
             toolchainRef={toolchainRef}
             dataManagementRef={dataManagementRef}
           />
         }
-        projectView={currentProject ? projectPageRenderer(currentProject) : undefined}
+        projectView={currentProject ? renderCurrentProjectPage(currentProject) : undefined}
         historyView={
           <HistorySearchPanel
             currentProject={currentProject}
@@ -1016,127 +1002,20 @@ export function Workbench({
   );
 }
 
-const FILES_FOCUS_SUBTARGET: Partial<Record<ShellFocusTarget, FilesPanelFocusRequest['target']>> = {
-  'files.tree': 'tree',
-  'files.search': 'search',
-  'files.replace': 'replace',
-};
-
-const REVIEW_FOCUS_SUBTARGET: Partial<Record<ShellFocusTarget, ReviewPanelFocusRequest['target']>> = {
-  'review.gitPanel': 'gitPanel',
-  'review.commitBox': 'commitBox',
-  'review.branchPicker': 'branchPicker',
-};
-
-type FocusDispatchTargets = {
-  setFilesFocusRequest: (req: FilesPanelFocusRequest) => void;
-  setReviewFocusRequest: (req: ReviewPanelFocusRequest) => void;
-  setArchivedFocusSeq: (seq: number) => void;
-  setHistoryFocusSeq: (seq: number) => void;
-  settingsRefs: Partial<Record<ShellFocusTarget, React.RefObject<HTMLElement | null>>>;
-};
-
-function dispatchReadyFocus(
-  ready: { target: ShellFocusTarget; seq: number },
-  shell: ShellController,
-  targets: FocusDispatchTargets,
-): boolean {
-  const fileTarget = FILES_FOCUS_SUBTARGET[ready.target];
-  if (fileTarget) {
-    targets.setFilesFocusRequest({ target: fileTarget, seq: ready.seq });
-    shell.consumeFocus(ready.seq);
-    return true;
-  }
-  const reviewTarget = REVIEW_FOCUS_SUBTARGET[ready.target];
-  if (reviewTarget) {
-    targets.setReviewFocusRequest({ target: reviewTarget, seq: ready.seq });
-    shell.consumeFocus(ready.seq);
-    return true;
-  }
-  if (ready.target === 'sidebar.archived') {
-    targets.setArchivedFocusSeq(ready.seq);
-    shell.consumeFocus(ready.seq);
-    return true;
-  }
-  if (ready.target === 'history.search') {
-    targets.setHistoryFocusSeq(ready.seq);
-    return true;
-  }
-  const el = targets.settingsRefs[ready.target]?.current;
-  if (!el) return false;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  el.focus();
-  shell.consumeFocus(ready.seq);
-  return true;
-}
-
-/** 单次聚焦消费调度：仅在目标路由与面板可见后消费 seq 并落焦。 */
-function useShellFocusDispatch(shell: ShellController, targets: FocusDispatchTargets) {
+/** 单次聚焦消费调度：仅在目标路由、面板与 DOM 元素可见就绪后消费 seq 并落焦。 */
+function useShellFocusDispatch(shell: ShellController, targets: ShellFocusDispatchTargets) {
   const consumedSeqRef = useRef(0);
   const { focusRequest } = shell.state;
 
   useEffect(() => {
     if (!focusRequest) return;
-    const ready = canConsumeFocusRequest(shell.state, focusRequest.target, consumedSeqRef.current);
-    if (!ready) return;
-    if (dispatchReadyFocus(ready, shell, targets)) {
-      consumedSeqRef.current = ready.seq;
-    }
-  }, [focusRequest, shell, targets]);
-}
-
-function ShellRightPanelSlot({
-  activeTab,
-  onSelectTab,
-  onClose,
-  onOpenTrace,
-  reviewSlot,
-  verificationSlot,
-}: {
-  activeTab: RightPanelTab;
-  onSelectTab: (tab: RightPanelTab) => void;
-  onClose: () => void;
-  onOpenTrace: () => void;
-  reviewSlot: ReactNode;
-  verificationSlot: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-titlebar shrink-0 items-center gap-1.5 border-b border-line px-2">
-        <Segmented
-          role="tablist"
-          stretch
-          label="右侧面板"
-          value={activeTab}
-          onChange={onSelectTab}
-          options={RIGHT_PANEL_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
-        />
-        <Button size="sm" variant="ghost" icon="x" aria-label="关闭右侧面板" onClick={onClose} />
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <div hidden={activeTab !== 'changes'}>{reviewSlot}</div>
-        <div hidden={activeTab !== 'verification'}>{verificationSlot}</div>
-        {activeTab === 'process' && (
-          <Panel title="当前执行过程">
-            <p className="text-sm text-muted">
-              当前 Run 的步骤、工具调用与权限规则可在工作台主区与独立追踪视图中查看。
-            </p>
-            <Button size="sm" icon="activity" className="mt-3" onClick={onOpenTrace}>
-              在追踪中查看完整请求
-            </Button>
-          </Panel>
-        )}
-        {activeTab === 'usage' && (
-          <Panel title="模型用量与参考费用">
-            <p className="text-sm text-muted">查看按 Run 与 Task 统计的输入／输出 tokens、缺失提示与参考费用估算。</p>
-            <Button size="sm" icon="chart" className="mt-3" onClick={onOpenTrace}>
-              在追踪中查看用量明细
-            </Button>
-          </Panel>
-        )}
-      </div>
-    </div>
-  );
+    consumedSeqRef.current = dispatchShellFocusRequest(
+      shell.state,
+      consumedSeqRef.current,
+      shell.consumeFocus,
+      targets,
+    );
+  }, [focusRequest, shell.state, shell.consumeFocus, targets]);
 }
 
 function useWorkspaceEvents(projects: ProjectsController) {

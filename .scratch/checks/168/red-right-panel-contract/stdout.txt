@@ -1,0 +1,1868 @@
+TAP version 13
+# Subtest: single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+ok 1 - single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+  ---
+  duration_ms: 11.618334
+  type: 'test'
+  ...
+# Subtest: RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+not ok 2 - RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+  ---
+  duration_ms: 0.143166
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelContract.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/RightPanel.tsx'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:624:20)
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelContract.test.ts:37:18)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+not ok 3 - ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+  ---
+  duration_ms: 0.357208
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelContract.test.ts:47:1'
+  failureType: 'testCodeFailure'
+  error: 'ReviewPanel must use shared scope resolver for commitBox & branchPicker'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    // 改动审阅（票 62）：当前 Workspace 的 Change Batch 按批次倒序列出改动，逐文件或整批接受「磁盘现在」的版本，
+    // 查看批次基线对磁盘现在的 Inline Diff；逐文件或整批拒绝即按检查点恢复（票 63）。展示的一切都经宿主读回；
+    // 判断都在 reviewView／restoreView 的纯函数里。
+    import { invoke } from '@tauri-apps/api/core';
+    import { listen } from '@tauri-apps/api/event';
+    import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+    import {
+      EVENT_FILE_WATCH,
+      EVENT_RUN_CHANGED,
+      type AcceptChanges,
+      type AcceptOutcome,
+      type BatchReview,
+      type FileWatchEvent,
+      type GitComparison,
+      type GitTreeStatus,
+      type RestoreChanges,
+      type RestoreOutcome,
+      type RestoreGitCheck,
+      type WorkspaceView,
+    } from '@durio/protocol';
+    import { ComparisonPanel } from './DiffView.tsx';
+    import { GitChangesPanel } from './GitChangesPanel.tsx';
+    import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
+    import { GitRecords } from './GitOperationLog.tsx';
+    import { GitCommitBox } from './GitCommitBox.tsx';
+    import { GitBranchPicker } from './GitBranchPicker.tsx';
+    import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
+    import type { Buffers } from './RunsPanel.tsx';
+    import { historyWorkspaces } from './gitHistoryView.ts';
+    import {
+      changesPresentation,
+      projectSessionBatches,
+      reviewSessionKey,
+      sessionEmptyLine,
+      type ReviewSession,
+      type SessionBatch,
+    } from './gitChangesView.ts';
+    import { activeComparison, fileComparison, type FileComparison } from './gitDiffView.ts';
+    import type { GitTreeView } from './gitTreeView.ts';
+    import {
+      acceptNotice,
+      batchCard,
+      isMultiWorkspaceReview,
+      noticeAfterDraftChange,
+      PREFILLED,
+      REVIEW_NOTE,
+      workspaceLabelFromPath,
+      type FileRow,
+    } from './reviewView.ts';
+    import {
+      NO_RESTORE,
+      restoreAll,
+      restoreFile,
+      restoreHistory,
+      restoreNotice,
+      restoreNoticeOn,
+      restoreNoticeUnplaced,
+      type RestoreNotice,
+    } from './restoreView.ts';
+    import { Facts } from './RunsPanel.tsx';
+    import { composerTarget, DOT } from './runView.ts';
+    import { executeRestore } from './reviewRestore.ts';
+    import { createWatchCoalescer } from './watchCoalesce.ts';
+    import { noticeView, type Notice } from './workspaceView.ts';
+    import { restorePrecheckFlow } from './restoreGitView.ts';
+    import type { TurnDraft } from './turnContextView.ts';
+    
+    const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+    
+    /** 当前 Workspace 的可审阅批次（供 CommitBox 标示待审阅文件）；Run／文件变化与回到窗口时合流重读。 */
+    function useReviews(workspaceId: string | undefined, onError: (e: unknown) => void) {
+      const [batches, setBatches] = useState<BatchReview[]>([]);
+      const coalescer = useMemo(
+        () =>
+          workspaceId
+            ? createWatchCoalescer<BatchReview[]>({
+                read: () => invoke<BatchReview[]>('review_batches', { workspaceId }),
+                onValue: setBatches,
+                onError,
+              })
+            : undefined,
+        [workspaceId, onError],
+      );
+      const refresh = useCallback(() => {
+        if (!coalescer) return setBatches([]);
+        coalescer.refresh();
+      }, [coalescer]);
+      useEffect(() => {
+        if (!coalescer) {
+          setBatches([]);
+          return;
+        }
+        let active = true;
+        const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
+          if (active && payload.workspaceId === workspaceId) coalescer.schedule();
+        };
+        const onEvent = () => {
+          if (active) coalescer.schedule();
+        };
+        const subscriptions = [listen(EVENT_RUN_CHANGED, onEvent), listen<FileWatchEvent>(EVENT_FILE_WATCH, onWatch)];
+        window.addEventListener('focus', onEvent);
+        coalescer.refresh();
+        return () => {
+          active = false;
+          coalescer.cancel();
+          subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+          window.removeEventListener('focus', onEvent);
+        };
+      }, [coalescer, workspaceId]);
+      return { batches, refresh };
+    }
+    
+    /** 当前会话跨项目全部 Workspace 的可审阅批次（票 147）；任一同项目 Workspace 的文件事件均合流重读。 */
+    function useSessionReviews(
+      sessionId: string | undefined,
+      workspaceId: string | undefined,
+      projectWorkspaceIds: ReadonlySet<string>,
+      onError: (e: unknown) => void,
+    ) {
+      const [state, setState] = useState<{ sessionId: string | undefined; batches: BatchReview[] }>({
+        sessionId: undefined,
+        batches: [],
+      });
+      const batches = state.sessionId === sessionId ? state.batches : [];
+      const workspaceIdRef = useRef(workspaceId);
+      workspaceIdRef.current = workspaceId;
+      const projectWorkspaceIdsRef = useRef(projectWorkspaceIds);
+      projectWorkspaceIdsRef.current = projectWorkspaceIds;
+      const seenWorkspacesRef = useRef<Set<string>>(new Set());
+      seenWorkspacesRef.current = new Set(batches.map((b) => b.workspaceId));
+      const coalescer = useMemo(
+        () =>
+          sessionId
+            ? createWatchCoalescer<BatchReview[]>({
+                read: () => invoke<BatchReview[]>('review_batches_for_session', { sessionId }),
+                onValue: (next) => setState({ sessionId, batches: next }),
+                onError,
+              })
+            : undefined,
+        [sessionId, onError],
+      );
+      const refresh = useCallback(() => {
+        if (!coalescer) return setState({ sessionId: undefined, batches: [] });
+        coalescer.refresh();
+      }, [coalescer]);
+      useEffect(() => {
+        if (!coalescer) {
+          setState({ sessionId: undefined, batches: [] });
+          return;
+        }
+        let active = true;
+        const onWatch = ({ payload }: { payload: FileWatchEvent }) => {
+          if (
+            active &&
+            (payload.workspaceId === workspaceIdRef.current ||
+              projectWorkspaceIdsRef.current.has(payload.workspaceId) ||
+              seenWorkspacesRef.current.has(payload.workspaceId))
+          ) {
+            coalescer.schedule();
+          }
+        };
+        const onEvent = () => {
+          if (active) coalescer.schedule();
+        };
+        const subscriptions = [listen(EVENT_RUN_CHANGED, onEvent), listen<FileWatchEvent>(EVENT_FILE_WATCH, onWatch)];
+        window.addEventListener('focus', onEvent);
+        coalescer.refresh();
+        return () => {
+          active = false;
+          coalescer.cancel();
+          subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+          window.removeEventListener('focus', onEvent);
+        };
+      }, [coalescer]);
+      return { batches, refresh };
+    }
+    
+    /** 外部入口（如命令面板 `>`）请求聚焦改动面板中的提交框、分支切换器或 Git 操作区（票 160）。 */
+    export type ReviewPanelFocusRequest = {
+      target: 'commitBox' | 'branchPicker' | 'gitPanel';
+      seq: number;
+    };
+    
+    export function ReviewPanel({
+      workspace,
+      projectId,
+      workspaces,
+      git,
+      refreshGit,
+      rereadGit,
+      gitPanel,
+      session,
+      buffers,
+      draft,
+      resolve,
+      focusRequest,
+      workbenchVisible = true,
+    }: {
+      workspace: WorkspaceView | null | undefined;
+      projectId?: string;
+      workspaces?: WorkspaceView[];
+      git: GitTreeView;
+      refreshGit: () => Promise<unknown>;
+      rereadGit: () => Promise<unknown>;
+      gitPanel: GitPanelControls;
+      session: ReviewSession;
+      buffers: Buffers;
+      draft: TurnDraft;
+      resolve: (draft: TurnDraft) => void;
+      focusRequest?: ReviewPanelFocusRequest;
+      workbenchVisible?: boolean;
+    }) {
+      const [notice, setNotice] = useState<Notice>();
+      const [diff, setDiff] = useState<FileComparison>();
+      const [scope, setScope] = useState('本会话批次改动');
+      const [restored, setRestored] = useState<RestoreNotice>(NO_RESTORE);
+      const [precheckText, setPrecheckText] = useState<string>();
+      const [commitFocus, setCommitFocus] = useState<{ workspaceId?: string; seq: number }>();
+      const [branchFocus, setBranchFocus] = useState<{ workspaceId?: string; seq: number }>();
+      const gitPanelRef = useRef<HTMLElement | null>(null);
+      const handledFocusSeqRef = useRef(0);
+      const workspaceId = composerTarget(workspace).id;
+      const activeProjectId = projectId ?? workspace?.workspace.projectId;
+      const workspaceLabel = workspaceLabelFromPath(workspace?.workspace.rootPath);
+      const projectWorkspaceIds = useMemo(
+        () => new Set((workspaces ?? (workspace ? [workspace] : [])).map((w) => w.workspace.id)),
+        [workspaces, workspace],
+      );
+      const sessionId = reviewSessionKey(session);
+      const failed = useCallback((e: unknown) => setNotice({ tone: 'err', text: String(e) }), []);
+      const { batches: allBatches, refresh: refreshWorkspace } = useReviews(workspaceId, failed);
+      const { batches: hostSessionBatches, refresh: refreshSession } = useSessionReviews(
+        sessionId,
+        workspaceId,
+        projectWorkspaceIds,
+        failed,
+      );
+      const refresh = useCallback(() => {
+        refreshWorkspace();
+        refreshSession();
+      }, [refreshWorkspace, refreshSession]);
+      const batches = projectSessionBatches(hostSessionBatches, session);
+      const multiWorkspace = isMultiWorkspaceReview(batches, workspaces?.length ?? 0, workspaceId);
+      const view = changesPresentation(git, workspaceId, batches, scope, workspaceLabel);
+      const open = (batch: BatchReview, path: string) => {
+        setDiff(fileComparison(batch.workspaceId || workspaceId, path, 'batch', batch));
+      };
+      const openGit = (path: string, comparison: GitComparison) => {
+        const batch = batches.find(
+          (batch) => batch.workspaceId === workspaceId && batch.files.some((file) => file.path === path),
+        );
+        setDiff(fileComparison(workspaceId, path, comparison, batch));
+      };
+      useEffect(() => setDiff(undefined), [workspaceId, view.scope, sessionId]);
+      const accept = (request: AcceptChanges) =>
+        void invoke<AcceptOutcome>('accept_changes', { request }).then((outcome) => {
+          setNotice(acceptNotice(outcome));
+          setDiff(undefined);
+          refresh();
+        }, failed);
+      const performRestore = useCallback(
+        (request: RestoreChanges) =>
+          void executeRestore(request, {
+            restore: (req) => invoke<RestoreOutcome>('restore_changes', { request: req }),
+            onOutcome: (outcome, req) => {
+              setRestored(restoreNotice(outcome, req));
+              setNotice(undefined);
+              setDiff(undefined);
+            },
+            refreshReviews: refresh,
+            rereadGit,
+            onError: failed,
+          }),
+        [refresh, rereadGit, failed],
+      );
+      const precheck = useMemo(
+        () =>
+          restorePrecheckFlow(
+            {
+              precheck: (batchId) => invoke<RestoreGitCheck>('restore_precheck', { batchId }),
+              restore: performRestore,
+            },
+            setPrecheckText,
+          ),
+        [performRestore],
+      );
+      useEffect(() => precheck.cancel, [precheck, workspaceId, sessionId]);
+      const restore = (request: RestoreChanges) => void precheck.request(request).catch(failed);
+      const merge = (batchId: string, path: string) => {
+        const batch = batches.find((b) => b.batchId === batchId);
+        if (batch) open(batch, path);
+      };
+      const progress = useGitInProgress(workspaceId, git.status, gitPanel.state.working);
+      useEffect(() => setNotice((current) => noticeAfterDraftChange(current, draft)), [draft]);
+      useEffect(() => {
+        if (!focusRequest || !workbenchVisible) return;
+        if (handledFocusSeqRef.current === focusRequest.seq) return;
+        handledFocusSeqRef.current = focusRequest.seq;
+        if (focusRequest.target === 'commitBox') {
+          if (view.git) setScope('仓库未提交改动');
+          setCommitFocus({ workspaceId, seq: focusRequest.seq });
+        } else if (focusRequest.target === 'branchPicker') {
+          setBranchFocus({ workspaceId, seq: focusRequest.seq });
+        } else if (focusRequest.target === 'gitPanel') {
+          gitPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          gitPanelRef.current?.focus();
+        }
+      }, [focusRequest, view.git, workbenchVisible, workspaceId]);
+      const shown = noticeView(notice);
+    
+      return (
+        <section data-project-id={activeProjectId} className="rounded-xl border border-line bg-raised p-5">
+          <h2 className="mb-1 text-[15px] font-semibold text-primary">改动</h2>
+          <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="改动范围">
+            {view.scopes.map((label) => (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                aria-selected={view.scope === label}
+                onClick={() => setScope(label)}
+                className={BUTTON}
+              >
+                {label}
+              </button>
+            ))}
+            <button type="button" onClick={() => void refreshGit()} className={`${BUTTON} ml-auto`}>
+              刷新 Git
+            </button>
+          </div>
+          <p role="status" className="mb-2 text-xs break-all text-muted empty:hidden">
+            {view.header}
+          </p>
+          <p role="status" className={`mt-2 text-sm break-all empty:hidden ${shown.className}`}>
+            {shown.text}
+          </p>
+          <RestoreGitPrecheckView text={precheckText} cancel={precheck.cancel} proceed={precheck.continue} />
+          <SelectedComparison
+            selection={diff}
+            batches={batches}
+            workspaceId={workspaceId}
+            git={view.git}
+            gitReady={view.gitReady}
+            status={view.status}
+            accept={accept}
+            close={() => setDiff(undefined)}
+          />
+          <div role="tabpanel" hidden={view.scope !== '本会话批次改动'}>
+            <p className="text-xs text-muted">{REVIEW_NOTE}</p>
+            <RestoreNoticeView notice={restoreNoticeUnplaced(restored, batches)} restore={restore} merge={merge} />
+            <p className="mt-2 text-sm text-muted empty:hidden">{sessionEmptyLine(session, batches)}</p>
+            <div className="mt-3 flex flex-col gap-3">
+              {batches.map((batch) => (
+                <BatchCardView
+                  key={batch.batchId}
+                  batch={batch}
+                  multiWorkspace={multiWorkspace}
+                  open={open}
+                  accept={accept}
+                  restore={restore}
+                  restored={<RestoreNoticeView notice={restoreNoticeOn(restored, batch)} restore={restore} merge={merge} />}
+                />
+              ))}
+            </div>
+          </div>
+          <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
+            <GitChangesPanel
+              groups={view.groups}
+              open={openGit}
+              resolve={(draft) => {
+                resolve(draft);
+                setNotice(PREFILLED);
+              }}
+              panel={gitPanel}
+              git={git}
+              workspaceId={workspaceId}
+            />
+          </div>
+          <GitOperationBar progress={progress} panel={gitPanel} />
+          <GitCommitBox
+            key={workspaceId}
+            progress={progress}
+            panel={gitPanel}
+            git={git}
+            workspaceId={workspaceId}
+            workspace={workspace}
+            batches={allBatches}
+            tabs={buffers.state.tabs}
+            focusSeq={commitFocus && commitFocus.workspaceId === workspaceId ? commitFocus.seq : 0}
+          />
+          <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} panelRef={gitPanelRef} />
+          {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+            <GitBranchPicker
+              key={id}
+              workspaceId={id}
+              workspaceLabel={workspaceLabel}
+              git={git}
+              panel={gitPanel}
+              buffers={buffers}
+              goCommit={() => setScope('仓库未提交改动')}
+              focusSeq={branchFocus && branchFocus.workspaceId === id ? branchFocus.seq : 0}
+            />
+          ))}
+          {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+            <GitRecords
+              key={id}
+              workspaceId={id}
+              workspaceLabel={workspaceLabel}
+              branchLabel={view.branchLabel}
+              revision={git.status}
+            />
+          ))}
+        </section>
+      );
+    }
+    
+    function SelectedComparison(props: {
+      selection: FileComparison | undefined;
+      batches: BatchReview[];
+      workspaceId: string | undefined;
+      git: boolean;
+      gitReady: boolean;
+      status: GitTreeStatus | undefined;
+      accept: (request: AcceptChanges) => void;
+      close: () => void;
+    }) {
+      const targetWorkspaceId = props.selection?.batch ? props.selection.workspaceId : props.workspaceId;
+      const selection = activeComparison(props.selection, targetWorkspaceId, props.batches);
+      if (!selection) return null;
+      const sameWorkspace = selection.workspaceId === props.workspaceId;
+      return (
+        <ComparisonPanel
+          key={`${selection.workspaceId}:${selection.path}:${selection.choice}`}
+          selection={selection}
+          git={props.git && sameWorkspace}
+          gitReady={props.gitReady && sameWorkspace}
+          status={sameWorkspace ? props.status : undefined}
+          accept={props.accept}
+          close={props.close}
+        />
+      );
+    }
+    
+    function RestoreGitPrecheckView(props: { text: string | undefined; cancel: () => void; proceed: () => void }) {
+      if (!props.text) return null;
+      return (
+        <div role="status" className="mt-2 rounded-md border border-line p-3 text-xs">
+          <p className="text-body">{props.text}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" className={BUTTON} onClick={props.cancel}>
+              取消
+            </button>
+            <button type="button" className={BUTTON} onClick={props.proceed}>
+              继续恢复
+            </button>
+          </div>
+        </div>
+      );
+    }
+    
+    /** 恢复的真实结局：逐项列出；整批暂缓时可以明确选择只恢复无冲突项，或打开冲突文件的 Diff 手动合并。 */
+    function RestoreNoticeView(props: {
+      notice: RestoreNotice;
+      restore: (request: RestoreChanges) => void;
+      merge: (batchId: string, path: string) => void;
+    }) {
+      const { notice } = props;
+      return (
+        <div
+          role="status"
+          hidden={notice === NO_RESTORE}
+          className="mt-2 flex flex-col gap-1 rounded-md border border-line p-3 text-xs"
+        >
+          <p className={`text-sm ${REVIEW_COLOR[notice.tone]}`}>{notice.text}</p>
+          <ul className="font-mono break-all text-body">
+            {notice.items.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <button
+              type="button"
+              hidden={!notice.cleanOnly}
+              onClick={() => props.restore(notice.cleanOnly!)}
+              className={BUTTON}
+            >
+              只恢复无冲突项
+            </button>
+            {notice.merge.map((path) => (
+              <button key={path} type="button" onClick={() => props.merge(notice.batchId!, path)} className={BUTTON}>
+                打开 Diff 手动合并：{path}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    
+    function BatchCardView(props: {
+      batch: SessionBatch;
+      multiWorkspace: boolean;
+      open: (batch: BatchReview, path: string) => void;
+      accept: (request: AcceptChanges) => void;
+      restore: (request: RestoreChanges) => void;
+      restored: ReactNode;
+    }) {
+      const card = batchCard(props.batch, { multiWorkspace: props.multiWorkspace });
+      const rejectAll = restoreAll(props.batch);
+      return (
+        <div className="rounded-md bg-subtle p-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`size-2 rounded-full ${DOT[card.status.tone]}`} />
+            <p className="font-medium text-primary">{card.title}</p>
+            {card.workspaceBadge && (
+              <span className={`rounded bg-base px-1.5 py-0.5 ${card.workspaceRemoved ? 'text-err' : 'text-active'}`}>
+                {card.workspaceBadge}
+              </span>
+            )}
+            <p className="text-body">{card.status.label}</p>
+            <span className="ml-auto flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={!card.acceptAll}
+                onClick={() => props.accept(card.acceptAll!)}
+                className={BUTTON}
+              >
+                整批接受
+              </button>
+              <button
+                type="button"
+                disabled={!rejectAll}
+                title={card.restoreDisabledReason}
+                onClick={() => props.restore(rejectAll!)}
+                className={BUTTON}
+              >
+                整批拒绝（恢复）
+              </button>
+            </span>
+          </div>
+          {card.restoreDisabledReason && (
+            <p role="status" className="mt-2 rounded bg-base px-2 py-1 text-xs text-err">
+              {card.restoreDisabledReason}
+            </p>
+          )}
+          {props.restored}
+          <Facts facts={[...card.facts, ...restoreHistory(props.batch)]} />
+          <ul className="mt-2 flex flex-col gap-2">
+            {card.files.map((row) => (
+              <FileRowView
+                key={row.path}
+                row={row}
+                restoreDisabledReason={card.restoreDisabledReason}
+                open={() => props.open(props.batch, row.path)}
+                accept={props.accept}
+                reject={restoreFile(props.batch, row.path)}
+                restore={props.restore}
+              />
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    
+    const REVIEW_COLOR = { ok: 'text-ok', err: 'text-err', active: 'text-active' } as const;
+    
+    function FileRowView(props: {
+      row: FileRow;
+      restoreDisabledReason?: string;
+      open: () => void;
+      accept: (request: AcceptChanges) => void;
+      reject: RestoreChanges | undefined;
+      restore: (request: RestoreChanges) => void;
+    }) {
+      const { row, reject } = props;
+      return (
+        <li className="rounded bg-base px-2 py-1.5">
+          <p className="flex flex-wrap items-center gap-2">
+            {row.workspaceLabel && (
+              <span className={`rounded bg-subtle px-1 ${row.workspaceRemoved ? 'text-err' : 'text-muted'}`}>
+                {row.workspaceRemoved ? `${row.workspaceLabel} · Workspace 已移除` : row.workspaceLabel}
+              </span>
+            )}
+            <span className="font-mono break-all text-primary">{row.path}</span>
+            <span className="break-all text-body">{row.change}</span>
+            {row.sources.map((source) => (
+              <span key={source} className="rounded bg-subtle px-1 text-active">
+                {source}
+              </span>
+            ))}
+            <span className={REVIEW_COLOR[row.review.tone]}>{row.review.label}</span>
+            <span className="ml-auto flex flex-wrap gap-2">
+              <button type="button" onClick={props.open} className={BUTTON}>
+                查看 Diff
+              </button>
+              <button type="button" disabled={!row.accept} onClick={() => props.accept(row.accept!)} className={BUTTON}>
+                接受此文件
+              </button>
+              <button
+                type="button"
+                disabled={!reject}
+                title={props.restoreDisabledReason}
+                onClick={() => props.restore(reject!)}
+                className={BUTTON}
+              >
+                拒绝此文件（恢复）
+              </button>
+            </span>
+          </p>
+          <Facts facts={row.versions} />
+        </li>
+      );
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelContract.test.ts:49:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+not ok 4 - App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+  ---
+  duration_ms: 0.236833
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelContract.test.ts:54:1'
+  failureType: 'testCodeFailure'
+  error: 'App.tsx must not retain legacy Panel card helper'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { invoke } from '@tauri-apps/api/core';
+    import { listen } from '@tauri-apps/api/event';
+    import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+    import {
+      EVENT_GATEWAY_STATUS,
+      EVENT_STORE_CORRUPTION,
+      type AddWorkspace,
+      type ArchiveProjectOutcome,
+      type AttachmentRequest,
+      type CoreStoreCorruption,
+      type GatewayStatus,
+      type GatewayStatusUpdate,
+      type OpenWorkspace,
+      type ProjectView,
+      type StartupProgress,
+    } from '@durio/protocol';
+    import { followGatewayStatus } from './gatewayStatusFeed.ts';
+    import { viewGateway, type GatewayView } from './gatewayView.ts';
+    import { EditorGlobalGates, EditorPanel, useEditor } from './EditorPanel.tsx';
+    import { CloneDialog } from './CloneDialog.tsx';
+    import type { ClonePlacementMode } from './cloneView.ts';
+    import { followStoreCorruption } from './dataManagementView.ts';
+    import { HistorySearchPanel } from './HistorySearchPanel.tsx';
+    import { QuitPanel } from './QuitPanel.tsx';
+    import { FilesPanel, QuickOpenDialog, useFiles, type FilesPanelFocusRequest } from './FilesPanel.tsx';
+    import { ProjectPage } from './ProjectPage.tsx';
+    import { ProjectSidebar } from './ProjectSidebar.tsx';
+    import { describeEraseProjectOutcome, type EraseProjectProjection } from './projectErasureView.ts';
+    import { watchStatusesByWorkspaceFromSync, watchStatusFromSync } from './projectIdentificationView.ts';
+    import {
+      followProjects,
+      initialProjectsState,
+      primaryWorkspace,
+      syncWindowTitle,
+      windowTitle,
+      type ProjectsController,
+      type ProjectsState,
+    } from './projectView.ts';
+    import { ReviewPanel, type ReviewPanelFocusRequest } from './ReviewPanel.tsx';
+    import { ChatStreamView } from './chat/index.ts';
+    import { resolveToolCallJumpRoute, useRunHost } from './runs/index.ts';
+    import { SettingsView } from './settings/index.ts';
+    import { TraceView } from './trace/index.ts';
+    import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
+    import { hasAnyRecoveryOption } from './startupRecoveryView.ts';
+    import { TerminalPanel } from './TerminalPanel.tsx';
+    import { VerificationPanel } from './VerificationPanel.tsx';
+    import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
+    import {
+      exportNotice,
+      viewStartup,
+      viewStartupProgress,
+      type StartupStep,
+      type StartupView,
+      type StepState,
+    } from './startupView.ts';
+    import type { Tone } from './runView.ts';
+    import {
+      buildWorkbenchCommandContext,
+      evaluateWorkbenchCommands,
+      type WorkbenchCommandHandlers,
+    } from './workbenchCommandView.ts';
+    import { activeWorkbench, workbenchPanel } from './workspaceView.ts';
+    import { THEME_OPTIONS, useTheme } from './theme/index.ts';
+    import { Button, Icon, Mark, Segmented, StatusDot, type StatusDotState } from './ui/index.ts';
+    import {
+      GlobalBanners,
+      RIGHT_PANEL_TABS,
+      ShellFrame,
+      TitleBar,
+      WorkbenchShellBody,
+      canConsumeFocusRequest,
+      resolveShellTitle,
+      toCompatCommandViewMode,
+      useShellState,
+      type RightPanelTab,
+      type ShellController,
+      type ShellFocusTarget,
+    } from './shell/index.ts';
+    
+    const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
+      ok: 'ok',
+      err: 'failed',
+      active: 'running',
+    };
+    
+    export function App() {
+      const [startup, setStartup] = useState<StartupView>();
+      const [progress, setProgress] = useState<RunningStartup>({ state: 'running', step: 'data', migration: null });
+      const [failure, setFailure] = useState<string>();
+      const [error, setError] = useState<string>();
+    
+      useEffect(() => {
+        let active = true;
+        void followStartup(
+          () => active,
+          setProgress,
+          (result) => {
+            if (result.state === 'finished') setStartup(viewStartup(result.report));
+            else setFailure(result.detail);
+          },
+        ).catch((err: unknown) => {
+          if (active) setError(`无法读取启动结果：${String(err)}`);
+        });
+        return () => {
+          active = false;
+        };
+      }, []);
+    
+      if (startup && !startup.blocked) {
+        return <ReadyShell view={startup} />;
+      }
+    
+      return <BootstrapShell startup={startup} progress={progress} failure={failure} error={error} />;
+    }
+    
+    function BootstrapBody({
+      startup,
+      progress,
+      failure,
+      error,
+    }: {
+      startup?: StartupView;
+      progress: RunningStartup;
+      failure?: string;
+      error?: string;
+    }) {
+      if (!startup && !error && !failure) {
+        return (
+          <section className="flex flex-col items-center gap-3 rounded-xl border border-line bg-raised p-8 text-center">
+            <Mark size={36} />
+            <h2 className="text-lg font-semibold text-primary">durio</h2>
+            <p role="status" className="text-sm text-muted">
+              {viewStartupProgress(progress)}
+            </p>
+          </section>
+        );
+      }
+      return (
+        <>
+          {error && (
+            <Panel title="启动读取失败">
+              <p className="text-sm text-err">{error}</p>
+            </Panel>
+          )}
+          {startup && (
+            <>
+              <StartupPanel view={startup} />
+              {startup.blocked && hasAnyRecoveryOption(startup) && <StartupRecoveryPanel capabilities={startup} />}
+            </>
+          )}
+          {failure && (
+            <Panel title="启动诊断">
+              <StatusLine tone="err" label="启动已阻止" detail={failure} />
+              <DiagnosticsExport />
+            </Panel>
+          )}
+        </>
+      );
+    }
+    
+    /** 工作台尚未创建时（启动中、启动阻止、三选一恢复与诊断导出）的满屏可用壳层。 */
+    function BootstrapShell({
+      startup,
+      progress,
+      failure,
+      error,
+    }: {
+      startup?: StartupView;
+      progress: RunningStartup;
+      failure?: string;
+      error?: string;
+    }) {
+      const theme = useTheme();
+      const subtitle = startup?.blocked ? '启动恢复' : failure ? '启动诊断' : '启动中';
+      const showQuit = Boolean(startup?.blocked || failure);
+    
+      return (
+        <ShellFrame
+          titleBar={
+            <TitleBar
+              title="durio"
+              subtitle={subtitle}
+              trailingExtra={
+                <Segmented
+                  options={THEME_OPTIONS}
+                  value={theme.preference}
+                  onChange={theme.setPreference}
+                  label="外观主题"
+                />
+              }
+            />
+          }
+          banners={<GlobalBanners />}
+          overlays={showQuit ? <QuitPanel /> : undefined}
+        >
+          <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-8">
+            <div className="my-auto flex w-full max-w-2xl flex-col gap-5">
+              <BootstrapBody startup={startup} progress={progress} failure={failure} error={error} />
+            </div>
+          </main>
+        </ShellFrame>
+      );
+    }
+    
+    /** 宿主就绪后的完整满屏五页壳层：持续监听运行时核心库损坏并向全局通知槽与设置页同步。 */
+    function ReadyShell({ view }: { view: StartupView }) {
+      const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
+      const [globalInstructionsRevision, setGlobalInstructionsRevision] = useState(0);
+      const [modelSettingsRevision, setModelSettingsRevision] = useState(0);
+    
+      useEffect(
+        () =>
+          followStoreCorruption(
+            {
+              subscribe: (onEvent) =>
+                listen<CoreStoreCorruption>(EVENT_STORE_CORRUPTION, (event) => onEvent(event.payload)),
+              snapshot: () => invoke<CoreStoreCorruption | null>('store_corruption_status'),
+            },
+            setStoreCorruption,
+          ),
+        [],
+      );
+    
+      return (
+        <Workbench
+          startupView={view}
+          storeCorruption={storeCorruption}
+          globalInstructionsRevision={globalInstructionsRevision + modelSettingsRevision}
+          modelSettingsRevision={modelSettingsRevision}
+          onModelSettingsChanged={() => setModelSettingsRevision((n) => n + 1)}
+          onGlobalInstructionsChanged={() => setGlobalInstructionsRevision((n) => n + 1)}
+        />
+      );
+    }
+    
+    type RunningStartup = Extract<StartupProgress, { state: 'running' }>;
+    
+    /** 每次等到与上次看到的不同的进度；迁移的每一步都会单独送达。 */
+    async function followStartup(
+      active: () => boolean,
+      step: (progress: RunningStartup) => void,
+      finished: (result: Exclude<StartupProgress, { state: 'running' }>) => void,
+    ) {
+      let after: StartupProgress | null = null;
+      while (active()) {
+        const progress: StartupProgress = await invoke('startup_report', { after });
+        if (!active()) return;
+        if (progress.state !== 'running') {
+          finished(progress);
+          return;
+        }
+        after = progress;
+        step(progress);
+      }
+    }
+    
+    function Panel({ title, children }: { title: string; children: ReactNode }) {
+      return (
+        <section className="rounded-xl border border-line bg-raised p-5">
+          <h2 className="mb-3 text-[15px] font-semibold text-primary">{title}</h2>
+          {children}
+        </section>
+      );
+    }
+    
+    const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
+      done: { mark: '✓', color: 'text-ok' },
+      warn: { mark: '!', color: 'text-active' },
+      failed: { mark: '✕', color: 'text-err' },
+      skipped: { mark: '–', color: 'text-muted' },
+      notReached: { mark: '·', color: 'text-muted' },
+    };
+    
+    function StartupPanel({ view }: { view: StartupView }) {
+      return (
+        <Panel title="启动诊断">
+          <StatusLine
+            tone={view.blocked ? 'err' : view.degraded ? 'active' : 'ok'}
+            label={view.title}
+            detail={view.summary}
+          />
+          <StartupSteps steps={view.steps} />
+          <DiagnosticsExport />
+        </Panel>
+      );
+    }
+    
+    export function DiagnosticsExport() {
+      const [busy, setBusy] = useState(false);
+      const [notice, setNotice] = useState<{ tone: Tone; detail: string }>();
+      async function save() {
+        setBusy(true);
+        setNotice(undefined);
+        try {
+          setNotice(exportNotice(await invoke<string | null>('export_diagnostics')));
+        } catch (error) {
+          setNotice({ tone: 'err', detail: String(error) });
+        } finally {
+          setBusy(false);
+        }
+      }
+      return (
+        <div className="mt-3 flex flex-col gap-2 text-sm">
+          <Button icon="download" className="self-start" disabled={busy} onClick={() => void save()}>
+            {busy ? '正在导出诊断包…' : '导出诊断包'}
+          </Button>
+          {notice && <StatusLine tone={notice.tone} label="诊断包" detail={notice.detail} />}
+          <p className="text-muted">系统崩溃报告位于 ~/Library/Logs/DiagnosticReports。</p>
+        </div>
+      );
+    }
+    
+    function StartupSteps({ steps }: { steps: StartupStep[] }) {
+      return (
+        <ol className="mt-3 flex flex-col gap-1 text-sm">
+          {steps.map((step) => (
+            <li key={step.label}>
+              <div className="grid grid-cols-[1rem_7rem_1fr] gap-2">
+                <span className={STEP_MARK[step.state].color}>{STEP_MARK[step.state].mark}</span>
+                <span className="text-primary">{step.label}</span>
+                <span className="break-all text-muted">{step.detail}</span>
+              </div>
+              {step.children && (
+                <div className="ml-6 mb-2">
+                  <StartupSteps steps={step.children} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      );
+    }
+    
+    function GatewayPanel() {
+      const [status, setStatus] = useState<GatewayStatus>();
+      const [error, setError] = useState<string>();
+    
+      useEffect(
+        () =>
+          followGatewayStatus(
+            {
+              subscribe: (onEvent) => listen<GatewayStatusUpdate>(EVENT_GATEWAY_STATUS, (event) => onEvent(event.payload)),
+              snapshot: () => invoke<GatewayStatusUpdate>('gateway_status'),
+            },
+            (update) => setStatus(update.status),
+            (e) => setError(`无法读取宿主状态：${String(e)}`),
+          ),
+        [],
+      );
+    
+      return (
+        <Panel title="Gateway 连接">
+          {error && <p className="mb-2 text-sm text-err">{error}</p>}
+          {status ? <GatewayDetail status={status} /> : <p className="text-sm text-muted">正在读取宿主状态…</p>}
+        </Panel>
+      );
+    }
+    
+    function GatewayDetail({ status }: { status: GatewayStatus }) {
+      const view = viewGateway(status);
+      return (
+        <div className="flex flex-col gap-3">
+          <StatusLine tone={view.tone} label={view.label} detail={view.detail} />
+          {view.facts.length > 0 && (
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
+              {view.facts.map(([term, value]) => (
+                <Fragment key={term}>
+                  <dt>{term}</dt>
+                  <dd>{value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+          <p className="rounded-md bg-subtle px-3 py-2 text-sm text-body">Agent 执行 · {view.agent}</p>
+        </div>
+      );
+    }
+    
+    function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' | 'detail'>) {
+      return (
+        <p className="flex items-start gap-2 text-sm">
+          <StatusDot state={STATUS_TONE_TO_DOT[tone]} label={label} className="shrink-0 font-medium text-primary" />
+          <span className="text-muted">{detail}</span>
+        </p>
+      );
+    }
+    
+    /** 票 144 / 163 集成槽位契约：供 Wave 3（#164/#166/#167）与独立挂载保持兼容。 */
+    export type WorkbenchProps = {
+      topBarExtra?: ReactNode;
+      renderProjectPage?: (project: ProjectView) => ReactNode;
+      startupView?: StartupView;
+      storeCorruption?: CoreStoreCorruption | null;
+      globalInstructionsRevision?: number;
+      modelSettingsRevision?: number;
+      onModelSettingsChanged?: () => void;
+      onGlobalInstructionsChanged?: () => void;
+      onOpenModelService?: () => void;
+      onOpenToolchain?: () => void;
+      onOpenDataManagement?: () => void;
+      onOpenGlobalInstructions?: () => void;
+    };
+    
+    /** 满屏桌面工作台：五页壳层路由、响应式互斥布局、单次聚焦命令管线与常驻全局门禁。 */
+    export function Workbench({
+      topBarExtra,
+      renderProjectPage,
+      startupView,
+      storeCorruption = null,
+      globalInstructionsRevision = 0,
+      modelSettingsRevision = 0,
+      onModelSettingsChanged,
+      onGlobalInstructionsChanged,
+      onOpenModelService,
+      onOpenToolchain,
+      onOpenDataManagement,
+      onOpenGlobalInstructions,
+    }: WorkbenchProps = {}) {
+      const shell = useShellState();
+      const [projectsState, setProjectsState] = useState<ProjectsState>(initialProjectsState);
+      const [erasureBanner, setErasureBanner] = useState<EraseProjectProjection>();
+      const [filesFocusRequest, setFilesFocusRequest] = useState<FilesPanelFocusRequest>();
+      const [reviewFocusRequest, setReviewFocusRequest] = useState<ReviewPanelFocusRequest>();
+      const [archivedFocusSeq, setArchivedFocusSeq] = useState(0);
+      const [historyFocusSeq, setHistoryFocusSeq] = useState(0);
+      const [addWorkspaceRequest, setAddWorkspaceRequest] = useState<{ projectId: string; seq: number }>();
+      const [cloneDialog, setCloneDialog] = useState<{ open: boolean; defaultPlacement: ClonePlacementMode }>({
+        open: false,
+        defaultPlacement: 'newProject',
+      });
+    
+      const modelServiceRef = useRef<HTMLElement | null>(null);
+      const globalInstructionsRef = useRef<HTMLElement | null>(null);
+      const toolchainRef = useRef<HTMLElement | null>(null);
+      const dataManagementRef = useRef<HTMLElement | null>(null);
+    
+      const openCloneDialog = useCallback((defaultPlacement: ClonePlacementMode = 'newProject') => {
+        setCloneDialog({ open: true, defaultPlacement });
+      }, []);
+      const handleAddWorkspaceRequestHandled = useCallback((seq: number) => {
+        setAddWorkspaceRequest((prev) => (prev?.seq === seq ? undefined : prev));
+      }, []);
+      const handleHistoryFocusHandled = useCallback(
+        (seq: number) => {
+          setHistoryFocusSeq((prev) => (prev === seq ? 0 : prev));
+          shell.consumeFocus(seq);
+        },
+        [shell],
+      );
+    
+      const projects = useMemo(
+        () =>
+          followProjects(
+            {
+              list: (includeArchived) => invoke<ProjectView[]>('list_projects', { includeArchived }),
+              current: () => invoke<ProjectView | null>('current_project'),
+              openFolder: () => invoke<OpenWorkspace>('open_workspace'),
+              takeRequested: () => invoke<OpenWorkspace | null>('open_requested_workspace'),
+              switchProject: (projectId) => invoke<ProjectView>('switch_project', { projectId }),
+              selectWorkspace: (workspaceId) => invoke<ProjectView>('select_workspace', { workspaceId }),
+              renameProject: (projectId, name) => invoke<ProjectView>('rename_project', { projectId, name }),
+              pinProject: (projectId, pinned) => invoke<ProjectView>('pin_project', { projectId, pinned }),
+              archiveProject: (projectId, confirmed) =>
+                invoke<ArchiveProjectOutcome>('archive_project', { projectId, confirmed }),
+              unarchiveProject: (projectId) => invoke<ProjectView>('unarchive_project', { projectId }),
+            },
+            setProjectsState,
+          ),
+        [],
+      );
+    
+      useWorkspaceEvents(projects);
+    
+      const currentProject = projectsState.current;
+      useEffect(() => {
+        void syncWindowTitle(windowTitle(currentProject));
+      }, [currentProject]);
+    
+      useEffect(() => {
+        shell.reconcileProject(Boolean(currentProject));
+      }, [currentProject, shell]);
+    
+      const currentWorkspace =
+        currentProject === undefined
+          ? undefined
+          : currentProject === null
+            ? null
+            : (primaryWorkspace(currentProject) ?? null);
+    
+      const editor = useEditor(currentProject);
+      const files = useFiles(currentProject, editor.state, editor.editor, editor.binding);
+      const next = useNextTurn(currentProject?.project.id);
+      const routeRef = useRef(shell.state.route);
+      routeRef.current = shell.state.route;
+      const handleToolCallJump = useCallback(() => {
+        shell.setRoute(resolveToolCallJumpRoute(routeRef.current));
+      }, [shell]);
+      const runHost = useRunHost({
+        project: currentProject,
+        workspace: currentWorkspace,
+        onToolCallJump: handleToolCallJump,
+      });
+      const currentProjectId = currentProject?.project.id;
+      const [selectedTask, setSelectedTask] = useState<{ projectId?: string; taskId: string | null }>({ taskId: null });
+      const selectedTaskId =
+        (selectedTask.projectId === currentProjectId ? selectedTask.taskId : null) ?? runHost.selectedTaskId;
+      const handleSelectedTask = useCallback(
+        (taskId: string | null) => setSelectedTask({ projectId: currentProjectId, taskId }),
+        [currentProjectId],
+      );
+      useEffect(() => {
+        handleSelectedTask(runHost.selectedTaskId);
+      }, [handleSelectedTask, runHost.selectedTaskId]);
+    
+      const panel = workbenchPanel(
+        {
+          current: currentWorkspace,
+          notice: projectsState.notice,
+          opening: projectsState.opening,
+        },
+        projectsState.error,
+        currentProject?.project,
+      );
+      const projectWatchStatus = useMemo(() => watchStatusFromSync(editor.state.sync), [editor.state.sync]);
+      const watchStatusesByWorkspace = useMemo(
+        () => watchStatusesByWorkspaceFromSync(editor.state.syncByWorkspace),
+        [editor.state.syncByWorkspace],
+      );
+    
+      useShellFocusDispatch(shell, {
+        setFilesFocusRequest,
+        setReviewFocusRequest,
+        setArchivedFocusSeq,
+        setHistoryFocusSeq,
+        settingsRefs: {
+          'settings.model': modelServiceRef,
+          'settings.instructions': globalInstructionsRef,
+          'settings.toolchain': toolchainRef,
+          'settings.data': dataManagementRef,
+        },
+      });
+    
+      const openModelSettings = useCallback(() => {
+        if (onOpenModelService) {
+          onOpenModelService();
+          return;
+        }
+        shell.requestFocus('settings.model');
+      }, [onOpenModelService, shell]);
+    
+      const openToolchainSettings = useCallback(() => {
+        if (onOpenToolchain) {
+          onOpenToolchain();
+          return;
+        }
+        shell.requestFocus('settings.toolchain');
+      }, [onOpenToolchain, shell]);
+    
+      const openDataSettings = useCallback(() => {
+        if (onOpenDataManagement) {
+          onOpenDataManagement();
+          return;
+        }
+        shell.requestFocus('settings.data');
+      }, [onOpenDataManagement, shell]);
+    
+      const openInstructionsSettings = useCallback(() => {
+        if (onOpenGlobalInstructions) {
+          onOpenGlobalInstructions();
+          return;
+        }
+        shell.requestFocus('settings.instructions');
+      }, [onOpenGlobalInstructions, shell]);
+    
+      const projectPageRenderer =
+        renderProjectPage ??
+        ((project: ProjectView) => (
+          <ProjectPage
+            project={project}
+            watchStatus={projectWatchStatus}
+            watchStatusesByWorkspace={watchStatusesByWorkspace}
+            onBackToWorkbench={() => shell.setRoute('workbench')}
+            onProjectRenamed={() => void projects.refresh()}
+            onProjectChanged={() => void projects.refresh()}
+            onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
+            onSwitchProject={async (projectId) => {
+              await projects.switchProject(projectId);
+            }}
+            onUnarchiveProject={async (projectId) => {
+              if (await projects.unarchiveProject(projectId)) {
+                await projects.switchProject(projectId);
+              }
+            }}
+            onProjectErased={async (outcome) => {
+              setErasureBanner(describeEraseProjectOutcome(outcome));
+              shell.setRoute('workbench');
+              await projects.refresh();
+            }}
+            onOpenVerification={() => shell.openRightPanel('verification')}
+            globalInstructionsRevision={globalInstructionsRevision}
+            onOpenGlobalInstructions={openInstructionsSettings}
+            onCloneRepository={() => openCloneDialog(project.project.archivedAt === null ? 'addToProject' : 'newProject')}
+            addWorkspaceRequest={addWorkspaceRequest}
+            onAddWorkspaceRequestHandled={handleAddWorkspaceRequestHandled}
+          />
+        ));
+    
+      const workbenchCommands = useMemo(
+        () =>
+          evaluateWorkbenchCommands(
+            buildWorkbenchCommandContext({
+              viewMode: toCompatCommandViewMode(shell.state.route),
+              currentProject,
+              allProjects: projectsState.projects,
+              openingFolder: projectsState.opening,
+              treeState: files.tree,
+              editorState: editor.state,
+              git: files.git,
+              gitWorking: files.gitPanel.state.working,
+              topPanels: {
+                modelService: true,
+                toolchain: true,
+                dataManagement: true,
+                globalInstructions: true,
+              },
+            }),
+          ),
+        [
+          shell.state.route,
+          currentProject,
+          projectsState.projects,
+          projectsState.opening,
+          files.tree,
+          editor.state,
+          files.git,
+          files.gitPanel.state.working,
+        ],
+      );
+    
+      const workbenchCommandHandlers: WorkbenchCommandHandlers = useMemo(
+        () => ({
+          'view.workbench': () => shell.setRoute('workbench'),
+          'view.project': () => {
+            if (currentProject) shell.setRoute('project', true);
+          },
+          'view.history': () => shell.requestFocus('history.search'),
+          'panel.focusFileTree': () => shell.requestFocus('files.tree'),
+          'panel.focusSearch': () => shell.requestFocus('files.search'),
+          'panel.focusReplace': () => shell.requestFocus('files.replace'),
+          'panel.modelService': openModelSettings,
+          'panel.toolchain': openToolchainSettings,
+          'panel.dataManagement': openDataSettings,
+          'panel.globalInstructions': openInstructionsSettings,
+          'quickOpen.files': () => files.control.quick.setQuery(''),
+          'quickOpen.projects': () => files.control.quick.setQuery('#'),
+          'project.openFolder': () => void projects.openFolder(),
+          'project.cloneRepository': () => openCloneDialog('newProject'),
+          'project.addWorkspace': () => {
+            if (!currentProject || currentProject.project.archivedAt !== null) return;
+            shell.setRoute('project', true);
+            setAddWorkspaceRequest((prev) => ({
+              projectId: currentProject.project.id,
+              seq: (prev?.seq ?? 0) + 1,
+            }));
+          },
+          'project.viewArchived': () => shell.requestFocus('sidebar.archived'),
+          'editor.save': () => {
+            const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
+            if (activeTab?.file.content.kind !== 'text' || activeTab.file.content.readOnly !== null || activeTab.saving) {
+              return;
+            }
+            shell.setEditor(true);
+            editor.binding.save(activeTab.key);
+          },
+          'editor.closeTab': () => {
+            const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
+            if (!activeTab) return;
+            editor.editor.close(activeTab.key);
+          },
+          'editor.toggleEol': () => {
+            const activeTab = editor.state.tabs.find((tab) => tab.key === editor.state.active);
+            if (activeTab?.file.content.kind !== 'text' || activeTab.file.content.readOnly !== null) return;
+            const currentEol = activeTab.current?.eol ?? activeTab.file.content.eol;
+            shell.setEditor(true);
+            editor.binding.switchEol(activeTab.key, currentEol === 'crlf' ? 'lf' : 'crlf');
+          },
+          'git.refresh': () => {
+            void files.control.tree.refreshGit();
+            void files.control.git.refresh();
+          },
+          'git.init': () => {
+            shell.requestFocus('review.gitPanel');
+            void files.gitPanel.control.request({ kind: 'init' });
+          },
+          'git.focusCommitBox': () => shell.requestFocus('review.commitBox'),
+          'git.openBranchPicker': () => shell.requestFocus('review.branchPicker'),
+        }),
+        [
+          currentProject,
+          editor.binding,
+          editor.editor,
+          editor.state.active,
+          editor.state.tabs,
+          files.control.git,
+          files.control.quick,
+          files.control.tree,
+          files.gitPanel.control,
+          openCloneDialog,
+          openDataSettings,
+          openInstructionsSettings,
+          openModelSettings,
+          openToolchainSettings,
+          projects,
+          shell,
+        ],
+      );
+    
+      const shellTitle = resolveShellTitle(shell.state, currentProject?.project.name);
+    
+      return (
+        <ShellFrame
+          titleBar={
+            <TitleBar
+              title={shellTitle}
+              trailingExtra={topBarExtra}
+              controls={{
+                route: shell.state.route,
+                sidebarVisible: shell.visibility.sidebarVisible,
+                editorVisible: shell.visibility.editorVisible,
+                rightPanelVisible: shell.visibility.rightPanelVisible,
+                terminalVisible: shell.visibility.terminalVisible,
+                hasCurrentProject: Boolean(currentProject),
+                onToggleSidebar: shell.toggleSidebar,
+                onBackToWorkbench: () => shell.setRoute('workbench'),
+                onNewSession: () => {
+                  runHost.startNewSession();
+                  handleSelectedTask(null);
+                  shell.setRoute('workbench');
+                },
+                onOpenHistory: () => shell.requestFocus('history.search'),
+                onOpenProject: () => {
+                  if (currentProject) shell.setRoute('project', true);
+                },
+                onOpenTrace: () => shell.setRoute('trace'),
+                onToggleTerminal: shell.toggleTerminal,
+                onToggleEditor: shell.toggleEditor,
+                onToggleRightPanel: () => shell.toggleRightPanel(),
+                onOpenSettings: () =>
+                  shell.state.route === 'settings' ? shell.setRoute('workbench') : shell.openSettings(),
+              }}
+            />
+          }
+          banners={<GlobalBanners storeCorruption={storeCorruption} />}
+          overlays={
+            <>
+              <EditorGlobalGates {...editor} />
+              <QuickOpenDialog
+                state={files.quick}
+                files={files}
+                editor={editor.editor}
+                currentProjectId={currentProject?.project.id}
+                commands={workbenchCommands}
+                commandHandlers={workbenchCommandHandlers}
+                onSwitchProject={(projectId) => void projects.switchProject(projectId)}
+                onOpenFolder={() => void projects.openFolder()}
+                onOpenFile={() => shell.setEditor(true)}
+              />
+              <CloneDialog
+                open={cloneDialog.open}
+                defaultPlacement={cloneDialog.defaultPlacement}
+                currentProject={currentProject}
+                projects={projectsState.projects}
+                onClose={() => setCloneDialog((prev) => ({ ...prev, open: false }))}
+                onDoneClose={() => {
+                  setCloneDialog((prev) => ({ ...prev, open: false }));
+                  shell.setRoute('workbench');
+                }}
+                onRegistered={() => projects.refresh()}
+              />
+              <QuitPanel {...editor} />
+            </>
+          }
+        >
+          <WorkbenchShellBody
+            visibility={shell.visibility}
+            rightPanelWide={shell.state.rightPanelWide}
+            sidebar={
+              <ProjectSidebar
+                state={projectsState}
+                controller={projects}
+                onQuickSwitch={() => void files.showQuick('#')}
+                onCloneRepository={() => openCloneDialog('newProject')}
+                archivedFocusSeq={archivedFocusSeq}
+                runHost={runHost}
+                onOpenProject={(projectId) => {
+                  if (projectId === currentProject?.project.id) {
+                    shell.setRoute('project', true);
+                  } else {
+                    void projects.switchProject(projectId).then((ok) => {
+                      if (ok) shell.setRoute('project', true);
+                    });
+                  }
+                }}
+                onSessionSelected={() => shell.setRoute('workbench')}
+                onNewSession={() => {
+                  handleSelectedTask(null);
+                  shell.setRoute('workbench');
+                }}
+                footer={{
+                  route: shell.state.route,
+                  onOpenSettings: () => shell.openSettings(),
+                  onOpenTrace: () => shell.setRoute('trace'),
+                  onOpenHistory: () => shell.requestFocus('history.search'),
+                }}
+              />
+            }
+            traceHeader={
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-sidebar px-5 py-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Icon name="activity" size={16} />
+                  <h2 className="truncate text-sm font-semibold text-primary">调用追踪与用量</h2>
+                  <span className="text-xs text-muted">查看 Run、模型请求、用量、内容清理与导出</span>
+                </div>
+                <Button size="sm" variant="ghost" icon="arrow-left" onClick={() => shell.setRoute('workbench')}>
+                  返回工作台
+                </Button>
+              </div>
+            }
+            workbenchCenter={
+              shell.visibility.traceVisible ? (
+                <TraceView runHost={runHost} />
+              ) : (
+                <ChatStreamView
+                  project={currentProject}
+                  workspace={currentWorkspace}
+                  workspaceSummary={panel.current}
+                  openFolderLabel={panel.button.label}
+                  openFolderDisabled={panel.button.disabled}
+                  noticeText={panel.notice.text}
+                  noticeClassName={panel.notice.className}
+                  projectsError={panel.error}
+                  erasureBanner={erasureBanner}
+                  onDismissErasureBanner={() => setErasureBanner(undefined)}
+                  buffers={editor}
+                  next={next}
+                  runHost={runHost}
+                  onRefused={() => void projects.refresh()}
+                  onOpenFolder={() => void projects.openFolder()}
+                  onCloneRepository={() => openCloneDialog('newProject')}
+                  onQuickSwitchProject={() => void files.showQuick('#')}
+                  onOpenChangesTab={() => shell.openRightPanel('changes')}
+                  onOpenVerificationTab={() => shell.openRightPanel('verification')}
+                  onOpenModelSettings={openModelSettings}
+                  onOpenTrace={() => shell.setRoute('trace')}
+                />
+              )
+            }
+            editorFileTree={
+              <FilesPanel
+                files={files}
+                editor={editor.editor}
+                onAttach={next.attach}
+                onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
+                focusRequest={filesFocusRequest}
+                workbenchVisible={shell.visibility.fileTreeVisible}
+                isCompact={shell.visibility.isCompactFileTree}
+                onCollapse={shell.toggleFileTree}
+              />
+            }
+            editorPane={
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-sidebar px-2 py-1">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon="sidebar"
+                      aria-expanded={shell.visibility.fileTreeVisible}
+                      onClick={shell.toggleFileTree}
+                    >
+                      {shell.visibility.fileTreeVisible ? '收起文件树' : '展开文件树'}
+                    </Button>
+                    {shell.visibility.isCompactFileTree && (
+                      <span className="text-xs text-muted">窄口模式：文件树可独立展开</span>
+                    )}
+                  </div>
+                  <Button size="sm" variant="ghost" icon="x" onClick={() => shell.setEditor(false)}>
+                    收起编辑器
+                  </Button>
+                </div>
+                <EditorPanel
+                  workspace={currentWorkspace}
+                  project={currentProject}
+                  visible={shell.visibility.editorVisible}
+                  onOpenVerification={() => shell.openRightPanel('verification')}
+                  onAddWorkspace={
+                    currentProject
+                      ? async () => {
+                          const outcome = await invoke<AddWorkspace>('add_workspace', {
+                            projectId: currentProject.project.id,
+                          });
+                          if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+                            await projects.refresh();
+                          }
+                          return outcome;
+                        }
+                      : undefined
+                  }
+                  onSwitchProject={async (projectId) => {
+                    await projects.switchProject(projectId);
+                  }}
+                  onUnarchiveProject={async (projectId) => {
+                    if (await projects.unarchiveProject(projectId)) {
+                      await projects.switchProject(projectId);
+                    }
+                  }}
+                  {...editor}
+                />
+              </div>
+            }
+            rightPanel={
+              <ShellRightPanelSlot
+                activeTab={shell.state.rightPanelTab}
+                onSelectTab={shell.setRightPanelTab}
+                onClose={shell.closeRightPanel}
+                onOpenTrace={() => shell.setRoute('trace')}
+                reviewSlot={
+                  <ReviewPanel
+                    workspace={currentWorkspace}
+                    projectId={currentProject?.project.id}
+                    workspaces={currentProject?.workspaces}
+                    git={files.git}
+                    gitPanel={files.gitPanel}
+                    refreshGit={files.control.git.refresh}
+                    rereadGit={files.control.git.reread}
+                    session={runHost.reviewSession}
+                    buffers={editor}
+                    draft={next}
+                    resolve={next.prefill}
+                    focusRequest={reviewFocusRequest}
+                    workbenchVisible={shell.visibility.rightPanelVisible && shell.state.rightPanelTab === 'changes'}
+                  />
+                }
+                verificationSlot={
+                  <VerificationPanel
+                    workspace={currentWorkspace}
+                    project={currentProject}
+                    taskId={selectedTaskId}
+                    editor={editor.editor}
+                  />
+                }
+              />
+            }
+            terminalDrawer={
+              shell.state.terminalEverOpened ? (
+                <TerminalPanel
+                  workspace={currentWorkspace}
+                  projectId={currentProject?.project.id}
+                  workspaces={currentProject?.workspaces}
+                  visible={shell.visibility.terminalVisible}
+                  onCollapse={() => shell.setTerminal(false)}
+                />
+              ) : undefined
+            }
+            settingsView={
+              <SettingsView
+                activeSection={shell.state.settingsSection}
+                onSelectSection={(section) => shell.openSettings(section)}
+                onBackToWorkbench={() => shell.setRoute('workbench')}
+                storeCorruption={storeCorruption}
+                modelSettingsRevision={modelSettingsRevision}
+                onModelSettingsChanged={onModelSettingsChanged}
+                onGlobalInstructionsChanged={onGlobalInstructionsChanged}
+                diagnosticsSlot={
+                  <>
+                    <GatewayPanel />
+                    {startupView ? (
+                      <StartupPanel view={startupView} />
+                    ) : (
+                      <Panel title="启动诊断">
+                        <DiagnosticsExport />
+                      </Panel>
+                    )}
+                  </>
+                }
+                modelServiceRef={modelServiceRef}
+                globalInstructionsRef={globalInstructionsRef}
+                toolchainRef={toolchainRef}
+                dataManagementRef={dataManagementRef}
+              />
+            }
+            projectView={currentProject ? projectPageRenderer(currentProject) : undefined}
+            historyView={
+              <HistorySearchPanel
+                currentProject={currentProject}
+                focusSeq={historyFocusSeq}
+                onFocusHandled={handleHistoryFocusHandled}
+                onBackToWorkbench={() => shell.setRoute('workbench')}
+                onOpenHit={async (hit) => {
+                  const resolved = await runHost.openHistoryHit(hit, {
+                    unarchiveProject: (projectId) => projects.unarchiveProject(projectId),
+                    switchProject: (projectId) => projects.switchProject(projectId),
+                    selectWorkspace: (workspaceId) => projects.selectWorkspace(workspaceId),
+                  });
+                  if (!resolved.applied) return;
+                  if (resolved.taskId) {
+                    setSelectedTask({ projectId: resolved.projectId, taskId: resolved.taskId });
+                  }
+                  shell.setRoute('workbench');
+                }}
+              />
+            }
+          />
+        </ShellFrame>
+      );
+    }
+    
+    const FILES_FOCUS_SUBTARGET: Partial<Record<ShellFocusTarget, FilesPanelFocusRequest['target']>> = {
+      'files.tree': 'tree',
+      'files.search': 'search',
+      'files.replace': 'replace',
+    };
+    
+    const REVIEW_FOCUS_SUBTARGET: Partial<Record<ShellFocusTarget, ReviewPanelFocusRequest['target']>> = {
+      'review.gitPanel': 'gitPanel',
+      'review.commitBox': 'commitBox',
+      'review.branchPicker': 'branchPicker',
+    };
+    
+    type FocusDispatchTargets = {
+      setFilesFocusRequest: (req: FilesPanelFocusRequest) => void;
+      setReviewFocusRequest: (req: ReviewPanelFocusRequest) => void;
+      setArchivedFocusSeq: (seq: number) => void;
+      setHistoryFocusSeq: (seq: number) => void;
+      settingsRefs: Partial<Record<ShellFocusTarget, React.RefObject<HTMLElement | null>>>;
+    };
+    
+    function dispatchReadyFocus(
+      ready: { target: ShellFocusTarget; seq: number },
+      shell: ShellController,
+      targets: FocusDispatchTargets,
+    ): boolean {
+      const fileTarget = FILES_FOCUS_SUBTARGET[ready.target];
+      if (fileTarget) {
+        targets.setFilesFocusRequest({ target: fileTarget, seq: ready.seq });
+        shell.consumeFocus(ready.seq);
+        return true;
+      }
+      const reviewTarget = REVIEW_FOCUS_SUBTARGET[ready.target];
+      if (reviewTarget) {
+        targets.setReviewFocusRequest({ target: reviewTarget, seq: ready.seq });
+        shell.consumeFocus(ready.seq);
+        return true;
+      }
+      if (ready.target === 'sidebar.archived') {
+        targets.setArchivedFocusSeq(ready.seq);
+        shell.consumeFocus(ready.seq);
+        return true;
+      }
+      if (ready.target === 'history.search') {
+        targets.setHistoryFocusSeq(ready.seq);
+        return true;
+      }
+      const el = targets.settingsRefs[ready.target]?.current;
+      if (!el) return false;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.focus();
+      shell.consumeFocus(ready.seq);
+      return true;
+    }
+    
+    /** 单次聚焦消费调度：仅在目标路由与面板可见后消费 seq 并落焦。 */
+    function useShellFocusDispatch(shell: ShellController, targets: FocusDispatchTargets) {
+      const consumedSeqRef = useRef(0);
+      const { focusRequest } = shell.state;
+    
+      useEffect(() => {
+        if (!focusRequest) return;
+        const ready = canConsumeFocusRequest(shell.state, focusRequest.target, consumedSeqRef.current);
+        if (!ready) return;
+        if (dispatchReadyFocus(ready, shell, targets)) {
+          consumedSeqRef.current = ready.seq;
+        }
+      }, [focusRequest, shell, targets]);
+    }
+    
+    function ShellRightPanelSlot({
+      activeTab,
+      onSelectTab,
+      onClose,
+      onOpenTrace,
+      reviewSlot,
+      verificationSlot,
+    }: {
+      activeTab: RightPanelTab;
+      onSelectTab: (tab: RightPanelTab) => void;
+      onClose: () => void;
+      onOpenTrace: () => void;
+      reviewSlot: ReactNode;
+      verificationSlot: ReactNode;
+    }) {
+      return (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex h-titlebar shrink-0 items-center gap-1.5 border-b border-line px-2">
+            <Segmented
+              role="tablist"
+              stretch
+              label="右侧面板"
+              value={activeTab}
+              onChange={onSelectTab}
+              options={RIGHT_PANEL_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+            />
+            <Button size="sm" variant="ghost" icon="x" aria-label="关闭右侧面板" onClick={onClose} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div hidden={activeTab !== 'changes'}>{reviewSlot}</div>
+            <div hidden={activeTab !== 'verification'}>{verificationSlot}</div>
+            {activeTab === 'process' && (
+              <Panel title="当前执行过程">
+                <p className="text-sm text-muted">
+                  当前 Run 的步骤、工具调用与权限规则可在工作台主区与独立追踪视图中查看。
+                </p>
+                <Button size="sm" icon="activity" className="mt-3" onClick={onOpenTrace}>
+                  在追踪中查看完整请求
+                </Button>
+              </Panel>
+            )}
+            {activeTab === 'usage' && (
+              <Panel title="模型用量与参考费用">
+                <p className="text-sm text-muted">查看按 Run 与 Task 统计的输入／输出 tokens、缺失提示与参考费用估算。</p>
+                <Button size="sm" icon="chart" className="mt-3" onClick={onOpenTrace}>
+                  在追踪中查看用量明细
+                </Button>
+              </Panel>
+            )}
+          </div>
+        </div>
+      );
+    }
+    
+    function useWorkspaceEvents(projects: ProjectsController) {
+      useEffect(() => {
+        const active = activeWorkbench(projects);
+        const refresh = active.refresh;
+        const subscription = listen('workspace-open-requested', active.receive);
+        void subscription.then(refresh, refresh);
+        window.addEventListener('focus', refresh);
+        return () => {
+          active.close();
+          window.removeEventListener('focus', refresh);
+          void subscription.then(
+            (unlisten) => unlisten(),
+            () => {},
+          );
+        };
+      }, [projects]);
+    }
+    
+    /** 加入下一 Turn 的附件（票 60、票 148），随当前 Project 清空；同 Project 内切目标 Workspace 时保留跨根附件。 */
+    function useNextTurn(projectId: string | undefined): NextTurn {
+      const [draft, setDraft] = useState<TurnDraft>({ input: '', attachments: [] });
+      const clear = () => setDraft({ input: '', attachments: [] });
+      useEffect(() => setDraft((current) => ({ ...current, attachments: [] })), [projectId]);
+      return {
+        ...draft,
+        edit: (input) => setDraft((current) => ({ ...current, input })),
+        prefill: (incoming) => setDraft((current) => prefillDraft(current, incoming)),
+        attach: (attachment: AttachmentRequest | undefined) =>
+          setDraft((current) => ({ ...current, attachments: addAttachment(current.attachments, attachment) })),
+        remove: (index: number) =>
+          setDraft((current) => ({ ...current, attachments: removeAttachment(current.attachments, index) })),
+        clear,
+      };
+    }
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelContract.test.ts:56:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88.439

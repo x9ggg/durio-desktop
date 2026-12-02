@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f",
+  "git": {
+    "head": "fab1e6d1a37301f1b435a2b723b69b15bc064d9f",
+    "branch": "ticket/168-right-panel-tabs-and-commands"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T22:42:19.315Z",
+  "finishedAt": "2026-12-02T22:42:19.458Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/rightPanel/commandPipeline.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/rightPanel/commandPipeline.ts",
+      "apps/desktop/src/rightPanel/commandPipeline.test.ts"
+    ],
+    "expectedTests": [
+      "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline",
+      "unavailability reasons pass through honestly across all 5 routes without firing handlers",
+      "QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; unit test for 23-command 5-route focus pipeline"
+  },
+  "inputs": {
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts": "a64f506f8a11eb38f3cc308e413316ad4b9a057c865fbb27f58cc4c252cac232",
+    "apps/desktop/src/rightPanel/commandPipeline.ts": "961b7d458c8f048cb977e834f9c3a1edf0690b6d7e9d0a18a2f469d4d62e5fcb"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts": "a64f506f8a11eb38f3cc308e413316ad4b9a057c865fbb27f58cc4c252cac232",
+    "apps/desktop/src/rightPanel/commandPipeline.ts": "961b7d458c8f048cb977e834f9c3a1edf0690b6d7e9d0a18a2f469d4d62e5fcb"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline": "passed",
+    "unavailability reasons pass through honestly across all 5 routes without firing handlers": "passed",
+    "QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus": "passed"
+  },
+  "artifacts": {
+    "plan.json": "82b1963cc1b8c13abb83849dc9ababbc7a16fff0e10c8ba1da104f69eb4fdcb6",
+    "stdout.txt": "87ba18cde18cdd7dac9dae51963d1968fe9b6904b82103d539e56f9469e08815",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
