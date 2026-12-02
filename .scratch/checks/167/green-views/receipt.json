@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/167-standalone-settings-project-history"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:44:22.687Z",
+  "finishedAt": "2026-12-02T19:44:22.797Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/settings/viewsAlignment.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/settings/viewsAlignment.test.ts",
+      "apps/desktop/src/ProjectPage.tsx",
+      "apps/desktop/src/HistorySearchPanel.tsx"
+    ],
+    "expectedTests": [
+      "ProjectPage removes embedded second VerificationPanel while preserving data-section=\"verification\" entry and .du-page shell",
+      "HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled Node; ticket #167 worktree"
+  },
+  "inputs": {
+    "apps/desktop/src/HistorySearchPanel.tsx": "b54709e41bed03e9d89469cb4d7e7ffea94a56f73f8c8f7a1b7b8f55c3044d40",
+    "apps/desktop/src/ProjectPage.tsx": "d06affae9c243c05469c80158785ea71094d383f9a5caa7791bd60904ce5b252",
+    "apps/desktop/src/settings/viewsAlignment.test.ts": "023fba49105f1a3e17e3954c50028f57a8c602172f6568e41cd96a08d8b895c7"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/HistorySearchPanel.tsx": "b54709e41bed03e9d89469cb4d7e7ffea94a56f73f8c8f7a1b7b8f55c3044d40",
+    "apps/desktop/src/ProjectPage.tsx": "d06affae9c243c05469c80158785ea71094d383f9a5caa7791bd60904ce5b252",
+    "apps/desktop/src/settings/viewsAlignment.test.ts": "023fba49105f1a3e17e3954c50028f57a8c602172f6568e41cd96a08d8b895c7"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "ProjectPage removes embedded second VerificationPanel while preserving data-section=\"verification\" entry and .du-page shell": "passed",
+    "HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts": "passed"
+  },
+  "artifacts": {
+    "plan.json": "7eee7a4a8a0f4ca568f55aabec44d11e81a0878d328914f28ba8a659544dd82f",
+    "stdout.txt": "e44e0c06086ba1d55ca3052695764b1be5324303e35ac15b1bf53f361c4d037c",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

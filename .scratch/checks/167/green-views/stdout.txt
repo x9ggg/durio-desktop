@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: ProjectPage removes embedded second VerificationPanel while preserving data-section="verification" entry and .du-page shell
+ok 1 - ProjectPage removes embedded second VerificationPanel while preserving data-section="verification" entry and .du-page shell
+  ---
+  duration_ms: 0.870125
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts
+ok 2 - HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts
+  ---
+  duration_ms: 0.256333
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71.244

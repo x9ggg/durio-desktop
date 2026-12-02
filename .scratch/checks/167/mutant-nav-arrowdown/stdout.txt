@@ -1,0 +1,68 @@
+TAP version 13
+# Subtest: settings registry covers all 7 SETTINGS_SECTIONS in exact order with 1-to-1 nav groups and zero placeholders
+ok 1 - settings registry covers all 7 SETTINGS_SECTIONS in exact order with 1-to-1 nav groups and zero placeholders
+  ---
+  duration_ms: 0.881167
+  type: 'test'
+  ...
+# Subtest: panel.* workbench commands map deterministically to their corresponding settings sections
+ok 2 - panel.* workbench commands map deterministically to their corresponding settings sections
+  ---
+  duration_ms: 0.13325
+  type: 'test'
+  ...
+# Subtest: SettingsNav keyboard navigation supports ArrowDown/ArrowUp wrap-around, Home/End, and ignores unrelated keys
+not ok 3 - SettingsNav keyboard navigation supports ArrowDown/ArrowUp wrap-around, Home/End, and ignores unrelated keys
+  ---
+  duration_ms: 0.637708
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381/apps/desktop/src/settings/settings.test.ts:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'instructions'
+    - 'model'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'model'
+  actual: 'instructions'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381/apps/desktop/src/settings/settings.test.ts:90:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: appearance description clearly communicates effective Custard/Husk theme and system-follow state
+ok 4 - appearance description clearly communicates effective Custard/Husk theme and system-follow state
+  ---
+  duration_ms: 0.193708
+  type: 'test'
+  ...
+# Subtest: global instructions terminology table clearly separates 全局指令, 项目说明文件, 规则文件, and 工作目录权限规则
+ok 5 - global instructions terminology table clearly separates 全局指令, 项目说明文件, 规则文件, and 工作目录权限规则
+  ---
+  duration_ms: 0.094
+  type: 'test'
+  ...
+# Subtest: read-only shortcuts reference stays in exact parity with workbenchCommandView.ts and real keyboard handlers
+ok 6 - read-only shortcuts reference stays in exact parity with workbenchCommandView.ts and real keyboard handlers
+  ---
+  duration_ms: 2.064
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111.902292

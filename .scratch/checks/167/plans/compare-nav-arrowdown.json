@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/167/green-settings-final/receipt.json",
+  "mutant": ".scratch/checks/167/mutant-nav-arrowdown/receipt.json",
+  "changedInputs": ["apps/desktop/src/settings/settingsModel.ts"],
+  "failureContains": ["'instructions'", "'model'"]
+}

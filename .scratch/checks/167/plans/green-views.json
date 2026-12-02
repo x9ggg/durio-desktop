@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/settings/viewsAlignment.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/settings/viewsAlignment.test.ts",
+    "apps/desktop/src/ProjectPage.tsx",
+    "apps/desktop/src/HistorySearchPanel.tsx"
+  ],
+  "expectedTests": [
+    "ProjectPage removes embedded second VerificationPanel while preserving data-section=\"verification\" entry and .du-page shell",
+    "HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled Node; ticket #167 worktree"
+}
