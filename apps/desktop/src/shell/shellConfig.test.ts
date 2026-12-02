@@ -1,0 +1,56 @@
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const readText = (relativePath: string) => readFileSync(new URL(relativePath, import.meta.url), 'utf8');
+
+test('tauri.conf.json configures main window for macOS Overlay shell (1280x820, min 900x640, hiddenTitle)', () => {
+  const conf = JSON.parse(readText('../../src-tauri/tauri.conf.json')) as {
+    app: { windows: Array<Record<string, unknown>> };
+  };
+  const main = conf.app.windows.find((w) => w.label === 'main');
+  assert.ok(main, 'main window entry must exist in tauri.conf.json');
+  assert.equal(main.width, 1280);
+  assert.equal(main.height, 820);
+  assert.equal(main.minWidth, 900);
+  assert.equal(main.minHeight, 640);
+  assert.equal(main.titleBarStyle, 'Overlay');
+  assert.equal(main.hiddenTitle, true);
+  assert.equal(main.create, false);
+});
+
+test('capabilities/default.json grants minimal dragging and theme permissions alongside core defaults', () => {
+  const cap = JSON.parse(readText('../../src-tauri/capabilities/default.json')) as {
+    windows: string[];
+    permissions: string[];
+  };
+  assert.deepEqual(cap.windows, ['main']);
+  assert.deepEqual(cap.permissions, [
+    'core:default',
+    'core:window:allow-set-title',
+    'core:window:allow-start-dragging',
+    'core:window:allow-set-theme',
+  ]);
+});
+
+test('HostGateDialog and CloseDialog are lifted out of collapsible EditorPanel to always-visible shell layer', () => {
+  const editorPanelSource = readText('../EditorPanel.tsx');
+  const appSource = readText('../App.tsx');
+
+  // EditorPanel must export EditorGlobalGates and not nest CloseDialog/HostGateDialog inside EditorPanel section.
+  assert.match(editorPanelSource, /export function EditorGlobalGates\(/);
+  const editorPanelBodyMatch = /export function EditorPanel\([\s\S]*?^}/m.exec(editorPanelSource);
+  assert.ok(editorPanelBodyMatch, 'EditorPanel function must be present');
+  assert.doesNotMatch(
+    editorPanelBodyMatch[0],
+    /<HostGateDialog\b|<CloseDialog\b/,
+    'HostGateDialog and CloseDialog must not be trapped inside collapsible EditorPanel',
+  );
+
+  // App.tsx must mount EditorGlobalGates, QuitPanel, QuickOpenDialog, CloneDialog in always-visible overlays.
+  assert.match(appSource, /<EditorGlobalGates\b/);
+  assert.match(appSource, /<QuitPanel\b/);
+  assert.match(appSource, /<QuickOpenDialog\b/);
+  assert.match(appSource, /<CloneDialog\b/);
+  assert.match(appSource, /<GlobalBanners\b/);
+});

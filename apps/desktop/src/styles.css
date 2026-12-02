@@ -756,3 +756,173 @@ dialog.du-dialog::backdrop {
     transition: none;
   }
 }
+
+/* ---------- Full-Screen Overlay Shell (ticket 163) ---------- */
+.du-shell-titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--layout-titlebar);
+  flex: none;
+  padding: 0 var(--space-3) 0 0;
+  box-sizing: border-box;
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.du-traffic-safe {
+  width: 78px;
+  height: 100%;
+  flex: none;
+}
+
+.du-shell-titlebar-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 55%;
+}
+
+.du-shell-titlebar-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.du-shell-titlebar-t {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--fg-primary);
+}
+
+.du-shell-titlebar-sub {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.du-shell-titlebar-spacer {
+  flex: 1;
+  min-width: var(--space-3);
+  height: 100%;
+}
+
+.du-shell-titlebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.du-shell-titlebar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+  flex: none;
+}
+
+.du-shell-banners {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.du-shell-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--layout-sidebar);
+  flex: none;
+  min-height: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.du-shell-center {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.du-shell-editor-split {
+  display: flex;
+  flex: 1.25;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--bg-base);
+  overflow: hidden;
+}
+
+.du-shell-filetree {
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  flex: none;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+}
+
+.du-shell-editor-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.du-shell-right-panel {
+  display: flex;
+  flex-direction: column;
+  width: var(--layout-panel);
+  flex: none;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow: hidden;
+}
+
+.du-shell-right-panel-wide {
+  width: var(--layout-panel-wide);
+}
+
+.du-shell-terminal-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 280px;
+  max-height: 45vh;
+  flex: none;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow: hidden;
+}
+
+:where(
+  .du-shell-sidebar,
+  .du-shell-editor-split,
+  .du-shell-filetree,
+  .du-shell-right-panel,
+  .du-shell-terminal-drawer
+)[hidden] {
+  display: none;
+}

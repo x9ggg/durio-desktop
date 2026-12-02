@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/.scratch/checks/163/green-shell-state-mut-baseline/receipt.json",
+    "sha256": "2f2d79b91e820ed587138bfc342116e1a9dd085c7d5bcd93d96903c76467fa72"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/.scratch/checks/163/mutant-arrow-route-title/receipt.json",
+    "sha256": "cc73615d60c01f782d5d84d7be6846d4bd371bb71cd02b6466c5a3e2a572e387"
+  },
+  "actualChanges": [
+    "apps/desktop/src/shell/shellState.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly equal"
+  ],
+  "killedBy": [
+    "edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants"
+  ]
+}

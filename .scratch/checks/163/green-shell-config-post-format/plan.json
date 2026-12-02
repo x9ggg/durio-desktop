@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/shell/shellConfig.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities/default.json",
+    "apps/desktop/src/EditorPanel.tsx",
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/shell/shellConfig.test.ts"
+  ],
+  "expectedTests": [
+    "tauri.conf.json configures main window for macOS Overlay shell (1280x820, min 900x640, hiddenTitle)",
+    "capabilities/default.json grants minimal dragging and theme permissions alongside core defaults",
+    "HostGateDialog and CloseDialog are lifted out of collapsible EditorPanel to always-visible shell layer"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecars/node; config and gate contract tests for ticket 163"
+}

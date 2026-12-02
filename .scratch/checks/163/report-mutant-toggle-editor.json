@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/.scratch/checks/163/green-shell-state-mut-baseline/receipt.json",
+    "sha256": "2f2d79b91e820ed587138bfc342116e1a9dd085c7d5bcd93d96903c76467fa72"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/.scratch/checks/163/mutant-arrow-toggle-editor/receipt.json",
+    "sha256": "c457dcfa993d19fd70f3d4b8627bc5dc016499ab81632ddc3682c55c5a54477d"
+  },
+  "actualChanges": [
+    "apps/desktop/src/shell/shellState.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly equal"
+  ],
+  "killedBy": []
+}

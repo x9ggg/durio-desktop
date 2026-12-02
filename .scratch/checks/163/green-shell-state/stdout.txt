@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench
+ok 1 - default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench
+  ---
+  duration_ms: 0.503041
+  type: 'test'
+  ...
+# Subtest: editor split and right panel are mutually exclusive in the right primary slot
+ok 2 - editor split and right panel are mutually exclusive in the right primary slot
+  ---
+  duration_ms: 0.191959
+  type: 'test'
+  ...
+# Subtest: viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close
+ok 3 - viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close
+  ---
+  duration_ms: 0.144084
+  type: 'test'
+  ...
+# Subtest: compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened
+ok 4 - compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened
+  ---
+  duration_ms: 0.094209
+  type: 'test'
+  ...
+# Subtest: 5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility
+ok 5 - 5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility
+  ---
+  duration_ms: 1.197584
+  type: 'test'
+  ...
+# Subtest: command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target
+ok 6 - command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target
+  ---
+  duration_ms: 0.449792
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106.769917

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/.scratch/checks/163/green-shell-state-mut-baseline-v2/receipt.json",
+    "sha256": "dc059d4c55ba5753f4583105578014419f05959217d9a576d285b75e397acf90"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/.scratch/checks/163/mutant-arrow-toggle-editor-v2/receipt.json",
+    "sha256": "9fbe4038790e97527a2da35bea2cf401e188f25afae3534d267c63b742756e9a"
+  },
+  "actualChanges": [
+    "apps/desktop/src/shell/shellState.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly equal"
+  ],
+  "killedBy": [
+    "editor split and right panel are mutually exclusive in the right primary slot"
+  ]
+}
