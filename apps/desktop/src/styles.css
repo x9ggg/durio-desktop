@@ -878,7 +878,7 @@ dialog.du-dialog::backdrop {
   min-height: 0;
   border-right: 1px solid var(--line);
   background: var(--bg-sidebar);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .du-shell-editor-pane {
@@ -887,7 +887,7 @@ dialog.du-dialog::backdrop {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .du-shell-right-panel {

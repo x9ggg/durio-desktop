@@ -19,13 +19,10 @@ import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorGlobalGates, EditorPanel, useEditor } from './EditorPanel.tsx';
 import { CloneDialog } from './CloneDialog.tsx';
 import type { ClonePlacementMode } from './cloneView.ts';
-import { DataManagementPanel } from './DataManagementPanel.tsx';
 import { followStoreCorruption } from './dataManagementView.ts';
 import { HistorySearchPanel } from './HistorySearchPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles, type FilesPanelFocusRequest } from './FilesPanel.tsx';
-import { GlobalInstructionsPanel } from './GlobalInstructionsPanel.tsx';
-import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ProjectPage } from './ProjectPage.tsx';
 import { ProjectSidebar } from './ProjectSidebar.tsx';
 import { describeEraseProjectOutcome, type EraseProjectProjection } from './projectErasureView.ts';
@@ -40,12 +37,12 @@ import {
   type ProjectsState,
 } from './projectView.ts';
 import { ReviewPanel, type ReviewPanelFocusRequest } from './ReviewPanel.tsx';
-import type { ReviewSession } from './gitChangesView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
+import { useRunHost } from './runs/index.ts';
+import { SettingsView } from './settings/index.ts';
 import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
 import { hasAnyRecoveryOption } from './startupRecoveryView.ts';
 import { TerminalPanel } from './TerminalPanel.tsx';
-import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
 import {
@@ -64,11 +61,10 @@ import {
 } from './workbenchCommandView.ts';
 import { activeWorkbench, workbenchPanel, type CurrentView } from './workspaceView.ts';
 import { THEME_OPTIONS, useTheme } from './theme/index.ts';
-import { Button, Icon, Mark, Notice, Segmented, StatusDot, Tag, type StatusDotState } from './ui/index.ts';
+import { Button, Icon, Mark, Notice, Segmented, StatusDot, type StatusDotState } from './ui/index.ts';
 import {
   GlobalBanners,
   RIGHT_PANEL_TABS,
-  SETTINGS_SECTIONS,
   ShellFrame,
   TitleBar,
   WorkbenchShellBody,
@@ -77,7 +73,6 @@ import {
   toCompatCommandViewMode,
   useShellState,
   type RightPanelTab,
-  type SettingsSectionId,
   type ShellController,
   type ShellFocusTarget,
 } from './shell/index.ts';
@@ -88,13 +83,7 @@ const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
   active: 'running',
 };
 
-const SHORTCUT_REFERENCE = [
-  ['⌘P', '快速打开文件'],
-  ['⌘P 后输入 #', '快速切换活动项目'],
-  ['⌘⇧P', '打开工作台命令面板（>）'],
-  ['⌘S', '保存当前编辑器文件'],
-  ['Esc', '关闭对话框并返回原焦点'],
-] as const;
+const NOOP_REVIEW_SESSION = () => {};
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
@@ -503,10 +492,11 @@ export function Workbench({
   const editor = useEditor(currentProject);
   const files = useFiles(currentProject, editor.state, editor.editor, editor.binding);
   const next = useNextTurn(currentProject?.project.id);
-  const [reviewSession, setReviewSession] = useState<ReviewSession>({ state: 'none' });
+  const runHost = useRunHost({ project: currentProject, workspace: currentWorkspace });
   const currentProjectId = currentProject?.project.id;
   const [selectedTask, setSelectedTask] = useState<{ projectId?: string; taskId: string | null }>({ taskId: null });
-  const selectedTaskId = selectedTask.projectId === currentProjectId ? selectedTask.taskId : null;
+  const selectedTaskId =
+    (selectedTask.projectId === currentProjectId ? selectedTask.taskId : null) ?? runHost.selectedTaskId;
   const handleSelectedTask = useCallback(
     (taskId: string | null) => setSelectedTask({ projectId: currentProjectId, taskId }),
     [currentProjectId],
@@ -579,7 +569,7 @@ export function Workbench({
         project={project}
         watchStatus={projectWatchStatus}
         watchStatusesByWorkspace={watchStatusesByWorkspace}
-        editor={editor.editor}
+        onBackToWorkbench={() => shell.setRoute('workbench')}
         onProjectRenamed={() => void projects.refresh()}
         onProjectChanged={() => void projects.refresh()}
         onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
@@ -733,6 +723,7 @@ export function Workbench({
             onToggleSidebar: shell.toggleSidebar,
             onBackToWorkbench: () => shell.setRoute('workbench'),
             onNewSession: () => {
+              runHost.startNewSession();
               handleSelectedTask(null);
               shell.setRoute('workbench');
             },
@@ -784,16 +775,33 @@ export function Workbench({
         visibility={shell.visibility}
         rightPanelWide={shell.state.rightPanelWide}
         sidebar={
-          <ShellSidebarSlot
-            projectsState={projectsState}
-            projects={projects}
-            archivedFocusSeq={archivedFocusSeq}
-            route={shell.state.route}
+          <ProjectSidebar
+            state={projectsState}
+            controller={projects}
             onQuickSwitch={() => void files.showQuick('#')}
             onCloneRepository={() => openCloneDialog('newProject')}
-            onOpenSettings={() => shell.openSettings()}
-            onOpenTrace={() => shell.setRoute('trace')}
-            onOpenHistory={() => shell.requestFocus('history.search')}
+            archivedFocusSeq={archivedFocusSeq}
+            runHost={runHost}
+            onOpenProject={(projectId) => {
+              if (projectId === currentProject?.project.id) {
+                shell.setRoute('project', true);
+              } else {
+                void projects.switchProject(projectId).then((ok) => {
+                  if (ok) shell.setRoute('project', true);
+                });
+              }
+            }}
+            onSessionSelected={() => shell.setRoute('workbench')}
+            onNewSession={() => {
+              handleSelectedTask(null);
+              shell.setRoute('workbench');
+            }}
+            footer={{
+              route: shell.state.route,
+              onOpenSettings: () => shell.openSettings(),
+              onOpenTrace: () => shell.setRoute('trace'),
+              onOpenHistory: () => shell.requestFocus('history.search'),
+            }}
           />
         }
         traceHeader={
@@ -863,27 +871,28 @@ export function Workbench({
               project={currentProject}
               buffers={editor}
               next={next}
+              runHost={runHost}
               onRefused={() => void projects.refresh()}
-              onReviewSession={setReviewSession}
+              onReviewSession={NOOP_REVIEW_SESSION}
               onSelectedTask={handleSelectedTask}
             />
           </div>
         }
         editorFileTree={
-          <div className="p-3">
-            <FilesPanel
-              files={files}
-              editor={editor.editor}
-              onAttach={next.attach}
-              onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
-              focusRequest={filesFocusRequest}
-              workbenchVisible={shell.visibility.fileTreeVisible}
-            />
-          </div>
+          <FilesPanel
+            files={files}
+            editor={editor.editor}
+            onAttach={next.attach}
+            onSelectWorkspace={(workspaceId) => projects.selectWorkspace(workspaceId)}
+            focusRequest={filesFocusRequest}
+            workbenchVisible={shell.visibility.fileTreeVisible}
+            isCompact={shell.visibility.isCompactFileTree}
+            onCollapse={shell.toggleFileTree}
+          />
         }
         editorPane={
-          <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-sidebar px-2 py-1">
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
@@ -905,6 +914,8 @@ export function Workbench({
             <EditorPanel
               workspace={currentWorkspace}
               project={currentProject}
+              visible={shell.visibility.editorVisible}
+              onOpenVerification={() => shell.openRightPanel('verification')}
               onAddWorkspace={
                 currentProject
                   ? async () => {
@@ -945,7 +956,7 @@ export function Workbench({
                 gitPanel={files.gitPanel}
                 refreshGit={files.control.git.refresh}
                 rereadGit={files.control.git.reread}
-                session={reviewSession}
+                session={runHost.reviewSession}
                 buffers={editor}
                 draft={next}
                 resolve={next.prefill}
@@ -965,24 +976,36 @@ export function Workbench({
         }
         terminalDrawer={
           shell.state.terminalEverOpened ? (
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              <TerminalPanel
-                workspace={currentWorkspace}
-                projectId={currentProject?.project.id}
-                workspaces={currentProject?.workspaces}
-              />
-            </div>
+            <TerminalPanel
+              workspace={currentWorkspace}
+              projectId={currentProject?.project.id}
+              workspaces={currentProject?.workspaces}
+              visible={shell.visibility.terminalVisible}
+              onCollapse={() => shell.setTerminal(false)}
+            />
           ) : undefined
         }
         settingsView={
-          <ShellSettingsSlot
+          <SettingsView
             activeSection={shell.state.settingsSection}
             onSelectSection={(section) => shell.openSettings(section)}
-            startupView={startupView}
+            onBackToWorkbench={() => shell.setRoute('workbench')}
             storeCorruption={storeCorruption}
             modelSettingsRevision={modelSettingsRevision}
             onModelSettingsChanged={onModelSettingsChanged}
             onGlobalInstructionsChanged={onGlobalInstructionsChanged}
+            diagnosticsSlot={
+              <>
+                <GatewayPanel />
+                {startupView ? (
+                  <StartupPanel view={startupView} />
+                ) : (
+                  <Panel title="启动诊断">
+                    <DiagnosticsExport />
+                  </Panel>
+                )}
+              </>
+            }
             modelServiceRef={modelServiceRef}
             globalInstructionsRef={globalInstructionsRef}
             toolchainRef={toolchainRef}
@@ -995,6 +1018,7 @@ export function Workbench({
             currentProject={currentProject}
             focusSeq={historyFocusSeq}
             onFocusHandled={handleHistoryFocusHandled}
+            onBackToWorkbench={() => shell.setRoute('workbench')}
             onOpenHit={async (hit) => {
               if (hit.projectArchived) {
                 if (!(await projects.unarchiveProject(hit.projectId))) return;
@@ -1086,57 +1110,6 @@ function useShellFocusDispatch(shell: ShellController, targets: FocusDispatchTar
   }, [focusRequest, shell, targets]);
 }
 
-function ShellSidebarSlot({
-  projectsState,
-  projects,
-  archivedFocusSeq,
-  route,
-  onQuickSwitch,
-  onCloneRepository,
-  onOpenSettings,
-  onOpenTrace,
-  onOpenHistory,
-}: {
-  projectsState: ProjectsState;
-  projects: ProjectsController;
-  archivedFocusSeq: number;
-  route: string;
-  onQuickSwitch: () => void;
-  onCloneRepository: () => void;
-  onOpenSettings: () => void;
-  onOpenTrace: () => void;
-  onOpenHistory: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <ProjectSidebar
-          state={projectsState}
-          controller={projects}
-          onQuickSwitch={onQuickSwitch}
-          onCloneRepository={onCloneRepository}
-          archivedFocusSeq={archivedFocusSeq}
-        />
-      </div>
-      <nav aria-label="壳层底栏导航" className="flex shrink-0 items-center gap-1 border-t border-line px-2 py-2">
-        <Button size="sm" variant={route === 'settings' ? 'default' : 'ghost'} icon="settings" onClick={onOpenSettings}>
-          设置
-        </Button>
-        <Button size="sm" variant={route === 'trace' ? 'default' : 'ghost'} icon="activity" onClick={onOpenTrace}>
-          追踪
-        </Button>
-        <Button size="sm" variant={route === 'history' ? 'default' : 'ghost'} icon="search" onClick={onOpenHistory}>
-          历史
-        </Button>
-        <Tag tone="brand" className="ml-auto">
-          {theme.effective === 'dark' ? 'Husk' : 'Custard'}
-        </Tag>
-      </nav>
-    </div>
-  );
-}
-
 function ShellRightPanelSlot({
   activeTab,
   onSelectTab,
@@ -1186,104 +1159,6 @@ function ShellRightPanelSlot({
             </Button>
           </Panel>
         )}
-      </div>
-    </div>
-  );
-}
-
-type SettingsBodyProps = {
-  activeSection: SettingsSectionId;
-  startupView?: StartupView;
-  storeCorruption: CoreStoreCorruption | null;
-  modelSettingsRevision: number;
-  onModelSettingsChanged?: () => void;
-  onGlobalInstructionsChanged?: () => void;
-  modelServiceRef: React.RefObject<HTMLElement | null>;
-  globalInstructionsRef: React.RefObject<HTMLElement | null>;
-  toolchainRef: React.RefObject<HTMLElement | null>;
-  dataManagementRef: React.RefObject<HTMLElement | null>;
-};
-
-function AppearanceSettingsPanel() {
-  const theme = useTheme();
-  return (
-    <Panel title="外观主题">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-primary">界面配色</p>
-          <p className="text-xs text-muted">
-            当前生效：{theme.effective === 'dark' ? '夜 · Husk（深色）' : '淡黄 · Custard（浅色）'}，同步系统窗口外观。
-          </p>
-        </div>
-        <Segmented options={THEME_OPTIONS} value={theme.preference} onChange={theme.setPreference} label="外观主题" />
-      </div>
-    </Panel>
-  );
-}
-
-function ShortcutsSettingsPanel() {
-  return (
-    <Panel title="快捷键（只读）">
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-        {SHORTCUT_REFERENCE.map(([keys, desc]) => (
-          <Fragment key={keys}>
-            <dt className="font-mono text-xs text-primary">{keys}</dt>
-            <dd className="text-muted">{desc}</dd>
-          </Fragment>
-        ))}
-      </dl>
-    </Panel>
-  );
-}
-
-const SETTINGS_SECTION_RENDERERS: Record<SettingsSectionId, (props: SettingsBodyProps) => ReactNode> = {
-  appearance: () => <AppearanceSettingsPanel />,
-  model: (p) => <ModelServicePanel panelRef={p.modelServiceRef} onChanged={p.onModelSettingsChanged} />,
-  instructions: (p) => (
-    <GlobalInstructionsPanel
-      panelRef={p.globalInstructionsRef}
-      recheckRevision={p.modelSettingsRevision}
-      onChanged={p.onGlobalInstructionsChanged}
-    />
-  ),
-  toolchain: (p) => <ToolchainPanel panelRef={p.toolchainRef} />,
-  data: (p) => <DataManagementPanel panelRef={p.dataManagementRef} storeCorruption={p.storeCorruption} />,
-  diagnostics: (p) => (
-    <>
-      <GatewayPanel />
-      {p.startupView && <StartupPanel view={p.startupView} />}
-    </>
-  ),
-  shortcuts: () => <ShortcutsSettingsPanel />,
-};
-
-function ShellSettingsSlot(props: SettingsBodyProps & { onSelectSection: (section: SettingsSectionId) => void }) {
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-      <nav aria-label="设置分组" className="flex w-[220px] shrink-0 flex-col gap-1 border-r border-line bg-sidebar p-3">
-        {SETTINGS_SECTIONS.map((section) => {
-          const active = props.activeSection === section.id;
-          return (
-            <button
-              key={section.id}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => props.onSelectSection(section.id)}
-              className={`flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${
-                active ? 'bg-selected font-medium text-primary' : 'text-body hover:bg-hover'
-              }`}
-            >
-              <Icon name={section.icon} size={15} />
-              <span className="truncate">{section.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5">
-          {SETTINGS_SECTION_RENDERERS[props.activeSection](props)}
-        </div>
       </div>
     </div>
   );
