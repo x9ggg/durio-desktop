@@ -1130,19 +1130,8 @@ impl CloneService {
             kill_wait: self.kill_wait,
         };
         let stopped = stop_group(&platform, leader, Leader::Owned, plan).await;
-        let stopped = if matches!(
-            stopped,
-            GroupStop::Unconfirmed {
-                kind: ErrorKind::PermissionDenied,
-                ..
-            }
-        ) {
-            let _ =
-                tokio::time::timeout(self.kill_wait, observe_child_exit(&platform, leader)).await;
-            confirm_owned_group(&platform, leader, stopped)
-        } else {
-            stopped
-        };
+        let stopped =
+            confirm_owned_group_after_exit(&platform, leader, stopped, self.kill_wait).await;
 
         #[cfg(test)]
         let forced_unconfirmed = unpoisoned(&self.test_hooks).force_unconfirmed_reap;
@@ -2154,5 +2143,41 @@ fn add_workspace_refusal_detail(reason: &AddWorkspaceRefusal) -> String {
             )
         }
         AddWorkspaceRefusal::NotOpened { reason } => not_opened_detail(reason),
+    }
+}
+
+/// 权限拒绝可能发生在 macOS 进程组退出收尾窗口：先限时确认自有组长已退出，再在 `REAP_CONFIRM_WAIT`
+/// 内轮询只读复核 `confirm_owned_group`（等待 `git-upload-pack`/`git-index-pack` 等子进程完成退出回收）。
+/// 超时仍未证实收束时保持原 `Unconfirmed` 严格失败闭合。
+async fn confirm_owned_group_after_exit(
+    platform: &impl Platform,
+    leader: u32,
+    mut stopped: GroupStop,
+    kill_wait: Duration,
+) -> GroupStop {
+    if !matches!(
+        stopped,
+        GroupStop::Unconfirmed {
+            kind: ErrorKind::PermissionDenied,
+            ..
+        }
+    ) {
+        return stopped;
+    }
+    if !matches!(
+        tokio::time::timeout(kill_wait, observe_child_exit(platform, leader)).await,
+        Ok(Ok(()))
+    ) {
+        return stopped;
+    }
+    let deadline = tokio::time::Instant::now() + REAP_CONFIRM_WAIT;
+    loop {
+        stopped = confirm_owned_group(platform, leader, stopped);
+        if matches!(stopped, GroupStop::Collected { .. }) || tokio::time::Instant::now() >= deadline
+        {
+            return stopped;
+        }
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        tokio::time::sleep(REAP_CONFIRM_POLL.min(remaining)).await;
     }
 }

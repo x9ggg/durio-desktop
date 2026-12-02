@@ -142,9 +142,17 @@ async fn cooperated(
     send(GroupSignal::Terminate)?;
     let grace_ends = tokio::time::Instant::now() + grace;
     while tokio::time::Instant::now() < grace_ends {
-        tokio::time::sleep(GRACE_POLL).await;
-        if running()?.is_empty() {
-            return Ok(true);
+        wait_to_poll(GRACE_POLL, grace_ends).await;
+        // 发过 Terminate 后，退出中的成员可能暂时不能被核实。权限拒绝期间只在同一个宽限截止内观察，
+        // 不追加信号，也不把拒绝当作已收束；若截止时仍被拒绝，则按无法确认失败闭合，不升级到 Kill。
+        match running() {
+            Ok(running) if running.is_empty() => return Ok(true),
+            Ok(_) => {}
+            Err(GroupStop::Unconfirmed {
+                kind: io::ErrorKind::PermissionDenied,
+                ..
+            }) if tokio::time::Instant::now() < grace_ends => {}
+            Err(stopped) => return Err(stopped),
         }
     }
     Ok(false)
@@ -166,7 +174,7 @@ async fn forced(
                 kind: io::ErrorKind::PermissionDenied,
                 ..
             }) if attempted && tokio::time::Instant::now() < kill_ends => {
-                wait_to_poll(kill_ends).await;
+                wait_to_poll(KILL_POLL, kill_ends).await;
                 continue;
             }
             observed => observed.map_err(|stopped| stopped.after_kill(attempted))?,
@@ -179,13 +187,13 @@ async fn forced(
         }
         send(GroupSignal::Kill).map_err(|stopped| stopped.after_kill(attempted))?;
         attempted = true;
-        wait_to_poll(kill_ends).await;
+        wait_to_poll(KILL_POLL, kill_ends).await;
     }
 }
 
-async fn wait_to_poll(deadline: tokio::time::Instant) {
+async fn wait_to_poll(interval: Duration, deadline: tokio::time::Instant) {
     let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-    tokio::time::sleep(KILL_POLL.min(remaining)).await;
+    tokio::time::sleep(interval.min(remaining)).await;
 }
 
 /// 自有、尚未回收的组长经过独立退出等待后，只读核对此前的权限拒绝。组长确已退出且整个组的退出可核实才
@@ -1096,5 +1104,138 @@ mod tests {
 
         assert_eq!(stopped, GroupStop::Collected { forced: false });
         assert!(platform.signals.borrow().is_empty(), "nothing to stop");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_transient_permission_denial_after_terminate_recovers_as_cooperative_collection() {
+        let platform = Stubborn {
+            fail_on_read: Some(2),
+            exit_on: Some(GroupSignal::Terminate),
+            ..Stubborn::running()
+        };
+        let started = tokio::time::Instant::now();
+        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+
+        assert_eq!(stopped, GroupStop::Collected { forced: false });
+        assert_eq!(started.elapsed(), GRACE_POLL * 2);
+        assert_eq!(
+            *platform.signals.borrow(),
+            vec![GroupSignal::Terminate],
+            "transient denial after terminate only observes inside grace without escalating to kill"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_persistent_permission_denial_after_terminate_fails_closed_at_grace_without_kill() {
+        use std::future::Future;
+        use std::task::{Context, Poll, Waker};
+
+        for grace in [BRIEF.grace, Duration::from_millis(7)] {
+            let started = tokio::time::Instant::now();
+            let platform = Stubborn {
+                fail_after: Some(GroupSignal::Terminate),
+                observation_deadline: Some(started + grace),
+                ..Stubborn::running()
+            };
+            let mut stopping = Box::pin(stop_group(
+                &platform,
+                42,
+                Leader::Owned,
+                StopPlan { grace, ..BRIEF },
+            ));
+            let mut context = Context::from_waker(Waker::noop());
+            assert!(stopping.as_mut().poll(&mut context).is_pending());
+            let denied_at = GRACE_POLL + Duration::from_micros(500);
+            tokio::time::advance(denied_at).await;
+            assert!(
+                stopping.as_mut().poll(&mut context).is_pending(),
+                "denial after terminate must keep observing inside the existing grace budget"
+            );
+            tokio::time::advance(grace - denied_at).await;
+            let Poll::Ready(unconfirmed) = stopping.as_mut().poll(&mut context) else {
+                panic!(
+                    "persistent denial after terminate must stop at the original grace deadline"
+                );
+            };
+            assert_eq!(started.elapsed(), grace);
+            assert_eq!(
+                *platform.signals.borrow(),
+                vec![GroupSignal::Terminate],
+                "persistent denial after terminate must never escalate to SIGKILL"
+            );
+            assert!(
+                matches!(
+                    unconfirmed,
+                    GroupStop::Unconfirmed {
+                        kind: io::ErrorKind::PermissionDenied,
+                        forced: false,
+                        ..
+                    }
+                ),
+                "{unconfirmed:?}"
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_transient_permission_denial_after_terminate_recovering_to_lingering_members_escalates_to_kill()
+     {
+        let platform = Stubborn {
+            fail_on_read: Some(2),
+            exit_on: Some(GroupSignal::Kill),
+            ..Stubborn::running()
+        };
+        let started = tokio::time::Instant::now();
+        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+
+        assert_eq!(stopped, GroupStop::Collected { forced: true });
+        assert_eq!(started.elapsed(), BRIEF.grace + KILL_POLL);
+        assert_eq!(
+            *platform.signals.borrow(),
+            vec![GroupSignal::Terminate, GroupSignal::Kill],
+            "recovered lingering members must still escalate to SIGKILL after grace"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_non_permission_error_after_terminate_remains_immediate() {
+        for kind in [
+            io::ErrorKind::NotFound,
+            io::ErrorKind::Interrupted,
+            io::ErrorKind::Other,
+        ] {
+            let signals = RefCell::new(Vec::new());
+            let running = || {
+                if signals.borrow().is_empty() {
+                    Ok(vec![43])
+                } else {
+                    Err(GroupStop::Unconfirmed {
+                        kind,
+                        detail: "observation failed".into(),
+                        forced: false,
+                    })
+                }
+            };
+            let send = |signal| {
+                signals.borrow_mut().push(signal);
+                Ok(())
+            };
+            let started = tokio::time::Instant::now();
+            let stopped = cooperated(&running, &send, BRIEF.grace).await.unwrap_err();
+
+            assert!(
+                matches!(
+                    stopped,
+                    GroupStop::Unconfirmed {
+                        kind: actual,
+                        forced: false,
+                        ..
+                    } if actual == kind
+                ),
+                "{stopped:?}"
+            );
+            assert_eq!(started.elapsed(), GRACE_POLL);
+            assert_eq!(*signals.borrow(), vec![GroupSignal::Terminate]);
+        }
     }
 }

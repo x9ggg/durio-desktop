@@ -311,26 +311,32 @@ fn discovery_enforces_top_level_only_symlink_escape_guards_limits_utf8_and_pendi
         find(".durio/rules/01-valid.md").outcome,
         ResolvedRuleOutcome::Active(_)
     ));
+    assert!(find(".durio/rules/01-valid.md").toggleable);
     assert!(matches!(
         find(".durio/rules/02-in-ws-link.md").outcome,
         ResolvedRuleOutcome::Active(_)
     ));
+    assert!(find(".durio/rules/02-in-ws-link.md").toggleable);
     assert!(matches!(
         &find(".durio/rules/03-escape.md").outcome,
         ResolvedRuleOutcome::Missing(r) if r == RULE_SYMLINK_ESCAPE_REASON
     ));
+    assert!(!find(".durio/rules/03-escape.md").toggleable);
     assert!(matches!(
         &find(".durio/rules/04-broken.md").outcome,
         ResolvedRuleOutcome::Missing(r) if r == RULE_BROKEN_SYMLINK_REASON
     ));
+    assert!(!find(".durio/rules/04-broken.md").toggleable);
     assert!(matches!(
         &find(".durio/rules/05-non-utf8.md").outcome,
         ResolvedRuleOutcome::Missing(r) if r.contains("UTF-8")
     ));
+    assert!(!find(".durio/rules/05-non-utf8.md").toggleable);
     assert!(matches!(
         &find(".durio/rules/06-too-big.md").outcome,
         ResolvedRuleOutcome::Invalid(r) if r.contains("上限")
     ));
+    assert!(!find(".durio/rules/06-too-big.md").toggleable);
     for secret_file in [
         ".durio/rules/07-confirmed-secret.md",
         ".durio/rules/08-pending-secret.md",
@@ -342,6 +348,10 @@ fn discovery_enforces_top_level_only_symlink_escape_guards_limits_utf8_and_pendi
             entry.outcome
         );
         assert!(
+            !entry.toggleable,
+            "missing/secret-refused rule {secret_file} must not be toggleable"
+        );
+        assert!(
             entry.patterns.is_empty(),
             "secret-bearing rule must not expose parsed patterns"
         );
@@ -350,10 +360,24 @@ fn discovery_enforces_top_level_only_symlink_escape_guards_limits_utf8_and_pendi
         &find(".durio/rules/09-no-fm.md").outcome,
         ResolvedRuleOutcome::Invalid(r) if r.contains("frontmatter")
     ));
+    assert!(!find(".durio/rules/09-no-fm.md").toggleable);
     assert!(matches!(
         &find(".durio/rules/10-bad-glob.md").outcome,
         ResolvedRuleOutcome::Invalid(r) if r.contains("..")
     ));
+    assert!(!find(".durio/rules/10-bad-glob.md").toggleable);
+
+    for view in resolved.project_views() {
+        let expected_toggleable = matches!(
+            view.effective_state,
+            RuleFileEffectiveState::Active | RuleFileEffectiveState::Disabled
+        );
+        assert_eq!(
+            view.toggleable, expected_toggleable,
+            "project view toggleable mismatch for {} ({:?})",
+            view.rel_path, view.effective_state
+        );
+    }
 
     // 7. 越界目录 symlink（`.durio/rules` 或 `.durio` 指向 Workspace 之外）
     for dir_escape_at in [RULES_DIR, DURIO_DIR] {
@@ -413,6 +437,7 @@ fn candidate_cap_64_records_overflow_files_deterministically_as_not_loaded() {
             resolved.items[i].outcome,
             ResolvedRuleOutcome::Active(_)
         ));
+        assert!(resolved.items[i].toggleable);
     }
     for i in RULE_CANDIDATE_LIMIT..70 {
         assert_eq!(
@@ -423,6 +448,10 @@ fn candidate_cap_64_records_overflow_files_deterministically_as_not_loaded() {
             &resolved.items[i].outcome,
             ResolvedRuleOutcome::Invalid(r) if r == RULE_CANDIDATE_OVERFLOW_REASON
         ));
+        assert!(
+            !resolved.items[i].toggleable,
+            "overflow invalid rule must not be toggleable"
+        );
     }
     let unloaded = resolved.startup_unloaded_records(Some("ws-1"));
     assert_eq!(unloaded.len(), 6);
@@ -800,12 +829,17 @@ fn store_append_run_rule_context_assigns_ordinals_atomically_and_dedupes_and_res
         view.rule_files[0].effective_state,
         RuleFileEffectiveState::Active
     );
+    assert!(view.rule_files[0].toggleable);
     assert_eq!(view.rule_files[0].patterns, vec!["src/api/**/*.ts"]);
     assert_eq!(view.rule_files[0].estimated_tokens, Some(4));
     assert_eq!(view.rule_files[1].rel_path, ".durio/rules/broken.md");
     assert_eq!(
         view.rule_files[1].effective_state,
         RuleFileEffectiveState::Invalid
+    );
+    assert!(
+        !view.rule_files[1].toggleable,
+        "invalid rule without frontmatter must report toggleable = false"
     );
 
     let toggled = svc
@@ -815,6 +849,7 @@ fn store_append_run_rule_context_assigns_ordinals_atomically_and_dedupes_and_res
         toggled.rule_files[0].effective_state,
         RuleFileEffectiveState::Disabled
     );
+    assert!(toggled.rule_files[0].toggleable);
     assert!(!toggled.rule_files[0].enabled);
     assert_eq!(toggled.rule_files[0].reason, SINGLE_FILE_DISABLED_REASON);
     assert_eq!(
@@ -822,6 +857,7 @@ fn store_append_run_rule_context_assigns_ordinals_atomically_and_dedupes_and_res
         vec!["src/api/**/*.ts"],
         "disabled valid rule still displays its matched patterns"
     );
+    assert!(!toggled.rule_files[1].toggleable);
 
     // 3. 验证 Workspace 说明总开关关闭时，规则统一标记 Disabled 且 prepare_in_project 不注入规则。
     store_arc
@@ -835,6 +871,8 @@ fn store_append_run_rule_context_assigns_ordinals_atomically_and_dedupes_and_res
         master_off.rule_files[0].effective_state,
         RuleFileEffectiveState::Disabled
     );
+    assert!(master_off.rule_files[0].toggleable);
+    assert!(!master_off.rule_files[1].toggleable);
     assert_eq!(
         master_off.rule_files[0].reason,
         INSTRUCTIONS_DISABLED_REASON

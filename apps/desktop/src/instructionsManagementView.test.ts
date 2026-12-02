@@ -321,7 +321,7 @@ test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggl
         {
           relPath: '.durio/rules/03-broken.md',
           patterns: [],
-          enabled: false,
+          enabled: true,
           toggleable: false,
           effectiveState: 'invalid',
           reason: '缺少有效的 YAML frontmatter',
@@ -333,7 +333,7 @@ test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggl
         {
           relPath: '.durio/rules/04-escape.md',
           patterns: [],
-          enabled: false,
+          enabled: true,
           toggleable: false,
           effectiveState: 'missing',
           reason: '符号链接指向当前 Workspace 之外',
@@ -355,6 +355,7 @@ test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggl
   assert.deepEqual(active?.patterns, ['src/api/**/*.ts', 'src/rpc/*.ts']);
   assert.equal(active?.stateLabel, '按需生效');
   assert.equal(active?.tone, 'ok');
+  assert.equal(active?.toggleable, true);
   assert.equal(active?.canToggle, true);
   assert.match(active?.truncatedBadge ?? '', /32 KiB 规则预算上限/);
   assert.match(active?.sizeSummary ?? '', /40,000 字节 → 命中时预计注入 32,768 字节 · 约 ≈ 8,192 tokens（预览估算）/);
@@ -362,6 +363,7 @@ test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggl
   assert.equal(disabled?.stateLabel, '已停用');
   assert.equal(disabled?.tone, 'active');
   assert.equal(disabled?.enabled, false);
+  assert.equal(disabled?.toggleable, true);
   assert.equal(disabled?.canToggle, true);
   assert.deepEqual(disabled?.patterns, ['src/ui/**/*.tsx']);
   assert.match(disabled?.sizeSummary ?? '', /120 字节（当前不注入）/);
@@ -373,6 +375,8 @@ test('票 156: projectWorkspaceInstructions projects rule files, patterns, toggl
 
   assert.equal(missing?.stateLabel, '安全／读取拦截');
   assert.equal(missing?.tone, 'err');
+  assert.equal(missing?.toggleable, false);
+  assert.equal(missing?.canToggle, false);
   assert.equal(missing?.sizeSummary, undefined);
 
   // 总开关关闭时，原本可切换的规则全部变为不可切换，但保留原单文件开关勾选态与模式展示。

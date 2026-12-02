@@ -340,19 +340,19 @@ pub fn resolve_workspace_rules(
 
     for (idx, (rel_path, path)) in candidates.into_iter().enumerate() {
         let override_enabled = overrides.get(&rel_path).copied().unwrap_or(true);
-        let toggleable = crate::instructions::validate_override_rel_path(&rel_path).is_ok();
         if idx >= RULE_CANDIDATE_LIMIT {
             items.push(ResolvedRuleEntry {
                 rel_path,
                 patterns: Vec::new(),
                 override_enabled,
-                toggleable,
+                toggleable: false,
                 version: None,
                 outcome: ResolvedRuleOutcome::Invalid(RULE_CANDIDATE_OVERFLOW_REASON.to_owned()),
                 reason: RULE_CANDIDATE_OVERFLOW_REASON.to_owned(),
             });
             continue;
         }
+        let toggleable = crate::instructions::validate_override_rel_path(&rel_path).is_ok();
         items.push(evaluate_rule_candidate(
             &canonical_root,
             &rel_path,
@@ -458,7 +458,7 @@ fn evaluate_rule_candidate(
         rel_path: rel_path.to_owned(),
         patterns: Vec::new(),
         override_enabled,
-        toggleable,
+        toggleable: false,
         version: ver,
         outcome: ResolvedRuleOutcome::Missing(reason.clone()),
         reason,
@@ -467,7 +467,7 @@ fn evaluate_rule_candidate(
         rel_path: rel_path.to_owned(),
         patterns: Vec::new(),
         override_enabled,
-        toggleable,
+        toggleable: false,
         version: ver,
         outcome: ResolvedRuleOutcome::Invalid(reason.clone()),
         reason,

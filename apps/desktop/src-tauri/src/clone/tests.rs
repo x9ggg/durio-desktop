@@ -1898,3 +1898,297 @@ async fn concurrent_retry_registration_is_serialized_and_never_emits_contradicto
         }
     }
 }
+
+/// 回归（S3.2 / 票 159）：取消真实多进程 `file://` 克隆（真实 `git` 派生 `git-upload-pack` 及同进程组子进程，
+/// 协作响应 `SIGTERM` 退出，避免被忽略信号掩盖 macOS 瞬时 `EPERM` 窗口），断言完全收束并清理暂存目录、零残留。
+#[tokio::test]
+async fn cancel_real_multiprocess_file_clone_cleans_staging_without_eperm_retention() {
+    let fx = CloneFixture::new();
+    let (_bare, url) = fx.create_bare_repo(
+        "slow-multiprocess",
+        &[
+            ("README.md", "# Multi-process file:// clone\n"),
+            ("src/main.rs", "fn main() {}\n"),
+        ],
+    );
+
+    let ready_file = fx.root_path.join("upload-pack.ready");
+    let hook_pid_file = fx.root_path.join("upload-pack-hook.pid");
+    let child_pid_file = fx.root_path.join("upload-pack-child.pid");
+    // 经真实 `git-upload-pack` 的 `uploadpack.packObjectsHook` 挂住打包阶段，在同进程组内派生协作退出的子进程：
+    // 取消时 `git` -> `git-upload-pack` -> hook -> child 整棵真实进程树均收到 `SIGTERM` 并协作退出。
+    let hook_script = fx.write_script(
+        "slow-pack-objects-hook.sh",
+        &format!(
+            r#"#!/bin/sh
+echo $$ > "{}"
+sleep 60 </dev/null >/dev/null 2>&1 &
+child=$!
+echo "$child" > "{}"
+touch "{}"
+wait "$child"
+"#,
+            hook_pid_file.display(),
+            child_pid_file.display(),
+            ready_file.display(),
+        ),
+    );
+    std::fs::write(
+        fx.home.join(".gitconfig"),
+        format!(
+            "[uploadpack]\n\tpackObjectsHook = {}\n",
+            hook_script.display()
+        ),
+    )
+    .unwrap();
+
+    let started = fx
+        .service
+        .start(CloneRequest {
+            url,
+            parent_dir: fx.parent_dir.display().to_string(),
+            folder_name: "slow-multiprocess-out".into(),
+            placement: ClonePlacement::NewProject,
+        })
+        .await;
+    let StartCloneOutcome::Started { operation } = started else {
+        panic!("expected Started: {started:?}");
+    };
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while (!ready_file.exists() || !hook_pid_file.exists() || !child_pid_file.exists())
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(
+        ready_file.exists(),
+        "real git-upload-pack must invoke packObjectsHook in the same process group"
+    );
+
+    let hook_pid: u32 = std::fs::read_to_string(&hook_pid_file)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let child_pid: u32 = std::fs::read_to_string(&child_pid_file)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let platform = durio_platform::current();
+    let hook_proc = platform
+        .running_process(hook_pid)
+        .unwrap()
+        .expect("upload-pack hook must be running before cancel");
+    let child_proc = platform
+        .running_process(child_pid)
+        .unwrap()
+        .expect("upload-pack child must be running before cancel");
+    assert_eq!(
+        hook_proc.group, child_proc.group,
+        "git-upload-pack hook and its child must share the clone process group"
+    );
+
+    let cancelled = fx.service.cancel(&operation.id).await;
+    let CancelCloneOutcome::Cancelled { operation: op } = cancelled else {
+        panic!("expected Cancelled: {cancelled:?}");
+    };
+    assert_eq!(op.status, CloneStatus::Cancelled, "{op:?}");
+    assert!(
+        !op.staging_retained,
+        "cancelled real multi-process file:// clone must not retain staging dir: {:?}",
+        op.detail
+    );
+    assert!(
+        fx.staging_entries().is_empty(),
+        "parent dir must have zero .durio-clone-*.partial dirs, found: {:?}",
+        fx.staging_entries()
+    );
+    assert!(
+        !fx.parent_dir.join("slow-multiprocess-out").exists(),
+        "final target dir must not exist after cancel"
+    );
+    assert!(
+        platform.running_process(hook_pid).unwrap().is_none(),
+        "upload-pack hook must be gone after cancel"
+    );
+    assert!(
+        platform.running_process(child_pid).unwrap().is_none(),
+        "upload-pack child must be gone after cancel"
+    );
+}
+
+/// 回归（S3.2 / 票 159）：`stop_group` 返回 `Unconfirmed(PermissionDenied)` 后，在自有组长退出确认后
+/// 须在 `REAP_CONFIRM_WAIT` 窗口内轮询只读复核 `confirm_owned_group`：子进程瞬时收尾消失则收束，
+/// 超时仍无法核实则严格失败闭合为 `Unconfirmed`。
+#[tokio::test(start_paused = true)]
+async fn confirm_owned_group_after_exit_polls_transient_eperm_and_fails_closed_on_timeout() {
+    use std::cell::Cell;
+    use std::io;
+
+    use durio_platform::{
+        AccessFailure, ExitCause, GroupSignal, GroupStop, ProcessIdentity, RunningProcess,
+        SystemLocation,
+    };
+
+    struct PostExitPlatform {
+        leader_exited: bool,
+        denied_polls_remaining: Cell<u32>,
+    }
+
+    impl Platform for PostExitPlatform {
+        fn child_exited(&self, pid: u32) -> io::Result<bool> {
+            assert_eq!(pid, 42);
+            Ok(self.leader_exited)
+        }
+        fn process_group_members(&self, _group: u32) -> io::Result<Vec<u32>> {
+            Ok(vec![])
+        }
+        fn process_group_alive(&self, _leader: u32) -> io::Result<bool> {
+            let remaining = self.denied_polls_remaining.get();
+            if remaining > 0 {
+                self.denied_polls_remaining.set(remaining - 1);
+                Err(io::Error::from(io::ErrorKind::PermissionDenied))
+            } else {
+                Ok(false)
+            }
+        }
+        fn running_process(&self, _: u32) -> io::Result<Option<RunningProcess>> {
+            Ok(None)
+        }
+        fn exited_member(&self, _: u32, _: u32) -> io::Result<Option<ProcessIdentity>> {
+            Ok(None)
+        }
+        fn signal_process_group(&self, _: u32, _: GroupSignal) -> io::Result<bool> {
+            unreachable!("read-only confirmation must never send signals")
+        }
+        fn signal_process(&self, _: u32, _: GroupSignal) -> io::Result<bool> {
+            unreachable!("read-only confirmation must never send signals")
+        }
+        fn node_executable(&self, _: &Path) -> PathBuf {
+            unreachable!()
+        }
+        fn create_private_dir(&self, _: &Path) -> io::Result<()> {
+            unreachable!()
+        }
+        fn exclude_from_backup(&self, _: &Path) -> io::Result<()> {
+            unreachable!()
+        }
+        fn own_process_group(&self, _: &mut tokio::process::Command) {
+            unreachable!()
+        }
+        fn own_session(&self, _: &mut tokio::process::Command, _: bool, _: std::os::fd::OwnedFd) {
+            unreachable!()
+        }
+        fn session_members(&self, _: u32) -> io::Result<Vec<u32>> {
+            unreachable!()
+        }
+        fn listening_sockets(&self, _: u32) -> io::Result<Vec<std::net::SocketAddr>> {
+            unreachable!()
+        }
+        fn open_terminal(&self, _: u16, _: u16) -> io::Result<durio_platform::Terminal> {
+            unreachable!()
+        }
+        fn resize_terminal(
+            &self,
+            _: std::os::fd::BorrowedFd<'_>,
+            _: u16,
+            _: u16,
+        ) -> io::Result<()> {
+            unreachable!()
+        }
+        fn exit_cause(&self, _: std::process::ExitStatus) -> ExitCause {
+            unreachable!()
+        }
+        fn wait_child_exited(&self, _: u32) -> io::Result<()> {
+            unreachable!()
+        }
+        fn user_home(&self) -> io::Result<PathBuf> {
+            unreachable!()
+        }
+        fn login_shell(&self) -> io::Result<PathBuf> {
+            unreachable!()
+        }
+        fn user_id(&self) -> u32 {
+            unreachable!()
+        }
+        fn credential_store(&self, _: &Path) -> PathBuf {
+            unreachable!()
+        }
+        fn system_location(&self, _: &Path) -> Option<SystemLocation> {
+            unreachable!()
+        }
+        fn access_failure(&self, _: &io::Error) -> AccessFailure {
+            unreachable!()
+        }
+        fn directory_identity(&self, _: &Path, _: &std::fs::Metadata) -> io::Result<Identified> {
+            unreachable!()
+        }
+        fn open_externally(&self, _: &Path, _: bool) -> io::Result<()> {
+            unreachable!()
+        }
+        fn rename_exclusive(&self, _: &Path, _: &Path) -> io::Result<()> {
+            unreachable!()
+        }
+        fn move_to_trash(&self, _: &Path) -> io::Result<()> {
+            unreachable!()
+        }
+    }
+
+    let denied = |forced| GroupStop::Unconfirmed {
+        kind: io::ErrorKind::PermissionDenied,
+        detail: "无法查看进程组成员：Operation not permitted (os error 1)".into(),
+        forced,
+    };
+
+    // 1. 瞬时 EPERM 在 REAP_CONFIRM_WAIT 内消散（前 3 次拒绝，第 4 次 ESRCH）→ 收束并保留 forced 标志。
+    for forced in [false, true] {
+        let transient = PostExitPlatform {
+            leader_exited: true,
+            denied_polls_remaining: Cell::new(3),
+        };
+        let started = tokio::time::Instant::now();
+        let confirmed = super::confirm_owned_group_after_exit(
+            &transient,
+            42,
+            denied(forced),
+            Duration::from_millis(50),
+        )
+        .await;
+        assert_eq!(confirmed, GroupStop::Collected { forced });
+        assert_eq!(started.elapsed(), super::REAP_CONFIRM_POLL * 3);
+    }
+
+    // 2. 持续 EPERM 超过 REAP_CONFIRM_WAIT → 严格失败闭合为 Unconfirmed。
+    let persistent = PostExitPlatform {
+        leader_exited: true,
+        denied_polls_remaining: Cell::new(u32::MAX),
+    };
+    let started = tokio::time::Instant::now();
+    let unconfirmed = super::confirm_owned_group_after_exit(
+        &persistent,
+        42,
+        denied(false),
+        Duration::from_millis(50),
+    )
+    .await;
+    assert_eq!(unconfirmed, denied(false));
+    assert_eq!(started.elapsed(), super::REAP_CONFIRM_WAIT);
+
+    // 3. 组长在 kill_wait 内未退出 → 严格失败闭合为 Unconfirmed，不进入已退出复核。
+    let still_running = PostExitPlatform {
+        leader_exited: false,
+        denied_polls_remaining: Cell::new(0),
+    };
+    let started = tokio::time::Instant::now();
+    let unconfirmed_leader = super::confirm_owned_group_after_exit(
+        &still_running,
+        42,
+        denied(true),
+        Duration::from_millis(25),
+    )
+    .await;
+    assert_eq!(unconfirmed_leader, denied(true));
+    assert_eq!(started.elapsed(), Duration::from_millis(25));
+}
