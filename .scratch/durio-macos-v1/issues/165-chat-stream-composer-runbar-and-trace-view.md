@@ -3,16 +3,16 @@
 ID: 165
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
 Assignee: none
 Blocked by: 164
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 从父规格 161 拆出，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 4，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
+Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 4，待用户接受）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 4，Blocked by `164`；零 Rust／协议／Schema 变更）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)（对话流、`RunBar`、`Composer`、`Trace` 屏）、[票 20 Answer](20-workbench-prototype.md#answer)、[票 11 Answer](11-trace-and-usage.md#answer)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -53,12 +53,13 @@ Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
 
 ## Acceptance Criteria
 
-- [ ] 对话主流按原型 20 居中 `760px` 呈现当前会话多轮记录，Agent 回复保持纯文本 React 文本节点与字面量复制语义；悬浮 `RunBar`/`Composer` 不遮挡最后一条消息或审批按钮，且右侧栏折叠时所有阻塞动作（审批、暂停/继续、停止、恢复、`SendGate`）均可完成。
-- [ ] 独立追踪视图完整承接 Workspace 筛选、`RunPickBar` 多选、`ContentCleanupBar`（`key={runScopeId}` + `projectId/workspaceFilter`）、`TraceExportButton`、逐次 `ModelRequest`/`Attempt`/`ToolCall`/`TurnContext` 与 `UsageCard`/`TaskUsageCard`；清理后会话树、对话流与追踪详情同步清除旧文本。
-- [ ] `HistorySearchPanel` 命中后（含跨项目、已归档项目解档、已软移除 Workspace 与命中不在首页场景）能准确选中目标 Run 与对应会话／Task，且不会受跨项目迟到响应覆盖；`durio:focus-tool-call` 跳转正常工作。
-- [ ] `contentCleanupView.test.ts`、`runsPanelView.test.ts`、`literalInput.test.ts` 均指向真实所有权文件并全部通过（零空桥作弊），且新增真实作用域与历史定位测试通过。
-- [ ] 既有 51 个 `*View.ts` 与后端零改动，完整 `pnpm check` exit 0，既有 2,680 条用例零回退。
+- [x] 对话主流按原型 20 居中 `760px` 呈现当前会话多轮记录，Agent 回复保持纯文本 React 文本节点与字面量复制语义；悬浮 `RunBar`/`Composer` 不遮挡最后一条消息或审批按钮，且右侧栏折叠时所有阻塞动作（审批、暂停/继续、停止、恢复、`SendGate`）均可完成。
+- [x] 独立追踪视图完整承接 Workspace 筛选、`RunPickBar` 多选、`ContentCleanupBar`（`key={runScopeId}` + `projectId/workspaceFilter`）、`TraceExportButton`、逐次 `ModelRequest`/`Attempt`/`ToolCall`/`TurnContext` 与 `UsageCard`/`TaskUsageCard`；清理后会话树、对话流与追踪详情同步清除旧文本。
+- [x] `HistorySearchPanel` 命中后（含跨项目、已归档项目解档、已软移除 Workspace 与命中不在首页场景）能准确选中目标 Run 与对应会话／Task，且不会受跨项目迟到响应覆盖；`durio:focus-tool-call` 跳转正常工作。
+- [x] `contentCleanupView.test.ts`、`runsPanelView.test.ts`、`literalInput.test.ts` 均指向真实所有权文件并全部通过（零空桥作弊），且新增真实作用域与历史定位测试通过。
+- [x] 既有 51 个 `*View.ts` 与后端零改动，完整 `pnpm check` exit 0，既有 2,680 条用例零回退。
 
 ## Comments
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 4，Blocked by `164`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-03，Wave 4 实现与合并（分支 `ticket/165-chat-stream-composer-runbar-trace` @ `fc6e8ef45` [有序提交 `15aa9517e`／`fef0e7fc6`／`c0c0c7a98`／`fc6e8ef45`]，合并提交 `09dae37f0`，零后端／协议／Schema／runtime 依赖改动，待用户接受）：将原 `RunsPanel.tsx` 分流为居中 `760px` 对话主流（`apps/desktop/src/chat/ChatStreamView.tsx`、`ChatTurnControls.tsx`、`chatStreamModel.ts`，严格纯文本 `whitespace-pre-wrap`）、底部 `800px` 悬浮 `RunBar`／`Composer`（`FloatingRunBar.tsx`、`ChatComposer.tsx`）与独立全页追踪视图（`apps/desktop/src/trace/TraceView.tsx`、`TraceDetailPane.tsx`、`traceViewModel.ts`），并在 `runs/useRunHost.ts` 与 `runs/historyJump.ts` 补齐跨项目历史搜索直达目标 Run、清理联动缓存抹除及 `durio:focus-tool-call` 焦点路由，同步更新 `App.tsx` 与 `styles.css`。证据目录 `.scratch/checks/165/`：RED `red-history-jump/receipt.json`、`red-chat-stream/receipt.json`、`red-trace-view/receipt.json`；GREEN `green-history-jump/receipt.json`、`green-chat-stream/receipt.json`、`green-trace-view/receipt.json`、`green-165-final/receipt.json`；手动 TS 对象字面量变异（`historyJump.ts` `cancel` 箭头置空）`mutant-history-cancel-v2/receipt.json` 与 `compare-history-cancel-v2-report.json`（`KILLED`，killedBy `HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel`）。质量度量：`crapper` 涉及与新增模块（`runs/`、`chat/`、`trace/`、`RunsPanel.tsx`）最高 CC = `9`、全部函数 CRAP < 10；`dryer` 报 0 处重复；`mutator --no-coverage --timeout-factor 3` 击杀 `traceViewModel.ts` 17/19（89.5%）、`historyJump.ts` 28/34（82.4%，另手动 `cancel` 变异 `KILLED`）、`chatStreamModel.ts` 53/66（80.3%）。零作弊静态护栏测试同步指向真实宿主：`contentCleanupView.test.ts` → `trace/TraceView.tsx` + `runs/useRunHost.ts`；`runsPanelView.test.ts` → `trace/TraceView.tsx`、`runs/useRunHost.ts`、`trace/TraceDetailPane.tsx`、`chat/FloatingRunBar.tsx`、`UsageCard.tsx`；`literalInput.test.ts` → 4 项 `PROSE` 白名单迁至 `chat/ChatComposer.tsx`；`runs/sidebarAndHost.test.ts` 覆盖 `useRunHost.ts`、`chat/`、`trace/TraceView.tsx` 与 `App.tsx`。`int/desktop-ui-shell-161` 合入后完整 `pnpm check` exit 0（**2,754 通过** [Desktop TS 920、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），受禁边界 diff 为空（`apps/desktop/src-tauri/` 仅改动票 163 的 2 份 JSON）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
