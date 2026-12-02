@@ -19,6 +19,8 @@ export type RunSelectionState = {
   tracePick: { scopeId?: string; pick: RunPick };
   /** 刚经宿主受理、list_runs 尚未回读包含的 Run。 */
   pendingAccepted: RunSummary | null;
+  /** 历史命中或 ToolCall 跳转锁定的非首页 Run。 */
+  pinnedRun: RunSummary | null;
 };
 
 export type ResolvedRunSelection = {
@@ -33,6 +35,7 @@ export type ResolvedRunSelection = {
   traceWorkspaceFilter: string | null;
   tracePick: RunPick;
   pendingAccepted: RunSummary | null;
+  pinnedRun: RunSummary | null;
 };
 
 export function initialRunSelectionState(): RunSelectionState {
@@ -43,6 +46,7 @@ export function initialRunSelectionState(): RunSelectionState {
     traceWorkspaceFilter: { workspaceId: null },
     tracePick: { pick: NO_PICK },
     pendingAccepted: null,
+    pinnedRun: null,
   };
 }
 
@@ -85,12 +89,20 @@ export function resetTaskInState(state: RunSelectionState): RunSelectionState {
   };
 }
 
-/** 宿主刚受理新 Run 时立即选中并记入待同步槽，列表尚未重读完也能在会话树顶部即时呈现。 */
-export function recordAcceptedRunInState(state: RunSelectionState, run: RunSummary): RunSelectionState {
+function selectTransientRun(
+  state: RunSelectionState,
+  run: RunSummary,
+  slot: 'pendingAccepted' | 'pinnedRun',
+): RunSelectionState {
   return {
     ...selectSessionInState(state, run),
-    pendingAccepted: run,
+    [slot]: run,
   };
+}
+
+/** 宿主刚受理新 Run 时立即选中并记入待同步槽，列表尚未重读完也能在会话树顶部即时呈现。 */
+export function recordAcceptedRunInState(state: RunSelectionState, run: RunSummary): RunSelectionState {
+  return selectTransientRun(state, run, 'pendingAccepted');
 }
 
 /** 供 ToolCall 跳转或历史命中复用：仅根据 Picked 更新选中态，退出空白新会话态。 */
@@ -99,6 +111,18 @@ export function applyPickedInState(state: RunSelectionState, picked: Picked): Ru
     ...state,
     browse: { mode: 'idle' },
     picked,
+  };
+}
+
+export function selectPinnedRunInState(state: RunSelectionState, run: RunSummary): RunSelectionState {
+  return selectTransientRun(state, run, 'pinnedRun');
+}
+
+export function clearTransientRunsInState(state: RunSelectionState): RunSelectionState {
+  return {
+    ...state,
+    pendingAccepted: null,
+    pinnedRun: null,
   };
 }
 
@@ -178,13 +202,13 @@ function resolveBrowseFields(
   return inferIdleBrowse(projectId, scopedRunId, loadedRuns);
 }
 
-function resolvePendingAccepted(
-  pending: RunSummary | null,
+function resolveTransientRun(
+  transient: RunSummary | null,
   projectId: string | undefined,
   loadedRuns: readonly RunSummary[],
 ): RunSummary | null {
-  if (!pending || pending.projectId !== projectId) return null;
-  return loadedRuns.some((run) => run.id === pending.id) ? null : pending;
+  if (!transient || transient.projectId !== projectId) return null;
+  return loadedRuns.some((run) => run.id === transient.id) ? null : transient;
 }
 
 export function resolveRunSelection(
@@ -211,7 +235,8 @@ export function resolveRunSelection(
     traceWorkspaceFilter:
       state.traceWorkspaceFilter.projectId === projectId ? state.traceWorkspaceFilter.workspaceId : null,
     tracePick: state.tracePick.scopeId === traceScopeId ? state.tracePick.pick : NO_PICK,
-    pendingAccepted: resolvePendingAccepted(state.pendingAccepted, projectId, loadedRuns),
+    pendingAccepted: resolveTransientRun(state.pendingAccepted, projectId, loadedRuns),
+    pinnedRun: resolveTransientRun(state.pinnedRun, projectId, loadedRuns),
   };
 }
 

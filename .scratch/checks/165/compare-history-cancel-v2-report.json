@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/.scratch/checks/165/green-165-final/receipt.json",
+    "sha256": "4139d205662075c3ee9bf24b590b20d8895e0b053c8bc6785c3b0edafb4336ac"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/.scratch/checks/165/mutant-history-cancel-v2/receipt.json",
+    "sha256": "f857909dc272053e51283e89dbb03dcfca12900b7ef6332a0aaef0b8ad9af27e"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runs/historyJump.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly equal"
+  ],
+  "killedBy": [
+    "HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel"
+  ]
+}

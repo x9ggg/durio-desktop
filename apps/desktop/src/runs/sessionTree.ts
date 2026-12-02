@@ -66,6 +66,7 @@ export type ProjectSessionsInput = {
   error?: string;
   loadedDetail?: RunDetail | null;
   pendingAccepted?: RunSummary | null;
+  pinnedRun?: RunSummary | null;
   lastPageAddedSessions?: number;
 };
 
@@ -80,7 +81,7 @@ function isLiveRun(run: RunSummary): boolean {
   return run.status.state === 'accepted' || run.status.state === 'running';
 }
 
-function compareRunsLatestFirst(a: RunSummary, b: RunSummary): number {
+export function compareRunsLatestFirst(a: RunSummary, b: RunSummary): number {
   if (a.acceptedAt !== b.acceptedAt) return b.acceptedAt - a.acceptedAt;
   if (a.turnSeq !== b.turnSeq) return b.turnSeq - a.turnSeq;
   return b.id.localeCompare(a.id);
@@ -213,12 +214,18 @@ function mergeProjectRuns(
   projectId: string,
   runs: readonly RunSummary[],
   pendingAccepted: RunSummary | null | undefined,
+  pinnedRun: RunSummary | null | undefined,
 ): { merged: RunSummary[]; pendingRunId: string | undefined } {
   const merged = runs.filter((run) => run.projectId === projectId);
+  let pendingRunId: string | undefined;
   if (pendingAccepted && pendingAccepted.projectId === projectId && !merged.some((r) => r.id === pendingAccepted.id)) {
-    return { merged: [pendingAccepted, ...merged], pendingRunId: pendingAccepted.id };
+    merged.unshift(pendingAccepted);
+    pendingRunId = pendingAccepted.id;
   }
-  return { merged, pendingRunId: undefined };
+  if (pinnedRun && pinnedRun.projectId === projectId && !merged.some((r) => r.id === pinnedRun.id)) {
+    merged.push(pinnedRun);
+  }
+  return { merged, pendingRunId };
 }
 
 function buildSessionSummary(
@@ -272,7 +279,12 @@ export function projectSessionTree(input: ProjectSessionsInput): SessionTreeProj
       error: input.error,
     };
   }
-  const { merged, pendingRunId } = mergeProjectRuns(input.projectId, input.runs, input.pendingAccepted);
+  const { merged, pendingRunId } = mergeProjectRuns(
+    input.projectId,
+    input.runs,
+    input.pendingAccepted,
+    input.pinnedRun,
+  );
   const groups = new Map<string, RunSummary[]>();
   for (const run of merged) {
     const existing = groups.get(run.sessionId);

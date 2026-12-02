@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/trace/traceViewModel.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/trace/traceViewModel.ts",
+    "apps/desktop/src/trace/traceViewModel.test.ts"
+  ],
+  "expectedTests": [
+    "describeTraceCleanupScope distinguishes all-workspace project scope from single-workspace filter scope",
+    "projectTraceOverview reports honest loaded-page counts and flags hasMore, cleaned runs, trace gaps, and unsettled stops"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecars/node; Slice 3 TraceView model GREEN phase"
+}

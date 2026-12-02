@@ -1,4 +1,11 @@
 export {
+  createHistoryHitResolver,
+  resolveToolCallJumpRoute,
+  type HistoryJumpController,
+  type HistoryJumpDeps,
+  type HistoryJumpResolution,
+} from './historyJump.ts';
+export {
   createRunDetailController,
   INITIAL_RUN_DETAIL_STATE,
   type RunDetailController,
@@ -13,11 +20,13 @@ export {
 } from './runListController.ts';
 export {
   applyPickedInState,
+  clearTransientRunsInState,
   initialRunSelectionState,
   newSessionDraftStatus,
   recordAcceptedRunInState,
   resetTaskInState,
   resolveRunSelection,
+  selectPinnedRunInState,
   selectSessionInState,
   setTracePickInState,
   setWorkspaceChoiceInState,

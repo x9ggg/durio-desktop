@@ -8,6 +8,7 @@ import {
   EVENT_GATEWAY_STATUS,
   EVENT_RUN_CHANGED,
   EVENT_RUN_OUTPUT,
+  type HistorySearchHit,
   type PriceBook,
   type ProjectView,
   type ProjectWorkspaceView,
@@ -16,12 +17,13 @@ import {
   type RunPage,
   type RunReadiness,
   type RunSummary,
+  type VerificationView,
   type WorkspaceView,
 } from '@durio/protocol';
 import { selectedReviewSession, type ReviewSession } from '../gitChangesView.ts';
 import { followToolCallJumps } from '../gitOperationLogView.ts';
 import { PRICE_BOOK_CHANGED } from '../PriceBookPanel.tsx';
-import { runScopeArgs, runScopeKey, type RunPick, type RunScope } from '../runListView.ts';
+import { NO_PICK, runScopeArgs, runScopeKey, type RunPick, type RunScope } from '../runListView.ts';
 import { EMPTY_PRICE_BOOK, followPriceBook, type PriceBookState } from '../runsPanelView.ts';
 import { traceFor } from '../runView.ts';
 import { TOOLCHAIN_CHECKED } from '../toolchainView.ts';
@@ -34,14 +36,17 @@ import {
   type RunFilterOption,
 } from '../turnContextView.ts';
 import { WORKSPACE_INSTRUCTIONS_CHANGED } from '../workspaceManagementView.ts';
+import { createHistoryHitResolver, type HistoryJumpDeps, type HistoryJumpResolution } from './historyJump.ts';
 import { createRunDetailController, INITIAL_RUN_DETAIL_STATE, type RunDetailState } from './runDetailController.ts';
 import { createRunListController, INITIAL_RUN_LIST_STATE, type RunListState } from './runListController.ts';
 import {
   applyPickedInState,
+  clearTransientRunsInState,
   initialRunSelectionState,
   recordAcceptedRunInState,
   resetTaskInState,
   resolveRunSelection,
+  selectPinnedRunInState,
   selectSessionInState,
   setTracePickInState,
   setWorkspaceChoiceInState,
@@ -53,6 +58,8 @@ import { projectSessionTree, type SessionSummary, type SessionTreeProjection } f
 export type UseRunHostOptions = {
   project?: ProjectView | null;
   workspace: WorkspaceView | null | undefined;
+  /** `durio:focus-tool-call` 命中有效 Run 后通知壳层切至可见对话流或留在追踪页。 */
+  onToolCallJump?: (target: { run: RunSummary | null; toolCallId: string }) => void;
 };
 
 export type RunHost = {
@@ -108,16 +115,28 @@ export type RunHost = {
   instructionsError: string | undefined;
   toggleWorkspaceInstructions: (workspaceId: string, enabled: boolean) => Promise<void>;
 
-  /** 价格表与 ToolCall 跳转焦点。 */
+  /** 价格表、验证摘要与 ToolCall 跳转焦点。 */
   priceBookState: PriceBookState;
+  verificationView: VerificationView | null;
   focusedToolCallId: string | undefined;
+  focusToolCallSeq: number;
+  pendingAccepted: RunSummary | null;
+  pinnedRun: RunSummary | null;
 
   /** 交互动作。 */
   selectSession: (session: SessionSummary) => void;
   selectRun: (run: Pick<RunSummary, 'id' | 'projectId' | 'sessionId' | 'taskId' | 'workspaceId'>) => void;
+  focusRun: (run: RunSummary) => void;
   startNewSession: () => void;
   resetTask: () => void;
   recordAcceptedRun: (run: RunSummary) => void;
+  /** 内容清理或彻底清除完成后，同步抹除流式缓存、临时 Run 槽与多选并触发列表与详情重读。 */
+  handleCleaned: () => void;
+  /** 历史搜索命中跨项目定位目标 Run／会话（含归档解档、软移除目录与迟到响应隔离）。 */
+  openHistoryHit: (
+    hit: HistorySearchHit,
+    projectActions: Pick<HistoryJumpDeps, 'unarchiveProject' | 'switchProject' | 'selectWorkspace'>,
+  ) => Promise<HistoryJumpResolution>;
 };
 
 type WorkspaceInstructionsState = {
@@ -189,6 +208,7 @@ function useHostEvents() {
   const [hostError, setHostError] = useState<string>();
 
   const refresh = useCallback(() => setRevision((r) => r + 1), []);
+  const clearLiveCache = useCallback(() => setLive({}), []);
 
   useEffect(() => {
     let alive = true;
@@ -224,7 +244,7 @@ function useHostEvents() {
     };
   }, [refresh]);
 
-  return { live, readiness, revision, hostError, setHostError, refresh };
+  return { live, clearLiveCache, readiness, revision, hostError, setHostError, refresh };
 }
 
 /** 作用域隔离的 100-Run 分页列表 Hook（复用纯 TS createRunListController）。 */
@@ -290,6 +310,49 @@ function useScopedTaskRuns(
   }, [projectId, taskId, revision, onError]);
 
   return state.taskId === taskId ? state.runs : [];
+}
+
+function verificationSummaryScopeKey(
+  projectId: string | undefined,
+  workspaceId: string | undefined,
+  taskId: string | null,
+): string {
+  return taskId ? `${projectId ?? ''}\0${workspaceId ?? ''}\0${taskId}` : '';
+}
+
+/** 对话主流验证摘要条只读快照：随 Task 与 revision 更新，不挂独立文件 watcher 也不创建第二套 VerificationPanel。 */
+function useTaskVerificationSummary(
+  projectId: string | undefined,
+  workspaceId: string | undefined,
+  taskId: string | null,
+  revision: number,
+): VerificationView | null {
+  const scopeKey = verificationSummaryScopeKey(projectId, workspaceId, taskId);
+  const [state, setState] = useState<{ scopeKey: string; view: VerificationView | null }>({
+    scopeKey: '',
+    view: null,
+  });
+
+  useEffect(() => {
+    if (!taskId) {
+      setState({ scopeKey: '', view: null });
+      return;
+    }
+    let active = true;
+    const apply = (view: VerificationView | null) => {
+      if (active) setState({ scopeKey, view });
+    };
+    void invoke<VerificationView | null>('verification_view', {
+      projectId: projectId ?? null,
+      workspaceId: workspaceId ?? null,
+      taskId,
+    }).then(apply, () => apply(null));
+    return () => {
+      active = false;
+    };
+  }, [projectId, workspaceId, taskId, revision, scopeKey]);
+
+  return state.scopeKey === scopeKey ? state.view : null;
 }
 
 function useWorkspaceInstructionsEvent(skipNextSyncRef: React.RefObject<boolean>) {
@@ -450,6 +513,10 @@ function useRunHostActions(
       setSelectionState((prev) => selectSessionInState(prev, run)),
     [setSelectionState],
   );
+  const focusRun = useCallback(
+    (run: RunSummary) => setSelectionState((prev) => selectPinnedRunInState(prev, run)),
+    [setSelectionState],
+  );
   const startNewSession = useCallback(
     () => setSelectionState((prev) => startNewSessionInState(prev, projectId)),
     [setSelectionState, projectId],
@@ -477,6 +544,7 @@ function useRunHostActions(
   return {
     selectSession,
     selectRun,
+    focusRun,
     startNewSession,
     resetTask,
     recordAcceptedRun,
@@ -510,27 +578,79 @@ function useRunHostLists(
 
 function useToolCallJumpListener(
   setSelectionState: Dispatch<SetStateAction<RunSelectionState>>,
-  setFocusedToolCallId: Dispatch<SetStateAction<string | undefined>>,
+  setFocusToolCall: Dispatch<SetStateAction<{ id?: string; seq: number }>>,
+  onToolCallJump?: (target: { run: RunSummary | null; toolCallId: string }) => void,
 ) {
-  useEffect(
-    () =>
-      followToolCallJumps(
-        window,
-        (runId) => invoke<RunDetail | null>('run_detail', { runId }).then((detail) => detail?.run ?? null),
-        (picked, toolCallId) => {
-          setSelectionState((prev) => applyPickedInState(prev, picked));
-          setFocusedToolCallId(toolCallId);
+  const onJumpRef = useRef(onToolCallJump);
+  onJumpRef.current = onToolCallJump;
+  useEffect(() => {
+    const resolvedRuns = new Map<string, RunSummary>();
+    return followToolCallJumps(
+      window,
+      (runId) =>
+        invoke<RunDetail | null>('run_detail', { runId }).then((detail) => {
+          const run = detail?.run ?? null;
+          if (run) resolvedRuns.set(run.id, run);
+          return run;
+        }),
+      (picked, toolCallId) => {
+        const run = picked.run ? (resolvedRuns.get(picked.run) ?? null) : null;
+        if (run) resolvedRuns.delete(run.id);
+        setSelectionState((prev) => (run ? selectPinnedRunInState(prev, run) : applyPickedInState(prev, picked)));
+        setFocusToolCall((prev) => ({ id: toolCallId, seq: prev.seq + 1 }));
+        onJumpRef.current?.({ run, toolCallId });
+      },
+    );
+  }, [setSelectionState, setFocusToolCall]);
+}
+
+function useHistoryHitJump(
+  projectId: string | undefined,
+  setSelectionState: Dispatch<SetStateAction<RunSelectionState>>,
+) {
+  const activeProjectRef = useRef(projectId);
+  activeProjectRef.current = projectId;
+  const resolverRef = useRef<ReturnType<typeof createHistoryHitResolver> | null>(null);
+
+  useEffect(() => () => resolverRef.current?.cancel(), []);
+
+  return useCallback(
+    (
+      hit: HistorySearchHit,
+      projectActions: Pick<HistoryJumpDeps, 'unarchiveProject' | 'switchProject' | 'selectWorkspace'>,
+    ) => {
+      resolverRef.current?.cancel();
+      const resolver = createHistoryHitResolver(
+        {
+          getCurrentProjectId: () => activeProjectRef.current,
+          unarchiveProject: projectActions.unarchiveProject,
+          switchProject: async (nextProjectId) => {
+            const ok = await projectActions.switchProject(nextProjectId);
+            if (ok) activeProjectRef.current = nextProjectId;
+            return ok;
+          },
+          selectWorkspace: projectActions.selectWorkspace,
+          readRunDetail: (runId) => invoke<RunDetail | null>('run_detail', { runId }),
+          readTaskRuns: (taskId) => invoke<RunSummary[]>('task_runs', { taskId }),
         },
-      ),
-    [setSelectionState, setFocusedToolCallId],
+        (resolution) => {
+          if (resolution.targetRun) {
+            setSelectionState((prev) => selectPinnedRunInState(prev, resolution.targetRun!));
+          }
+        },
+      );
+      resolverRef.current = resolver;
+      return resolver.open(hit);
+    },
+    [setSelectionState],
   );
 }
 
-/** 单一常驻共享 Run 宿主 Hook：供左侧会话树、RunsPanel / 对话主流（票 165）、右侧栏（票 168）与追踪页共用。 */
-export function useRunHost({ project, workspace }: UseRunHostOptions): RunHost {
-  const { live, readiness, revision, hostError, setHostError, refresh } = useHostEvents();
+/** 单一常驻共享 Run 宿主 Hook：供左侧会话树、对话主流（票 165）、右侧栏（票 168）与独立追踪页共用。 */
+export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOptions): RunHost {
+  const { live, clearLiveCache, readiness, revision, hostError, setHostError, refresh } = useHostEvents();
   const [selectionState, setSelectionState] = useState<RunSelectionState>(initialRunSelectionState);
-  const [focusedToolCallId, setFocusedToolCallId] = useState<string>();
+  const [focusToolCall, setFocusToolCall] = useState<{ id?: string; seq: number }>({ seq: 0 });
 
   const { projectId, workspaces, projectWorkspaceIds, workspaceIdsKey } = useProjectScopeMeta(project, workspace);
   const selectedTargetId =
@@ -583,12 +703,19 @@ export function useRunHost({ project, workspace }: UseRunHostOptions): RunHost {
         error: projectList.state.error,
         loadedDetail: activeDetail,
         pendingAccepted: resolved.pendingAccepted,
+        pinnedRun: resolved.pinnedRun,
         lastPageAddedSessions: projectList.state.lastPageAddedSessions,
       }),
-    [projectId, projectList.state, activeDetail, resolved.pendingAccepted],
+    [projectId, projectList.state, activeDetail, resolved.pendingAccepted, resolved.pinnedRun],
   );
 
   const taskRuns = useScopedTaskRuns(projectId, resolved.selectedTaskId, revision, setHostError);
+  const verificationView = useTaskVerificationSummary(
+    projectId,
+    targetWorkspace?.workspace.id,
+    resolved.selectedTaskId,
+    revision,
+  );
   const reviewSession = useReviewSessionForTask(
     projectId,
     projectWorkspaceIds,
@@ -614,7 +741,13 @@ export function useRunHost({ project, workspace }: UseRunHostOptions): RunHost {
   );
   const priceBookState = useSharedPriceBook();
   const actions = useRunHostActions(setSelectionState, projectId, runScopeId);
-  useToolCallJumpListener(setSelectionState, setFocusedToolCallId);
+  const openHistoryHit = useHistoryHitJump(projectId, setSelectionState);
+  const handleCleaned = useCallback(() => {
+    clearLiveCache();
+    setSelectionState((prev) => clearTransientRunsInState(setTracePickInState(prev, runScopeId, NO_PICK)));
+    refresh();
+  }, [clearLiveCache, runScopeId, refresh]);
+  useToolCallJumpListener(setSelectionState, setFocusToolCall, onToolCallJump);
 
   return {
     projectId,
@@ -658,7 +791,13 @@ export function useRunHost({ project, workspace }: UseRunHostOptions): RunHost {
     instructionsError: wsInstructions.error,
     toggleWorkspaceInstructions: wsInstructions.toggle,
     priceBookState,
-    focusedToolCallId,
+    verificationView,
+    focusedToolCallId: focusToolCall.id,
+    focusToolCallSeq: focusToolCall.seq,
+    pendingAccepted: resolved.pendingAccepted,
+    pinnedRun: resolved.pinnedRun,
+    handleCleaned,
+    openHistoryHit,
     ...actions,
   };
 }

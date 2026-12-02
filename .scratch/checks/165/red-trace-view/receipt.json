@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41",
+  "git": {
+    "head": "4cbc53bb6aa0b50c09023990479e1a4c339d8bd0",
+    "branch": "ticket/165-chat-stream-composer-runbar-trace"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T21:31:36.219Z",
+  "finishedAt": "2026-12-02T21:31:36.332Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/trace/traceViewModel.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/trace/traceViewModel.ts",
+      "apps/desktop/src/trace/traceViewModel.test.ts"
+    ],
+    "expectedTests": [
+      "describeTraceCleanupScope distinguishes all-workspace project scope from single-workspace filter scope",
+      "projectTraceOverview reports honest loaded-page counts and flags hasMore, cleaned runs, trace gaps, and unsettled stops"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecars/node; Slice 3 TraceView model RED phase"
+  },
+  "inputs": {
+    "apps/desktop/src/trace/traceViewModel.test.ts": "6ff661e18bccb114ced527b3c24c0e5ad58e6bf9497a507d822cc102f56b87e7",
+    "apps/desktop/src/trace/traceViewModel.ts": "e816ed3f924cc0dca68ba133808aeffea2cbd81e893442cd3395f157ebef3725"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/trace/traceViewModel.test.ts": "6ff661e18bccb114ced527b3c24c0e5ad58e6bf9497a507d822cc102f56b87e7",
+    "apps/desktop/src/trace/traceViewModel.ts": "e816ed3f924cc0dca68ba133808aeffea2cbd81e893442cd3395f157ebef3725"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "describeTraceCleanupScope distinguishes all-workspace project scope from single-workspace filter scope": "failed",
+    "projectTraceOverview reports honest loaded-page counts and flags hasMore, cleaned runs, trace gaps, and unsettled stops": "failed"
+  },
+  "artifacts": {
+    "plan.json": "5140a6bace60b36da1c0086f732b4937a40c0ffde98516e952903e79e068d969",
+    "stdout.txt": "00581102211f5738dd216250356fda768889023dfdcbb34f19f4a0be2b8b7903",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

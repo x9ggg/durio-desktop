@@ -63,7 +63,7 @@ function auditLiteralInputs(rootDir: string, prose: readonly (readonly [string, 
 
 /** 自然语言输入：保留系统的拼写与替换。按文件和标签中一段独有文字认出。 */
 const PROSE = [
-  ['RunsPanel.tsx', 'placeholder="对 Pi 说一句话"'],
+  ['chat/ChatComposer.tsx', 'placeholder="对 Pi 说一句话"'],
   ['VerificationPanel.tsx', '调整理由'],
   // biome-ignore lint/suspicious/noTemplateCurlyInString: asserts literal source-code pattern in VerificationPanel.tsx
   ['VerificationPanel.tsx', '${label}：${hint}'],

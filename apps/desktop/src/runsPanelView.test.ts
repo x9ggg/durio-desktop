@@ -450,22 +450,42 @@ test('票 152 (p2.md:48): followClearableContent clears stale value and surfaces
   }
 });
 
-test('RunsPanel and UsageCard wiring: no revision in RunPickBar/usePriceBook, keyed ContextRowView/RunControls, no silent rules catch', () => {
+test('票 165 TraceView / TraceDetailPane / FloatingRunBar / useRunHost / UsageCard wiring: no revision in RunPickBar/useSharedPriceBook, keyed ContextRowView/RunControls, no silent rules catch', () => {
+  const traceView = readFileSync(new URL('./trace/TraceView.tsx', import.meta.url), 'utf8');
+  const traceDetail = readFileSync(new URL('./trace/TraceDetailPane.tsx', import.meta.url), 'utf8');
+  const floatingRunBar = readFileSync(new URL('./chat/FloatingRunBar.tsx', import.meta.url), 'utf8');
+  const useRunHostSrc = readFileSync(new URL('./runs/useRunHost.ts', import.meta.url), 'utf8');
   const runsPanel = readFileSync(new URL('./RunsPanel.tsx', import.meta.url), 'utf8');
   const usageCard = readFileSync(new URL('./UsageCard.tsx', import.meta.url), 'utf8');
 
-  assert.doesNotMatch(runsPanel, /<RunPickBar\b[^>]*\brevision=/, 'RunPickBar must not depend on revision');
-  assert.match(runsPanel, /function usePriceBook\(\)/, 'usePriceBook must not take revision');
-  assert.match(runsPanel, /<RunControls\b[^>]*\bkey=\{detail\.run\.id\}/, 'RunControls must be keyed by run id');
+  assert.match(traceView, /<RunPickBar\b/, 'TraceView must own live RunPickBar');
+  assert.doesNotMatch(traceView, /<RunPickBar\b[^>]*\brevision=/, 'RunPickBar must not depend on revision');
+  assert.match(useRunHostSrc, /export function useSharedPriceBook\(\)/, 'useSharedPriceBook must not take revision');
   assert.match(
-    runsPanel,
-    /<ContextRowView\b[^>]*\bkey=\{`\$\{runId\}:\$\{row\.ordinal\}`\}/,
+    traceDetail,
+    /<RunControls\b[^>]*\bkey=\{detail\.run\.id\}/,
+    'TraceDetailPane RunControls must be keyed by detail.run.id',
+  );
+  assert.match(
+    floatingRunBar,
+    /<RunControls\b[^>]*\bkey=\{detail\.run\.id\}/,
+    'FloatingRunBar RunControls must be keyed by detail.run.id',
+  );
+  assert.match(
+    traceDetail,
+    /<ContextRowView\b[\s\S]*?\bkey=\{`\$\{runId\}:\$\{row\.ordinal\}`\}/,
     'ContextRowView must be keyed by runId:ordinal',
   );
+  assert.match(traceDetail, /workspace_rules/, 'TraceDetailPane must own live RulesList');
   assert.doesNotMatch(
-    runsPanel,
+    traceDetail,
     /workspace_rules[\s\S]*?\(\)\s*=>\s*\{\s*\}/,
     'RulesList must not swallow read errors',
   );
   assert.match(usageCard, /followTaskUsage/, 'TaskUsageCard must use guarded task usage controller');
+
+  // 负断言：确认所有权已真实迁出 RunsPanel.tsx，不存在空桥或注释骗正则。
+  assert.doesNotMatch(runsPanel, /<RunControls\b/, 'RunsPanel must not keep duplicate RunControls');
+  assert.doesNotMatch(runsPanel, /<ContextRowView\b/, 'RunsPanel must not keep duplicate ContextRowView');
+  assert.doesNotMatch(runsPanel, /workspace_rules/, 'RunsPanel must not keep duplicate RulesList');
 });

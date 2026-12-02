@@ -37,9 +37,10 @@ import {
   type ProjectsState,
 } from './projectView.ts';
 import { ReviewPanel, type ReviewPanelFocusRequest } from './ReviewPanel.tsx';
-import { RunsPanel } from './RunsPanel.tsx';
-import { useRunHost } from './runs/index.ts';
+import { ChatStreamView } from './chat/index.ts';
+import { resolveToolCallJumpRoute, useRunHost } from './runs/index.ts';
 import { SettingsView } from './settings/index.ts';
+import { TraceView } from './trace/index.ts';
 import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
 import { hasAnyRecoveryOption } from './startupRecoveryView.ts';
 import { TerminalPanel } from './TerminalPanel.tsx';
@@ -59,9 +60,9 @@ import {
   evaluateWorkbenchCommands,
   type WorkbenchCommandHandlers,
 } from './workbenchCommandView.ts';
-import { activeWorkbench, workbenchPanel, type CurrentView } from './workspaceView.ts';
+import { activeWorkbench, workbenchPanel } from './workspaceView.ts';
 import { THEME_OPTIONS, useTheme } from './theme/index.ts';
-import { Button, Icon, Mark, Notice, Segmented, StatusDot, type StatusDotState } from './ui/index.ts';
+import { Button, Icon, Mark, Segmented, StatusDot, type StatusDotState } from './ui/index.ts';
 import {
   GlobalBanners,
   RIGHT_PANEL_TABS,
@@ -82,8 +83,6 @@ const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
   err: 'failed',
   active: 'running',
 };
-
-const NOOP_REVIEW_SESSION = () => {};
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
@@ -492,7 +491,16 @@ export function Workbench({
   const editor = useEditor(currentProject);
   const files = useFiles(currentProject, editor.state, editor.editor, editor.binding);
   const next = useNextTurn(currentProject?.project.id);
-  const runHost = useRunHost({ project: currentProject, workspace: currentWorkspace });
+  const routeRef = useRef(shell.state.route);
+  routeRef.current = shell.state.route;
+  const handleToolCallJump = useCallback(() => {
+    shell.setRoute(resolveToolCallJumpRoute(routeRef.current));
+  }, [shell]);
+  const runHost = useRunHost({
+    project: currentProject,
+    workspace: currentWorkspace,
+    onToolCallJump: handleToolCallJump,
+  });
   const currentProjectId = currentProject?.project.id;
   const [selectedTask, setSelectedTask] = useState<{ projectId?: string; taskId: string | null }>({ taskId: null });
   const selectedTaskId =
@@ -501,6 +509,9 @@ export function Workbench({
     (taskId: string | null) => setSelectedTask({ projectId: currentProjectId, taskId }),
     [currentProjectId],
   );
+  useEffect(() => {
+    handleSelectedTask(runHost.selectedTaskId);
+  }, [handleSelectedTask, runHost.selectedTaskId]);
 
   const panel = workbenchPanel(
     {
@@ -817,66 +828,33 @@ export function Workbench({
           </div>
         }
         workbenchCenter={
-          <div className="flex flex-col gap-4 p-5">
-            {shell.visibility.workbenchVisible && (
-              <section className="rounded-xl border border-line bg-raised p-4" aria-label="工作台摘要与快捷入口">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      icon="folder"
-                      onClick={() => void projects.openFolder()}
-                      disabled={panel.button.disabled}
-                    >
-                      {panel.button.label}
-                    </Button>
-                    <Button size="sm" icon="branch" onClick={() => openCloneDialog('newProject')}>
-                      克隆仓库…
-                    </Button>
-                    <Button size="sm" icon="search" onClick={() => void files.showQuick('#')}>
-                      切换项目（⌘P #）
-                    </Button>
-                    <Button size="sm" icon="keyboard" onClick={() => void files.showQuick('>')}>
-                      命令（⌘⇧P）
-                    </Button>
-                  </div>
-                  <p className={`text-xs break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
-                </div>
-                <p className="mt-2 text-xs text-err empty:hidden">{panel.error}</p>
-                {erasureBanner && (
-                  <Notice
-                    tone="info"
-                    aria-label="项目清除结果"
-                    title={erasureBanner.text}
-                    onClose={() => setErasureBanner(undefined)}
-                    className="mt-3"
-                  >
-                    {erasureBanner.details.length > 0 && (
-                      <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-muted">
-                        {erasureBanner.details.map((line) => (
-                          <li key={line} className="break-all">
-                            {line}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Notice>
-                )}
-                <CurrentWorkspace view={panel.current} onCloneRepository={() => openCloneDialog('newProject')} />
-              </section>
-            )}
-            <RunsPanel
-              workspace={currentWorkspace}
+          shell.visibility.traceVisible ? (
+            <TraceView runHost={runHost} />
+          ) : (
+            <ChatStreamView
               project={currentProject}
+              workspace={currentWorkspace}
+              workspaceSummary={panel.current}
+              openFolderLabel={panel.button.label}
+              openFolderDisabled={panel.button.disabled}
+              noticeText={panel.notice.text}
+              noticeClassName={panel.notice.className}
+              projectsError={panel.error}
+              erasureBanner={erasureBanner}
+              onDismissErasureBanner={() => setErasureBanner(undefined)}
               buffers={editor}
               next={next}
               runHost={runHost}
               onRefused={() => void projects.refresh()}
-              onReviewSession={NOOP_REVIEW_SESSION}
-              onSelectedTask={handleSelectedTask}
+              onOpenFolder={() => void projects.openFolder()}
+              onCloneRepository={() => openCloneDialog('newProject')}
+              onQuickSwitchProject={() => void files.showQuick('#')}
+              onOpenChangesTab={() => shell.openRightPanel('changes')}
+              onOpenVerificationTab={() => shell.openRightPanel('verification')}
+              onOpenModelSettings={openModelSettings}
+              onOpenTrace={() => shell.setRoute('trace')}
             />
-          </div>
+          )
         }
         editorFileTree={
           <FilesPanel
@@ -1020,17 +998,14 @@ export function Workbench({
             onFocusHandled={handleHistoryFocusHandled}
             onBackToWorkbench={() => shell.setRoute('workbench')}
             onOpenHit={async (hit) => {
-              if (hit.projectArchived) {
-                if (!(await projects.unarchiveProject(hit.projectId))) return;
-                if (!(await projects.switchProject(hit.projectId))) return;
-              } else if (hit.projectId !== currentProject?.project.id) {
-                if (!(await projects.switchProject(hit.projectId))) return;
-              }
-              if (hit.workspaceId && !hit.workspaceRemoved) {
-                await projects.selectWorkspace(hit.workspaceId);
-              }
-              if (hit.taskId) {
-                setSelectedTask({ projectId: hit.projectId, taskId: hit.taskId });
+              const resolved = await runHost.openHistoryHit(hit, {
+                unarchiveProject: (projectId) => projects.unarchiveProject(projectId),
+                switchProject: (projectId) => projects.switchProject(projectId),
+                selectWorkspace: (workspaceId) => projects.selectWorkspace(workspaceId),
+              });
+              if (!resolved.applied) return;
+              if (resolved.taskId) {
+                setSelectedTask({ projectId: resolved.projectId, taskId: resolved.taskId });
               }
               shell.setRoute('workbench');
             }}
@@ -1197,31 +1172,4 @@ function useNextTurn(projectId: string | undefined): NextTurn {
       setDraft((current) => ({ ...current, attachments: removeAttachment(current.attachments, index) })),
     clear,
   };
-}
-
-function CurrentWorkspace({ view, onCloneRepository }: { view: CurrentView; onCloneRepository: () => void }) {
-  if (!view.shown) {
-    return (
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md bg-subtle px-3 py-2.5">
-        <p className="text-sm text-muted">{view.message}</p>
-        <Button size="sm" onClick={onCloneRepository}>
-          克隆仓库…
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <div className="mt-3 flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
-      <p className="font-mono text-sm break-all text-primary">{view.root}</p>
-      <StatusLine tone={view.status.tone} label={view.status.label} detail={view.status.detail} />
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
-        {view.facts.map(([term, value]) => (
-          <Fragment key={term}>
-            <dt>{term}</dt>
-            <dd>{value}</dd>
-          </Fragment>
-        ))}
-      </dl>
-    </div>
-  );
 }
