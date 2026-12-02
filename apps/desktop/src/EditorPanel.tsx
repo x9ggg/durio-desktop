@@ -170,9 +170,28 @@ export function EditorPanel({
       <SaveAsForm state={state} editor={editor} binding={binding} />
       <Compare state={state} editor={editor} binding={binding} />
       <MonacoView state={state} binding={binding} />
+    </section>
+  );
+}
+
+/**
+ * 常驻顶层编辑器门禁层（票 163）：从可折叠的 EditorPanel 提升至壳层顶层，
+ * 确保折叠编辑器或切换到设置／追踪／项目／历史路由时，宿主写入等待门禁与关闭脏标签确认始终可见可交互。
+ */
+export function EditorGlobalGates({
+  state,
+  editor,
+  binding,
+}: {
+  state: EditorState;
+  editor: Editor;
+  binding: MonacoBinding;
+}) {
+  return (
+    <>
       <CloseDialog closing={state.closing} editor={editor} binding={binding} />
       <HostGateDialog state={state} editor={editor} binding={binding} />
-    </section>
+    </>
   );
 }
 
@@ -313,9 +332,31 @@ function CompareBody({
 }
 
 /** 宿主要覆盖写入有未保存缓冲的文件：三选，不超时；没有取消键，不替用户选择。 */
-function HostGateDialog({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+export function HostGateDialog({
+  state,
+  editor,
+  binding,
+}: {
+  state: EditorState;
+  editor: Editor;
+  binding: MonacoBinding;
+}) {
   const view = hostGateView(state);
   if (!view) return null;
+  return <HostGateChoices view={view} editor={editor} binding={binding} />;
+}
+
+function HostGateChoices({
+  view,
+  editor,
+  binding,
+}: {
+  view: NonNullable<ReturnType<typeof hostGateView>>;
+  editor: Editor;
+  binding: MonacoBinding;
+}) {
+  const first = useRef<HTMLButtonElement>(null);
+  useDialogFocus(first);
   const choose = (choice: 'save' | 'discard' | 'writeFirst') =>
     void editor.resolveHostGate(choice, (key) => binding.snapshot(key));
   return (
@@ -323,9 +364,9 @@ function HostGateDialog({ state, editor, binding }: { state: EditorState; editor
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="host-gate-title"
-      className="fixed inset-0 flex items-center justify-center bg-black/30"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
     >
-      <div className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm">
+      <div className="flex w-[440px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm shadow-pop">
         <p id="host-gate-title" className="text-primary">
           {view.run} 要写入你正在编辑的文件，你的修改尚未保存：
         </p>
@@ -342,7 +383,12 @@ function HostGateDialog({ state, editor, binding }: { state: EditorState; editor
           <button type="button" onClick={() => choose('discard')} className={BUTTON}>
             放弃我的修改并继续
           </button>
-          <button type="button" onClick={() => choose('save')} className={BUTTON}>
+          <button
+            ref={first}
+            type="button"
+            onClick={() => choose('save')}
+            className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio focus-visible:outline-2"
+          >
             保存并继续
           </button>
         </div>
@@ -733,7 +779,7 @@ function NonText({ tab, editor }: { tab: Tab; editor: Editor }) {
 }
 
 /** 关闭未保存标签：保存／不保存／取消；Esc 为取消，关闭后焦点回到触发处。 */
-function CloseDialog({
+export function CloseDialog({
   closing,
   editor,
   binding,
@@ -758,9 +804,9 @@ function CloseChoices({ closing, editor, binding }: { closing: string; editor: E
       aria-modal="true"
       aria-labelledby="close-dialog-title"
       onKeyDown={(e) => onEscape(e.key, () => choose('cancel'))}
-      className="fixed inset-0 flex items-center justify-center bg-black/30"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
     >
-      <div className="flex w-[360px] flex-col gap-3 rounded-xl border border-line bg-raised p-5">
+      <div className="flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-xl border border-line bg-raised p-5 shadow-pop">
         <p id="close-dialog-title" className="text-sm text-primary">
           {name} 有未保存的修改。关闭前要保存吗？
         </p>

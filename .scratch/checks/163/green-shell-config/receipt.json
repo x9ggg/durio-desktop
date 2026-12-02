@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a",
+  "git": {
+    "head": "9502a79dec328bda98f84348320c8cc88feb6943",
+    "branch": "ticket/163-overlay-shell-routing-gates"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T18:43:24.455Z",
+  "finishedAt": "2026-12-02T18:43:24.714Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/shell/shellConfig.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src-tauri/tauri.conf.json",
+      "apps/desktop/src-tauri/capabilities/default.json",
+      "apps/desktop/src/EditorPanel.tsx",
+      "apps/desktop/src/App.tsx",
+      "apps/desktop/src/shell/shellConfig.test.ts"
+    ],
+    "expectedTests": [
+      "tauri.conf.json configures main window for macOS Overlay shell (1280x820, min 900x640, hiddenTitle)",
+      "capabilities/default.json grants minimal dragging and theme permissions alongside core defaults",
+      "HostGateDialog and CloseDialog are lifted out of collapsible EditorPanel to always-visible shell layer"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecars/node; config and gate contract tests for ticket 163"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/capabilities/default.json": "55f59a8fb8fa7c4dd88a458fc09aba82a8ec0398d9182175bad6f3afc136a025",
+    "apps/desktop/src-tauri/tauri.conf.json": "7d48a95d6717c9884234cfa9305e396db254860092718a7391295a92025908e9",
+    "apps/desktop/src/App.tsx": "d2e2505124cc94ac814ae4d9842d167b3135011a75ec9534b450375f4e8ff35e",
+    "apps/desktop/src/EditorPanel.tsx": "a08c0fef4394995110b04c4f877654ec5a0b21a2db0721ff47bc7e45c4475d5e",
+    "apps/desktop/src/shell/shellConfig.test.ts": "72b625c58cce40c583fa16e766ecf1079057a043fd8cf31f338c12526d06f1bb"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/capabilities/default.json": "55f59a8fb8fa7c4dd88a458fc09aba82a8ec0398d9182175bad6f3afc136a025",
+    "apps/desktop/src-tauri/tauri.conf.json": "7d48a95d6717c9884234cfa9305e396db254860092718a7391295a92025908e9",
+    "apps/desktop/src/App.tsx": "d2e2505124cc94ac814ae4d9842d167b3135011a75ec9534b450375f4e8ff35e",
+    "apps/desktop/src/EditorPanel.tsx": "a08c0fef4394995110b04c4f877654ec5a0b21a2db0721ff47bc7e45c4475d5e",
+    "apps/desktop/src/shell/shellConfig.test.ts": "72b625c58cce40c583fa16e766ecf1079057a043fd8cf31f338c12526d06f1bb"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "tauri.conf.json configures main window for macOS Overlay shell (1280x820, min 900x640, hiddenTitle)": "passed",
+    "capabilities/default.json grants minimal dragging and theme permissions alongside core defaults": "passed",
+    "HostGateDialog and CloseDialog are lifted out of collapsible EditorPanel to always-visible shell layer": "passed"
+  },
+  "artifacts": {
+    "plan.json": "65599651c88729a367384df3ccf5c91cb6357d8183488a8cacea5d11eb04d483",
+    "stdout.txt": "4394055b4b5dffa04f4873428a9a08833b31caadd9cf8fe1bb2a835b21308e4b",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
