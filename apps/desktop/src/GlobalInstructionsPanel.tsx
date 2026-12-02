@@ -10,8 +10,7 @@ import {
   projectGlobalInstructions,
   reduceGlobalInstructions,
 } from './globalInstructionsView.ts';
-
-const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-xs text-primary hover:bg-subtle disabled:opacity-40';
+import { Button, Notice } from './ui/index.ts';
 
 export function GlobalInstructionsPanel({
   panelRef,
@@ -108,20 +107,16 @@ export function GlobalInstructionsPanel({
           <h2 className="text-[15px] font-semibold text-primary">指令（全局）</h2>
           <p className="mt-0.5 text-xs text-muted">{view.statusLine}</p>
         </div>
-        <button
-          type="button"
-          disabled={state.loading || state.saving}
-          onClick={() => void refresh(true)}
-          className={BUTTON}
-        >
+        <Button size="sm" icon="refresh" disabled={state.loading || state.saving} onClick={() => void refresh(true)}>
           {state.loading ? '读取中…' : '重新核对'}
-        </button>
+        </Button>
       </div>
 
       {view.secretWarning && (
-        <div role="alert" className="mt-3 rounded-md border border-err/60 bg-subtle p-3 text-xs text-err">
-          <p className="font-medium">已知秘密告警</p>
-          <p className="mt-1 break-all">{view.secretWarning}</p>
+        <div className="mt-3">
+          <Notice tone="err" title="已知秘密告警">
+            <span className="break-all">{view.secretWarning}</span>
+          </Notice>
         </div>
       )}
 
@@ -171,21 +166,12 @@ export function GlobalInstructionsPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="submit"
-              disabled={!view.canSave}
-              className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-xs font-medium text-on-durio disabled:opacity-50"
-            >
+            <Button type="submit" variant="primary" size="sm" disabled={!view.canSave}>
               {state.saving ? '正在保存…' : '保存全局指令'}
-            </button>
-            <button
-              type="button"
-              disabled={!view.dirty || state.saving}
-              onClick={() => dispatch({ type: 'resetDraft' })}
-              className={BUTTON}
-            >
+            </Button>
+            <Button size="sm" disabled={!view.dirty || state.saving} onClick={() => dispatch({ type: 'resetDraft' })}>
               还原未保存修改
-            </button>
+            </Button>
             {state.notice && (
               <p
                 role={state.notice.tone === 'err' ? 'alert' : 'status'}

@@ -7,6 +7,7 @@ import type { ModelServiceChange, ModelServiceChanged, ModelSettingsView, SaveMo
 import { PriceBookPanel } from './PriceBookPanel.tsx';
 import { Line } from './ToolchainPanel.tsx';
 import { followModelSettings, modelServicePanel, type Draft, type ModelSettingsState } from './modelServiceView.ts';
+import { Button } from './ui/index.ts';
 
 type Shown = ReturnType<typeof modelServicePanel>;
 
@@ -106,13 +107,9 @@ function SettingsForm(props: {
         保持受理时的选择；凭证在每次发送前重读， 轮换后下一次发送即采用新值。
       </p>
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={form.save.disabled}
-          className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
-        >
+        <Button type="submit" variant="primary" size="sm" disabled={form.save.disabled}>
           {form.save.label}
-        </button>
+        </Button>
         <p className={`text-sm break-all empty:hidden ${form.notice.className}`}>{form.notice.text}</p>
       </div>
     </form>
@@ -147,15 +144,9 @@ function ServiceActions(props: {
   return (
     <div className="flex flex-wrap gap-2 empty:hidden">
       {props.actions.map((action) => (
-        <button
-          key={action.change}
-          type="button"
-          disabled={action.disabled}
-          onClick={() => props.onChange(action.change)}
-          className="rounded-md border border-line px-3 py-1 text-sm text-primary disabled:opacity-50"
-        >
+        <Button key={action.change} size="sm" disabled={action.disabled} onClick={() => props.onChange(action.change)}>
           {action.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

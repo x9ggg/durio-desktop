@@ -17,7 +17,8 @@ import {
   isDataManagementBusy,
   reduceDataManagement,
 } from './dataManagementView.ts';
-import { DOT, type Tone } from './runView.ts';
+import { Line as StatusRow } from './ToolchainPanel.tsx';
+import { Button, Notice } from './ui/index.ts';
 
 export type DataManagementPanelProps = {
   /** 运行中已触发损坏停写保护态时由上层传入，锁定主界面备份／恢复入口并引导走顶部重启横幅（D2）。 */
@@ -130,29 +131,30 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
           providers.noindex/、index.noindex/、copies/、ledger/、backups/、replaced/ 与 logs/。
         </p>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="primary"
+            size="sm"
+            icon="download"
             disabled={busy || haltedByCorruption}
             onClick={() => void handleCreateBackup()}
-            className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
           >
             {state.creatingBackup ? '正在创建完整备份…' : '创建完整备份…'}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            icon="undo"
             disabled={busy || haltedByCorruption}
             onClick={() => void handleInspectBackup()}
-            className="shrink-0 rounded-md border border-line px-4 py-1.5 text-sm font-medium text-primary disabled:opacity-50"
           >
             {state.inspectingBackup ? '正在检验备份…' : '从完整备份恢复…'}
-          </button>
+          </Button>
         </div>
 
         {haltedByCorruption && (
-          <p className="text-xs text-err">
+          <Notice tone="err">
             核心库已进入损坏停写保护态，当前已禁用备份与内嵌恢复；请点击页面顶部横幅「重启并进入恢复页面」。
-          </p>
+          </Notice>
         )}
 
         {state.backupNotice && <StatusRow {...state.backupNotice} />}
@@ -270,23 +272,18 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
 
             <div className="flex flex-wrap items-center gap-2">
               {inspectionView.canConfirm && (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   disabled={busy || haltedByCorruption}
                   onClick={() => void handleConfirmRestore()}
-                  className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
                 >
                   {state.restoringBackup ? '正在恢复并重启…' : '确认恢复并重启'}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => dispatch({ type: 'closeInspection' })}
-                className="rounded-md border border-line px-3 py-1.5 text-sm text-primary disabled:opacity-50"
-              >
+              <Button size="sm" disabled={busy} onClick={() => dispatch({ type: 'closeInspection' })}>
                 {inspectionView.canConfirm ? '取消' : '关闭'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -301,14 +298,9 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
                 以只读连接执行 PRAGMA quick_check 核对核心库结构；若发现损坏会立即停写并引导重启进入恢复页面。
               </p>
             </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleCheckIntegrity()}
-              className="shrink-0 rounded-md border border-line px-4 py-1.5 text-sm font-medium text-primary disabled:opacity-50"
-            >
+            <Button size="sm" icon="shield" disabled={busy} onClick={() => void handleCheckIntegrity()}>
               {state.checkingIntegrity ? '正在核对完整性…' : '核对核心库完整性'}
-            </button>
+            </Button>
           </div>
           {state.integrityNotice && <StatusRow {...state.integrityNotice} />}
           {integrityView && integrityView.findings.length > 0 && (
@@ -323,15 +315,5 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
         </div>
       </div>
     </section>
-  );
-}
-
-function StatusRow({ tone, label, detail }: { tone: Tone; label: string; detail: string }) {
-  return (
-    <p className="flex items-start gap-2 text-sm">
-      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[tone]}`} />
-      <span className="shrink-0 font-medium text-primary">{label}</span>
-      <span className="break-all text-muted">{detail}</span>
-    </p>
   );
 }
