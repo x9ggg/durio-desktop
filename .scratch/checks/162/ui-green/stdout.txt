@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: cx joins truthy class tokens cleanly
+ok 1 - cx joins truthy class tokens cleanly
+  ---
+  duration_ms: 0.429583
+  type: 'test'
+  ...
+# Subtest: icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+ok 2 - icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+  ---
+  duration_ms: 0.843292
+  type: 'test'
+  ...
+# Subtest: native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+ok 3 - native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+  ---
+  duration_ms: 0.276417
+  type: 'test'
+  ...
+# Subtest: segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+ok 4 - segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+  ---
+  duration_ms: 0.107083
+  type: 'test'
+  ...
+# Subtest: UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+ok 5 - UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+  ---
+  duration_ms: 0.682333
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.263708

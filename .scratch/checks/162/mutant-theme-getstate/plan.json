@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/theme/theme.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/index.html",
+    "apps/desktop/src/main.tsx",
+    "apps/desktop/src/styles.css",
+    "apps/desktop/src/theme/palette.ts",
+    "apps/desktop/src/theme/theme.ts",
+    "apps/desktop/src/theme/monacoTheme.ts",
+    "apps/desktop/src/theme/xtermTheme.ts",
+    "apps/desktop/src/theme/theme.test.ts"
+  ],
+  "expectedTests": [
+    "theme preference parsing and storage safely fall back to system on invalid or failing storage",
+    "effective theme resolution, document attribute override, and host window theme mapping",
+    "theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose",
+    "Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once",
+    "xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place",
+    "pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; 3-state theme, Monaco/xterm factories, CSP & styles bridge GREEN"
+}

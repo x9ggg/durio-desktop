@@ -63,8 +63,17 @@ import {
   type WorkbenchCommandHandlers,
 } from './workbenchCommandView.ts';
 import { activeWorkbench, workbenchPanel, type CurrentView } from './workspaceView.ts';
+import { THEME_OPTIONS, useTheme } from './theme/index.ts';
+import { Button, Mark, Notice, Segmented, StatusDot, Tag, type StatusDotState } from './ui/index.ts';
+
+const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
+  ok: 'ok',
+  err: 'failed',
+  active: 'running',
+};
 
 export function App() {
+  const theme = useTheme();
   const [startup, setStartup] = useState<StartupView>();
   const [progress, setProgress] = useState<RunningStartup>({ state: 'running', step: 'data', migration: null });
   const [failure, setFailure] = useState<string>();
@@ -91,7 +100,14 @@ export function App() {
     <div className="flex min-h-screen flex-col">
       <DevelopmentBanner />
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-8">
-        <h1 className="text-2xl font-semibold text-primary">durio</h1>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Mark size={28} />
+            <h1 className="text-2xl font-semibold text-primary">durio</h1>
+            <Tag tone="brand">{theme.effective === 'dark' ? 'Husk' : 'Custard'}</Tag>
+          </div>
+          <Segmented options={THEME_OPTIONS} value={theme.preference} onChange={theme.setPreference} label="外观主题" />
+        </header>
         {!startup && !error && !failure && (
           <p role="status" className="text-sm text-muted">
             {viewStartupProgress(progress)}
@@ -318,14 +334,9 @@ export function DiagnosticsExport() {
   }
   return (
     <div className="mt-3 flex flex-col gap-2 text-sm">
-      <button
-        type="button"
-        className="self-start rounded border border-line px-3 py-1 disabled:opacity-50"
-        disabled={busy}
-        onClick={() => void save()}
-      >
+      <Button icon="download" className="self-start" disabled={busy} onClick={() => void save()}>
         {busy ? '正在导出诊断包…' : '导出诊断包'}
-      </button>
+      </Button>
       {notice && <StatusLine tone={notice.tone} label="诊断包" detail={notice.detail} />}
       <p className="text-muted">系统崩溃报告位于 ~/Library/Logs/DiagnosticReports。</p>
     </div>
@@ -399,11 +410,9 @@ function GatewayDetail({ status }: { status: GatewayStatus }) {
 }
 
 function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' | 'detail'>) {
-  const color = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' }[tone];
   return (
     <p className="flex items-start gap-2 text-sm">
-      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${color}`} />
-      <span className="shrink-0 font-medium text-primary">{label}</span>
+      <StatusDot state={STATUS_TONE_TO_DOT[tone]} label={label} className="shrink-0 font-medium text-primary" />
       <span className="text-muted">{detail}</span>
     </p>
   );
@@ -698,86 +707,47 @@ export function Workbench({
         <Panel title={currentProject ? currentProject.project.name : '工作台'}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                icon="folder"
                 onClick={() => void projects.openFolder()}
                 disabled={panel.button.disabled}
-                className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
               >
                 {panel.button.label}
-              </button>
-              <button
-                type="button"
-                onClick={() => openCloneDialog('newProject')}
-                className="shrink-0 rounded-md border border-line px-3 py-1.5 text-sm font-medium text-primary hover:bg-subtle"
-              >
+              </Button>
+              <Button icon="branch" onClick={() => openCloneDialog('newProject')}>
                 克隆仓库…
-              </button>
-              <button
-                type="button"
-                onClick={() => void files.showQuick('#')}
-                className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
-              >
+              </Button>
+              <Button size="sm" icon="search" onClick={() => void files.showQuick('#')}>
                 切换项目（⌘P #）
-              </button>
-              <button
-                type="button"
-                onClick={() => void files.showQuick('>')}
-                className="rounded-md border border-line px-3 py-1.5 text-xs text-primary"
-              >
+              </Button>
+              <Button size="sm" icon="keyboard" onClick={() => void files.showQuick('>')}>
                 命令（⌘⇧P）
-              </button>
-              <div role="tablist" aria-label="工作台视图" className="flex items-center gap-1">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!showProjectPage && !showHistorySearch}
-                  onClick={() => setViewMode('workbench')}
-                  className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
-                >
-                  工作台
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={showProjectPage}
-                  disabled={!currentProject}
-                  onClick={() => setViewMode('project')}
-                  className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle disabled:opacity-40"
-                >
-                  项目页
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={showHistorySearch}
-                  onClick={() => setViewMode('history')}
-                  className="rounded-md px-2.5 py-1 text-xs text-primary aria-selected:bg-subtle"
-                >
-                  历史搜索
-                </button>
-              </div>
+              </Button>
+              <Segmented
+                role="tablist"
+                label="工作台视图"
+                value={showProjectPage ? 'project' : showHistorySearch ? 'history' : 'workbench'}
+                onChange={setViewMode}
+                options={[
+                  { value: 'workbench', label: '工作台' },
+                  { value: 'project', label: '项目页', disabled: !currentProject },
+                  { value: 'history', label: '历史搜索' },
+                ]}
+              />
               {topBarExtra}
             </div>
             <p className={`text-sm break-all empty:hidden ${panel.notice.className}`}>{panel.notice.text}</p>
           </div>
           <p className="mt-2 text-sm text-err empty:hidden">{panel.error}</p>
           {erasureBanner && (
-            <div
-              role="status"
+            <Notice
+              tone="info"
               aria-label="项目清除结果"
-              className="mt-3 rounded-md border border-line bg-subtle p-3 text-xs"
+              title={erasureBanner.text}
+              onClose={() => setErasureBanner(undefined)}
+              className="mt-3"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-medium text-primary">{erasureBanner.text}</p>
-                <button
-                  type="button"
-                  onClick={() => setErasureBanner(undefined)}
-                  className="rounded border border-line px-2 py-0.5 text-[11px] text-primary hover:bg-raised"
-                >
-                  关闭提示
-                </button>
-              </div>
               {erasureBanner.details.length > 0 && (
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-muted">
                   {erasureBanner.details.map((line) => (
@@ -787,7 +757,7 @@ export function Workbench({
                   ))}
                 </ul>
               )}
-            </div>
+            </Notice>
           )}
           <CurrentWorkspace view={panel.current} onCloneRepository={() => openCloneDialog('newProject')} />
         </Panel>

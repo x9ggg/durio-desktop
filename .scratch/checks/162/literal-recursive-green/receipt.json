@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281",
+  "git": {
+    "head": "b019f0993c7897037bf22542feb1001793051071",
+    "branch": "ticket/162-ui-primitives-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T16:48:01.688Z",
+  "finishedAt": "2026-12-02T16:48:01.825Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/literalInput.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/literalInput.ts",
+      "apps/desktop/src/literalInput.test.ts"
+    ],
+    "expectedTests": [
+      "LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash",
+      "every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it",
+      "recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; temp-dir recursive literal input guard GREEN"
+  },
+  "inputs": {
+    "apps/desktop/src/literalInput.test.ts": "a5112c77fcdd59da56ef529e7028adf88f0faeda397633497dad292949629552",
+    "apps/desktop/src/literalInput.ts": "6b4c66aae8df0b3d56726efcd6002c8c0d3652fad9c013919775b27d2fb6858a"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/literalInput.test.ts": "a5112c77fcdd59da56ef529e7028adf88f0faeda397633497dad292949629552",
+    "apps/desktop/src/literalInput.ts": "6b4c66aae8df0b3d56726efcd6002c8c0d3652fad9c013919775b27d2fb6858a"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash": "passed",
+    "every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it": "passed",
+    "recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories": "passed"
+  },
+  "artifacts": {
+    "plan.json": "a22973c107ac152b797f85218871718819de1b186e57779b320e35093049edb1",
+    "stdout.txt": "c7c4f203f4948635c69fd1cc3c09e79ec470ea60fbe82fd104dbbe53523e67f2",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,48 @@
+TAP version 13
+# (node:87554) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: theme preference parsing and storage safely fall back to system on invalid or failing storage
+ok 1 - theme preference parsing and storage safely fall back to system on invalid or failing storage
+  ---
+  duration_ms: 0.741958
+  type: 'test'
+  ...
+# Subtest: effective theme resolution, document attribute override, and host window theme mapping
+ok 2 - effective theme resolution, document attribute override, and host window theme mapping
+  ---
+  duration_ms: 0.260958
+  type: 'test'
+  ...
+# Subtest: theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose
+ok 3 - theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose
+  ---
+  duration_ms: 0.482417
+  type: 'test'
+  ...
+# Subtest: Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once
+ok 4 - Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once
+  ---
+  duration_ms: 0.613084
+  type: 'test'
+  ...
+# Subtest: xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place
+ok 5 - xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place
+  ---
+  duration_ms: 0.211334
+  type: 'test'
+  ...
+# Subtest: pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens
+ok 6 - pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens
+  ---
+  duration_ms: 0.622375
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.5465

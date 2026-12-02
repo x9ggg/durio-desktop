@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281",
+  "git": {
+    "head": "7e4a8a46d6f33f1cc77fc6569e8e8372a0418090",
+    "branch": "ticket/162-ui-primitives-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T17:32:43.381Z",
+  "finishedAt": "2026-12-02T17:32:43.509Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/theme/theme.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/theme/theme.ts",
+      "apps/desktop/src/theme/monacoTheme.ts",
+      "apps/desktop/src/theme/xtermTheme.ts",
+      "apps/desktop/src/theme/theme.test.ts"
+    ],
+    "expectedTests": [
+      "theme preference parsing and storage safely fall back to system on invalid or failing storage",
+      "effective theme resolution, document attribute override, and host window theme mapping",
+      "theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose",
+      "Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once",
+      "xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; 3-state theme & Monaco/xterm factories RED"
+  },
+  "inputs": {
+    "apps/desktop/src/theme/monacoTheme.ts": "84c2bee207cb6d834325feafee97c2cf4dac75b356a746d08436b000448c7e7d",
+    "apps/desktop/src/theme/theme.test.ts": "1f70b24a59059ad122bcaf4d6ed78d11981c42e7d7487b21e1f683fd3956e039",
+    "apps/desktop/src/theme/theme.ts": "11e8b1d64e89499b82459be8116a6814afbfaf981ea231d0752e36f1df8dcd0c",
+    "apps/desktop/src/theme/xtermTheme.ts": "9951a3b925e80e0cf960b3630f9a5179d2d1b5ac860ffb6caaa9647d2c0f51c1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/theme/monacoTheme.ts": "84c2bee207cb6d834325feafee97c2cf4dac75b356a746d08436b000448c7e7d",
+    "apps/desktop/src/theme/theme.test.ts": "1f70b24a59059ad122bcaf4d6ed78d11981c42e7d7487b21e1f683fd3956e039",
+    "apps/desktop/src/theme/theme.ts": "11e8b1d64e89499b82459be8116a6814afbfaf981ea231d0752e36f1df8dcd0c",
+    "apps/desktop/src/theme/xtermTheme.ts": "9951a3b925e80e0cf960b3630f9a5179d2d1b5ac860ffb6caaa9647d2c0f51c1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "theme preference parsing and storage safely fall back to system on invalid or failing storage": "failed",
+    "effective theme resolution, document attribute override, and host window theme mapping": "failed",
+    "theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose": "failed",
+    "Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once": "failed",
+    "xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place": "failed"
+  },
+  "artifacts": {
+    "plan.json": "283669a32e82192c81ced38481c92e0fcba34376d7b2347cb7cbd6ccea36bb40",
+    "stdout.txt": "39627153a5bc6a2c7c29abed7b3e168e5cf9e6c75f006b195bd49025700a9d0c",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
