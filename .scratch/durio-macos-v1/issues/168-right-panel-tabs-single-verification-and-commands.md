@@ -3,16 +3,16 @@
 ID: 168
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
 Assignee: none
 Blocked by: 165, 166, 167
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 从父规格 161 拆出，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 5，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
+Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 5，待用户接受）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 5，聚合 [165](165-chat-stream-composer-runbar-and-trace-view.md)、[166](166-editor-split-terminal-drawer-and-theme-sync.md)、[167](167-standalone-settings-project-and-history-views.md)；零 Rust／协议／Schema 变更）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)（`SidePanel`）、[二轮原型](../prototypes/28-workbench-interaction/README.md)（双范围改动 Tab、文件级接受/拒绝、hunk 仅导航）、[规格 154 票 160](160-quick-open-workbench-commands.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -51,12 +51,13 @@ Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
 
 ## Acceptance Criteria
 
-- [ ] 右侧可折叠面板完整承载 4 个真实 Tab（`改动` / `验证` / `过程` / `用量`），无「子智能体」或任何占位入口；`reviewRestore.test.ts`、`watchCoalesce.test.ts`、`GitCommitBox.test.ts` 全部原样通过。
-- [ ] 全应用仅存在唯一 `VerificationPanel` 实例，从项目页「验证命令」与对话流验证摘要点击均可切回工作台并展开右侧栏「验证」Tab，作用域与当前选中 Task 一致。
-- [ ] `WORKBENCH_COMMAND_IDS` 全部 23 条命令经单测与交互核对覆盖从 `workbench`/`settings`/`trace`/`project`/`history` 五页触发的路由切换、面板展开、内层 Tab 切换、真实 DOM 落焦与 `Esc` 回焦，且 `workbenchCommandView.ts` 本身零改动。
-- [ ] `App.tsx` 已完全收拢为满屏桌面壳，零残留竖排调试卡片。
-- [ ] 既有 51 个 `*View.ts` 与后端代码零改动，完整 `pnpm check` exit 0，既有 2,680 条用例零回退。
+- [x] 右侧可折叠面板完整承载 4 个真实 Tab（`改动` / `验证` / `过程` / `用量`），无「子智能体」或任何占位入口；`reviewRestore.test.ts`、`watchCoalesce.test.ts`、`GitCommitBox.test.ts` 全部原样通过。
+- [x] 全应用仅存在唯一 `VerificationPanel` 实例，从项目页「验证命令」与对话流验证摘要点击均可切回工作台并展开右侧栏「验证」Tab，作用域与当前选中 Task 一致。
+- [x] `WORKBENCH_COMMAND_IDS` 全部 23 条命令经单测与交互核对覆盖从 `workbench`/`settings`/`trace`/`project`/`history` 五页触发的路由切换、面板展开、内层 Tab 切换、真实 DOM 落焦与 `Esc` 回焦，且 `workbenchCommandView.ts` 本身零改动。
+- [x] `App.tsx` 已完全收拢为满屏桌面壳，零残留竖排调试卡片。
+- [x] 既有 51 个 `*View.ts` 与后端代码零改动，完整 `pnpm check` exit 0，既有 2,680 条用例零回退。
 
 ## Comments
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 5，Blocked by `165, 166, 167`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-03，Wave 5 实现与合并（分支 `ticket/168-right-panel-tabs-and-commands` @ `f7061b5fc` [有序提交 `d1b8b94fa`／`a5213964a`／`f7061b5fc`]，合并提交 `97e4e7145`，零后端／协议／Schema／runtime 依赖改动，待用户接受）：新增 `apps/desktop/src/rightPanel/`（4 真实 Tab 可折叠 `RightPanel.tsx` [`改动`／`验证`／`过程`／`用量`，`320px`／`440px` 宽栏切换，零占位]、`ProcessTab.tsx`、`UsageTab.tsx`、`rightPanelModel.ts` 与全量 23 条工作台命令 5 路由确定性落焦管道 `commandPipeline.ts`），将 `ReviewPanel.tsx` 与 `VerificationPanel.tsx` 对齐右侧栏容器并保持全局唯一 `<VerificationPanel` JSX 挂载（`apps/desktop/src/App.tsx:930`，由 `rightPanelContract.test.ts` 守卫），彻底清除 `App.tsx` 残留竖排 `<Panel>` 调试壳、`ShellRightPanelSlot` 与原始 `scrollIntoView`，且 `workbenchCommandView.ts` 及全部 51 个 `*View.ts` 零改动。证据目录 `.scratch/checks/168/`：RED `red-right-panel-model/receipt.json`、`red-right-panel-model-v2/receipt.json`、`red-command-pipeline/receipt.json`、`red-right-panel-contract/receipt.json`；GREEN `green-right-panel-model/receipt.json`、`green-command-pipeline/receipt.json`、`green-right-panel-contract/receipt.json`、`green-168-final/receipt.json`、`green-168-final-v2/receipt.json`；手动 TS 对象字面量变异（`commandPipeline.ts` `git.openBranchPicker` 处理器）`mutant-command-branchpicker/receipt.json`（`compare-command-branchpicker-report.json`）与 `mutant-command-branchpicker-v2/receipt.json`（`compare-command-branchpicker-v2-report.json`，`KILLED`）。质量度量：`crapper --threshold 10` 全过（15/15 函数 CRAP < 10，最高 9.2；新增 TSX 均 CC <= 10）；`dryer --threshold 0.8` 报 0 处重复；`mutator --timeout-factor 3` 击杀 `commandPipeline.ts` 33/33 与 `rightPanelModel.ts` 34/34 非等价变异（余 3 处严格等价变异：L175 `??->||`、L206 `>-> >=`、L221 `??->||`），另手动 TS 对象字面量变异经 `pnpm check:evidence compare` 验证 `KILLED`。`int/desktop-ui-shell-161` 合入后完整 `pnpm check` exit 0（**2,767 通过** [Desktop TS 933、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），累计 `b019f0993...HEAD` 受禁边界 diff 为空（`apps/desktop/src-tauri/` 仅改动票 163 的 2 份 JSON）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
