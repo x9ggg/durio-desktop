@@ -3,16 +3,16 @@
 ID: 164
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
 Assignee: none
 Blocked by: 163
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 从父规格 161 拆出，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 3，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
+Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 3，待用户接受）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 3，与 [166](166-editor-split-terminal-drawer-and-theme-sync.md)、[167](167-standalone-settings-project-and-history-views.md) 并行；零 Rust／协议／Schema 变更）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)（`SessionNav`、`app.js`）、[票 20 Answer](20-workbench-prototype.md#answer)、[规格 141](141-multi-project-and-multi-workspace.md)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -45,12 +45,13 @@ Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
 
 ## Acceptance Criteria
 
-- [ ] 既有 51 个 `*View.ts`、Rust 宿主与协议零改动；`ProjectSidebar.tsx` 保留全部既有项目管理与归档能力且 `projectView.test.ts` 原样通过。
-- [ ] 新增纯 TS 单元测试覆盖：100-Run 分页单会话跨页、`hasMore` 在新增会话数为 0 时仍可继续翻页、首轮 vs 未读至起始轮标题规则、`contentClearedAt !== null` 摘要同步抹除、A→B 切项目迟到页与错误隔离、刚受理尚未回读列表的即时呈现、新会话空白态不漏旧详情且不吞待发草稿/附件、以及软移除目录历史展示。
-- [ ] 左侧融合树不因渲染会话列表产生逐行 `run_detail`／`task_runs` N+1 调用；暂停、停止未决与已读待审批橙环各自语义独立、不只靠颜色表达。
-- [ ] 侧栏底栏仅暴露「设置」「追踪」「历史搜索」3 个真实入口并正确驱动壳层五页路由，零占位按钮。
-- [ ] 完整 `pnpm check` exit 0，既有 2,680 条用例零回退。
+- [x] 既有 51 个 `*View.ts`、Rust 宿主与协议零改动；`ProjectSidebar.tsx` 保留全部既有项目管理与归档能力且 `projectView.test.ts` 原样通过。
+- [x] 新增纯 TS 单元测试覆盖：100-Run 分页单会话跨页、`hasMore` 在新增会话数为 0 时仍可继续翻页、首轮 vs 未读至起始轮标题规则、`contentClearedAt !== null` 摘要同步抹除、A→B 切项目迟到页与错误隔离、刚受理尚未回读列表的即时呈现、新会话空白态不漏旧详情且不吞待发草稿/附件、以及软移除目录历史展示。
+- [x] 左侧融合树不因渲染会话列表产生逐行 `run_detail`／`task_runs` N+1 调用；暂停、停止未决与已读待审批橙环各自语义独立、不只靠颜色表达。
+- [x] 侧栏底栏仅暴露「设置」「追踪」「历史搜索」3 个真实入口并正确驱动壳层五页路由，零占位按钮。
+- [x] 完整 `pnpm check` exit 0，既有 2,680 条用例零回退。
 
 ## Comments
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 3，Blocked by `163`，与 `166`/`167` 并行），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-03，Wave 3 实现、合并与壳层接线（分支 `ticket/164-shared-run-host-and-session-tree` @ `db3f7d8c0` [有序提交 `3e6964615`／`09710b149`／`e64487ed7`／`db3f7d8c0`]，合并提交 `9cc512ee8`，Wave 3 统一接线提交 `ba140b9c1`，零后端／协议／Schema／runtime 依赖改动，待用户接受）：抽出 `apps/desktop/src/runs/` 单一常驻共享 Run 状态宿主（`useRunHost`、`sessionTree`、`runListController`、`runSelection`、`runDetailController`、`sidebarFooter`、`runs.css`），重构 `ProjectSidebar.tsx` 为项目／会话融合树（独立滚动会话子区、`+ 新会话`、`加载更早记录`、零 N+1 详情调用、固定 3 入口底栏），并将 `RunsPanel.tsx` 与 `App.tsx` 统一接入单一提升的 `runHost`（含 `TitleBar.onNewSession`、`ProjectSidebar` 与 `selectedTask`／`reviewSession` 同步）。证据目录 `.scratch/checks/164/`：`red-runs-core/receipt.json`、`green-runs-core/receipt.json`、`green-runs-final/receipt.json`、`green-runs-v2/receipt.json`、手动 TS 对象字面量变异 `mutant-new-session-detail-leak-v2/receipt.json` 与 `compare-new-session-detail-leak-v2-report.json`（`KILLED`，exit 0）。质量度量：`crapper --threshold 10` 全过（纯模块 32 个函数 100.0% 覆盖，最高 CRAP 9.0）；`dryer --threshold 0.8` 报 0 处重复；`mutator --timeout-factor 3` 在 `runDetailController.ts` 与 `runListController.ts` 100% 击杀、`runSelection.ts`（34/36，仅 2 处非空 ID 等价 `?? -> ||`）与 `sessionTree.ts`（仅 3 处等价 `?? -> ||`）零真实存活，另手动变异 `KILLED`。`int/desktop-ui-shell-161` 接线后完整 `pnpm check` exit 0（**2,742 通过** [Desktop TS 908、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），受禁边界 diff 为空（`apps/desktop/src-tauri/` 仅改动票 163 的 2 份 JSON）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
