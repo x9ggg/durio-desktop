@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/settings/settings.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/settings",
+    "apps/desktop/src/shell/shellState.ts",
+    "apps/desktop/src/workbenchCommandView.ts",
+    "apps/desktop/src/searchView.ts",
+    "apps/desktop/src/monacoBinding.ts",
+    "apps/desktop/src/fileTreeView.ts"
+  ],
+  "expectedTests": [
+    "settings registry covers all 7 SETTINGS_SECTIONS in exact order with 1-to-1 nav groups and zero placeholders",
+    "panel.* workbench commands map deterministically to their corresponding settings sections",
+    "SettingsNav keyboard navigation supports ArrowDown/ArrowUp wrap-around, Home/End, and ignores unrelated keys",
+    "appearance description clearly communicates effective Custard/Husk theme and system-follow state",
+    "global instructions terminology table clearly separates 全局指令, 项目说明文件, 规则文件, and 工作目录权限规则",
+    "read-only shortcuts reference stays in exact parity with workbenchCommandView.ts and real keyboard handlers"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled Node; ticket #167 worktree"
+}

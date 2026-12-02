@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: ProjectPage removes embedded second VerificationPanel while preserving data-section="verification" entry and .du-page shell
+ok 1 - ProjectPage removes embedded second VerificationPanel while preserving data-section="verification" entry and .du-page shell
+  ---
+  duration_ms: 1.050959
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts
+ok 2 - HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts
+  ---
+  duration_ms: 0.278542
+  type: 'test'
+  ...
+# Subtest: SettingsView mounts all 7 real sections with PriceBookPanel, diagnosticsSlot, keyboard nav, and read-only shortcuts
+ok 3 - SettingsView mounts all 7 real sections with PriceBookPanel, diagnosticsSlot, keyboard nav, and read-only shortcuts
+  ---
+  duration_ms: 0.473333
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.652

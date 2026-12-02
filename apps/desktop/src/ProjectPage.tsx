@@ -3,7 +3,7 @@
 // - 带来源文件与识别时间的只读识别摘要（明确注明「识别出的包管理器将作为 Agent 安装依赖的默认选择」）
 // - 清单文件经 `FileWatch` 变更后通过 `watchCoalesce` 自动刷新
 // - 监听状态（监听中 / 正在重新同步 / 不可用原因）
-// - 验证命令分节入口（复用既有 VerificationPanel）
+// - 验证命令分节入口（唯一 VerificationPanel 实例收敛于工作台右侧栏，项目页仅保留跳转入口）
 // - 「工作目录」分节：列出全部未移除 Workspace（路径、可用性／TCC、Git 分支摘要、监听状态、按 Workspace 说明文件开关），
 //   完整集成添加（票 145）、重复项目披露切换、不可用重新定位（Q3 预演＋确认）与软移除（票 149，Q6 活跃执行拒绝）
 // - 「危险区」分节：展示 `storage_usage` 项目＋全局占用分解，与「彻底清除项目应用内数据」预演／确认／执行流
@@ -53,7 +53,8 @@ import {
   type WorkspaceIdentificationView,
   watchStatusesFromProjectWatch,
 } from './projectIdentificationView.ts';
-import { VerificationPanel } from './VerificationPanel.tsx';
+import './settings/settings.css';
+import { Button, EmptyState, Notice, StatusDot, Tag, type NoticeTone, type StatusDotState } from './ui/index.ts';
 import {
   describeInstructionsToggle,
   describeProjectWorkspace,
@@ -64,20 +65,23 @@ import {
   WORKSPACE_INSTRUCTIONS_CHANGED,
 } from './workspaceManagementView.ts';
 
-const BUTTON = 'rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle disabled:opacity-40';
-const DANGER_BUTTON =
-  'rounded-md border border-err/50 px-2.5 py-1 text-xs font-medium text-err hover:bg-err/10 disabled:opacity-40';
 const TONE_TEXT: Record<ViewTone, string> = {
   ok: 'text-ok',
   err: 'text-err',
   active: 'text-active',
   muted: 'text-muted',
 };
-const TONE_DOT: Record<ViewTone, string> = {
-  ok: 'bg-ok',
-  err: 'bg-err',
-  active: 'bg-active',
-  muted: 'bg-muted',
+const TONE_TO_DOT: Record<ViewTone, StatusDotState> = {
+  ok: 'ok',
+  err: 'failed',
+  active: 'running',
+  muted: 'idle',
+};
+const TONE_TO_NOTICE: Record<ViewTone, NoticeTone> = {
+  ok: 'ok',
+  err: 'err',
+  active: 'warn',
+  muted: 'info',
 };
 
 export type ProjectPageProps = {
@@ -87,8 +91,10 @@ export type ProjectPageProps = {
   watchStatus?: ProjectWatchStatus;
   /** 可选：由外层工作台传入的按 Workspace 文件监听状态（完整保留 `watching` / `resyncing` / `partial` / `unavailable`）。 */
   watchStatusesByWorkspace?: Record<string, ProjectWatchStatus>;
-  /** 可选：编辑器句柄；提供时在「验证命令」分节直接复用既有 `VerificationPanel`。 */
+  /** @deprecated 兼容保留（票 167 已收敛双 VerificationPanel，唯一实例位于工作台右侧栏）。 */
   editor?: Editor;
+  /** 可选：返回工作台主视图的顶栏按钮回调（票 167）。 */
+  onBackToWorkbench?: () => void;
   /** 项目重命名成功后的回调，便于工作台同步侧栏名称与窗口标题。 */
   onProjectRenamed?: (updated: ProjectView) => void;
   /** 工作目录发生添加、重新定位、说明文件开关变更或移除后的回调，便于工作台刷新项目视图。 */
@@ -123,7 +129,7 @@ export function ProjectPage({
   project,
   watchStatus: externalWatchStatus,
   watchStatusesByWorkspace: externalWatchStatusesByWorkspace,
-  editor,
+  onBackToWorkbench,
   onProjectRenamed,
   onProjectChanged,
   onSelectWorkspace,
@@ -346,9 +352,21 @@ export function ProjectPage({
 
   if (!project) {
     return (
-      <section aria-label="项目页" className="rounded-xl border border-line bg-raised p-5">
-        <h2 className="text-[15px] font-semibold text-primary">项目</h2>
-        <p className="mt-2 text-sm text-muted">尚未选择项目。打开一个文件夹后可在此查看项目识别与配置。</p>
+      <section aria-label="项目页" className="du-page">
+        <div className="du-sset-card">
+          <EmptyState
+            icon="folder"
+            title="尚未选择项目"
+            description="打开一个文件夹后可在此查看项目识别、说明文件与规则、工作目录及存储管理。"
+            action={
+              onBackToWorkbench ? (
+                <Button variant="primary" size="sm" icon="arrow-left" onClick={onBackToWorkbench}>
+                  返回工作台
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
       </section>
     );
   }
@@ -357,71 +375,78 @@ export function ProjectPage({
   const watchBadge = describeWatchStatus(resolvedWatch.status);
 
   return (
-    <section aria-label="项目页" className="flex flex-col gap-5">
-      {/* 项目概览与名称编辑 */}
-      <section className="rounded-xl border border-line bg-raised p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-label="项目页" className="du-page">
+      {/* .du-page 顶栏：返回工作台 + 项目名编辑 + 重新识别 */}
+      <header className="du-page-h">
+        <div className="du-page-ht">
+          {onBackToWorkbench && (
+            <div className="mb-2">
+              <Button variant="ghost" size="sm" icon="arrow-left" onClick={onBackToWorkbench}>
+                返回工作台
+              </Button>
+            </div>
+          )}
           {editingName ? (
-            <form className="flex flex-1 flex-wrap items-center gap-2" onSubmit={(e) => void handleRenameSubmit(e)}>
+            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => void handleRenameSubmit(e)}>
               <input
                 aria-label="项目名称"
                 {...LITERAL}
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
                 disabled={savingName}
-                className="min-w-48 flex-1 rounded-md border border-line bg-base px-2.5 py-1 text-sm text-primary"
+                className="min-w-48 flex-1 rounded-md border border-line-strong bg-raised px-3 py-1.5 text-sm text-primary outline-none focus:border-brand"
               />
-              <button type="submit" disabled={savingName} className={BUTTON}>
+              <Button type="submit" variant="primary" size="sm" disabled={savingName}>
                 {savingName ? '正在保存…' : '保存名称'}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
                 disabled={savingName}
                 onClick={() => {
                   setEditingName(false);
                   setNameDraft(project.project.name);
                   setRenameNotice(undefined);
                 }}
-                className={BUTTON}
               >
                 取消
-              </button>
+              </Button>
             </form>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-primary">{project.project.name}</h2>
-              <button type="button" onClick={() => setEditingName(true)} className={BUTTON}>
-                重命名
-              </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="du-settings-t">{project.project.name}</h1>
+              <Tag tone="outline">{project.workspaces.length} 个工作目录</Tag>
             </div>
           )}
-          <button type="button" onClick={() => feed?.refresh()} className={BUTTON}>
-            重新识别
-          </button>
-        </div>
-
-        <p role="status" className={`mt-2 text-xs empty:hidden ${TONE_TEXT[renameNotice?.tone ?? 'ok']}`}>
-          {renameNotice?.text ?? ''}
-        </p>
-
-        {/* 文件监听状态 */}
-        <div className="mt-3 flex items-start gap-2 rounded-md bg-subtle px-3 py-2 text-xs">
-          <span className={`mt-1 size-2 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
-          <div className="flex flex-col gap-0.5">
-            <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>文件监听 · {watchBadge.label}</span>
-            <span className="text-muted">{watchBadge.detail}</span>
+          <div className="du-settings-sub">
+            <StatusDot state={TONE_TO_DOT[watchBadge.tone]} label={`文件监听 · ${watchBadge.label}`} />
+            <span>·</span>
+            <span>{watchBadge.detail}</span>
           </div>
         </div>
-      </section>
+        {!editingName && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" icon="pencil" onClick={() => setEditingName(true)}>
+              重命名
+            </Button>
+            <Button size="sm" icon="refresh" onClick={() => feed?.refresh()}>
+              重新识别
+            </Button>
+          </div>
+        )}
+      </header>
+
+      {renameNotice && <Notice tone={TONE_TO_NOTICE[renameNotice.tone]}>{renameNotice.text}</Notice>}
 
       {/* 项目识别摘要 */}
-      <section aria-label="项目识别摘要" className="rounded-xl border border-line bg-raised p-5">
+      <section aria-label="项目识别摘要" className="du-sset-card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[15px] font-semibold text-primary">项目识别</h3>
+          <h2 className="text-[15px] font-semibold text-primary">项目识别</h2>
           {view.identifiedAtText && <span className="text-xs text-muted">最近识别：{view.identifiedAtText}</span>}
         </div>
         <p className="mt-1 text-xs text-muted">{view.readOnlyNote}</p>
-        <p className="mt-2 rounded-md bg-subtle px-3 py-2 text-xs text-body">{view.packageManagerNote}</p>
+        <div className="mt-3">
+          <Notice tone="info">{view.packageManagerNote}</Notice>
+        </div>
         <p role="alert" className="mt-2 text-xs break-all text-err empty:hidden">
           {loadError}
         </p>
@@ -433,40 +458,29 @@ export function ProjectPage({
         </div>
       </section>
 
-      {/* 验证命令分节入口（复用既有 Verification 面板） */}
-      <section
-        aria-label="验证命令"
-        data-section="verification"
-        className="rounded-xl border border-line bg-raised p-5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 验证命令分节入口（票 167 收敛双 VerificationPanel：唯一实例位于工作台右侧栏） */}
+      <section aria-label="验证命令" data-section="verification" className="du-sset-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-primary">验证命令</h3>
+            <h2 className="text-[15px] font-semibold text-primary">验证命令</h2>
             <p className="mt-1 text-xs text-muted">
-              与工作台 Verification 面板共用同一份发现与调整结果，包管理器判断同源。
+              与工作台右侧栏唯一 Verification 面板共用同一份发现与调整结果，包管理器判断同源，避免重复监听与作用域漂移。
             </p>
           </div>
           {onOpenVerification && (
-            <button type="button" onClick={onOpenVerification} className={BUTTON}>
+            <Button variant="primary" size="sm" icon="check" onClick={onOpenVerification}>
               打开 Verification 面板
-            </button>
+            </Button>
           )}
         </div>
-        {editor ? (
-          <div className="mt-3">
-            <VerificationPanel workspace={project.activeWorkspace} project={project} editor={editor} />
-          </div>
-        ) : (
-          <p className="mt-3 text-xs text-muted">在工作台 Verification 面板中可查看与调整本项目的验证命令及证据。</p>
-        )}
+        <p className="mt-3 rounded-md bg-subtle px-3 py-2 text-xs text-muted">
+          点击「打开 Verification
+          面板」将直接切回工作台并展开右侧栏「验证」标签页，查看与调整当前任务的验证计划、命令及证据。
+        </p>
       </section>
 
-      {/* 说明文件与规则管理分节（票 155）：全局指令直达、Workspace 总开关、根说明文件优先级与按文件启停、按需说明文件及票 156 规则预留槽 */}
-      <section
-        aria-label="说明文件与规则"
-        data-section="instructions"
-        className="rounded-xl border border-line bg-raised p-5"
-      >
+      {/* 说明文件与规则管理分节（票 155）：全局指令直达、Workspace 总开关、根说明文件优先级与按文件启停、按需说明文件及票 156 规则子区 */}
+      <section aria-label="说明文件与规则" data-section="instructions" className="du-sset-card p-5">
         <ProjectInstructionsSection
           key={project.project.id}
           project={project}
@@ -477,10 +491,10 @@ export function ProjectPage({
       </section>
 
       {/* 工作目录分节（票 145、148、149）：添加／重复归属切换／重定位（Q3）／说明文件开关／移除（Q6） */}
-      <section aria-label="工作目录" data-section="workspaces" className="rounded-xl border border-line bg-raised p-5">
+      <section aria-label="工作目录" data-section="workspaces" className="du-sset-card p-5">
         {workspacesSection ? (
           <>
-            <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
+            <h2 className="text-[15px] font-semibold text-primary">工作目录</h2>
             {workspacesSection}
           </>
         ) : (
@@ -500,10 +514,10 @@ export function ProjectPage({
       </section>
 
       {/* 危险区分节（票 149、Q4／Q6）：存储占用分解与彻底清除项目应用内数据 */}
-      <section aria-label="危险区" data-section="danger-zone" className="rounded-xl border border-line bg-raised p-5">
+      <section aria-label="危险区" data-section="danger-zone" className="du-sset-card p-5">
         {dangerZoneSection ? (
           <>
-            <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
+            <h2 className="text-[15px] font-semibold text-primary">危险区</h2>
             {dangerZoneSection}
           </>
         ) : (
@@ -762,17 +776,17 @@ function ProjectWorkspacesSection({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={busyAny} onClick={() => void handleAddWorkspace()} className={BUTTON}>
+          <Button variant="primary" size="sm" icon="plus" disabled={busyAny} onClick={() => void handleAddWorkspace()}>
             {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
-          </button>
+          </Button>
           {onCloneRepository && (
-            <button type="button" disabled={busyAny} onClick={onCloneRepository} className={BUTTON}>
+            <Button size="sm" disabled={busyAny} onClick={onCloneRepository}>
               克隆仓库…
-            </button>
+            </Button>
           )}
-          <button type="button" disabled={loading} onClick={() => void refreshWorkspaces()} className={BUTTON}>
+          <Button size="sm" icon="refresh" disabled={loading} onClick={() => void refreshWorkspaces()}>
             刷新列表
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -806,9 +820,8 @@ function ProjectWorkspacesSection({
           <p className="mt-1 text-body">{state.duplicateOwner.description}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {state.duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
-              <button
-                type="button"
-                className={BUTTON}
+              <Button
+                size="sm"
                 onClick={() => {
                   const id = state.duplicateOwner?.ownerProjectId;
                   dispatch({ type: 'dismissDuplicateOwner' });
@@ -816,12 +829,11 @@ function ProjectWorkspacesSection({
                 }}
               >
                 {state.duplicateOwner.actionLabel}
-              </button>
+              </Button>
             )}
             {state.duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
-              <button
-                type="button"
-                className={BUTTON}
+              <Button
+                size="sm"
                 onClick={() => {
                   const id = state.duplicateOwner?.ownerProjectId;
                   dispatch({ type: 'dismissDuplicateOwner' });
@@ -829,11 +841,11 @@ function ProjectWorkspacesSection({
                 }}
               >
                 {state.duplicateOwner.actionLabel}
-              </button>
+              </Button>
             )}
-            <button type="button" className={BUTTON} onClick={() => dispatch({ type: 'dismissDuplicateOwner' })}>
+            <Button size="sm" onClick={() => dispatch({ type: 'dismissDuplicateOwner' })}>
               关闭提示
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -858,9 +870,9 @@ function ProjectWorkspacesSection({
             ))}
           </ul>
           <div className="mt-3">
-            <button type="button" className={BUTTON} onClick={() => dispatch({ type: 'dismissRemoveBlockers' })}>
+            <Button size="sm" onClick={() => dispatch({ type: 'dismissRemoveBlockers' })}>
               知道了
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -884,22 +896,21 @@ function ProjectWorkspacesSection({
           <p className="mt-2 text-muted">{state.relocateDialog.continuityNote}</p>
           <p className="mt-1 text-body">{state.relocateDialog.restoreSemanticsNote}</p>
           <div className="mt-3 flex gap-2">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
               disabled={state.relocateDialog.confirming}
               onClick={() => void handleRelocateConfirm()}
-              className={BUTTON}
             >
               {state.relocateDialog.confirming ? '正在重新定位…' : state.relocateDialog.confirmLabel}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              size="sm"
               disabled={state.relocateDialog.confirming}
               onClick={() => dispatch({ type: 'cancelRelocateDialog' })}
-              className={BUTTON}
             >
               {state.relocateDialog.cancelLabel}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -932,22 +943,21 @@ function ProjectWorkspacesSection({
             </div>
           </div>
           <div className="mt-3 flex gap-2">
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               disabled={state.removeDialog.removing}
               onClick={() => void handleRemoveConfirm()}
-              className={DANGER_BUTTON}
             >
               {state.removeDialog.removing ? '正在移除…' : state.removeDialog.confirmLabel}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              size="sm"
               disabled={state.removeDialog.removing}
               onClick={() => dispatch({ type: 'cancelRemoveDialog' })}
-              className={BUTTON}
             >
               {state.removeDialog.cancelLabel}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -973,51 +983,40 @@ function ProjectWorkspacesSection({
               <li key={row.id} className="rounded-lg border border-line bg-subtle p-3.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[row.status.tone]}`} />
+                    <StatusDot state={TONE_TO_DOT[row.status.tone]} label={row.status.label} showLabel={false} />
                     <span className="text-sm font-medium text-primary">{row.name}</span>
                     {row.active ? (
-                      <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] text-body">
-                        当前选定
-                      </span>
+                      <Tag tone="brand">当前选定</Tag>
                     ) : (
-                      <button
-                        type="button"
-                        disabled={busyAny}
-                        onClick={() => void handleSelectWorkspace(row.id, row.name)}
-                        className={BUTTON}
-                      >
+                      <Button size="sm" disabled={busyAny} onClick={() => void handleSelectWorkspace(row.id, row.name)}>
                         {selectingThis ? '切换中…' : '设为当前目录'}
-                      </button>
+                      </Button>
                     )}
                     <span className={`font-medium ${TONE_TEXT[row.status.tone]}`}>{row.status.label}</span>
                     {row.relocationBadge && (
-                      <span
+                      <Tag
+                        tone="outline"
                         title={row.relocationBadge.detail}
-                        className={`rounded border border-line px-1.5 py-0.5 text-[11px] ${TONE_TEXT[row.relocationBadge.tone]}`}
+                        className={TONE_TEXT[row.relocationBadge.tone]}
                       >
                         {row.relocationBadge.label}
-                      </span>
+                      </Tag>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {row.canRelocate && (
-                      <button
-                        type="button"
-                        disabled={busyAny}
-                        onClick={() => void handleRelocatePreview(row.id)}
-                        className={BUTTON}
-                      >
+                      <Button size="sm" disabled={busyAny} onClick={() => void handleRelocatePreview(row.id)}>
                         重新定位…
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       disabled={busyAny}
                       onClick={() => dispatch({ type: 'openRemoveConfirm', workspace: item })}
-                      className={DANGER_BUTTON}
                     >
                       移除…
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -1032,7 +1031,7 @@ function ProjectWorkspacesSection({
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <div className="flex items-center gap-1.5">
-                      <span className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
+                      <StatusDot state={TONE_TO_DOT[watchBadge.tone]} label={watchBadge.label} showLabel={false} />
                       <span className="text-muted">文件监听：</span>
                       <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>{watchBadge.label}</span>
                     </div>
@@ -1160,14 +1159,14 @@ function ProjectDangerZoneSection({
             查看本项目与应用数据区的存储占用，或在确认边界后彻底清除本项目在 durio 内的全部应用数据。
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          icon="refresh"
           disabled={state.loadingUsage || state.erasing}
           onClick={() => void loadStorageUsage()}
-          className={BUTTON}
         >
           {state.loadingUsage ? '正在统计…' : '刷新占用'}
-        </button>
+        </Button>
       </div>
 
       {/* 存储占用统计（票 149 AC2） */}
@@ -1232,14 +1231,15 @@ function ProjectDangerZoneSection({
               删除该项目在核心库、独占附件与派生目录中的全部记录并写入账本防止复活；绝不删除磁盘上的项目代码与全局配置。
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            size="sm"
+            icon="trash"
             disabled={state.loadingPreview || state.erasing}
             onClick={() => void handleOpenPreview()}
-            className={DANGER_BUTTON}
           >
             {state.loadingPreview ? '正在生成清除预演…' : '彻底清除项目应用内数据'}
-          </button>
+          </Button>
         </div>
 
         {state.previewError && (
@@ -1362,22 +1362,17 @@ function ProjectDangerZoneSection({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
+              <Button
+                variant="danger"
+                size="sm"
                 disabled={!dialog.canConfirm || state.erasing}
                 onClick={() => void handleConfirmErase()}
-                className={DANGER_BUTTON}
               >
                 {state.erasing ? '正在彻底清除…' : dialog.confirmLabel}
-              </button>
-              <button
-                type="button"
-                disabled={state.erasing}
-                onClick={() => dispatch({ type: 'cancelDialog' })}
-                className={BUTTON}
-              >
+              </Button>
+              <Button size="sm" disabled={state.erasing} onClick={() => dispatch({ type: 'cancelDialog' })}>
                 {dialog.cancelLabel}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -1791,14 +1786,9 @@ function ProjectInstructionsSection({
               </select>
             </label>
           )}
-          <button
-            type="button"
-            disabled={loading || Boolean(busyKey)}
-            onClick={() => void refresh()}
-            className={BUTTON}
-          >
+          <Button size="sm" icon="refresh" disabled={loading || Boolean(busyKey)} onClick={() => void refresh()}>
             {loading ? '正在刷新…' : '刷新清单'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -1818,16 +1808,20 @@ function ProjectInstructionsSection({
           <div className="rounded-lg border border-line bg-subtle p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[view.globalInstructions.tone]}`} />
+                <StatusDot
+                  state={TONE_TO_DOT[view.globalInstructions.tone]}
+                  label={view.globalInstructions.badge}
+                  showLabel={false}
+                />
                 <span className="font-medium text-primary">全局指令（应用顶层）</span>
                 <span className={`font-medium ${TONE_TEXT[view.globalInstructions.tone]}`}>
                   {view.globalInstructions.badge}
                 </span>
               </div>
               {onOpenGlobalInstructions && (
-                <button type="button" onClick={onOpenGlobalInstructions} className={BUTTON}>
-                  前往全局指令面板
-                </button>
+                <Button size="sm" icon="book" onClick={onOpenGlobalInstructions}>
+                  前往全局指令设置
+                </Button>
               )}
             </div>
             <p className="mt-1 text-body">{view.globalInstructions.statusNote}</p>
@@ -1870,16 +1864,14 @@ function ProjectInstructionsSection({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[file.tone]}`} />
-                      <span className="rounded border border-line bg-subtle px-1.5 py-0.5 text-[11px] text-muted">
-                        {file.loadOrderLabel}
-                      </span>
+                      <StatusDot state={TONE_TO_DOT[file.tone]} label={file.stateLabel} showLabel={false} />
+                      <Tag tone="outline">{file.loadOrderLabel}</Tag>
                       <span className="font-mono font-medium text-primary">{file.relPath}</span>
                       <span className={`font-medium ${TONE_TEXT[file.tone]}`}>{file.stateLabel}</span>
                       {file.truncatedBadge && (
-                        <span className="rounded border border-active/40 bg-subtle px-1.5 py-0.5 text-[11px] text-active">
+                        <Tag tone="outline" className="text-active">
                           {file.truncatedBadge}
-                        </span>
+                        </Tag>
                       )}
                     </div>
                     <label className="flex cursor-pointer items-center gap-1.5 text-body">
@@ -1964,13 +1956,13 @@ function ProjectInstructionsSection({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[rule.tone]}`} />
+                        <StatusDot state={TONE_TO_DOT[rule.tone]} label={rule.stateLabel} showLabel={false} />
                         <span className="font-mono font-medium break-all text-primary">{rule.relPath}</span>
                         <span className={`font-medium ${TONE_TEXT[rule.tone]}`}>{rule.stateLabel}</span>
                         {rule.truncatedBadge && (
-                          <span className="rounded border border-active/40 bg-subtle px-1.5 py-0.5 text-[11px] text-active">
+                          <Tag tone="outline" className="text-active">
                             {rule.truncatedBadge}
-                          </span>
+                          </Tag>
                         )}
                       </div>
                       {rule.toggleable ? (

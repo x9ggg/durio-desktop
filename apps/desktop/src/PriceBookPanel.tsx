@@ -14,6 +14,7 @@ import {
   type RateForm,
   type RuleForm,
 } from './priceBookView.ts';
+import { Button } from './ui/index.ts';
 
 /** 价格规则或汇率保存后在 window 上派发，Trace 据此重新读取。 */
 export const PRICE_BOOK_CHANGED = 'durio:price-book-changed';
@@ -60,7 +61,7 @@ export function PriceBookPanel({ saved }: { saved: SavedModelSettings | null | u
   const apply = applySaved(setNotice, setBook);
   const lines = priceBookLines(book);
   return (
-    <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 text-sm">
+    <div data-settings-subsection="price-book" className="mt-5 flex flex-col gap-3 border-t border-line pt-4 text-sm">
       <h3 className="font-semibold text-primary">参考价格与换算</h3>
       <p className="text-xs text-muted">
         由你维护的参考价格，只用于估算，不是服务商账单或实际扣款；订阅月费不分摊到请求。每次保存都追加新版本，旧版本不改写；
@@ -147,9 +148,9 @@ function PriceForm<F extends Record<string, string>>(props: {
         </label>
       ))}
       <span />
-      <button type="submit" className="w-fit rounded-md border border-line px-3 py-1 text-xs">
+      <Button type="submit" size="sm" className="w-fit">
         {props.submit}
-      </button>
+      </Button>
     </form>
   );
 }

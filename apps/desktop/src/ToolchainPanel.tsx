@@ -18,6 +18,7 @@ import {
   TOOLCHAIN_CHECKED,
   type ToolchainState,
 } from './toolchainView.ts';
+import { Button } from './ui/index.ts';
 import { noticeView } from './workspaceView.ts';
 
 export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLElement | null> } = {}) {
@@ -65,14 +66,15 @@ export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLEl
         随包的 Node 只供 durio 自身使用，不作为项目工具链；缺少工具时请自行安装，durio 不代装。
       </p>
       <div className="mt-3 flex items-center gap-3">
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
+          icon="refresh"
           onClick={() => void panel.discover()}
           disabled={shown.discover.disabled}
-          className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
           {shown.discover.label}
-        </button>
+        </Button>
         <p className={`text-sm break-all empty:hidden ${shown.notice.className}`}>{shown.notice.text}</p>
       </div>
       <Discovery view={shown.discovery} onToggle={panel.toggle} onConfirm={() => void panel.register()} />
@@ -161,14 +163,9 @@ function Discovery(props: {
       </ul>
       <Unusable tools={discovery.unusable} />
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={props.onConfirm}
-          disabled={confirm.disabled}
-          className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
-        >
+        <Button variant="primary" size="sm" onClick={props.onConfirm} disabled={confirm.disabled}>
           确认登记所选
-        </button>
+        </Button>
         <p className="text-sm text-muted empty:hidden">{confirm.problem}</p>
       </div>
     </div>

@@ -1,0 +1,272 @@
+/* Standalone Settings view, SettingsNav, SettingsSection/SettingRow, and .du-page layout (ticket 167; Proto 20). */
+
+.du-settings-shell {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.du-snav-pane {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex: none;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-2) var(--space-5);
+  box-sizing: border-box;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--line);
+}
+
+.du-snav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.du-snav-back {
+  align-self: flex-start;
+  margin: 0 var(--space-1);
+}
+
+.du-snav-t {
+  margin: var(--space-1) var(--space-3) 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--fg-primary);
+}
+
+.du-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.du-nav-h {
+  padding: var(--space-1) var(--space-3) 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--fg-faint);
+}
+
+.du-nav-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--layout-row);
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-body);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-nav-row:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.du-nav-row:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+.du-nav-row-on,
+.du-nav-row-on:hover {
+  background: var(--bg-selected);
+  color: var(--fg-primary);
+  font-weight: 500;
+}
+
+.du-snav-row .du-icon {
+  color: var(--fg-muted);
+}
+
+.du-snav-row.du-nav-row-on .du-icon {
+  color: var(--fg-primary);
+}
+
+.du-nav-t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- SettingsSection / SettingRow (Proto 20 680px content) ---------- */
+.du-settings-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.du-settings {
+  width: 100%;
+  max-width: var(--layout-settings);
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.du-settings-t {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+}
+
+.du-settings-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  margin-top: var(--space-1);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+.du-settings-note {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fg-muted);
+}
+
+.du-sset {
+  margin-top: var(--space-5);
+}
+
+.du-sset-t {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--fg-primary);
+}
+
+.du-sset-desc {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+.du-sset-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.du-srow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 var(--space-4);
+  padding: 14px 0;
+}
+
+.du-srow + .du-srow {
+  border-top: 1px solid var(--line);
+}
+
+.du-srow-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.du-srow-t {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--fg-primary);
+}
+
+.du-srow-d {
+  margin-top: 2px;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg-muted);
+}
+
+.du-srow-c {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.du-kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-primary);
+  white-space: nowrap;
+}
+
+/* ---------- Standalone 920px .du-page (ProjectPage / HistorySearchPanel) ---------- */
+.du-page {
+  width: 100%;
+  max-width: 920px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.du-page-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.du-page-ht {
+  flex: 1;
+  min-width: 0;
+}
+
+.du-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.du-filters .du-search {
+  flex: 1;
+  min-width: 220px;
+  height: 36px;
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/167-standalone-settings-project-history"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:42:07.701Z",
+  "finishedAt": "2026-12-02T19:42:07.843Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/settings/settings.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/settings",
+      "apps/desktop/src/shell/shellState.ts",
+      "apps/desktop/src/workbenchCommandView.ts",
+      "apps/desktop/src/searchView.ts",
+      "apps/desktop/src/monacoBinding.ts",
+      "apps/desktop/src/fileTreeView.ts"
+    ],
+    "expectedTests": [
+      "settings registry covers all 7 SETTINGS_SECTIONS in exact order with 1-to-1 nav groups and zero placeholders",
+      "panel.* workbench commands map deterministically to their corresponding settings sections",
+      "SettingsNav keyboard navigation supports ArrowDown/ArrowUp wrap-around, Home/End, and ignores unrelated keys",
+      "appearance description clearly communicates effective Custard/Husk theme and system-follow state",
+      "global instructions terminology table clearly separates 全局指令, 项目说明文件, 规则文件, and 工作目录权限规则",
+      "read-only shortcuts reference stays in exact parity with workbenchCommandView.ts and real keyboard handlers"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled Node; ticket #167 worktree"
+  },
+  "inputs": {
+    "apps/desktop/src/fileTreeView.ts": "0f5525edd4de4a5bcad05faa54aecd5b394d940f126fe75b6fcac18cc6e4d34d",
+    "apps/desktop/src/monacoBinding.ts": "48b77b78116e52231a8016a09b3d8f5f384cda5633637d3a5574d4ac0a03fd5b",
+    "apps/desktop/src/searchView.ts": "1a9cf757346688c28e1c6c9bf2b45b2c3a09f6709d6b91c70f98140574f4b7f3",
+    "apps/desktop/src/settings/index.ts": "42e5da96b57c2f81c728957c0ba84aa9ed0dc7c5ff93753ee1f9e1ea3518cb6b",
+    "apps/desktop/src/settings/settings.css": "8da0ceb3eb00e8a503eccb0837c8b381aab5e924f3cc99f53fe5f7bf108b08e0",
+    "apps/desktop/src/settings/settings.test.ts": "a51c000c6991c8b9e053746fde023e0a65ee09b08391a861feb71ea99a2d69d6",
+    "apps/desktop/src/settings/settingsModel.ts": "85030963eb76ca84120bf421f12411a6472eea8370fbaecb2c460697d76f8114",
+    "apps/desktop/src/settings/SettingsSection.tsx": "71fe64aada2f5ecdbc927f7da7d39dc0a4e3440d69e1b09e8a79e2cb5f163717",
+    "apps/desktop/src/settings/SettingsView.tsx": "e71fe4befb9e9680e89953a9f6a9f96498dfd8fad9dd5cdee17270fd578b7bb7",
+    "apps/desktop/src/settings/shortcutsData.ts": "8b67dbb60b95ea7225402dfd6ccd623c5001e52f8e34cbd838c2bd6ef9a31e76",
+    "apps/desktop/src/settings/viewsAlignment.test.ts": "023fba49105f1a3e17e3954c50028f57a8c602172f6568e41cd96a08d8b895c7",
+    "apps/desktop/src/shell/shellState.ts": "392e910eee68d784ff2988ac13d009c9456e468b68decc723e2f3fa5a5e6f4d1",
+    "apps/desktop/src/workbenchCommandView.ts": "e91bdcb2efb684d89f08d0ceb90b31dd3aaf0e3c1be1d57df06c99ef26df6b05"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/fileTreeView.ts": "0f5525edd4de4a5bcad05faa54aecd5b394d940f126fe75b6fcac18cc6e4d34d",
+    "apps/desktop/src/monacoBinding.ts": "48b77b78116e52231a8016a09b3d8f5f384cda5633637d3a5574d4ac0a03fd5b",
+    "apps/desktop/src/searchView.ts": "1a9cf757346688c28e1c6c9bf2b45b2c3a09f6709d6b91c70f98140574f4b7f3",
+    "apps/desktop/src/settings/index.ts": "42e5da96b57c2f81c728957c0ba84aa9ed0dc7c5ff93753ee1f9e1ea3518cb6b",
+    "apps/desktop/src/settings/settings.css": "8da0ceb3eb00e8a503eccb0837c8b381aab5e924f3cc99f53fe5f7bf108b08e0",
+    "apps/desktop/src/settings/settings.test.ts": "a51c000c6991c8b9e053746fde023e0a65ee09b08391a861feb71ea99a2d69d6",
+    "apps/desktop/src/settings/settingsModel.ts": "85030963eb76ca84120bf421f12411a6472eea8370fbaecb2c460697d76f8114",
+    "apps/desktop/src/settings/SettingsSection.tsx": "71fe64aada2f5ecdbc927f7da7d39dc0a4e3440d69e1b09e8a79e2cb5f163717",
+    "apps/desktop/src/settings/SettingsView.tsx": "e71fe4befb9e9680e89953a9f6a9f96498dfd8fad9dd5cdee17270fd578b7bb7",
+    "apps/desktop/src/settings/shortcutsData.ts": "8b67dbb60b95ea7225402dfd6ccd623c5001e52f8e34cbd838c2bd6ef9a31e76",
+    "apps/desktop/src/settings/viewsAlignment.test.ts": "023fba49105f1a3e17e3954c50028f57a8c602172f6568e41cd96a08d8b895c7",
+    "apps/desktop/src/shell/shellState.ts": "392e910eee68d784ff2988ac13d009c9456e468b68decc723e2f3fa5a5e6f4d1",
+    "apps/desktop/src/workbenchCommandView.ts": "e91bdcb2efb684d89f08d0ceb90b31dd3aaf0e3c1be1d57df06c99ef26df6b05"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "settings registry covers all 7 SETTINGS_SECTIONS in exact order with 1-to-1 nav groups and zero placeholders": "passed",
+    "panel.* workbench commands map deterministically to their corresponding settings sections": "passed",
+    "SettingsNav keyboard navigation supports ArrowDown/ArrowUp wrap-around, Home/End, and ignores unrelated keys": "passed",
+    "appearance description clearly communicates effective Custard/Husk theme and system-follow state": "passed",
+    "global instructions terminology table clearly separates 全局指令, 项目说明文件, 规则文件, and 工作目录权限规则": "passed",
+    "read-only shortcuts reference stays in exact parity with workbenchCommandView.ts and real keyboard handlers": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3d2c50dc667f7df1db3ba0f06082056561294302be16bcc028ba9ab1166120aa",
+    "stdout.txt": "7ae7f73806f722372876821ab6161625d5f6ba0491df7be50003e46e591a76d4",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

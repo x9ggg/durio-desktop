@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/167-standalone-settings-project-history"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:48:19.466Z",
+  "finishedAt": "2026-12-02T19:48:19.583Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/settings/viewsAlignment.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/settings/viewsAlignment.test.ts",
+      "apps/desktop/src/settings/SettingsView.tsx",
+      "apps/desktop/src/ProjectPage.tsx",
+      "apps/desktop/src/HistorySearchPanel.tsx",
+      "apps/desktop/src/ModelServicePanel.tsx"
+    ],
+    "expectedTests": [
+      "ProjectPage removes embedded second VerificationPanel while preserving data-section=\"verification\" entry and .du-page shell",
+      "HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts",
+      "SettingsView mounts all 7 real sections with PriceBookPanel, diagnosticsSlot, keyboard nav, and read-only shortcuts"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled Node; ticket #167 worktree"
+  },
+  "inputs": {
+    "apps/desktop/src/HistorySearchPanel.tsx": "9ec9b6812b1bf331661d4c93226cc8f7ed5ef3737f78fe3c8b57c090da9a7dc0",
+    "apps/desktop/src/ModelServicePanel.tsx": "36012a666c8c28574402c8d3a65b8b85b08ce3fa6a2ba2331e38f3e517d6c551",
+    "apps/desktop/src/ProjectPage.tsx": "d06affae9c243c05469c80158785ea71094d383f9a5caa7791bd60904ce5b252",
+    "apps/desktop/src/settings/SettingsView.tsx": "1b61b223c766085af3afc6cd9998892537f48b09910dbbc4137eaa3d770aceaa",
+    "apps/desktop/src/settings/viewsAlignment.test.ts": "de2fe2d6740a7dfe5f07038d63abc372a59499bcffdc997260535c6524515c61"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/HistorySearchPanel.tsx": "9ec9b6812b1bf331661d4c93226cc8f7ed5ef3737f78fe3c8b57c090da9a7dc0",
+    "apps/desktop/src/ModelServicePanel.tsx": "36012a666c8c28574402c8d3a65b8b85b08ce3fa6a2ba2331e38f3e517d6c551",
+    "apps/desktop/src/ProjectPage.tsx": "d06affae9c243c05469c80158785ea71094d383f9a5caa7791bd60904ce5b252",
+    "apps/desktop/src/settings/SettingsView.tsx": "1b61b223c766085af3afc6cd9998892537f48b09910dbbc4137eaa3d770aceaa",
+    "apps/desktop/src/settings/viewsAlignment.test.ts": "de2fe2d6740a7dfe5f07038d63abc372a59499bcffdc997260535c6524515c61"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "ProjectPage removes embedded second VerificationPanel while preserving data-section=\"verification\" entry and .du-page shell": "passed",
+    "HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts": "passed",
+    "SettingsView mounts all 7 real sections with PriceBookPanel, diagnosticsSlot, keyboard nav, and read-only shortcuts": "passed"
+  },
+  "artifacts": {
+    "plan.json": "43c40e40ee3d64ec7463f36bdb9aed370e882945bb94d1b2ad8ef8ecaf2e9c63",
+    "stdout.txt": "9c45b5cf1c99ff463bfdbd32eb491558406c48164aac25ad26b65cb300f75124",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

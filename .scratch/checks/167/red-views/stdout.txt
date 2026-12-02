@@ -1,0 +1,2572 @@
+TAP version 13
+# Subtest: ProjectPage removes embedded second VerificationPanel while preserving data-section="verification" entry and .du-page shell
+not ok 1 - ProjectPage removes embedded second VerificationPanel while preserving data-section="verification" entry and .du-page shell
+  ---
+  duration_ms: 1.045459
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381/apps/desktop/src/settings/viewsAlignment.test.ts:7:1'
+  failureType: 'testCodeFailure'
+  error: 'ProjectPage must not import VerificationPanel (single VerificationPanel lives in workbench right panel)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    // 项目页（票 144、145、148、149；规格 141 §1.4／§2.1／§2.5、Q3／Q4／Q6）：
+    // - 项目名编辑（调用宿主 `rename_project`）
+    // - 带来源文件与识别时间的只读识别摘要（明确注明「识别出的包管理器将作为 Agent 安装依赖的默认选择」）
+    // - 清单文件经 `FileWatch` 变更后通过 `watchCoalesce` 自动刷新
+    // - 监听状态（监听中 / 正在重新同步 / 不可用原因）
+    // - 验证命令分节入口（复用既有 VerificationPanel）
+    // - 「工作目录」分节：列出全部未移除 Workspace（路径、可用性／TCC、Git 分支摘要、监听状态、按 Workspace 说明文件开关），
+    //   完整集成添加（票 145）、重复项目披露切换、不可用重新定位（Q3 预演＋确认）与软移除（票 149，Q6 活跃执行拒绝）
+    // - 「危险区」分节：展示 `storage_usage` 项目＋全局占用分解，与「彻底清除项目应用内数据」预演／确认／执行流
+    //   （明确删／不删范围、共享附件提示、应用内副本逐份勾选且默认全不勾、诚实披露外部副本／Time Machine／非安全擦除）
+    import { invoke } from '@tauri-apps/api/core';
+    import { listen } from '@tauri-apps/api/event';
+    import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+    import {
+      EVENT_FILE_WATCH,
+      type AddWorkspace,
+      type EraseProjectOutcome,
+      type FileWatchEvent,
+      type GitTreeStatus,
+      type ProjectErasurePreview,
+      type ProjectIdentification,
+      type ProjectView,
+      type ProjectWatchState,
+      type ProjectWorkspaceView,
+      type RelocateWorkspace,
+      type RemoveWorkspace,
+      type ResyncCause,
+      type StorageUsage,
+      type WorkspaceInstructionsView,
+    } from '@durio/protocol';
+    import type { Editor } from './editorView.ts';
+    import { workspaceRootLabels } from './fileTreeView.ts';
+    import { isInstructionWatchEvent, projectWorkspaceInstructions } from './instructionsManagementView.ts';
+    import { LITERAL } from './literalInput.ts';
+    import {
+      confirmProjectErasure,
+      describeStorageUsage,
+      initialProjectErasureState,
+      projectCopyChoice,
+      reduceProjectErasure,
+    } from './projectErasureView.ts';
+    import {
+      applyFileWatchEventToResyncCauses,
+      buildProjectIdentificationView,
+      clearRecoveredFailedResyncCauses,
+      clearSettledResyncCauses,
+      createProjectIdentificationFeed,
+      describeWatchStatus,
+      type ProjectWatchStatus,
+      resolveProjectWatchStatuses,
+      submitProjectRename,
+      type ViewTone,
+      type WorkspaceIdentificationView,
+      watchStatusesFromProjectWatch,
+    } from './projectIdentificationView.ts';
+    import { VerificationPanel } from './VerificationPanel.tsx';
+    import {
+      describeInstructionsToggle,
+      describeProjectWorkspace,
+      describeWorkspaceGitSummary,
+      describeWorkspaceWatchState,
+      initialWorkspaceManagementState,
+      reduceWorkspaceManagement,
+      WORKSPACE_INSTRUCTIONS_CHANGED,
+    } from './workspaceManagementView.ts';
+    
+    const BUTTON = 'rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle disabled:opacity-40';
+    const DANGER_BUTTON =
+      'rounded-md border border-err/50 px-2.5 py-1 text-xs font-medium text-err hover:bg-err/10 disabled:opacity-40';
+    const TONE_TEXT: Record<ViewTone, string> = {
+      ok: 'text-ok',
+      err: 'text-err',
+      active: 'text-active',
+      muted: 'text-muted',
+    };
+    const TONE_DOT: Record<ViewTone, string> = {
+      ok: 'bg-ok',
+      err: 'bg-err',
+      active: 'bg-active',
+      muted: 'bg-muted',
+    };
+    
+    export type ProjectPageProps = {
+      /** 当前展示的项目视图；无项目时展示明确空态。 */
+      project: ProjectView | null | undefined;
+      /** 可选：由外层工作台传入的汇总文件监听状态（完整保留 `watching` / `resyncing` / `partial` / `unavailable`）；未传任何外层监听状态时由项目页统一通过 `watch_project` 获取。 */
+      watchStatus?: ProjectWatchStatus;
+      /** 可选：由外层工作台传入的按 Workspace 文件监听状态（完整保留 `watching` / `resyncing` / `partial` / `unavailable`）。 */
+      watchStatusesByWorkspace?: Record<string, ProjectWatchStatus>;
+      /** 可选：编辑器句柄；提供时在「验证命令」分节直接复用既有 `VerificationPanel`。 */
+      editor?: Editor;
+      /** 项目重命名成功后的回调，便于工作台同步侧栏名称与窗口标题。 */
+      onProjectRenamed?: (updated: ProjectView) => void;
+      /** 工作目录发生添加、重新定位、说明文件开关变更或移除后的回调，便于工作台刷新项目视图。 */
+      onProjectChanged?: () => void | Promise<void>;
+      /** 切换项目内当前选定工作目录的回调。 */
+      onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+      /** 重复目录归属其他活动项目时的切换回调。 */
+      onSwitchProject?: (projectId: string) => void | Promise<void>;
+      /** 重复目录归属已归档项目时的「恢复并切换」回调。 */
+      onUnarchiveProject?: (projectId: string) => void | Promise<void>;
+      /** 彻底清除项目应用内数据完成后的回调（宿主已切换或清空当前项目）。 */
+      onProjectErased?: (outcome: Extract<EraseProjectOutcome, { outcome: 'erased' }>) => void | Promise<void>;
+      /** 可选：跳转到工作台 Verification 面板的入口回调。 */
+      onOpenVerification?: () => void;
+      /** 可选：跳转到顶层全局「指令」面板的入口回调（票 155）。 */
+      onOpenGlobalInstructions?: () => void;
+      /** 可选：顶层全局指令保存后的修订号，用于自动刷新「说明文件与规则」摘要（票 155）。 */
+      globalInstructionsRevision?: number;
+      /** 可选：打开「克隆仓库…」对话框的入口回调（票 159）。 */
+      onCloneRepository?: () => void;
+      /** 可选：外部入口（如命令面板 `>`）请求触发当前项目的「添加工作目录…」流程（票 160）。 */
+      addWorkspaceRequest?: { projectId: string; seq: number };
+      /** 通知外层已消费该次 `addWorkspaceRequest`，避免切换视图重挂后重复弹出目录选择器。 */
+      onAddWorkspaceRequestHandled?: (seq: number) => void;
+      /** 可选：覆盖内置「工作目录」分节内容（便于测试或外层定制）。 */
+      workspacesSection?: ReactNode;
+      /** 可选：覆盖内置「危险区」分节内容（便于测试或外层定制）。 */
+      dangerZoneSection?: ReactNode;
+    };
+    
+    export function ProjectPage({
+      project,
+      watchStatus: externalWatchStatus,
+      watchStatusesByWorkspace: externalWatchStatusesByWorkspace,
+      editor,
+      onProjectRenamed,
+      onProjectChanged,
+      onSelectWorkspace,
+      onSwitchProject,
+      onUnarchiveProject,
+      onProjectErased,
+      onOpenVerification,
+      onOpenGlobalInstructions,
+      globalInstructionsRevision = 0,
+      onCloneRepository,
+      addWorkspaceRequest,
+      onAddWorkspaceRequestHandled,
+      workspacesSection,
+      dangerZoneSection,
+    }: ProjectPageProps) {
+      const projectId = project?.project.id;
+      const projectName = project?.project.name ?? '';
+      const workspacesKey = project
+        ? project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}`).join('|')
+        : '';
+      const projectRef = useRef(project);
+      projectRef.current = project;
+      const mountedRef = useRef(true);
+      const renameTokenRef = useRef(0);
+      const prevExternalByWorkspaceRef = useRef<Record<string, ProjectWatchStatus> | undefined>(undefined);
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+        };
+      }, []);
+    
+      const [identification, setIdentification] = useState<ProjectIdentification | null | undefined>(
+        project ? undefined : null,
+      );
+      const [loadError, setLoadError] = useState<string>();
+      const [standaloneWatchByWorkspace, setStandaloneWatchByWorkspace] = useState<Record<string, ProjectWatchStatus>>({});
+      const [standaloneWatchError, setStandaloneWatchError] = useState<string>();
+      const [resyncCauseByWorkspace, setResyncCauseByWorkspace] = useState<Record<string, ResyncCause>>({});
+      const [editingName, setEditingName] = useState(false);
+      const [nameDraft, setNameDraft] = useState(projectName);
+      const [savingName, setSavingName] = useState(false);
+      const [renameNotice, setRenameNotice] = useState<{ tone: ViewTone; text: string }>();
+      const [storageRevision, setStorageRevision] = useState(0);
+    
+      useEffect(() => {
+        renameTokenRef.current += 1;
+        setEditingName(false);
+        setSavingName(false);
+        setRenameNotice(undefined);
+        setNameDraft(projectRef.current?.project.name ?? '');
+        setIdentification(projectId ? undefined : null);
+        setLoadError(undefined);
+        setStorageRevision(0);
+        setStandaloneWatchByWorkspace({});
+        setStandaloneWatchError(undefined);
+        setResyncCauseByWorkspace({});
+        prevExternalByWorkspaceRef.current = undefined;
+      }, [projectId]);
+    
+      useEffect(() => {
+        if (!editingName) setNameDraft(projectName);
+      }, [editingName, projectName]);
+    
+      // 若外层按目录监听状态明确从 unavailable 恢复为 watching，则清除该目录本地残留的 failed 覆盖。
+      useEffect(() => {
+        const prev = prevExternalByWorkspaceRef.current;
+        prevExternalByWorkspaceRef.current = externalWatchStatusesByWorkspace;
+        if (!prev || !externalWatchStatusesByWorkspace) return;
+        const recovered: string[] = [];
+        for (const [id, status] of Object.entries(externalWatchStatusesByWorkspace)) {
+          if (prev[id]?.kind === 'unavailable' && status.kind === 'watching') {
+            recovered.push(id);
+          }
+        }
+        if (recovered.length > 0) {
+          setResyncCauseByWorkspace((current) => clearRecoveredFailedResyncCauses(current, recovered));
+        }
+      }, [externalWatchStatusesByWorkspace]);
+    
+      const onIdentifySuccess = useCallback((value: ProjectIdentification) => {
+        setIdentification(value);
+        setLoadError(undefined);
+      }, []);
+    
+      const onIdentifyError = useCallback((error: unknown) => {
+        setLoadError(`项目识别失败：${String(error)}`);
+      }, []);
+    
+      const onRefreshSettled = useCallback(() => {
+        setResyncCauseByWorkspace(clearSettledResyncCauses);
+      }, []);
+    
+      const feed = useMemo(() => {
+        const current = projectRef.current;
+        if (!projectId || !current) return undefined;
+        void workspacesKey;
+        return createProjectIdentificationFeed({
+          project: current,
+          identify: (id) => invoke<ProjectIdentification>('identify_project', { projectId: id }),
+          onUpdate: onIdentifySuccess,
+          onError: onIdentifyError,
+          onRefreshSettled,
+        });
+      }, [projectId, workspacesKey, onIdentifySuccess, onIdentifyError, onRefreshSettled]);
+    
+      const hasExternalWatch = externalWatchStatus !== undefined || externalWatchStatusesByWorkspace !== undefined;
+      useEffect(() => {
+        if (!feed || !projectId) {
+          setIdentification(null);
+          setLoadError(undefined);
+          return;
+        }
+        let active = true;
+        feed.refresh();
+    
+        if (!hasExternalWatch) {
+          // 统一经 `watch_project` 监听项目全部可用工作目录，绝不再调用单根 `watch_workspace` 卸载兄弟监听器。
+          void invoke<ProjectWatchState>('watch_project', { projectId }).then(
+            (projectWatch) => {
+              if (!active) return;
+              const projected = watchStatusesFromProjectWatch(projectWatch);
+              setStandaloneWatchByWorkspace(projected.byWorkspace);
+              setStandaloneWatchError(undefined);
+              const recovered = Object.entries(projected.byWorkspace)
+                .filter(([, entry]) => entry.kind === 'watching')
+                .map(([id]) => id);
+              if (recovered.length > 0) {
+                setResyncCauseByWorkspace((prev) => clearRecoveredFailedResyncCauses(prev, recovered));
+              }
+            },
+            (error: unknown) => {
+              if (!active) return;
+              setStandaloneWatchByWorkspace({});
+              setStandaloneWatchError(String(error));
+            },
+          );
+        }
+    
+        const subscription = listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => {
+          if (!active) return;
+          setResyncCauseByWorkspace((prev) => applyFileWatchEventToResyncCauses(prev, projectRef.current, payload));
+          feed.fileEvent(payload);
+        });
+    
+        return () => {
+          active = false;
+          feed.cancel();
+          void subscription.then(
+            (unlisten) => unlisten(),
+            () => {},
+          );
+        };
+      }, [feed, projectId, hasExternalWatch]);
+    
+      // 唯一事实来源：先合并每目录监听状态，再由此聚合页面顶部横幅状态，确保顶部横幅与各目录行永不矛盾。
+      const resolvedWatch = useMemo(() => {
+        const workspaceIds = project?.workspaces.map((w) => w.workspace.id) ?? [];
+        const baseByWorkspace = hasExternalWatch
+          ? externalWatchStatusesByWorkspace
+          : standaloneWatchError !== undefined
+            ? undefined
+            : standaloneWatchByWorkspace;
+        const fallbackStatus: ProjectWatchStatus | undefined = hasExternalWatch
+          ? externalWatchStatus
+          : standaloneWatchError !== undefined
+            ? { kind: 'unavailable', detail: standaloneWatchError }
+            : undefined;
+        return resolveProjectWatchStatuses({
+          workspaceIds,
+          baseByWorkspace,
+          fallbackStatus,
+          resyncCauseByWorkspace,
+        });
+      }, [
+        project?.workspaces,
+        hasExternalWatch,
+        externalWatchStatus,
+        externalWatchStatusesByWorkspace,
+        standaloneWatchByWorkspace,
+        standaloneWatchError,
+        resyncCauseByWorkspace,
+      ]);
+    
+      const handleWorkspacesMutated = useCallback(async () => {
+        setStorageRevision((n) => n + 1);
+        feed?.refresh();
+        await onProjectChanged?.();
+      }, [feed, onProjectChanged]);
+    
+      const handleRenameSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!project || savingName) return;
+        const submittedProjectId = project.project.id;
+        const token = ++renameTokenRef.current;
+        setSavingName(true);
+        setRenameNotice(undefined);
+        const result = await submitProjectRename(
+          (id, name) => invoke<ProjectView>('rename_project', { projectId: id, name }),
+          submittedProjectId,
+          nameDraft,
+        );
+        if (!mountedRef.current) return;
+        const stillCurrent = renameTokenRef.current === token && projectRef.current?.project.id === submittedProjectId;
+        if (!result.ok) {
+          if (stillCurrent) {
+            setSavingName(false);
+            setRenameNotice({ tone: 'err', text: result.error });
+          }
+          return;
+        }
+        onProjectRenamed?.(result.project);
+        if (!stillCurrent) return;
+        setSavingName(false);
+        setEditingName(false);
+        setNameDraft(result.project.project.name);
+        setRenameNotice({ tone: 'ok', text: `已将项目重命名为「${result.project.project.name}」。` });
+        feed?.refresh();
+      };
+    
+      if (!project) {
+        return (
+          <section aria-label="项目页" className="rounded-xl border border-line bg-raised p-5">
+            <h2 className="text-[15px] font-semibold text-primary">项目</h2>
+            <p className="mt-2 text-sm text-muted">尚未选择项目。打开一个文件夹后可在此查看项目识别与配置。</p>
+          </section>
+        );
+      }
+    
+      const view = buildProjectIdentificationView(identification);
+      const watchBadge = describeWatchStatus(resolvedWatch.status);
+    
+      return (
+        <section aria-label="项目页" className="flex flex-col gap-5">
+          {/* 项目概览与名称编辑 */}
+          <section className="rounded-xl border border-line bg-raised p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {editingName ? (
+                <form className="flex flex-1 flex-wrap items-center gap-2" onSubmit={(e) => void handleRenameSubmit(e)}>
+                  <input
+                    aria-label="项目名称"
+                    {...LITERAL}
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    disabled={savingName}
+                    className="min-w-48 flex-1 rounded-md border border-line bg-base px-2.5 py-1 text-sm text-primary"
+                  />
+                  <button type="submit" disabled={savingName} className={BUTTON}>
+                    {savingName ? '正在保存…' : '保存名称'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingName}
+                    onClick={() => {
+                      setEditingName(false);
+                      setNameDraft(project.project.name);
+                      setRenameNotice(undefined);
+                    }}
+                    className={BUTTON}
+                  >
+                    取消
+                  </button>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold text-primary">{project.project.name}</h2>
+                  <button type="button" onClick={() => setEditingName(true)} className={BUTTON}>
+                    重命名
+                  </button>
+                </div>
+              )}
+              <button type="button" onClick={() => feed?.refresh()} className={BUTTON}>
+                重新识别
+              </button>
+            </div>
+    
+            <p role="status" className={`mt-2 text-xs empty:hidden ${TONE_TEXT[renameNotice?.tone ?? 'ok']}`}>
+              {renameNotice?.text ?? ''}
+            </p>
+    
+            {/* 文件监听状态 */}
+            <div className="mt-3 flex items-start gap-2 rounded-md bg-subtle px-3 py-2 text-xs">
+              <span className={`mt-1 size-2 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
+              <div className="flex flex-col gap-0.5">
+                <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>文件监听 · {watchBadge.label}</span>
+                <span className="text-muted">{watchBadge.detail}</span>
+              </div>
+            </div>
+          </section>
+    
+          {/* 项目识别摘要 */}
+          <section aria-label="项目识别摘要" className="rounded-xl border border-line bg-raised p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-[15px] font-semibold text-primary">项目识别</h3>
+              {view.identifiedAtText && <span className="text-xs text-muted">最近识别：{view.identifiedAtText}</span>}
+            </div>
+            <p className="mt-1 text-xs text-muted">{view.readOnlyNote}</p>
+            <p className="mt-2 rounded-md bg-subtle px-3 py-2 text-xs text-body">{view.packageManagerNote}</p>
+            <p role="alert" className="mt-2 text-xs break-all text-err empty:hidden">
+              {loadError}
+            </p>
+            {view.emptyMessage && <p className="mt-3 text-sm text-muted">{view.emptyMessage}</p>}
+            <div className="mt-3 flex flex-col gap-4">
+              {view.workspaces.map((ws) => (
+                <WorkspaceIdentificationCard key={ws.workspaceId} workspace={ws} />
+              ))}
+            </div>
+          </section>
+    
+          {/* 验证命令分节入口（复用既有 Verification 面板） */}
+          <section
+            aria-label="验证命令"
+            data-section="verification"
+            className="rounded-xl border border-line bg-raised p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-[15px] font-semibold text-primary">验证命令</h3>
+                <p className="mt-1 text-xs text-muted">
+                  与工作台 Verification 面板共用同一份发现与调整结果，包管理器判断同源。
+                </p>
+              </div>
+              {onOpenVerification && (
+                <button type="button" onClick={onOpenVerification} className={BUTTON}>
+                  打开 Verification 面板
+                </button>
+              )}
+            </div>
+            {editor ? (
+              <div className="mt-3">
+                <VerificationPanel workspace={project.activeWorkspace} project={project} editor={editor} />
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-muted">在工作台 Verification 面板中可查看与调整本项目的验证命令及证据。</p>
+            )}
+          </section>
+    
+          {/* 说明文件与规则管理分节（票 155）：全局指令直达、Workspace 总开关、根说明文件优先级与按文件启停、按需说明文件及票 156 规则预留槽 */}
+          <section
+            aria-label="说明文件与规则"
+            data-section="instructions"
+            className="rounded-xl border border-line bg-raised p-5"
+          >
+            <ProjectInstructionsSection
+              key={project.project.id}
+              project={project}
+              globalInstructionsRevision={globalInstructionsRevision}
+              onOpenGlobalInstructions={onOpenGlobalInstructions}
+              onWorkspaceMasterChanged={handleWorkspacesMutated}
+            />
+          </section>
+    
+          {/* 工作目录分节（票 145、148、149）：添加／重复归属切换／重定位（Q3）／说明文件开关／移除（Q6） */}
+          <section aria-label="工作目录" data-section="workspaces" className="rounded-xl border border-line bg-raised p-5">
+            {workspacesSection ? (
+              <>
+                <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
+                {workspacesSection}
+              </>
+            ) : (
+              <ProjectWorkspacesSection
+                key={project.project.id}
+                project={project}
+                watchStatusesByWorkspace={resolvedWatch.byWorkspace}
+                onWorkspacesMutated={handleWorkspacesMutated}
+                onSelectWorkspace={onSelectWorkspace}
+                onSwitchProject={onSwitchProject}
+                onUnarchiveProject={onUnarchiveProject}
+                onCloneRepository={onCloneRepository}
+                addWorkspaceRequest={addWorkspaceRequest}
+                onAddWorkspaceRequestHandled={onAddWorkspaceRequestHandled}
+              />
+            )}
+          </section>
+    
+          {/* 危险区分节（票 149、Q4／Q6）：存储占用分解与彻底清除项目应用内数据 */}
+          <section aria-label="危险区" data-section="danger-zone" className="rounded-xl border border-line bg-raised p-5">
+            {dangerZoneSection ? (
+              <>
+                <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
+                {dangerZoneSection}
+              </>
+            ) : (
+              <ProjectDangerZoneSection
+                key={project.project.id}
+                project={project}
+                refreshRevision={storageRevision}
+                onProjectErased={onProjectErased}
+              />
+            )}
+          </section>
+        </section>
+      );
+    }
+    
+    type GitSummaryMap = Record<string, { status?: GitTreeStatus; error?: string }>;
+    
+    function ProjectWorkspacesSection({
+      project,
+      watchStatusesByWorkspace,
+      onWorkspacesMutated,
+      onSelectWorkspace,
+      onSwitchProject,
+      onUnarchiveProject,
+      onCloneRepository,
+      addWorkspaceRequest,
+      onAddWorkspaceRequestHandled,
+    }: {
+      project: ProjectView;
+      watchStatusesByWorkspace: Record<string, ProjectWatchStatus>;
+      onWorkspacesMutated: () => Promise<void>;
+      onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+      onSwitchProject?: (projectId: string) => void | Promise<void>;
+      onUnarchiveProject?: (projectId: string) => void | Promise<void>;
+      onCloneRepository?: () => void;
+      addWorkspaceRequest?: { projectId: string; seq: number };
+      onAddWorkspaceRequestHandled?: (seq: number) => void;
+    }) {
+      const projectId = project.project.id;
+      const externalWorkspacesKey = [
+        project.project.activeWorkspaceId ?? '',
+        ...project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`),
+      ].join('|');
+      const [state, dispatch] = useReducer(reduceWorkspaceManagement, undefined, () => initialWorkspaceManagementState());
+      const [loading, setLoading] = useState(true);
+      const [listError, setListError] = useState<string>();
+      const [gitByWorkspace, setGitByWorkspace] = useState<GitSummaryMap>({});
+      const mountedRef = useRef(true);
+      const loadEpochRef = useRef(0);
+      const actionEpochRef = useRef(0);
+      const skipNextSyncRef = useRef(false);
+      const sectionRef = useRef<HTMLDivElement>(null);
+      const handledAddSeqRef = useRef(0);
+      const handleAddWorkspaceRef = useRef<() => Promise<void>>(async () => {});
+    
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+        };
+      }, []);
+    
+      const refreshWorkspaces = useCallback(async () => {
+        const epoch = ++loadEpochRef.current;
+        setLoading(true);
+        setListError(undefined);
+        try {
+          const items = await invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId });
+          if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+          dispatch({ type: 'setWorkspaces', workspaces: items });
+          setLoading(false);
+    
+          // 并行读取每个可用 Workspace 的 Git 分支摘要（单目录失败不影响其他目录）。
+          const availableItems = items.filter((item) => item.directory.state === 'available');
+          const gitEntries = await Promise.all(
+            availableItems.map(async (item) => {
+              try {
+                const status = await invoke<GitTreeStatus>('git_tree_status', { workspaceId: item.workspace.id });
+                return [item.workspace.id, { status }] as const;
+              } catch (error: unknown) {
+                return [item.workspace.id, { error: String(error) }] as const;
+              }
+            }),
+          );
+          if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+          const nextGit: GitSummaryMap = {};
+          for (const [id, entry] of gitEntries) {
+            nextGit[id] = entry;
+          }
+          setGitByWorkspace(nextGit);
+        } catch (error: unknown) {
+          if (!mountedRef.current || loadEpochRef.current !== epoch) return;
+          setLoading(false);
+          setListError(`无法读取工作目录列表：${String(error)}`);
+        }
+      }, [projectId]);
+    
+      useEffect(() => {
+        void externalWorkspacesKey;
+        void refreshWorkspaces();
+      }, [refreshWorkspaces, externalWorkspacesKey]);
+    
+      useEffect(() => {
+        const onInstructionsChanged = () => {
+          if (skipNextSyncRef.current) {
+            skipNextSyncRef.current = false;
+            return;
+          }
+          void refreshWorkspaces();
+        };
+        window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onInstructionsChanged);
+        return () => {
+          window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onInstructionsChanged);
+        };
+      }, [refreshWorkspaces]);
+    
+      const busyAny = state.busy !== 'idle';
+    
+      const handleSelectWorkspace = async (workspaceId: string, workspaceName: string) => {
+        if (busyAny) return;
+        const token = ++actionEpochRef.current;
+        dispatch({ type: 'beginSelectWorkspace', workspaceId });
+        try {
+          if (onSelectWorkspace) {
+            const result = await onSelectWorkspace(workspaceId);
+            if (!mountedRef.current || actionEpochRef.current !== token) return;
+            if (result === false) {
+              dispatch({ type: 'failSelectWorkspace', error: '请检查工作目录状态后重试' });
+              return;
+            }
+          } else {
+            await invoke<ProjectView>('select_workspace', { workspaceId });
+            if (!mountedRef.current || actionEpochRef.current !== token) return;
+          }
+          dispatch({ type: 'finishSelectWorkspace', workspaceId, workspaceName });
+          await refreshWorkspaces();
+          if (!onSelectWorkspace) {
+            await onWorkspacesMutated();
+          }
+        } catch (error: unknown) {
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'failSelectWorkspace', error });
+        }
+      };
+    
+      const handleAddWorkspace = async () => {
+        if (busyAny) return;
+        const token = ++actionEpochRef.current;
+        dispatch({ type: 'beginAdd' });
+        try {
+          const outcome = await invoke<AddWorkspace>('add_workspace', { projectId });
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'finishAdd', outcome });
+          if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+            await refreshWorkspaces();
+            await onWorkspacesMutated();
+          }
+        } catch (error: unknown) {
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'failAdd', error });
+        }
+      };
+      handleAddWorkspaceRef.current = handleAddWorkspace;
+    
+      useEffect(() => {
+        if (!addWorkspaceRequest || addWorkspaceRequest.projectId !== projectId) return;
+        if (handledAddSeqRef.current === addWorkspaceRequest.seq) return;
+        handledAddSeqRef.current = addWorkspaceRequest.seq;
+        onAddWorkspaceRequestHandled?.(addWorkspaceRequest.seq);
+        sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        void handleAddWorkspaceRef.current();
+      }, [addWorkspaceRequest, onAddWorkspaceRequestHandled, projectId]);
+    
+      const handleRelocatePreview = async (workspaceId: string) => {
+        if (busyAny) return;
+        const token = ++actionEpochRef.current;
+        dispatch({ type: 'beginRelocatePreview' });
+        try {
+          const outcome = await invoke<RelocateWorkspace>('relocate_workspace', { workspaceId, confirm: null });
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'finishRelocatePreview', outcome });
+        } catch (error: unknown) {
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'failRelocate', error });
+        }
+      };
+    
+      const handleRelocateConfirm = async () => {
+        const dialog = state.relocateDialog;
+        if (!dialog || busyAny) return;
+        const token = ++actionEpochRef.current;
+        dispatch({ type: 'beginRelocateConfirm' });
+        try {
+          const outcome = await invoke<RelocateWorkspace>('relocate_workspace', {
+            workspaceId: dialog.workspaceId,
+            confirm: dialog.confirmation,
+          });
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'finishRelocateConfirm', outcome });
+          if (outcome.outcome === 'relocated') {
+            await refreshWorkspaces();
+            await onWorkspacesMutated();
+          }
+        } catch (error: unknown) {
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'failRelocate', error });
+        }
+      };
+    
+      const handleToggleInstructions = async (workspaceId: string, enabled: boolean) => {
+        if (busyAny) return;
+        const token = ++actionEpochRef.current;
+        dispatch({ type: 'beginToggleInstructions', workspaceId });
+        try {
+          const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+            workspaceId,
+            enabled,
+          });
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'finishToggleInstructions', updated });
+          skipNextSyncRef.current = true;
+          window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
+          await onWorkspacesMutated();
+        } catch (error: unknown) {
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'failToggleInstructions', error });
+        }
+      };
+    
+      const handleRemoveConfirm = async () => {
+        const dialog = state.removeDialog;
+        if (!dialog || busyAny) return;
+        const token = ++actionEpochRef.current;
+        dispatch({ type: 'beginRemove' });
+        try {
+          const outcome = await invoke<RemoveWorkspace>('remove_workspace', { workspaceId: dialog.workspaceId });
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'finishRemove', outcome });
+          if (outcome.outcome === 'removed') {
+            await refreshWorkspaces();
+            await onWorkspacesMutated();
+          }
+        } catch (error: unknown) {
+          if (!mountedRef.current || actionEpochRef.current !== token) return;
+          dispatch({ type: 'failRemove', error });
+        }
+      };
+    
+      return (
+        <div ref={sectionRef} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
+              <p className="mt-0.5 text-xs text-muted">
+                管理本项目下的全部活动工作目录；移除工作目录会保留历史记录且绝不触碰磁盘文件。
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={busyAny} onClick={() => void handleAddWorkspace()} className={BUTTON}>
+                {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
+              </button>
+              {onCloneRepository && (
+                <button type="button" disabled={busyAny} onClick={onCloneRepository} className={BUTTON}>
+                  克隆仓库…
+                </button>
+              )}
+              <button type="button" disabled={loading} onClick={() => void refreshWorkspaces()} className={BUTTON}>
+                刷新列表
+              </button>
+            </div>
+          </div>
+    
+          {listError && (
+            <p role="alert" className="text-xs break-all text-err">
+              {listError}
+            </p>
+          )}
+          {state.notice && (
+            <p role="status" className={`text-xs break-all ${TONE_TEXT[state.notice.tone]}`}>
+              {state.notice.text}
+            </p>
+          )}
+          {state.removeWarnings && state.removeWarnings.length > 0 && (
+            <div role="status" className="rounded-md border border-line bg-subtle px-3 py-2 text-xs text-active">
+              <p className="font-medium">移除后目录清理提示</p>
+              <ul className="mt-1 list-disc pl-4">
+                {state.removeWarnings.map((warning) => (
+                  <li key={warning} className="break-all">
+                    {warning}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+    
+          {/* 目录已归属其他项目的披露卡片（票 145） */}
+          {state.duplicateOwner && (
+            <div role="alert" className="rounded-lg border border-line bg-subtle p-3 text-xs">
+              <p className="font-medium text-primary">{state.duplicateOwner.title}</p>
+              <p className="mt-1 text-body">{state.duplicateOwner.description}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {state.duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    onClick={() => {
+                      const id = state.duplicateOwner?.ownerProjectId;
+                      dispatch({ type: 'dismissDuplicateOwner' });
+                      if (id) void onSwitchProject(id);
+                    }}
+                  >
+                    {state.duplicateOwner.actionLabel}
+                  </button>
+                )}
+                {state.duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    onClick={() => {
+                      const id = state.duplicateOwner?.ownerProjectId;
+                      dispatch({ type: 'dismissDuplicateOwner' });
+                      if (id) void onUnarchiveProject(id);
+                    }}
+                  >
+                    {state.duplicateOwner.actionLabel}
+                  </button>
+                )}
+                <button type="button" className={BUTTON} onClick={() => dispatch({ type: 'dismissDuplicateOwner' })}>
+                  关闭提示
+                </button>
+              </div>
+            </div>
+          )}
+    
+          {/* 活跃执行拒绝移除对话框（票 149、Q6） */}
+          {state.removeBlockers && (
+            <div
+              role="alertdialog"
+              aria-label={`无法移除工作目录「${state.removeBlockers.workspaceName}」`}
+              className="rounded-lg border border-err/50 bg-subtle p-4 text-xs"
+            >
+              <p className="font-medium text-err">
+                无法移除工作目录「{state.removeBlockers.workspaceName}」：存在 {state.removeBlockers.blockers.length}{' '}
+                项活跃执行资源
+              </p>
+              <p className="mt-1 text-muted">请先停止或收束以下资源后再重新尝试移除，当前未做任何修改：</p>
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-primary">
+                {state.removeBlockers.blockers.map((blocker) => (
+                  <li key={blocker.key} className="break-all">
+                    {blocker.summaryLine}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3">
+                <button type="button" className={BUTTON} onClick={() => dispatch({ type: 'dismissRemoveBlockers' })}>
+                  知道了
+                </button>
+              </div>
+            </div>
+          )}
+    
+          {/* 重新定位确认对话框（票 145、Q3） */}
+          {state.relocateDialog && (
+            <div
+              role="dialog"
+              aria-label={`确认重新定位工作目录「${state.relocateDialog.workspaceName}」`}
+              className="rounded-lg border border-line bg-base p-4 text-xs"
+            >
+              <p className="font-medium text-primary">确认重新定位工作目录「{state.relocateDialog.workspaceName}」</p>
+              <dl className="mt-2 grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1">
+                <dt className="text-muted">原路径</dt>
+                <dd className="font-mono break-all text-body">{state.relocateDialog.oldPath}</dd>
+                <dt className="text-muted">新路径</dt>
+                <dd className="font-mono break-all text-primary">{state.relocateDialog.newPath}</dd>
+                <dt className="text-muted">目录身份</dt>
+                <dd className="font-medium text-primary">{state.relocateDialog.identityBadge}</dd>
+              </dl>
+              <p className="mt-2 text-muted">{state.relocateDialog.continuityNote}</p>
+              <p className="mt-1 text-body">{state.relocateDialog.restoreSemanticsNote}</p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  disabled={state.relocateDialog.confirming}
+                  onClick={() => void handleRelocateConfirm()}
+                  className={BUTTON}
+                >
+                  {state.relocateDialog.confirming ? '正在重新定位…' : state.relocateDialog.confirmLabel}
+                </button>
+                <button
+                  type="button"
+                  disabled={state.relocateDialog.confirming}
+                  onClick={() => dispatch({ type: 'cancelRelocateDialog' })}
+                  className={BUTTON}
+                >
+                  {state.relocateDialog.cancelLabel}
+                </button>
+              </div>
+            </div>
+          )}
+    
+          {/* 移除工作目录确认对话框（票 149） */}
+          {state.removeDialog && (
+            <div
+              role="dialog"
+              aria-label={state.removeDialog.title}
+              className="rounded-lg border border-line bg-base p-4 text-xs"
+            >
+              <p className="font-medium text-primary">{state.removeDialog.title}</p>
+              <p className="mt-1 font-mono break-all text-muted">{state.removeDialog.rootPath}</p>
+              <div className="mt-2 space-y-2">
+                <div>
+                  <p className="font-medium text-primary">将清理以下内容：</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-body">
+                    {state.removeDialog.deleteScope.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-medium text-primary">以下内容保持完整：</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted">
+                    {state.removeDialog.preserveScope.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  disabled={state.removeDialog.removing}
+                  onClick={() => void handleRemoveConfirm()}
+                  className={DANGER_BUTTON}
+                >
+                  {state.removeDialog.removing ? '正在移除…' : state.removeDialog.confirmLabel}
+                </button>
+                <button
+                  type="button"
+                  disabled={state.removeDialog.removing}
+                  onClick={() => dispatch({ type: 'cancelRemoveDialog' })}
+                  className={BUTTON}
+                >
+                  {state.removeDialog.cancelLabel}
+                </button>
+              </div>
+            </div>
+          )}
+    
+          {/* 工作目录列表 */}
+          {loading && state.workspaces.length === 0 ? (
+            <p className="text-xs text-muted">正在读取项目工作目录…</p>
+          ) : state.workspaces.length === 0 ? (
+            <p className="text-xs text-muted">当前项目尚未登记活动的工作目录。你可以点击「添加工作目录」重新加入文件夹。</p>
+          ) : (
+            <ul className="flex flex-col gap-3 text-xs">
+              {state.workspaces.map((item) => {
+                const row = describeProjectWorkspace(item);
+                const available = item.directory.state === 'available';
+                const gitEntry = gitByWorkspace[row.id];
+                const gitSummary = describeWorkspaceGitSummary(available, gitEntry?.status, gitEntry?.error);
+                const watchBadge = describeWorkspaceWatchState(available, watchStatusesByWorkspace[row.id]);
+                const instructions = describeInstructionsToggle(row.instructionsDisabled);
+                const selectingThis = state.busy === 'selectingWorkspace' && state.selectingWorkspaceId === row.id;
+                const togglingThis = state.busy === 'togglingInstructions' && state.togglingWorkspaceId === row.id;
+    
+                return (
+                  <li key={row.id} className="rounded-lg border border-line bg-subtle p-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[row.status.tone]}`} />
+                        <span className="text-sm font-medium text-primary">{row.name}</span>
+                        {row.active ? (
+                          <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] text-body">
+                            当前选定
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyAny}
+                            onClick={() => void handleSelectWorkspace(row.id, row.name)}
+                            className={BUTTON}
+                          >
+                            {selectingThis ? '切换中…' : '设为当前目录'}
+                          </button>
+                        )}
+                        <span className={`font-medium ${TONE_TEXT[row.status.tone]}`}>{row.status.label}</span>
+                        {row.relocationBadge && (
+                          <span
+                            title={row.relocationBadge.detail}
+                            className={`rounded border border-line px-1.5 py-0.5 text-[11px] ${TONE_TEXT[row.relocationBadge.tone]}`}
+                          >
+                            {row.relocationBadge.label}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {row.canRelocate && (
+                          <button
+                            type="button"
+                            disabled={busyAny}
+                            onClick={() => void handleRelocatePreview(row.id)}
+                            className={BUTTON}
+                          >
+                            重新定位…
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busyAny}
+                          onClick={() => dispatch({ type: 'openRemoveConfirm', workspace: item })}
+                          className={DANGER_BUTTON}
+                        >
+                          移除…
+                        </button>
+                      </div>
+                    </div>
+    
+                    <p className="mt-1 font-mono break-all text-muted">{row.rootPath}</p>
+                    {row.status.detail && <p className="mt-1 text-muted">{row.status.detail}</p>}
+                    {row.relocationBadge && <p className="mt-1 text-muted">{row.relocationBadge.detail}</p>}
+    
+                    <div className="mt-2 grid grid-cols-1 gap-2 rounded-md bg-raised px-3 py-2 sm:grid-cols-2">
+                      <div>
+                        <span className="text-muted">Git 状态：</span>
+                        <span className="font-mono text-primary">{gitSummary}</span>
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[watchBadge.tone]}`} />
+                          <span className="text-muted">文件监听：</span>
+                          <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>{watchBadge.label}</span>
+                        </div>
+                        {(watchBadge.tone === 'err' || watchBadge.tone === 'active') && (
+                          <span className="text-muted">{watchBadge.detail}</span>
+                        )}
+                      </div>
+                    </div>
+    
+                    {/* 按 Workspace 持久化说明文件开关（票 148／149） */}
+                    <label className="mt-2.5 flex cursor-pointer items-start gap-2">
+                      <input
+                        type="checkbox"
+                        checked={instructions.enabled}
+                        disabled={busyAny}
+                        onChange={(e) => void handleToggleInstructions(row.id, e.target.checked)}
+                        className="mt-0.5"
+                      />
+                      <span className="flex flex-col">
+                        <span className="font-medium text-primary">
+                          {instructions.label}
+                          {togglingThis ? '（保存中…）' : ''}
+                        </span>
+                        <span className="text-muted">{instructions.detail}</span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      );
+    }
+    
+    function ProjectDangerZoneSection({
+      project,
+      refreshRevision,
+      onProjectErased,
+    }: {
+      project: ProjectView;
+      refreshRevision: number;
+      onProjectErased?: (outcome: Extract<EraseProjectOutcome, { outcome: 'erased' }>) => void | Promise<void>;
+    }) {
+      const projectId = project.project.id;
+      const [state, dispatch] = useReducer(reduceProjectErasure, projectId, initialProjectErasureState);
+      const mountedRef = useRef(true);
+      const usageEpochRef = useRef(0);
+      const previewEpochRef = useRef(0);
+    
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+        };
+      }, []);
+    
+      useEffect(() => {
+        usageEpochRef.current += 1;
+        previewEpochRef.current += 1;
+        dispatch({ type: 'attach', projectId });
+      }, [projectId]);
+    
+      const loadStorageUsage = useCallback(async () => {
+        const epoch = ++usageEpochRef.current;
+        dispatch({ type: 'beginUsage' });
+        try {
+          const usage = await invoke<StorageUsage>('storage_usage', { projectId });
+          if (!mountedRef.current || usageEpochRef.current !== epoch) return;
+          dispatch({ type: 'finishUsage', usage });
+        } catch (error: unknown) {
+          if (!mountedRef.current || usageEpochRef.current !== epoch) return;
+          dispatch({ type: 'failUsage', error });
+        }
+      }, [projectId]);
+    
+      useEffect(() => {
+        void refreshRevision;
+        void loadStorageUsage();
+      }, [loadStorageUsage, refreshRevision]);
+    
+      const handleOpenPreview = async () => {
+        if (state.loadingPreview || state.erasing) return;
+        const epoch = ++previewEpochRef.current;
+        dispatch({ type: 'beginPreview' });
+        try {
+          const preview = await invoke<ProjectErasurePreview>('preview_project_erasure', { projectId });
+          if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+          dispatch({ type: 'finishPreview', preview });
+        } catch (error: unknown) {
+          if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+          dispatch({ type: 'failPreview', error });
+        }
+      };
+    
+      const handleConfirmErase = async () => {
+        const preview = state.preview;
+        if (!preview || state.erasing) return;
+        const epoch = ++previewEpochRef.current;
+        dispatch({ type: 'beginErase' });
+        try {
+          const copies = projectCopyChoice(preview, state.tickedCopies);
+          const outcome = await invoke<EraseProjectOutcome>('erase_project', { projectId, copies });
+          if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+          dispatch({ type: 'finishErase', outcome });
+          if (outcome.outcome === 'erased') {
+            await onProjectErased?.(outcome);
+          }
+        } catch (error: unknown) {
+          if (!mountedRef.current || previewEpochRef.current !== epoch) return;
+          dispatch({ type: 'failErase', error });
+        }
+      };
+    
+      const usageView = useMemo(() => (state.usage ? describeStorageUsage(state.usage) : undefined), [state.usage]);
+      const dialog = useMemo(() => (state.preview ? confirmProjectErasure(state.preview) : undefined), [state.preview]);
+      const displayedBlockers = state.refusalBlockers.length > 0 ? state.refusalBlockers : (dialog?.blockers ?? []);
+    
+      return (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
+              <p className="mt-0.5 text-xs text-muted">
+                查看本项目与应用数据区的存储占用，或在确认边界后彻底清除本项目在 durio 内的全部应用数据。
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={state.loadingUsage || state.erasing}
+              onClick={() => void loadStorageUsage()}
+              className={BUTTON}
+            >
+              {state.loadingUsage ? '正在统计…' : '刷新占用'}
+            </button>
+          </div>
+    
+          {/* 存储占用统计（票 149 AC2） */}
+          {state.usageError && (
+            <p role="alert" className="text-xs break-all text-err">
+              {state.usageError}
+            </p>
+          )}
+          {usageView ? (
+            <div className="grid grid-cols-1 gap-3 text-xs lg:grid-cols-2">
+              <div className="rounded-lg border border-line bg-subtle p-3.5">
+                <p className="font-medium text-primary">本项目存储占用（{usageView.projectName}）</p>
+                <dl className="mt-2 flex flex-col gap-2">
+                  {usageView.projectRows.map((row) => (
+                    <div key={row.label} className="flex flex-col gap-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <dt className="text-body">{row.label}</dt>
+                        <dd className="shrink-0 font-mono font-medium text-primary">{row.value}</dd>
+                      </div>
+                      <p className="text-[11px] text-muted">{row.detail}</p>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="rounded-lg border border-line bg-subtle p-3.5">
+                <p className="font-medium text-primary">应用数据区全局占用</p>
+                <dl className="mt-2 flex flex-col gap-2">
+                  {usageView.globalRows.map((row) => (
+                    <div key={row.label} className="flex flex-col gap-0.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <dt className="text-body">{row.label}</dt>
+                        <dd className="shrink-0 font-mono font-medium text-primary">{row.value}</dd>
+                      </div>
+                      <p className="font-mono text-[11px] break-all text-muted">{row.detail}</p>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              {usageView.warnings.length > 0 && (
+                <div className="rounded-md border border-line bg-subtle p-3 text-active lg:col-span-2">
+                  <p className="font-medium">统计告警</p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {usageView.warnings.map((w) => (
+                      <li key={w} className="break-all">
+                        {w}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : (
+            !state.usageError && <p className="text-xs text-muted">正在统计本项目与应用数据区存储占用…</p>
+          )}
+    
+          {/* 彻底清除项目应用内数据入口（票 149 AC3／AC4） */}
+          <div className="rounded-lg border border-err/40 bg-subtle p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium text-primary">彻底清除项目应用内数据</p>
+                <p className="mt-0.5 text-muted">
+                  删除该项目在核心库、独占附件与派生目录中的全部记录并写入账本防止复活；绝不删除磁盘上的项目代码与全局配置。
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={state.loadingPreview || state.erasing}
+                onClick={() => void handleOpenPreview()}
+                className={DANGER_BUTTON}
+              >
+                {state.loadingPreview ? '正在生成清除预演…' : '彻底清除项目应用内数据'}
+              </button>
+            </div>
+    
+            {state.previewError && (
+              <p role="alert" className="mt-2 break-all text-err">
+                {state.previewError}
+              </p>
+            )}
+    
+            {state.notice && (
+              <div
+                role={state.notice.tone === 'err' ? 'alert' : 'status'}
+                className="mt-3 rounded-md border border-line bg-raised p-3"
+              >
+                <p className={`font-medium ${TONE_TEXT[state.notice.tone]}`}>{state.notice.text}</p>
+                {state.notice.details && state.notice.details.length > 0 && (
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted">
+                    {state.notice.details.map((line) => (
+                      <li key={line} className="break-all">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+    
+            {/* 彻底清除确认对话框 */}
+            {dialog && (
+              <div
+                role="alertdialog"
+                aria-label={dialog.title}
+                className="mt-3 flex flex-col gap-3 rounded-lg border border-err/50 bg-base p-4"
+              >
+                <p className="text-sm font-semibold text-primary">{dialog.title}</p>
+    
+                {/* Q6 活跃执行阻塞清单 */}
+                {displayedBlockers.length > 0 && (
+                  <div role="alert" className="rounded-md border border-err/50 bg-subtle p-3">
+                    <p className="font-medium text-err">
+                      检测到 {displayedBlockers.length} 项活跃执行资源，已禁止清除（未修改任何数据）：
+                    </p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-primary">
+                      {displayedBlockers.map((blocker) => (
+                        <li key={blocker.key} className="break-all">
+                          {blocker.summaryLine}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+    
+                <div>
+                  <p className="font-medium text-primary">将彻底删除以下应用内数据：</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-body">
+                    {dialog.deleteScope.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+    
+                <div>
+                  <p className="font-medium text-primary">以下内容保持完整、绝不删除：</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-muted">
+                    {dialog.preserveScope.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+    
+                <p className="rounded-md bg-subtle px-3 py-2 text-body">{dialog.sharedBlobNotice}</p>
+    
+                {dialog.warnings.length > 0 && (
+                  <div role="alert" className="rounded-md border border-line bg-subtle p-3 text-active">
+                    <p className="font-medium">预演统计告警（部分派生目录未能读取）</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      {dialog.warnings.map((warning) => (
+                        <li key={warning} className="break-all">
+                          {warning}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+    
+                {/* 应用内副本逐份勾选（默认一律不勾选） */}
+                <div className="rounded-md border border-line bg-subtle p-3">
+                  <p className="font-medium text-primary">应用内副本处理（默认全部保留、不勾选）</p>
+                  {dialog.copiesNote && <p className="mt-1 text-muted">{dialog.copiesNote}</p>}
+                  {dialog.copiesUnverified && (
+                    <p role="alert" className="mt-1 text-active">
+                      {dialog.copiesUnverified}
+                    </p>
+                  )}
+                  {dialog.copies.length > 0 && (
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      {dialog.copies.map((copy) => (
+                        <label key={copy.path} className="flex cursor-pointer items-start gap-2 text-primary">
+                          <input
+                            type="checkbox"
+                            checked={state.tickedCopies.includes(copy.path)}
+                            disabled={state.erasing}
+                            onChange={(e) => dispatch({ type: 'toggleCopy', path: copy.path, checked: e.target.checked })}
+                            className="mt-0.5"
+                          />
+                          <span className="font-mono break-all">{copy.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+    
+                {/* 诚实披露：外部副本／Time Machine 与普通文件删除边界 */}
+                <div className="rounded-md bg-subtle px-3 py-2 text-muted">
+                  <p className="font-medium text-body">范围边界说明</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {dialog.honestDisclosures.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+    
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={!dialog.canConfirm || state.erasing}
+                    onClick={() => void handleConfirmErase()}
+                    className={DANGER_BUTTON}
+                  >
+                    {state.erasing ? '正在彻底清除…' : dialog.confirmLabel}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={state.erasing}
+                    onClick={() => dispatch({ type: 'cancelDialog' })}
+                    className={BUTTON}
+                  >
+                    {dialog.cancelLabel}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    
+    function WorkspaceIdentificationCard({ workspace }: { workspace: WorkspaceIdentificationView }) {
+      if (!workspace.available) {
+        return (
+          <div className="rounded-lg border border-line bg-subtle p-4 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-medium text-primary">{workspace.label}</span>
+              <span className="text-err">{workspace.unavailableTitle}</span>
+            </div>
+            <p className="mt-1 font-mono break-all text-muted">{workspace.rootPath}</p>
+            <p className="mt-2 text-err">{workspace.unavailableDetail}</p>
+          </div>
+        );
+      }
+    
+      return (
+        <div className="flex flex-col gap-3 rounded-lg border border-line bg-subtle p-4 text-xs">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span className="text-sm font-medium text-primary">{workspace.label}</span>
+              <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[11px] text-body">
+                {workspace.ecosystemLabel}
+              </span>
+            </div>
+            <span className="font-mono break-all text-muted">{workspace.rootPath}</span>
+          </div>
+    
+          {/* 解析／读取失败提示 */}
+          {workspace.issues.length > 0 && (
+            <div role="alert" className="rounded-md border border-line bg-raised p-3">
+              <p className="font-medium text-err">清单与配置读取问题</p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {workspace.issues.map((issue) => (
+                  <li key={`${issue.sourceFile}-${issue.reason}`} className="text-err">
+                    <span className="font-mono">{issue.sourceFile}</span>：{issue.reason}
+                    <span className="ml-2 text-muted">（{issue.identifiedAtText}）</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+    
+          {/* 核心事实：包名、包管理器、框架 */}
+          <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2">
+            {workspace.packageName && (
+              <>
+                <dt className="text-muted">包名称</dt>
+                <dd className="text-primary">
+                  <span className="font-mono">{workspace.packageName.value}</span>
+                  <ProvenanceMeta
+                    sourceFile={workspace.packageName.sourceFile}
+                    identifiedAtText={workspace.packageName.identifiedAtText}
+                  />
+                </dd>
+              </>
+            )}
+    
+            <dt className="text-muted">包管理器</dt>
+            <dd>
+              <span className={`font-medium ${TONE_TEXT[workspace.packageManager.tone]}`}>
+                {workspace.packageManager.label}
+              </span>
+              <span className="ml-2 text-muted">{workspace.packageManager.detail}</span>
+              <ProvenanceMeta
+                sourceFile={workspace.packageManager.sourceFile}
+                identifiedAtText={workspace.packageManager.identifiedAtText}
+              />
+            </dd>
+    
+            <dt className="text-muted">框架</dt>
+            <dd>
+              {workspace.frameworks.length === 0 ? (
+                <div>
+                  <span className="text-muted">{workspace.frameworksEmptyLabel}</span>
+                  {workspace.frameworksNote && <span className="ml-2 text-muted">{workspace.frameworksNote}</span>}
+                </div>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {workspace.frameworks.map((fw) => (
+                    <li key={fw.value} className="rounded border border-line bg-raised px-2 py-0.5 text-primary">
+                      {fw.value}
+                      <ProvenanceMeta sourceFile={fw.sourceFile} identifiedAtText={fw.identifiedAtText} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+    
+            {workspace.jsConfigs.length > 0 && (
+              <>
+                <dt className="text-muted">语言配置</dt>
+                <dd>
+                  <ul className="flex flex-col gap-1">
+                    {workspace.jsConfigs.map((cfg) => (
+                      <li key={cfg.sourceFile} className="text-primary">
+                        {cfg.value}
+                        <ProvenanceMeta sourceFile={cfg.sourceFile} identifiedAtText={cfg.identifiedAtText} />
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
+    
+            {workspace.runtimeConstraints.length > 0 && (
+              <>
+                <dt className="text-muted">运行时约束</dt>
+                <dd>
+                  <ul className="flex flex-col gap-1">
+                    {workspace.runtimeConstraints.map((item) => (
+                      <li key={`${item.sourceFile}-${item.value}`} className="font-mono text-primary">
+                        {item.value}
+                        <ProvenanceMeta sourceFile={item.sourceFile} identifiedAtText={item.identifiedAtText} />
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
+    
+            <dt className="text-muted">Git 远端</dt>
+            <dd>
+              {workspace.gitRemotes.length === 0 ? (
+                <span className="text-muted">未检测到 Git 远端</span>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {workspace.gitRemotes.map((remote) => (
+                    <li key={`${remote.name}-${remote.value}`} className="break-all text-primary">
+                      <span className="font-medium">{remote.name}</span>{' '}
+                      <span className="font-mono text-body">{remote.value}</span>
+                      <ProvenanceMeta sourceFile={remote.sourceFile} identifiedAtText={remote.identifiedAtText} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+    
+            <dt className="text-muted">语言占比</dt>
+            <dd className="flex flex-col gap-1">
+              <p className="text-muted">{workspace.languages.summaryText}</p>
+              {workspace.languages.truncationNotice && (
+                <p className="font-medium text-active">{workspace.languages.truncationNotice}</p>
+              )}
+              {workspace.languages.unreadableNotice && (
+                <p className="text-active">{workspace.languages.unreadableNotice}</p>
+              )}
+              {workspace.languages.items.length > 0 && (
+                <ul className="mt-1 flex flex-wrap gap-2">
+                  {workspace.languages.items.map((lang) => (
+                    <li key={lang.value} className="rounded border border-line bg-raised px-2 py-0.5 text-primary">
+                      {lang.value} {lang.percentText}
+                      <span className="ml-1 text-muted">（{lang.files}）</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <ProvenanceMeta
+                sourceFile={workspace.languages.sourceFile}
+                identifiedAtText={workspace.languages.identifiedAtText}
+              />
+            </dd>
+    
+            {workspace.scripts.length > 0 && (
+              <>
+                <dt className="text-muted">package 脚本</dt>
+                <dd>
+                  <ul className="flex flex-col gap-1 font-mono">
+                    {workspace.scripts.map((script) => (
+                      <li key={script.name} className="break-all text-body">
+                        <span className="text-primary">{script.name}</span>: {script.value}
+                        <ProvenanceMeta sourceFile={script.sourceFile} identifiedAtText={script.identifiedAtText} />
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
+          </dl>
+        </div>
+      );
+    }
+    
+    function ProvenanceMeta({ sourceFile, identifiedAtText }: { sourceFile: string | null; identifiedAtText: string }) {
+      return (
+        <span className="ml-2 font-sans text-[11px] text-muted">
+          {sourceFile ? `来源 ${sourceFile} · ${identifiedAtText}` : identifiedAtText}
+        </span>
+      );
+    }
+    
+    /** 项目页「说明文件与规则」分节（票 155）：共享宿主统一根说明解析入口，并预留票 156 规则文件子区。 */
+    function ProjectInstructionsSection({
+      project,
+      globalInstructionsRevision,
+      onOpenGlobalInstructions,
+      onWorkspaceMasterChanged,
+    }: {
+      project: ProjectView;
+      globalInstructionsRevision: number;
+      onOpenGlobalInstructions?: () => void;
+      onWorkspaceMasterChanged: () => void | Promise<void>;
+    }) {
+      const defaultWorkspaceId = project.activeWorkspace?.workspace.id ?? project.workspaces[0]?.workspace.id ?? '';
+      const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(defaultWorkspaceId);
+      const [rawView, setRawView] = useState<WorkspaceInstructionsView>();
+      const [loading, setLoading] = useState(false);
+      const [busyKey, setBusyKey] = useState<string>();
+      const [error, setError] = useState<string>();
+      const [syncRevision, setSyncRevision] = useState(0);
+      const mountedRef = useRef(true);
+      const epochRef = useRef(0);
+      const loadSeqRef = useRef(0);
+      const toggleSeqRef = useRef(0);
+      const busyRef = useRef(false);
+      const skipNextSyncRef = useRef(false);
+    
+      useEffect(() => {
+        mountedRef.current = true;
+        const onExternalToggle = () => {
+          if (skipNextSyncRef.current) {
+            skipNextSyncRef.current = false;
+            return;
+          }
+          setSyncRevision((n) => n + 1);
+        };
+        window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onExternalToggle);
+        return () => {
+          mountedRef.current = false;
+          window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onExternalToggle);
+        };
+      }, []);
+    
+      // 当项目内工作目录列表或默认活动目录变化且当前选中项不再存在时，自动切回有效目录。
+      const effectiveWorkspace =
+        project.workspaces.find((w) => w.workspace.id === selectedWorkspaceId) ??
+        project.workspaces.find((w) => w.workspace.id === defaultWorkspaceId);
+      const effectiveWorkspaceId = effectiveWorkspace?.workspace.id ?? '';
+      const effectiveWorkspaceRoot = effectiveWorkspace?.workspace.rootPath;
+      const selectedWorkspaceRef = useRef(effectiveWorkspaceId);
+      selectedWorkspaceRef.current = effectiveWorkspaceId;
+    
+      const workspaceLabels = useMemo(
+        () => workspaceRootLabels(project.workspaces.map((w) => ({ id: w.workspace.id, rootPath: w.workspace.rootPath }))),
+        [project.workspaces],
+      );
+    
+      const refresh = useCallback(async () => {
+        const wsId = effectiveWorkspaceId;
+        if (!wsId) {
+          epochRef.current += 1;
+          loadSeqRef.current += 1;
+          setLoading(false);
+          setRawView(undefined);
+          setError(undefined);
+          return;
+        }
+        const epoch = ++epochRef.current;
+        const loadSeq = ++loadSeqRef.current;
+        setLoading(true);
+        setError(undefined);
+        try {
+          const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
+            workspaceId: wsId,
+          });
+          if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+          if (next.workspaceId !== wsId) return;
+          setRawView(next);
+        } catch (err: unknown) {
+          if (!mountedRef.current || epochRef.current !== epoch || selectedWorkspaceRef.current !== wsId) return;
+          setError(`读取说明文件视图失败：${String(err)}`);
+        } finally {
+          if (mountedRef.current && loadSeqRef.current === loadSeq) {
+            setLoading(false);
+          }
+        }
+      }, [effectiveWorkspaceId]);
+    
+      useEffect(() => {
+        void globalInstructionsRevision;
+        void syncRevision;
+        void refresh();
+      }, [refresh, globalInstructionsRevision, syncRevision]);
+    
+      useEffect(() => {
+        if (!effectiveWorkspaceId) return;
+        let active = true;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const scheduleRefresh = () => {
+          if (timer !== undefined) clearTimeout(timer);
+          timer = setTimeout(() => {
+            timer = undefined;
+            if (active) setSyncRevision((n) => n + 1);
+          }, 150);
+        };
+        const unlistenPromise = listen<FileWatchEvent>(EVENT_FILE_WATCH, (event) => {
+          if (!active) return;
+          if (!isInstructionWatchEvent(event.payload, effectiveWorkspaceId, effectiveWorkspaceRoot)) return;
+          scheduleRefresh();
+        });
+        return () => {
+          active = false;
+          if (timer !== undefined) clearTimeout(timer);
+          void unlistenPromise.then((fn) => fn());
+        };
+      }, [effectiveWorkspaceId, effectiveWorkspaceRoot]);
+    
+      const handleToggleMaster = async (enabled: boolean) => {
+        const wsId = effectiveWorkspaceId;
+        if (!wsId || busyRef.current || busyKey) return;
+        busyRef.current = true;
+        const toggleSeq = ++toggleSeqRef.current;
+        epochRef.current += 1;
+        setBusyKey('master');
+        setError(undefined);
+        try {
+          await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+            workspaceId: wsId,
+            enabled,
+          });
+          if (!mountedRef.current) return;
+          skipNextSyncRef.current = true;
+          window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
+          await onWorkspaceMasterChanged();
+          if (!mountedRef.current || selectedWorkspaceRef.current !== wsId) return;
+          // 变更落盘后再推进读取代次，使切换期间并发触发的旧 refresh 无法覆盖最新视图。
+          const readEpoch = ++epochRef.current;
+          const next = await invoke<WorkspaceInstructionsView>('workspace_instructions', {
+            workspaceId: wsId,
+          });
+          if (!mountedRef.current || epochRef.current !== readEpoch || selectedWorkspaceRef.current !== wsId) return;
+          if (next.workspaceId === wsId) setRawView(next);
+        } catch (err: unknown) {
+          if (mountedRef.current && toggleSeqRef.current === toggleSeq && selectedWorkspaceRef.current === wsId) {
+            setError(`更新工作目录说明文件总开关失败：${String(err)}`);
+          }
+        } finally {
+          if (toggleSeqRef.current === toggleSeq) {
+            busyRef.current = false;
+            if (mountedRef.current) setBusyKey(undefined);
+          }
+        }
+      };
+    
+      const handleToggleFile = async (relPath: string, enabled: boolean) => {
+        const wsId = effectiveWorkspaceId;
+        if (!wsId || busyRef.current || busyKey) return;
+        busyRef.current = true;
+        const toggleSeq = ++toggleSeqRef.current;
+        const epoch = ++epochRef.current;
+        setBusyKey(relPath);
+        setError(undefined);
+        try {
+          const updated = await invoke<WorkspaceInstructionsView>('set_workspace_instruction_file_enabled', {
+            workspaceId: wsId,
+            relPath,
+            enabled,
+          });
+          if (!mountedRef.current || selectedWorkspaceRef.current !== wsId) return;
+          if (epochRef.current === epoch) {
+            if (updated.workspaceId === wsId) setRawView(updated);
+          } else {
+            // 切换期间有并发 refresh 推进了 epoch（可能读到变更前快照），补一次尾随刷新以收敛到最新状态。
+            void refresh();
+          }
+        } catch (err: unknown) {
+          if (mountedRef.current && toggleSeqRef.current === toggleSeq && selectedWorkspaceRef.current === wsId) {
+            setError(`更新 ${relPath} 开关失败：${String(err)}`);
+          }
+        } finally {
+          if (toggleSeqRef.current === toggleSeq) {
+            busyRef.current = false;
+            if (mountedRef.current) setBusyKey(undefined);
+          }
+        }
+      };
+    
+      const view = useMemo(() => (rawView ? projectWorkspaceInstructions(rawView) : undefined), [rawView]);
+    
+      return (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold text-primary">说明文件与规则</h3>
+              <p className="mt-0.5 text-xs text-muted">
+                与 Turn 上下文准备、Verification Plan 共享同一说明文件解析入口；展示加载顺序、覆盖关系、截断与预览估算。
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {project.workspaces.length > 1 && (
+                <label className="flex items-center gap-1.5 text-xs text-body">
+                  <span>工作目录：</span>
+                  <select
+                    aria-label="选择说明文件管理工作目录"
+                    value={effectiveWorkspaceId}
+                    disabled={Boolean(busyKey)}
+                    onChange={(e) => setSelectedWorkspaceId(e.target.value)}
+                    className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary disabled:opacity-40"
+                  >
+                    {project.workspaces.map((ws) => (
+                      <option key={ws.workspace.id} value={ws.workspace.id}>
+                        {workspaceLabels.get(ws.workspace.id) ?? ws.workspace.rootPath}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                type="button"
+                disabled={loading || Boolean(busyKey)}
+                onClick={() => void refresh()}
+                className={BUTTON}
+              >
+                {loading ? '正在刷新…' : '刷新清单'}
+              </button>
+            </div>
+          </div>
+    
+          {error && (
+            <p role="alert" className="text-xs break-all text-err">
+              {error}
+            </p>
+          )}
+    
+          {!effectiveWorkspaceId ? (
+            <p className="text-xs text-muted">当前项目没有活动的工作目录；添加工作目录后可管理其说明文件。</p>
+          ) : !view ? (
+            <p className="text-xs text-muted">正在读取说明文件清单…</p>
+          ) : (
+            <div className="flex flex-col gap-3 text-xs">
+              {/* 1. 全局指令摘要与直达入口 */}
+              <div className="rounded-lg border border-line bg-subtle p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[view.globalInstructions.tone]}`} />
+                    <span className="font-medium text-primary">全局指令（应用顶层）</span>
+                    <span className={`font-medium ${TONE_TEXT[view.globalInstructions.tone]}`}>
+                      {view.globalInstructions.badge}
+                    </span>
+                  </div>
+                  {onOpenGlobalInstructions && (
+                    <button type="button" onClick={onOpenGlobalInstructions} className={BUTTON}>
+                      前往全局指令面板
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 text-body">{view.globalInstructions.statusNote}</p>
+                {view.globalInstructions.estimateText && (
+                  <p className="mt-1 font-mono text-muted">{view.globalInstructions.estimateText}</p>
+                )}
+                {view.globalInstructions.secretWarning && (
+                  <p role="alert" className="mt-1.5 font-medium text-err">
+                    {view.globalInstructions.secretWarning}
+                  </p>
+                )}
+              </div>
+    
+              {/* 2. Workspace 总开关与根说明文件列表 */}
+              <div className="rounded-lg border border-line bg-subtle p-3.5">
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input
+                    type="checkbox"
+                    aria-label={`切换 ${view.workspaceLabel} 说明文件总开关`}
+                    checked={view.masterEnabled}
+                    disabled={Boolean(busyKey)}
+                    onChange={(e) => void handleToggleMaster(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-medium text-primary">
+                      {view.masterStatusText}
+                      {busyKey === 'master' ? '（保存中…）' : ''}
+                    </span>
+                    <span className="text-muted">{view.masterDetailText}</span>
+                  </span>
+                </label>
+    
+                <ul className="mt-3 flex flex-col gap-2">
+                  {view.rootFiles.map((file) => (
+                    <li
+                      key={file.relPath}
+                      data-instruction-file={file.relPath}
+                      className="rounded-md border border-line bg-raised p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[file.tone]}`} />
+                          <span className="rounded border border-line bg-subtle px-1.5 py-0.5 text-[11px] text-muted">
+                            {file.loadOrderLabel}
+                          </span>
+                          <span className="font-mono font-medium text-primary">{file.relPath}</span>
+                          <span className={`font-medium ${TONE_TEXT[file.tone]}`}>{file.stateLabel}</span>
+                          {file.truncatedBadge && (
+                            <span className="rounded border border-active/40 bg-subtle px-1.5 py-0.5 text-[11px] text-active">
+                              {file.truncatedBadge}
+                            </span>
+                          )}
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-1.5 text-body">
+                          <input
+                            type="checkbox"
+                            aria-label={`启用 ${file.relPath}`}
+                            checked={file.enabled}
+                            disabled={!file.canToggle || Boolean(busyKey)}
+                            onChange={(e) => void handleToggleFile(file.relPath, e.target.checked)}
+                          />
+                          <span>
+                            {file.enabled ? '单文件已启用' : '单文件已停用'}
+                            {busyKey === file.relPath ? '（保存中…）' : ''}
+                          </span>
+                        </label>
+                      </div>
+                      <p className="mt-1 text-body">{file.reason}</p>
+                      {file.sizeSummary && <p className="mt-1 font-mono text-muted">{file.sizeSummary}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+    
+              {/* 3. 按需说明文件列表（根 README.md 与子目录 AGENTS.md / CLAUDE.md） */}
+              <div className="rounded-lg border border-line bg-subtle p-3.5">
+                <p className="font-medium text-primary">按需说明文件（不自动注入每轮 Turn）</p>
+                {view.onDemandFiles.length === 0 ? (
+                  <p className="mt-1 text-muted">未发现根 README.md 或子目录说明文件。</p>
+                ) : (
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {view.onDemandFiles.map((file) => (
+                      <li
+                        key={file.relPath}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2.5 py-1.5"
+                      >
+                        <span className="font-mono break-all text-primary">{file.relPath}</span>
+                        <span className="text-muted">
+                          {file.note}
+                          {file.sizeText ? ` · ${file.sizeText}` : ''}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {view.onDemandTruncated && (
+                  <p className="mt-1.5 text-active">目录规模较大，按需说明文件列表已按上限截断。</p>
+                )}
+                {view.scanWarnings.length > 0 && (
+                  <ul className="mt-1.5 list-disc pl-4 text-active">
+                    {view.scanWarnings.map((warning) => (
+                      <li key={warning} className="break-all">
+                        {warning}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+    
+              {/* 4. 规则文件子区（票 156：顶层 .durio/rules/*.md 列表、路径模式、单文件启停与预算估算） */}
+              <div data-subsection="rules-slot" className="rounded-lg border border-line bg-subtle p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium text-primary">{view.rulesSlot.title}</p>
+                  <span className="font-mono text-[11px] text-muted">{view.rulesSlot.budgetSummary}</span>
+                </div>
+                <p className="mt-1 text-muted">{view.rulesSlot.description}</p>
+                {view.rulesSlot.truncated && (
+                  <p role="status" className="mt-2 font-medium text-active">
+                    顶层 .durio/rules/ 候选文件或目录项超过上限（候选上限 {view.rulesSlot.candidateLimit}{' '}
+                    份），超限文件已记为未加载且不会自动注入。
+                  </p>
+                )}
+                {view.rulesSlot.files.length === 0 ? (
+                  <p className="mt-2 text-muted">未在工作目录顶层 .durio/rules/ 下发现 .md 规则文件。</p>
+                ) : (
+                  <ul className="mt-2.5 flex flex-col gap-2">
+                    {view.rulesSlot.files.map((rule) => (
+                      <li
+                        key={rule.relPath}
+                        data-rule-file={rule.relPath}
+                        data-rule-state={rule.effectiveState}
+                        className="rounded-md border border-line bg-raised p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[rule.tone]}`} />
+                            <span className="font-mono font-medium break-all text-primary">{rule.relPath}</span>
+                            <span className={`font-medium ${TONE_TEXT[rule.tone]}`}>{rule.stateLabel}</span>
+                            {rule.truncatedBadge && (
+                              <span className="rounded border border-active/40 bg-subtle px-1.5 py-0.5 text-[11px] text-active">
+                                {rule.truncatedBadge}
+                              </span>
+                            )}
+                          </div>
+                          {rule.toggleable ? (
+                            <label className="flex cursor-pointer items-center gap-1.5 text-body">
+                              <input
+                                type="checkbox"
+                                aria-label={`启用 ${rule.relPath}`}
+                                checked={rule.enabled}
+                                disabled={!rule.canToggle || Boolean(busyKey)}
+                                onChange={(e) => void handleToggleFile(rule.relPath, e.target.checked)}
+                              />
+                              <span>
+                                {rule.enabled ? '单文件已启用' : '单文件已停用'}
+                                {busyKey === rule.relPath ? '（保存中…）' : ''}
+                              </span>
+                            </label>
+                          ) : (
+                            <span className="text-[11px] text-muted">不可启用</span>
+                          )}
+                        </div>
+                        {rule.patterns.length > 0 && (
+                          <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${rule.relPath} 匹配路径模式`}>
+                            {rule.patterns.map((pattern) => (
+                              <li
+                                key={pattern}
+                                className="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-body"
+                              >
+                                {pattern}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className="mt-1 text-body">{rule.reason}</p>
+                        {rule.sizeSummary && <p className="mt-1 font-mono text-muted">{rule.sizeSummary}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381/apps/desktop/src/settings/viewsAlignment.test.ts:11:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts
+not ok 2 - HistorySearchPanel aligns to .du-page shell and src/ui/ SearchField while preserving FTS5 contracts
+  ---
+  duration_ms: 0.75075
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381/apps/desktop/src/settings/viewsAlignment.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /\bdu-page\b/. Input:
+    
+    '// 工作台「历史搜索」面板（票 153；票 19 Q19、D1／D3 确认默认）：\n' +
+      '// 经宿主 `search_history` 异步检索核心库 FTS5（trigram）与 1–2 字受限短词回退，\n' +
+      '// 支持「当前项目 / 全部项目」范围切换、实体类型过滤、摘录高亮与点击跳转。\n' +
+      "import { invoke } from '@tauri-apps/api/core';\n" +
+      "import { useEffect, useMemo, useRef, useState } from 'react';\n" +
+      "import type { HistorySearchHit, HistorySearchQuery, HistorySearchResult, ProjectView } from '@durio/protocol';\n" +
+      'import {\n' +
+      '  createHistorySearchController,\n' +
+      '  describeHitSource,\n' +
+      '  describeResultSummary,\n' +
+      '  describeSearchMode,\n' +
+      '  effectiveScope,\n' +
+      '  FILTER_CHIPS,\n' +
+      '  formatHitTimestamp,\n' +
+      '  initialHistorySearchState,\n' +
+      '  splitSnippetSegments,\n' +
+      '  type HistorySearchState,\n' +
+      "} from './historySearchView.ts';\n" +
+      "import { LITERAL } from './literalInput.ts';\n" +
+      '\n' +
+      'export type HistorySearchPanelProps = {\n' +
+      '  currentProject: ProjectView | null | undefined;\n' +
+      '  onOpenHit: (hit: HistorySearchHit) => void | Promise<void>;\n' +
+      '  focusSeq?: number;\n' +
+      '  onFocusHandled?: (seq: number) => void;\n' +
+      '};\n' +
+      '\n' +
+      'export function HistorySearchPanel({\n' +
+      '  currentProject,\n' +
+      '  onOpenHit,\n' +
+      '  focusSeq = 0,\n' +
+      '  onFocusHandled,\n' +
+      '}: HistorySearchPanelProps) {\n' +
+      '  const currentProjectId = currentProject?.project.id;\n' +
+      '  const [state, setState] = useState<HistorySearchState>(() => initialHistorySearchState(Boolean(currentProjectId)));\n' +
+      '  const [jumpError, setJumpError] = useState<string>();\n' +
+      '  const [jumpingId, setJumpingId] = useState<string>();\n' +
+      '  const initialProjectRef = useRef(currentProjectId);\n' +
+      '  const mountedRef = useRef(true);\n' +
+      '  const jumpingRef = useRef(false);\n' +
+      '  const searchInputRef = useRef<HTMLInputElement>(null);\n' +
+      '  const handledFocusSeqRef = useRef(0);\n' +
+      '\n' +
+      '  const controller = useMemo(\n' +
+      '    () =>\n' +
+      '      createHistorySearchController(\n' +
+      '        {\n' +
+      "          search: (query: HistorySearchQuery) => invoke<HistorySearchResult>('search_history', { query }),\n" +
+      '        },\n' +
+      '        setState,\n' +
+      '        { currentProjectId: initialProjectRef.current },\n' +
+      '      ),\n' +
+      '    [],\n' +
+      '  );\n' +
+      '\n' +
+      '  useEffect(() => {\n' +
+      '    mountedRef.current = true;\n' +
+      '    controller.open();\n' +
+      '    return () => {\n' +
+      '      mountedRef.current = false;\n' +
+      '      controller.close();\n' +
+      '    };\n' +
+      '  }, [controller]);\n' +
+      '\n' +
+      '  useEffect(() => {\n' +
+      '    controller.setCurrentProject(currentProjectId);\n' +
+      '  }, [controller, currentProjectId]);\n' +
+      '\n' +
+      '  useEffect(() => {\n' +
+      '    if (!focusSeq || handledFocusSeqRef.current === focusSeq) return;\n' +
+      '    handledFocusSeqRef.current = focusSeq;\n' +
+      '    onFocusHandled?.(focusSeq);\n' +
+      "    searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });\n" +
+      '    searchInputRef.current?.focus();\n' +
+      '  }, [focusSeq, onFocusHandled]);\n' +
+      '\n' +
+      '  const activeScope = effectiveScope(state.scope, currentProjectId);\n' +
+      '  const modeNotice = describeSearchMode(state.result);\n' +
+      '  const summary = describeResultSummary(state.result);\n' +
+      '\n' +
+      '  async function handleOpen(hit: HistorySearchHit) {\n' +
+      '    if (jumpingRef.current) return;\n' +
+      '    const key = `${hit.entityKind}:${hit.entityId}`;\n' +
+      '    jumpingRef.current = true;\n' +
+      '    setJumpingId(key);\n' +
+      '    setJumpError(undefined);\n' +
+      '    try {\n' +
+      '      await onOpenHit(hit);\n' +
+      '    } catch (error: unknown) {\n' +
+      '      if (mountedRef.current) {\n' +
+      '        setJumpError(`无法跳转到所选记录：${String(error)}`);\n' +
+      '      }\n' +
+      '    } finally {\n' +
+      '      jumpingRef.current = false;\n' +
+      '      if (mountedRef.current) {\n' +
+      '        setJumpingId(undefined);\n' +
+      '      }\n' +
+      '    }\n' +
+      '  }\n' +
+      '\n' +
+      '  return (\n' +
+      '    <section aria-label="历史搜索" className="rounded-xl border border-line bg-raised p-5">\n' +
+      '      <div className="flex flex-wrap items-center justify-between gap-2">\n' +
+      '        <h2 className="text-[15px] font-semibold text-primary">历史搜索</h2>\n' +
+      '        <fieldset aria-label="搜索范围" className="flex items-center gap-1 border-0 p-0">\n' +
+      '          <button\n' +
+      '            type="button"\n' +
+      '            disabled={!currentProjectId}\n' +
+      "            aria-pressed={activeScope === 'currentProject'}\n" +
+      "            onClick={() => controller.setScope('currentProject')}\n" +
+      '            className="rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle disabled:opacity-40"\n' +
+      '          >\n' +
+      '            当前项目\n' +
+      '          </button>\n' +
+      '          <button\n' +
+      '            type="button"\n' +
+      "            aria-pressed={activeScope === 'allProjects'}\n" +
+      "            onClick={() => controller.setScope('allProjects')}\n" +
+      '            className="rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle"\n' +
+      '          >\n' +
+      '            全部项目\n' +
+      '          </button>\n' +
+      '        </fieldset>\n' +
+      '      </div>\n' +
+      '\n' +
+      '      <form\n' +
+      '        className="mt-3 flex flex-wrap items-center gap-2"\n' +
+      '        onSubmit={(event) => {\n' +
+      '          event.preventDefault();\n' +
+      '          controller.submitNow();\n' +
+      '        }}\n' +
+      '      >\n' +
+      '        <input\n' +
+      '          ref={searchInputRef}\n' +
+      '          type="search"\n' +
+      '          aria-label="搜索历史关键词"\n' +
+      '          value={state.query}\n' +
+      '          onChange={(event) => controller.setQuery(event.target.value)}\n' +
+      '          placeholder="搜索项目名、用户输入、模型回复或验证结论…"\n' +
+      '          className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1.5 text-sm text-primary placeholder:text-muted focus:outline-none"\n' +
+      '          {...LITERAL}\n' +
+      '        />\n' +
+      '        <button\n' +
+      '          type="submit"\n' +
+      '          className="shrink-0 rounded-md bg-durio px-3.5 py-1.5 text-xs font-medium text-on-durio disabled:opacity-50"\n' +
+      '          disabled={!state.query.trim() || state.loading}\n' +
+      '        >\n' +
+      "          {state.loading ? '搜索中…' : '搜索'}\n" +
+      '        </button>\n' +
+      '      </form>\n' +
+      '\n' +
+      '      <fieldset aria-label="记录类型筛选" className="mt-3 flex flex-wrap items-center gap-1.5 border-0 p-0">\n' +
+      '        <button\n' +
+      '          type="button"\n' +
+      '          aria-pressed={state.selectedChips.length === 0}\n' +
+      '          onClick={() => controller.clearChips()}\n' +
+      '          className="rounded-full border border-line px-2.5 py-0.5 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle"\n' +
+      '        >\n' +
+      '          全部类型\n' +
+      '        </button>\n' +
+      '        {FILTER_CHIPS.map((chip) => {\n' +
+      '          const active = state.selectedChips.includes(chip.id);\n' +
+      '          return (\n' +
+      '            <button\n' +
+      '              key={chip.id}\n' +
+      '              type="button"\n' +
+      '              aria-pressed={active}\n' +
+      '              onClick={() => controller.toggleChip(chip.id)}\n' +
+      '              className="rounded-full border border-line px-2.5 py-0.5 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle"\n' +
+      '            >\n' +
+      '              {chip.label}\n' +
+      '            </button>\n' +
+      '          );\n' +
+      '        })}\n' +
+      '      </fieldset>\n' +
+      '\n' +
+      '      {modeNotice && (\n' +
+      '        <p role="status" className="mt-3 rounded-md border border-line bg-subtle px-3 py-2 text-xs text-muted">\n' +
+      '          {modeNotice}\n' +
+      '        </p>\n' +
+      '      )}\n' +
+      '\n' +
+      '      {state.error && <p className="mt-3 text-sm text-err">{state.error}</p>}\n' +
+      '      {jumpError && <p className="mt-3 text-sm text-err">{jumpError}</p>}\n' +
+      '\n' +
+      '      {!state.query.trim() && !state.loading && (\n' +
+      '        <p className="mt-4 text-sm text-muted">\n' +
+      '          输入关键词检索核心库历史文本（已内容清理、彻底清除或项目清除的记录与凭证不会出现）。\n' +
+      '        </p>\n' +
+      '      )}\n' +
+      '\n' +
+      '      {summary && !state.loading && !state.error && (\n' +
+      '        <p role="status" className="mt-3 text-xs text-muted">\n' +
+      '          {summary}\n' +
+      '        </p>\n' +
+      '      )}\n' +
+      '\n' +
+      '      {state.result && state.result.hits.length > 0 && (\n' +
+      '        <ul className="mt-3 flex flex-col gap-2">\n' +
+      '          {state.result.hits.map((hit) => {\n' +
+      '            const key = `${hit.entityKind}:${hit.entityId}`;\n' +
+      '            const source = describeHitSource(hit, currentProjectId);\n' +
+      '            const segments = splitSnippetSegments(hit.snippet, hit.matches);\n' +
+      '            const timestamp = formatHitTimestamp(hit.recordedAt);\n' +
+      '            return (\n' +
+      '              <li key={key} className="rounded-lg border border-line bg-base p-3">\n' +
+      '                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">\n' +
+      '                  <div className="flex flex-wrap items-center gap-1.5">\n' +
+      '                    <span className="rounded bg-subtle px-1.5 py-0.5 font-medium text-primary">{source.kindLabel}</span>\n' +
+      '                    <span className="font-medium text-primary">{source.projectName}</span>\n' +
+      '                    {source.projectArchived && (\n' +
+      '                      <span className="rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">已归档</span>\n' +
+      '                    )}\n' +
+      '                    {source.workspaceLabel && (\n' +
+      '                      <span className="font-mono text-muted">\n' +
+      '                        · {source.workspaceLabel}\n' +
+      "                        {source.workspaceRemoved ? '（已移除）' : ''}\n" +
+      '                      </span>\n' +
+      '                    )}\n' +
+      '                    {timestamp && <span className="font-mono text-muted">· {timestamp}</span>}\n' +
+      '                  </div>\n' +
+      '                  <button\n' +
+      '                    type="button"\n' +
+      '                    disabled={jumpingId !== undefined}\n' +
+      '                    onClick={() => void handleOpen(hit)}\n' +
+      '                    className="rounded border border-line px-2 py-0.5 text-xs text-primary hover:bg-subtle disabled:opacity-50"\n' +
+      '                  >\n' +
+      "                    {jumpingId === key ? '正在切换…' : source.actionLabel}\n" +
+      '                  </button>\n' +
+      '                </div>\n' +
+      '                <p className="mt-2 break-words text-sm text-body">\n' +
+      '                  {segments.map((segment) =>\n' +
+      '                    segment.highlight ? (\n' +
+      '                      <mark key={`${key}-${segment.start}`} className="rounded bg-durio/20 px-0.5 text-primary">\n' +
+      '                        {segment.text}\n' +
+      '                      </mark>\n' +
+      '                    ) : (\n' +
+      '                      <span key={`${key}-${segment.start}`}>{segment.text}</span>\n' +
+      '                    ),\n' +
+      '                  )}\n' +
+      '                </p>\n' +
+      '              </li>\n' +
+      '            );\n' +
+      '          })}\n' +
+      '        </ul>\n' +
+      '      )}\n' +
+      '    </section>\n' +
+      '  );\n' +
+      '}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    // 工作台「历史搜索」面板（票 153；票 19 Q19、D1／D3 确认默认）：
+    // 经宿主 `search_history` 异步检索核心库 FTS5（trigram）与 1–2 字受限短词回退，
+    // 支持「当前项目 / 全部项目」范围切换、实体类型过滤、摘录高亮与点击跳转。
+    import { invoke } from '@tauri-apps/api/core';
+    import { useEffect, useMemo, useRef, useState } from 'react';
+    import type { HistorySearchHit, HistorySearchQuery, HistorySearchResult, ProjectView } from '@durio/protocol';
+    import {
+      createHistorySearchController,
+      describeHitSource,
+      describeResultSummary,
+      describeSearchMode,
+      effectiveScope,
+      FILTER_CHIPS,
+      formatHitTimestamp,
+      initialHistorySearchState,
+      splitSnippetSegments,
+      type HistorySearchState,
+    } from './historySearchView.ts';
+    import { LITERAL } from './literalInput.ts';
+    
+    export type HistorySearchPanelProps = {
+      currentProject: ProjectView | null | undefined;
+      onOpenHit: (hit: HistorySearchHit) => void | Promise<void>;
+      focusSeq?: number;
+      onFocusHandled?: (seq: number) => void;
+    };
+    
+    export function HistorySearchPanel({
+      currentProject,
+      onOpenHit,
+      focusSeq = 0,
+      onFocusHandled,
+    }: HistorySearchPanelProps) {
+      const currentProjectId = currentProject?.project.id;
+      const [state, setState] = useState<HistorySearchState>(() => initialHistorySearchState(Boolean(currentProjectId)));
+      const [jumpError, setJumpError] = useState<string>();
+      const [jumpingId, setJumpingId] = useState<string>();
+      const initialProjectRef = useRef(currentProjectId);
+      const mountedRef = useRef(true);
+      const jumpingRef = useRef(false);
+      const searchInputRef = useRef<HTMLInputElement>(null);
+      const handledFocusSeqRef = useRef(0);
+    
+      const controller = useMemo(
+        () =>
+          createHistorySearchController(
+            {
+              search: (query: HistorySearchQuery) => invoke<HistorySearchResult>('search_history', { query }),
+            },
+            setState,
+            { currentProjectId: initialProjectRef.current },
+          ),
+        [],
+      );
+    
+      useEffect(() => {
+        mountedRef.current = true;
+        controller.open();
+        return () => {
+          mountedRef.current = false;
+          controller.close();
+        };
+      }, [controller]);
+    
+      useEffect(() => {
+        controller.setCurrentProject(currentProjectId);
+      }, [controller, currentProjectId]);
+    
+      useEffect(() => {
+        if (!focusSeq || handledFocusSeqRef.current === focusSeq) return;
+        handledFocusSeqRef.current = focusSeq;
+        onFocusHandled?.(focusSeq);
+        searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        searchInputRef.current?.focus();
+      }, [focusSeq, onFocusHandled]);
+    
+      const activeScope = effectiveScope(state.scope, currentProjectId);
+      const modeNotice = describeSearchMode(state.result);
+      const summary = describeResultSummary(state.result);
+    
+      async function handleOpen(hit: HistorySearchHit) {
+        if (jumpingRef.current) return;
+        const key = `${hit.entityKind}:${hit.entityId}`;
+        jumpingRef.current = true;
+        setJumpingId(key);
+        setJumpError(undefined);
+        try {
+          await onOpenHit(hit);
+        } catch (error: unknown) {
+          if (mountedRef.current) {
+            setJumpError(`无法跳转到所选记录：${String(error)}`);
+          }
+        } finally {
+          jumpingRef.current = false;
+          if (mountedRef.current) {
+            setJumpingId(undefined);
+          }
+        }
+      }
+    
+      return (
+        <section aria-label="历史搜索" className="rounded-xl border border-line bg-raised p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-primary">历史搜索</h2>
+            <fieldset aria-label="搜索范围" className="flex items-center gap-1 border-0 p-0">
+              <button
+                type="button"
+                disabled={!currentProjectId}
+                aria-pressed={activeScope === 'currentProject'}
+                onClick={() => controller.setScope('currentProject')}
+                className="rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle disabled:opacity-40"
+              >
+                当前项目
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeScope === 'allProjects'}
+                onClick={() => controller.setScope('allProjects')}
+                className="rounded-md border border-line px-2.5 py-1 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle"
+              >
+                全部项目
+              </button>
+            </fieldset>
+          </div>
+    
+          <form
+            className="mt-3 flex flex-wrap items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              controller.submitNow();
+            }}
+          >
+            <input
+              ref={searchInputRef}
+              type="search"
+              aria-label="搜索历史关键词"
+              value={state.query}
+              onChange={(event) => controller.setQuery(event.target.value)}
+              placeholder="搜索项目名、用户输入、模型回复或验证结论…"
+              className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1.5 text-sm text-primary placeholder:text-muted focus:outline-none"
+              {...LITERAL}
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-md bg-durio px-3.5 py-1.5 text-xs font-medium text-on-durio disabled:opacity-50"
+              disabled={!state.query.trim() || state.loading}
+            >
+              {state.loading ? '搜索中…' : '搜索'}
+            </button>
+          </form>
+    
+          <fieldset aria-label="记录类型筛选" className="mt-3 flex flex-wrap items-center gap-1.5 border-0 p-0">
+            <button
+              type="button"
+              aria-pressed={state.selectedChips.length === 0}
+              onClick={() => controller.clearChips()}
+              className="rounded-full border border-line px-2.5 py-0.5 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle"
+            >
+              全部类型
+            </button>
+            {FILTER_CHIPS.map((chip) => {
+              const active = state.selectedChips.includes(chip.id);
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => controller.toggleChip(chip.id)}
+                  className="rounded-full border border-line px-2.5 py-0.5 text-xs text-primary hover:bg-subtle aria-pressed:bg-subtle"
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </fieldset>
+    
+          {modeNotice && (
+            <p role="status" className="mt-3 rounded-md border border-line bg-subtle px-3 py-2 text-xs text-muted">
+              {modeNotice}
+            </p>
+          )}
+    
+          {state.error && <p className="mt-3 text-sm text-err">{state.error}</p>}
+          {jumpError && <p className="mt-3 text-sm text-err">{jumpError}</p>}
+    
+          {!state.query.trim() && !state.loading && (
+            <p className="mt-4 text-sm text-muted">
+              输入关键词检索核心库历史文本（已内容清理、彻底清除或项目清除的记录与凭证不会出现）。
+            </p>
+          )}
+    
+          {summary && !state.loading && !state.error && (
+            <p role="status" className="mt-3 text-xs text-muted">
+              {summary}
+            </p>
+          )}
+    
+          {state.result && state.result.hits.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-2">
+              {state.result.hits.map((hit) => {
+                const key = `${hit.entityKind}:${hit.entityId}`;
+                const source = describeHitSource(hit, currentProjectId);
+                const segments = splitSnippetSegments(hit.snippet, hit.matches);
+                const timestamp = formatHitTimestamp(hit.recordedAt);
+                return (
+                  <li key={key} className="rounded-lg border border-line bg-base p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-subtle px-1.5 py-0.5 font-medium text-primary">{source.kindLabel}</span>
+                        <span className="font-medium text-primary">{source.projectName}</span>
+                        {source.projectArchived && (
+                          <span className="rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">已归档</span>
+                        )}
+                        {source.workspaceLabel && (
+                          <span className="font-mono text-muted">
+                            · {source.workspaceLabel}
+                            {source.workspaceRemoved ? '（已移除）' : ''}
+                          </span>
+                        )}
+                        {timestamp && <span className="font-mono text-muted">· {timestamp}</span>}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={jumpingId !== undefined}
+                        onClick={() => void handleOpen(hit)}
+                        className="rounded border border-line px-2 py-0.5 text-xs text-primary hover:bg-subtle disabled:opacity-50"
+                      >
+                        {jumpingId === key ? '正在切换…' : source.actionLabel}
+                      </button>
+                    </div>
+                    <p className="mt-2 break-words text-sm text-body">
+                      {segments.map((segment) =>
+                        segment.highlight ? (
+                          <mark key={`${key}-${segment.start}`} className="rounded bg-durio/20 px-0.5 text-primary">
+                            {segment.text}
+                          </mark>
+                        ) : (
+                          <span key={`${key}-${segment.start}`}>{segment.text}</span>
+                        ),
+                      )}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      );
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-167-de8c6381/apps/desktop/src/settings/viewsAlignment.test.ts:38:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.057291
