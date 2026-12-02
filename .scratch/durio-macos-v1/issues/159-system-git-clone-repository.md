@@ -3,16 +3,16 @@
 ID: 159
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
+State: open（已实现并通过 cmux 原生验收于 int/p2-workbench-closing-154，待用户接受）
 Assignee: none
 Blocked by: 157
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现、通过双轴 code-review 并经 eaf5cacc3 修复后通过 cmux 原生界面验收，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
+Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经 eaf5cacc3 修复后通过 cmux 原生界面验收，待用户接受）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track E1 · Wave 3；**唯一 Wave 3 Schema 迁移：v57 → v58**；仅因串行化核心库唯一 `MIGRATIONS` 序列与项目彻底清除表清点依赖 [157](157-global-replace-checkpoint-and-undo.md)）。依据：[票 22 Answer](22-project-workbench.md#answer)、[票 19 Answer](19-storage.md#answer)（Q10）、[票 25 Answer](25-isolation-route.md#answer)（宿主 Git 再执行）与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -61,3 +61,4 @@ Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核�
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track E1 · Wave 3，Blocked by `157`，推进唯一 Wave 3 Schema 迁移 v57 → v58），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-02，实现与核验（分支 `ticket/159-system-git-clone` @ `5e2b3973d` [主实现 `254ef598f` ＋ 修复 `5e2b3973d`]，Wave 3，合并提交 `a5efd6e03`，Schema v57 → v58，待用户接受）：完成 `clone_operation` 两段式耐久表（含项目彻底清除清单登记、退出监督等待与重启 `reconcile_unfinished` 标 `unknown`）、`Toolchain::git_program()` 直调系统 `git -c ... clone --progress --no-recurse-submodules --`（临时 `-c` 不持久化至 `.git/config`、受控模板 hook 阳性对照零触发、URL／`file://` symlink+`..`+`.git`+`gitdir:`/`commondir` 指针全路径 `ProtectedDirs` 校验、流式 stderr 跨块脱敏）、独占暂存目录无覆盖发布与进程组收束安全清理、并发 `retry_registration` 串行化与登记失败磁盘仓库保留；前端交付 `<CloneDialog />` 与单调状态机 `cloneView.ts`（接入欢迎屏、侧栏、项目页与票 160 `>` 命令）。双路独立核验通过（`verifier-ts` #109、`verifier-rust` #110；`clone::tests` 14/14、`cloneView.test.ts` 9/9），并在 `8bdf40c9d` 补齐 Seam C 跨票回归测试（`seam_c_unified_155_157_159_backup_erasure_ledger_and_restore_reconcile`），通过双轴 `code-review` 终审（`review-154-std` #141、`review-154-spec` #142）与完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-02，cmux 原生界面验收与缺陷修复（`fix/154-native-findings` @ `eaf5cacc3`，待用户接受）：Round 1（`91768d302`）中 S3.1 正常 `file://` 克隆与 `.git/config` 护栏通过，S3.2 中途取消克隆虽成功打断，但宿主读进程组成员遇 macOS 瞬态 `Operation not permitted (os error 1)` 无法确认收束，保留 1 个 `.durio-clone-*.partial` 暂存目录（`cancelled`／`staging_retained=1`）。随后在 `eaf5cacc3` 修复 `crates/platform/src/group.rs`（`cooperated()` 在 `grace_ends` 内重试瞬态 `PermissionDenied`，保持超时 fail-closed、无 `SIGKILL` 升级，+4 单测）与 `apps/desktop/src-tauri/src/clone.rs`（提取 `confirm_owned_group_after_exit` 轮询只读 `confirm_owned_group`，仍要求 `child.wait()` 与 `process_group_alive == Ok(false)`，+单测及真实多进程 `file://` 取消回归测试），获独立双轴复审 `review-native-fix`（#151）0 findings 与全量 `pnpm check` 2,680 通过；Round 2（`eaf5cacc3`）R2-S3.2 定向复验通过，取消终态「已取消／用户已取消克隆」、零 `EPERM` 或保留告警，磁盘 0 个 `.durio-clone-*.partial` 且无 `clone-slow`，核心库为 `cancelled`／`staging_retained=0`，详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)。保持 `State: open（已实现并通过 cmux 原生验收于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。

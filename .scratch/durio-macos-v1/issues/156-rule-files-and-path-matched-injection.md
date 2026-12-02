@@ -3,16 +3,16 @@
 ID: 156
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
+State: open（已实现并通过 cmux 原生验收于 int/p2-workbench-closing-154，待用户接受）
 Assignee: none
 Blocked by: 155
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现、通过双轴 code-review 并经 eaf5cacc3 修复后通过 cmux 原生界面验收，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
+Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经 eaf5cacc3 修复后通过 cmux 原生界面验收，待用户接受）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track C2 · Wave 2，与 [157](157-global-replace-checkpoint-and-undo.md) 并行；**不改动核心库 Schema**，复用 [票 155](155-global-instructions-and-instruction-management.md) 的 `turn_context.role = 'ruleFile'`、`trigger_path`、`workspace_instruction_override` 与项目页分节骨架）。依据：[票 22 Answer](22-project-workbench.md#answer)、[票 25 Answer](25-isolation-route.md#answer)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -56,3 +56,4 @@ Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核�
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track C2 · Wave 2，Blocked by `155`，不改动核心库 Schema），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-02，实现与核验（分支 `ticket/156-rule-files-path-injection` @ `69403edfb` [主实现 `7dfc046c2` ＋ 修复 `69403edfb`]，Wave 2，合并提交 `dbef007a0`，无 Schema 变更，`PROTOCOL_VERSION = 14`，待用户接受）：完成顶层 `.durio/rules/*.md` 发现、symlink 边界、64 文件候选上限与 YAML frontmatter `paths`/`globs` 解析（`instructions/rules.rs`）；落地 Run 启动内存快照、独立 32 KiB 规则预算、同 Run 跨附件与并发 ToolCall 去重，以及三时点严格分离（控制协议独立 `RuleInjection` 字段、Gateway `fileTools.ts` 在最终 `AgentToolResult` 后附加 `<durio-rule>` 块且零污染原始文件字节与工具输出 Blob、失败／`abandon`／取消／越界释放预留不记 `sent`）；接入项目页 `rules-slot` 与绝对路径 watch 刷新及 Trace 展示。双路独立核验通过（`verifier-ts` #74、`verifier-rust` #75；Seam 1 `instructions::rules::tests`、Seam 2 `run_manager::tests::rules` E2E 与 Seam 3 Gateway/前端测试全绿），并在 `8bdf40c9d` 补齐 Seam A 跨票测试、通过双轴 `code-review` 终审（`review-154-std` #141、`review-154-spec` #142）与完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-02，cmux 原生界面验收与缺陷修复（`fix/154-native-findings` @ `eaf5cacc3`，待用户接受）：Round 1（`91768d302`）中 S1.3 负向与 S1.4 正向规则注入／去重通过，S1.2 检出缺少 frontmatter 的无效规则虽显示「无效规则」「当前不注入」，仍渲染已勾选复选框「单文件已启用」。随后在 `eaf5cacc3` 修改 `apps/desktop/src-tauri/src/instructions/rules.rs` 对全部 `Invalid`（含候选超限溢出）与 `Missing` 规则统一置 `toggleable: false`（补 Rust 单测与前端视图测试），获独立双轴复审 `review-native-fix`（#151）0 findings 与全量 `pnpm check` 2,680 通过；Round 2（`eaf5cacc3`）R2-S1.2 定向复验通过，无效规则渲染「无效规则」、原因与静态「不可启用」（0 复选框），3 条有效规则回归正常，详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)。保持 `State: open（已实现并通过 cmux 原生验收于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
