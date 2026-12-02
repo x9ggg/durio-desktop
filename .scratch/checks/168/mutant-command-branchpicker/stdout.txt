@@ -1,0 +1,203 @@
+TAP version 13
+# Subtest: L-2: GitCommitBox uses only theme text tokens declared in styles.css (never nonexistent text-warn)
+ok 1 - L-2: GitCommitBox uses only theme text tokens declared in styles.css (never nonexistent text-warn)
+  ---
+  duration_ms: 1.006208
+  type: 'test'
+  ...
+# Subtest: LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash
+ok 2 - LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash
+  ---
+  duration_ms: 0.695875
+  type: 'test'
+  ...
+# Subtest: every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it
+ok 3 - every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it
+  ---
+  duration_ms: 13.745458
+  type: 'test'
+  ...
+# Subtest: recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories
+ok 4 - recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories
+  ---
+  duration_ms: 2.40625
+  type: 'test'
+  ...
+# Subtest: executeRestore triggers rereadGit once when any item is restored, unknown, or unrecorded (ticket 140)
+ok 5 - executeRestore triggers rereadGit once when any item is restored, unknown, or unrecorded (ticket 140)
+  ---
+  duration_ms: 0.580833
+  type: 'test'
+  ...
+# Subtest: executeRestore does not trigger rereadGit when restore is refused, held, failed, or rejects (ticket 140)
+ok 6 - executeRestore does not trigger rereadGit when restore is refused, held, failed, or rejects (ticket 140)
+  ---
+  duration_ms: 0.25625
+  type: 'test'
+  ...
+# Subtest: App.tsx passes rereadGit to ReviewPanel and ReviewPanel wires restore through executeRestore (ticket 140)
+ok 7 - App.tsx passes rereadGit to ReviewPanel and ReviewPanel wires restore through executeRestore (ticket 140)
+  ---
+  duration_ms: 0.742958
+  type: 'test'
+  ...
+# Subtest: all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline
+not ok 8 - all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline
+  ---
+  duration_ms: 3.749416
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/commandPipeline.test.ts:239:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    workbench:git.openBranchPicker
+    + actual - expected
+    
+      [
+        {
+          seq: 1,
+    +     target: 'commitBox'
+    -     target: 'branchPicker'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      target: 'branchPicker'
+      seq: 1
+  actual:
+    0:
+      target: 'commitBox'
+      seq: 1
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/commandPipeline.test.ts:379:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: unavailability reasons pass through honestly across all 5 routes without firing handlers
+ok 9 - unavailability reasons pass through honestly across all 5 routes without firing handlers
+  ---
+  duration_ms: 0.404
+  type: 'test'
+  ...
+# Subtest: QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus
+ok 10 - QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus
+  ---
+  duration_ms: 0.159666
+  type: 'test'
+  ...
+# Subtest: editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope
+ok 11 - editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope
+  ---
+  duration_ms: 0.169625
+  type: 'test'
+  ...
+# Subtest: single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+ok 12 - single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+  ---
+  duration_ms: 16.407125
+  type: 'test'
+  ...
+# Subtest: RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+ok 13 - RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+  ---
+  duration_ms: 0.283083
+  type: 'test'
+  ...
+# Subtest: ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+ok 14 - ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+  ---
+  duration_ms: 0.158541
+  type: 'test'
+  ...
+# Subtest: App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+ok 15 - App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+  ---
+  duration_ms: 0.388208
+  type: 'test'
+  ...
+# Subtest: right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs
+ok 16 - right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs
+  ---
+  duration_ms: 0.770916
+  type: 'test'
+  ...
+# Subtest: right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion
+ok 17 - right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion
+  ---
+  duration_ms: 0.196584
+  type: 'test'
+  ...
+# Subtest: projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope
+ok 18 - projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope
+  ---
+  duration_ms: 0.750375
+  type: 'test'
+  ...
+# Subtest: projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径
+ok 19 - projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径
+  ---
+  duration_ms: 11.880292
+  type: 'test'
+  ...
+# Subtest: prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter
+ok 20 - prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter
+  ---
+  duration_ms: 0.130417
+  type: 'test'
+  ...
+# Subtest: rapid scheduled bursts coalesce into one read after the 75ms debounce window
+ok 21 - rapid scheduled bursts coalesce into one read after the 75ms debounce window
+  ---
+  duration_ms: 7.287334
+  type: 'test'
+  ...
+# Subtest: 10 events during an in-flight read never overlap, apply the first result, and run one coalesced follow-up
+ok 22 - 10 events during an in-flight read never overlap, apply the first result, and run one coalesced follow-up
+  ---
+  duration_ms: 4.32725
+  type: 'test'
+  ...
+# Subtest: refresh cancels a pending debounce timer when idle and upgrades to an immediate follow-up when in flight
+ok 23 - refresh cancels a pending debounce timer when idle and upgrades to an immediate follow-up when in flight
+  ---
+  duration_ms: 3.035917
+  type: 'test'
+  ...
+# Subtest: cancel discards late resolutions, late rejections, and queued follow-up work
+ok 24 - cancel discards late resolutions, late rejections, and queued follow-up work
+  ---
+  duration_ms: 1.563875
+  type: 'test'
+  ...
+# Subtest: an error during read still reports onError and runs a queued follow-up read
+ok 25 - an error during read still reports onError and runs a queued follow-up read
+  ---
+  duration_ms: 3.08575
+  type: 'test'
+  ...
+# Subtest: calling cancel inside onValue prevents any queued follow-up from firing
+ok 26 - calling cancel inside onValue prevents any queued follow-up from firing
+  ---
+  duration_ms: 0.745417
+  type: 'test'
+  ...
+# Subtest: ReviewPanel, VerificationPanel and gitTreeView share the watch coalescing policy (ticket 140)
+ok 27 - ReviewPanel, VerificationPanel and gitTreeView share the watch coalescing policy (ticket 140)
+  ---
+  duration_ms: 1.287708
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 26
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 145.711833

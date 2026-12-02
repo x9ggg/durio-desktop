@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/168/green-168-final/receipt.json",
+  "mutant": ".scratch/checks/168/mutant-command-branchpicker/receipt.json",
+  "changedInputs": ["apps/desktop/src/rightPanel/commandPipeline.ts"],
+  "failureContains": ["branchPicker"]
+}

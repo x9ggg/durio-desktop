@@ -1,0 +1,48 @@
+TAP version 13
+# Subtest: all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline
+not ok 1 - all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline
+  ---
+  duration_ms: 1.845042
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/commandPipeline.test.ts:233:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    workbench
+    + actual - expected
+    
+    + 'workbench'
+    - 'project'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'project'
+  actual: 'workbench'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/commandPipeline.test.ts:250:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: unavailability reasons pass through honestly across all 5 routes without firing handlers
+ok 2 - unavailability reasons pass through honestly across all 5 routes without firing handlers
+  ---
+  duration_ms: 0.981458
+  type: 'test'
+  ...
+# Subtest: QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus
+ok 3 - QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus
+  ---
+  duration_ms: 0.169792
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.722167

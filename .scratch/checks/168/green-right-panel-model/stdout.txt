@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs
+ok 1 - right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs
+  ---
+  duration_ms: 0.705459
+  type: 'test'
+  ...
+# Subtest: right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion
+ok 2 - right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion
+  ---
+  duration_ms: 0.173667
+  type: 'test'
+  ...
+# Subtest: projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope
+ok 3 - projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope
+  ---
+  duration_ms: 0.6205
+  type: 'test'
+  ...
+# Subtest: projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径
+ok 4 - projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径
+  ---
+  duration_ms: 11.908959
+  type: 'test'
+  ...
+# Subtest: prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter
+ok 5 - prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter
+  ---
+  duration_ms: 0.119292
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 115.248916

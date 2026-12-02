@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs
+ok 1 - right panel exposes strictly 4 real tabs (改动/验证/过程/用量) with zero placeholder tabs
+  ---
+  duration_ms: 1.027291
+  type: 'test'
+  ...
+# Subtest: right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion
+not ok 2 - right panel width state toggles 320px/440px manually and auto-widens on inline diff or detail expansion
+  ---
+  duration_ms: 0.465375
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:220:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /440px/. Input:
+    
+    ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:227:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope
+not ok 3 - projectProcessTab projects Run steps, tool calls, Git effects, unsettled processes, pending approvals, and RulesList scope
+  ---
+  duration_ms: 0.282125
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:256:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'ws-fallback'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ws-fallback'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:259:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径
+not ok 4 - projectUsageTab honors missing != 0, surfaces ContextBreakdown, and carries reference price book口径
+  ---
+  duration_ms: 0.247
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:307:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'empty' !== 'ready'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ready'
+  actual: 'empty'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:314:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter
+not ok 5 - prepareTraceJump locks onto the current Run and clears conflicting trace workspace filter
+  ---
+  duration_ms: 0.434708
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:341:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   clearWorkspaceFilter: false,
+    -   clearWorkspaceFilter: true,
+        nextRoute: 'trace',
+    +   pinRun: null
+    -   pinRun: {
+    -     contentClearedAt: null,
+    -     createdAt: 1000,
+    -     endedAt: 2000,
+    -     id: 'run-42',
+    -     input: '检查构建并提交改动',
+    -     lastAttemptUnreachable: false,
+    -     output: '已完成检查',
+    -     pause: null,
+    -     projectId: 'proj-1',
+    -     sessionId: 'sess-1',
+    -     status: {
+    -       state: 'completed'
+    -     },
+    -     stopRequest: null,
+    -     taskId: 'task-1',
+    -     traceGap: null,
+    -     turnSeq: 1,
+    -     unsettledProcesses: 0,
+    -     workspaceId: 'ws-2',
+    -     workspaceLabel: 'demo',
+    -     workspaceRemoved: false,
+    -     workspaceRoot: '/work/demo'
+    -   }
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    nextRoute: 'trace'
+    pinRun:
+      id: 'run-42'
+      projectId: 'proj-1'
+      workspaceId: 'ws-2'
+      workspaceRoot: '/work/demo'
+      workspaceLabel: 'demo'
+      workspaceRemoved: false
+      taskId: 'task-1'
+      sessionId: 'sess-1'
+      turnSeq: 1
+      input: '检查构建并提交改动'
+      output: '已完成检查'
+      status:
+        state: 'completed'
+      pause: ~
+      stopRequest: ~
+      unsettledProcesses: 0
+      traceGap: ~
+      lastAttemptUnreachable: false
+      contentClearedAt: ~
+      createdAt: 1000
+      endedAt: 2000
+    clearWorkspaceFilter: true
+  actual:
+    nextRoute: 'trace'
+    pinRun: ~
+    clearWorkspaceFilter: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-168-6408164f/apps/desktop/src/rightPanel/rightPanelModel.test.ts:345:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 1
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79.7875
