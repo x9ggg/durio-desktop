@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/163/green-shell-state-mut-baseline/receipt.json",
+  "mutant": ".scratch/checks/163/mutant-arrow-route-title/receipt.json",
+  "changedInputs": ["apps/desktop/src/shell/shellState.ts"],
+  "failureContains": ["Expected values to be strictly equal"]
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a",
+  "git": {
+    "head": "9502a79dec328bda98f84348320c8cc88feb6943",
+    "branch": "ticket/163-overlay-shell-routing-gates"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T18:48:34.655Z",
+  "finishedAt": "2026-12-02T18:48:34.804Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/shell/shellState.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "apps/desktop/src/shell/shellState.ts",
+      "apps/desktop/src/shell/shellState.test.ts",
+      "apps/desktop/src/workbenchCommandView.ts"
+    ],
+    "expectedTests": [
+      "default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench",
+      "editor split and right panel are mutually exclusive in the right primary slot",
+      "viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close",
+      "compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened",
+      "5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility",
+      "command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target",
+      "edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecars/node; pure TS unit tests for ticket 163 shellState (final baseline)"
+  },
+  "inputs": {
+    "apps/desktop/src/shell/shellState.test.ts": "6a472b493ad7aea61d13e921ecac71f89c1c6ee090ac32a2a66e9f7f00bdecb6",
+    "apps/desktop/src/shell/shellState.ts": "0be43c53a9670683282184693f55cc42b50f47fae4248785ab2390c449e6879c",
+    "apps/desktop/src/workbenchCommandView.ts": "e91bdcb2efb684d89f08d0ceb90b31dd3aaf0e3c1be1d57df06c99ef26df6b05"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/shell/shellState.test.ts": "6a472b493ad7aea61d13e921ecac71f89c1c6ee090ac32a2a66e9f7f00bdecb6",
+    "apps/desktop/src/shell/shellState.ts": "0be43c53a9670683282184693f55cc42b50f47fae4248785ab2390c449e6879c",
+    "apps/desktop/src/workbenchCommandView.ts": "e91bdcb2efb684d89f08d0ceb90b31dd3aaf0e3c1be1d57df06c99ef26df6b05"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench": "passed",
+    "editor split and right panel are mutually exclusive in the right primary slot": "failed",
+    "viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close": "passed",
+    "compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened": "passed",
+    "5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility": "passed",
+    "command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target": "passed",
+    "edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants": "passed"
+  },
+  "artifacts": {
+    "plan.json": "bfd80d4df6b8626c5eb9d363eac43ea023e1a1df6d7838f90684453847654323",
+    "stdout.txt": "3c1e077ea6fe9121548e5f23b9798998e0a731b8634c91418a51d2765aed9c91",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

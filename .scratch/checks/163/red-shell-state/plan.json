@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/shell/shellState.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/shell/shellState.ts",
+    "apps/desktop/src/shell/shellState.test.ts",
+    "apps/desktop/src/workbenchCommandView.ts"
+  ],
+  "expectedTests": [
+    "default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench",
+    "editor split and right panel are mutually exclusive in the right primary slot",
+    "viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close",
+    "compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened",
+    "5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility",
+    "command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecars/node; pure TS unit tests for ticket 163 shellState"
+}

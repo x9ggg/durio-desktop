@@ -1,0 +1,72 @@
+TAP version 13
+# Subtest: default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench
+ok 1 - default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench
+  ---
+  duration_ms: 0.533833
+  type: 'test'
+  ...
+# Subtest: editor split and right panel are mutually exclusive in the right primary slot
+not ok 2 - editor split and right panel are mutually exclusive in the right primary slot
+  ---
+  duration_ms: 0.590334
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/apps/desktop/src/shell/shellState.test.ts:45:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-163-cadafe8a/apps/desktop/src/shell/shellState.test.ts:54:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close
+ok 3 - viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close
+  ---
+  duration_ms: 0.189125
+  type: 'test'
+  ...
+# Subtest: compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened
+ok 4 - compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened
+  ---
+  duration_ms: 0.140916
+  type: 'test'
+  ...
+# Subtest: 5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility
+ok 5 - 5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility
+  ---
+  duration_ms: 1.358958
+  type: 'test'
+  ...
+# Subtest: command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target
+ok 6 - command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target
+  ---
+  duration_ms: 0.559417
+  type: 'test'
+  ...
+# Subtest: edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants
+ok 7 - edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants
+  ---
+  duration_ms: 0.174333
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 110.11225
