@@ -1,0 +1,157 @@
+/* 票 164：左侧项目／会话融合树与独立滚动会话子区样式（对齐原型 20 SessionNav，不修改全局 styles.css）。 */
+.du-tree-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg-sidebar);
+  color: var(--fg-body);
+}
+
+.du-tree-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  flex: none;
+}
+
+.du-tree-title {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  letter-spacing: 0.01em;
+}
+
+.du-tree-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.du-tree-project {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.du-tree-project-on {
+  background: color-mix(in srgb, var(--bg-selected) 55%, transparent);
+}
+
+.du-tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--layout-row);
+  padding: 4px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--fg-body);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.du-tree-row:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+.du-tree-row:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.du-tree-row-on,
+.du-tree-row-on:hover:not(:disabled) {
+  background: var(--bg-selected);
+  color: var(--fg-primary);
+  font-weight: 500;
+}
+
+.du-tree-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px 10px;
+  padding: 4px 4px 4px 10px;
+  border-left: 1px solid var(--line);
+}
+
+/* 当前项目会话子区独立滚动容器：防止长会话列表把其余项目与底栏挤出视口 */
+.du-tree-sessions-scroll {
+  max-height: 280px;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.du-tree-session-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--fg-body);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.du-tree-session-row:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+.du-tree-session-row:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.du-tree-session-row-on,
+.du-tree-session-row-on:hover:not(:disabled) {
+  background: var(--bg-selected);
+  color: var(--fg-primary);
+}
+
+.du-tree-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-sidebar);
+}
+
+.du-tree-ver {
+  margin-left: auto;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
