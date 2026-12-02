@@ -3,16 +3,17 @@
 ID: 155
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
+State: closed
+Resolution: completed（2026-12-02 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
+Updated: 2026-12-02（用户接受并快进合入 main）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track C1 · Wave 1，与 [158](158-file-tree-move-and-batch-operations.md) 并行；**唯一 Wave 1 Schema 迁移：v55 → v56**）。依据：[票 22 Answer](22-project-workbench.md#answer)、[票 19 Answer](19-storage.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -59,3 +60,4 @@ None (can start immediately)
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track C1 · Wave 1，推进唯一 Wave 1 Schema 迁移 v55 → v56），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-02，实现与核验（分支 `ticket/155-global-instructions-and-management` @ `e9167623c` [主实现 `ed646d855` ＋ 修复 `a99fc350d`/`e9167623c`]，Wave 1，合并提交 `82654e608`，双轴评审加固 `8bdf40c9d`，Schema v55 → v56，待用户接受）：完成 `global_instructions`、`workspace_instruction_override` 与 `turn_context`（`globalInstructions`/`instructionFile`/`ruleFile`＋`trigger_path`）迁移及清理／导出／FTS5 适配；落地三处已知秘密防线（保存边界、Turn 准备 `contains_secret_any` 含 `pending`+`confirmed` 并在 `8bdf40c9d` 补齐 Seam A 回归测试、完整备份 fail-closed 核验）、单源说明文件解析（项目页、`turn_context` 与 Verification Plan 共用）及顶层 `<GlobalInstructionsPanel />`、项目页「说明文件与规则」分节与 Trace `TurnContextCard` 展示。双路独立核验通过（`verifier-rust-2` #36、`verifier-ts` #42），并在 `8bdf40c9d` 补齐 Seam A（`pending_known_secret_blocks_both_global_instructions_and_rules_during_turn_prep`）与 Seam C（`seam_c_unified_155_157_159_backup_erasure_ledger_and_restore_reconcile`），通过双轴 `code-review` 终审（`review-154-std` #141、`review-154-spec` #142）与完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-02，用户接受并本地合入 `main`：用户显式确认按选项 1 接受规格 `154`（子票 `155`–`160`），最终产品提交 `eaf5cacc3` 通过完整 `pnpm check` exit 0（**2,680 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,614]／0 失败／26 ignored／0 警告）、双轴 `code-review` 与原生修复复审均 0 findings，两轮 cmux 原生界面验收组合 S0–S4 **13/13 场景通过**（详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)）。`main` 从 `9c8a8d0b4` 以 `git merge --ff-only` 快进至 `int/p2-workbench-closing-154`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

@@ -3,16 +3,17 @@
 ID: 157
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
+State: closed
+Resolution: completed（2026-12-02 用户接受）
 Assignee: none
 Blocked by: 155, 158
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
+Updated: 2026-12-02（用户接受并快进合入 main）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track D1 · Wave 2，与 [156](156-rule-files-and-path-matched-injection.md) 并行；**唯一 Wave 2 Schema 迁移：v56 → v57**；依赖 [155](155-global-instructions-and-instruction-management.md) 串行化核心库迁移序列，依赖 [158](158-file-tree-move-and-batch-operations.md) 避免 `store/review.rs`、`FilesPanel.tsx` 与编辑器交接热点碰撞）。依据：[票 22 Answer](22-project-workbench.md#answer)（Q17）、[票 09 Answer](09-file-git-recovery.md#answer)、[票 19 Answer](19-storage.md#answer)（Q10／Q12）与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -57,3 +58,4 @@ Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核�
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track D1 · Wave 2，Blocked by `155, 158`，推进唯一 Wave 2 Schema 迁移 v56 → v57），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-02，实现与核验（分支 `ticket/157-global-replace-checkpoint-undo` @ `5fb57727c` [主实现 `bfcd81bcc` ＋ 修复 `5fb57727c`]，Wave 2，合并提交 `fa200da6c`，双轴评审加固 `8bdf40c9d`，Schema v56 → v57，待用户接受）：完成 `replace_operation`／`replace_checkpoint_entry`／`replace_undo_attempt` 两段式耐久表（绝不写入 `change_batch`）、`before_blob` 显式归属与 5 GB（`5,000,000,000` bytes）／30 天共享去重保留清理；落地同源预览与执行匹配器（含 UTF-8／UTF-16 BOM、非 BMP 与混合行尾保真、单文件／脏缓冲匹配上限截断识别）、实时 `EditorWrite` 交接与脏缓冲单次 Monaco 原子撤销替换、强制 busy 二次子集复核、三重预检撤销替换（版本／`DirectoryIdentity`／实时非脏）与 `BatchWriters` 混合来源归因。双路独立核验通过（`verifier-rust-157` #85、`verifier-ts-157` #86），随后在双轴 `code-review` 修复 `8bdf40c9d` 中补齐多 Workspace 原子 `WriteCoordinator::publish_all_async`（消除 AB-BA 死锁）、将 `replace_operation` 纳入 Q6 `execution_blockers` 与失败收束、新增 `ReplaceUndoStatus::Unknown` 如实汇报 Phase-2 持久化失败已写盘文件、优化 `store/review.rs` `workspace` 关联与 `coalesce(ended_at, settled_at)` 并新增 Seam B/C 回归测试，获终审批准（`review-154-std` #141、`review-154-spec` #142），完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-02，用户接受并本地合入 `main`：用户显式确认按选项 1 接受规格 `154`（子票 `155`–`160`），最终产品提交 `eaf5cacc3` 通过完整 `pnpm check` exit 0（**2,680 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,614]／0 失败／26 ignored／0 警告）、双轴 `code-review` 与原生修复复审均 0 findings，两轮 cmux 原生界面验收组合 S0–S4 **13/13 场景通过**（详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)）。`main` 从 `9c8a8d0b4` 以 `git merge --ff-only` 快进至 `int/p2-workbench-closing-154`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

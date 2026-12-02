@@ -3,16 +3,17 @@
 ID: 158
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
+State: closed
+Resolution: completed（2026-12-02 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
+Updated: 2026-12-02（用户接受并快进合入 main）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track D2 · Wave 1，与 [155](155-global-instructions-and-instruction-management.md) 并行；**不改动核心库 Schema**，复用现有 `file_operation` JSON 两段式日志表）。依据：[票 22 Answer](22-project-workbench.md#answer)（Q11／Q12）、[票 09 Answer](09-file-git-recovery.md#answer) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -49,3 +50,4 @@ None (can start immediately)
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track D2 · Wave 1，无 Schema 变更，与 [155](155-global-instructions-and-instruction-management.md) 并行），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-02，实现与核验（分支 `ticket/158-file-tree-move-and-batch` @ `c219e9797` [主实现 `5a6bf27fc` ＋ 修复 `c219e9797`]，Wave 1，合并提交 `625b9139d`，无 Schema 变更，待用户接受）：完成 `FileOperation::Move` 与 `batch_move_files`/`batch_delete_files` 宿主命令（同 Workspace 边界、防循环、禁覆盖、子 Workspace 根保护、symlink 链接自身移动与目标路径越界拦截、按路径分量同根折叠、临发布 `object_id`／目标目录身份复核及 `file_operation` 两段式日志），将 `Move` 源与目标双路径（含结果未知意图）纳入 `BatchWriters`；前端实现多选（`⌘`/`⇧` 与键盘等价）、同根拖放与「移动到…」无鼠标目录选择对话框、递归 busy／脏标签集中确认及部分成功标签与草稿键同步。双路独立核验通过（`verifier-ts` #25、`verifier-rust` #26），并在 `8bdf40c9d` 补齐 Seam B 跨票回归测试（`seam_b_move_and_replace_undo_combined_provenance_and_move_then_undo_holds`），通过双轴 `code-review` 终审（`review-154-std` #141、`review-154-spec` #142）与完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-02，用户接受并本地合入 `main`：用户显式确认按选项 1 接受规格 `154`（子票 `155`–`160`），最终产品提交 `eaf5cacc3` 通过完整 `pnpm check` exit 0（**2,680 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,614]／0 失败／26 ignored／0 警告）、双轴 `code-review` 与原生修复复审均 0 findings，两轮 cmux 原生界面验收组合 S0–S4 **13/13 场景通过**（详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)）。`main` 从 `9c8a8d0b4` 以 `git merge --ff-only` 快进至 `int/p2-workbench-closing-154`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

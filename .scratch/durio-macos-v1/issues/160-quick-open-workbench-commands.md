@@ -3,16 +3,17 @@
 ID: 160
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/p2-workbench-closing-154，待用户接受）
+State: closed
+Resolution: completed（2026-12-02 用户接受）
 Assignee: none
 Blocked by: 155, 157, 159
 Parent: 154
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核验与双轴 code-review，待用户接受）
+Updated: 2026-12-02（用户接受并快进合入 main）
 
 父规格：[154：工作台 P2 收尾](154-workbench-p2-closing.md)（Track D3 · Wave 4 收口；**不改动核心库 Schema**，纯前端模式不新增无谓宿主协议，直接挂接 [155](155-global-instructions-and-instruction-management.md)、[157](157-global-replace-checkpoint-and-undo.md) 与 [159](159-system-git-clone-repository.md) 交付的真实界面入口）。依据：[票 22 Answer](22-project-workbench.md#answer)（Q16）、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -57,3 +58,4 @@ Updated: 2026-12-02（已在 int/p2-workbench-closing-154 实现并经独立核�
 
 - 2026-12-01：从[父规格 154](154-workbench-p2-closing.md)（经 Codex 只读评审修订）拆出（Track D3 · Wave 4 收口，Blocked by `155, 157, 159`，无 Schema 变更），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-02，实现与核验（分支 `ticket/160-quick-open-workbench-commands` @ `20b71ea25`，Wave 4，合并提交 `750cbe166`，双轴评审收口 `8bdf40c9d`，纯前端无 Schema／Protocol 变更，待用户接受）：修复 `isQuickOpenKey` 并以单一捕获阶段分发器 `quickOpenShortcut`/`dispatchQuickOpenShortcut` 严格区分 `⌘P`（文件）与 `⌘⇧P`（`>` 命令），扩展 `QuickOpenMode = 'file' | 'project' | 'command'` 无损切换；落地 `workbenchCommandView.ts` 全部 23 条穷尽零占位命令注册表及静态完备回调映射（完整挂接视图切换、文件树／搜索／替换聚焦、4 个顶层面板、打开文件夹／克隆仓库／添加工作目录／已归档、编辑器保存／关标签／LF-CRLF 与 Git 刷新／初始化／CommitBox／BranchPicker），实现上下文可用性诚实置灰、中英文多词模糊匹配、跳过禁用项的方向键导航与 `createQuickOpenFocusTracker` 取消回焦。独立核验通过（`verifier-ts` #121，`searchView.test.ts` + `workbenchCommandView.test.ts` 33/33），随后在 `8bdf40c9d` 统一经 `files.showQuick(...)` 路由全部 QuickOpen 触发路径，获双轴 `code-review` 终审批准（`review-154-std` #141、`review-154-spec` #142），完整 `pnpm check` exit 0（**2,674 通过**／0 失败／26 ignored／0 警告）。保持 `State: open（已实现于 int/p2-workbench-closing-154，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-02，用户接受并本地合入 `main`：用户显式确认按选项 1 接受规格 `154`（子票 `155`–`160`），最终产品提交 `eaf5cacc3` 通过完整 `pnpm check` exit 0（**2,680 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,614]／0 失败／26 ignored／0 警告）、双轴 `code-review` 与原生修复复审均 0 findings，两轮 cmux 原生界面验收组合 S0–S4 **13/13 场景通过**（详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)）。`main` 从 `9c8a8d0b4` 以 `git merge --ff-only` 快进至 `int/p2-workbench-closing-154`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

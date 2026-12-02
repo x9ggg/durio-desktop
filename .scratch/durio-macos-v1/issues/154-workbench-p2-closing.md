@@ -3,16 +3,17 @@
 ID: 154
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-02 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 全部 6 张子票 155–160 已在 int/p2-workbench-closing-154 实现并通过双轴 code-review 与两轮 cmux 原生界面验收，最终产品提交 eaf5cacc3，待用户接受与合入 main；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-02 用户接受、本地 closed／completed 并快进合入 main，同步登记 P2 工作台通过与 Q7 移交 P3；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 4e0fe0e10
-Updated: 2026-12-02（子票 155–160 已在 int/p2-workbench-closing-154 实现、通过双轴 code-review 与两轮 cmux 原生界面验收 [eaf5cacc3]，待用户接受）
+Updated: 2026-12-02（用户接受并快进合入 main）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中「工作台 P2 能力（票 22）」余下全部 3 条轨道（Track C 说明文件管理／全局指令／规则文件、Track D 全局替换与撤销／文件树拖放与多选批量／QuickOpen `>` 工作台命令、Track E 系统 `git clone` 克隆仓库）的收尾实施规格，承接[规格 141 多项目与多 Workspace 底座](141-multi-project-and-multi-workspace.md)（Track A＋B），使用实现票分诊角色。范围与依据来自[票 22 Answer](22-project-workbench.md#answer)、[票 09 Answer](09-file-git-recovery.md#answer)、[票 19 Answer](19-storage.md#answer)、[票 25 Answer](25-isolation-route.md#answer)、[ADR 0001](../../../docs/adr/0001-single-core-store-and-blob-store.md)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)，以及 2026-12-01 用户确认的 Q1–Q7 决议与 Codex（`gpt-6.2-astra` high）只读架构评审后的最终收口裁定（见 Comments）。前置决策票均已解决，[141](141-multi-project-and-multi-workspace.md) 与 [150](150-persistence-p2-closing.md) 已合入 `main`（`4e0fe0e10`，`SCHEMA_VERSION = 55`），本票无阻塞。
 
@@ -297,3 +298,4 @@ Updated: 2026-12-02（子票 155–160 已在 int/p2-workbench-closing-154 实�
   - 修复与门禁：`fix/154-native-findings` @ `eaf5cacc3`（完整 SHA `eaf5cacc36f9c4d3a5977283fb90532930c134c9`，线性快进至 `int/p2-workbench-closing-154`）修复两项缺陷，获独立双轴复审 `review-native-fix`（#151）**0 findings**（Standards 0／Spec 0）与全量 `pnpm check` exit 0（**2,680 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,614]／0 失败／26 ignored／0 警告）。
   - Round 2（`eaf5cacc3`，`--no-fake`）：定向复验 R2-S0、R2-S1.2、R2-S3.2、R2-S4 **4/4 全通**，且 Round 1 126/126 校验和仍全部通过。
   - 当前状态：父规格 `154` 保持 `Status: ready-for-agent`、`State: open`，子票 `155`–`160` 均未关闭；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)、[P3 阶段清单](../../../docs/acceptance/stages/p3.md)与 `main`（`9c8a8d0b4`）均未改动；未推送、未写 GitHub。
+- 2026-12-02，用户接受并本地快进合入 `main`：用户显式确认按选项 1 接受父规格 `154` 及全部 6 张子票 [155](155-global-instructions-and-instruction-management.md)–[160](160-quick-open-workbench-commands.md)（最终产品提交 `eaf5cacc3` [`eaf5cacc36f9c4d3a5977283fb90532930c134c9`]，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`；完整 `pnpm check` exit 0，**2,680 通过** [desktop TS 846、Gateway TS 65、fixtures 155、Rust workspace 1,614]／0 失败／26 ignored／0 警告；双轴 `code-review` 与原生修复独立双轴复审 `review-native-fix` 均 0 findings；两轮 cmux 原生界面验收组合 S0–S4 **13/13 场景通过**，详见[原生界面验收报告](../deliveries/154-workbench-p2-closing/native-20261202/README.md)）。`main` 从 `9c8a8d0b4` 以 `git merge --ff-only` 快进至 `int/p2-workbench-closing-154`（保留 `int/p2-workbench-closing-154`，已合并的 `ticket/155..160` 与 `fix/154-*` 分支以 `git branch -d` 清理），父规格 `154` 与子票 `155`–`160` 正式置为本地 `closed`／`completed`；同步更新 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)登记「责任：工作台 P2 能力（票 22）」通过，并按规格 141／154 Q7 裁定将原第 18 项「受管临时副本列表」移交 [P3 阶段清单](../../../docs/acceptance/stages/p3.md)；未推送、未写 GitHub。
