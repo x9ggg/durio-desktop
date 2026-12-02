@@ -1,35 +1,30 @@
 // 发送一句话、查看 Run 与其 Trace。展示的 Run、请求与响应全部经宿主命令从核心库／Blob 库读取。
+// 票 164：支持直接消费外部提升的共享常驻 RunHost（零重复订阅），未传入时以内部 useRunHost 向后兼容独立运行。
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import {
-  EVENT_GATEWAY_STATUS,
-  EVENT_RUN_CHANGED,
-  EVENT_RUN_OUTPUT,
-  type ApprovalAnswer,
-  type ApprovalView,
-  type AttemptRecords,
-  type AttemptView,
-  type ChangeBatchView,
-  type ModelRequestView,
-  type PriceBook,
-  type ProjectView,
-  type ProjectWorkspaceView,
-  type RunDetail,
-  type RunAcceptance,
-  type RunControlAnswer,
-  type RunControlView,
-  type RunOutputUpdate,
-  type RunPage,
-  type RunReadiness,
-  type RunSummary,
-  type StopAnswer,
-  type ToolCallRecords,
-  type ToolCallView,
-  type TurnSubmission,
-  type TurnView,
-  type WorkspaceRules,
-  type WorkspaceView,
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type {
+  ApprovalAnswer,
+  ApprovalView,
+  AttemptRecords,
+  AttemptView,
+  ChangeBatchView,
+  ModelRequestView,
+  PriceBook,
+  ProjectView,
+  ProjectWorkspaceView,
+  RunAcceptance,
+  RunControlAnswer,
+  RunControlView,
+  RunDetail,
+  RunReadiness,
+  RunSummary,
+  StopAnswer,
+  ToolCallRecords,
+  ToolCallView,
+  TurnSubmission,
+  TurnView,
+  WorkspaceRules,
+  WorkspaceView,
 } from '@durio/protocol';
 import {
   answerLine,
@@ -80,39 +75,29 @@ import {
 } from './pauseView.ts';
 import { reconciledNote } from './recoveryView.ts';
 import { RecoveryPanel } from './RecoveryPanel.tsx';
-import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import { attemptCost, attemptCostLines } from './costView.ts';
-import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
-import { WORKSPACE_INSTRUCTIONS_CHANGED } from './workspaceManagementView.ts';
-import { selectedReviewSession, type ReviewSession } from './gitChangesView.ts';
-import { followToolCallJumps, revealFocused } from './gitOperationLogView.ts';
+import type { ReviewSession } from './gitChangesView.ts';
+import { revealFocused } from './gitOperationLogView.ts';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
 import { LITERAL } from './literalInput.ts';
 import { ContentCleanupBar } from './ContentCleanupBar.tsx';
 import { CLEARED } from './contentCleanupView.ts';
 import { TraceExportButton } from './TraceExportButton.tsx';
 import {
-  EMPTY_RUN_LIST,
   NO_PICK,
   isPicked,
   nearBottom,
   pickBefore,
   pickLine,
-  readNextPage,
-  rereadRunList,
   runScopeArgs,
   runScopeKey,
   selectionOf,
   togglePick,
-  type RunList,
   type RunPick,
-  type RunScope,
 } from './runListView.ts';
 import {
-  EMPTY_PRICE_BOOK,
   followClearableContent,
   followEarliestRestorable,
-  followPriceBook,
   followSelectedRunCount,
   followWorkspaceRules,
   type ClearableContentState,
@@ -125,14 +110,8 @@ import { requestUsage } from './usageView.ts';
 import {
   attachmentLabel,
   composerTask,
-  composerWorkspaceSelector,
   contentText,
-  inProjectScope,
-  instructionsToggleView,
-  inWorkspace,
-  resetTaskSelection,
   pickSelection,
-  runWorkspaceFilterOptions,
   turnContextView,
   type ComposerWorkspaceSelector,
   type ContextBreakdown,
@@ -140,214 +119,13 @@ import {
   type ContextRowMeta,
   type InstructionsToggleView,
   type NextTurn,
-  type Picked,
 } from './turnContextView.ts';
+import { newSessionDraftStatus, useRunHost, useSharedPriceBook, type RunHost } from './runs/index.ts';
 
-/** 当前 Project 或 Workspace 的 Run 列表按页读取（票 132、票 148）：宿主有变化时从头重读已显示的页数，滚到底时读下一页。 */
-function useRunList(
-  projectId: string | undefined,
-  workspaceId: string | undefined,
-  workspaceFilter: string | null,
-  revision: number,
-  setError: (error: string) => void,
-) {
-  const [list, setList] = useState<RunList>(EMPTY_RUN_LIST);
-  const shown = useRef(list);
-  shown.current = list;
-  const reads = useMemo(() => latestOnly<RunList>(), []);
-  const scopeKey = projectId !== undefined ? `p:${projectId}:${workspaceFilter ?? ''}` : `w:${workspaceId ?? ''}`;
-  const read = useCallback(
-    (after: number | null) =>
-      projectId !== undefined
-        ? invoke<RunPage>('list_runs', { projectId, workspaceId: workspaceFilter, after })
-        : invoke<RunPage>('list_runs', { projectId: null, workspaceId, after }),
-    [projectId, workspaceId, workspaceFilter],
-  );
-  const pages = useRef(1);
-  useEffect(() => {
-    pages.current = 1;
-    setList(EMPTY_RUN_LIST);
-  }, [scopeKey]);
-  useEffect(() => {
-    if (projectId === undefined && workspaceId === undefined) return;
-    reads(() => rereadRunList(read, pages.current), setList).catch((e: unknown) => setError(String(e)));
-  }, [projectId, workspaceId, workspaceFilter, revision, read, reads, setError]);
-  const more = useCallback(() => {
-    const current = shown.current;
-    if ((projectId === undefined && workspaceId === undefined) || current.next === null) return;
-    reads(
-      () => readNextPage(current, read),
-      (next) => {
-        pages.current = next.pages;
-        setList(next);
-      },
-    ).catch((e: unknown) => setError(String(e)));
-  }, [projectId, workspaceId, read, reads, setError]);
-  return { runs: list.runs, more };
-}
-
-/** 票 148：项目内未移除 Workspace 的说明文件加载开关状态，支持在 TurnContext 区域即时切换并持久化。 */
-function useProjectWorkspaceInstructions(projectId: string | undefined, workspaceIdsKey: string, revision: number) {
-  const [state, setState] = useState<{ projectId?: string; items: ProjectWorkspaceView[]; error?: string }>({
-    items: [],
-  });
-  const [busyProjectId, setBusyProjectId] = useState<string>();
-  const [syncRevision, setSyncRevision] = useState(0);
-  const activeProjectRef = useRef(projectId);
-  activeProjectRef.current = projectId;
-  const mountedRef = useRef(true);
-  const toggleSeqRef = useRef(0);
-  const skipNextSyncRef = useRef(false);
-  useEffect(() => {
-    mountedRef.current = true;
-    const onChanged = () => {
-      if (skipNextSyncRef.current) {
-        skipNextSyncRef.current = false;
-        return;
-      }
-      setSyncRevision((n) => n + 1);
-    };
-    window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
-    return () => {
-      mountedRef.current = false;
-      window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!projectId) {
-      setState({ projectId: undefined, items: [], error: undefined });
-      return;
-    }
-    let cancelled = false;
-    void invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId }).then(
-      (next) => {
-        if (!cancelled) setState({ projectId, items: next, error: undefined });
-      },
-      (e: unknown) => {
-        if (!cancelled) {
-          setState((prev) => ({
-            projectId,
-            items: prev.projectId === projectId ? prev.items : [],
-            error: String(e),
-          }));
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId, workspaceIdsKey, revision, syncRevision]);
-
-  const toggle = useCallback(
-    async (workspaceId: string, enabled: boolean) => {
-      const scope = projectId;
-      const seq = ++toggleSeqRef.current;
-      setBusyProjectId(scope);
-      setState((prev) => ({
-        projectId: scope,
-        items: prev.projectId === scope ? prev.items : [],
-        error: undefined,
-      }));
-      try {
-        const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
-          workspaceId,
-          enabled,
-        });
-        if (!mountedRef.current || activeProjectRef.current !== scope) return;
-        setState((prev) => {
-          const current = prev.projectId === scope ? prev.items : [];
-          const exists = current.some((w) => w.workspace.id === updated.workspace.id);
-          const items = exists
-            ? current.map((w) => (w.workspace.id === updated.workspace.id ? updated : w))
-            : [...current, updated];
-          return { projectId: scope, items, error: undefined };
-        });
-        skipNextSyncRef.current = true;
-        window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
-      } catch (e: unknown) {
-        if (!mountedRef.current || activeProjectRef.current !== scope) return;
-        setState((prev) => ({
-          projectId: scope,
-          items: prev.projectId === scope ? prev.items : [],
-          error: String(e),
-        }));
-      } finally {
-        if (mountedRef.current && toggleSeqRef.current === seq) {
-          setBusyProjectId(undefined);
-        }
-      }
-    },
-    [projectId],
-  );
-
-  return {
-    items: state.projectId === projectId ? state.items : [],
-    busy: busyProjectId !== undefined && busyProjectId === projectId,
-    error: state.projectId === projectId ? state.error : undefined,
-    toggle,
-  };
-}
-
-/** 一个 Task 的全部 Run（票 132），按 Task 向宿主读取：续作说明与本会话批次不依赖列表读到了哪一页。 */
-function useTaskRuns(taskId: string | null, revision: number, setError: (error: string) => void) {
-  const [runs, setRuns] = useState<RunSummary[]>([]);
-  const reads = useMemo(() => latestOnly<RunSummary[]>(), []);
-  useEffect(() => {
-    const read = taskId === null ? async () => [] : () => invoke<RunSummary[]>('task_runs', { taskId });
-    reads(read, setRuns).catch((e: unknown) => setError(String(e)));
-  }, [taskId, revision, reads, setError]);
-  return runs;
-}
-
-/** 宿主的实时输出与派发条件；收到宿主事件后递增修订号，列表据此重新查询。 */
-function useHostRuns() {
-  const [live, setLive] = useState<Record<string, string>>({});
-  const [readiness, setReadiness] = useState<RunReadiness>();
-  const [revision, setRevision] = useState(0);
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    const refresh = () => setRevision((r) => r + 1);
-    const ready = () => invoke<RunReadiness>('run_readiness').then(setReadiness, (e: unknown) => setError(String(e)));
-    const subscriptions = [
-      listen(EVENT_RUN_CHANGED, refresh),
-      listen<RunOutputUpdate>(EVENT_RUN_OUTPUT, ({ payload }) =>
-        setLive((current) => ({ ...current, [payload.runId]: payload.text })),
-      ),
-      listen(EVENT_GATEWAY_STATUS, () => void ready()),
-    ];
-    // 派发条件还取决于此刻的项目工具链：工具链面板核对之后、回到窗口时重新读取。
-    const reread = () => void ready();
-    window.addEventListener(TOOLCHAIN_CHECKED, reread);
-    window.addEventListener('focus', reread);
-    Promise.all(subscriptions).then(() => {
-      refresh();
-      void ready();
-    });
-    return () => {
-      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
-      window.removeEventListener(TOOLCHAIN_CHECKED, reread);
-      window.removeEventListener('focus', reread);
-    };
-  }, []);
-
-  return { live, readiness, revision, error, setError, refresh: () => setRevision((r) => r + 1) };
-}
-
-/** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
 /** 发送任务前的未保存门控所需的编辑器（票 51）。 */
 export type Buffers = { state: EditorState; editor: Editor; binding: MonacoBinding };
 
-export function RunsPanel({
-  workspace,
-  project,
-  buffers,
-  next,
-  onRefused,
-  onReviewSession,
-  onSelectedTask,
-}: {
+export type RunsPanelProps = {
   workspace: WorkspaceView | null | undefined;
   project?: ProjectView | null;
   buffers: Buffers;
@@ -355,173 +133,233 @@ export function RunsPanel({
   onRefused: () => void;
   onReviewSession: (session: ReviewSession) => void;
   onSelectedTask?: (taskId: string | null) => void;
-}) {
-  const { live, readiness, revision, error, setError, refresh } = useHostRuns();
-  // 下一输入继续的 Task（票 60、票 148）：同 Project 内跨 Workspace 续作保持选中，切换 Project 自动隔离。
-  const [picked, setPicked] = useState<Picked>();
-  const projectId = project?.project.id;
-  const workspaces = useMemo(
-    () => project?.workspaces ?? (workspace ? [workspace] : []),
-    [project?.workspaces, workspace],
-  );
-  const projectWorkspaceIds = useMemo(() => new Set(workspaces.map((w) => w.workspace.id)), [workspaces]);
-  const workspaceIdsKey = useMemo(
-    () =>
-      workspaces
-        .map((w) => w.workspace.id)
-        .sort()
-        .join('\0'),
-    [workspaces],
-  );
-  // Composer 目标 Workspace 选择（票 148）：按 Project 隔离，切换只作用于下一 Run，不影响已在途 Run。
-  const [targetChoice, setTargetChoice] = useState<{ projectId?: string; workspaceId?: string }>({});
-  const selectedTargetId = targetChoice.projectId === projectId ? targetChoice.workspaceId : undefined;
-  const selector = useMemo(
-    () => composerWorkspaceSelector(workspaces, selectedTargetId, workspace),
-    [workspaces, selectedTargetId, workspace],
-  );
-  const targetWorkspace = selector.target;
-  // Run 列表按工作目录筛选（全部 / 单 Workspace，票 148）。
-  const [filterChoice, setFilterChoice] = useState<{ projectId?: string; workspaceId: string | null }>({
-    workspaceId: null,
-  });
-  const workspaceFilter = filterChoice.projectId === projectId ? filterChoice.workspaceId : null;
-  const list = useRunList(projectId, targetWorkspace?.workspace.id, workspaceFilter, revision, setError);
-  const wsInstructions = useProjectWorkspaceInstructions(projectId, workspaceIdsKey, revision);
-  const instructionsToggle = useMemo(
-    () =>
-      instructionsToggleView(
-        targetWorkspace,
-        wsInstructions.items,
-        wsInstructions.busy,
-        wsInstructions.error,
-        selector.labels,
-      ),
-    [targetWorkspace, wsInstructions.items, wsInstructions.busy, wsInstructions.error, selector.labels],
-  );
-  const filterView = useMemo(() => runWorkspaceFilterOptions(workspaces, list.runs), [workspaces, list.runs]);
-  const showWorkspaceBadge = selector.visible || filterView.shown;
+  /** 票 164 可选共享常驻 Run 宿主；传入时复用宿主状态且不重复订阅事件或查询列表。 */
+  runHost?: RunHost;
+};
 
-  const {
-    runs,
-    task,
-    run: selected,
-  } = projectId !== undefined
-    ? inProjectScope(list.runs, projectId, workspaceFilter, picked, projectWorkspaceIds)
-    : inWorkspace(list.runs, targetWorkspace?.workspace.id, picked);
-  useEffect(() => onSelectedTask?.(task), [onSelectedTask, task]);
+/** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
+export function RunsPanel(props: RunsPanelProps) {
+  if (props.runHost) {
+    return <RunsPanelBody {...props} runHost={props.runHost} />;
+  }
+  return <StandaloneRunsPanel {...props} />;
+}
 
-  const taskRuns = useTaskRuns(task, revision, setError);
-  const reviewWorkspaceIds = useMemo(() => {
-    const ids = new Set(projectWorkspaceIds);
-    for (const run of taskRuns) {
-      if (!projectId || run.projectId === projectId) ids.add(run.workspaceId);
-    }
-    return ids;
-  }, [projectWorkspaceIds, taskRuns, projectId]);
-  const reviewSession = useMemo(
-    () => selectedReviewSession(taskRuns, targetWorkspace?.workspace.id, task, reviewWorkspaceIds),
-    [taskRuns, targetWorkspace?.workspace.id, task, reviewWorkspaceIds],
-  );
-  useEffect(() => onReviewSession(reviewSession), [onReviewSession, reviewSession]);
-  const select = (owner: string, run: string, nextTask: string | null, ownerProjectId?: string) =>
-    setPicked({ workspaceId: owner, projectId: ownerProjectId ?? projectId, run, task: nextTask });
-  // 提交历史与「操作记录」的跳转（票 100）：选中该 Run 与 Task，并把该 ToolCall 滚到视野内。
-  const [focus, setFocus] = useState<string>();
-  useEffect(
-    () =>
-      followToolCallJumps(
-        window,
-        (runId) => invoke<RunDetail | null>('run_detail', { runId }).then((detail) => detail?.run ?? null),
-        (next, toolCallId) => {
-          setPicked(next);
-          setFocus(toolCallId);
-        },
-      ),
-    [],
-  );
-  const rulesWorkspaceId = workspaceFilter ?? targetWorkspace?.workspace.id;
-  // 票 148：「全部工作目录」（workspaceFilter === null）时以整个 Project 为作用域，覆盖全部工作目录（含已软移除目录的历史 Run），
-  // 绝不静默钉死在 targetWorkspace 上而丢弃兄弟工作目录的 Run。
-  const runScope: RunScope | undefined =
-    projectId !== undefined
-      ? { projectId, workspaceId: workspaceFilter }
-      : targetWorkspace
-        ? { projectId: null, workspaceId: targetWorkspace.workspace.id }
-        : undefined;
-  const runScopeId = runScopeKey(runScope);
-  // 将选法绑定到当前列表作用域：切换项目或工作目录筛选的同一帧立即归零，避免旧选择短暂落到新作用域上。
-  const [pickState, setPickState] = useState<{ scopeId?: string; pick: RunPick }>({
-    scopeId: runScopeId,
-    pick: NO_PICK,
-  });
-  const pick = pickState.scopeId === runScopeId ? pickState.pick : NO_PICK;
-  const setPick = useCallback(
-    (next: RunPick | ((current: RunPick) => RunPick)) => {
-      setPickState((prev) => {
-        const current = prev.scopeId === runScopeId ? prev.pick : NO_PICK;
-        return { scopeId: runScopeId, pick: typeof next === 'function' ? next(current) : next };
-      });
-    },
-    [runScopeId],
-  );
+function StandaloneRunsPanel(props: Omit<RunsPanelProps, 'runHost'>) {
+  const runHost = useRunHost({ project: props.project, workspace: props.workspace });
+  return <RunsPanelBody {...props} runHost={runHost} />;
+}
+
+function RunsPanelBody({
+  buffers,
+  next,
+  onRefused,
+  onReviewSession,
+  onSelectedTask,
+  runHost,
+}: Omit<RunsPanelProps, 'runHost'> & { runHost: RunHost }) {
+  useEffect(() => onSelectedTask?.(runHost.selectedTaskId), [onSelectedTask, runHost.selectedTaskId]);
+  useEffect(() => onReviewSession(runHost.reviewSession), [onReviewSession, runHost.reviewSession]);
+
+  const rulesWorkspaceId = runHost.traceWorkspaceFilter ?? runHost.targetWorkspace?.workspace.id;
+  const draftNotice = runHost.isNewSession ? newSessionDraftStatus(next) : null;
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">发送一句话</h2>
+      {draftNotice && (
+        <p role="status" className="mb-3 rounded-md border border-line bg-subtle px-3 py-2 text-xs text-primary">
+          {draftNotice.summary}
+        </p>
+      )}
       <Composer
-        readiness={readiness}
-        workspace={targetWorkspace}
-        selector={selector}
-        onSelectWorkspace={(wsId) => setTargetChoice({ projectId, workspaceId: wsId })}
-        instructionsToggle={instructionsToggle}
-        onToggleInstructions={(wsId, enabled) => void wsInstructions.toggle(wsId, enabled)}
+        readiness={runHost.readiness}
+        workspace={runHost.targetWorkspace}
+        selector={runHost.selector}
+        onSelectWorkspace={runHost.selectTargetWorkspace}
+        instructionsToggle={runHost.instructionsToggle}
+        onToggleInstructions={(wsId, enabled) => void runHost.toggleWorkspaceInstructions(wsId, enabled)}
         buffers={buffers}
         next={next}
-        task={{ id: task, line: composerTask(taskRuns, task), reset: () => setPicked(resetTaskSelection) }}
-        onStarted={(wsId, runId, startedTaskId) => select(wsId, runId, startedTaskId, projectId)}
+        task={{
+          id: runHost.selectedTaskId,
+          line: composerTask(runHost.taskRuns, runHost.selectedTaskId),
+          reset: runHost.resetTask,
+        }}
+        onAccepted={runHost.recordAcceptedRun}
         onRefused={onRefused}
       />
-      <ErrorLine error={error} />
-      <RulesList workspaceId={rulesWorkspaceId} revision={revision} />
-      {filterView.shown && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-body">
-          <label className="flex items-center gap-2">
-            工作目录筛选
-            <select
-              aria-label="按工作目录筛选 Run"
-              value={workspaceFilter ?? ''}
-              onChange={(e) => setFilterChoice({ projectId, workspaceId: e.target.value || null })}
-              className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary"
-            >
-              {filterView.options.map((opt) => (
-                <option key={opt.value || '__all__'} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-      <RunPickBar
-        projectId={runScope?.projectId ?? null}
-        workspaceId={runScope?.workspaceId ?? null}
-        pick={pick}
-        onPick={setPick}
+      <ErrorLine error={runHost.hostError ?? runHost.traceError} />
+      <RulesList workspaceId={rulesWorkspaceId} revision={runHost.revision} />
+      <RunFilterSelect
+        shown={runHost.filterView.shown}
+        options={runHost.filterView.options}
+        value={runHost.traceWorkspaceFilter}
+        onChange={runHost.setTraceWorkspaceFilter}
       />
-      <ContentCleanupBar
-        key={runScopeId ?? ''}
-        projectId={runScope?.projectId ?? null}
-        workspaceId={runScope?.workspaceId ?? null}
-        pick={pick}
-        onCleaned={() => {
-          setPick(NO_PICK);
-          refresh();
-        }}
+      <RunsScopeActionBars
+        runScope={runHost.runScope}
+        runScopeId={runHost.runScopeId}
+        pick={runHost.tracePick}
+        setPick={runHost.setTracePick}
+        refresh={runHost.refresh}
       />
+      <RunListSection
+        runs={runHost.traceRuns}
+        live={runHost.live}
+        selected={runHost.activeDetailRunId}
+        showWorkspaceBadge={runHost.showWorkspaceBadge}
+        pick={runHost.tracePick}
+        hasMore={runHost.traceHasMore}
+        loadingMore={runHost.traceLoadingMore}
+        onLoadMore={() => void runHost.loadMoreTraceRuns()}
+        onTogglePick={(runId) => runHost.setTracePick((current) => togglePick(current, runId))}
+        onSelectRun={runHost.selectRun}
+      />
+      <RunTrace
+        runId={runHost.activeDetailRunId}
+        revision={runHost.revision}
+        focus={runHost.focusedToolCallId}
+        sharedDetail={runHost.activeDetail}
+        sharedDetailError={runHost.detailError}
+        sharedPriceBook={runHost.priceBookState}
+        projectWorkspaces={runHost.projectWorkspaces}
+        instructionsBusy={runHost.instructionsBusy}
+        instructionsError={runHost.instructionsError}
+        onToggleInstructions={(wsId, enabled) => void runHost.toggleWorkspaceInstructions(wsId, enabled)}
+      />
+    </section>
+  );
+}
+
+function RunsScopeActionBars({
+  runScope,
+  runScopeId,
+  pick,
+  setPick,
+  refresh,
+}: {
+  runScope: RunHost['runScope'];
+  runScopeId: RunHost['runScopeId'];
+  pick: RunPick;
+  setPick: RunHost['setTracePick'];
+  refresh: () => void;
+}) {
+  return (
+    <>
+      <RunsPickSection runScope={runScope} pick={pick} setPick={setPick} />
+      <RunsCleanupSection runScope={runScope} runScopeId={runScopeId} pick={pick} setPick={setPick} refresh={refresh} />
+    </>
+  );
+}
+
+function RunsPickSection({
+  runScope,
+  pick,
+  setPick,
+}: {
+  runScope: RunHost['runScope'];
+  pick: RunPick;
+  setPick: RunHost['setTracePick'];
+}) {
+  return (
+    <RunPickBar
+      projectId={runScope?.projectId ?? null}
+      workspaceId={runScope?.workspaceId ?? null}
+      pick={pick}
+      onPick={setPick}
+    />
+  );
+}
+
+function RunsCleanupSection({
+  runScope,
+  runScopeId,
+  pick,
+  setPick,
+  refresh,
+}: {
+  runScope: RunHost['runScope'];
+  runScopeId: RunHost['runScopeId'];
+  pick: RunPick;
+  setPick: RunHost['setTracePick'];
+  refresh: () => void;
+}) {
+  return (
+    <ContentCleanupBar
+      key={runScopeId ?? ''}
+      projectId={runScope?.projectId ?? null}
+      workspaceId={runScope?.workspaceId ?? null}
+      pick={pick}
+      onCleaned={() => {
+        setPick(NO_PICK);
+        refresh();
+      }}
+    />
+  );
+}
+
+function RunFilterSelect({
+  shown,
+  options,
+  value,
+  onChange,
+}: {
+  shown: boolean;
+  options: Array<{ value: string; label: string }>;
+  value: string | null;
+  onChange: (next: string | null) => void;
+}) {
+  if (!shown) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-body">
+      <label className="flex items-center gap-2">
+        工作目录筛选
+        <select
+          aria-label="按工作目录筛选 Run"
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value || null)}
+          className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary"
+        >
+          {options.map((opt) => (
+            <option key={opt.value || '__all__'} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function RunListSection({
+  runs,
+  live,
+  selected,
+  showWorkspaceBadge,
+  pick,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+  onTogglePick,
+  onSelectRun,
+}: {
+  runs: RunSummary[];
+  live: Record<string, string>;
+  selected: string | undefined;
+  showWorkspaceBadge: boolean;
+  pick: RunPick;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  onTogglePick: (runId: string) => void;
+  onSelectRun: (run: RunSummary) => void;
+}) {
+  return (
+    <>
       <ul
         aria-label="Run 列表"
-        onScroll={(e) => nearBottom(e.currentTarget) && list.more()}
+        onScroll={(e) => nearBottom(e.currentTarget) && onLoadMore()}
         className="mt-2 flex max-h-[60vh] flex-col gap-2 overflow-y-auto"
       >
         {runs.map((run) => (
@@ -530,21 +368,24 @@ export function RunsPanel({
             row={runRow(run, live[run.id], run.id === selected, showWorkspaceBadge)}
             run={run}
             picked={isPicked(pick, run)}
-            onPick={() => setPick((current) => togglePick(current, run.id))}
-            onSelect={() => select(run.workspaceId, run.id, run.taskId, run.projectId || projectId)}
+            onPick={() => onTogglePick(run.id)}
+            onSelect={() => onSelectRun(run)}
           />
         ))}
       </ul>
-      <RunTrace
-        runId={selected}
-        revision={revision}
-        focus={focus}
-        projectWorkspaces={wsInstructions.items}
-        instructionsBusy={wsInstructions.busy}
-        instructionsError={wsInstructions.error}
-        onToggleInstructions={(wsId, enabled) => void wsInstructions.toggle(wsId, enabled)}
-      />
-    </section>
+      {hasMore && (
+        <div className="mt-2 flex justify-center">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={onLoadMore}
+            className="rounded-md border border-line px-3 py-1 text-xs text-body hover:bg-hover disabled:opacity-50"
+          >
+            {loadingMore ? '正在加载更早记录…' : '加载更早记录'}
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -553,9 +394,13 @@ function ErrorLine({ error }: { error?: string }) {
 }
 
 /** 提交一次输入；成功返回受理的 Run 与其 Task（重复提交为原 Run），失败返回宿主给出的原因。 */
-async function submitRun(submission: TurnSubmission): Promise<{ runId?: string; taskId?: string; error?: string }> {
+async function submitRun(
+  submission: TurnSubmission,
+): Promise<{ run?: RunSummary; runId?: string; taskId?: string; error?: string }> {
   try {
-    return acceptanceOutcome(await invoke<RunAcceptance>('start_run', { submission }));
+    const reply = await invoke<RunAcceptance>('start_run', { submission });
+    const outcome = acceptanceOutcome(reply);
+    return reply.kind === 'accepted' ? { ...outcome, run: reply.run } : outcome;
   } catch (err) {
     return { error: String(err) };
   }
@@ -586,7 +431,7 @@ function Composer(props: {
   buffers: Buffers;
   next: NextTurn;
   task: ComposerTask;
-  onStarted: (workspaceId: string, runId: string, taskId: string) => void;
+  onAccepted: (run: RunSummary) => void;
   onRefused: () => void;
 }) {
   const {
@@ -612,10 +457,10 @@ function Composer(props: {
     pending.current = attempt;
     const result = await submitRun(turnSubmission(target.id, attempt, decision));
     setError(result.error);
-    if (result.runId) {
+    if (result.run) {
       pending.current = undefined;
       next.clear();
-      props.onStarted(target.id!, result.runId, result.taskId!);
+      props.onAccepted(result.run);
     } else {
       props.onRefused();
     }
@@ -950,8 +795,43 @@ function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
   );
 }
 
-/** 选中 Run 的 Provider Binding 与逐次模型调用；Run 有变化时重新从宿主读取。 */
-function RunTrace({
+/** 选中 Run 的 Provider Binding 与逐次模型调用；接入共享 RunHost 时复用已加载详情与价格表，避免重复 IPC。 */
+function RunTrace(props: {
+  runId?: string;
+  revision: number;
+  focus?: string;
+  sharedDetail?: RunDetail;
+  sharedDetailError?: string;
+  sharedPriceBook?: PriceBookState;
+  projectWorkspaces: ProjectWorkspaceView[];
+  instructionsBusy: boolean;
+  instructionsError?: string;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
+}) {
+  if (props.sharedPriceBook) {
+    const shown = traceFor(props.sharedDetail, props.runId);
+    return (
+      <>
+        <ErrorLine error={props.sharedDetailError ?? props.sharedPriceBook.error} />
+        {shown ? (
+          <TraceDetail
+            detail={shown}
+            revision={props.revision}
+            book={props.sharedPriceBook.book}
+            focus={props.focus}
+            projectWorkspaces={props.projectWorkspaces}
+            instructionsBusy={props.instructionsBusy}
+            instructionsError={props.instructionsError}
+            onToggleInstructions={props.onToggleInstructions}
+          />
+        ) : null}
+      </>
+    );
+  }
+  return <StandaloneRunTrace {...props} />;
+}
+
+function StandaloneRunTrace({
   runId,
   revision,
   focus,
@@ -1012,18 +892,7 @@ function RunTrace({
 
 /** 票 75：参考价格规则与汇率；只在挂载与模型服务面板保存新版本时重新读取，不随 `revision` 重复读取。 */
 function usePriceBook(): PriceBookState {
-  const [state, setState] = useState<PriceBookState>({ book: EMPTY_PRICE_BOOK, error: undefined });
-  useEffect(() => {
-    const controller = followPriceBook(() => invoke<PriceBook>('price_book'), setState);
-    void controller.refresh();
-    const changed = () => void controller.refresh();
-    window.addEventListener(PRICE_BOOK_CHANGED, changed);
-    return () => {
-      controller.cancel();
-      window.removeEventListener(PRICE_BOOK_CHANGED, changed);
-    };
-  }, []);
-  return state;
+  return useSharedPriceBook();
 }
 
 /** 按需展开且会在内容清理后失效的原文／记录状态；`cleared` 为 true 时立即清掉并丢弃在途读取。 */
