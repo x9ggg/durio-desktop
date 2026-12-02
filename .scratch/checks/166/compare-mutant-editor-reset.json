@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/166/editor-lifecycle-baseline/receipt.json",
+  "mutant": ".scratch/checks/166/mutant-editor-reset/receipt.json",
+  "changedInputs": ["apps/desktop/src/editor/editorLifecycle.ts"],
+  "failureContains": ["false !== true"]
+}

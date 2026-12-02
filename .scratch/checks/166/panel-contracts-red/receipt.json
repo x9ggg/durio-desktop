@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/166-editor-split-terminal-drawer-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:41:16.146Z",
+  "finishedAt": "2026-12-02T19:41:16.268Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/editor/panelContracts.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/EditorPanel.tsx",
+      "apps/desktop/src/DiffView.tsx",
+      "apps/desktop/src/FilesPanel.tsx",
+      "apps/desktop/src/TerminalPanel.tsx",
+      "apps/desktop/src/editor/panelContracts.test.ts"
+    ],
+    "expectedTests": [
+      "EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key",
+      "DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only",
+      "TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice",
+      "FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecar Node; ticket 166 panel contracts RED"
+  },
+  "inputs": {
+    "apps/desktop/src/DiffView.tsx": "bd3ab34887fd2681cccc61bf55b6df3be3e5640c119ce9a46fcd072e52ddb1a8",
+    "apps/desktop/src/editor/panelContracts.test.ts": "00796b6e76113adf43e7d8000a1f2f1724a53e73f6b38b46d1d11293487e0aa3",
+    "apps/desktop/src/EditorPanel.tsx": "a08c0fef4394995110b04c4f877654ec5a0b21a2db0721ff47bc7e45c4475d5e",
+    "apps/desktop/src/FilesPanel.tsx": "ff28b527fd6001031b0c2713bc27ac2145f1c6422bd268bf8d2bc3a9e457c1d1",
+    "apps/desktop/src/TerminalPanel.tsx": "122ef9d3a645d0905e06f834f2636139a246ed5a6ea8d812ef6d965233af5119"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/DiffView.tsx": "bd3ab34887fd2681cccc61bf55b6df3be3e5640c119ce9a46fcd072e52ddb1a8",
+    "apps/desktop/src/editor/panelContracts.test.ts": "00796b6e76113adf43e7d8000a1f2f1724a53e73f6b38b46d1d11293487e0aa3",
+    "apps/desktop/src/EditorPanel.tsx": "a08c0fef4394995110b04c4f877654ec5a0b21a2db0721ff47bc7e45c4475d5e",
+    "apps/desktop/src/FilesPanel.tsx": "ff28b527fd6001031b0c2713bc27ac2145f1c6422bd268bf8d2bc3a9e457c1d1",
+    "apps/desktop/src/TerminalPanel.tsx": "122ef9d3a645d0905e06f834f2636139a246ed5a6ea8d812ef6d965233af5119"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key": "failed",
+    "DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only": "failed",
+    "TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice": "failed",
+    "FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts": "failed"
+  },
+  "artifacts": {
+    "plan.json": "ab442cc7f2c6550a6d4673bc2e1f4f8f7d3567c2ebb29f204aaa29eba731016c",
+    "stdout.txt": "4597b8b86803a8ef116f681c6963df2fc0eff40dad26a2c97a0f1c220f2f9ecd",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

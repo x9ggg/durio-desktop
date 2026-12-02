@@ -57,7 +57,9 @@ import {
   type Tree,
   type TreeState,
 } from './fileTreeView.ts';
+import './editor/editorTerminal.css';
 import { LITERAL } from './literalInput.ts';
+import { Icon, IconButton, Segmented } from './ui/index.ts';
 import { followGitTree, gitHeader, gitHeadText, type GitTreeView } from './gitTreeView.ts';
 import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
 import { primaryWorkspace } from './projectView.ts';
@@ -306,6 +308,8 @@ export function FilesPanel({
   onSelectWorkspace,
   focusRequest,
   workbenchVisible = true,
+  isCompact = false,
+  onCollapse,
 }: {
   files: Files;
   editor: Editor;
@@ -313,6 +317,8 @@ export function FilesPanel({
   onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
   focusRequest?: FilesPanelFocusRequest;
   workbenchVisible?: boolean;
+  isCompact?: boolean;
+  onCollapse?: () => void;
 }) {
   const [page, setPage] = useState<'tree' | 'search'>('tree');
   const [replaceFocusSeq, setReplaceFocusSeq] = useState<{ mode: 'search' | 'replace'; seq: number }>();
@@ -339,66 +345,63 @@ export function FilesPanel({
   }, [focusRequest, view.tree, workbenchVisible]);
   const activeWorkspaceId = files.project?.project.activeWorkspaceId ?? files.workspace?.workspace.id;
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="文件">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-2 text-[15px] font-semibold text-primary">文件</h2>
-        <PageButton page="tree" current={page} onSelect={setPage} label="文件树" />
-        <PageButton page="search" current={page} onSelect={setPage} label="搜索与替换" />
-        <button type="button" onClick={() => void files.showQuick(view.enabled ? '' : '#')} className={BUTTON}>
-          快速打开（⌘P）
-        </button>
-      </div>
-      <p hidden={view.enabled} className="text-sm text-muted">
-        打开文件夹后显示其中的文件。
-      </p>
-      <div ref={treeContainerRef} tabIndex={-1} hidden={!view.tree} className="outline-none">
-        <FileTree
-          key={`${files.tree.projectId ?? ''}:${files.tree.workspaceId ?? ''}:${files.tree.root ?? ''}:${files.tree.roots?.length ?? 0}`}
-          state={files.tree}
-          activeWorkspaceId={activeWorkspaceId}
-          tree={files.control.tree}
-          git={files.git}
-          gitControl={files.control.git}
-          panel={files.gitPanel}
-          onAttach={onAttach}
-          onSelectWorkspace={onSelectWorkspace}
+    <section className="du-ft-panel" aria-label="文件">
+      <div className="du-ft-head">
+        <Segmented
+          role="tablist"
+          stretch
+          label="文件面板视图"
+          value={page}
+          onChange={setPage}
+          options={[
+            { value: 'tree', label: '文件树' },
+            { value: 'search', label: '搜索与替换' },
+          ]}
         />
-      </div>
-      <div hidden={!view.search}>
-        <SearchPanel
-          state={files.search}
-          replaceState={files.replace}
-          files={files}
-          editor={editor}
-          visible={workbenchVisible && view.search}
-          focusRequest={replaceFocusSeq}
+        <IconButton
+          icon="search"
+          size="sm"
+          label="快速打开（⌘P）"
+          onClick={() => void files.showQuick(view.enabled ? '' : '#')}
         />
+        {onCollapse && (
+          <IconButton icon="x" size="sm" label={isCompact ? '收起临时文件树' : '收起文件树'} onClick={onCollapse} />
+        )}
+      </div>
+      <div className="du-ft-body">
+        <p hidden={view.enabled} className="px-1 py-2 text-xs text-muted">
+          打开文件夹后显示其中的文件。
+        </p>
+        <div
+          ref={treeContainerRef}
+          tabIndex={-1}
+          hidden={!view.tree}
+          className="flex min-h-0 flex-1 flex-col outline-none"
+        >
+          <FileTree
+            key={`${files.tree.projectId ?? ''}:${files.tree.workspaceId ?? ''}:${files.tree.root ?? ''}:${files.tree.roots?.length ?? 0}`}
+            state={files.tree}
+            activeWorkspaceId={activeWorkspaceId}
+            tree={files.control.tree}
+            git={files.git}
+            gitControl={files.control.git}
+            panel={files.gitPanel}
+            onAttach={onAttach}
+            onSelectWorkspace={onSelectWorkspace}
+          />
+        </div>
+        <div hidden={!view.search} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <SearchPanel
+            state={files.search}
+            replaceState={files.replace}
+            files={files}
+            editor={editor}
+            visible={workbenchVisible && view.search}
+            focusRequest={replaceFocusSeq}
+          />
+        </div>
       </div>
     </section>
-  );
-}
-
-function PageButton({
-  page,
-  current,
-  onSelect,
-  label,
-}: {
-  page: 'tree' | 'search';
-  current: string;
-  onSelect: (page: 'tree' | 'search') => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={page === current}
-      onClick={() => onSelect(page)}
-      className="rounded-md px-2 py-1 text-sm text-primary aria-selected:bg-subtle"
-    >
-      {label}
-    </button>
   );
 }
 
@@ -465,7 +468,7 @@ function FileTree({
     state.notice?.tone === 'err' ? 'text-err' : state.notice?.tone === 'active' ? 'text-active' : 'text-ok';
   const rows = gitRowsForTree(treeRows(state), state, git.status);
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       {multi ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>多工作目录（{state.roots?.length ?? 0} 个根）</span>
@@ -568,7 +571,7 @@ function FileTree({
           setDropKey(undefined);
           void tree.dropItems(items, state.workspaceId, '');
         }}
-        className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm focus:outline-none"
+        className="du-ft-tree focus:outline-none"
       >
         {rows.map((row) => (
           <TreeRow
@@ -910,11 +913,11 @@ function TreeRow({
         e.stopPropagation();
         onDropOnRow(row);
       }}
-      className={`${row.kind === 'root' ? 'flex items-center gap-1.5' : ''} ${isDropTarget ? 'rounded bg-subtle ring-1 ring-durio' : ''}`}
+      className={`du-ft-row ${isDropTarget ? 'rounded bg-subtle ring-1 ring-durio' : ''}`}
     >
       <button
         type="button"
-        style={{ paddingLeft: `${row.depth * 16}px` }}
+        style={{ paddingLeft: `${row.depth * 14 + 6}px` }}
         title={title}
         onClick={(e) => void tree.clickRow(row, { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })}
         onContextMenu={(event) => {
@@ -923,25 +926,37 @@ function TreeRow({
           event.preventDefault();
           onMenu(row);
         }}
-        className={`${row.kind === 'root' ? 'min-w-0 flex-1 font-semibold' : 'w-full'} rounded px-1 text-left ${row.selected ? 'bg-subtle' : ''} ${focused ? 'ring-1 ring-line' : ''} ${TONE[row.tone]}`}
+        className={`du-ft-row-btn ${row.kind === 'root' ? 'min-w-0 flex-1 font-semibold' : 'w-full'} ${row.selected ? 'du-ft-row-sel' : ''} ${focused ? 'ring-1 ring-line' : ''} ${TONE[row.tone]}`}
       >
-        <span className="inline-block w-4 text-muted">{row.mark}</span>
-        {row.text}
+        <span className="inline-block w-3.5 shrink-0 text-center text-muted">{row.mark}</span>
+        {row.kind !== 'note' && (
+          <Icon
+            name={row.kind === 'root' || row.expanded !== undefined ? 'folder' : 'file'}
+            size={13}
+            className="shrink-0 text-muted"
+          />
+        )}
+        <span className="min-w-0 truncate">{row.text}</span>
         {row.kind === 'root' && !row.available && row.unavailableLabel && (
-          <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-[10px] font-medium text-err">
+          <span className="ml-1 shrink-0 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-err">
             {row.unavailableLabel}
           </span>
         )}
         {subWsBadge && (
-          <span className="ml-2 rounded border border-line bg-subtle px-1.5 py-0.5 font-sans text-[10px] text-body">
+          <span className="ml-1 shrink-0 rounded border border-line bg-subtle px-1 py-0.5 font-sans text-[10px] text-body">
             {subWsBadge}
           </span>
         )}
-        <span hidden={!shownGit} className="ml-2 text-active">
+        <span hidden={!shownGit} className="du-ft-git text-active">
           {shownGit}
         </span>
         {row.busy && (
-          <span role="img" aria-label="durio 正在修改此文件" title="durio 正在修改此文件" className="ml-1 text-durio">
+          <span
+            role="img"
+            aria-label="durio 正在修改此文件"
+            title="durio 正在修改此文件"
+            className="shrink-0 text-durio"
+          >
             ●
           </span>
         )}
@@ -1571,7 +1586,7 @@ function SearchPanel({
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <ul aria-label="替换预览结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
+          <ul aria-label="替换预览结果" className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
             {repView.groups.map((group) => (
               <ReplaceMatchList
                 key={group.key}
@@ -1597,7 +1612,7 @@ function SearchPanel({
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <ul aria-label="搜索结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
+          <ul aria-label="搜索结果" className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
             {view.groups.map((group) => (
               <MatchList key={group.key} group={group} editor={editor} />
             ))}

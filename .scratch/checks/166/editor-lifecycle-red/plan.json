@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/editor/editorLifecycle.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/editor/editorLifecycle.ts",
+    "apps/desktop/src/editor/editorLifecycle.test.ts"
+  ],
+  "expectedTests": [
+    "createMonacoLayoutGate blocks layout when hidden or zero-sized, triggers once on hidden->visible restore and resize",
+    "layoutMonacoInContainer invokes layout() for both normal and diff Monaco instances inside the target container only",
+    "syncMonacoTheme defines durio-light and durio-dark at most once per target and hot-swaps in place",
+    "buildEditorStatusBar projects cursor, encoding, clickable LF/CRLF toggle, language, diagnostics, and read-only watch status",
+    "parseBreadcrumb extracts workspace basename and relative segments cleanly"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecar Node; ticket 166 editor lifecycle RED"
+}
