@@ -1,0 +1,119 @@
+TAP version 13
+# Subtest: HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+not ok 1 - HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+  ---
+  duration_ms: 1.305708
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:86:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'unarchive:proj-b',
+    -   'switch:proj-b',
+    -   'workspace:ws-b',
+    -   'run_detail:run-archived-old'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'unarchive:proj-b'
+    1: 'switch:proj-b'
+    2: 'workspace:ws-b'
+    3: 'run_detail:run-archived-old'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:134:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+not ok 2 - HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+  ---
+  duration_ms: 0.206583
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    must not call switchProject for same project or selectWorkspace for removed workspace
+    + actual - expected
+    
+    + []
+    - [
+    -   'task_runs:task-rm'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'task_runs:task-rm'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:224:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+not ok 3 - HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+  ---
+  duration_ms: 0.210167
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:231:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:260:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+not ok 4 - clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+  ---
+  duration_ms: 0.178958
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:273:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'run-pin'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'run-pin'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:279:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.023709

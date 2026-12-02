@@ -1,0 +1,51 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/historyJump.test.ts",
+    "apps/desktop/src/chat/chatStreamModel.test.ts",
+    "apps/desktop/src/trace/traceViewModel.test.ts",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts",
+    "apps/desktop/src/contentCleanupView.test.ts",
+    "apps/desktop/src/runsPanelView.test.ts",
+    "apps/desktop/src/literalInput.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/runs/historyJump.ts",
+    "apps/desktop/src/runs/historyJump.test.ts",
+    "apps/desktop/src/runs/runSelection.ts",
+    "apps/desktop/src/runs/sessionTree.ts",
+    "apps/desktop/src/runs/useRunHost.ts",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts",
+    "apps/desktop/src/chat",
+    "apps/desktop/src/trace",
+    "apps/desktop/src/RunsPanel.tsx",
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/contentCleanupView.test.ts",
+    "apps/desktop/src/runsPanelView.test.ts",
+    "apps/desktop/src/literalInput.test.ts"
+  ],
+  "expectedTests": [
+    "HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run",
+    "HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null",
+    "HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first",
+    "clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing",
+    "HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel",
+    "projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache",
+    "projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices",
+    "projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue",
+    "projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts",
+    "projectChatTurns and projectFloatingRunBar cover workspace badges, failed/gap/stop notices, paused/pausing/unsettled RunBar states",
+    "describeTraceCleanupScope distinguishes all-workspace project scope from single-workspace filter scope",
+    "projectTraceOverview reports honest loaded-page counts and flags hasMore, cleaned runs, trace gaps, and unsettled stops",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders",
+    "C-1 + Fix 2 + 票 165: TraceView owns ContentCleanupBar keyed by runScopeId and RunPickBar using projectId + workspaceFilter scope",
+    "票 165 TraceView / TraceDetailPane / FloatingRunBar / useRunHost / UsageCard wiring: no revision in RunPickBar/useSharedPriceBook, keyed ContextRowView/RunControls, no silent rules catch",
+    "every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecars/node; Ticket 165 final GREEN suite"
+}

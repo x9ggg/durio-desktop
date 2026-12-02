@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/chat/chatStreamModel.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/chat/chatStreamModel.ts",
+    "apps/desktop/src/chat/chatStreamModel.test.ts"
+  ],
+  "expectedTests": [
+    "projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache",
+    "projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices",
+    "projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue",
+    "projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecars/node; Slice 2 Chat Stream & RunBar GREEN phase"
+}

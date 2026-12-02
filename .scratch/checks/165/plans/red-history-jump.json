@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/historyJump.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/runs/historyJump.ts",
+    "apps/desktop/src/runs/historyJump.test.ts",
+    "apps/desktop/src/runs/runSelection.ts",
+    "apps/desktop/src/runs/sessionTree.ts"
+  ],
+  "expectedTests": [
+    "HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run",
+    "HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null",
+    "HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first",
+    "clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecars/node; Slice 1 pure TS RED phase"
+}

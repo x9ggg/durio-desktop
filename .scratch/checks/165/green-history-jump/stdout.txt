@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+ok 1 - HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+  ---
+  duration_ms: 9.330958
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+ok 2 - HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+  ---
+  duration_ms: 0.167375
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+ok 3 - HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+  ---
+  duration_ms: 0.16725
+  type: 'test'
+  ...
+# Subtest: clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+ok 4 - clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+  ---
+  duration_ms: 0.097083
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112.280208

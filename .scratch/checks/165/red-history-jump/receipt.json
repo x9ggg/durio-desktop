@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41",
+  "git": {
+    "head": "4cbc53bb6aa0b50c09023990479e1a4c339d8bd0",
+    "branch": "ticket/165-chat-stream-composer-runbar-trace"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T21:26:11.938Z",
+  "finishedAt": "2026-12-02T21:26:14.471Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/historyJump.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/runs/historyJump.ts",
+      "apps/desktop/src/runs/historyJump.test.ts",
+      "apps/desktop/src/runs/runSelection.ts",
+      "apps/desktop/src/runs/sessionTree.ts"
+    ],
+    "expectedTests": [
+      "HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run",
+      "HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null",
+      "HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first",
+      "clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecars/node; Slice 1 pure TS RED phase"
+  },
+  "inputs": {
+    "apps/desktop/src/runs/historyJump.test.ts": "59ca9bf1ce6919fb07a8899d33965426f3fe5e9333d507a3cbb337c10891a60a",
+    "apps/desktop/src/runs/historyJump.ts": "a7907dfa738d0a126a3c28fe3e47a0275cad7f9c4b15d772ab4d71fdd617cc83",
+    "apps/desktop/src/runs/runSelection.ts": "43fe37572a3abfa3a1a7a0be359e8d8e418f585eaf7048e9994d04be50c6ffa8",
+    "apps/desktop/src/runs/sessionTree.ts": "57d203da142e304180c11ee133990736123287db216ce6ec61ca436588b33a7c"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/runs/historyJump.test.ts": "59ca9bf1ce6919fb07a8899d33965426f3fe5e9333d507a3cbb337c10891a60a",
+    "apps/desktop/src/runs/historyJump.ts": "a7907dfa738d0a126a3c28fe3e47a0275cad7f9c4b15d772ab4d71fdd617cc83",
+    "apps/desktop/src/runs/runSelection.ts": "43fe37572a3abfa3a1a7a0be359e8d8e418f585eaf7048e9994d04be50c6ffa8",
+    "apps/desktop/src/runs/sessionTree.ts": "57d203da142e304180c11ee133990736123287db216ce6ec61ca436588b33a7c"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run": "failed",
+    "HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null": "failed",
+    "HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first": "failed",
+    "clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing": "failed"
+  },
+  "artifacts": {
+    "plan.json": "1005047f278568f4b47812e713adc6daab1567d5b48a6fa196905c875d3b3aa6",
+    "stdout.txt": "6db665889c0179749464c7b2bbf71c8341af92bf1eef3b5bc3b4a496d0fd13cf",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

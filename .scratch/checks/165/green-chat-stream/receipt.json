@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41",
+  "git": {
+    "head": "4cbc53bb6aa0b50c09023990479e1a4c339d8bd0",
+    "branch": "ticket/165-chat-stream-composer-runbar-trace"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T21:29:09.168Z",
+  "finishedAt": "2026-12-02T21:29:09.298Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/chat/chatStreamModel.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/chat/chatStreamModel.ts",
+      "apps/desktop/src/chat/chatStreamModel.test.ts"
+    ],
+    "expectedTests": [
+      "projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache",
+      "projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices",
+      "projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue",
+      "projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecars/node; Slice 2 Chat Stream & RunBar GREEN phase"
+  },
+  "inputs": {
+    "apps/desktop/src/chat/chatStreamModel.test.ts": "2afbde71185e5be2dabc9e307343da5dc6f132198de329f0f7c8add28443ebd5",
+    "apps/desktop/src/chat/chatStreamModel.ts": "75b763f35b669695d05c6166e28655dd0b775ddf84a09ba9917bbd733c73f6a2"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/chat/chatStreamModel.test.ts": "2afbde71185e5be2dabc9e307343da5dc6f132198de329f0f7c8add28443ebd5",
+    "apps/desktop/src/chat/chatStreamModel.ts": "75b763f35b669695d05c6166e28655dd0b775ddf84a09ba9917bbd733c73f6a2"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache": "passed",
+    "projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices": "passed",
+    "projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue": "passed",
+    "projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts": "passed"
+  },
+  "artifacts": {
+    "plan.json": "cb51bba8bc984b8da6926c783457919abdb92feb0c4e3f7ae7444bcf68b07cab",
+    "stdout.txt": "8aa481a077d905eb1e1c3e573c5f1c6e893abcb7a1cd631be4d5239f768a72a5",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/165/green-165-final/receipt.json",
+  "mutant": ".scratch/checks/165/mutant-history-cancel/receipt.json",
+  "changedInputs": ["apps/desktop/src/runs/historyJump.ts"],
+  "failureContains": ["Expected values to be strictly equal"]
+}

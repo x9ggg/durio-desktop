@@ -1,0 +1,308 @@
+TAP version 13
+# Subtest: projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache
+ok 1 - projectChatTurns orders session turns chronologically ascending, deduplicates sources, and erases cleaned content even with stale live cache
+  ---
+  duration_ms: 1.071875
+  type: 'test'
+  ...
+# Subtest: projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices
+ok 2 - projectChatTurns returns empty list in newSession mode and surfaces pause, stop-pending, and crash-rebuild notices
+  ---
+  duration_ms: 0.262583
+  type: 'test'
+  ...
+# Subtest: projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue
+ok 3 - projectFloatingRunBar appears only for active/blocking runs (session or target workspace) with zero fake queue
+  ---
+  duration_ms: 0.294958
+  type: 'test'
+  ...
+# Subtest: projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts
+ok 4 - projectVerificationStrip, projectComposerModelChip, and computeStreamBottomClearance preserve domain contracts
+  ---
+  duration_ms: 0.250334
+  type: 'test'
+  ...
+# Subtest: projectChatTurns and projectFloatingRunBar cover workspace badges, failed/gap/stop notices, paused/pausing/unsettled RunBar states
+ok 5 - projectChatTurns and projectFloatingRunBar cover workspace badges, failed/gap/stop notices, paused/pausing/unsettled RunBar states
+  ---
+  duration_ms: 0.227583
+  type: 'test'
+  ...
+# Subtest: 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+ok 6 - 票 129: a cleaned run reads as content cleaned in the list and the trace, never as a whole record
+  ---
+  duration_ms: 0.77675
+  type: 'test'
+  ...
+# Subtest: 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+ok 7 - 票 129: in a cleaned trace the tool arguments, output and context content read as cleaned
+  ---
+  duration_ms: 0.5365
+  type: 'test'
+  ...
+# Subtest: 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+ok 8 - 票 129: the confirmation says what is removed, what stays, and which attachments other records still hold
+  ---
+  duration_ms: 0.218583
+  type: 'test'
+  ...
+# Subtest: 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+ok 9 - 票 129: a running or paused run cannot be cleaned; choosing by date skips them and says how many and why
+  ---
+  duration_ms: 0.170459
+  type: 'test'
+  ...
+# Subtest: 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+ok 10 - 票 129: the outcome line counts the cleaned, the already cleaned and the skipped
+  ---
+  duration_ms: 0.103833
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+ok 11 - 票 130: the erasure confirmation says the totals become incomplete, the changes cannot be restored and what stays
+  ---
+  duration_ms: 0.167667
+  type: 'test'
+  ...
+# Subtest: 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+ok 12 - 票 130: a run that cannot be erased blocks a pick with its reason and is skipped by date
+  ---
+  duration_ms: 0.142875
+  type: 'test'
+  ...
+# Subtest: 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+ok 13 - 票 130: the erasure outcome says the totals now read as incomplete and what happened to each copy
+  ---
+  duration_ms: 0.113292
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+ok 14 - 评审修复 S-1: only the copies the confirmation showed are sent, and deleted only when ticked
+  ---
+  duration_ms: 0.395083
+  type: 'test'
+  ...
+# Subtest: a command cleared by content cleanup reads as cleared where the command was
+ok 15 - a command cleared by content cleanup reads as cleared where the command was
+  ---
+  duration_ms: 0.102625
+  type: 'test'
+  ...
+# Subtest: 评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out
+ok 16 - 评审修复 S-2／D-3: every refused or skipped run is listed with its own reason and way out
+  ---
+  duration_ms: 0.138
+  type: 'test'
+  ...
+# Subtest: 评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked
+ok 17 - 评审修复 D-2: the content cleanup confirmation names the in-app copies that may hold the text, kept unless ticked
+  ---
+  duration_ms: 1.258
+  type: 'test'
+  ...
+# Subtest: 评审修复 变异补测: a single copy is listed, and a copy with no outcome reads as kept
+ok 18 - 评审修复 变异补测: a single copy is listed, and a copy with no outcome reads as kept
+  ---
+  duration_ms: 0.093167
+  type: 'test'
+  ...
+# Subtest: F-H1: confirmTraceErasure never claims no in-app copies when copiesUnverified is present
+ok 19 - F-H1: confirmTraceErasure never claims no in-app copies when copiesUnverified is present
+  ---
+  duration_ms: 0.073792
+  type: 'test'
+  ...
+# Subtest: 票 139: when a manual pick is refused as a whole, neither erasure nor cleanup title claims N runs will be removed
+ok 20 - 票 139: when a manual pick is refused as a whole, neither erasure nor cleanup title claims N runs will be removed
+  ---
+  duration_ms: 0.143958
+  type: 'test'
+  ...
+# Subtest: C-1: switching workspace resets cleanup bar state, drops in-flight previews, and refuses stale confirmation dialogs
+ok 21 - C-1: switching workspace resets cleanup bar state, drops in-flight previews, and refuses stale confirmation dialogs
+  ---
+  duration_ms: 0.704584
+  type: 'test'
+  ...
+# Subtest: C-1: overlapping ask() previews keep only the latest response, and execution binds asked.workspaceId
+ok 22 - C-1: overlapping ask() previews keep only the latest response, and execution binds asked.workspaceId
+  ---
+  duration_ms: 0.178334
+  type: 'test'
+  ...
+# Subtest: C-1 + Fix 2 + 票 165: TraceView owns ContentCleanupBar keyed by runScopeId and RunPickBar using projectId + workspaceFilter scope
+ok 23 - C-1 + Fix 2 + 票 165: TraceView owns ContentCleanupBar keyed by runScopeId and RunPickBar using projectId + workspaceFilter scope
+  ---
+  duration_ms: 0.578291
+  type: 'test'
+  ...
+# Subtest: Fix 2: followCleanupBar in 全部工作目录 (project scope) includes sibling-workspace runs and isolates filter switches
+ok 24 - Fix 2: followCleanupBar in 全部工作目录 (project scope) includes sibling-workspace runs and isolates filter switches
+  ---
+  duration_ms: 1.093334
+  type: 'test'
+  ...
+# Subtest: LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash
+ok 25 - LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash
+  ---
+  duration_ms: 0.700583
+  type: 'test'
+  ...
+# Subtest: every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it
+ok 26 - every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it
+  ---
+  duration_ms: 14.176125
+  type: 'test'
+  ...
+# Subtest: recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories
+ok 27 - recursive literal input scan detects missing LITERAL and wrong relative imports in subdirectories
+  ---
+  duration_ms: 2.133083
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+ok 28 - HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+  ---
+  duration_ms: 7.940375
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+ok 29 - HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+  ---
+  duration_ms: 0.182667
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+ok 30 - HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+  ---
+  duration_ms: 0.205875
+  type: 'test'
+  ...
+# Subtest: clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+ok 31 - clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+  ---
+  duration_ms: 0.1055
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel
+not ok 32 - HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel
+  ---
+  duration_ms: 0.670542
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:296:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/apps/desktop/src/runs/historyJump.test.ts:380:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 33 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.793958
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 34 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.356417
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 35 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 1.119167
+  type: 'test'
+  ...
+# Subtest: 票 134: count_selected_runs runs only when selection criteria change, not on revision ticks or paging while new runs arrive
+ok 36 - 票 134: count_selected_runs runs only when selection criteria change, not on revision ticks or paging while new runs arrive
+  ---
+  duration_ms: 3.098209
+  type: 'test'
+  ...
+# Subtest: Fix 2: followSelectedRunCount scopes count_selected_runs to projectId with workspaceId: null under 全部工作目录
+ok 37 - Fix 2: followSelectedRunCount scopes count_selected_runs to projectId with workspaceId: null under 全部工作目录
+  ---
+  duration_ms: 0.233875
+  type: 'test'
+  ...
+# Subtest: 票 134: count_selected_runs cancels stale workspace/date responses and surfaces errors
+ok 38 - 票 134: count_selected_runs cancels stale workspace/date responses and surfaces errors
+  ---
+  duration_ms: 0.534209
+  type: 'test'
+  ...
+# Subtest: F-H4: followPriceBook keeps only latest response, surfaces errors, and respects cancel
+ok 39 - F-H4: followPriceBook keeps only latest response, surfaces errors, and respects cancel
+  ---
+  duration_ms: 0.208708
+  type: 'test'
+  ...
+# Subtest: F-H4: followTaskUsage drops stale task reads/errors and surfaces current errors
+ok 40 - F-H4: followTaskUsage drops stale task reads/errors and surfaces current errors
+  ---
+  duration_ms: 0.194458
+  type: 'test'
+  ...
+# Subtest: F-H4: followWorkspaceRules resets on workspace switch, surfaces read errors, and guards races with mutations
+ok 41 - F-H4: followWorkspaceRules resets on workspace switch, surfaces read errors, and guards races with mutations
+  ---
+  duration_ms: 0.363625
+  type: 'test'
+  ...
+# Subtest: F-H4: followEarliestRestorable resets on workspace switch, cancels stale reads, and separates errors
+ok 42 - F-H4: followEarliestRestorable resets on workspace switch, cancels stale reads, and separates errors
+  ---
+  duration_ms: 0.346916
+  type: 'test'
+  ...
+# Subtest: M-1: followClearableContent wipes loaded sensitive content on cleared=true and drops late loads
+ok 43 - M-1: followClearableContent wipes loaded sensitive content on cleared=true and drops late loads
+  ---
+  duration_ms: 0.167125
+  type: 'test'
+  ...
+# Subtest: 票 152 (p2.md:48): followClearableContent clears stale value and surfaces 内容损坏 (never 内容缺失) across Attempt, ToolCall, and Turn context blobs
+ok 44 - 票 152 (p2.md:48): followClearableContent clears stale value and surfaces 内容损坏 (never 内容缺失) across Attempt, ToolCall, and Turn context blobs
+  ---
+  duration_ms: 0.349792
+  type: 'test'
+  ...
+# Subtest: 票 165 TraceView / TraceDetailPane / FloatingRunBar / useRunHost / UsageCard wiring: no revision in RunPickBar/useSharedPriceBook, keyed ContextRowView/RunControls, no silent rules catch
+ok 45 - 票 165 TraceView / TraceDetailPane / FloatingRunBar / useRunHost / UsageCard wiring: no revision in RunPickBar/useSharedPriceBook, keyed ContextRowView/RunControls, no silent rules catch
+  ---
+  duration_ms: 0.9525
+  type: 'test'
+  ...
+# Subtest: describeTraceCleanupScope distinguishes all-workspace project scope from single-workspace filter scope
+ok 46 - describeTraceCleanupScope distinguishes all-workspace project scope from single-workspace filter scope
+  ---
+  duration_ms: 0.460292
+  type: 'test'
+  ...
+# Subtest: projectTraceOverview reports honest loaded-page counts and flags hasMore, cleaned runs, trace gaps, and unsettled stops
+ok 47 - projectTraceOverview reports honest loaded-page counts and flags hasMore, cleaned runs, trace gaps, and unsettled stops
+  ---
+  duration_ms: 4.183459
+  type: 'test'
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 46
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 147.051792

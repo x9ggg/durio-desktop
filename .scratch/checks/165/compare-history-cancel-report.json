@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/.scratch/checks/165/green-165-final/receipt.json",
+    "sha256": "4139d205662075c3ee9bf24b590b20d8895e0b053c8bc6785c3b0edafb4336ac"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-165-9b869d41/.scratch/checks/165/mutant-history-cancel/receipt.json",
+    "sha256": "96985e76d17c878f55abb95654de14d7fd1dd0dc4e460c8b2c5a88e76109aaff"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runs/historyJump.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly equal"
+  ],
+  "killedBy": []
+}
