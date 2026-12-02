@@ -1,0 +1,151 @@
+TAP version 13
+# Subtest: theme preference parsing and storage safely fall back to system on invalid or failing storage
+not ok 1 - theme preference parsing and storage safely fall back to system on invalid or failing storage
+  ---
+  duration_ms: 1.181
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:106:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'light' !== 'system'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'system'
+  actual: 'light'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:111:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: effective theme resolution, document attribute override, and host window theme mapping
+not ok 2 - effective theme resolution, document attribute override, and host window theme mapping
+  ---
+  duration_ms: 0.190209
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:138:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'light' !== 'dark'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'dark'
+  actual: 'light'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:140:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose
+not ok 3 - theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose
+  ---
+  duration_ms: 0.436416
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:173:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        effective: 'light',
+    +   preference: 'light'
+    -   preference: 'system'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    preference: 'system'
+    effective: 'light'
+  actual:
+    preference: 'light'
+    effective: 'light'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:192:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once
+not ok 4 - Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once
+  ---
+  duration_ms: 0.81525
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:232:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'durio-light'
+    - 'durio-dark'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'durio-dark'
+  actual: 'durio-light'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:237:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place
+not ok 5 - xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place
+  ---
+  duration_ms: 0.223333
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:313:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    light background
+    + actual - expected
+    
+    + undefined
+    - '#FFFDF6'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '#FFFDF6'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/apps/desktop/src/theme/theme.test.ts:341:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.639334

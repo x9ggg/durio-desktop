@@ -14,9 +14,15 @@
 
 @theme inline {
   --color-base: var(--bg-base);
+  --color-sidebar: var(--bg-sidebar);
   --color-raised: var(--bg-raised);
   --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-selected: var(--bg-selected);
+  --color-diff-add: var(--bg-diff-add);
+  --color-diff-del: var(--bg-diff-del);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-primary: var(--fg-primary);
   --color-body: var(--fg-body);
   --color-muted: var(--fg-muted);
@@ -26,7 +32,33 @@
   --color-ok: var(--ac-ok);
   --color-err: var(--ac-err);
   --color-durio: var(--durio);
+  --color-durio-edge: var(--durio-edge);
+  --color-durio-soft: var(--durio-soft);
   --color-on-durio: var(--on-durio);
+  --color-husk: var(--husk);
+  --color-focus-ring: var(--focus-ring);
+  --color-logo-crust: var(--logo-crust);
+  --color-logo-filling: var(--logo-filling);
+  --color-logo-line: var(--logo-line);
+  --color-chart-input: var(--chart-input);
+  --color-chart-output: var(--chart-output);
+  --color-syn-keyword: var(--syn-keyword);
+  --color-syn-string: var(--syn-string);
+  --color-syn-number: var(--syn-number);
+  --color-syn-function: var(--syn-function);
+  --color-syn-type: var(--syn-type);
+  --color-syn-comment: var(--syn-comment);
+  --shadow-composer: var(--shadow-composer);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-window: var(--shadow-window);
+  --spacing-titlebar: var(--layout-titlebar);
+  --spacing-sidebar: var(--layout-sidebar);
+  --spacing-panel: var(--layout-panel);
+  --spacing-panel-wide: var(--layout-panel-wide);
+  --spacing-stream: var(--layout-stream);
+  --spacing-composer: var(--layout-composer);
+  --spacing-settings: var(--layout-settings);
+  --spacing-row: var(--layout-row);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 }
@@ -36,6 +68,7 @@ body {
   background: var(--bg-base);
   color: var(--fg-body);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 .monaco-editor .conflict-current {
@@ -44,4 +77,680 @@ body {
 
 .monaco-editor .conflict-incoming {
   background: color-mix(in srgb, var(--ac-active) 18%, transparent);
+}
+
+/* ---------- Durio focus-visible & reduced-motion baseline ---------- */
+:where(.du-btn, .du-ib, .du-chip, .du-seg-b, .du-switch):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@keyframes du-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Utility ---------- */
+.du-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Icon & Mark ---------- */
+.du-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -3px;
+}
+
+.du-mark {
+  display: block;
+  flex: none;
+}
+
+.du-mark-crust {
+  fill: var(--logo-crust);
+}
+
+.du-mark-fill {
+  fill: var(--logo-filling);
+  stroke: var(--logo-line);
+}
+
+.du-mark-line {
+  stroke: var(--logo-line);
+}
+
+/* ---------- Button ---------- */
+.du-btn {
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--fg-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.du-btn:disabled {
+  cursor: default;
+  color: var(--fg-faint);
+  border-color: var(--line);
+  background: transparent;
+}
+
+.du-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.du-btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.du-btn-primary {
+  background: var(--durio);
+  border-color: var(--durio-edge);
+  color: var(--on-durio);
+  font-weight: 500;
+}
+
+.du-btn-primary:hover:not(:disabled) {
+  background: var(--durio);
+  filter: brightness(0.97);
+}
+
+.du-btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg-body);
+}
+
+.du-btn-danger {
+  color: var(--ac-err);
+  border-color: var(--ac-err);
+}
+
+/* ---------- IconButton ---------- */
+.du-ib {
+  font: inherit;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+
+.du-ib:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.du-ib:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.du-ib-sm {
+  width: 28px;
+  height: 28px;
+}
+
+.du-ib-on {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+/* ---------- SelectChip ---------- */
+.du-chip {
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.du-chip:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.du-chip:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.du-chip .du-icon {
+  color: var(--fg-muted);
+}
+
+.du-chip-v {
+  color: var(--fg-primary);
+  font-weight: 500;
+}
+
+/* ---------- Segmented ---------- */
+.du-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-hover);
+}
+
+.du-seg-stretch {
+  display: flex;
+  flex: 1;
+}
+
+.du-seg-b {
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  height: 28px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.du-seg-stretch .du-seg-b {
+  flex: 1;
+  padding: 0 var(--space-2);
+}
+
+.du-seg-b:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.du-seg-b:hover:not(:disabled) {
+  color: var(--fg-primary);
+}
+
+.du-seg-on,
+.du-seg-on:hover:not(:disabled) {
+  background: var(--bg-raised);
+  color: var(--fg-primary);
+  font-weight: 500;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.du-seg-n {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
+/* ---------- SearchField ---------- */
+.du-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--bg-hover);
+  color: var(--fg-muted);
+  cursor: text;
+}
+
+.du-search:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.du-search input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fg-primary);
+  padding: 0;
+}
+
+.du-search input::placeholder {
+  color: var(--fg-faint);
+}
+
+.du-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* ---------- TextField ---------- */
+.du-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.du-field-l {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--fg-primary);
+}
+
+.du-field-box {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 4px 0 var(--space-3);
+  box-sizing: border-box;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.du-field-box:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.du-field-box input,
+.du-field-box textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--fg-primary);
+  resize: vertical;
+}
+
+.du-field-box input::placeholder,
+.du-field-box textarea::placeholder {
+  color: var(--fg-faint);
+}
+
+.du-field-multi {
+  align-items: stretch;
+  padding-right: var(--space-3);
+}
+
+.du-field-box .du-field-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.du-field-bad {
+  border-color: var(--ac-err);
+}
+
+.du-field-h {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fg-muted);
+}
+
+.du-fail {
+  color: var(--ac-err);
+}
+
+/* ---------- Switch ---------- */
+.du-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.du-switch-k {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--line-strong);
+  transition:
+    transform 120ms,
+    background-color 120ms;
+}
+
+.du-switch-on {
+  background: var(--ac-brand);
+  box-shadow: none;
+}
+
+.du-switch-on .du-switch-k {
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  background: var(--bg-raised);
+  transform: translateX(13px);
+}
+
+.du-switch:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* ---------- Tag ---------- */
+.du-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.du-tag-brand {
+  background: var(--durio-soft);
+  color: var(--fg-primary);
+}
+
+.du-tag-outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg-body);
+}
+
+.du-tag-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* ---------- StatusDot ---------- */
+.du-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--fg-body);
+}
+
+.du-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--ac-active);
+  flex: none;
+}
+
+.du-dot-running {
+  animation: du-pulse 1.2s ease-in-out infinite;
+}
+
+.du-dot-ok {
+  background: var(--ac-ok);
+}
+
+.du-dot-failed {
+  background: var(--ac-err);
+}
+
+.du-dot-idle {
+  background: var(--line-strong);
+}
+
+.du-ring-dot {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 2px solid var(--ac-active);
+  border-radius: var(--radius-full);
+  background: transparent;
+  flex: none;
+}
+
+/* ---------- Notice ---------- */
+.du-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg-body);
+}
+
+.du-notice-ic {
+  display: inline-flex;
+  padding-top: 2px;
+  color: var(--ac-brand);
+  flex: none;
+}
+
+.du-notice-warn .du-notice-ic {
+  color: var(--ac-active);
+}
+
+.du-notice-err .du-notice-ic {
+  color: var(--ac-err);
+}
+
+.du-notice-ok .du-notice-ic {
+  color: var(--ac-ok);
+}
+
+.du-notice-t {
+  flex: 1;
+  min-width: 0;
+}
+
+.du-notice-h {
+  font-weight: 500;
+  color: var(--fg-primary);
+}
+
+.du-notice-a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  align-self: center;
+}
+
+.du-notice-flat {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding: 8px var(--space-4);
+}
+
+/* ---------- Dialog (native <dialog> + ::backdrop) ---------- */
+dialog.du-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-width: 100%;
+  margin: auto;
+  box-sizing: border-box;
+  background: var(--bg-raised);
+  color: var(--fg-body);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  padding: var(--space-5);
+}
+
+dialog.du-dialog::backdrop {
+  background: rgba(30, 26, 15, 0.38);
+}
+
+.du-dialog-t {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--fg-primary);
+}
+
+.du-dialog-b {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--fg-body);
+}
+
+.du-dialog-b p {
+  margin: 0 0 var(--space-2);
+}
+
+.du-dialog-f {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* ---------- EmptyState ---------- */
+.du-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg-faint);
+  text-align: center;
+}
+
+.du-empty-ic {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+
+.du-empty-t {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--fg-primary);
+}
+
+.du-empty-d {
+  max-width: 44ch;
+  color: var(--fg-muted);
+}
+
+.du-empty-a {
+  margin-top: var(--space-2);
+}
+
+/* ---------- StatTile ---------- */
+.du-tiles {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.du-tile {
+  padding: var(--space-3) 14px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+
+.du-tile:first-child {
+  border-left: 0;
+}
+
+.du-tile-l {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fg-muted);
+}
+
+.du-tile-v {
+  margin-top: var(--space-1);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg-primary);
+  white-space: nowrap;
+}
+
+.du-tile-s {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fg-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .du-dot-running {
+    animation: none;
+  }
+  .du-switch,
+  .du-switch-k {
+    transition: none;
+  }
 }

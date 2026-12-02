@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: theme preference parsing and storage safely fall back to system on invalid or failing storage
+ok 1 - theme preference parsing and storage safely fall back to system on invalid or failing storage
+  ---
+  duration_ms: 1.923542
+  type: 'test'
+  ...
+# Subtest: effective theme resolution, document attribute override, and host window theme mapping
+ok 2 - effective theme resolution, document attribute override, and host window theme mapping
+  ---
+  duration_ms: 0.3225
+  type: 'test'
+  ...
+# Subtest: theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose
+ok 3 - theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose
+  ---
+  duration_ms: 0.371708
+  type: 'test'
+  ...
+# Subtest: Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once
+ok 4 - Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once
+  ---
+  duration_ms: 0.671583
+  type: 'test'
+  ...
+# Subtest: xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place
+ok 5 - xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place
+  ---
+  duration_ms: 0.233875
+  type: 'test'
+  ...
+# Subtest: pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens
+ok 6 - pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens
+  ---
+  duration_ms: 1.432958
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106.201958

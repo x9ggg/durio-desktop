@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281",
+  "git": {
+    "head": "7e4a8a46d6f33f1cc77fc6569e8e8372a0418090",
+    "branch": "ticket/162-ui-primitives-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T17:38:03.824Z",
+  "finishedAt": "2026-12-02T17:38:04.084Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/theme/theme.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/index.html",
+      "apps/desktop/src/main.tsx",
+      "apps/desktop/src/styles.css",
+      "apps/desktop/src/theme/palette.ts",
+      "apps/desktop/src/theme/theme.ts",
+      "apps/desktop/src/theme/monacoTheme.ts",
+      "apps/desktop/src/theme/xtermTheme.ts",
+      "apps/desktop/src/theme/theme.test.ts"
+    ],
+    "expectedTests": [
+      "theme preference parsing and storage safely fall back to system on invalid or failing storage",
+      "effective theme resolution, document attribute override, and host window theme mapping",
+      "theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose",
+      "Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once",
+      "xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place",
+      "pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; 3-state theme, Monaco/xterm factories, CSP & styles bridge GREEN"
+  },
+  "inputs": {
+    "apps/desktop/index.html": "c1adb5261b8f31bc7f7499557784ae2d68d9d4deaea2bc42868f7500b25bc7b8",
+    "apps/desktop/src/main.tsx": "908ecc40b4dbf8a851135b6e149fffe48294388acf46d97e740cce391d3ba5ee",
+    "apps/desktop/src/styles.css": "3879dfca867b117133aaecdd932a080f8121917676e6e60e2f3be2ca20c30be1",
+    "apps/desktop/src/theme/monacoTheme.ts": "aa23bf1d9639c9802111cb4438b903871c7201f00989531d08d5865b83993f69",
+    "apps/desktop/src/theme/palette.ts": "c8a6f2457cb7f9d86b0f448e86e833071d0aef50ec95bb8203dac2fc7f3c2b29",
+    "apps/desktop/src/theme/theme.test.ts": "bbbe0c7f89056287d4e15bf77b779a33cbb5b1961b5623d2c1a013a1c4aeeb18",
+    "apps/desktop/src/theme/theme.ts": "f6e950bd0989efb1b0a8e2f6339ce4a68bf55912fc357e8eddcf4f7713f54e11",
+    "apps/desktop/src/theme/xtermTheme.ts": "613d9ffa08246a25488e974c1b951b74cf46226c5f035398badf9fecd6c3a158"
+  },
+  "inputsAfter": {
+    "apps/desktop/index.html": "c1adb5261b8f31bc7f7499557784ae2d68d9d4deaea2bc42868f7500b25bc7b8",
+    "apps/desktop/src/main.tsx": "908ecc40b4dbf8a851135b6e149fffe48294388acf46d97e740cce391d3ba5ee",
+    "apps/desktop/src/styles.css": "3879dfca867b117133aaecdd932a080f8121917676e6e60e2f3be2ca20c30be1",
+    "apps/desktop/src/theme/monacoTheme.ts": "aa23bf1d9639c9802111cb4438b903871c7201f00989531d08d5865b83993f69",
+    "apps/desktop/src/theme/palette.ts": "c8a6f2457cb7f9d86b0f448e86e833071d0aef50ec95bb8203dac2fc7f3c2b29",
+    "apps/desktop/src/theme/theme.test.ts": "bbbe0c7f89056287d4e15bf77b779a33cbb5b1961b5623d2c1a013a1c4aeeb18",
+    "apps/desktop/src/theme/theme.ts": "f6e950bd0989efb1b0a8e2f6339ce4a68bf55912fc357e8eddcf4f7713f54e11",
+    "apps/desktop/src/theme/xtermTheme.ts": "613d9ffa08246a25488e974c1b951b74cf46226c5f035398badf9fecd6c3a158"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "theme preference parsing and storage safely fall back to system on invalid or failing storage": "passed",
+    "effective theme resolution, document attribute override, and host window theme mapping": "passed",
+    "theme controller initializes synchronously, follows matchMedia only in system mode, and cleans up on dispose": "passed",
+    "Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once": "passed",
+    "xterm theme factory matches Custard/Husk palette with complete ANSI 16 colors and updates terminal in place": "passed",
+    "pre-first-paint theme init runs before createRoot, index.html has zero inline scripts, and styles.css bridges all semantic tokens": "passed"
+  },
+  "artifacts": {
+    "plan.json": "398d39c8b69bf39560db4a2986a590777bf4513f9669c74f96838c4f955a5a0b",
+    "stdout.txt": "7eb123c2e666cc021e058ed93d5d66fdb4e0c43ca64fac9bba0774ff71a74ab5",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
