@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/terminal/terminalLifecycle.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/terminal/terminalLifecycle.ts",
+    "apps/desktop/src/terminal/terminalLifecycle.test.ts"
+  ],
+  "expectedTests": [
+    "createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show",
+    "createTerminalMountGate disposed before opening never invokes onDispose or opens later",
+    "createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecar Node; ticket 166 terminal lifecycle RED"
+}

@@ -1,0 +1,320 @@
+/* Ticket 166: Split File Tree (236px), Full-Height Monaco Editor & Status Bar, Two-Column Terminal Drawer */
+
+/* ---------- Split File Tree ---------- */
+.du-ft-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--bg-sidebar);
+  color: var(--fg-body);
+}
+
+.du-ft-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  flex: none;
+  padding: 6px var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.du-ft-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: var(--space-2);
+  overflow: hidden;
+}
+
+.du-ft-tree {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  gap: 1px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+.du-ft-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  border-radius: var(--radius-xs);
+}
+
+.du-ft-row-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-ft-row-btn:hover {
+  background: var(--bg-hover);
+}
+
+.du-ft-row-sel {
+  background: var(--bg-selected);
+}
+
+.du-ft-row-sel:hover {
+  background: var(--bg-selected);
+}
+
+.du-ft-git {
+  flex: none;
+  margin-left: auto;
+  min-width: 14px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* ---------- Full-Height Monaco Editor & Status Bar ---------- */
+.du-ed-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.du-ed-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  min-height: 40px;
+  padding: 4px var(--space-2) 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow-x: auto;
+}
+
+.du-ed-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  margin-bottom: -1px;
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  flex: none;
+}
+
+.du-ed-tab:hover {
+  color: var(--fg-primary);
+}
+
+.du-ed-tab-on {
+  border-color: var(--line);
+  background: var(--bg-raised);
+  color: var(--fg-primary);
+}
+
+.du-ed-tab-close {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.du-ed-tab-close:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.du-ed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+  flex: none;
+  min-height: 36px;
+  padding: 4px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.du-ed-crumb {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.du-ed-crumb-on {
+  color: var(--fg-primary);
+  font-weight: 500;
+}
+
+.du-ed-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.du-ed-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.du-ed-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.du-ed-status-btn:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.du-ed-status-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.du-ed-status-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+/* ---------- Two-Column Collapsible Terminal Drawer ---------- */
+.du-term-drawer {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--bg-sidebar);
+  overflow: hidden;
+}
+
+.du-term-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow: hidden;
+}
+
+.du-term-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 36px;
+  flex: none;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.du-term-side-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.du-term-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.du-term-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  flex: none;
+  padding: 4px var(--space-2) 4px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.du-term-viewport {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 6px 8px;
+  background: var(--bg-raised);
+}

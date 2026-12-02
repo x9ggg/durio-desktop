@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/166-editor-split-terminal-drawer-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:52:06.457Z",
+  "finishedAt": "2026-12-02T19:52:06.609Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/editor/editorLifecycle.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "apps/desktop/src/editor/editorLifecycle.ts",
+      "apps/desktop/src/editor/editorLifecycle.test.ts"
+    ],
+    "expectedTests": [
+      "createMonacoLayoutGate blocks layout when hidden or zero-sized, triggers once on hidden->visible restore and resize",
+      "layoutMonacoInContainer invokes layout() for both normal and diff Monaco instances inside the target container only",
+      "syncMonacoTheme defines durio-light and durio-dark at most once per target and hot-swaps in place",
+      "buildEditorStatusBar projects cursor, encoding, clickable LF/CRLF toggle, language, diagnostics, and read-only watch status",
+      "parseBreadcrumb extracts workspace basename and relative segments cleanly"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecar Node; ticket 166 editor lifecycle GREEN"
+  },
+  "inputs": {
+    "apps/desktop/src/editor/editorLifecycle.test.ts": "a80678327b0b00b78dfc7340cca6e2ef6265e7565d5d3d72177f01057b835bee",
+    "apps/desktop/src/editor/editorLifecycle.ts": "fc3a4196f9c128445c378223fab9962eeb2727376f32c845491fead545e4fde1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/editor/editorLifecycle.test.ts": "a80678327b0b00b78dfc7340cca6e2ef6265e7565d5d3d72177f01057b835bee",
+    "apps/desktop/src/editor/editorLifecycle.ts": "fc3a4196f9c128445c378223fab9962eeb2727376f32c845491fead545e4fde1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "createMonacoLayoutGate blocks layout when hidden or zero-sized, triggers once on hidden->visible restore and resize": "failed",
+    "layoutMonacoInContainer invokes layout() for both normal and diff Monaco instances inside the target container only": "passed",
+    "syncMonacoTheme defines durio-light and durio-dark at most once per target and hot-swaps in place": "passed",
+    "buildEditorStatusBar projects cursor, encoding, clickable LF/CRLF toggle, language, diagnostics, and read-only watch status": "passed",
+    "parseBreadcrumb extracts workspace basename and relative segments cleanly": "passed"
+  },
+  "artifacts": {
+    "plan.json": "66e6d61b61e9ea2ec88def062c9422135bedc42deaeebcc4b2367a0f2d2ce278",
+    "stdout.txt": "5e3037e4fd53b3910de5216de47635064bc0d160b139f990cbe050db94baa095",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

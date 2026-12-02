@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/166-editor-split-terminal-drawer-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:51:45.058Z",
+  "finishedAt": "2026-12-02T19:51:45.310Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/terminal/terminalLifecycle.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/terminal/terminalLifecycle.ts",
+      "apps/desktop/src/terminal/terminalLifecycle.test.ts"
+    ],
+    "expectedTests": [
+      "createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show",
+      "createTerminalMountGate disposed before opening never invokes onDispose or opens later",
+      "createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecar Node; ticket 166 terminal lifecycle GREEN"
+  },
+  "inputs": {
+    "apps/desktop/src/terminal/terminalLifecycle.test.ts": "e21961ab8a44d989477f2dc68b7aacbfadaee2dcd5978af230f8b246be1e2b76",
+    "apps/desktop/src/terminal/terminalLifecycle.ts": "02cfa8e9f8cfcf25cc5785d276f10d05c01693ec6f06b823a10964439d5c80e1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/terminal/terminalLifecycle.test.ts": "e21961ab8a44d989477f2dc68b7aacbfadaee2dcd5978af230f8b246be1e2b76",
+    "apps/desktop/src/terminal/terminalLifecycle.ts": "02cfa8e9f8cfcf25cc5785d276f10d05c01693ec6f06b823a10964439d5c80e1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show": "passed",
+    "createTerminalMountGate disposed before opening never invokes onDispose or opens later": "passed",
+    "createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show": "passed"
+  },
+  "artifacts": {
+    "plan.json": "a52821c262b084ab691c1f45cc079ab89d6e448e050275a0d4dd7e33c8ba7b80",
+    "stdout.txt": "f56a68cc7a9f0e682b8069123715314945e0dca5ddf3341b504d48ca2c9d45a1",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

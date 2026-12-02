@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/166/terminal-lifecycle-baseline/receipt.json",
+  "mutant": ".scratch/checks/166/mutant-terminal-reappear/receipt.json",
+  "changedInputs": ["apps/desktop/src/terminal/terminalLifecycle.ts"],
+  "failureContains": ["Expected values to be strictly deep-equal"]
+}

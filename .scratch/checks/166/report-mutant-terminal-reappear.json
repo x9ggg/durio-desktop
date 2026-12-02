@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/.scratch/checks/166/terminal-lifecycle-baseline/receipt.json",
+    "sha256": "ae8c762d56214d349ab8d688b67b184e4ab23219497ada98e5af3ce1b150957d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/.scratch/checks/166/mutant-terminal-reappear/receipt.json",
+    "sha256": "e4fe6923d70b7f4bf191ad483acb08ce816f82ae902f4f42effb7961df82c2b8"
+  },
+  "actualChanges": [
+    "apps/desktop/src/terminal/terminalLifecycle.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ],
+  "killedBy": [
+    "createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show"
+  ]
+}

@@ -1,9 +1,10 @@
-// 编辑器面板（票 50、51）：打开文件、标签、Monaco、状态栏、二进制信息卡与图片预览、编辑器本地诊断、关闭未保存
-// 标签的三选；外部修改／删除的提示与三选、并排比较、另存为、监听状态、恢复内容与宿主写入前的门控。
-// 判断都在 editorView.ts（已测试的纯函数）；这里只按其结果渲染并接上 Monaco。
+// 编辑器面板（票 50、51、166）：自适应满高 Monaco 编辑器、标签、面包屑、底部状态栏、
+// 二进制信息卡与图片预览、编辑器本地诊断、外部修改三选与并排比较、另存为、只读监听状态、
+// 恢复内容与常驻顶层宿主写入门控；隐藏恢复自动 layout()，Custard／Husk 原位热切换主题。
+// 判断都在 editorView.ts 与 editor/editorLifecycle.ts（已测试的纯函数）；这里只按其结果渲染并接上 Monaco。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   EVENT_BUFFER_GATE,
   EVENT_FILE_WATCH,
@@ -31,7 +32,6 @@ import {
   noticeView,
   problemsView,
   recoveryView,
-  syncView,
   tabsView,
   workspaceKey,
   type Editor,
@@ -41,15 +41,25 @@ import {
   type SaveProblem,
   type Tab,
 } from './editorView.ts';
+import {
+  buildEditorStatusBar,
+  parseBreadcrumb,
+  type CursorPosition,
+  type EditorStatusBarView,
+} from './editor/editorLifecycle.ts';
+import { useMonacoContainerLayout, useMonacoCursor, useMonacoThemeSync } from './editor/monacoHost.ts';
+import './editor/editorTerminal.css';
 import { LITERAL } from './literalInput.ts';
 import { MonacoBinding, languages } from './monacoBinding.ts';
 import { ConflictTools } from './ConflictTools.tsx';
 import type { ConflictBuffer } from './conflictView.ts';
+import { useTheme } from './theme/index.ts';
+import { Button, Icon, IconButton, Tag } from './ui/index.ts';
 import { describeAddWorkspaceOutcome, type DuplicateProjectDisclosure } from './workspaceManagementView.ts';
 import type { Notice as WorkspaceNotice } from './workspaceView.ts';
 
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs';
+const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
 
 /** 编辑器的控制器、Monaco 接线与状态。按项目隔离标签布局与草稿恢复；工作台持有它供发送门控使用。 */
 export function useEditor(project: ProjectView | null | undefined) {
@@ -136,40 +146,101 @@ export function EditorPanel({
   state,
   editor,
   binding,
+  visible = true,
   onAddWorkspace,
   onSwitchProject,
   onUnarchiveProject,
+  onOpenVerification,
 }: {
   workspace: WorkspaceView | null | undefined;
   project?: ProjectView | null;
   state: EditorState;
   editor: Editor;
   binding: MonacoBinding;
+  visible?: boolean;
   onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
   onSwitchProject?: (projectId: string) => Promise<void>;
   onUnarchiveProject?: (projectId: string) => Promise<void>;
+  onOpenVerification?: () => void;
 }) {
+  const theme = useTheme();
+  useMonacoThemeSync(theme.effective);
+
+  const [markers, setMarkers] = useState<Marker[]>([]);
+  const [cursor, setCursor] = useState<CursorPosition | undefined>();
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [openFormVisible, setOpenFormVisible] = useState(false);
+  const diagnosticsRef = useRef<HTMLElement>(null);
+
   const active = state.tabs.find((t) => t.key === state.active);
   const canOpen = !!workspace || (project?.workspaces.some((w) => w.directory.state === 'available') ?? false);
+  const comparing = compareView(state);
+  const statusBar = buildEditorStatusBar(active, languages(), markers, state.sync, cursor);
+
+  useEffect(() => {
+    if (diagnosticsOpen) {
+      diagnosticsRef.current?.focus();
+    }
+  }, [diagnosticsOpen]);
+
+  const toggleDiagnostics = () => setDiagnosticsOpen((open) => !open);
+
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="编辑器">
-      <h2 className="text-[15px] font-semibold text-primary">编辑器</h2>
-      <SyncLine state={state} />
-      <OpenForm state={state} editor={editor} enabled={canOpen} />
+    <section className="du-ed-root" aria-label="编辑器">
+      <Tabs
+        state={state}
+        editor={editor}
+        canOpen={canOpen}
+        openFormVisible={openFormVisible}
+        onToggleOpenForm={() => setOpenFormVisible((open) => !open)}
+      />
+      {(openFormVisible || state.tabs.length === 0) && (
+        <OpenForm state={state} editor={editor} enabled={canOpen} onOpened={() => setOpenFormVisible(false)} />
+      )}
       <Notice notice={state.notice} />
       <Recovery state={state} editor={editor} />
-      <Tabs state={state} editor={editor} />
+      <SaveAsForm state={state} editor={editor} binding={binding} />
       <ActiveFile
         tab={active}
+        project={project}
         editor={editor}
         binding={binding}
         onAddWorkspace={onAddWorkspace}
         onSwitchProject={onSwitchProject}
         onUnarchiveProject={onUnarchiveProject}
       />
-      <SaveAsForm state={state} editor={editor} binding={binding} />
-      <Compare state={state} editor={editor} binding={binding} />
-      <MonacoView state={state} binding={binding} />
+      <div className="du-ed-stage">
+        <Compare state={state} editor={editor} binding={binding} visible={visible} />
+        <MonacoView
+          state={state}
+          binding={binding}
+          visible={visible && !comparing}
+          hiddenByCompare={!!comparing}
+          onMarkers={setMarkers}
+          onCursor={setCursor}
+        />
+        {!active && !comparing && (
+          <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted">
+            {canOpen ? '从左侧文件树选择文件，或按 ⌘P 快速打开。' : '打开文件夹后即可浏览和编辑文件。'}
+          </div>
+        )}
+      </div>
+      {diagnosticsOpen && (
+        <Problems
+          markers={markers}
+          panelRef={diagnosticsRef}
+          onClose={() => setDiagnosticsOpen(false)}
+          onOpenVerification={onOpenVerification}
+        />
+      )}
+      <EditorStatusBar
+        view={statusBar}
+        activeTab={active}
+        binding={binding}
+        diagnosticsOpen={diagnosticsOpen}
+        onToggleDiagnostics={toggleDiagnostics}
+        onOpenVerification={onOpenVerification}
+      />
     </section>
   );
 }
@@ -195,34 +266,22 @@ export function EditorGlobalGates({
   );
 }
 
-/** 外部修改监听的状态（票 22「监听常开」）。 */
-function SyncLine({ state }: { state: EditorState }) {
-  const view = syncView(state.sync);
-  const color = { ok: 'text-muted', active: 'text-active', err: 'text-err' }[view.tone];
-  return (
-    <p role="status" className={`text-xs empty:hidden ${color}`}>
-      {view.text}
-    </p>
-  );
-}
-
 /** 恢复时损坏的材料与读取失败：明确列出，损坏的草稿可以丢弃。 */
 function Recovery({ state, editor }: { state: EditorState; editor: Editor }) {
   const view = recoveryView(state);
   if (!view.shown) return null;
   return (
-    <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-sm text-err">
+    <div
+      role="alert"
+      className="flex shrink-0 flex-col gap-1 border-b border-line bg-subtle px-3 py-2 text-xs text-err"
+    >
       <p className="empty:hidden">{view.error}</p>
       {view.items.map((item) => (
         <p key={`${item.workspaceId ?? ''}:${item.target}`} className="flex items-start gap-2">
           <span className="break-all">{item.text}</span>
-          <button
-            type="button"
-            onClick={() => void editor.discardDraft(item.target, item.workspaceId)}
-            className={BUTTON}
-          >
+          <Button size="sm" onClick={() => void editor.discardDraft(item.target, item.workspaceId)}>
             丢弃这份恢复内容
-          </button>
+          </Button>
         </p>
       ))}
     </div>
@@ -236,7 +295,7 @@ const EXTERNAL_LABEL: Record<ExternalAction, string> = {
   recreate: '在原位置重新创建',
 };
 
-/** 外部修改／删除的提示与三选（票 22「外部修改」）。 */
+/** 外部修改／删除的提示与三选（票 22「外部修改」、原型 28）。 */
 function External({ tab, editor, binding }: { tab: Tab; editor: Editor; binding: MonacoBinding }) {
   const view = externalView(tab);
   if (!view) return null;
@@ -247,13 +306,13 @@ function External({ tab, editor, binding }: { tab: Tab; editor: Editor; binding:
     recreate: () => void editor.recreate(tab.key, binding.snapshot(tab.key)),
   };
   return (
-    <div role="alert" className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-active">
+    <div role="alert" className="flex flex-col gap-2 border-b border-line bg-subtle px-3 py-2 text-xs text-active">
       <p className="break-all">{view.text}</p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {view.actions.map((action) => (
-          <button key={action} type="button" onClick={act[action]} className={BUTTON}>
+          <Button key={action} size="sm" onClick={act[action]}>
             {EXTERNAL_LABEL[action]}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -268,7 +327,7 @@ function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Ed
   return (
     <form
       aria-label="另存为"
-      className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+      className="flex shrink-0 flex-col gap-2 border-b border-line bg-subtle px-3 py-2 text-xs"
       onSubmit={(e) => {
         e.preventDefault();
         void editor.saveAs(path.trim(), binding.snapshot(savingAs.key));
@@ -282,14 +341,14 @@ function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Ed
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder="相对当前文件夹的路径，或绝对路径"
-          className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+          className="min-w-0 flex-1 rounded-md border border-line bg-base px-2.5 py-1 font-mono text-xs text-primary"
         />
-        <button type="submit" className={BUTTON}>
+        <Button type="submit" size="sm" variant="primary">
           另存
-        </button>
-        <button type="button" onClick={editor.cancelSaveAs} className={BUTTON}>
+        </Button>
+        <Button type="button" size="sm" onClick={editor.cancelSaveAs}>
           取消
-        </button>
+        </Button>
       </div>
       <p className="break-all text-err empty:hidden">{savingAs.problem}</p>
     </form>
@@ -297,36 +356,51 @@ function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Ed
 }
 
 /** 磁盘版本与缓冲并排比较；可以用缓冲覆盖所比较的那个磁盘版本。 */
-function Compare({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+function Compare({
+  state,
+  editor,
+  binding,
+  visible,
+}: {
+  state: EditorState;
+  editor: Editor;
+  binding: MonacoBinding;
+  visible: boolean;
+}) {
   const view = compareView(state);
   if (!view) return null;
-  return <CompareBody comparing={view} editor={editor} binding={binding} />;
+  return <CompareBody comparing={view} editor={editor} binding={binding} visible={visible} />;
 }
 
 function CompareBody({
   comparing,
   editor,
   binding,
+  visible,
 }: {
   comparing: { key: string; text: string };
   editor: Editor;
   binding: MonacoBinding;
+  visible: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const { key, text } = comparing;
   useEffect(() => binding.compare(container.current!, key, text), [binding, key, text]);
+  useMonacoContainerLayout(container, visible);
   return (
-    <section className="flex flex-col gap-2" aria-label="比较">
-      <p className="text-sm text-primary">左：磁盘上的版本（只读）　右：你的缓冲（未保存，可继续编辑）</p>
-      <div ref={container} className="h-[320px] rounded-md border border-line" />
-      <div className="flex gap-2">
-        <button type="button" onClick={() => binding.overwrite(comparing.key)} className={BUTTON}>
-          用我的内容覆盖磁盘版本
-        </button>
-        <button type="button" onClick={editor.closeCompare} className={BUTTON}>
-          关闭比较（保留我的修改）
-        </button>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-3" aria-label="比较">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-primary">左：磁盘上的版本（只读）　右：你的缓冲（未保存，可继续编辑）</p>
+        <div className="flex gap-2">
+          <Button size="sm" variant="primary" onClick={() => binding.overwrite(comparing.key)}>
+            用我的内容覆盖磁盘版本
+          </Button>
+          <Button size="sm" onClick={editor.closeCompare}>
+            关闭比较（保留我的修改）
+          </Button>
+        </div>
       </div>
+      <div ref={container} className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border border-line" />
     </section>
   );
 }
@@ -402,16 +476,21 @@ const TONE_COLOR = { ok: 'text-ok', active: 'text-active', err: 'text-err' };
 /** 一行说明；颜色按语气（票 51 的「已重新读取」「已重新同步」不是错误）。 */
 function Notice({ notice }: { notice: EditorState['notice'] }) {
   const view = noticeView(notice);
+  if (!view.text) return null;
   return (
-    <p role="status" className={`text-sm break-all empty:hidden ${TONE_COLOR[view.tone]}`}>
+    <p
+      role="status"
+      className={`shrink-0 border-b border-line bg-subtle px-3 py-1.5 text-xs break-all ${TONE_COLOR[view.tone]}`}
+    >
       {view.text}
     </p>
   );
 }
 
-/** 当前标签的标题行与操作；不是文本时还有图片预览或二进制信息卡。 */
+/** 当前标签的面包屑与操作；不是文本时还有图片预览或二进制信息卡。 */
 function ActiveFile({
   tab,
+  project,
   editor,
   binding,
   onAddWorkspace,
@@ -419,6 +498,7 @@ function ActiveFile({
   onUnarchiveProject,
 }: {
   tab: Tab | undefined;
+  project?: ProjectView | null;
   editor: Editor;
   binding: MonacoBinding;
   onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
@@ -430,6 +510,7 @@ function ActiveFile({
     <>
       <FileHeader
         tab={tab}
+        project={project}
         editor={editor}
         binding={binding}
         onAddWorkspace={onAddWorkspace}
@@ -441,14 +522,29 @@ function ActiveFile({
   );
 }
 
-function OpenForm({ state, editor, enabled }: { state: EditorState; editor: Editor; enabled: boolean }) {
+function OpenForm({
+  state,
+  editor,
+  enabled,
+  onOpened,
+}: {
+  state: EditorState;
+  editor: Editor;
+  enabled: boolean;
+  onOpened: () => void;
+}) {
   const [path, setPath] = useState('');
   return (
     <form
-      className="flex gap-2"
+      className="flex shrink-0 items-center gap-2 border-b border-line bg-sidebar px-3 py-2"
       onSubmit={(e) => {
         e.preventDefault();
-        void editor.open(path.trim());
+        const trimmed = path.trim();
+        if (!trimmed) return;
+        void editor.open(trimmed).then(() => {
+          setPath('');
+          onOpened();
+        });
       }}
     >
       <input
@@ -457,61 +553,83 @@ function OpenForm({ state, editor, enabled }: { state: EditorState; editor: Edit
         value={path}
         onChange={(e) => setPath(e.target.value)}
         placeholder="相对当前文件夹的路径，或绝对路径"
-        className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary"
+        className="min-w-0 flex-1 rounded-md border border-line bg-base px-2.5 py-1 font-mono text-xs text-primary"
         disabled={!enabled}
       />
-      <button
-        type="submit"
-        disabled={!enabled || state.opening}
-        className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
-      >
+      <Button type="submit" size="sm" variant="primary" disabled={!enabled || state.opening}>
         打开文件
-      </button>
+      </Button>
     </form>
   );
 }
 
-function Tabs({ state, editor }: { state: EditorState; editor: Editor }) {
+function Tabs({
+  state,
+  editor,
+  canOpen,
+  openFormVisible,
+  onToggleOpenForm,
+}: {
+  state: EditorState;
+  editor: Editor;
+  canOpen: boolean;
+  openFormVisible: boolean;
+  onToggleOpenForm: () => void;
+}) {
   return (
-    <div role="tablist" aria-label="打开的文件" className="flex flex-wrap gap-1">
-      {tabsView(state).map((tab) => (
-        <span
-          key={tab.key}
-          className="flex items-center rounded-md data-[selected=true]:bg-subtle"
-          data-selected={tab.selected}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab.selected}
-            title={tab.key}
-            onClick={() => editor.activate(tab.key)}
-            className="px-2 py-1 text-sm text-primary"
+    <div className="du-ed-tabs">
+      <div role="tablist" aria-label="打开的文件" className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto">
+        {tabsView(state).map((tab) => (
+          <span
+            key={tab.key}
+            className={`du-ed-tab ${tab.selected ? 'du-ed-tab-on' : ''}`}
+            data-selected={tab.selected}
           >
-            <span role="img" aria-label="未保存" hidden={!tab.dirty} className="mr-1 text-active">
-              ●
-            </span>
-            {tab.name}
-            <span hidden={!tab.mark} className="ml-1 text-xs text-active">
-              （{tab.mark}）
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-label={tab.closeLabel}
-            onClick={() => editor.close(tab.key)}
-            className="px-1 text-sm text-muted"
-          >
-            ×
-          </button>
-        </span>
-      ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab.selected}
+              title={tab.key}
+              onClick={() => editor.activate(tab.key)}
+              className="flex items-center gap-1.5 bg-transparent py-1 text-left text-inherit"
+            >
+              <Icon name="file" size={13} className="text-faint" />
+              <span role="img" aria-label="未保存" hidden={!tab.dirty} className="text-[10px] text-active">
+                ●
+              </span>
+              <span>{tab.name}</span>
+              <span hidden={!tab.mark} className="text-[11px] text-active">
+                （{tab.mark}）
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label={tab.closeLabel}
+              onClick={() => editor.close(tab.key)}
+              className="du-ed-tab-close"
+            >
+              <Icon name="x" size={12} />
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="mb-1 flex shrink-0 items-center">
+        <IconButton
+          icon="plus"
+          size="sm"
+          active={openFormVisible}
+          disabled={!canOpen}
+          label="按路径打开文件"
+          onClick={onToggleOpenForm}
+        />
+      </div>
     </div>
   );
 }
 
 function FileHeader({
   tab,
+  project,
   editor,
   binding,
   onAddWorkspace,
@@ -519,6 +637,7 @@ function FileHeader({
   onUnarchiveProject,
 }: {
   tab: Tab;
+  project?: ProjectView | null;
   editor: Editor;
   binding: MonacoBinding;
   onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
@@ -526,6 +645,7 @@ function FileHeader({
   onUnarchiveProject?: (projectId: string) => Promise<void>;
 }) {
   const view = headerView(tab, languages());
+  const crumb = parseBreadcrumb(tab, project);
   const [adding, setAdding] = useState(false);
   const [addNotice, setAddNotice] = useState<WorkspaceNotice>();
   const [duplicateOwner, setDuplicateOwner] = useState<DuplicateProjectDisclosure>();
@@ -576,85 +696,76 @@ function FileHeader({
   };
 
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p className="font-mono break-all text-primary">
-        {view.title}
-        <span className="text-muted">{view.via}</span>
-        <span hidden={!view.outside} className="ml-2 rounded bg-subtle px-1.5 text-xs text-active">
-          不在工作目录内
-        </span>
-      </p>
-      <p role="status" className="flex flex-wrap gap-x-3 font-mono text-xs text-muted">
-        {view.status.map((item) => (
-          <span key={item}>{item}</span>
-        ))}
-      </p>
-      <div hidden={!view.editable} className="flex gap-2">
-        <button
-          type="button"
-          disabled={tab.saving}
-          onClick={() => binding.save(tab.key)}
-          className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
-        >
-          保存（⌘S）
-        </button>
-        <button type="button" onClick={() => binding.switchEol(tab.key, view.nextEol)} className={BUTTON}>
-          行尾改为 {view.nextEol.toUpperCase()}
-        </button>
-      </div>
-      {view.outside ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void reveal(tab.file.target, false)} className={BUTTON}>
-            在外部应用中打开
-          </button>
-          {view.canAddWorkspace && onAddWorkspace && (
-            <button
-              type="button"
-              disabled={adding}
-              onClick={() => void handleAddWorkspace()}
-              className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
-            >
-              {adding ? '正在加入…' : '加入为工作目录'}
-            </button>
+    <div className="flex shrink-0 flex-col">
+      <div className="du-ed-bar">
+        <nav aria-label="文件路径面包屑" className="du-ed-crumb" title={view.title}>
+          {crumb.workspaceLabel && (
+            <>
+              <Tag tone="brand">{crumb.workspaceLabel}</Tag>
+              <Icon name="chevron-right" size={11} className="text-faint" />
+            </>
+          )}
+          {crumb.parts.map((part, i) => (
+            <Fragment key={part.path}>
+              {i > 0 && <Icon name="chevron-right" size={11} className="text-faint" />}
+              <span className={i === crumb.parts.length - 1 ? 'du-ed-crumb-on truncate' : 'truncate'}>
+                {part.label}
+              </span>
+            </Fragment>
+          ))}
+          {crumb.via && <span className="ml-1 text-muted">{crumb.via}</span>}
+          {crumb.outside && <Tag tone="outline">不在工作目录内</Tag>}
+        </nav>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          {view.editable && (
+            <Button size="sm" variant="primary" disabled={tab.saving} onClick={() => binding.save(tab.key)}>
+              {tab.saving ? '保存中…' : '保存（⌘S）'}
+            </Button>
+          )}
+          {view.outside ? (
+            <>
+              <Button size="sm" icon="external" onClick={() => void reveal(tab.file.target, false)}>
+                在外部应用中打开
+              </Button>
+              {view.canAddWorkspace && onAddWorkspace && (
+                <Button size="sm" variant="primary" disabled={adding} onClick={() => void handleAddWorkspace()}>
+                  {adding ? '正在加入…' : '加入为工作目录'}
+                </Button>
+              )}
+            </>
+          ) : (
+            view.external && (
+              <Button size="sm" variant="ghost" icon="external" onClick={() => void reveal(tab.file.target, false)}>
+                用默认应用打开
+              </Button>
+            )
           )}
         </div>
-      ) : (
-        <button
-          type="button"
-          hidden={!view.external}
-          onClick={() => void reveal(tab.file.target, false)}
-          className="self-start text-xs underline"
-        >
-          用默认应用打开
-        </button>
-      )}
+      </div>
+
       {addNotice && (
-        <p role="status" className={`text-xs break-all ${TONE_COLOR[addNotice.tone]}`}>
+        <p
+          role="status"
+          className={`border-b border-line bg-subtle px-3 py-1.5 text-xs break-all ${TONE_COLOR[addNotice.tone]}`}
+        >
           {addNotice.text}
         </p>
       )}
       {duplicateOwner && (
-        <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-xs text-primary">
+        <div role="alert" className="flex flex-col gap-1 border-b border-line bg-subtle px-3 py-2 text-xs text-primary">
           <p className="font-medium">{duplicateOwner.title}</p>
           <p className="text-muted">{duplicateOwner.description}</p>
           <div className="flex gap-2">
             {duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
-              <button
-                type="button"
-                onClick={() => void onSwitchProject(duplicateOwner.ownerProjectId)}
-                className={BUTTON}
-              >
+              <Button size="sm" onClick={() => void onSwitchProject(duplicateOwner.ownerProjectId)}>
                 {duplicateOwner.actionLabel}
-              </button>
+              </Button>
             )}
             {duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
-              <button
-                type="button"
-                onClick={() => void onUnarchiveProject(duplicateOwner.ownerProjectId)}
-                className={BUTTON}
-              >
+              <Button size="sm" onClick={() => void onUnarchiveProject(duplicateOwner.ownerProjectId)}>
                 {duplicateOwner.actionLabel}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -679,64 +790,194 @@ function Problem({
 }) {
   if (!problem) return null;
   return (
-    <div role="alert" className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-err">
+    <div role="alert" className="flex flex-col gap-2 border-b border-line bg-subtle px-3 py-2 text-xs text-err">
       <p className="break-all">{problem.text}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          hidden={!problem.actions.includes('overwrite')}
-          onClick={() => binding.overwrite(tab.key)}
-          className={BUTTON}
-        >
-          用我的内容覆盖磁盘版本
-        </button>
-        <button
-          type="button"
-          hidden={!problem.actions.includes('reload')}
-          onClick={() => void editor.reload(tab.key)}
-          className={BUTTON}
-        >
-          放弃我的修改，读取磁盘版本
-        </button>
+      <div className="flex flex-wrap gap-2">
+        {problem.actions.includes('overwrite') && (
+          <Button size="sm" onClick={() => binding.overwrite(tab.key)}>
+            用我的内容覆盖磁盘版本
+          </Button>
+        )}
+        {problem.actions.includes('reload') && (
+          <Button size="sm" onClick={() => void editor.reload(tab.key)}>
+            放弃我的修改，读取磁盘版本
+          </Button>
+        )}
       </div>
     </div>
   );
 }
 
-/** 一个 Monaco 编辑器实例与编辑器本地诊断；模型由 MonacoBinding 跟随标签。 */
-function MonacoView({ state, binding }: { state: EditorState; binding: MonacoBinding }) {
+/**
+ * 持久化单实例 Monaco 编辑器（key 保持稳定，不随路由／主题／断点重建）：
+ * - 隐藏恢复且容器非零宽高时触发 `layout()`；
+ * - 向父组件回报本地诊断与光标行列，由底部状态栏统一呈现。
+ */
+function MonacoView({
+  state,
+  binding,
+  visible,
+  hiddenByCompare,
+  onMarkers,
+  onCursor,
+}: {
+  state: EditorState;
+  binding: MonacoBinding;
+  visible: boolean;
+  hiddenByCompare: boolean;
+  onMarkers: (markers: Marker[]) => void;
+  onCursor: (cursor: CursorPosition | undefined) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
-  const [markers, setMarkers] = useState<Marker[]>([]);
+  const onMarkersRef = useRef(onMarkers);
+  onMarkersRef.current = onMarkers;
   const [conflicts, setConflicts] = useState<ConflictBuffer>();
-  useEffect(() => binding.mount(container.current!, setMarkers, setConflicts), [binding]);
+
+  useEffect(() => binding.mount(container.current!, (next) => onMarkersRef.current(next), setConflicts), [binding]);
   useEffect(() => binding.follow(state), [binding, state]);
+
   const shown = activeView(state, languages()).shown;
+  useMonacoContainerLayout(container, visible && shown);
+
+  const cursor = useMonacoCursor(container, state.active, shown);
+  useEffect(() => {
+    onCursor(cursor);
+  }, [cursor, onCursor]);
+
   return (
-    <div hidden={!shown} className="flex flex-col gap-2">
-      <ConflictTools buffer={conflicts} binding={binding} />
-      <div ref={container} className="h-[420px] rounded-md border border-line" />
-      <Problems markers={markers} />
+    <div hidden={!shown || hiddenByCompare} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {conflicts?.view.hasMarkers && (
+        <div className="shrink-0 border-b border-line p-2">
+          <ConflictTools buffer={conflicts} binding={binding} />
+        </div>
+      )}
+      <div ref={container} className="min-h-0 min-w-0 flex-1" />
     </div>
   );
 }
 
-function Problems({ markers }: { markers: Marker[] }) {
+/** 底部编辑器状态栏：光标行列、编码、可切换 LF/CRLF、语言能力、本地诊断计数与只读外部修改监听状态（原型 28）。 */
+function EditorStatusBar({
+  view,
+  activeTab,
+  binding,
+  diagnosticsOpen,
+  onToggleDiagnostics,
+  onOpenVerification,
+}: {
+  view: EditorStatusBarView;
+  activeTab: Tab | undefined;
+  binding: MonacoBinding;
+  diagnosticsOpen: boolean;
+  onToggleDiagnostics: () => void;
+  onOpenVerification?: () => void;
+}) {
+  const diagColor =
+    view.diagnostics.tone === 'err' ? 'text-err' : view.diagnostics.tone === 'active' ? 'text-active' : 'text-muted';
+  const syncColor = view.sync.tone === 'err' ? 'text-err' : view.sync.tone === 'active' ? 'text-active' : 'text-muted';
+
+  return (
+    <section className="du-ed-status" aria-label="编辑器状态栏">
+      <button
+        type="button"
+        aria-expanded={diagnosticsOpen}
+        aria-label={view.diagnostics.ariaLabel}
+        onClick={onToggleDiagnostics}
+        className={`du-ed-status-btn ${diagColor}`}
+      >
+        <Icon name={view.diagnostics.errors > 0 ? 'alert' : 'info'} size={13} />
+        <span>{view.diagnostics.label}</span>
+      </button>
+
+      {onOpenVerification && (
+        <button type="button" onClick={onOpenVerification} className="du-ed-status-btn">
+          项目验证
+        </button>
+      )}
+
+      {view.cursor && <span className="font-mono text-body">{view.cursor.text}</span>}
+      {view.encoding && <span>{view.encoding}</span>}
+
+      {view.eol && activeTab && (
+        <button
+          type="button"
+          disabled={!view.eol.editable}
+          aria-label={view.eol.toggleAriaLabel}
+          title={view.eol.toggleAriaLabel}
+          onClick={() => binding.switchEol(activeTab.key, view.eol!.next)}
+          className="du-ed-status-btn font-mono"
+        >
+          {view.eol.label}
+        </button>
+      )}
+
+      {view.language && (
+        <span title={view.language.capability}>
+          {view.language.name} · {view.language.capability}
+        </span>
+      )}
+
+      {view.readOnlyLabel && <span className="text-active">{view.readOnlyLabel}</span>}
+      {view.diskOnlyWarning && <span className="text-active">{view.diskOnlyWarning}</span>}
+
+      <span
+        role="status"
+        title={view.sync.text || view.sync.shortLabel}
+        className={`ml-auto inline-flex items-center gap-1.5 ${syncColor}`}
+      >
+        <Icon name="eye" size={12} />
+        <span>{view.sync.text || view.sync.shortLabel}</span>
+      </span>
+    </section>
+  );
+}
+
+function Problems({
+  markers,
+  panelRef,
+  onClose,
+  onOpenVerification,
+}: {
+  markers: Marker[];
+  panelRef: RefObject<HTMLElement | null>;
+  onClose: () => void;
+  onOpenVerification?: () => void;
+}) {
   const problems = problemsView(markers);
   return (
-    <div className="flex flex-col gap-1 text-xs">
-      <p className="font-medium text-primary">
-        {problems.heading}（{problems.items.length}）
-      </p>
+    <section
+      ref={panelRef}
+      tabIndex={-1}
+      aria-label="编辑器本地诊断列表"
+      className="flex max-h-44 shrink-0 flex-col gap-1 overflow-y-auto border-t border-line bg-sidebar px-3 py-2 text-xs outline-none"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-medium text-primary">
+          {problems.heading}（{problems.items.length}）
+        </p>
+        <div className="flex items-center gap-1">
+          {onOpenVerification && (
+            <Button size="sm" variant="ghost" onClick={onOpenVerification}>
+              打开验证面板
+            </Button>
+          )}
+          <IconButton icon="x" size="sm" label="收起诊断列表" onClick={onClose} />
+        </div>
+      </div>
       <p className="text-muted">{problems.note}</p>
-      <ul className="flex flex-col gap-0.5 font-mono">
-        {problems.items.map((item) => (
-          <li key={item.key} className="text-body">
-            <span className="text-err">{item.severity}</span> {item.where} {item.message}{' '}
-            <span className="text-muted">［{item.source}］</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+      {problems.items.length === 0 ? (
+        <p className="text-faint">当前缓冲无编辑器本地诊断。</p>
+      ) : (
+        <ul className="flex flex-col gap-0.5 font-mono">
+          {problems.items.map((item) => (
+            <li key={item.key} className="text-body">
+              <span className="text-err">{item.severity}</span> {item.where} {item.message}{' '}
+              <span className="text-muted">［{item.source}］</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -752,26 +993,28 @@ function NonText({ tab, editor }: { tab: Tab; editor: Editor }) {
   return (
     <div
       hidden={tab.file.content.kind === 'text'}
-      className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-3 text-sm"
+      className="flex flex-1 flex-col gap-2 overflow-auto bg-subtle p-4 text-sm"
     >
-      <img hidden={!view.preview} src={view.preview} alt={tab.file.target} className="max-h-[420px] self-start" />
+      <img
+        hidden={!view.preview}
+        src={view.preview}
+        alt={tab.file.target}
+        className="max-h-96 self-start rounded border border-line"
+      />
       <p className="text-primary empty:hidden">{view.message}</p>
       <p className="font-mono text-xs text-muted">{view.facts}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => void external(false)} className={BUTTON}>
+        <Button size="sm" onClick={() => void external(false)}>
           用默认应用打开
-        </button>
-        <button type="button" onClick={() => void external(true)} className={BUTTON}>
+        </Button>
+        <Button size="sm" onClick={() => void external(true)}>
           在访达中显示
-        </button>
-        <button
-          type="button"
-          hidden={!view.asText}
-          onClick={() => void editor.open(tab.file.target, true, tab.workspaceId)}
-          className={BUTTON}
-        >
-          仍以文本打开（只读）
-        </button>
+        </Button>
+        {view.asText && (
+          <Button size="sm" onClick={() => void editor.open(tab.file.target, true, tab.workspaceId)}>
+            仍以文本打开（只读）
+          </Button>
+        )}
       </div>
       <p className="text-xs text-err empty:hidden">{error}</p>
     </div>

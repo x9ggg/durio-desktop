@@ -1,0 +1,3764 @@
+TAP version 13
+# Subtest: EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key
+not ok 1 - EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key
+  ---
+  duration_ms: 0.89325
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:7:1'
+  failureType: 'testCodeFailure'
+  error: 'EditorPanel must not hardcode h-[420px]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    // 编辑器面板（票 50、51）：打开文件、标签、Monaco、状态栏、二进制信息卡与图片预览、编辑器本地诊断、关闭未保存
+    // 标签的三选；外部修改／删除的提示与三选、并排比较、另存为、监听状态、恢复内容与宿主写入前的门控。
+    // 判断都在 editorView.ts（已测试的纯函数）；这里只按其结果渲染并接上 Monaco。
+    import { invoke } from '@tauri-apps/api/core';
+    import { listen } from '@tauri-apps/api/event';
+    import { useEffect, useMemo, useRef, useState } from 'react';
+    import {
+      EVENT_BUFFER_GATE,
+      EVENT_FILE_WATCH,
+      type AddWorkspace,
+      type BufferGateEvent,
+      type DiskState,
+      type FileWatchEvent,
+      type OpenFile,
+      type ProjectTabLayout,
+      type ProjectView,
+      type ProjectWatchState,
+      type RecoveredDraft,
+      type SaveAsOutcome,
+      type SaveOutcome,
+      type WorkspaceView,
+    } from '@durio/protocol';
+    import {
+      activeView,
+      compareView,
+      externalView,
+      followEditor,
+      headerView,
+      hostGateView,
+      nonTextView,
+      noticeView,
+      problemsView,
+      recoveryView,
+      syncView,
+      tabsView,
+      workspaceKey,
+      type Editor,
+      type EditorState,
+      type ExternalAction,
+      type Marker,
+      type SaveProblem,
+      type Tab,
+    } from './editorView.ts';
+    import { LITERAL } from './literalInput.ts';
+    import { MonacoBinding, languages } from './monacoBinding.ts';
+    import { ConflictTools } from './ConflictTools.tsx';
+    import type { ConflictBuffer } from './conflictView.ts';
+    import { describeAddWorkspaceOutcome, type DuplicateProjectDisclosure } from './workspaceManagementView.ts';
+    import type { Notice as WorkspaceNotice } from './workspaceView.ts';
+    
+    const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
+    const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs';
+    
+    /** 编辑器的控制器、Monaco 接线与状态。按项目隔离标签布局与草稿恢复；工作台持有它供发送门控使用。 */
+    export function useEditor(project: ProjectView | null | undefined) {
+      const [state, setState] = useState<EditorState>({ tabs: [], opening: false });
+      const editor = useMemo(
+        () =>
+          followEditor(
+            {
+              open: (path, asText, workspaceId) =>
+                invoke<OpenFile>('open_file', { workspaceId: workspaceId ?? null, path, asText }),
+              save: (request) => invoke<SaveOutcome>('save_file', { request }),
+              check: (files) => invoke<DiskState[]>('check_files', { files }),
+              saveAs: (request) => invoke<SaveAsOutcome>('save_file_as', { request }),
+              putDraft: (draft) => invoke<number>('put_draft', { draft }),
+              dropDraft: (workspaceId, target) => invoke<void>('drop_draft', { workspaceId, target }),
+              recover: (workspaceId) => invoke<RecoveredDraft[]>('recover_drafts', { workspaceId }),
+              recordDecision: (decision) => invoke<string>('record_gate_decision', { decision }),
+              answerGate: (id, choice) => invoke<void>('answer_buffer_gate', { id, choice }),
+              answerProbe: (id, workspaceId, answer) => invoke<void>('answer_buffer_probe', { id, workspaceId, answer }),
+              waitForWrites: () => invoke<void>('await_editor_writes'),
+              saveProjectTabs: (layout) => invoke<ProjectTabLayout>('save_project_tabs', { layout }),
+              loadProjectTabs: (projectId) => invoke<ProjectTabLayout | null>('project_tabs', { projectId }),
+            },
+            setState,
+          ),
+        [],
+      );
+      const binding = useMemo(() => new MonacoBinding(editor), [editor]);
+      useHostSignals(editor);
+      useProjectWatch(editor, binding, project);
+      return { state, editor, binding };
+    }
+    
+    /** 文件监听与宿主写入门控的事件。 */
+    function useHostSignals(editor: Editor) {
+      useEffect(() => {
+        let connected = true;
+        const gates = listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => void editor.gateEvent(payload));
+        void gates.then(() => {
+          if (connected) void editor.synchronizeWrites();
+        });
+        const subscriptions = [
+          listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => void editor.fileEvent(payload)),
+          gates,
+        ];
+        return () => {
+          connected = false;
+          subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+        };
+      }, [editor]);
+    }
+    
+    /** 当前项目或任意活动 Workspace 变化时：刷盘并隔离切换项目标签与草稿，再让宿主的多根监听跟上全部可用工作目录。 */
+    function useProjectWatch(editor: Editor, binding: MonacoBinding, project: ProjectView | null | undefined) {
+      const ready = project !== undefined;
+      const projectId = project?.project.id;
+      const activeWorkspace = project ? (project.activeWorkspace ?? project.workspaces[0] ?? null) : null;
+      const { id: workspaceId, directory } = workspaceKey(activeWorkspace);
+      const workspaceIdsKey = project ? project.workspaces.map((w) => w.workspace.id).join(',') : '';
+      const workspacesSignature = project
+        ? project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`).join('|')
+        : '';
+    
+      useEffect(() => {
+        if (!ready) return;
+        const target = projectId
+          ? {
+              projectId,
+              workspaceId,
+              workspaceIds: workspaceIdsKey ? workspaceIdsKey.split(',') : [],
+            }
+          : undefined;
+        void editor.projectChanged(
+          target,
+          () => invoke<ProjectWatchState>('watch_project', { projectId: projectId ?? null }),
+          (key) => binding.snapshot(key),
+        );
+      }, [editor, binding, ready, projectId, workspaceId, directory, workspaceIdsKey, workspacesSignature]);
+    }
+    
+    export function EditorPanel({
+      workspace,
+      project,
+      state,
+      editor,
+      binding,
+      onAddWorkspace,
+      onSwitchProject,
+      onUnarchiveProject,
+    }: {
+      workspace: WorkspaceView | null | undefined;
+      project?: ProjectView | null;
+      state: EditorState;
+      editor: Editor;
+      binding: MonacoBinding;
+      onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
+      onSwitchProject?: (projectId: string) => Promise<void>;
+      onUnarchiveProject?: (projectId: string) => Promise<void>;
+    }) {
+      const active = state.tabs.find((t) => t.key === state.active);
+      const canOpen = !!workspace || (project?.workspaces.some((w) => w.directory.state === 'available') ?? false);
+      return (
+        <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="编辑器">
+          <h2 className="text-[15px] font-semibold text-primary">编辑器</h2>
+          <SyncLine state={state} />
+          <OpenForm state={state} editor={editor} enabled={canOpen} />
+          <Notice notice={state.notice} />
+          <Recovery state={state} editor={editor} />
+          <Tabs state={state} editor={editor} />
+          <ActiveFile
+            tab={active}
+            editor={editor}
+            binding={binding}
+            onAddWorkspace={onAddWorkspace}
+            onSwitchProject={onSwitchProject}
+            onUnarchiveProject={onUnarchiveProject}
+          />
+          <SaveAsForm state={state} editor={editor} binding={binding} />
+          <Compare state={state} editor={editor} binding={binding} />
+          <MonacoView state={state} binding={binding} />
+        </section>
+      );
+    }
+    
+    /**
+     * 常驻顶层编辑器门禁层（票 163）：从可折叠的 EditorPanel 提升至壳层顶层，
+     * 确保折叠编辑器或切换到设置／追踪／项目／历史路由时，宿主写入等待门禁与关闭脏标签确认始终可见可交互。
+     */
+    export function EditorGlobalGates({
+      state,
+      editor,
+      binding,
+    }: {
+      state: EditorState;
+      editor: Editor;
+      binding: MonacoBinding;
+    }) {
+      return (
+        <>
+          <CloseDialog closing={state.closing} editor={editor} binding={binding} />
+          <HostGateDialog state={state} editor={editor} binding={binding} />
+        </>
+      );
+    }
+    
+    /** 外部修改监听的状态（票 22「监听常开」）。 */
+    function SyncLine({ state }: { state: EditorState }) {
+      const view = syncView(state.sync);
+      const color = { ok: 'text-muted', active: 'text-active', err: 'text-err' }[view.tone];
+      return (
+        <p role="status" className={`text-xs empty:hidden ${color}`}>
+          {view.text}
+        </p>
+      );
+    }
+    
+    /** 恢复时损坏的材料与读取失败：明确列出，损坏的草稿可以丢弃。 */
+    function Recovery({ state, editor }: { state: EditorState; editor: Editor }) {
+      const view = recoveryView(state);
+      if (!view.shown) return null;
+      return (
+        <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-sm text-err">
+          <p className="empty:hidden">{view.error}</p>
+          {view.items.map((item) => (
+            <p key={`${item.workspaceId ?? ''}:${item.target}`} className="flex items-start gap-2">
+              <span className="break-all">{item.text}</span>
+              <button
+                type="button"
+                onClick={() => void editor.discardDraft(item.target, item.workspaceId)}
+                className={BUTTON}
+              >
+                丢弃这份恢复内容
+              </button>
+            </p>
+          ))}
+        </div>
+      );
+    }
+    
+    const EXTERNAL_LABEL: Record<ExternalAction, string> = {
+      compare: '保留我的修改并比较',
+      replace: '用磁盘版本替换',
+      saveAs: '另存为…',
+      recreate: '在原位置重新创建',
+    };
+    
+    /** 外部修改／删除的提示与三选（票 22「外部修改」）。 */
+    function External({ tab, editor, binding }: { tab: Tab; editor: Editor; binding: MonacoBinding }) {
+      const view = externalView(tab);
+      if (!view) return null;
+      const act: Record<ExternalAction, () => void> = {
+        compare: () => void editor.compare(tab.key),
+        replace: () => void editor.reload(tab.key),
+        saveAs: () => editor.startSaveAs(tab.key),
+        recreate: () => void editor.recreate(tab.key, binding.snapshot(tab.key)),
+      };
+      return (
+        <div role="alert" className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-active">
+          <p className="break-all">{view.text}</p>
+          <div className="flex gap-2">
+            {view.actions.map((action) => (
+              <button key={action} type="button" onClick={act[action]} className={BUTTON}>
+                {EXTERNAL_LABEL[action]}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    
+    /** 另存为：目标路径相对当前文件夹，或绝对路径；不覆盖已有文件。 */
+    function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+      const [path, setPath] = useState('');
+      const savingAs = state.savingAs;
+      if (!savingAs) return null;
+      return (
+        <form
+          aria-label="另存为"
+          className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void editor.saveAs(path.trim(), binding.snapshot(savingAs.key));
+          }}
+        >
+          <p className="break-all text-primary">把 {savingAs.key} 的内容另存为新文件（不会覆盖已有文件）：</p>
+          <div className="flex gap-2">
+            <input
+              aria-label="另存为路径"
+              {...LITERAL}
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder="相对当前文件夹的路径，或绝对路径"
+              className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+            />
+            <button type="submit" className={BUTTON}>
+              另存
+            </button>
+            <button type="button" onClick={editor.cancelSaveAs} className={BUTTON}>
+              取消
+            </button>
+          </div>
+          <p className="break-all text-err empty:hidden">{savingAs.problem}</p>
+        </form>
+      );
+    }
+    
+    /** 磁盘版本与缓冲并排比较；可以用缓冲覆盖所比较的那个磁盘版本。 */
+    function Compare({ state, editor, binding }: { state: EditorState; editor: Editor; binding: MonacoBinding }) {
+      const view = compareView(state);
+      if (!view) return null;
+      return <CompareBody comparing={view} editor={editor} binding={binding} />;
+    }
+    
+    function CompareBody({
+      comparing,
+      editor,
+      binding,
+    }: {
+      comparing: { key: string; text: string };
+      editor: Editor;
+      binding: MonacoBinding;
+    }) {
+      const container = useRef<HTMLDivElement>(null);
+      const { key, text } = comparing;
+      useEffect(() => binding.compare(container.current!, key, text), [binding, key, text]);
+      return (
+        <section className="flex flex-col gap-2" aria-label="比较">
+          <p className="text-sm text-primary">左：磁盘上的版本（只读）　右：你的缓冲（未保存，可继续编辑）</p>
+          <div ref={container} className="h-[320px] rounded-md border border-line" />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => binding.overwrite(comparing.key)} className={BUTTON}>
+              用我的内容覆盖磁盘版本
+            </button>
+            <button type="button" onClick={editor.closeCompare} className={BUTTON}>
+              关闭比较（保留我的修改）
+            </button>
+          </div>
+        </section>
+      );
+    }
+    
+    /** 宿主要覆盖写入有未保存缓冲的文件：三选，不超时；没有取消键，不替用户选择。 */
+    export function HostGateDialog({
+      state,
+      editor,
+      binding,
+    }: {
+      state: EditorState;
+      editor: Editor;
+      binding: MonacoBinding;
+    }) {
+      const view = hostGateView(state);
+      if (!view) return null;
+      return <HostGateChoices view={view} editor={editor} binding={binding} />;
+    }
+    
+    function HostGateChoices({
+      view,
+      editor,
+      binding,
+    }: {
+      view: NonNullable<ReturnType<typeof hostGateView>>;
+      editor: Editor;
+      binding: MonacoBinding;
+    }) {
+      const first = useRef<HTMLButtonElement>(null);
+      useDialogFocus(first);
+      const choose = (choice: 'save' | 'discard' | 'writeFirst') =>
+        void editor.resolveHostGate(choice, (key) => binding.snapshot(key));
+      return (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="host-gate-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+        >
+          <div className="flex w-[440px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm shadow-pop">
+            <p id="host-gate-title" className="text-primary">
+              {view.run} 要写入你正在编辑的文件，你的修改尚未保存：
+            </p>
+            <ul className="font-mono text-xs text-body">
+              {view.files.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <p className="text-err empty:hidden">{view.problem}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => choose('writeFirst')} className={BUTTON}>
+                让 durio 先写，我的缓冲保留待合并
+              </button>
+              <button type="button" onClick={() => choose('discard')} className={BUTTON}>
+                放弃我的修改并继续
+              </button>
+              <button
+                ref={first}
+                type="button"
+                onClick={() => choose('save')}
+                className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio focus-visible:outline-2"
+              >
+                保存并继续
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    
+    const TONE_COLOR = { ok: 'text-ok', active: 'text-active', err: 'text-err' };
+    
+    /** 一行说明；颜色按语气（票 51 的「已重新读取」「已重新同步」不是错误）。 */
+    function Notice({ notice }: { notice: EditorState['notice'] }) {
+      const view = noticeView(notice);
+      return (
+        <p role="status" className={`text-sm break-all empty:hidden ${TONE_COLOR[view.tone]}`}>
+          {view.text}
+        </p>
+      );
+    }
+    
+    /** 当前标签的标题行与操作；不是文本时还有图片预览或二进制信息卡。 */
+    function ActiveFile({
+      tab,
+      editor,
+      binding,
+      onAddWorkspace,
+      onSwitchProject,
+      onUnarchiveProject,
+    }: {
+      tab: Tab | undefined;
+      editor: Editor;
+      binding: MonacoBinding;
+      onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
+      onSwitchProject?: (projectId: string) => Promise<void>;
+      onUnarchiveProject?: (projectId: string) => Promise<void>;
+    }) {
+      if (!tab) return null;
+      return (
+        <>
+          <FileHeader
+            tab={tab}
+            editor={editor}
+            binding={binding}
+            onAddWorkspace={onAddWorkspace}
+            onSwitchProject={onSwitchProject}
+            onUnarchiveProject={onUnarchiveProject}
+          />
+          <NonText tab={tab} editor={editor} />
+        </>
+      );
+    }
+    
+    function OpenForm({ state, editor, enabled }: { state: EditorState; editor: Editor; enabled: boolean }) {
+      const [path, setPath] = useState('');
+      return (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void editor.open(path.trim());
+          }}
+        >
+          <input
+            aria-label="文件路径"
+            {...LITERAL}
+            value={path}
+            onChange={(e) => setPath(e.target.value)}
+            placeholder="相对当前文件夹的路径，或绝对路径"
+            className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary"
+            disabled={!enabled}
+          />
+          <button
+            type="submit"
+            disabled={!enabled || state.opening}
+            className="shrink-0 rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
+          >
+            打开文件
+          </button>
+        </form>
+      );
+    }
+    
+    function Tabs({ state, editor }: { state: EditorState; editor: Editor }) {
+      return (
+        <div role="tablist" aria-label="打开的文件" className="flex flex-wrap gap-1">
+          {tabsView(state).map((tab) => (
+            <span
+              key={tab.key}
+              className="flex items-center rounded-md data-[selected=true]:bg-subtle"
+              data-selected={tab.selected}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab.selected}
+                title={tab.key}
+                onClick={() => editor.activate(tab.key)}
+                className="px-2 py-1 text-sm text-primary"
+              >
+                <span role="img" aria-label="未保存" hidden={!tab.dirty} className="mr-1 text-active">
+                  ●
+                </span>
+                {tab.name}
+                <span hidden={!tab.mark} className="ml-1 text-xs text-active">
+                  （{tab.mark}）
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label={tab.closeLabel}
+                onClick={() => editor.close(tab.key)}
+                className="px-1 text-sm text-muted"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      );
+    }
+    
+    function FileHeader({
+      tab,
+      editor,
+      binding,
+      onAddWorkspace,
+      onSwitchProject,
+      onUnarchiveProject,
+    }: {
+      tab: Tab;
+      editor: Editor;
+      binding: MonacoBinding;
+      onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
+      onSwitchProject?: (projectId: string) => Promise<void>;
+      onUnarchiveProject?: (projectId: string) => Promise<void>;
+    }) {
+      const view = headerView(tab, languages());
+      const [adding, setAdding] = useState(false);
+      const [addNotice, setAddNotice] = useState<WorkspaceNotice>();
+      const [duplicateOwner, setDuplicateOwner] = useState<DuplicateProjectDisclosure>();
+      const mountedRef = useRef(true);
+      const activeTabKeyRef = useRef(tab.key);
+      const addTokenRef = useRef(0);
+      activeTabKeyRef.current = tab.key;
+    
+      useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+          addTokenRef.current += 1;
+        };
+      }, []);
+    
+      useEffect(() => {
+        addTokenRef.current += 1;
+        setAdding(false);
+        setAddNotice(undefined);
+        setDuplicateOwner(undefined);
+      }, [tab.key]);
+    
+      const handleAddWorkspace = async () => {
+        if (!onAddWorkspace || adding) return;
+        const requestedKey = tab.key;
+        const token = ++addTokenRef.current;
+        const isCurrent = () =>
+          mountedRef.current && addTokenRef.current === token && activeTabKeyRef.current === requestedKey;
+        setAdding(true);
+        setAddNotice(undefined);
+        setDuplicateOwner(undefined);
+        try {
+          const outcome = await onAddWorkspace();
+          if (!isCurrent() || !outcome) return;
+          const projected = describeAddWorkspaceOutcome(outcome);
+          setAddNotice(projected.notice);
+          setDuplicateOwner(projected.duplicateOwner);
+          if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+            await editor.reload(requestedKey);
+          }
+        } catch (error) {
+          if (!isCurrent()) return;
+          setAddNotice({ tone: 'err', text: `未能加入工作目录：${String(error)}` });
+        } finally {
+          if (isCurrent()) setAdding(false);
+        }
+      };
+    
+      return (
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="font-mono break-all text-primary">
+            {view.title}
+            <span className="text-muted">{view.via}</span>
+            <span hidden={!view.outside} className="ml-2 rounded bg-subtle px-1.5 text-xs text-active">
+              不在工作目录内
+            </span>
+          </p>
+          <p role="status" className="flex flex-wrap gap-x-3 font-mono text-xs text-muted">
+            {view.status.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+          </p>
+          <div hidden={!view.editable} className="flex gap-2">
+            <button
+              type="button"
+              disabled={tab.saving}
+              onClick={() => binding.save(tab.key)}
+              className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
+            >
+              保存（⌘S）
+            </button>
+            <button type="button" onClick={() => binding.switchEol(tab.key, view.nextEol)} className={BUTTON}>
+              行尾改为 {view.nextEol.toUpperCase()}
+            </button>
+          </div>
+          {view.outside ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => void reveal(tab.file.target, false)} className={BUTTON}>
+                在外部应用中打开
+              </button>
+              {view.canAddWorkspace && onAddWorkspace && (
+                <button
+                  type="button"
+                  disabled={adding}
+                  onClick={() => void handleAddWorkspace()}
+                  className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
+                >
+                  {adding ? '正在加入…' : '加入为工作目录'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              hidden={!view.external}
+              onClick={() => void reveal(tab.file.target, false)}
+              className="self-start text-xs underline"
+            >
+              用默认应用打开
+            </button>
+          )}
+          {addNotice && (
+            <p role="status" className={`text-xs break-all ${TONE_COLOR[addNotice.tone]}`}>
+              {addNotice.text}
+            </p>
+          )}
+          {duplicateOwner && (
+            <div role="alert" className="flex flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-xs text-primary">
+              <p className="font-medium">{duplicateOwner.title}</p>
+              <p className="text-muted">{duplicateOwner.description}</p>
+              <div className="flex gap-2">
+                {duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
+                  <button
+                    type="button"
+                    onClick={() => void onSwitchProject(duplicateOwner.ownerProjectId)}
+                    className={BUTTON}
+                  >
+                    {duplicateOwner.actionLabel}
+                  </button>
+                )}
+                {duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
+                  <button
+                    type="button"
+                    onClick={() => void onUnarchiveProject(duplicateOwner.ownerProjectId)}
+                    className={BUTTON}
+                  >
+                    {duplicateOwner.actionLabel}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <Problem tab={tab} problem={view.problem} editor={editor} binding={binding} />
+          <External tab={tab} editor={editor} binding={binding} />
+        </div>
+      );
+    }
+    
+    /** 没有成功的保存：说明与可选的覆盖／重新读取。 */
+    function Problem({
+      tab,
+      problem,
+      editor,
+      binding,
+    }: {
+      tab: Tab;
+      problem: SaveProblem | undefined;
+      editor: Editor;
+      binding: MonacoBinding;
+    }) {
+      if (!problem) return null;
+      return (
+        <div role="alert" className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-err">
+          <p className="break-all">{problem.text}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              hidden={!problem.actions.includes('overwrite')}
+              onClick={() => binding.overwrite(tab.key)}
+              className={BUTTON}
+            >
+              用我的内容覆盖磁盘版本
+            </button>
+            <button
+              type="button"
+              hidden={!problem.actions.includes('reload')}
+              onClick={() => void editor.reload(tab.key)}
+              className={BUTTON}
+            >
+              放弃我的修改，读取磁盘版本
+            </button>
+          </div>
+        </div>
+      );
+    }
+    
+    /** 一个 Monaco 编辑器实例与编辑器本地诊断；模型由 MonacoBinding 跟随标签。 */
+    function MonacoView({ state, binding }: { state: EditorState; binding: MonacoBinding }) {
+      const container = useRef<HTMLDivElement>(null);
+      const [markers, setMarkers] = useState<Marker[]>([]);
+      const [conflicts, setConflicts] = useState<ConflictBuffer>();
+      useEffect(() => binding.mount(container.current!, setMarkers, setConflicts), [binding]);
+      useEffect(() => binding.follow(state), [binding, state]);
+      const shown = activeView(state, languages()).shown;
+      return (
+        <div hidden={!shown} className="flex flex-col gap-2">
+          <ConflictTools buffer={conflicts} binding={binding} />
+          <div ref={container} className="h-[420px] rounded-md border border-line" />
+          <Problems markers={markers} />
+        </div>
+      );
+    }
+    
+    function Problems({ markers }: { markers: Marker[] }) {
+      const problems = problemsView(markers);
+      return (
+        <div className="flex flex-col gap-1 text-xs">
+          <p className="font-medium text-primary">
+            {problems.heading}（{problems.items.length}）
+          </p>
+          <p className="text-muted">{problems.note}</p>
+          <ul className="flex flex-col gap-0.5 font-mono">
+            {problems.items.map((item) => (
+              <li key={item.key} className="text-body">
+                <span className="text-err">{item.severity}</span> {item.where} {item.message}{' '}
+                <span className="text-muted">［{item.source}］</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    
+    /** 图片预览与二进制信息卡（票 22「二进制与图片」）。 */
+    function NonText({ tab, editor }: { tab: Tab; editor: Editor }) {
+      const [error, setError] = useState<string>();
+      const view = nonTextView(tab.file);
+      const external = (inFinder: boolean) =>
+        reveal(tab.file.target, inFinder).then(
+          () => setError(undefined),
+          (e: unknown) => setError(String(e)),
+        );
+      return (
+        <div
+          hidden={tab.file.content.kind === 'text'}
+          className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-3 text-sm"
+        >
+          <img hidden={!view.preview} src={view.preview} alt={tab.file.target} className="max-h-[420px] self-start" />
+          <p className="text-primary empty:hidden">{view.message}</p>
+          <p className="font-mono text-xs text-muted">{view.facts}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void external(false)} className={BUTTON}>
+              用默认应用打开
+            </button>
+            <button type="button" onClick={() => void external(true)} className={BUTTON}>
+              在访达中显示
+            </button>
+            <button
+              type="button"
+              hidden={!view.asText}
+              onClick={() => void editor.open(tab.file.target, true, tab.workspaceId)}
+              className={BUTTON}
+            >
+              仍以文本打开（只读）
+            </button>
+          </div>
+          <p className="text-xs text-err empty:hidden">{error}</p>
+        </div>
+      );
+    }
+    
+    /** 关闭未保存标签：保存／不保存／取消；Esc 为取消，关闭后焦点回到触发处。 */
+    export function CloseDialog({
+      closing,
+      editor,
+      binding,
+    }: {
+      closing: string | undefined;
+      editor: Editor;
+      binding: MonacoBinding;
+    }) {
+      if (!closing) return null;
+      return <CloseChoices closing={closing} editor={editor} binding={binding} />;
+    }
+    
+    function CloseChoices({ closing, editor, binding }: { closing: string; editor: Editor; binding: MonacoBinding }) {
+      const first = useRef<HTMLButtonElement>(null);
+      const returnTo = useDialogFocus(first);
+      const choose = (choice: 'save' | 'discard' | 'cancel') =>
+        void editor.resolveClose(choice, binding.snapshot(closing)).then(() => refocus(returnTo.current));
+      const name = closing.slice(closing.lastIndexOf('/') + 1);
+      return (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="close-dialog-title"
+          onKeyDown={(e) => onEscape(e.key, () => choose('cancel'))}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+        >
+          <div className="flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-xl border border-line bg-raised p-5 shadow-pop">
+            <p id="close-dialog-title" className="text-sm text-primary">
+              {name} 有未保存的修改。关闭前要保存吗？
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => choose('cancel')} className={BUTTON}>
+                取消
+              </button>
+              <button type="button" onClick={() => choose('discard')} className={BUTTON}>
+                不保存
+              </button>
+              <button
+                ref={first}
+                type="button"
+                onClick={() => choose('save')}
+                className="rounded-md bg-durio px-3 py-1 text-sm font-medium text-on-durio focus-visible:outline-2"
+              >
+                保存
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    
+    /** 对话出现时记下原来的焦点并聚焦首选按钮；返回原焦点。 */
+    function useDialogFocus(first: React.RefObject<HTMLButtonElement | null>) {
+      const returnTo = useRef<Element | null>(null);
+      useEffect(() => {
+        returnTo.current = document.activeElement;
+        first.current!.focus();
+      }, [first]);
+      return returnTo;
+    }
+    
+    function refocus(element: Element | null) {
+      if (element instanceof HTMLElement) element.focus();
+    }
+    
+    function onEscape(key: string, cancel: () => void) {
+      if (key === 'Escape') cancel();
+    }
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:10:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only
+not ok 2 - DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only
+  ---
+  duration_ms: 0.18475
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:29:1'
+  failureType: 'testCodeFailure'
+  error: 'DiffView must sync Monaco theme in-place'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { invoke } from '@tauri-apps/api/core';
+    import { useEffect, useMemo, useRef, useState } from 'react';
+    import type { AcceptChanges, FileDiff, GitDiff, GitTreeStatus } from '@durio/protocol';
+    import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
+    import { diffPane, type DiffPane } from './reviewView.ts';
+    import {
+      checkpointDiffPane,
+      chooseDiff,
+      comparisonRequest,
+      diffChoices,
+      followComparison,
+      gitDiffPane,
+      selectedDiffError,
+      selectedDiffPane,
+      type ComparisonRequest,
+      type ComparisonView,
+      type DiffOptionGroup,
+      type FileComparison,
+    } from './gitDiffView.ts';
+    
+    const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+    
+    async function readComparison(request: ComparisonRequest): Promise<DiffPane> {
+      if (request.kind === 'git') return gitDiffPane(await invoke<GitDiff>('git_diff', request));
+      return readSavedComparison(request);
+    }
+    
+    async function readSavedComparison(request: Extract<ComparisonRequest, { batchId: string }>): Promise<DiffPane> {
+      const command = { batch: 'review_diff', checkpoint: 'review_checkpoint_diff' }[request.kind];
+      const diff = await invoke<FileDiff>(command, { batchId: request.batchId, path: request.path });
+      return { batch: diffPane, checkpoint: checkpointDiffPane }[request.kind](diff, request.baselineId);
+    }
+    
+    export function ComparisonPanel(props: {
+      selection: FileComparison;
+      git: boolean;
+      gitReady: boolean;
+      status: GitTreeStatus | undefined;
+      accept: (request: AcceptChanges) => void;
+      close: () => void;
+    }) {
+      const { selection, gitReady, status } = props;
+      const [choice, setChoice] = useState(selection.choice);
+      const [view, setView] = useState<ComparisonView>({ loading: false });
+      const control = useMemo(() => followComparison(readComparison, setView), []);
+      const choices = diffChoices(props.git, selection.batch);
+      // 每个新读到的 Git 状态都重新打开这个比较（票 113）：提交、暂存、切换分支、合并开始或中止之后显示新的内容。
+      const request = useMemo(() => comparisonRequest(selection, choice, gitReady), [selection, choice, gitReady, status]);
+      useEffect(() => control.clear, [control]);
+      useEffect(() => void control.open(request), [request, control]);
+      const select = (value: string) => {
+        control.clear();
+        setChoice(chooseDiff(choices, value, choice));
+      };
+      return (
+        <div className="mt-3 rounded-md border border-line p-3 text-xs">
+          <label className="flex items-center gap-2 text-body">
+            比较基线
+            <select
+              value={choice}
+              onChange={(event) => select(event.target.value)}
+              className="rounded border border-line bg-base px-2 py-1"
+            >
+              {choices.map((group) => (
+                <Options key={group.label} group={group} />
+              ))}
+            </select>
+          </label>
+          <p role="status" hidden={!view.loading} className="mt-2 text-muted">
+            正在读取比较内容…
+          </p>
+          <p role="status" className="mt-2 text-err empty:hidden">
+            {selectedDiffError(view, request, choice, status)}
+          </p>
+          <DiffView pane={selectedDiffPane(view, request)} accept={props.accept} />
+          <button type="button" onClick={props.close} className={`${BUTTON} mt-2`}>
+            关闭 Diff
+          </button>
+        </div>
+      );
+    }
+    
+    function Options({ group }: { group: DiffOptionGroup }) {
+      return (
+        <optgroup label={group.label}>
+          {group.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </optgroup>
+      );
+    }
+    
+    export function DiffView(props: { pane: DiffPane | undefined; accept: (request: AcceptChanges) => void }) {
+      const { pane } = props;
+      if (!pane) return null;
+      return (
+        <div className="mt-3 flex flex-col gap-2 text-xs">
+          <p className="font-mono font-medium break-all text-primary">{pane.title}</p>
+          <p className="text-body">{pane.compared}</p>
+          <ul className="font-mono break-all text-muted">
+            {pane.notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+          <InlineDiffView pane={pane} accept={props.accept} />
+        </div>
+      );
+    }
+    
+    function InlineDiffView(props: { pane: DiffPane; accept: (request: AcceptChanges) => void }) {
+      const { pane } = props;
+      const container = useRef<HTMLDivElement>(null);
+      const [view, setView] = useState<InlineDiff>(NO_DIFF);
+      useEffect(() => {
+        const mounted = mountInlineDiff(container.current!, pane);
+        setView(mounted);
+        return mounted.dispose;
+      }, [pane]);
+      return (
+        <>
+          <div className="flex gap-2">
+            <button type="button" disabled={view === NO_DIFF} onClick={view.previous} className={BUTTON}>
+              上一处
+            </button>
+            <button type="button" disabled={view === NO_DIFF} onClick={view.next} className={BUTTON}>
+              下一处
+            </button>
+            <span className="flex-1" />
+            <button
+              type="button"
+              hidden={!pane.accept}
+              disabled={!pane.accept}
+              onClick={() => props.accept(pane.accept!)}
+              className={BUTTON}
+            >
+              接受此文件（磁盘现在的版本）
+            </button>
+          </div>
+          <div ref={container} data-shown={view !== NO_DIFF} className="h-72 data-[shown=false]:hidden" />
+        </>
+      );
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:32:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice
+not ok 3 - TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice
+  ---
+  duration_ms: 0.216041
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:40:1'
+  failureType: 'testCodeFailure'
+  error: 'TerminalPanel must remove hardcoded bg-black'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    // 终端（票 64）：在当前 Workspace 运行安装／测试／构建等命令，显示流式输出与宿主记录的真实状态。
+    // 填了端口的是开发服务器（票 65）：另显示宿主核对的服务状态，就绪后可由宿主在外部浏览器打开实际地址。
+    // Run 的开发服务器可在该 Run 仍在执行时保留为后台作业（票 66），作业另显示身份、授权与占用。
+    // 输入、尺寸与停止带上当前显示的实例身份；关闭视图只是不再显示，进程继续运行，重新打开从宿主读回同一实例的输出。
+    // 命令、端口与标准输入都是字面量输入，展开 LITERAL（见 literalInput.ts；76 实机中 `--` 曾被换成破折号）。
+    // 判断都在 terminalView.ts。
+    import { invoke } from '@tauri-apps/api/core';
+    import { listen } from '@tauri-apps/api/event';
+    import { useEffect, useMemo, useRef, useState } from 'react';
+    import { Terminal } from '@xterm/xterm';
+    import '@xterm/xterm/css/xterm.css';
+    import {
+      EVENT_TERMINAL_CHANGED,
+      EVENT_TERMINAL_OUTPUT,
+      type TermSize,
+      type TerminalMode,
+      type TerminalAnswer,
+      type TerminalChunk,
+      type TerminalOutput,
+      type TerminalView,
+      type WorkspaceView,
+    } from '@durio/protocol';
+    import { DOT } from './runView.ts';
+    import { shownCommand } from './contentCleanupView.ts';
+    import { codeFont } from './font.ts';
+    import { LITERAL } from './literalInput.ts';
+    import {
+      droppedNotice,
+      followScreen,
+      followTerminals,
+      jobStatus,
+      rowLabels,
+      screenCaption,
+      serviceStatus,
+      shownTerminal,
+      terminalControls,
+      terminalGroups,
+      terminalStatus,
+      type JobStatus,
+      type ServiceStatus,
+      type TerminalGroup,
+      type TerminalsState,
+    } from './terminalView.ts';
+    import { workspaceLabelFromPath } from './reviewView.ts';
+    
+    const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+    const SIZES: TermSize[] = [
+      { rows: 24, cols: 80 },
+      { rows: 32, cols: 120 },
+    ];
+    const sizeText = (size: TermSize) => `${size.cols}×${size.rows}`;
+    
+    export function TerminalPanel({
+      workspace,
+      projectId,
+      workspaces,
+    }: {
+      workspace: WorkspaceView | null | undefined;
+      projectId?: string;
+      workspaces?: WorkspaceView[];
+    }) {
+      const [state, setState] = useState<TerminalsState>({ terminals: [], open: undefined, notice: '' });
+      const [error, setError] = useState<string>();
+      const [size, setSize] = useState<TermSize>(SIZES[0]!);
+      const effectiveProjectId = projectId ?? workspace?.workspace.projectId ?? null;
+      const projectIdRef = useRef<string | null>(effectiveProjectId);
+      projectIdRef.current = effectiveProjectId;
+    
+      const availableWorkspaces = useMemo(
+        () => (workspaces ?? (workspace ? [workspace] : [])).filter((w) => w.directory.state === 'available'),
+        [workspaces, workspace],
+      );
+      const defaultWorkspaceId =
+        (workspace && workspace.directory.state === 'available' ? workspace.workspace.id : undefined) ??
+        availableWorkspaces[0]?.workspace.id;
+      const [selectedTarget, setSelectedTarget] = useState<string | undefined>(defaultWorkspaceId);
+      const targetWorkspaceId =
+        selectedTarget && availableWorkspaces.some((w) => w.workspace.id === selectedTarget)
+          ? selectedTarget
+          : defaultWorkspaceId;
+    
+      useEffect(() => {
+        setSelectedTarget(defaultWorkspaceId);
+      }, [defaultWorkspaceId]);
+    
+      const panel = useMemo(
+        () =>
+          followTerminals(
+            {
+              list: () =>
+                projectIdRef.current
+                  ? invoke<TerminalView[]>('list_terminals', { projectId: projectIdRef.current, workspaceId: null })
+                  : Promise.resolve([]),
+              listActive: () => invoke<TerminalView[]>('list_active_terminals'),
+              start: (request) => invoke<TerminalView>('start_terminal', { request }),
+              restart: (sessionId, size) => invoke<TerminalView>('restart_terminal', { sessionId, size }),
+              stop: (instanceId) => invoke<TerminalAnswer>('stop_terminal', { instanceId }),
+              openService: (instanceId) => invoke<TerminalAnswer>('open_service', { instanceId }),
+              keep: (instanceId) => invoke<TerminalView>('keep_service', { instanceId }),
+            },
+            (next) => {
+              setState(next);
+              setError(undefined);
+            },
+            (e) => setError(String(e)),
+          ),
+        [],
+      );
+      useEffect(() => {
+        let active = true;
+        let stop: (() => void) | undefined;
+        void panel.refresh();
+        void listen(EVENT_TERMINAL_CHANGED, () => {
+          if (active) void panel.refresh();
+        }).then(
+          (unlisten) => {
+            if (active) stop = unlisten;
+            else unlisten();
+          },
+          (e: unknown) => {
+            if (active) setError(String(e));
+          },
+        );
+        return () => {
+          active = false;
+          stop?.();
+        };
+      }, [panel, effectiveProjectId, workspace?.workspace.id]);
+    
+      const groups = terminalGroups(state.terminals, {
+        activeWorkspaceId: workspace?.workspace.id,
+        otherProjectSessionIds: state.otherProjectIds,
+      });
+    
+      return (
+        <section className="rounded-xl border border-line bg-raised p-5">
+          <h2 className="mb-3 text-[15px] font-semibold text-primary">终端</h2>
+          <StartForm
+            size={size}
+            onSize={setSize}
+            workspaces={availableWorkspaces}
+            targetWorkspaceId={targetWorkspaceId}
+            showTargetSelector={
+              availableWorkspaces.length > 1 ||
+              (targetWorkspaceId !== undefined && targetWorkspaceId !== workspace?.workspace.id)
+            }
+            onTargetWorkspace={setSelectedTarget}
+            onSubmit={(wsId, command, mode, port) => void panel.submit(wsId, command, mode, port)}
+          />
+          <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
+          <p className="mt-2 text-sm text-active empty:hidden">{state.notice}</p>
+          <div className="mt-3 flex flex-col gap-3">
+            {groups.map((group) => (
+              <TerminalGroupView
+                key={`${group.otherProject ? 'other' : 'project'}:${group.workspaceId}`}
+                group={group}
+                openSessionId={state.open}
+                size={size}
+                panel={panel}
+              />
+            ))}
+          </div>
+          <OpenScreen terminal={shownTerminal(state)} size={size} onNotice={panel.notice} />
+        </section>
+      );
+    }
+    
+    function TerminalGroupView({
+      group,
+      openSessionId,
+      size,
+      panel,
+    }: {
+      group: TerminalGroup;
+      openSessionId: string | undefined;
+      size: TermSize;
+      panel: ReturnType<typeof followTerminals>;
+    }) {
+      return (
+        <section className="flex flex-col gap-2" aria-label={`工作目录终端 · ${group.label}`}>
+          <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span className="font-medium text-primary">{group.label}</span>
+            {group.badge && (
+              <span className="rounded border border-line bg-subtle px-1.5 py-0.5 text-active">{group.badge}</span>
+            )}
+          </p>
+          <ul className="flex flex-col gap-2">
+            {group.terminals.map((terminal) => (
+              <TerminalRow
+                key={terminal.sessionId}
+                terminal={terminal}
+                open={terminal.sessionId === openSessionId}
+                onOpen={() => panel.toggle(terminal.sessionId)}
+                onStop={() => void panel.stop(terminal.instance.instanceId)}
+                onRestart={() => void panel.restart(terminal.sessionId, size)}
+                onBrowser={() => void panel.openService(terminal.instance.instanceId)}
+                onKeep={() => void panel.keep(terminal.instance.instanceId)}
+              />
+            ))}
+          </ul>
+        </section>
+      );
+    }
+    
+    function StartForm({
+      size,
+      onSize,
+      workspaces,
+      targetWorkspaceId,
+      showTargetSelector,
+      onTargetWorkspace,
+      onSubmit,
+    }: {
+      size: TermSize;
+      onSize: (size: TermSize) => void;
+      workspaces: WorkspaceView[];
+      targetWorkspaceId: string | undefined;
+      showTargetSelector: boolean;
+      onTargetWorkspace: (workspaceId: string) => void;
+      onSubmit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string) => void;
+    }) {
+      const [command, setCommand] = useState('');
+      const [pty, setPty] = useState(true);
+      const [port, setPort] = useState('');
+      const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        onSubmit(targetWorkspaceId, command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
+      };
+      return (
+        <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
+          {showTargetSelector && workspaces.length > 0 && (
+            <select
+              aria-label="目标工作目录"
+              value={targetWorkspaceId ?? ''}
+              onChange={(e) => onTargetWorkspace(e.target.value)}
+              className="rounded-md border border-line bg-subtle px-2 py-1 text-xs text-primary"
+            >
+              {workspaces.map((ws) => (
+                <option key={ws.workspace.id} value={ws.workspace.id}>
+                  {workspaceLabelFromPath(ws.workspace.rootPath) ?? ws.workspace.rootPath}
+                </option>
+              ))}
+            </select>
+          )}
+          <input
+            aria-label="终端命令"
+            {...LITERAL}
+            value={command}
+            onChange={(e) => setCommand(e.target.value)}
+            placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
+            className="min-w-64 flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+          />
+          <input
+            aria-label="开发服务器端口"
+            {...LITERAL}
+            value={port}
+            onChange={(e) => setPort(e.target.value)}
+            placeholder="开发服务器端口（可选）"
+            inputMode="numeric"
+            className="w-40 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+          />
+          <label className="flex items-center gap-1 text-muted">
+            <input type="checkbox" checked={pty} onChange={(e) => setPty(e.target.checked)} />
+            伪终端
+          </label>
+          <select
+            aria-label="终端尺寸"
+            value={sizeText(size)}
+            onChange={(e) => onSize(SIZES.find((s) => sizeText(s) === e.target.value)!)}
+            className="rounded-md border border-line bg-subtle px-1 py-1"
+          >
+            {SIZES.map((s) => (
+              <option key={sizeText(s)}>{sizeText(s)}</option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            disabled={!command.trim() || !targetWorkspaceId}
+            className="rounded-md bg-durio px-3 py-1 font-medium text-on-durio disabled:opacity-50"
+          >
+            运行
+          </button>
+        </form>
+      );
+    }
+    
+    function TerminalRow({
+      terminal,
+      open,
+      onOpen,
+      onStop,
+      onRestart,
+      onBrowser,
+      onKeep,
+    }: {
+      terminal: TerminalView;
+      open: boolean;
+      onOpen: () => void;
+      onStop: () => void;
+      onRestart: () => void;
+      onBrowser: () => void;
+      onKeep: () => void;
+    }) {
+      const status = terminalStatus(terminal);
+      const service = serviceStatus(terminal);
+      const job = jobStatus(terminal);
+      const controls = terminalControls(terminal);
+      const labels = rowLabels(terminal, open);
+      return (
+        <li className="rounded-md bg-subtle px-3 py-2 text-sm">
+          <p className="flex items-start gap-2">
+            <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
+            <span className="font-mono break-all text-primary">{shownCommand(terminal.command)}</span>
+            <span className="shrink-0 text-xs text-muted">{labels.mode}</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            <span className="font-medium text-primary">{status.label}</span> · {status.detail}
+          </p>
+          <p className="mt-1 text-xs text-active empty:hidden">{status.note}</p>
+          <ServiceLine status={service} />
+          <JobLine status={job} />
+          <div className="mt-2 flex gap-2">
+            <button type="button" className={BUTTON} onClick={onOpen}>
+              {labels.view}
+            </button>
+            <button type="button" className={BUTTON} disabled={!controls.stop} onClick={onStop}>
+              停止
+            </button>
+            <button type="button" className={BUTTON} disabled={!controls.restart} onClick={onRestart}>
+              重启
+            </button>
+            <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
+            <KeepButton shown={controls.keep} onClick={onKeep} />
+          </div>
+        </li>
+      );
+    }
+    
+    /** 开发服务器的服务状态行；普通终端没有。 */
+    function ServiceLine({ status }: { status: ServiceStatus | undefined }) {
+      if (!status) return null;
+      return (
+        <section className="mt-1 flex items-start gap-2 text-xs text-muted" aria-label="开发服务器状态">
+          <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
+          <span>
+            <span className="font-medium text-primary">开发服务器{status.label}</span> · {status.detail}
+          </span>
+        </section>
+      );
+    }
+    
+    /** 后台作业（票 66）的身份、授权与占用行；其他实例没有。 */
+    function JobLine({ status }: { status: JobStatus | undefined }) {
+      if (!status) return null;
+      return (
+        <section className="mt-1 text-xs text-muted" aria-label="后台作业">
+          <span className="font-medium text-primary">{status.label}</span> · {status.detail}
+        </section>
+      );
+    }
+    
+    /** Run 的服务仍在运行时才有：保留为后台作业，Run 结束后按作业自己的授权继续运行（票 66）。 */
+    function KeepButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
+      if (!shown) return null;
+      return (
+        <button type="button" className={BUTTON} onClick={onClick}>
+          保留为后台作业
+        </button>
+      );
+    }
+    
+    /** 开发服务器才有：就绪时由宿主在外部浏览器打开实际地址。 */
+    function BrowserButton({ shown, enabled, onClick }: { shown: boolean; enabled: boolean; onClick: () => void }) {
+      if (!shown) return null;
+      return (
+        <button type="button" className={BUTTON} disabled={!enabled} onClick={onClick}>
+          在浏览器中打开
+        </button>
+      );
+    }
+    
+    type ScreenView = ReturnType<typeof followScreen>;
+    
+    /** 打开着的那个终端的视图；没有打开的就不显示。每个实例一个视图（key 为实例身份）。 */
+    function OpenScreen(props: { terminal: TerminalView | undefined; size: TermSize; onNotice: (text: string) => void }) {
+      const { terminal } = props;
+      if (!terminal) return null;
+      return <TerminalScreen key={terminal.instance.instanceId} {...props} terminal={terminal} />;
+    }
+    
+    /** 一个实例的终端视图；卸载只是不再显示。 */
+    function TerminalScreen({
+      terminal,
+      size,
+      onNotice,
+    }: {
+      terminal: TerminalView;
+      size: TermSize;
+      onNotice: (text: string) => void;
+    }) {
+      const [dropped, setDropped] = useState(0);
+      const { host, view } = useScreen(terminal, size, onNotice, setDropped);
+      const truncated = droppedNotice(dropped);
+      return (
+        <div className="mt-3 flex flex-col gap-2">
+          <p className="text-xs text-muted">{screenCaption(terminal)}</p>
+          <p role="status" className="text-xs text-active empty:hidden">
+            {truncated}
+          </p>
+          <section ref={host} aria-label="终端输出" className="overflow-auto rounded-md bg-black p-1" />
+          <PipesInput lines={view?.lines} />
+        </div>
+      );
+    }
+    
+    /** 在 `host` 里创建 xterm 并交给 followScreen 接线；尺寸变化时跟随。每个实例一个视图（key 为实例身份）。 */
+    function useScreen(
+      terminal: TerminalView,
+      size: TermSize,
+      onNotice: (text: string) => void,
+      onDropped: (droppedBytes: number) => void,
+    ): { host: React.RefObject<HTMLElement | null>; view: ScreenView | undefined } {
+      const host = useRef<HTMLElement>(null);
+      const initialSize = useRef(size);
+      const callbacks = useRef({ onNotice, onDropped });
+      callbacks.current = { onNotice, onDropped };
+      const [view, setView] = useState<ScreenView>();
+      const instanceId = terminal.instance.instanceId;
+      const pty = terminal.pty;
+      useEffect(() => {
+        const container = host.current;
+        if (!container) return;
+        const term = new Terminal({
+          rows: initialSize.current.rows,
+          cols: initialSize.current.cols,
+          disableStdin: !pty,
+          fontFamily: codeFont(),
+        });
+        term.open(container);
+        const next = followScreen(instanceId, pty, {
+          write: (bytes) => term.write(bytes),
+          listen: (onChunk) => listen<TerminalChunk>(EVENT_TERMINAL_OUTPUT, (event) => onChunk(event.payload)),
+          output: () => invoke<TerminalOutput>('terminal_output', { instanceId }),
+          onData: (onData) => term.onData(onData),
+          send: (data, close) => invoke<TerminalAnswer>('terminal_input', { instanceId, data, close }),
+          resize: (next) => invoke<TerminalAnswer>('resize_terminal', { instanceId, size: next }),
+          notice: (text) => callbacks.current.onNotice(text),
+          fit: (next) => term.resize(next.cols, next.rows),
+          onDropped: (bytes) => callbacks.current.onDropped(bytes),
+        });
+        setView(next);
+        return () => {
+          next.dispose();
+          term.dispose();
+        };
+      }, [instanceId, pty]);
+      useEffect(() => {
+        view?.resize(size);
+      }, [view, size]);
+      return { host, view };
+    }
+    
+    function PipesInput({ lines }: { lines: ScreenView['lines'] }) {
+      if (!lines) return null;
+      return <LineInput onLine={lines.line} onClose={lines.endInput} />;
+    }
+    
+    /** 管道方式的输入：按行发送，或关闭标准输入（EOF）。 */
+    function LineInput({ onLine, onClose }: { onLine: (line: string) => void; onClose: () => void }) {
+      const [line, setLine] = useState('');
+      const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        onLine(line);
+        setLine('');
+      };
+      return (
+        <form onSubmit={submit} className="flex gap-2 text-sm">
+          <input
+            aria-label="标准输入"
+            {...LITERAL}
+            value={line}
+            onChange={(e) => setLine(e.target.value)}
+            className="flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+          />
+          <button type="submit" className={BUTTON}>
+            发送一行
+          </button>
+          <button type="button" className={BUTTON} onClick={onClose}>
+            关闭输入
+          </button>
+        </form>
+      );
+    }
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:43:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts
+not ok 4 - FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts
+  ---
+  duration_ms: 0.221292
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:62:1'
+  failureType: 'testCodeFailure'
+  error: 'FilesPanel must adopt split file tree container layout'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    // 文件面板（票 52、票 146）：单／多根文件树与用户文件操作、多根全局搜索、快速打开（⌘P）。
+    // 判断都在 fileTreeView.ts 与 searchView.ts（已测试的纯函数与控制器）；这里只按其结果渲染，并把打开、改名与删除的结果交给编辑器。
+    import { invoke } from '@tauri-apps/api/core';
+    import { listen } from '@tauri-apps/api/event';
+    import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+    import {
+      EVENT_FILE_WATCH,
+      EVENT_FILES_BUSY,
+      EVENT_RUN_CHANGED,
+      type ApplyReplaceOutcome,
+      type ApplyReplaceRequest,
+      type AttachmentRequest,
+      type BatchDeleteOutcome,
+      type BatchDeleteRequest,
+      type BatchMoveOutcome,
+      type BatchMoveRequest,
+      type BusyFiles,
+      type FileOperation,
+      type FileOperationOutcome,
+      type FileWatchEvent,
+      type GitBranches,
+      type GitTreeStatus,
+      type ListDirectory,
+      type ListFiles,
+      type ProjectView,
+      type ReplaceOperationSummary,
+      type ReplacePreviewOutcome,
+      type ReplacePreviewRequest,
+      type SearchOutcome,
+      type SearchQuery,
+      type SearchScope,
+      type UndoReplaceOutcome,
+      type UndoReplaceRequest,
+    } from '@durio/protocol';
+    import { unsavedUnder, type Editor, type EditorState } from './editorView.ts';
+    import {
+      defaultMoveCandidateIndex,
+      dialogView,
+      dragItemsForRow,
+      dropTargetOf,
+      filesPanelView,
+      followTree,
+      gitRowsForTree,
+      isMultiRootTree,
+      isRowFocused,
+      moveTargetCandidates,
+      noticeText,
+      resolveMoveDialogSubmission,
+      selectedEntries,
+      selectedTarget,
+      treeRows,
+      workspaceTarget,
+      type DecoratedRow,
+      type DialogView,
+      type Row,
+      type SelectedTreeItem,
+      type Tree,
+      type TreeState,
+    } from './fileTreeView.ts';
+    import { LITERAL } from './literalInput.ts';
+    import { followGitTree, gitHeader, gitHeadText, type GitTreeView } from './gitTreeView.ts';
+    import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
+    import { primaryWorkspace } from './projectView.ts';
+    import type { MonacoBinding } from './monacoBinding.ts';
+    import { treeAttachment } from './turnContextView.ts';
+    import {
+      collectDirtyBuffers,
+      followReplace,
+      replacePanelView,
+      skipReasonText,
+      undoConflictText,
+      type ReplaceFileGroupView,
+      type ReplaceForm,
+      type ReplaceState,
+    } from './replaceView.ts';
+    import {
+      dispatchQuickOpenShortcut,
+      followQuickOpen,
+      followSearch,
+      hasBlockingModalDialog,
+      QUICK_OPEN_DIALOG_ATTR,
+      quickOpenCommandFilter,
+      quickOpenView,
+      searchView,
+      type MatchGroup,
+      type QuickOpenState,
+      type SearchForm,
+      type SearchScopeKind,
+      type SearchState,
+    } from './searchView.ts';
+    import {
+      createQuickOpenFocusTracker,
+      defaultQuickOpenIndex,
+      executeWorkbenchCommand,
+      matchWorkbenchCommands,
+      moveQuickOpenIndex,
+      resolveQuickOpenSubmit,
+      type QuickOpenCloseReason,
+      type WorkbenchCommandHandlers,
+      type WorkbenchCommandItem,
+    } from './workbenchCommandView.ts';
+    
+    const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
+    
+    type Files = ReturnType<typeof useFiles>;
+    
+    /** 文件树、搜索与快速打开的控制器；跟随当前 Project（含全部活动 Workspace）与文件监听事件。 */
+    export function useFiles(
+      project: ProjectView | null | undefined,
+      editorState: EditorState,
+      editor: Editor,
+      binding: MonacoBinding,
+    ) {
+      const workspace = project === undefined ? undefined : project === null ? null : (primaryWorkspace(project) ?? null);
+      const latest = useRef(editorState);
+      latest.current = editorState;
+      const branchCache = useRef(new Map<string, string | null>());
+      const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false, busy: [] });
+      const [search, setSearch] = useState<SearchState>({ running: false });
+      const [replace, setReplace] = useState<ReplaceState>({
+        previewing: false,
+        refreshingPreview: false,
+        applying: false,
+        undoing: false,
+        recent: [],
+      });
+      const latestProject = useRef(project);
+      latestProject.current = project;
+      const [quick, setQuick] = useState<QuickOpenState>({
+        shown: false,
+        loading: false,
+        query: '',
+        scope: 'currentWorkspace',
+      });
+      const [quickShowSeq, setQuickShowSeq] = useState(0);
+      const [git, setGit] = useState<GitTreeView>({});
+      useEffect(() => {
+        if (!git.workspaceId || !git.status) return;
+        if (git.status.state === 'ready') {
+          branchCache.current.set(git.workspaceId, gitHeadText(git.status.repository.head));
+        } else if (git.status.state === 'notRepository') {
+          branchCache.current.set(git.workspaceId, null);
+        }
+      }, [git]);
+      const control = useMemo(
+        () => ({
+          git: followGitTree(
+            (workspaceId) => invoke<GitTreeStatus>('git_tree_status', { workspaceId }),
+            setGit,
+            (workspaceId) => invoke<void>('open_repository_root', { workspaceId }),
+          ),
+          tree: followTree(
+            {
+              list: (path, workspaceId) =>
+                invoke<ListDirectory>('list_directory', { workspaceId: workspaceId ?? null, path }),
+              perform: (operation: FileOperation, workspaceId) =>
+                invoke<FileOperationOutcome>('perform_file_operation', { workspaceId: workspaceId ?? null, operation }),
+              batchMove: (request: BatchMoveRequest) => invoke<BatchMoveOutcome>('batch_move_files', { request }),
+              batchDelete: (request: BatchDeleteRequest) => invoke<BatchDeleteOutcome>('batch_delete_files', { request }),
+              busy: (workspaceId) => invoke<BusyFiles>('busy_files', { workspaceId }),
+              gitStatus: (workspaceId) => invoke<GitTreeStatus>('git_tree_status', { workspaceId }),
+            },
+            {
+              open: (path, workspaceId) => editor.navigate(path, undefined, workspaceId),
+              moved: (move) => editor.moved(move, (key) => binding.snapshot(key)),
+              removed: (absolute) => editor.removed(absolute),
+              unsaved: (absolute) => unsavedUnder(latest.current, absolute),
+            },
+            setTree,
+          ),
+          search: followSearch(
+            { search: (query: SearchQuery) => invoke<SearchOutcome>('search_project', { query }) },
+            setSearch,
+          ),
+          replace: followReplace(
+            {
+              previewReplace: (request: ReplacePreviewRequest) =>
+                invoke<ReplacePreviewOutcome>('preview_replace', { request }),
+              applyReplace: (request: ApplyReplaceRequest) => invoke<ApplyReplaceOutcome>('apply_replace', { request }),
+              undoReplace: (request: UndoReplaceRequest) => invoke<UndoReplaceOutcome>('undo_replace', { request }),
+              recentReplaceOperations: (projectId: string, limit?: number) =>
+                invoke<ReplaceOperationSummary[]>('recent_replace_operations', { projectId, limit: limit ?? 10 }),
+            },
+            {
+              dirtyBuffers: () => {
+                const ids = latestProject.current?.workspaces.map((w) => w.workspace.id);
+                const allowed = ids ? new Set(ids) : undefined;
+                return collectDirtyBuffers(latest.current, (key) => binding.snapshot(key), allowed);
+              },
+              applyBufferEdits: (target, generation, revision, edits) =>
+                binding.applyReplaceEdits(target, generation, revision, edits),
+              refreshReplaced: (targets) => editor.refreshReplaced(targets),
+            },
+            setReplace,
+          ),
+          quick: followQuickOpen(
+            {
+              list: (scope?: SearchScope) => invoke<ListFiles>('list_files', { scope: scope ?? null }),
+              listProjects: () => invoke<ProjectView[]>('list_projects', { includeArchived: false }),
+              readBranch: async (workspaceId) => {
+                try {
+                  const branches = await invoke<GitBranches>('git_branches', { workspaceId });
+                  const label = gitHeadText(branches.head);
+                  branchCache.current.set(workspaceId, label);
+                  return label;
+                } catch {
+                  return branchCache.current.get(workspaceId) ?? null;
+                }
+              },
+            },
+            setQuick,
+          ),
+        }),
+        [editor, binding],
+      );
+      const showQuick = useCallback(
+        (initialQuery?: string) => {
+          setQuickShowSeq((seq) => seq + 1);
+          return control.quick.show(initialQuery);
+        },
+        [control],
+      );
+      useFollowProject(control, project);
+      useFileEvents(control);
+      useQuickOpenShortcut(showQuick);
+      const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor, git.status);
+      return { tree, search, replace, quick, quickShowSeq, showQuick, git, gitPanel, control, workspace, project };
+    }
+    
+    /** 当前 Project 或其下 Workspace 集合／目录可用性变化：按项目重新附着单／多根树、搜索与快速打开。 */
+    function useFollowProject(control: Files['control'], project: ProjectView | null | undefined) {
+      const projectRef = useRef(project);
+      projectRef.current = project;
+      const projectId = project?.project.id ?? '';
+      const activeId = project?.project.activeWorkspaceId ?? '';
+      const workspacesKey = project
+        ? project.workspaces.map((w) => `${w.workspace.id}:${w.workspace.rootPath}:${w.directory.state}`).join('|')
+        : '';
+      const primary = project ? (primaryWorkspace(project) ?? null) : null;
+      const primaryTarget = workspaceTarget(primary);
+      const ready = project !== undefined;
+    
+      useEffect(() => {
+        if (!ready) return;
+        const current = projectRef.current;
+        void control.tree.attachProject(current);
+        control.search.attachProject(current);
+        control.replace.attachProject(current);
+        control.quick.attachProject(current);
+        void control.git.attach(primaryTarget.id);
+        return () => {
+          control.tree.cancelGit();
+          void control.git.attach(undefined);
+        };
+      }, [control, ready, projectId, activeId, workspacesKey, primaryTarget.id]);
+    }
+    
+    function useFileEvents(control: Files['control']) {
+      useEffect(() => {
+        const subscription = listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => {
+          void control.tree.fileEvent(payload);
+          control.search.fileEvent(payload);
+          control.replace.fileEvent(payload);
+          control.quick.fileEvent(payload);
+          void control.git.fileEvent(payload);
+        });
+        const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
+        const runs = listen(EVENT_RUN_CHANGED, () => {
+          void control.git.runChanged();
+          control.tree.scheduleGitRefresh();
+        });
+        return () => {
+          void subscription.then((unlisten) => unlisten());
+          void busy.then((unlisten) => unlisten());
+          void runs.then((unlisten) => unlisten());
+        };
+      }, [control]);
+    }
+    
+    /** ⌘P（文件快速打开）与 ⌘⇧P（工作台命令模式）共用的唯一快捷键分发（捕获阶段，编辑器或欢迎屏获得焦点时均有效）。 */
+    function useQuickOpenShortcut(show: (initialQuery?: string) => Promise<void>) {
+      useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+          dispatchQuickOpenShortcut(e, {
+            blocked: hasBlockingModalDialog(document),
+            open: (initialQuery) => {
+              void show(initialQuery);
+            },
+          });
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+      }, [show]);
+    }
+    
+    /** 外部入口（如命令面板 `>`）请求聚焦文件面板指定子页签或全局替换输入框（票 157／160）。 */
+    export type FilesPanelFocusRequest = {
+      target: 'tree' | 'search' | 'replace';
+      seq: number;
+    };
+    
+    export function FilesPanel({
+      files,
+      editor,
+      onAttach,
+      onSelectWorkspace,
+      focusRequest,
+      workbenchVisible = true,
+    }: {
+      files: Files;
+      editor: Editor;
+      onAttach: (attachment: AttachmentRequest) => void;
+      onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+      focusRequest?: FilesPanelFocusRequest;
+      workbenchVisible?: boolean;
+    }) {
+      const [page, setPage] = useState<'tree' | 'search'>('tree');
+      const [replaceFocusSeq, setReplaceFocusSeq] = useState<{ mode: 'search' | 'replace'; seq: number }>();
+      const treeContainerRef = useRef<HTMLDivElement>(null);
+      const handledTreeFocusSeqRef = useRef(0);
+      useEffect(() => {
+        if (!focusRequest) return;
+        if (focusRequest.target === 'tree') {
+          setPage('tree');
+        } else {
+          setPage('search');
+          setReplaceFocusSeq({ mode: focusRequest.target, seq: focusRequest.seq });
+        }
+      }, [focusRequest]);
+      const view = filesPanelView(files.tree, page);
+      useEffect(() => {
+        if (focusRequest?.target !== 'tree' || !view.tree || !workbenchVisible) return;
+        if (handledTreeFocusSeqRef.current === focusRequest.seq) return;
+        const container = treeContainerRef.current;
+        const target = container?.querySelector<HTMLElement>('[role="tree"]') ?? container;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        target?.focus();
+        handledTreeFocusSeqRef.current = focusRequest.seq;
+      }, [focusRequest, view.tree, workbenchVisible]);
+      const activeWorkspaceId = files.project?.project.activeWorkspaceId ?? files.workspace?.workspace.id;
+      return (
+        <section className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-5" aria-label="文件">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-2 text-[15px] font-semibold text-primary">文件</h2>
+            <PageButton page="tree" current={page} onSelect={setPage} label="文件树" />
+            <PageButton page="search" current={page} onSelect={setPage} label="搜索与替换" />
+            <button type="button" onClick={() => void files.showQuick(view.enabled ? '' : '#')} className={BUTTON}>
+              快速打开（⌘P）
+            </button>
+          </div>
+          <p hidden={view.enabled} className="text-sm text-muted">
+            打开文件夹后显示其中的文件。
+          </p>
+          <div ref={treeContainerRef} tabIndex={-1} hidden={!view.tree} className="outline-none">
+            <FileTree
+              key={`${files.tree.projectId ?? ''}:${files.tree.workspaceId ?? ''}:${files.tree.root ?? ''}:${files.tree.roots?.length ?? 0}`}
+              state={files.tree}
+              activeWorkspaceId={activeWorkspaceId}
+              tree={files.control.tree}
+              git={files.git}
+              gitControl={files.control.git}
+              panel={files.gitPanel}
+              onAttach={onAttach}
+              onSelectWorkspace={onSelectWorkspace}
+            />
+          </div>
+          <div hidden={!view.search}>
+            <SearchPanel
+              state={files.search}
+              replaceState={files.replace}
+              files={files}
+              editor={editor}
+              visible={workbenchVisible && view.search}
+              focusRequest={replaceFocusSeq}
+            />
+          </div>
+        </section>
+      );
+    }
+    
+    function PageButton({
+      page,
+      current,
+      onSelect,
+      label,
+    }: {
+      page: 'tree' | 'search';
+      current: string;
+      onSelect: (page: 'tree' | 'search') => void;
+      label: string;
+    }) {
+      return (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={page === current}
+          onClick={() => onSelect(page)}
+          className="rounded-md px-2 py-1 text-sm text-primary aria-selected:bg-subtle"
+        >
+          {label}
+        </button>
+      );
+    }
+    
+    // —— 文件树 ——
+    
+    type Attach = (attachment: AttachmentRequest) => void;
+    
+    type TreeMenuTarget =
+      | { kind: 'root'; workspaceId: string; rootPath: string; label: string }
+      | { kind: 'entry'; workspaceId?: string; path: string; absolute?: string };
+    
+    function FileTree({
+      state,
+      activeWorkspaceId,
+      tree,
+      git,
+      gitControl,
+      panel,
+      onAttach,
+      onSelectWorkspace,
+    }: {
+      state: TreeState;
+      activeWorkspaceId?: string;
+      tree: Tree;
+      git: GitTreeView;
+      gitControl: Files['control']['git'];
+      panel: GitPanelControls;
+      onAttach: Attach;
+      onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+    }) {
+      const multi = isMultiRootTree(state);
+      const [menu, setMenu] = useState<TreeMenuTarget>();
+      const [dragItems, setDragItems] = useState<SelectedTreeItem[]>();
+      const [dropKey, setDropKey] = useState<string>();
+      const selection = selectedEntries(state);
+      const openMenu = (row: Extract<Row, { kind: 'entry' | 'root' }>) => {
+        if (row.kind === 'root') {
+          if (!row.available) return;
+          tree.contextSelectRow(row);
+          setMenu({ kind: 'root', workspaceId: row.workspaceId, rootPath: row.rootPath, label: row.label });
+          return;
+        }
+        const workspaceId = row.workspaceId ?? state.workspaceId;
+        tree.contextSelectRow(row);
+        const rootPath = workspaceId
+          ? (state.roots?.find((r) => r.workspaceId === workspaceId)?.rootPath ?? state.root)
+          : state.root;
+        setMenu({
+          kind: 'entry',
+          workspaceId,
+          path: row.path,
+          ...(rootPath ? { absolute: `${rootPath}/${row.path}` } : {}),
+        });
+      };
+      // GitFileMenu 的 panel 绑定到当前主 Workspace（git.workspaceId），绝不能把其他根的 Git 状态喂给它，
+      // 否则右键非主根的暂存／放弃会误改主 Workspace 的同名路径（票 146）。
+      const menuEntry = menu?.kind === 'entry' ? menu : undefined;
+      const menuMatchesPrimaryGit =
+        !!menuEntry &&
+        selection.length <= 1 &&
+        !!git.workspaceId &&
+        (menuEntry.workspaceId ?? state.workspaceId) === git.workspaceId;
+      const noticeTone =
+        state.notice?.tone === 'err' ? 'text-err' : state.notice?.tone === 'active' ? 'text-active' : 'text-ok';
+      const rows = gitRowsForTree(treeRows(state), state, git.status);
+      return (
+        <div className="flex flex-col gap-2">
+          {multi ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span>多工作目录（{state.roots?.length ?? 0} 个根）</span>
+              <button
+                type="button"
+                onClick={() => {
+                  void tree.refreshGit();
+                  void gitControl.refresh();
+                }}
+                className={BUTTON}
+              >
+                刷新 Git
+              </button>
+            </div>
+          ) : (
+            <GitTreeHeader state={git} control={gitControl} />
+          )}
+          <TreeToolbar state={state} selectionCount={selection.length} tree={tree} onAttach={onAttach} />
+          {menu && (
+            <TreeContextMenu
+              menu={menu}
+              selectionCount={selection.length}
+              tree={tree}
+              activeWorkspaceId={activeWorkspaceId}
+              showNonPrimaryGitHint={multi && menu.kind === 'entry' && selection.length <= 1 && !menuMatchesPrimaryGit}
+              onSelectWorkspace={onSelectWorkspace}
+              close={() => setMenu(undefined)}
+            />
+          )}
+          <GitFileMenu
+            panel={panel}
+            git={git}
+            workspaceId={git.workspaceId}
+            path={menuMatchesPrimaryGit ? menuEntry.path : undefined}
+            close={() => setMenu(undefined)}
+          />
+          <p
+            role={state.notice?.tone === 'err' ? 'alert' : 'status'}
+            className={`text-sm break-all empty:hidden ${noticeTone}`}
+          >
+            {noticeText(state)}
+          </p>
+          {state.batchReport && (
+            <div
+              role="alert"
+              className="flex flex-col gap-1 rounded-md border border-line bg-subtle px-3 py-2 text-xs text-body"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-err">
+                  {state.batchReport.kind === 'move' ? '批量移动明细' : '批量移到废纸篓明细'}（成功{' '}
+                  {state.batchReport.succeededCount} 项，失败／跳过{' '}
+                  {state.batchReport.failed.length + state.batchReport.foldedSkipped.length} 项）
+                </span>
+                <button type="button" onClick={tree.dismissBatchReport} className={BUTTON}>
+                  关闭
+                </button>
+              </div>
+              <ul className="list-disc space-y-0.5 pl-4">
+                {state.batchReport.failed.map((item) => (
+                  <li key={`${item.workspaceId}:${item.path}`} className="break-all text-err">
+                    <span className="font-mono">{item.path}</span>：{item.reason}
+                  </li>
+                ))}
+                {state.batchReport.foldedSkipped.map((item) => (
+                  <li key={`folded:${item.workspaceId}:${item.path}`} className="break-all text-muted">
+                    <span className="font-mono">{item.path}</span>：父目录{' '}
+                    <span className="font-mono">{item.coveredBy}</span> 未完成，已跳过
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <TreeDialogForm state={state} gitStatus={git.status} tree={tree} />
+          <div
+            role="tree"
+            aria-label="文件树"
+            aria-multiselectable={true}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              const target = e.target as HTMLElement | null;
+              if ((e.key === 'Enter' || e.key === ' ') && target?.closest('[data-tree-aux-action]')) return;
+              const result = tree.treeKey({
+                key: e.key,
+                metaKey: e.metaKey,
+                ctrlKey: e.ctrlKey,
+                shiftKey: e.shiftKey,
+              });
+              if (result.handled) e.preventDefault();
+            }}
+            onDragOver={(e) => {
+              if (!dragItems || multi || !state.workspaceId) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+            }}
+            onDrop={(e) => {
+              if (!dragItems || multi || !state.workspaceId) return;
+              e.preventDefault();
+              const items = dragItems;
+              setDragItems(undefined);
+              setDropKey(undefined);
+              void tree.dropItems(items, state.workspaceId, '');
+            }}
+            className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm focus:outline-none"
+          >
+            {rows.map((row) => (
+              <TreeRow
+                key={row.key}
+                row={row}
+                state={state}
+                tree={tree}
+                activeWorkspaceId={activeWorkspaceId}
+                dragging={!!dragItems}
+                isDropTarget={dropKey === row.key}
+                onDragStartRow={(entryRow) => setDragItems(dragItemsForRow(state, entryRow))}
+                onDragEndRow={() => {
+                  setDragItems(undefined);
+                  setDropKey(undefined);
+                }}
+                onDragOverRow={(targetRow) => setDropKey(targetRow.key)}
+                onDragLeaveRow={(targetRow) => setDropKey((prev) => (prev === targetRow.key ? undefined : prev))}
+                onDropOnRow={(targetRow) => {
+                  const items = dragItems;
+                  setDragItems(undefined);
+                  setDropKey(undefined);
+                  if (!items) return;
+                  const target = dropTargetOf(state, targetRow);
+                  if (!target) return;
+                  void tree.dropItems(items, target.workspaceId, target.targetDir, target.targetDirObject);
+                }}
+                onSelectWorkspace={onSelectWorkspace}
+                onMenu={openMenu}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
+    
+    function GitTreeHeader({ state, control }: { state: GitTreeView; control: Files['control']['git'] }) {
+      const view = gitHeader(state.status);
+      return (
+        <div hidden={!state.workspaceId} className="flex flex-wrap items-center gap-2 text-xs">
+          <span role="status" className="break-all">
+            {view.text}
+          </span>
+          <span role="alert" className="text-err empty:hidden">
+            {state.notice}
+          </span>
+          <button type="button" onClick={() => void control.refresh()} className={BUTTON}>
+            刷新 Git
+          </button>
+          {view.root && (
+            <button type="button" onClick={() => void control.openRoot()} className={BUTTON}>
+              改为打开仓库根
+            </button>
+          )}
+        </div>
+      );
+    }
+    
+    const reveal = (path: string) => invoke<void>('show_file', { path, reveal: true });
+    
+    function TreeToolbar({
+      state,
+      selectionCount,
+      tree,
+      onAttach,
+    }: {
+      state: TreeState;
+      selectionCount: number;
+      tree: Tree;
+      onAttach: Attach;
+    }) {
+      const target = selectedTarget(state);
+      const absolute = target.absolute;
+      const canCreate = !!target.workspaceId;
+      const hasSelection = selectionCount > 0;
+      const singleSelected = selectionCount === 1 && !!absolute;
+      const attachment = selectionCount <= 1 ? treeAttachment(state) : undefined;
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!canCreate}
+            onClick={() => tree.startCreate('createFile', target.workspaceId)}
+            className={BUTTON}
+          >
+            新建文件
+          </button>
+          <button
+            type="button"
+            disabled={!canCreate}
+            onClick={() => tree.startCreate('createDirectory', target.workspaceId)}
+            className={BUTTON}
+          >
+            新建文件夹
+          </button>
+          <button type="button" disabled={!singleSelected} onClick={tree.startRename} className={BUTTON}>
+            重命名
+          </button>
+          <button type="button" disabled={!hasSelection} onClick={tree.startMove} className={BUTTON}>
+            移动到…
+          </button>
+          <button type="button" disabled={!hasSelection} onClick={tree.startDelete} className={BUTTON}>
+            {selectionCount > 1 ? `移到废纸篓（${selectionCount}）` : '删除'}
+          </button>
+          <button type="button" disabled={!singleSelected} onClick={() => void reveal(absolute!)} className={BUTTON}>
+            在访达中显示
+          </button>
+          <button
+            type="button"
+            disabled={!singleSelected}
+            onClick={() => void navigator.clipboard.writeText(absolute!)}
+            className={BUTTON}
+          >
+            复制路径
+          </button>
+          <button type="button" disabled={!attachment} onClick={() => onAttach(attachment!)} className={BUTTON}>
+            加入下一 Turn
+          </button>
+          {selectionCount > 1 && <span className="text-xs text-muted">已选 {selectionCount} 项</span>}
+        </div>
+      );
+    }
+    
+    const TONE: Record<Row['tone'], string> = {
+      primary: 'text-primary',
+      faint: 'text-faint',
+      ok: 'text-muted',
+      active: 'text-active',
+      err: 'text-err',
+    };
+    
+    /** 右键菜单：严格携带目标根节点／条目所属的 workspaceId，多选时保留多选并提供批量移动与批量移到废纸篓。 */
+    function TreeContextMenu({
+      menu,
+      selectionCount,
+      tree,
+      activeWorkspaceId,
+      showNonPrimaryGitHint,
+      onSelectWorkspace,
+      close,
+    }: {
+      menu: TreeMenuTarget;
+      selectionCount: number;
+      tree: Tree;
+      activeWorkspaceId?: string;
+      showNonPrimaryGitHint: boolean;
+      onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+      close: () => void;
+    }) {
+      const isBatch = menu.kind === 'entry' && selectionCount > 1;
+      const absolute = menu.kind === 'root' ? menu.rootPath : menu.absolute;
+      const targetLabel = isBatch ? `已选 ${selectionCount} 项` : menu.kind === 'root' ? menu.label : menu.path;
+      const canSetActive =
+        !!onSelectWorkspace &&
+        !!menu.workspaceId &&
+        menu.workspaceId !== activeWorkspaceId &&
+        !isBatch &&
+        (menu.kind === 'root' || showNonPrimaryGitHint);
+      return (
+        <div
+          role="menu"
+          aria-label={`${targetLabel} 文件操作`}
+          className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-subtle px-2.5 py-1.5 text-xs"
+        >
+          <span className="font-mono text-muted">{targetLabel}</span>
+          {canSetActive && menu.workspaceId && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                void onSelectWorkspace(menu.workspaceId!);
+                close();
+              }}
+              className={BUTTON}
+            >
+              设为当前工作目录
+            </button>
+          )}
+          {!isBatch && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  tree.startCreate('createFile', menu.workspaceId);
+                  close();
+                }}
+                className={BUTTON}
+              >
+                新建文件
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  tree.startCreate('createDirectory', menu.workspaceId);
+                  close();
+                }}
+                className={BUTTON}
+              >
+                新建文件夹
+              </button>
+            </>
+          )}
+          {menu.kind === 'entry' && (
+            <>
+              {!isBatch && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    tree.startRename();
+                    close();
+                  }}
+                  className={BUTTON}
+                >
+                  重命名
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  tree.startMove();
+                  close();
+                }}
+                className={BUTTON}
+              >
+                移动到…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  tree.startDelete();
+                  close();
+                }}
+                className={BUTTON}
+              >
+                {isBatch ? `移到废纸篓（${selectionCount}）` : '删除'}
+              </button>
+            </>
+          )}
+          {!isBatch && absolute && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  void reveal(absolute);
+                  close();
+                }}
+                className={BUTTON}
+              >
+                在访达中显示
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  void navigator.clipboard.writeText(absolute);
+                  close();
+                }}
+                className={BUTTON}
+              >
+                复制路径
+              </button>
+            </>
+          )}
+          {showNonPrimaryGitHint && <span className="text-muted">（非当前工作目录的 Git 操作请先切换活动目录）</span>}
+          <button type="button" onClick={close} className={BUTTON}>
+            关闭
+          </button>
+        </div>
+      );
+    }
+    
+    /** 一行：支持 ⌘/⇧ 多选、同 Workspace 拖放移动，并区分嵌套仓库与已登记子工作目录徽标。 */
+    function TreeRow({
+      row,
+      state,
+      tree,
+      activeWorkspaceId,
+      dragging,
+      isDropTarget,
+      onDragStartRow,
+      onDragEndRow,
+      onDragOverRow,
+      onDragLeaveRow,
+      onDropOnRow,
+      onSelectWorkspace,
+      onMenu,
+    }: {
+      row: DecoratedRow;
+      state: TreeState;
+      tree: Tree;
+      activeWorkspaceId?: string;
+      dragging: boolean;
+      isDropTarget: boolean;
+      onDragStartRow: (row: Extract<Row, { kind: 'entry' }>) => void;
+      onDragEndRow: () => void;
+      onDragOverRow: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
+      onDragLeaveRow: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
+      onDropOnRow: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
+      onSelectWorkspace?: (workspaceId: string) => void | Promise<boolean> | Promise<void>;
+      onMenu: (row: Extract<Row, { kind: 'entry' | 'root' }>) => void;
+    }) {
+      const title = row.kind === 'root' ? row.rootPath : row.kind === 'entry' ? row.path : row.text;
+      const isActiveRoot = row.kind === 'root' && row.workspaceId === activeWorkspaceId;
+      const focused = isRowFocused(state, row);
+      const canDropHere = dragging && (row.kind === 'entry' || (row.kind === 'root' && row.available));
+      const subWsBadge = row.kind === 'entry' && row.boundary?.kind === 'subWorkspace' ? row.boundary.badge : '';
+      const shownGit = subWsBadge ? '' : row.git;
+      return (
+        <div
+          role="treeitem"
+          tabIndex={-1}
+          aria-selected={row.selected}
+          aria-expanded={row.expanded}
+          draggable={row.kind === 'entry'}
+          onDragStart={(e) => {
+            if (row.kind !== 'entry') return;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('application/x-durio-tree', row.key);
+            onDragStartRow(row);
+          }}
+          onDragEnd={onDragEndRow}
+          onDragOver={(e) => {
+            if (row.kind === 'note' || !canDropHere) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            onDragOverRow(row);
+          }}
+          onDragLeave={() => {
+            if (row.kind !== 'note') onDragLeaveRow(row);
+          }}
+          onDrop={(e) => {
+            if (row.kind === 'note' || !canDropHere) return;
+            e.preventDefault();
+            e.stopPropagation();
+            onDropOnRow(row);
+          }}
+          className={`${row.kind === 'root' ? 'flex items-center gap-1.5' : ''} ${isDropTarget ? 'rounded bg-subtle ring-1 ring-durio' : ''}`}
+        >
+          <button
+            type="button"
+            style={{ paddingLeft: `${row.depth * 16}px` }}
+            title={title}
+            onClick={(e) => void tree.clickRow(row, { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })}
+            onContextMenu={(event) => {
+              if (row.kind === 'note') return;
+              if (row.kind === 'root' && !row.available) return;
+              event.preventDefault();
+              onMenu(row);
+            }}
+            className={`${row.kind === 'root' ? 'min-w-0 flex-1 font-semibold' : 'w-full'} rounded px-1 text-left ${row.selected ? 'bg-subtle' : ''} ${focused ? 'ring-1 ring-line' : ''} ${TONE[row.tone]}`}
+          >
+            <span className="inline-block w-4 text-muted">{row.mark}</span>
+            {row.text}
+            {row.kind === 'root' && !row.available && row.unavailableLabel && (
+              <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-[10px] font-medium text-err">
+                {row.unavailableLabel}
+              </span>
+            )}
+            {subWsBadge && (
+              <span className="ml-2 rounded border border-line bg-subtle px-1.5 py-0.5 font-sans text-[10px] text-body">
+                {subWsBadge}
+              </span>
+            )}
+            <span hidden={!shownGit} className="ml-2 text-active">
+              {shownGit}
+            </span>
+            {row.busy && (
+              <span role="img" aria-label="durio 正在修改此文件" title="durio 正在修改此文件" className="ml-1 text-durio">
+                ●
+              </span>
+            )}
+          </button>
+          {row.kind === 'root' &&
+            (isActiveRoot ? (
+              <span className="shrink-0 rounded border border-line bg-subtle px-1.5 py-0.5 font-sans text-[10px] text-body">
+                当前工作目录
+              </span>
+            ) : (
+              onSelectWorkspace && (
+                <button
+                  type="button"
+                  data-tree-aux-action="true"
+                  onClick={() => void onSelectWorkspace(row.workspaceId)}
+                  className="shrink-0 rounded border border-line px-1.5 py-0.5 font-sans text-[10px] text-primary hover:bg-subtle"
+                >
+                  设为当前工作目录
+                </button>
+              )
+            ))}
+        </div>
+      );
+    }
+    
+    /** 新建／重命名的名称输入、「移动到…」无鼠标目标目录选择框，或删除／移动前的集中确认。 */
+    function TreeDialogForm({ state, gitStatus, tree }: { state: TreeState; gitStatus?: GitTreeStatus; tree: Tree }) {
+      const view = dialogView(state);
+      if (!view) return null;
+      if (state.dialog?.kind === 'move' && !state.dialog.confirmOnly) {
+        return (
+          <MoveTargetDialog
+            key={view.title}
+            state={state}
+            view={view}
+            gitStatus={gitStatus}
+            working={state.working}
+            tree={tree}
+          />
+        );
+      }
+      return <DialogBody key={view.title} view={view} working={state.working} tree={tree} />;
+    }
+    
+    function MoveTargetDialog({
+      state,
+      view,
+      gitStatus,
+      working,
+      tree,
+    }: {
+      state: TreeState;
+      view: DialogView;
+      gitStatus?: GitTreeStatus;
+      working: boolean;
+      tree: Tree;
+    }) {
+      const [query, setQuery] = useState(view.value);
+      const candidates = moveTargetCandidates(state, query, gitStatus);
+      const [activeIndex, setActiveIndex] = useState(() => defaultMoveCandidateIndex(candidates));
+      const safeIndex = candidates.length > 0 ? Math.max(0, Math.min(activeIndex, candidates.length - 1)) : -1;
+      const activeCandidate = safeIndex >= 0 ? candidates[safeIndex] : undefined;
+      const submission = resolveMoveDialogSubmission(candidates, safeIndex, query);
+    
+      const submitCurrent = () => {
+        if (submission.kind !== 'submit') return;
+        void tree.submitMove(submission.targetDir, submission.targetDirObject);
+      };
+    
+      return (
+        <form
+          role={view.role}
+          aria-label={view.title}
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitCurrent();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              tree.cancel();
+              return;
+            }
+            if (e.key === 'ArrowDown' && candidates.length > 0) {
+              e.preventDefault();
+              setActiveIndex((idx) => Math.min(candidates.length - 1, Math.max(0, idx) + 1));
+              return;
+            }
+            if (e.key === 'ArrowUp' && candidates.length > 0) {
+              e.preventDefault();
+              setActiveIndex((idx) => Math.max(0, idx - 1));
+              return;
+            }
+            if (e.key === 'ArrowRight' && activeCandidate?.expandable) {
+              const input = e.target instanceof HTMLInputElement ? e.target : null;
+              const atEnd =
+                !input || (input.selectionStart === input.value.length && input.selectionEnd === input.value.length);
+              if (atEnd) {
+                e.preventDefault();
+                void tree.expandMoveTarget(activeCandidate.path);
+              }
+            }
+          }}
+          className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+        >
+          <p className="break-all font-medium text-primary">{view.title}</p>
+          <p className="break-all text-xs text-body empty:hidden">{view.text}</p>
+          <input
+            {...LITERAL}
+            aria-label="目标目录路径"
+            placeholder="筛选或输入相对目录路径（留空为根目录）"
+            autoFocus
+            value={query}
+            onChange={(e) => {
+              const nextQuery = e.target.value;
+              setQuery(nextQuery);
+              setActiveIndex(defaultMoveCandidateIndex(moveTargetCandidates(state, nextQuery, gitStatus)));
+            }}
+            className="rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+          />
+          <div
+            role="listbox"
+            aria-label="目标目录列表"
+            className="flex max-h-[180px] flex-col gap-0.5 overflow-auto rounded border border-line bg-base p-1 font-mono text-xs"
+          >
+            {candidates.length === 0 ? (
+              <p className="px-2 py-1 text-muted">无匹配已加载目录，可直接按回车移动到输入路径「{query || '根目录'}」。</p>
+            ) : (
+              candidates.map((cand, index) => {
+                const isHighlighted = index === safeIndex;
+                return (
+                  <div
+                    key={cand.path || '__root__'}
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={isHighlighted}
+                    aria-disabled={!!cand.disabledReason}
+                    className={`flex items-center justify-between gap-2 rounded px-2 py-1 ${isHighlighted ? 'bg-subtle' : ''} ${cand.disabledReason ? 'opacity-50' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      disabled={!!cand.disabledReason || working}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onClick={() => void tree.submitMove(cand.path, cand.object)}
+                      className="min-w-0 flex-1 truncate text-left text-primary"
+                    >
+                      {cand.label}
+                      {cand.boundary.badge && (
+                        <span className="ml-2 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-body">
+                          {cand.boundary.badge}
+                        </span>
+                      )}
+                      {cand.crossesGitRepo && !cand.boundary.badge && (
+                        <span className="ml-2 font-sans text-[10px] text-active">不同 Git 仓库</span>
+                      )}
+                      {cand.disabledReason && (
+                        <span className="ml-2 font-sans text-[10px] text-muted">（{cand.disabledReason}）</span>
+                      )}
+                    </button>
+                    {cand.expandable && (
+                      <button
+                        type="button"
+                        aria-label={`展开 ${cand.label}`}
+                        onClick={() => void tree.expandMoveTarget(cand.path)}
+                        className={BUTTON}
+                      >
+                        展开子目录
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" disabled={working || submission.kind === 'blocked'} className={BUTTON}>
+              {view.confirm}
+            </button>
+            <button type="button" onClick={tree.cancel} className={BUTTON}>
+              {view.cancel}
+            </button>
+          </div>
+          <p className="break-all text-err empty:hidden">{view.problem}</p>
+        </form>
+      );
+    }
+    
+    function DialogBody({ view, working, tree }: { view: DialogView; working: boolean; tree: Tree }) {
+      const [name, setName] = useState(view.value);
+      return (
+        <form
+          role={view.role}
+          aria-label={view.title}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void tree.confirm(name);
+          }}
+          onKeyDown={(e) => tree.key(e.key)}
+          className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
+        >
+          <p className="break-all text-primary">{view.title}</p>
+          <p className="break-all text-body empty:hidden">{view.text}</p>
+          <input
+            {...LITERAL}
+            hidden={!view.input}
+            aria-label="名称"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+          />
+          <div className="flex gap-2">
+            <button type="submit" disabled={working} autoFocus={!view.input} className={BUTTON}>
+              {view.confirm}
+            </button>
+            <button type="button" onClick={tree.cancel} className={BUTTON}>
+              {view.cancel}
+            </button>
+          </div>
+          <p className="break-all text-err empty:hidden">{view.problem}</p>
+        </form>
+      );
+    }
+    
+    // —— 搜索 ——
+    
+    const NO_SEARCH: ReplaceForm = {
+      text: '',
+      replacement: '',
+      caseSensitive: false,
+      wholeWord: false,
+      regex: false,
+      include: '',
+      exclude: '',
+      includeIgnored: false,
+      scope: 'currentWorkspace',
+    };
+    
+    const OPTIONS: Array<[keyof Omit<SearchForm, 'text' | 'include' | 'exclude' | 'scope'>, string]> = [
+      ['caseSensitive', '区分大小写'],
+      ['wholeWord', '全词匹配'],
+      ['regex', '正则表达式'],
+      ['includeIgnored', '包含忽略的文件'],
+    ];
+    
+    function ScopeToggle({
+      scope,
+      onChange,
+      label,
+    }: {
+      scope: SearchScopeKind;
+      onChange: (scope: SearchScopeKind) => void;
+      label: string;
+    }) {
+      return (
+        <fieldset aria-label={label} className="flex items-center gap-1 border-0 p-0 text-xs">
+          <button
+            type="button"
+            aria-pressed={scope === 'currentWorkspace'}
+            onClick={() => onChange('currentWorkspace')}
+            className={`rounded-md border border-line px-2 py-0.5 ${scope === 'currentWorkspace' ? 'bg-subtle font-medium text-primary' : 'text-muted'}`}
+          >
+            当前工作目录
+          </button>
+          <button
+            type="button"
+            aria-pressed={scope === 'wholeProject'}
+            onClick={() => onChange('wholeProject')}
+            className={`rounded-md border border-line px-2 py-0.5 ${scope === 'wholeProject' ? 'bg-subtle font-medium text-primary' : 'text-muted'}`}
+          >
+            整个项目
+          </button>
+        </fieldset>
+      );
+    }
+    
+    function SearchPanel({
+      state,
+      replaceState,
+      files,
+      editor,
+      visible,
+      focusRequest,
+    }: {
+      state: SearchState;
+      replaceState: ReplaceState;
+      files: Files;
+      editor: Editor;
+      visible: boolean;
+      focusRequest?: { mode: 'search' | 'replace'; seq: number };
+    }) {
+      const [form, setForm] = useState<ReplaceForm>(NO_SEARCH);
+      const [replaceExpanded, setReplaceExpanded] = useState(false);
+      const searchInputRef = useRef<HTMLInputElement>(null);
+      const replaceInputRef = useRef<HTMLInputElement>(null);
+      const formTextRef = useRef(form.text);
+      formTextRef.current = form.text;
+      const handledFocusSeqRef = useRef(0);
+    
+      useEffect(() => {
+        if (!focusRequest || !visible) return;
+        if (handledFocusSeqRef.current === focusRequest.seq) return;
+        if (focusRequest.mode === 'replace') {
+          if (!replaceExpanded) {
+            setReplaceExpanded(true);
+            return;
+          }
+          const target = formTextRef.current ? replaceInputRef.current : searchInputRef.current;
+          target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          target?.focus();
+          handledFocusSeqRef.current = focusRequest.seq;
+        } else {
+          searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          searchInputRef.current?.focus();
+          handledFocusSeqRef.current = focusRequest.seq;
+        }
+      }, [focusRequest, replaceExpanded, visible]);
+    
+      const multiWorkspace = state.multiWorkspace || replaceState.multiWorkspace;
+      const effectiveScope: SearchScopeKind = multiWorkspace ? (form.scope ?? 'currentWorkspace') : 'currentWorkspace';
+      const activeForm: ReplaceForm = { ...form, scope: effectiveScope };
+      const set = (change: Partial<ReplaceForm>) => setForm((prev) => ({ ...prev, ...change }));
+      const view = searchView(state);
+      const repView = replacePanelView(replaceState, activeForm);
+      const busyWorking =
+        replaceState.previewing || replaceState.refreshingPreview || replaceState.applying || replaceState.undoing;
+    
+      const workspaceLabels = useMemo(() => {
+        const map = new Map<string, string>();
+        for (const w of files.project?.workspaces ?? []) {
+          const label = w.workspace.rootPath.split(/[/\\]/).filter(Boolean).pop() ?? w.workspace.rootPath;
+          map.set(w.workspace.id, label);
+        }
+        return map;
+      }, [files.project?.workspaces]);
+      const formatItemPath = (workspaceId: string, path: string): string => {
+        if (!multiWorkspace) return path;
+        const label = workspaceLabels.get(workspaceId);
+        return label ? `[${label}] ${path}` : path;
+      };
+    
+      const noticeTone =
+        replaceState.notice?.tone === 'err'
+          ? 'text-err'
+          : replaceState.notice?.tone === 'active'
+            ? 'text-active'
+            : 'text-ok';
+    
+      return (
+        <div className="flex flex-col gap-2 text-sm">
+          <form
+            aria-label="全局搜索与替换"
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (replaceExpanded) {
+                void files.control.replace.preview(activeForm);
+              } else {
+                void files.control.search.run(activeForm);
+              }
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {multiWorkspace ? (
+                <ScopeToggle scope={effectiveScope} onChange={(scope) => set({ scope })} label="搜索范围" />
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                aria-expanded={replaceExpanded}
+                onClick={() => setReplaceExpanded((open) => !open)}
+                className={BUTTON}
+              >
+                {replaceExpanded ? '收起替换' : '展开替换'}
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                ref={searchInputRef}
+                {...LITERAL}
+                aria-label="搜索内容"
+                value={form.text}
+                onChange={(e) => set({ text: e.target.value })}
+                placeholder={effectiveScope === 'wholeProject' ? '在整个项目中搜索或替换' : '在当前工作目录中搜索或替换'}
+                className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+              />
+              <button
+                type="submit"
+                disabled={replaceExpanded ? replaceState.applying || replaceState.undoing : state.running}
+                className={BUTTON}
+              >
+                {replaceExpanded ? (replaceState.previewing ? '预览中…' : '预览替换') : state.running ? '搜索中…' : '搜索'}
+              </button>
+            </div>
+            {replaceExpanded && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={replaceInputRef}
+                  {...LITERAL}
+                  aria-label="替换为"
+                  value={form.replacement}
+                  onChange={(e) => set({ replacement: e.target.value })}
+                  placeholder={form.regex ? '替换为（支持 $1、$&、$$ 正则捕获组）' : '替换为'}
+                  className="min-w-0 flex-1 rounded-md border border-line bg-base px-3 py-1 font-mono text-sm text-primary"
+                />
+                <button
+                  type="button"
+                  disabled={!repView.canReplaceAll}
+                  onClick={() => void files.control.replace.replaceAll(activeForm)}
+                  className={BUTTON}
+                >
+                  {replaceState.applying ? '替换中…' : repView.replaceAllLabel}
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-3 text-xs text-body">
+              {OPTIONS.map(([key, label]) => (
+                <label key={key} className="flex items-center gap-1">
+                  <input type="checkbox" checked={!!form[key]} onChange={(e) => set({ [key]: e.target.checked })} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <GlobInput label="包含的文件" value={form.include} onChange={(include) => set({ include })} />
+              <GlobInput label="排除的文件" value={form.exclude} onChange={(exclude) => set({ exclude })} />
+            </div>
+          </form>
+    
+          {replaceState.notice && (
+            <p role={replaceState.notice.tone === 'err' ? 'alert' : 'status'} className={`break-all text-xs ${noticeTone}`}>
+              {replaceState.notice.text}
+            </p>
+          )}
+    
+          {repView.undoTarget && (
+            <section
+              aria-label="撤销全局替换"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
+            >
+              <span className="text-primary">
+                {repView.undoTarget.label}
+                {repView.undoTarget.dirtyCount > 0 && (
+                  <span className="ml-1 text-muted">（另含 {repView.undoTarget.dirtyCount} 个未保存缓冲，按 ⌘Z 撤销）</span>
+                )}
+              </span>
+              <button
+                type="button"
+                disabled={busyWorking}
+                onClick={() => void files.control.replace.undo(repView.undoTarget!.operationId, 'holdAll')}
+                className={BUTTON}
+              >
+                {replaceState.undoing ? '撤销中…' : '撤销替换'}
+              </button>
+            </section>
+          )}
+    
+          {replaceState.pendingBusy && (
+            <section
+              aria-label="活跃执行占用项二次确认"
+              className="flex flex-col gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
+            >
+              <p className="font-medium text-active">
+                以下文件正被活跃执行写入，已默认跳过。如确认强制替换，仅放行勾选子集并仍按原预览磁盘版本核对：
+              </p>
+              <ul className="flex flex-col gap-1 font-mono">
+                {replaceState.pendingBusy.items.map((item) => (
+                  <li key={`${item.workspaceId}:${item.path}`} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={item.selected}
+                      onChange={(e) =>
+                        files.control.replace.toggleBusySelection(item.workspaceId, item.path, e.target.checked)
+                      }
+                    />
+                    <span className="text-primary">{formatItemPath(item.workspaceId, item.path)}</span>
+                    <span className="font-sans text-muted">（{item.detail}）</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busyWorking || !replaceState.pendingBusy.items.some((i) => i.selected)}
+                  onClick={() => void files.control.replace.confirmForceBusy()}
+                  className={BUTTON}
+                >
+                  强制替换被跳过项（{replaceState.pendingBusy.items.filter((i) => i.selected).length} 个文件）
+                </button>
+                <button type="button" onClick={() => files.control.replace.dismissBusyConfirmation()} className={BUTTON}>
+                  取消
+                </button>
+              </div>
+            </section>
+          )}
+    
+          {replaceState.lastUndo &&
+            (replaceState.lastUndo.persistenceError !== null ||
+              replaceState.lastUndo.status === 'unknown' ||
+              replaceState.lastUndo.conflicts.length > 0 ||
+              replaceState.lastUndo.dirtyBufferReminders.length > 0 ||
+              replaceState.lastUndo.refreshedConflictPaths.length > 0) && (
+              <section
+                aria-label="撤销替换详情"
+                className="flex flex-col gap-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs"
+              >
+                {(replaceState.lastUndo.persistenceError !== null || replaceState.lastUndo.status === 'unknown') && (
+                  <p className="font-medium text-err">
+                    持久化异常（磁盘与核心库可能不一致，已中止后续写盘）：
+                    {replaceState.lastUndo.persistenceError ?? '撤销状态未知'}
+                    {replaceState.lastUndo.restored.length > 0 && (
+                      <span className="ml-1 font-mono">
+                        （已写回磁盘并刷新：
+                        {replaceState.lastUndo.restored
+                          .map((item) => formatItemPath(item.workspaceId, item.path))
+                          .join('、')}
+                        ）
+                      </span>
+                    )}
+                  </p>
+                )}
+                {replaceState.lastUndo.conflicts.length > 0 && (
+                  <>
+                    <p className="font-medium text-active">撤销冲突项（已保持原状，未覆写）：</p>
+                    <ul className="flex flex-col gap-1 font-mono">
+                      {replaceState.lastUndo.conflicts.map((c) => (
+                        <li key={`${c.workspaceId}:${c.path}`} className="text-body">
+                          <span className="text-primary">{formatItemPath(c.workspaceId, c.path)}</span>：
+                          <span className="font-sans">{undoConflictText(c.reason)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {replaceState.lastUndo.persistenceError === null &&
+                      replaceState.lastUndo.status !== 'unknown' &&
+                      replaceState.lastUndo.cleanRemaining > 0 && (
+                        <div>
+                          <button
+                            type="button"
+                            disabled={busyWorking}
+                            onClick={() => void files.control.replace.undo(replaceState.lastUndo!.operationId, 'cleanOnly')}
+                            className={BUTTON}
+                          >
+                            仅恢复干净项（{replaceState.lastUndo.cleanRemaining} 个文件）
+                          </button>
+                        </div>
+                      )}
+                  </>
+                )}
+                {replaceState.lastUndo.refreshedConflictPaths.length > 0 && (
+                  <p className="text-active">
+                    标签刷新冲突（已保留编辑器内存编辑，未覆写）：
+                    <span className="ml-1 font-mono text-primary">
+                      {replaceState.lastUndo.refreshedConflictPaths.join('、')}
+                    </span>
+                  </p>
+                )}
+                {replaceState.lastUndo.dirtyBufferReminders.length > 0 && (
+                  <p className="text-body">
+                    未保存缓冲提醒：以下标签在替换时仅修改了编辑器内存、未写入磁盘检查点，请切回对应标签按 ⌘Z 单次撤销：
+                    <span className="ml-1 font-mono text-primary">
+                      {replaceState.lastUndo.dirtyBufferReminders
+                        .map((d) => `${formatItemPath(d.workspaceId, d.path)}（${d.replacedCount} 处）`)
+                        .join('、')}
+                    </span>
+                  </p>
+                )}
+              </section>
+            )}
+    
+          {replaceState.lastReport &&
+            (replaceState.lastReport.skipped.length > 0 ||
+              replaceState.lastReport.dirtySkipped.length > 0 ||
+              replaceState.lastReport.failed.length > 0 ||
+              replaceState.lastReport.refreshedConflictPaths.length > 0) && (
+              <section
+                aria-label="替换跳过与失败明细"
+                className="flex flex-col gap-1 rounded-md border border-line bg-base px-3 py-2 text-xs"
+              >
+                {replaceState.lastReport.skipped.map((s) => (
+                  <p key={`${s.workspaceId}:${s.path}:skip`} className="text-body">
+                    <span className="font-mono text-primary">{formatItemPath(s.workspaceId, s.path)}</span>：已跳过（
+                    {skipReasonText(s.reason)}）
+                  </p>
+                ))}
+                {replaceState.lastReport.dirtySkipped.map((s) => (
+                  <p key={`${s.workspaceId}:${s.path}:dirty-skip`} className="text-body">
+                    <span className="font-mono text-primary">{formatItemPath(s.workspaceId, s.path)}</span>：{s.detail}
+                  </p>
+                ))}
+                {replaceState.lastReport.failed.map((f) => (
+                  <p key={`${f.workspaceId}:${f.path}:fail`} className="text-err">
+                    <span className="font-mono">{formatItemPath(f.workspaceId, f.path)}</span>：写入失败（{f.detail}）
+                  </p>
+                ))}
+                {replaceState.lastReport.refreshedConflictPaths.length > 0 && (
+                  <p className="text-active">
+                    标签刷新冲突（已保留内存编辑，未覆写）：
+                    <span className="ml-1 font-mono text-primary">
+                      {replaceState.lastReport.refreshedConflictPaths.join('、')}
+                    </span>
+                  </p>
+                )}
+              </section>
+            )}
+    
+          {replaceExpanded ? (
+            <>
+              <p role="alert" className="break-all text-err empty:hidden">
+                {repView.problem}
+              </p>
+              <p role="status" className="text-active empty:hidden">
+                {repView.formDivergedHint}
+              </p>
+              <p role="status" className="text-active empty:hidden">
+                {repView.stale}
+              </p>
+              {repView.scopeLimited && (
+                <div role="status" className="rounded-md border border-line bg-subtle px-3 py-1.5 text-xs text-active">
+                  {repView.scopeLimitReasons.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
+              )}
+              <ul className="flex flex-col gap-0.5 text-xs text-muted">
+                {repView.summary.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <ul aria-label="替换预览结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
+                {repView.groups.map((group) => (
+                  <ReplaceMatchList
+                    key={group.key}
+                    group={group}
+                    busyWorking={busyWorking}
+                    editor={editor}
+                    onReplaceFile={() => void files.control.replace.replaceFile(group.file, activeForm)}
+                    onReplaceMatch={(m) => void files.control.replace.replaceMatch(group.file, m, activeForm)}
+                  />
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <p role="alert" className="break-all text-err empty:hidden">
+                {view.problem}
+              </p>
+              <p role="status" className="text-active empty:hidden">
+                {view.stale}
+              </p>
+              <ul className="flex flex-col gap-0.5 text-xs text-muted">
+                {view.summary.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <ul aria-label="搜索结果" className="flex max-h-[360px] flex-col gap-2 overflow-auto">
+                {view.groups.map((group) => (
+                  <MatchList key={group.key} group={group} editor={editor} />
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      );
+    }
+    
+    function ReplaceMatchList({
+      group,
+      busyWorking,
+      editor,
+      onReplaceFile,
+      onReplaceMatch,
+    }: {
+      group: ReplaceFileGroupView;
+      busyWorking: boolean;
+      editor: Editor;
+      onReplaceFile: () => void;
+      onReplaceMatch: (match: ReplaceFileGroupView['matches'][number]['match']) => void;
+    }) {
+      return (
+        <li className="flex flex-col gap-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 font-mono text-xs text-primary">
+              {group.showWorkspace && (
+                <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+                  [{group.workspaceLabel}]
+                </span>
+              )}
+              {group.path} <span className="text-muted">· {group.count}</span>
+              {group.source === 'dirtyBuffer' && (
+                <span className="ml-1.5 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-active">
+                  未保存缓冲（单次 ⌘Z 撤销）
+                </span>
+              )}
+              {group.busy && (
+                <span className="ml-1.5 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-active">
+                  活跃执行写入中
+                </span>
+              )}
+              {group.readOnly && (
+                <span className="ml-1.5 rounded border border-line px-1 py-0.5 font-sans text-[10px] text-muted">只读</span>
+              )}
+            </p>
+            <button type="button" disabled={!group.canReplace || busyWorking} onClick={onReplaceFile} className={BUTTON}>
+              替换此文件
+            </button>
+          </div>
+          {group.matches.map((m) => (
+            <div key={m.key} className="flex items-center gap-2 rounded px-2 hover:bg-subtle">
+              <button
+                type="button"
+                onClick={() =>
+                  void editor.navigate(
+                    group.path,
+                    group.source === 'dirtyBuffer'
+                      ? { line: m.line, column: m.column }
+                      : { line: m.line, column: m.column, version: group.file.version },
+                    group.workspaceId,
+                  )
+                }
+                className="min-w-0 flex-1 truncate text-left font-mono text-xs text-body"
+              >
+                <span className="text-muted">{m.where}</span> {m.before}
+                <del className="bg-err/15 text-err">{m.text}</del>
+                <span className="mx-1 text-muted">→</span>
+                <ins className="bg-ok/15 text-ok no-underline">{m.replacementPreview}</ins>
+                {m.after}
+              </button>
+              <button
+                type="button"
+                disabled={!m.canReplace || busyWorking}
+                onClick={() => onReplaceMatch(m.match)}
+                className="shrink-0 rounded border border-line px-1.5 py-0.5 text-[11px] text-primary disabled:opacity-50"
+              >
+                替换
+              </button>
+            </div>
+          ))}
+        </li>
+      );
+    }
+    
+    function GlobInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+      return (
+        <input
+          {...LITERAL}
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={`${label}（glob，逗号分隔）`}
+          className="min-w-0 flex-1 rounded-md border border-line bg-base px-2 py-1 font-mono text-xs text-primary"
+        />
+      );
+    }
+    
+    function MatchList({ group, editor }: { group: MatchGroup; editor: Editor }) {
+      return (
+        <li className="flex flex-col">
+          <p className="font-mono text-xs text-primary">
+            {group.showWorkspace && (
+              <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+                [{group.workspaceLabel}]
+              </span>
+            )}
+            {group.path} <span className="text-muted">· {group.count}</span>
+          </p>
+          {group.matches.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() =>
+                void editor.navigate(
+                  group.path,
+                  { line: m.line, column: m.column, version: group.version },
+                  group.workspaceId,
+                )
+              }
+              className="truncate rounded px-2 text-left font-mono text-xs text-body hover:bg-subtle"
+            >
+              <span className="text-muted">{m.where}</span> {m.before}
+              <mark className="bg-durio text-on-durio">{m.text}</mark>
+              {m.after}
+            </button>
+          ))}
+        </li>
+      );
+    }
+    
+    // —— 快速打开 ——
+    
+    /** 快速打开对话框（文件查找、`#` 切换项目与 `>` 工作台命令模式）；挂载在工作台顶层以避免被子视图 hidden 遮蔽。 */
+    export function QuickOpenDialog({
+      state,
+      files,
+      editor,
+      currentProjectId,
+      commands,
+      commandHandlers,
+      onSwitchProject,
+      onOpenFolder,
+      onOpenFile,
+    }: {
+      state: QuickOpenState;
+      files: Files;
+      editor: Editor;
+      currentProjectId?: string;
+      commands?: WorkbenchCommandItem[];
+      commandHandlers?: WorkbenchCommandHandlers;
+      onSwitchProject?: (projectId: string) => void;
+      onOpenFolder?: () => void;
+      onOpenFile?: () => void;
+    }) {
+      const focusTracker = useMemo(() => createQuickOpenFocusTracker<HTMLElement>(), []);
+      const closeReasonRef = useRef<QuickOpenCloseReason>('reset');
+      const inputRef = useRef<HTMLInputElement>(null);
+      const prevShownRef = useRef(false);
+    
+      useLayoutEffect(() => {
+        if (state.shown && !prevShownRef.current) {
+          prevShownRef.current = true;
+          closeReasonRef.current = 'reset';
+          focusTracker.onOpen(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+          const input = inputRef.current;
+          if (input) {
+            input.focus();
+            const end = input.value.length;
+            input.setSelectionRange(end, end);
+          }
+        } else if (!state.shown && prevShownRef.current) {
+          prevShownRef.current = false;
+          const reason = closeReasonRef.current;
+          closeReasonRef.current = 'reset';
+          focusTracker.onClose(reason);
+        }
+      }, [focusTracker, state.shown]);
+    
+      const cancel = useCallback(() => {
+        closeReasonRef.current = 'cancel';
+        files.control.quick.hide();
+      }, [files.control.quick]);
+    
+      const closeForExecute = useCallback(() => {
+        closeReasonRef.current = 'execute';
+        files.control.quick.hide();
+      }, [files.control.quick]);
+    
+      if (!state.shown) return null;
+      return (
+        <QuickOpenBody
+          state={state}
+          files={files}
+          editor={editor}
+          inputRef={inputRef}
+          currentProjectId={currentProjectId}
+          commands={commands}
+          commandHandlers={commandHandlers}
+          onSwitchProject={onSwitchProject}
+          onOpenFolder={onOpenFolder}
+          onOpenFile={onOpenFile}
+          onCancel={cancel}
+          onCloseForExecute={closeForExecute}
+        />
+      );
+    }
+    
+    const QUICK_OPEN_DIALOG_PROPS = { [QUICK_OPEN_DIALOG_ATTR]: 'true' } as const;
+    
+    function QuickOpenBody({
+      state,
+      files,
+      editor,
+      inputRef,
+      currentProjectId,
+      commands,
+      commandHandlers,
+      onSwitchProject,
+      onOpenFolder,
+      onOpenFile,
+      onCancel,
+      onCloseForExecute,
+    }: {
+      state: QuickOpenState;
+      files: Files;
+      editor: Editor;
+      inputRef: RefObject<HTMLInputElement | null>;
+      currentProjectId?: string;
+      commands?: WorkbenchCommandItem[];
+      commandHandlers?: WorkbenchCommandHandlers;
+      onSwitchProject?: (projectId: string) => void;
+      onOpenFolder?: () => void;
+      onOpenFile?: () => void;
+      onCancel: () => void;
+      onCloseForExecute: () => void;
+    }) {
+      const view = quickOpenView(state, currentProjectId);
+      const quick = files.control.quick;
+      const matchedCommands = useMemo(
+        () => (view.mode === 'command' ? matchWorkbenchCommands(commands ?? [], quickOpenCommandFilter(state.query)) : []),
+        [view.mode, commands, state.query],
+      );
+      const scopeKey = `${view.mode}:${state.query}`;
+      const [selection, setSelection] = useState<{ scopeKey: string; index: number }>({ scopeKey: '', index: 0 });
+      const composingRef = useRef(false);
+      const optionNodesRef = useRef(new Map<string, HTMLDivElement>());
+    
+      const navItems: ReadonlyArray<{ enabled: boolean; optionId: string }> =
+        view.mode === 'command'
+          ? matchedCommands.map((cmd) => ({ enabled: cmd.enabled, optionId: `qo-cmd-${cmd.id}` }))
+          : view.mode === 'project'
+            ? view.projects.map((project) => ({ enabled: true, optionId: `qo-proj-${project.id}` }))
+            : view.items.map((item) => ({ enabled: true, optionId: `qo-file-${item.key}` }));
+    
+      const activeIndex =
+        selection.scopeKey === scopeKey &&
+        selection.index >= 0 &&
+        selection.index < navItems.length &&
+        navItems[selection.index]!.enabled
+          ? selection.index
+          : defaultQuickOpenIndex(navItems);
+      const activeOptionId = activeIndex >= 0 ? navItems[activeIndex]?.optionId : undefined;
+    
+      const focusInputAtEnd = useCallback(() => {
+        const input = inputRef.current;
+        if (!input) return;
+        input.focus();
+        const end = input.value.length;
+        input.setSelectionRange(end, end);
+      }, [inputRef]);
+    
+      useEffect(() => {
+        if (document.activeElement !== inputRef.current) {
+          focusInputAtEnd();
+        }
+      }, [view.mode, files.quickShowSeq, focusInputAtEnd, inputRef]);
+    
+      useEffect(() => {
+        if (!activeOptionId) return;
+        optionNodesRef.current.get(activeOptionId)?.scrollIntoView({ block: 'nearest' });
+      }, [activeOptionId]);
+    
+      useEffect(() => {
+        const onWindowKeyDown = (e: KeyboardEvent) => {
+          if (e.isComposing || composingRef.current) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            onCancel();
+          }
+        };
+        window.addEventListener('keydown', onWindowKeyDown);
+        return () => window.removeEventListener('keydown', onWindowKeyDown);
+      }, [onCancel]);
+    
+      const openFile = (path: string, workspaceId?: string) => {
+        onCloseForExecute();
+        onOpenFile?.();
+        void editor.navigate(path, undefined, workspaceId);
+      };
+      const selectProject = (projectId: string) => {
+        onCloseForExecute();
+        onSwitchProject?.(projectId);
+      };
+      const openFolder = () => {
+        onCloseForExecute();
+        onOpenFolder?.();
+      };
+      const runCommand = (cmd: WorkbenchCommandItem) => {
+        if (!cmd.enabled || !commandHandlers) return;
+        if (cmd.afterExecute === 'close') {
+          onCloseForExecute();
+        }
+        const result = executeWorkbenchCommand(cmd, commandHandlers);
+        if (result.executed && result.afterExecute === 'keepOpen') {
+          requestAnimationFrame(focusInputAtEnd);
+        }
+      };
+    
+      const submitActive = () => {
+        if (view.mode === 'command') {
+          const chosen = resolveQuickOpenSubmit(matchedCommands, activeIndex);
+          if (chosen) runCommand(chosen);
+          return;
+        }
+        if (view.mode === 'project') {
+          const chosen = resolveQuickOpenSubmit(
+            view.projects.map((project) => ({ enabled: true, project })),
+            activeIndex,
+          );
+          if (chosen) selectProject(chosen.project.id);
+          return;
+        }
+        const chosen = resolveQuickOpenSubmit(
+          view.items.map((item) => ({ enabled: true, item })),
+          activeIndex,
+        );
+        if (chosen) openFile(chosen.item.path, chosen.item.workspaceId);
+      };
+    
+      const setOptionNode = (id: string) => (node: HTMLDivElement | null) => {
+        if (node) optionNodesRef.current.set(id, node);
+        else optionNodesRef.current.delete(id);
+      };
+    
+      const inputAriaLabel =
+        view.mode === 'command'
+          ? '按中英文关键词筛选工作台命令'
+          : view.mode === 'project'
+            ? '按项目名或路径切换项目'
+            : '按文件名查找（键入 # 切换项目，键入 > 执行命令）';
+    
+      const statusText =
+        view.mode === 'command'
+          ? `${matchedCommands.length} 条匹配命令（可用 ${matchedCommands.filter((c) => c.enabled).length} 条）· ${view.status}`
+          : view.status;
+    
+      return (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={view.mode === 'command' ? '工作台命令面板' : '快速打开'}
+          {...QUICK_OPEN_DIALOG_PROPS}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              e.preventDefault();
+              onCancel();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || composingRef.current) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              onCancel();
+              return;
+            }
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setSelection({ scopeKey, index: moveQuickOpenIndex(navItems, activeIndex, 1) });
+              return;
+            }
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setSelection({ scopeKey, index: moveQuickOpenIndex(navItems, activeIndex, -1) });
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 pt-24"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (composingRef.current) return;
+              submitActive();
+            }}
+            className="flex w-[600px] max-w-[92vw] flex-col gap-2 rounded-xl border border-line bg-raised p-4 text-sm"
+          >
+            <input
+              ref={inputRef}
+              {...LITERAL}
+              aria-label={inputAriaLabel}
+              aria-activedescendant={activeOptionId}
+              value={state.query}
+              onCompositionStart={() => {
+                composingRef.current = true;
+              }}
+              onCompositionEnd={() => {
+                composingRef.current = false;
+              }}
+              onChange={(e) => quick.setQuery(e.target.value)}
+              placeholder="按文件名查找，键入 # 切换项目，或键入 > 执行工作台命令"
+              className="rounded-md border border-line bg-base px-3 py-1.5 font-mono text-sm text-primary"
+            />
+            {view.mode === 'file' && view.canToggleScope && (
+              <ScopeToggle
+                scope={view.scope}
+                onChange={(nextScope) => void quick.setScope(nextScope)}
+                label="快速打开范围"
+              />
+            )}
+            <p className="text-xs text-muted">{statusText}</p>
+            <p role="alert" className="text-xs text-err empty:hidden">
+              {view.error}
+            </p>
+            {view.mode === 'command' ? (
+              <div role="listbox" aria-label="工作台命令" className="flex max-h-[360px] flex-col gap-1 overflow-auto">
+                {matchedCommands.length === 0 ? (
+                  <p className="px-2 py-2 text-xs text-muted">没有匹配的工作台命令。</p>
+                ) : (
+                  matchedCommands.map((cmd, index) => {
+                    const optionId = `qo-cmd-${cmd.id}`;
+                    const isSelected = index === activeIndex && cmd.enabled;
+                    return (
+                      <div
+                        key={cmd.id}
+                        ref={setOptionNode(optionId)}
+                        id={optionId}
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={isSelected}
+                        aria-disabled={!cmd.enabled}
+                        className={cmd.enabled ? '' : 'opacity-50'}
+                      >
+                        <button
+                          type="button"
+                          disabled={!cmd.enabled}
+                          onMouseEnter={() => {
+                            if (cmd.enabled) setSelection({ scopeKey, index });
+                          }}
+                          onClick={() => runCommand(cmd)}
+                          className={`flex w-full flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-xs disabled:cursor-not-allowed ${
+                            isSelected ? 'bg-subtle ring-1 ring-line' : cmd.enabled ? 'hover:bg-subtle' : ''
+                          }`}
+                        >
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">{cmd.category}</span>
+                              <span className="font-medium text-primary">{cmd.title}</span>
+                            </span>
+                            {cmd.shortcut && (
+                              <kbd className="rounded border border-line bg-base px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                                {cmd.shortcut}
+                              </kbd>
+                            )}
+                          </span>
+                          {cmd.enabled && cmd.detail && <span className="text-[11px] text-muted">{cmd.detail}</span>}
+                          {!cmd.enabled && cmd.disabledReason && (
+                            <span className="text-[11px] text-muted">不可用：{cmd.disabledReason}</span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : view.mode === 'project' ? (
+              <div className="flex flex-col gap-2">
+                <div role="listbox" aria-label="活动项目" className="flex max-h-[340px] flex-col gap-1 overflow-auto">
+                  {view.projects.length === 0 ? (
+                    <p className="px-2 py-2 text-xs text-muted">没有匹配的活动项目。</p>
+                  ) : (
+                    view.projects.map((project, index) => {
+                      const optionId = `qo-proj-${project.id}`;
+                      const isSelected = index === activeIndex;
+                      return (
+                        <div
+                          key={project.id}
+                          ref={setOptionNode(optionId)}
+                          id={optionId}
+                          role="option"
+                          tabIndex={-1}
+                          aria-selected={isSelected}
+                        >
+                          <button
+                            type="button"
+                            onMouseEnter={() => setSelection({ scopeKey, index })}
+                            onClick={() => selectProject(project.id)}
+                            className={`flex w-full flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-subtle ${
+                              isSelected ? 'bg-subtle ring-1 ring-line' : project.current ? 'bg-subtle' : ''
+                            }`}
+                          >
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-primary">{project.name}</span>
+                              {project.pinned && (
+                                <span className="rounded bg-durio px-1.5 py-0.5 text-[10px] font-medium text-on-durio">
+                                  置顶
+                                </span>
+                              )}
+                              {project.current && (
+                                <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-ok">当前</span>
+                              )}
+                              {project.branch && (
+                                <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-body">
+                                  {project.branch}
+                                </span>
+                              )}
+                              {project.badge && (
+                                <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">
+                                  {project.badge.label}
+                                </span>
+                              )}
+                            </span>
+                            <span className="break-all font-mono text-[11px] text-muted">{project.workspaceSummary}</span>
+                            <span className="text-[11px] text-faint">上次打开：{project.lastOpened}</span>
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                {onOpenFolder && (
+                  <div className="border-t border-line pt-2">
+                    <button type="button" onClick={openFolder} className={BUTTON}>
+                      打开文件夹…
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div role="listbox" aria-label="匹配的文件" className="flex max-h-[360px] flex-col overflow-auto">
+                {view.items.map((item, index) => {
+                  const optionId = `qo-file-${item.key}`;
+                  const isSelected = index === activeIndex;
+                  return (
+                    <div
+                      key={item.key}
+                      ref={setOptionNode(optionId)}
+                      id={optionId}
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={isSelected}
+                    >
+                      <button
+                        type="button"
+                        onMouseEnter={() => setSelection({ scopeKey, index })}
+                        onClick={() => openFile(item.path, item.workspaceId)}
+                        className={`w-full rounded px-2 py-0.5 text-left font-mono text-xs hover:bg-subtle ${
+                          isSelected ? 'bg-subtle ring-1 ring-line' : ''
+                        }`}
+                      >
+                        {item.showWorkspace && (
+                          <span className="mr-1.5 rounded bg-subtle px-1 py-0.5 text-[10px] font-medium text-body">
+                            [{item.workspaceLabel}]
+                          </span>
+                        )}
+                        <span className="text-primary">{item.name}</span> <span className="text-muted">{item.folder}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </form>
+        </div>
+      );
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-166-eb46ebca/apps/desktop/src/editor/panelContracts.test.ts:65:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79.93825

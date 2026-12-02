@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/editor/panelContracts.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/EditorPanel.tsx",
+    "apps/desktop/src/DiffView.tsx",
+    "apps/desktop/src/FilesPanel.tsx",
+    "apps/desktop/src/TerminalPanel.tsx",
+    "apps/desktop/src/editor/panelContracts.test.ts"
+  ],
+  "expectedTests": [
+    "EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key",
+    "DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only",
+    "TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice",
+    "FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecar Node; ticket 166 panel contracts RED"
+}

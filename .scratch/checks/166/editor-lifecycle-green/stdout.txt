@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: createMonacoLayoutGate blocks layout when hidden or zero-sized, triggers once on hidden->visible restore and resize
+ok 1 - createMonacoLayoutGate blocks layout when hidden or zero-sized, triggers once on hidden->visible restore and resize
+  ---
+  duration_ms: 0.489042
+  type: 'test'
+  ...
+# Subtest: layoutMonacoInContainer invokes layout() for both normal and diff Monaco instances inside the target container only
+ok 2 - layoutMonacoInContainer invokes layout() for both normal and diff Monaco instances inside the target container only
+  ---
+  duration_ms: 0.614208
+  type: 'test'
+  ...
+# Subtest: syncMonacoTheme defines durio-light and durio-dark at most once per target and hot-swaps in place
+ok 3 - syncMonacoTheme defines durio-light and durio-dark at most once per target and hot-swaps in place
+  ---
+  duration_ms: 0.222167
+  type: 'test'
+  ...
+# Subtest: buildEditorStatusBar projects cursor, encoding, clickable LF/CRLF toggle, language, diagnostics, and read-only watch status
+ok 4 - buildEditorStatusBar projects cursor, encoding, clickable LF/CRLF toggle, language, diagnostics, and read-only watch status
+  ---
+  duration_ms: 0.431417
+  type: 'test'
+  ...
+# Subtest: parseBreadcrumb extracts workspace basename and relative segments cleanly
+ok 5 - parseBreadcrumb extracts workspace basename and relative segments cleanly
+  ---
+  duration_ms: 0.233667
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103.966958
