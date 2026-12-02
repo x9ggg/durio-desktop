@@ -1,0 +1,664 @@
+// 单一常驻共享 Run 状态宿主（票 164）：
+// 统一持有 EVENT_RUN_CHANGED / EVENT_RUN_OUTPUT / EVENT_GATEWAY_STATUS 订阅、全项目与 Trace 两条独立 100-Run 分页流、
+// 单一活跃 Run 详情（零 N+1）、三类独立选择态（会话浏览 / 下轮续作 / Trace 批量选定）、价格表与说明文件开关协调。
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  EVENT_GATEWAY_STATUS,
+  EVENT_RUN_CHANGED,
+  EVENT_RUN_OUTPUT,
+  type PriceBook,
+  type ProjectView,
+  type ProjectWorkspaceView,
+  type RunDetail,
+  type RunOutputUpdate,
+  type RunPage,
+  type RunReadiness,
+  type RunSummary,
+  type WorkspaceView,
+} from '@durio/protocol';
+import { selectedReviewSession, type ReviewSession } from '../gitChangesView.ts';
+import { followToolCallJumps } from '../gitOperationLogView.ts';
+import { PRICE_BOOK_CHANGED } from '../PriceBookPanel.tsx';
+import { runScopeArgs, runScopeKey, type RunPick, type RunScope } from '../runListView.ts';
+import { EMPTY_PRICE_BOOK, followPriceBook, type PriceBookState } from '../runsPanelView.ts';
+import { traceFor } from '../runView.ts';
+import { TOOLCHAIN_CHECKED } from '../toolchainView.ts';
+import {
+  composerWorkspaceSelector,
+  instructionsToggleView,
+  runWorkspaceFilterOptions,
+  type ComposerWorkspaceSelector,
+  type InstructionsToggleView,
+  type RunFilterOption,
+} from '../turnContextView.ts';
+import { WORKSPACE_INSTRUCTIONS_CHANGED } from '../workspaceManagementView.ts';
+import { createRunDetailController, INITIAL_RUN_DETAIL_STATE, type RunDetailState } from './runDetailController.ts';
+import { createRunListController, INITIAL_RUN_LIST_STATE, type RunListState } from './runListController.ts';
+import {
+  applyPickedInState,
+  initialRunSelectionState,
+  recordAcceptedRunInState,
+  resetTaskInState,
+  resolveRunSelection,
+  selectSessionInState,
+  setTracePickInState,
+  setWorkspaceChoiceInState,
+  startNewSessionInState,
+  type RunSelectionState,
+} from './runSelection.ts';
+import { projectSessionTree, type SessionSummary, type SessionTreeProjection } from './sessionTree.ts';
+
+export type UseRunHostOptions = {
+  project?: ProjectView | null;
+  workspace: WorkspaceView | null | undefined;
+};
+
+export type RunHost = {
+  projectId: string | undefined;
+  workspaces: WorkspaceView[];
+  live: Record<string, string>;
+  readiness: RunReadiness | undefined;
+  revision: number;
+  hostError: string | undefined;
+  setHostError: (error: string | undefined) => void;
+  refresh: () => void;
+
+  /** 左侧融合树投影：始终基于当前项目全项目 Run 列表（独立于 Trace 工作目录筛选）。 */
+  sessionTree: SessionTreeProjection;
+  projectRuns: RunSummary[];
+  projectHasMore: boolean;
+  loadMoreProjectRuns: () => Promise<void>;
+
+  /** Trace 视图列表（按 traceWorkspaceFilter 筛选，筛选为全部时直接复用 projectRuns，零重复查询）。 */
+  traceRuns: RunSummary[];
+  traceHasMore: boolean;
+  traceLoadingMore: boolean;
+  traceError: string | undefined;
+  loadMoreTraceRuns: () => Promise<void>;
+  traceWorkspaceFilter: string | null;
+  setTraceWorkspaceFilter: (workspaceId: string | null) => void;
+  filterView: { shown: boolean; options: RunFilterOption[] };
+  showWorkspaceBadge: boolean;
+  runScope: RunScope | undefined;
+  runScopeId: string | undefined;
+
+  /** 三类独立选择态：① 会话浏览 ② 下轮续作绑定 ③ Trace 批量选定。 */
+  selectedSessionKey: string | null;
+  selectedSessionId: string | null;
+  isNewSession: boolean;
+  activeDetailRunId: string | undefined;
+  activeDetail: RunDetail | undefined;
+  detailLoading: boolean;
+  detailError: string | undefined;
+  selectedTaskId: string | null;
+  taskRuns: RunSummary[];
+  reviewSession: ReviewSession;
+  tracePick: RunPick;
+  setTracePick: (next: RunPick | ((current: RunPick) => RunPick)) => void;
+
+  /** Composer 目标工作目录与说明文件开关。 */
+  selector: ComposerWorkspaceSelector;
+  targetWorkspace: WorkspaceView | null | undefined;
+  selectTargetWorkspace: (workspaceId: string) => void;
+  instructionsToggle: InstructionsToggleView;
+  projectWorkspaces: ProjectWorkspaceView[];
+  instructionsBusy: boolean;
+  instructionsError: string | undefined;
+  toggleWorkspaceInstructions: (workspaceId: string, enabled: boolean) => Promise<void>;
+
+  /** 价格表与 ToolCall 跳转焦点。 */
+  priceBookState: PriceBookState;
+  focusedToolCallId: string | undefined;
+
+  /** 交互动作。 */
+  selectSession: (session: SessionSummary) => void;
+  selectRun: (run: Pick<RunSummary, 'id' | 'projectId' | 'sessionId' | 'taskId' | 'workspaceId'>) => void;
+  startNewSession: () => void;
+  resetTask: () => void;
+  recordAcceptedRun: (run: RunSummary) => void;
+};
+
+type WorkspaceInstructionsState = {
+  projectId?: string;
+  items: ProjectWorkspaceView[];
+  error?: string;
+};
+
+function readRunPageByScope(scopeKey: string, after: number | null): Promise<RunPage> {
+  const { projectId, workspaceId } = runScopeArgs(scopeKey);
+  return invoke<RunPage>('list_runs', { projectId, workspaceId, after });
+}
+
+function buildRunScope(
+  projectId: string | undefined,
+  workspaceFilter: string | null,
+  fallbackWorkspaceId: string | undefined,
+): RunScope | undefined {
+  if (projectId !== undefined) return { projectId, workspaceId: workspaceFilter };
+  return fallbackWorkspaceId ? { projectId: null, workspaceId: fallbackWorkspaceId } : undefined;
+}
+
+function upsertWorkspaceItem(
+  prev: WorkspaceInstructionsState,
+  scope: string | undefined,
+  updated: ProjectWorkspaceView,
+): WorkspaceInstructionsState {
+  const current = prev.projectId === scope ? prev.items : [];
+  const exists = current.some((w) => w.workspace.id === updated.workspace.id);
+  const items = exists
+    ? current.map((w) => (w.workspace.id === updated.workspace.id ? updated : w))
+    : [...current, updated];
+  return { projectId: scope, items, error: undefined };
+}
+
+function withInstructionsError(
+  prev: WorkspaceInstructionsState,
+  scope: string | undefined,
+  error: string | undefined,
+): WorkspaceInstructionsState {
+  return {
+    projectId: scope,
+    items: prev.projectId === scope ? prev.items : [],
+    error,
+  };
+}
+
+/** 票 75：参考价格规则与汇率共享 Hook；只在挂载与 PRICE_BOOK_CHANGED 时读取，不随 revision 重复读取。 */
+export function useSharedPriceBook(): PriceBookState {
+  const [state, setState] = useState<PriceBookState>({ book: EMPTY_PRICE_BOOK, error: undefined });
+  useEffect(() => {
+    const controller = followPriceBook(() => invoke<PriceBook>('price_book'), setState);
+    void controller.refresh();
+    const changed = () => void controller.refresh();
+    window.addEventListener(PRICE_BOOK_CHANGED, changed);
+    return () => {
+      controller.cancel();
+      window.removeEventListener(PRICE_BOOK_CHANGED, changed);
+    };
+  }, []);
+  return state;
+}
+
+/** 宿主实时输出、状态事件与派发条件单点订阅。 */
+function useHostEvents() {
+  const [live, setLive] = useState<Record<string, string>>({});
+  const [readiness, setReadiness] = useState<RunReadiness>();
+  const [revision, setRevision] = useState(0);
+  const [hostError, setHostError] = useState<string>();
+
+  const refresh = useCallback(() => setRevision((r) => r + 1), []);
+
+  useEffect(() => {
+    let alive = true;
+    const ready = () =>
+      invoke<RunReadiness>('run_readiness').then(
+        (next) => {
+          if (alive) setReadiness(next);
+        },
+        (e: unknown) => {
+          if (alive) setHostError(String(e));
+        },
+      );
+    const subscriptions = [
+      listen(EVENT_RUN_CHANGED, refresh),
+      listen<RunOutputUpdate>(EVENT_RUN_OUTPUT, ({ payload }) =>
+        setLive((current) => ({ ...current, [payload.runId]: payload.text })),
+      ),
+      listen(EVENT_GATEWAY_STATUS, () => void ready()),
+    ];
+    const reread = () => void ready();
+    window.addEventListener(TOOLCHAIN_CHECKED, reread);
+    window.addEventListener('focus', reread);
+    void Promise.all(subscriptions).then(() => {
+      if (!alive) return;
+      refresh();
+      void ready();
+    });
+    return () => {
+      alive = false;
+      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      window.removeEventListener(TOOLCHAIN_CHECKED, reread);
+      window.removeEventListener('focus', reread);
+    };
+  }, [refresh]);
+
+  return { live, readiness, revision, hostError, setHostError, refresh };
+}
+
+/** 作用域隔离的 100-Run 分页列表 Hook（复用纯 TS createRunListController）。 */
+function useScopedRunList(scopeKey: string | undefined, revision: number) {
+  const [state, setState] = useState<RunListState>(INITIAL_RUN_LIST_STATE);
+  const controller = useMemo(() => createRunListController(readRunPageByScope, setState), []);
+
+  useEffect(() => {
+    controller.setScope(scopeKey);
+    if (scopeKey !== undefined) {
+      void controller.reread();
+    }
+  }, [controller, scopeKey, revision]);
+
+  useEffect(() => () => controller.cancel(), [controller]);
+
+  const loadMore = useCallback(() => controller.loadMore(), [controller]);
+  return { state, loadMore };
+}
+
+/** 单个活跃 Run 的详情 Hook（零 N+1，切项目与进入新会话空白态当帧清空）。 */
+function useActiveRunDetail(runId: string | undefined, revision: number) {
+  const [state, setState] = useState<RunDetailState>(INITIAL_RUN_DETAIL_STATE);
+  const controller = useMemo(
+    () => createRunDetailController((id) => invoke<RunDetail | null>('run_detail', { runId: id }), setState),
+    [],
+  );
+
+  useEffect(() => {
+    void controller.sync(runId);
+  }, [controller, runId, revision]);
+
+  useEffect(() => () => controller.cancel(), [controller]);
+  return state;
+}
+
+/** 当前选中 Task 的全部 Run（按单 Task 读取，切项目隔离错误）。 */
+function useScopedTaskRuns(
+  projectId: string | undefined,
+  taskId: string | null,
+  revision: number,
+  onError: (error: string) => void,
+) {
+  const [state, setState] = useState<{ taskId: string | null; runs: RunSummary[] }>({ taskId: null, runs: [] });
+
+  useEffect(() => {
+    if (taskId === null) {
+      setState({ taskId: null, runs: [] });
+      return;
+    }
+    let active = true;
+    void invoke<RunSummary[]>('task_runs', { taskId }).then(
+      (runs) => {
+        if (active) setState({ taskId, runs });
+      },
+      (err: unknown) => {
+        if (active) onError(String(err));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [projectId, taskId, revision, onError]);
+
+  return state.taskId === taskId ? state.runs : [];
+}
+
+function useWorkspaceInstructionsEvent(skipNextSyncRef: React.RefObject<boolean>) {
+  const [syncRevision, setSyncRevision] = useState(0);
+  useEffect(() => {
+    const onChanged = () => {
+      if (skipNextSyncRef.current) {
+        skipNextSyncRef.current = false;
+        return;
+      }
+      setSyncRevision((n) => n + 1);
+    };
+    window.addEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
+    return () => window.removeEventListener(WORKSPACE_INSTRUCTIONS_CHANGED, onChanged);
+  }, [skipNextSyncRef]);
+  return syncRevision;
+}
+
+function useWorkspaceInstructionsToggle(
+  projectId: string | undefined,
+  mountedRef: React.RefObject<boolean>,
+  activeProjectRef: React.RefObject<string | undefined>,
+  skipNextSyncRef: React.RefObject<boolean>,
+  setState: Dispatch<SetStateAction<WorkspaceInstructionsState>>,
+) {
+  const [busyProjectId, setBusyProjectId] = useState<string>();
+  const toggleSeqRef = useRef(0);
+
+  const toggle = useCallback(
+    async (workspaceId: string, enabled: boolean) => {
+      const scope = projectId;
+      const seq = ++toggleSeqRef.current;
+      setBusyProjectId(scope);
+      setState((prev) => withInstructionsError(prev, scope, undefined));
+      try {
+        const updated = await invoke<ProjectWorkspaceView>('set_workspace_instructions_enabled', {
+          workspaceId,
+          enabled,
+        });
+        if (!mountedRef.current || activeProjectRef.current !== scope) return;
+        setState((prev) => upsertWorkspaceItem(prev, scope, updated));
+        skipNextSyncRef.current = true;
+        window.dispatchEvent(new Event(WORKSPACE_INSTRUCTIONS_CHANGED));
+      } catch (e: unknown) {
+        if (mountedRef.current && activeProjectRef.current === scope) {
+          setState((prev) => withInstructionsError(prev, scope, String(e)));
+        }
+      } finally {
+        if (mountedRef.current && toggleSeqRef.current === seq) setBusyProjectId(undefined);
+      }
+    },
+    [projectId, mountedRef, activeProjectRef, skipNextSyncRef, setState],
+  );
+
+  return { busy: busyProjectId !== undefined && busyProjectId === projectId, toggle };
+}
+
+/** 项目内未移除 Workspace 的说明文件加载开关状态。 */
+function useProjectWorkspaceInstructions(projectId: string | undefined, workspaceIdsKey: string, revision: number) {
+  const [state, setState] = useState<WorkspaceInstructionsState>({ items: [] });
+  const activeProjectRef = useRef(projectId);
+  activeProjectRef.current = projectId;
+  const mountedRef = useRef(true);
+  const skipNextSyncRef = useRef(false);
+  const syncRevision = useWorkspaceInstructionsEvent(skipNextSyncRef);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!projectId) {
+      setState({ projectId: undefined, items: [], error: undefined });
+      return;
+    }
+    let cancelled = false;
+    void invoke<ProjectWorkspaceView[]>('list_project_workspaces', { projectId }).then(
+      (items) => {
+        if (!cancelled) setState({ projectId, items, error: undefined });
+      },
+      (e: unknown) => {
+        if (!cancelled) setState((prev) => withInstructionsError(prev, projectId, String(e)));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, workspaceIdsKey, revision, syncRevision]);
+
+  const { busy, toggle } = useWorkspaceInstructionsToggle(
+    projectId,
+    mountedRef,
+    activeProjectRef,
+    skipNextSyncRef,
+    setState,
+  );
+  const sameProject = state.projectId === projectId;
+  return {
+    items: sameProject ? state.items : [],
+    busy,
+    error: sameProject ? state.error : undefined,
+    toggle,
+  };
+}
+
+function useProjectScopeMeta(project: ProjectView | null | undefined, workspace: WorkspaceView | null | undefined) {
+  const projectId = project?.project.id;
+  const workspaces = useMemo(
+    () => project?.workspaces ?? (workspace ? [workspace] : []),
+    [project?.workspaces, workspace],
+  );
+  const projectWorkspaceIds = useMemo(() => new Set(workspaces.map((w) => w.workspace.id)), [workspaces]);
+  const workspaceIdsKey = useMemo(
+    () =>
+      workspaces
+        .map((w) => w.workspace.id)
+        .sort()
+        .join('\0'),
+    [workspaces],
+  );
+  return { projectId, workspaces, projectWorkspaceIds, workspaceIdsKey };
+}
+
+function useReviewSessionForTask(
+  projectId: string | undefined,
+  projectWorkspaceIds: ReadonlySet<string>,
+  targetWorkspaceId: string | undefined,
+  taskId: string | null,
+  taskRuns: RunSummary[],
+): ReviewSession {
+  const reviewWorkspaceIds = useMemo(() => {
+    const ids = new Set(projectWorkspaceIds);
+    for (const run of taskRuns) {
+      if (!projectId || run.projectId === projectId) ids.add(run.workspaceId);
+    }
+    return ids;
+  }, [projectWorkspaceIds, taskRuns, projectId]);
+  return useMemo(
+    () => selectedReviewSession(taskRuns, targetWorkspaceId, taskId, reviewWorkspaceIds),
+    [taskRuns, targetWorkspaceId, taskId, reviewWorkspaceIds],
+  );
+}
+
+function useRunHostActions(
+  setSelectionState: Dispatch<SetStateAction<RunSelectionState>>,
+  projectId: string | undefined,
+  runScopeId: string | undefined,
+) {
+  const selectSession = useCallback(
+    (session: SessionSummary) => setSelectionState((prev) => selectSessionInState(prev, session.latestRun)),
+    [setSelectionState],
+  );
+  const selectRun = useCallback(
+    (run: Pick<RunSummary, 'id' | 'projectId' | 'sessionId' | 'taskId' | 'workspaceId'>) =>
+      setSelectionState((prev) => selectSessionInState(prev, run)),
+    [setSelectionState],
+  );
+  const startNewSession = useCallback(
+    () => setSelectionState((prev) => startNewSessionInState(prev, projectId)),
+    [setSelectionState, projectId],
+  );
+  const resetTask = useCallback(() => setSelectionState((prev) => resetTaskInState(prev)), [setSelectionState]);
+  const recordAcceptedRun = useCallback(
+    (run: RunSummary) => setSelectionState((prev) => recordAcceptedRunInState(prev, run)),
+    [setSelectionState],
+  );
+  const selectTargetWorkspace = useCallback(
+    (workspaceId: string) =>
+      setSelectionState((prev) => setWorkspaceChoiceInState(prev, 'targetWorkspace', projectId, workspaceId)),
+    [setSelectionState, projectId],
+  );
+  const setTraceWorkspaceFilter = useCallback(
+    (workspaceId: string | null) =>
+      setSelectionState((prev) => setWorkspaceChoiceInState(prev, 'traceWorkspaceFilter', projectId, workspaceId)),
+    [setSelectionState, projectId],
+  );
+  const setTracePick = useCallback(
+    (next: RunPick | ((current: RunPick) => RunPick)) =>
+      setSelectionState((prev) => setTracePickInState(prev, runScopeId, next)),
+    [setSelectionState, runScopeId],
+  );
+  return {
+    selectSession,
+    selectRun,
+    startNewSession,
+    resetTask,
+    recordAcceptedRun,
+    selectTargetWorkspace,
+    setTraceWorkspaceFilter,
+    setTracePick,
+  };
+}
+
+function useRunHostLists(
+  projectId: string | undefined,
+  targetWorkspaceId: string | undefined,
+  traceWorkspaceFilter: string | null,
+  revision: number,
+) {
+  const projectScopeKey = useMemo(
+    () => runScopeKey(buildRunScope(projectId, null, targetWorkspaceId)),
+    [projectId, targetWorkspaceId],
+  );
+  const runScope = useMemo(
+    () => buildRunScope(projectId, traceWorkspaceFilter, targetWorkspaceId),
+    [projectId, traceWorkspaceFilter, targetWorkspaceId],
+  );
+  const runScopeId = runScopeKey(runScope);
+  const projectList = useScopedRunList(projectScopeKey, revision);
+  const needsSeparateTraceList = projectId !== undefined && traceWorkspaceFilter !== null;
+  const filteredTraceList = useScopedRunList(needsSeparateTraceList ? runScopeId : undefined, revision);
+  const effectiveTraceList = needsSeparateTraceList ? filteredTraceList : projectList;
+  return { runScope, runScopeId, projectList, effectiveTraceList };
+}
+
+function useToolCallJumpListener(
+  setSelectionState: Dispatch<SetStateAction<RunSelectionState>>,
+  setFocusedToolCallId: Dispatch<SetStateAction<string | undefined>>,
+) {
+  useEffect(
+    () =>
+      followToolCallJumps(
+        window,
+        (runId) => invoke<RunDetail | null>('run_detail', { runId }).then((detail) => detail?.run ?? null),
+        (picked, toolCallId) => {
+          setSelectionState((prev) => applyPickedInState(prev, picked));
+          setFocusedToolCallId(toolCallId);
+        },
+      ),
+    [setSelectionState, setFocusedToolCallId],
+  );
+}
+
+/** 单一常驻共享 Run 宿主 Hook：供左侧会话树、RunsPanel / 对话主流（票 165）、右侧栏（票 168）与追踪页共用。 */
+export function useRunHost({ project, workspace }: UseRunHostOptions): RunHost {
+  const { live, readiness, revision, hostError, setHostError, refresh } = useHostEvents();
+  const [selectionState, setSelectionState] = useState<RunSelectionState>(initialRunSelectionState);
+  const [focusedToolCallId, setFocusedToolCallId] = useState<string>();
+
+  const { projectId, workspaces, projectWorkspaceIds, workspaceIdsKey } = useProjectScopeMeta(project, workspace);
+  const selectedTargetId =
+    selectionState.targetWorkspace.projectId === projectId ? selectionState.targetWorkspace.workspaceId : undefined;
+  const selector = useMemo(
+    () => composerWorkspaceSelector(workspaces, selectedTargetId, workspace),
+    [workspaces, selectedTargetId, workspace],
+  );
+  const targetWorkspace = selector.target;
+  const traceWorkspaceFilter =
+    selectionState.traceWorkspaceFilter.projectId === projectId
+      ? selectionState.traceWorkspaceFilter.workspaceId
+      : null;
+
+  const { runScope, runScopeId, projectList, effectiveTraceList } = useRunHostLists(
+    projectId,
+    targetWorkspace?.workspace.id,
+    traceWorkspaceFilter,
+    revision,
+  );
+  const resolved = useMemo(
+    () =>
+      resolveRunSelection(selectionState, {
+        projectId,
+        workspaceId: targetWorkspace?.workspace.id,
+        projectWorkspaceIds,
+        traceScopeId: runScopeId,
+        loadedRuns: projectList.state.list.runs,
+      }),
+    [
+      selectionState,
+      projectId,
+      targetWorkspace?.workspace.id,
+      projectWorkspaceIds,
+      runScopeId,
+      projectList.state.list.runs,
+    ],
+  );
+
+  const detailState = useActiveRunDetail(resolved.activeDetailRunId, revision);
+  const activeDetail = traceFor(detailState.detail, resolved.activeDetailRunId);
+  const sessionTree = useMemo(
+    () =>
+      projectSessionTree({
+        projectId,
+        runs: projectList.state.list.runs,
+        hasMore: projectList.state.hasMore,
+        loading: projectList.state.loading,
+        loadingMore: projectList.state.loadingMore,
+        error: projectList.state.error,
+        loadedDetail: activeDetail,
+        pendingAccepted: resolved.pendingAccepted,
+        lastPageAddedSessions: projectList.state.lastPageAddedSessions,
+      }),
+    [projectId, projectList.state, activeDetail, resolved.pendingAccepted],
+  );
+
+  const taskRuns = useScopedTaskRuns(projectId, resolved.selectedTaskId, revision, setHostError);
+  const reviewSession = useReviewSessionForTask(
+    projectId,
+    projectWorkspaceIds,
+    targetWorkspace?.workspace.id,
+    resolved.selectedTaskId,
+    taskRuns,
+  );
+  const wsInstructions = useProjectWorkspaceInstructions(projectId, workspaceIdsKey, revision);
+  const instructionsToggle = useMemo(
+    () =>
+      instructionsToggleView(
+        targetWorkspace,
+        wsInstructions.items,
+        wsInstructions.busy,
+        wsInstructions.error,
+        selector.labels,
+      ),
+    [targetWorkspace, wsInstructions.items, wsInstructions.busy, wsInstructions.error, selector.labels],
+  );
+  const filterView = useMemo(
+    () => runWorkspaceFilterOptions(workspaces, projectList.state.list.runs),
+    [workspaces, projectList.state.list.runs],
+  );
+  const priceBookState = useSharedPriceBook();
+  const actions = useRunHostActions(setSelectionState, projectId, runScopeId);
+  useToolCallJumpListener(setSelectionState, setFocusedToolCallId);
+
+  return {
+    projectId,
+    workspaces,
+    live,
+    readiness,
+    revision,
+    hostError,
+    setHostError,
+    refresh,
+    sessionTree,
+    projectRuns: projectList.state.list.runs,
+    projectHasMore: projectList.state.hasMore,
+    loadMoreProjectRuns: projectList.loadMore,
+    traceRuns: effectiveTraceList.state.list.runs,
+    traceHasMore: effectiveTraceList.state.hasMore,
+    traceLoadingMore: effectiveTraceList.state.loadingMore,
+    traceError: effectiveTraceList.state.error,
+    loadMoreTraceRuns: effectiveTraceList.loadMore,
+    traceWorkspaceFilter,
+    filterView,
+    showWorkspaceBadge: selector.visible || filterView.shown,
+    runScope,
+    runScopeId,
+    selectedSessionKey: resolved.selectedSessionKey,
+    selectedSessionId: resolved.selectedSessionId,
+    isNewSession: resolved.isNewSession,
+    activeDetailRunId: resolved.activeDetailRunId,
+    activeDetail,
+    detailLoading: detailState.loading,
+    detailError: detailState.error,
+    selectedTaskId: resolved.selectedTaskId,
+    taskRuns,
+    reviewSession,
+    tracePick: resolved.tracePick,
+    selector,
+    targetWorkspace,
+    instructionsToggle,
+    projectWorkspaces: wsInstructions.items,
+    instructionsBusy: wsInstructions.busy,
+    instructionsError: wsInstructions.error,
+    toggleWorkspaceInstructions: wsInstructions.toggle,
+    priceBookState,
+    focusedToolCallId,
+    ...actions,
+  };
+}

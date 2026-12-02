@@ -1,0 +1,39 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/sessionTree.test.ts",
+    "apps/desktop/src/runs/runListController.test.ts",
+    "apps/desktop/src/runs/runSelection.test.ts",
+    "apps/desktop/src/runs/runDetailController.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/runs/sessionTree.ts",
+    "apps/desktop/src/runs/sessionTree.test.ts",
+    "apps/desktop/src/runs/runListController.ts",
+    "apps/desktop/src/runs/runListController.test.ts",
+    "apps/desktop/src/runs/runSelection.ts",
+    "apps/desktop/src/runs/runSelection.test.ts",
+    "apps/desktop/src/runs/runDetailController.ts",
+    "apps/desktop/src/runs/runDetailController.test.ts"
+  ],
+  "expectedTests": [
+    "groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects",
+    "100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions",
+    "contentClearedAt !== null erases both session title and preview without leaking raw input or output",
+    "just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload",
+    "status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels",
+    "soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata",
+    "exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions",
+    "A -> B project switch immediately isolates state and drops late A page responses and late A errors",
+    "three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent",
+    "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly",
+    "switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame",
+    "fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecars/node; pure TS unit tests (RED phase before implementation)"
+}

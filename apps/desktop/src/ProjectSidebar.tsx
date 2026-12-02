@@ -1,5 +1,6 @@
-// 侧栏项目列表与「已归档的项目与会话」只读视图（票 143；规格 141 §1.3、Q2、Q6）。
-// 排序、路径摘要、目录徽标与归档确认文案全部取自 projectView.ts 纯函数，不在界面暴露内部 UUID。
+// 侧栏「项目／会话融合树」与「已归档的项目与会话」只读视图（票 143、票 164；规格 141 §1.3、Q2、Q6）。
+// 排序、路径摘要、目录徽标与归档确认文案全部取自 projectView.ts 纯函数；会话归并取自 runs/sessionTree.ts，零 N+1 详情请求。
+import './runs/runs.css';
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useRef, useState } from 'react';
 import type {
@@ -30,9 +31,48 @@ import {
   type ProjectsController,
   type ProjectsState,
 } from './projectView.ts';
+import type { ShellRoute } from './shell/index.ts';
+import { Button, Icon, IconButton, StatusDot, Tag, cx } from './ui/index.ts';
+import {
+  DEFAULT_SIDEBAR_VERSION,
+  SIDEBAR_FOOTER_ENTRIES,
+  type RunHost,
+  type SessionSummary,
+  type SidebarFooterRoute,
+} from './runs/index.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs text-primary disabled:opacity-50';
 const TONE_TEXT = { ok: 'text-ok', err: 'text-err', active: 'text-active' } as const;
+
+export type ProjectSidebarRunHost = Pick<
+  RunHost,
+  'sessionTree' | 'selectedSessionKey' | 'isNewSession' | 'selectSession' | 'startNewSession' | 'loadMoreProjectRuns'
+>;
+
+export type ProjectSidebarFooterProps = {
+  route: ShellRoute;
+  onOpenSettings: () => void;
+  onOpenTrace: () => void;
+  onOpenHistory: () => void;
+  versionLabel?: string;
+};
+
+export type ProjectSidebarProps = {
+  state: ProjectsState;
+  controller: ProjectsController;
+  onQuickSwitch: () => void;
+  onCloneRepository?: () => void;
+  archivedFocusSeq?: number;
+  /** 票 164 共享常驻 Run 宿主：传入后在当前活动项目下展开独立滚动的会话子区。 */
+  runHost?: ProjectSidebarRunHost;
+  /** 快捷打开项目页（切换到对应项目并进入 project 路由）。 */
+  onOpenProject?: (projectId: string) => void;
+  /** 在侧栏点选会话或新建会话后的路由回调（例如从设置／追踪页切回工作台）。 */
+  onSessionSelected?: () => void;
+  onNewSession?: () => void;
+  /** 票 164 固定 3 入口底栏（设置／追踪／历史搜索 + 版本标识，零占位）。 */
+  footer?: ProjectSidebarFooterProps;
+};
 
 export function ProjectSidebar({
   state,
@@ -40,19 +80,23 @@ export function ProjectSidebar({
   onQuickSwitch,
   onCloneRepository,
   archivedFocusSeq = 0,
-}: {
-  state: ProjectsState;
-  controller: ProjectsController;
-  onQuickSwitch: () => void;
-  onCloneRepository?: () => void;
-  archivedFocusSeq?: number;
-}) {
+  runHost,
+  onOpenProject,
+  onSessionSelected,
+  onNewSession,
+  footer,
+}: ProjectSidebarProps) {
   const { active, archived } = splitProjects(state.projects);
   const currentId = state.current?.project.id;
   const [renamingId, setRenamingId] = useState<string>();
+  const [collapsedProjectId, setCollapsedProjectId] = useState<string>();
   const [showArchived, setShowArchived] = useState(false);
   const archivedSectionRef = useRef<HTMLDivElement>(null);
   const handledArchivedSeqRef = useRef(0);
+
+  useEffect(() => {
+    setCollapsedProjectId(undefined);
+  }, [currentId]);
 
   useEffect(() => {
     if (!archivedFocusSeq || handledArchivedSeqRef.current === archivedFocusSeq) return;
@@ -63,101 +107,43 @@ export function ProjectSidebar({
   }, [archivedFocusSeq]);
 
   return (
-    <aside aria-label="项目列表" className="flex flex-col gap-3 rounded-xl border border-line bg-raised p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-primary">项目</h2>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={onQuickSwitch} className={BUTTON} title="快速切换项目（⌘P 后键入 #）">
-            # 切换
-          </button>
-          {onCloneRepository && (
-            <button
-              type="button"
-              aria-label="克隆仓库"
-              title="克隆仓库…"
-              onClick={onCloneRepository}
-              className={BUTTON}
-            >
-              克隆…
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="打开文件夹"
-            title="打开文件夹…"
-            disabled={state.opening}
-            onClick={() => void controller.openFolder()}
-            className="rounded-md bg-durio px-2.5 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
-          >
-            {state.opening ? '…' : '+'}
-          </button>
-        </div>
+    <aside aria-label="项目列表" className="du-tree-sidebar">
+      <ProjectSidebarHeader
+        opening={state.opening}
+        onQuickSwitch={onQuickSwitch}
+        onCloneRepository={onCloneRepository}
+        onOpenFolder={() => void controller.openFolder()}
+      />
+
+      <div className="du-tree-body">
+        <ProjectStatusNotices error={state.error} notice={state.notice} />
+        <ActiveProjectsList
+          active={active}
+          currentId={currentId}
+          collapsedProjectId={collapsedProjectId}
+          renamingId={renamingId}
+          busy={state.busy}
+          runHost={runHost}
+          controller={controller}
+          onToggleCollapsed={(id) => setCollapsedProjectId((prev) => (prev === id ? undefined : id))}
+          onRenamingChange={setRenamingId}
+          onOpenProject={onOpenProject}
+          onSessionSelected={onSessionSelected}
+          onNewSession={onNewSession}
+        />
+
+        <ArchivedSectionDisclosure
+          sectionRef={archivedSectionRef}
+          showArchived={showArchived}
+          onToggle={() => setShowArchived((open) => !open)}
+          archived={archived}
+          archivedActive={state.archivedActive}
+          busy={state.busy}
+          controller={controller}
+        />
       </div>
 
-      {state.error && (
-        <p role="alert" className="break-all text-xs text-err">
-          {state.error}
-        </p>
-      )}
-      {state.notice && (
-        <p role="status" className={`break-all text-xs ${TONE_TEXT[state.notice.tone]}`}>
-          {state.notice.text}
-        </p>
-      )}
-
-      {active.length === 0 ? (
-        <p className="rounded-md bg-subtle px-3 py-2 text-xs text-muted">
-          暂无活动项目。点击「+」打开文件夹、点击「克隆…」克隆仓库，或从下方已归档视图恢复。
-        </p>
-      ) : (
-        <ul aria-label="活动项目" className="flex flex-col gap-2">
-          {active.map((item) => {
-            const row = projectRowView(item, currentId);
-            return (
-              <ActiveProjectItem
-                key={row.id}
-                row={row}
-                busy={state.busy}
-                renaming={renamingId === row.id}
-                onStartRename={() => setRenamingId(row.id)}
-                onCancelRename={() => setRenamingId(undefined)}
-                onRename={async (nextName) => {
-                  const res = await controller.renameProject(row.id, nextName);
-                  if (res.ok) setRenamingId(undefined);
-                  return res.error;
-                }}
-                onSwitch={() => void controller.switchProject(row.id)}
-                onTogglePin={() => void controller.togglePin(row.id, !row.pinned)}
-                onArchive={() => void controller.requestArchive(row.id)}
-              />
-            );
-          })}
-        </ul>
-      )}
-
-      <div
-        ref={archivedSectionRef}
-        tabIndex={-1}
-        className="rounded-md border-t border-line pt-3 outline-none focus:ring-2 focus:ring-brand/40"
-      >
-        <button
-          type="button"
-          aria-expanded={showArchived}
-          onClick={() => setShowArchived((open) => !open)}
-          className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted hover:bg-subtle hover:text-primary"
-        >
-          <span>已归档的项目与会话（{archived.length}）</span>
-          <span>{showArchived ? '收起' : '查看'}</span>
-        </button>
-        {showArchived && (
-          <ArchivedProjectsSection
-            archived={archived}
-            archivedActive={state.archivedActive}
-            busy={state.busy}
-            controller={controller}
-          />
-        )}
-      </div>
+      {footer && <ProjectSidebarFooter {...footer} />}
 
       {state.archiveConfirm && (
         <ArchiveConfirmDialog
@@ -171,71 +157,555 @@ export function ProjectSidebar({
   );
 }
 
+function ArchivedSectionDisclosure({
+  sectionRef,
+  showArchived,
+  onToggle,
+  archived,
+  archivedActive,
+  busy,
+  controller,
+}: {
+  sectionRef: React.RefObject<HTMLDivElement | null>;
+  showArchived: boolean;
+  onToggle: () => void;
+  archived: ProjectView[];
+  archivedActive: Record<string, ProjectActiveResource[]>;
+  busy: boolean;
+  controller: ProjectsController;
+}) {
+  return (
+    <div
+      ref={sectionRef}
+      tabIndex={-1}
+      className="mt-1 rounded-md border-t border-line pt-2 outline-none focus:ring-2 focus:ring-brand/40"
+    >
+      <button
+        type="button"
+        aria-expanded={showArchived}
+        onClick={onToggle}
+        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted hover:bg-hover hover:text-primary"
+      >
+        <span className="flex items-center gap-1.5">
+          <Icon name={showArchived ? 'chevron-down' : 'chevron-right'} size={13} />
+          <Icon name="archive" size={13} />
+          <span>已归档的项目与会话（{archived.length}）</span>
+        </span>
+        <span>{showArchived ? '收起' : '查看'}</span>
+      </button>
+      {showArchived && (
+        <ArchivedProjectsSection
+          archived={archived}
+          archivedActive={archivedActive}
+          busy={busy}
+          controller={controller}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProjectSidebarHeader({
+  opening,
+  onQuickSwitch,
+  onCloneRepository,
+  onOpenFolder,
+}: {
+  opening: boolean;
+  onQuickSwitch: () => void;
+  onCloneRepository?: () => void;
+  onOpenFolder: () => void;
+}) {
+  return (
+    <div className="du-tree-head">
+      <h2 className="du-tree-title">项目与会话</h2>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={onQuickSwitch}
+          aria-label="快速切换项目"
+          title="快速切换项目（⌘P 后键入 #）"
+          className={BUTTON}
+        >
+          # 切换
+        </button>
+        {onCloneRepository && (
+          <button type="button" aria-label="克隆仓库" title="克隆仓库…" onClick={onCloneRepository} className={BUTTON}>
+            克隆…
+          </button>
+        )}
+        <IconButton
+          icon="plus"
+          size="sm"
+          label="打开文件夹"
+          title="打开文件夹…"
+          disabled={opening}
+          onClick={onOpenFolder}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ProjectStatusNotices({ error, notice }: { error?: string; notice?: ProjectsState['notice'] }) {
+  return (
+    <>
+      {error && (
+        <p role="alert" className="break-all rounded-md bg-raised px-2.5 py-1.5 text-xs text-err">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={`break-all rounded-md bg-raised px-2.5 py-1.5 text-xs ${TONE_TEXT[notice.tone]}`}>
+          {notice.text}
+        </p>
+      )}
+    </>
+  );
+}
+
+function ActiveProjectsList({
+  active,
+  currentId,
+  collapsedProjectId,
+  renamingId,
+  busy,
+  runHost,
+  controller,
+  onToggleCollapsed,
+  onRenamingChange,
+  onOpenProject,
+  onSessionSelected,
+  onNewSession,
+}: {
+  active: ProjectView[];
+  currentId: string | undefined;
+  collapsedProjectId: string | undefined;
+  renamingId: string | undefined;
+  busy: boolean;
+  runHost?: ProjectSidebarRunHost;
+  controller: ProjectsController;
+  onToggleCollapsed: (projectId: string) => void;
+  onRenamingChange: (projectId: string | undefined) => void;
+  onOpenProject?: (projectId: string) => void;
+  onSessionSelected?: () => void;
+  onNewSession?: () => void;
+}) {
+  if (active.length === 0) {
+    return (
+      <p className="rounded-md bg-subtle px-3 py-2 text-xs text-muted">
+        暂无活动项目。点击「+」打开文件夹、点击「克隆…」克隆仓库，或从下方已归档视图恢复。
+      </p>
+    );
+  }
+  return (
+    <ul aria-label="活动项目" className="flex flex-col gap-1.5">
+      {active.map((item) => {
+        const row = projectRowView(item, currentId);
+        const expanded = row.current && collapsedProjectId !== row.id;
+        return (
+          <ActiveProjectItem
+            key={row.id}
+            row={row}
+            expanded={expanded}
+            busy={busy}
+            renaming={renamingId === row.id}
+            runHost={row.current ? runHost : undefined}
+            onStartRename={() => onRenamingChange(row.id)}
+            onCancelRename={() => onRenamingChange(undefined)}
+            onRename={async (nextName) => {
+              const res = await controller.renameProject(row.id, nextName);
+              if (res.ok) onRenamingChange(undefined);
+              return res.error;
+            }}
+            onSwitch={() => {
+              if (row.current) onToggleCollapsed(row.id);
+              else void controller.switchProject(row.id);
+            }}
+            onTogglePin={() => void controller.togglePin(row.id, !row.pinned)}
+            onOpenProject={onOpenProject ? () => onOpenProject(row.id) : undefined}
+            onArchive={() => void controller.requestArchive(row.id)}
+            onSessionSelected={onSessionSelected}
+            onNewSession={onNewSession}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+/** 票 164 侧栏固定底栏：仅暴露「设置」「追踪」「历史搜索」3 个真实入口＋精简版本标识，零占位按钮。 */
+export function ProjectSidebarFooter({
+  route,
+  onOpenSettings,
+  onOpenTrace,
+  onOpenHistory,
+  versionLabel = DEFAULT_SIDEBAR_VERSION,
+}: ProjectSidebarFooterProps) {
+  const handlers: Record<SidebarFooterRoute, () => void> = {
+    settings: onOpenSettings,
+    trace: onOpenTrace,
+    history: onOpenHistory,
+  };
+  return (
+    <nav aria-label="侧栏底栏导航" className="du-tree-foot">
+      {SIDEBAR_FOOTER_ENTRIES.map((entry) => {
+        const active = route === entry.route;
+        return (
+          <Button
+            key={entry.route}
+            size="sm"
+            variant={active ? 'default' : 'ghost'}
+            icon={entry.icon}
+            aria-label={entry.ariaLabel}
+            aria-current={active ? 'page' : undefined}
+            onClick={handlers[entry.route]}
+          >
+            {entry.label}
+          </Button>
+        );
+      })}
+      <span className="du-tree-ver" title={`应用版本 ${versionLabel}`}>
+        {versionLabel}
+      </span>
+    </nav>
+  );
+}
+
 function ActiveProjectItem({
   row,
+  expanded,
   busy,
   renaming,
+  runHost,
   onStartRename,
   onCancelRename,
   onRename,
   onSwitch,
   onTogglePin,
+  onOpenProject,
   onArchive,
+  onSessionSelected,
+  onNewSession,
 }: {
   row: ProjectRowView;
+  expanded: boolean;
   busy: boolean;
   renaming: boolean;
+  runHost?: ProjectSidebarRunHost;
   onStartRename: () => void;
   onCancelRename: () => void;
   onRename: (nextName: string) => Promise<string | undefined>;
   onSwitch: () => void;
   onTogglePin: () => void;
+  onOpenProject?: () => void;
   onArchive: () => void;
+  onSessionSelected?: () => void;
+  onNewSession?: () => void;
 }) {
   return (
-    <li
-      className={`flex flex-col gap-1.5 rounded-lg border p-2.5 text-xs ${
-        row.current ? 'border-line bg-subtle' : 'border-transparent bg-base'
-      }`}
-    >
+    <li className={cx('du-tree-project p-1.5 text-xs', row.current && 'du-tree-project-on border border-line')}>
       {renaming ? (
         <RenameForm initialName={row.name} busy={busy} onSubmit={onRename} onCancel={onCancelRename} />
       ) : (
-        <button
-          type="button"
-          aria-current={row.current ? 'page' : undefined}
-          onClick={onSwitch}
-          disabled={busy}
-          className="flex w-full flex-col gap-0.5 text-left disabled:opacity-60"
-        >
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="break-all font-medium text-primary">{row.name}</span>
-            {row.pinned && (
-              <span className="rounded bg-durio px-1.5 py-0.5 text-[10px] font-medium text-on-durio">置顶</span>
-            )}
-            {row.badge && (
-              <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">
-                {row.badge.label}
-              </span>
-            )}
-          </span>
-          <span className="break-all font-mono text-[11px] text-muted">{row.workspaceSummary}</span>
-          <span className="text-[11px] text-faint">上次打开：{row.lastOpened}</span>
-        </button>
+        <ProjectRowButton row={row} expanded={expanded} hasTree={Boolean(runHost)} busy={busy} onClick={onSwitch} />
       )}
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" disabled={busy} onClick={onTogglePin} className={BUTTON}>
-          {row.pinned ? '取消置顶' : '置顶'}
-        </button>
-        <button type="button" disabled={busy || renaming} onClick={onStartRename} className={BUTTON}>
-          重命名
-        </button>
-        <button type="button" disabled={busy} onClick={onArchive} className={BUTTON}>
-          从列表里移除
-        </button>
-      </div>
+      <ProjectRowActions
+        row={row}
+        busy={busy}
+        renaming={renaming}
+        onTogglePin={onTogglePin}
+        onStartRename={onStartRename}
+        onOpenProject={onOpenProject}
+        onArchive={onArchive}
+      />
+      {row.current && expanded && runHost && (
+        <ProjectSessionSubtree
+          projectId={row.id}
+          runHost={runHost}
+          onSessionSelected={onSessionSelected}
+          onNewSession={onNewSession}
+        />
+      )}
     </li>
   );
+}
+
+function ProjectRowButton({
+  row,
+  expanded,
+  hasTree,
+  busy,
+  onClick,
+}: {
+  row: ProjectRowView;
+  expanded: boolean;
+  hasTree: boolean;
+  busy: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={row.current ? 'page' : undefined}
+      aria-expanded={row.current && hasTree ? expanded : undefined}
+      onClick={onClick}
+      disabled={busy}
+      className={cx('du-tree-row', row.current && 'du-tree-row-on', 'disabled:opacity-60')}
+    >
+      {hasTree && <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={13} className="shrink-0 text-faint" />}
+      <Icon name={row.pinned ? 'star' : 'folder'} size={14} className="shrink-0 text-muted" />
+      <ProjectRowMeta row={row} />
+    </button>
+  );
+}
+
+function ProjectRowMeta({ row }: { row: ProjectRowView }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-1">
+        <span className="truncate font-medium text-primary">{row.name}</span>
+        {row.pinned && <Tag tone="brand">置顶</Tag>}
+        {row.badge && (
+          <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">{row.badge.label}</span>
+        )}
+      </span>
+      <span className="block truncate font-mono text-[11px] text-muted">{row.workspaceSummary}</span>
+    </span>
+  );
+}
+
+function ProjectRowActions({
+  row,
+  busy,
+  renaming,
+  onTogglePin,
+  onStartRename,
+  onOpenProject,
+  onArchive,
+}: {
+  row: ProjectRowView;
+  busy: boolean;
+  renaming: boolean;
+  onTogglePin: () => void;
+  onStartRename: () => void;
+  onOpenProject?: () => void;
+  onArchive: () => void;
+}) {
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1 px-1">
+      <button type="button" disabled={busy} onClick={onTogglePin} className={BUTTON}>
+        {row.pinned ? '取消置顶' : '置顶'}
+      </button>
+      <button type="button" disabled={busy || renaming} onClick={onStartRename} className={BUTTON}>
+        重命名
+      </button>
+      {onOpenProject && (
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={`打开 ${row.name} 的项目页`}
+          onClick={onOpenProject}
+          className={BUTTON}
+        >
+          项目页
+        </button>
+      )}
+      <button type="button" disabled={busy} onClick={onArchive} className={BUTTON}>
+        从列表里移除
+      </button>
+    </div>
+  );
+}
+
+/** 当前活动项目的独立滚动会话子区（零 N+1 详情调用，按 hasMore 翻页）。 */
+function ProjectSessionSubtree({
+  projectId,
+  runHost,
+  onSessionSelected,
+  onNewSession,
+}: {
+  projectId: string;
+  runHost: ProjectSidebarRunHost;
+  onSessionSelected?: () => void;
+  onNewSession?: () => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { sessionTree, selectedSessionKey, isNewSession } = runHost;
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [projectId]);
+
+  const handleNewSession = () => {
+    runHost.startNewSession();
+    onNewSession?.();
+  };
+
+  const handleSelectSession = (session: SessionSummary) => {
+    runHost.selectSession(session);
+    onSessionSelected?.();
+  };
+
+  return (
+    <section className="du-tree-sessions" aria-label="当前项目会话子区">
+      <button
+        type="button"
+        aria-label="新建会话"
+        aria-current={isNewSession ? 'true' : undefined}
+        onClick={handleNewSession}
+        className={cx('du-tree-row', isNewSession && 'du-tree-row-on')}
+      >
+        <Icon name="compose" size={14} className="shrink-0 text-brand" />
+        <span className="truncate font-medium">+ 新会话</span>
+      </button>
+
+      {sessionTree.error && (
+        <p role="alert" className="break-all px-2 py-1 text-[11px] text-err">
+          {sessionTree.error}
+        </p>
+      )}
+
+      <div ref={scrollRef} className="du-tree-sessions-scroll">
+        <ProjectSessionListBody
+          loading={sessionTree.loading}
+          sessions={sessionTree.sessions}
+          selectedSessionKey={selectedSessionKey}
+          isNewSession={isNewSession}
+          onSelectSession={handleSelectSession}
+        />
+      </div>
+
+      <SessionLoadMoreBar
+        hasMore={sessionTree.hasMore}
+        canLoadMore={sessionTree.canLoadMore}
+        loadingMore={sessionTree.loadingMore}
+        zeroNewSessions={sessionTree.lastPageYieldedZeroNewSessions}
+        onLoadMore={() => void runHost.loadMoreProjectRuns()}
+      />
+    </section>
+  );
+}
+
+function ProjectSessionListBody({
+  loading,
+  sessions,
+  selectedSessionKey,
+  isNewSession,
+  onSelectSession,
+}: {
+  loading: boolean;
+  sessions: SessionSummary[];
+  selectedSessionKey: string | null;
+  isNewSession: boolean;
+  onSelectSession: (session: SessionSummary) => void;
+}) {
+  if (loading && sessions.length === 0) {
+    return <p className="px-2 py-1.5 text-[11px] text-muted">正在读取会话记录…</p>;
+  }
+  if (sessions.length === 0) {
+    return <p className="px-2 py-1.5 text-[11px] text-muted">暂无会话记录。</p>;
+  }
+  return (
+    <ul aria-label="当前项目会话列表" className="flex flex-col gap-0.5">
+      {sessions.map((session) => (
+        <SessionTreeRow
+          key={session.key}
+          session={session}
+          selected={!isNewSession && selectedSessionKey === session.key}
+          onSelect={() => onSelectSession(session)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function SessionLoadMoreBar({
+  hasMore,
+  canLoadMore,
+  loadingMore,
+  zeroNewSessions,
+  onLoadMore,
+}: {
+  hasMore: boolean;
+  canLoadMore: boolean;
+  loadingMore: boolean;
+  zeroNewSessions: boolean;
+  onLoadMore: () => void;
+}) {
+  if (!hasMore) return null;
+  return (
+    <div className="mt-1 flex flex-col gap-1 px-1">
+      {zeroNewSessions && <p className="text-[11px] text-muted">本页记录均归属已有会话，可继续加载更早记录</p>}
+      <button
+        type="button"
+        disabled={!canLoadMore}
+        onClick={onLoadMore}
+        className="w-full rounded-md border border-line bg-raised px-2 py-1 text-center text-[11px] text-body hover:bg-hover disabled:opacity-50"
+      >
+        {loadingMore ? '正在加载更早记录…' : '加载更早记录'}
+      </button>
+    </div>
+  );
+}
+
+function SessionTreeRow({
+  session,
+  selected,
+  onSelect,
+}: {
+  session: SessionSummary;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const { status } = session;
+  return (
+    <li>
+      <button
+        type="button"
+        data-session-key={session.key}
+        aria-current={selected ? 'true' : undefined}
+        onClick={onSelect}
+        className={cx('du-tree-session-row', selected && 'du-tree-session-row-on')}
+      >
+        <span className="flex items-center gap-1.5">
+          <SessionStatusIndicator status={status} />
+          <span className={cx('min-w-0 flex-1 truncate', session.titleCleared ? 'italic text-muted' : 'text-primary')}>
+            {session.title}
+          </span>
+        </span>
+        <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted">
+          <span>{status.label}</span>
+          {status.secondaryLabels.map((extra) => (
+            <Tag key={extra} tone="outline">
+              {extra}
+            </Tag>
+          ))}
+          {!session.hasStartTurn && (
+            <Tag tone="outline" title={session.titleHint}>
+              未读至起始轮
+            </Tag>
+          )}
+          {session.pendingListSync && <Tag tone="brand">刚受理</Tag>}
+          {session.hasRemovedWorkspace && <Tag tone="outline">Workspace 已移除</Tag>}
+          <span className="ml-auto font-mono text-[10px] text-faint">{session.loadedRunCount} 条</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** 暂停、停止未决与已读待审批空心橙环（.du-ring-dot）语义各自独立，配合文本标签，不只靠颜色表达。 */
+function SessionStatusIndicator({ status }: { status: SessionSummary['status'] }) {
+  if (status.kind === 'paused' || status.kind === 'pausing') {
+    return <Icon name="pause" size={12} className="shrink-0 text-active" aria-hidden="true" />;
+  }
+  if (status.kind === 'stopPending') {
+    return <Icon name="alert" size={12} className="shrink-0 text-err" aria-hidden="true" />;
+  }
+  return <StatusDot state={status.dotState} label={status.label} showLabel={false} />;
 }
 
 function RenameForm({
@@ -428,32 +898,27 @@ function ArchivedProjectsSection({
   );
 }
 
-/** 单个已归档项目的只读历史与活跃执行监督面板。 */
-function ArchivedHistoryInspector({
-  project,
-  activeResources,
-  controller,
-}: {
-  project: ProjectView;
-  activeResources: ProjectActiveResource[];
-  controller: ProjectsController;
-}) {
+async function executeArchivedResourceStop(
+  resource: ProjectActiveResource,
+  stopKind: 'run' | 'terminal' | undefined,
+): Promise<{ notice?: { tone: Tone; text: string }; error?: string }> {
+  if (stopKind === 'run') {
+    const answer = await invoke<StopAnswer>('stop_run', { runId: resource.id });
+    const outcome = archivedRunStopResult(resource.label, answer);
+    return { notice: { tone: outcome.tone, text: outcome.text } };
+  }
+  if (stopKind === 'terminal') {
+    const answer = await invoke<TerminalAnswer>('stop_terminal', { instanceId: resource.id });
+    const outcome = archivedTerminalStopResult(resource.label, answer);
+    return outcome.ok ? { notice: { tone: outcome.tone, text: outcome.text } } : { error: outcome.text };
+  }
+  return {};
+}
+
+function useArchivedProjectHistory(projectId: string, controller: ProjectsController) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
-  const [stopNotice, setStopNotice] = useState<{ tone: Tone; text: string }>();
-  const [stoppingKeys, setStoppingKeys] = useState<ReadonlySet<string>>(() => new Set());
-  const stoppingRef = useRef(new Set<string>());
-  const aliveRef = useRef(true);
-
-  const projectId = project.project.id;
-
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => {
-      aliveRef.current = false;
-    };
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -477,6 +942,33 @@ function ArchivedHistoryInspector({
     };
   }, [projectId, controller]);
 
+  return { runs, loading, error, setError };
+}
+
+/** 单个已归档项目的只读历史与活跃执行监督面板。 */
+function ArchivedHistoryInspector({
+  project,
+  activeResources,
+  controller,
+}: {
+  project: ProjectView;
+  activeResources: ProjectActiveResource[];
+  controller: ProjectsController;
+}) {
+  const projectId = project.project.id;
+  const { runs, loading, error, setError } = useArchivedProjectHistory(projectId, controller);
+  const [stopNotice, setStopNotice] = useState<{ tone: Tone; text: string }>();
+  const [stoppingKeys, setStoppingKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const stoppingRef = useRef(new Set<string>());
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
   async function stopResource(resource: ProjectActiveResource) {
     const action = archivedResourceActions(resource);
     const resourceKey = `${resource.kind}:${resource.id}`;
@@ -486,19 +978,10 @@ function ArchivedHistoryInspector({
     setError(undefined);
     setStopNotice(undefined);
     try {
-      if (action.stopKind === 'run') {
-        const answer = await invoke<StopAnswer>('stop_run', { runId: resource.id });
-        if (!aliveRef.current) return;
-        const outcome = archivedRunStopResult(resource.label, answer);
-        setStopNotice({ tone: outcome.tone, text: outcome.text });
-      } else if (action.stopKind === 'terminal') {
-        const answer = await invoke<TerminalAnswer>('stop_terminal', { instanceId: resource.id });
-        if (!aliveRef.current) return;
-        const outcome = archivedTerminalStopResult(resource.label, answer);
-        if (!outcome.ok) setError(outcome.text);
-        else setStopNotice({ tone: outcome.tone, text: outcome.text });
-      }
+      const result = await executeArchivedResourceStop(resource, action.stopKind);
       if (!aliveRef.current) return;
+      if (result.error) setError(result.error);
+      if (result.notice) setStopNotice(result.notice);
       await controller.refreshArchivedResources(projectId);
     } catch (err) {
       if (aliveRef.current) setError(`停止执行失败：${String(err)}`);
@@ -521,88 +1004,109 @@ function ArchivedHistoryInspector({
           {stopNotice.text}
         </p>
       )}
+      <ArchivedWorkspacesList workspaces={project.workspaces} />
+      <ArchivedActiveResourcesList
+        activeResources={activeResources}
+        stoppingKeys={stoppingKeys}
+        onStop={(resource) => void stopResource(resource)}
+      />
+      <ArchivedRunsList loading={loading} runs={runs} />
+    </div>
+  );
+}
 
-      <div>
-        <p className="font-medium text-primary">已登记工作目录（{project.workspaces.length}）</p>
-        <ul className="mt-1 flex flex-col gap-1">
-          {project.workspaces.map((ws) => {
-            const dir = describeDirectory(ws.directory);
+function ArchivedWorkspacesList({ workspaces }: { workspaces: ProjectView['workspaces'] }) {
+  return (
+    <div>
+      <p className="font-medium text-primary">已登记工作目录（{workspaces.length}）</p>
+      <ul className="mt-1 flex flex-col gap-1">
+        {workspaces.map((ws) => {
+          const dir = describeDirectory(ws.directory);
+          return (
+            <li key={ws.workspace.id} className="flex flex-col rounded bg-base px-2 py-1">
+              <span className="break-all font-mono text-primary">{ws.workspace.rootPath}</span>
+              <span className={TONE_TEXT[dir.tone]}>{dir.label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function ArchivedActiveResourcesList({
+  activeResources,
+  stoppingKeys,
+  onStop,
+}: {
+  activeResources: ProjectActiveResource[];
+  stoppingKeys: ReadonlySet<string>;
+  onStop: (resource: ProjectActiveResource) => void;
+}) {
+  if (activeResources.length === 0) return null;
+  return (
+    <div>
+      <p className="font-medium text-active">仍在活动的执行（{activeResources.length}）</p>
+      <p className="text-muted">{ARCHIVE_CONTINUES_NOTE}</p>
+      <ul className="mt-1 flex flex-col gap-1">
+        {activeResources.map((resource) => {
+          const action = archivedResourceActions(resource);
+          const resourceKey = `${resource.kind}:${resource.id}`;
+          const stopping = stoppingKeys.has(resourceKey);
+          return (
+            <li key={resourceKey} className="flex flex-col gap-1 rounded border border-line bg-base p-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-primary">
+                  {ACTIVE_RESOURCE_KIND_LABEL[resource.kind]} · {resource.label}
+                </span>
+                {action.canStop && (
+                  <button type="button" disabled={stopping} onClick={() => onStop(resource)} className={BUTTON}>
+                    {stopping ? '停止中…' : '停止'}
+                  </button>
+                )}
+              </div>
+              <span className="text-muted">{resource.detail}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function ArchivedRunsList({ loading, runs }: { loading: boolean; runs: RunSummary[] }) {
+  return (
+    <div>
+      <p className="font-medium text-primary">历史会话与 Run（只读）</p>
+      {loading ? (
+        <p className="mt-1 text-muted">正在读取历史记录…</p>
+      ) : runs.length === 0 ? (
+        <p className="mt-1 text-muted">暂无历史 Run 记录。</p>
+      ) : (
+        <ul className="mt-1 flex max-h-[200px] flex-col gap-1 overflow-auto">
+          {runs.map((run) => {
+            const row = archivedRunRow(run);
             return (
-              <li key={ws.workspace.id} className="flex flex-col rounded bg-base px-2 py-1">
-                <span className="break-all font-mono text-primary">{ws.workspace.rootPath}</span>
-                <span className={TONE_TEXT[dir.tone]}>{dir.label}</span>
+              <li key={row.id} className="flex flex-col gap-0.5 rounded bg-base px-2 py-1.5">
+                <span className="break-all font-medium text-primary">{row.input}</span>
+                <span className="flex flex-wrap items-center gap-2 text-muted">
+                  <span className={TONE_TEXT[row.tone]}>{row.statusLabel}</span>
+                  <span>{row.turnLabel}</span>
+                  <span className="rounded border border-line bg-subtle px-1 py-0.5 font-mono text-[10px] text-body">
+                    {row.workspaceLabel}
+                  </span>
+                  {row.removedBadge && (
+                    <span className="rounded border border-line bg-subtle px-1 py-0.5 text-[10px] font-medium text-active">
+                      {row.removedBadge}
+                    </span>
+                  )}
+                  <span>{row.acceptedAtText}</span>
+                </span>
               </li>
             );
           })}
         </ul>
-      </div>
-
-      {activeResources.length > 0 && (
-        <div>
-          <p className="font-medium text-active">仍在活动的执行（{activeResources.length}）</p>
-          <p className="text-muted">{ARCHIVE_CONTINUES_NOTE}</p>
-          <ul className="mt-1 flex flex-col gap-1">
-            {activeResources.map((resource) => {
-              const action = archivedResourceActions(resource);
-              const resourceKey = `${resource.kind}:${resource.id}`;
-              const stopping = stoppingKeys.has(resourceKey);
-              return (
-                <li key={resourceKey} className="flex flex-col gap-1 rounded border border-line bg-base p-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-primary">
-                      {ACTIVE_RESOURCE_KIND_LABEL[resource.kind]} · {resource.label}
-                    </span>
-                    {action.canStop && (
-                      <button
-                        type="button"
-                        disabled={stopping}
-                        onClick={() => void stopResource(resource)}
-                        className={BUTTON}
-                      >
-                        {stopping ? '停止中…' : '停止'}
-                      </button>
-                    )}
-                  </div>
-                  <span className="text-muted">{resource.detail}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
       )}
-
-      <div>
-        <p className="font-medium text-primary">历史会话与 Run（只读）</p>
-        {loading ? (
-          <p className="mt-1 text-muted">正在读取历史记录…</p>
-        ) : runs.length === 0 ? (
-          <p className="mt-1 text-muted">暂无历史 Run 记录。</p>
-        ) : (
-          <ul className="mt-1 flex max-h-[200px] flex-col gap-1 overflow-auto">
-            {runs.map((run) => {
-              const row = archivedRunRow(run);
-              return (
-                <li key={row.id} className="flex flex-col gap-0.5 rounded bg-base px-2 py-1.5">
-                  <span className="break-all font-medium text-primary">{row.input}</span>
-                  <span className="flex flex-wrap items-center gap-2 text-muted">
-                    <span className={TONE_TEXT[row.tone]}>{row.statusLabel}</span>
-                    <span>{row.turnLabel}</span>
-                    <span className="rounded border border-line bg-subtle px-1 py-0.5 font-mono text-[10px] text-body">
-                      {row.workspaceLabel}
-                    </span>
-                    {row.removedBadge && (
-                      <span className="rounded border border-line bg-subtle px-1 py-0.5 text-[10px] font-medium text-active">
-                        {row.removedBadge}
-                      </span>
-                    )}
-                    <span>{row.acceptedAtText}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }

@@ -1,0 +1,145 @@
+TAP version 13
+# Subtest: fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors
+ok 1 - fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors
+  ---
+  duration_ms: 0.861042
+  type: 'test'
+  ...
+# Subtest: surfaces current run detail error and suppresses emissions after cancel
+ok 2 - surfaces current run detail error and suppresses emissions after cancel
+  ---
+  duration_ms: 0.193583
+  type: 'test'
+  ...
+# Subtest: exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions
+ok 3 - exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions
+  ---
+  duration_ms: 1.216791
+  type: 'test'
+  ...
+# Subtest: A -> B project switch immediately isolates state and drops late A page responses and late A errors
+ok 4 - A -> B project switch immediately isolates state and drops late A page responses and late A errors
+  ---
+  duration_ms: 0.503042
+  type: 'test'
+  ...
+# Subtest: surfaces current-scope reread/loadMore errors, ignores no-op scope calls, and suppresses emissions after cancel
+ok 5 - surfaces current-scope reread/loadMore errors, ignores no-op scope calls, and suppresses emissions after cancel
+  ---
+  duration_ms: 0.4425
+  type: 'test'
+  ...
+# Subtest: three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent
+ok 6 - three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent
+  ---
+  duration_ms: 0.926125
+  type: 'test'
+  ...
+# Subtest: + 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly
+not ok 7 - + 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly
+  ---
+  duration_ms: 0.575167
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-164-9620b649/apps/desktop/src/runs/runSelection.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    must isolate old run detail so turnContextView.resetTaskSelection keeping picked.run cannot leak old detail into blank composer
+    + actual - expected
+    
+    + 'r-old'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'r-old'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-164-9620b649/apps/desktop/src/runs/runSelection.test.ts:133:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame
+ok 8 - switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame
+  ---
+  duration_ms: 0.121709
+  type: 'test'
+  ...
+# Subtest: applyPickedInState infers session from loaded runs, supports workspace-only scope, deduplicates loaded pendingAccepted, and summarizes draft states
+ok 9 - applyPickedInState infers session from loaded runs, supports workspace-only scope, deduplicates loaded pendingAccepted, and summarizes draft states
+  ---
+  duration_ms: 0.271375
+  type: 'test'
+  ...
+# Subtest: groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects
+ok 10 - groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects
+  ---
+  duration_ms: 1.192
+  type: 'test'
+  ...
+# Subtest: 100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions
+ok 11 - 100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions
+  ---
+  duration_ms: 0.523125
+  type: 'test'
+  ...
+# Subtest: contentClearedAt !== null erases both session title and preview without leaking raw input or output
+ok 12 - contentClearedAt !== null erases both session title and preview without leaking raw input or output
+  ---
+  duration_ms: 0.129833
+  type: 'test'
+  ...
+# Subtest: just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload
+ok 13 - just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload
+  ---
+  duration_ms: 0.159459
+  type: 'test'
+  ...
+# Subtest: status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels
+ok 14 - status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels
+  ---
+  duration_ms: 0.250625
+  type: 'test'
+  ...
+# Subtest: soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata
+ok 15 - soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata
+  ---
+  duration_ms: 0.098416
+  type: 'test'
+  ...
+# Subtest: covers pausing, live stopRequest, aborted, combined pendingApproval + paused/stopPending secondary labels, and fallback edge cases
+ok 16 - covers pausing, live stopRequest, aborted, combined pendingApproval + paused/stopPending secondary labels, and fallback edge cases
+  ---
+  duration_ms: 7.12425
+  type: 'test'
+  ...
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 17 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.808792
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 18 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.346666
+  type: 'test'
+  ...
+# Subtest: useRunHost and RunsPanel wire shared persistent host, event subscriptions, and immediate accepted-run recording
+ok 19 - useRunHost and RunsPanel wire shared persistent host, event subscriptions, and immediate accepted-run recording
+  ---
+  duration_ms: 2.46275
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 18
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124.015667

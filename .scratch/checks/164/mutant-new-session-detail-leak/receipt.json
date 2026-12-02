@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-164-9620b649",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/164-shared-run-host-and-session-tree"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T20:38:47.904Z",
+  "finishedAt": "2026-12-02T20:38:48.063Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/runDetailController.test.ts",
+      "apps/desktop/src/runs/runListController.test.ts",
+      "apps/desktop/src/runs/runSelection.test.ts",
+      "apps/desktop/src/runs/sessionTree.test.ts",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "apps/desktop/src/runs",
+      "apps/desktop/src/ProjectSidebar.tsx",
+      "apps/desktop/src/RunsPanel.tsx"
+    ],
+    "expectedTests": [
+      "fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors",
+      "surfaces current run detail error and suppresses emissions after cancel",
+      "exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions",
+      "A -> B project switch immediately isolates state and drops late A page responses and late A errors",
+      "surfaces current-scope reread/loadMore errors, ignores no-op scope calls, and suppresses emissions after cancel",
+      "three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent",
+      "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly",
+      "switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame",
+      "applyPickedInState infers session from loaded runs, supports workspace-only scope, deduplicates loaded pendingAccepted, and summarizes draft states",
+      "groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects",
+      "100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions",
+      "contentClearedAt !== null erases both session title and preview without leaking raw input or output",
+      "just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload",
+      "status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels",
+      "soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata",
+      "covers pausing, live stopRequest, aborted, combined pendingApproval + paused/stopPending secondary labels, and fallback edge cases",
+      "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items",
+      "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer",
+      "useRunHost and RunsPanel wire shared persistent host, event subscriptions, and immediate accepted-run recording"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecars/node; ticket #164 full runs suite"
+  },
+  "inputs": {
+    "apps/desktop/src/ProjectSidebar.tsx": "c0f4aa70b3bac1c421b403d122bb53636bdcbb6151b239017a2012b98237509d",
+    "apps/desktop/src/runs/index.ts": "72a174d8bef94e940ca8b4ee79b789a8d06f4b54f96f6fe5423166e3c88ec3d3",
+    "apps/desktop/src/runs/runDetailController.test.ts": "0545bd2267eed9bcdffaf3cc5d8542359fb7cdb4fefcd8cebd7dfeb55b01b62a",
+    "apps/desktop/src/runs/runDetailController.ts": "990f9c4b8ddc68abcd0554e3d4a5f4230fd2c2812a26c7f175d7d32c292087ae",
+    "apps/desktop/src/runs/runListController.test.ts": "5c81756fdf4eaba0e2afb2499ef9ac28bac2b13dd8522f82eedc5de68f861117",
+    "apps/desktop/src/runs/runListController.ts": "ed84b92891a00fc7ff4ea742e7c4d6c1316766ffa35ef74752d2d0dc2a78608e",
+    "apps/desktop/src/runs/runs.css": "a0715935b827ceafb77128780e3b265a68677c8e9c1748a8383823217fcf67a7",
+    "apps/desktop/src/runs/runSelection.test.ts": "8fc949c15ae95a837a243da0b2ef021ad910350770a2af32079f819318354920",
+    "apps/desktop/src/runs/runSelection.ts": "03478455ff9f9211cd9796e3bfde29654337ce45eb4c8d4a83f7b8bdfce626a3",
+    "apps/desktop/src/runs/sessionTree.test.ts": "19de9d139a7f478a7e5911022d7a4b969428b571c59c76c4d564e8759c350bb8",
+    "apps/desktop/src/runs/sessionTree.ts": "6206275cbe3e9cb5c807253216fbd85825930974d22f9a29b9a33142f6db4844",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "cb566ce125dcb3dd7d66cb5cad434fe0eaf89075988bf0d97555069438b0e940",
+    "apps/desktop/src/runs/sidebarFooter.ts": "c126d4ac358e7fbf0a5628193e776e72f3e5b0b24d50768fc6bd44fdbb931804",
+    "apps/desktop/src/runs/useRunHost.ts": "6d3b0ccff2538cb74a23edd842e5a1f8b060f0b0e94255e3c5c3071527e7a918",
+    "apps/desktop/src/RunsPanel.tsx": "d6076478f817280f74a3cdadea6ac49fcbee31355a49cfa14488dd94a33bdaf9"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/ProjectSidebar.tsx": "c0f4aa70b3bac1c421b403d122bb53636bdcbb6151b239017a2012b98237509d",
+    "apps/desktop/src/runs/index.ts": "72a174d8bef94e940ca8b4ee79b789a8d06f4b54f96f6fe5423166e3c88ec3d3",
+    "apps/desktop/src/runs/runDetailController.test.ts": "0545bd2267eed9bcdffaf3cc5d8542359fb7cdb4fefcd8cebd7dfeb55b01b62a",
+    "apps/desktop/src/runs/runDetailController.ts": "990f9c4b8ddc68abcd0554e3d4a5f4230fd2c2812a26c7f175d7d32c292087ae",
+    "apps/desktop/src/runs/runListController.test.ts": "5c81756fdf4eaba0e2afb2499ef9ac28bac2b13dd8522f82eedc5de68f861117",
+    "apps/desktop/src/runs/runListController.ts": "ed84b92891a00fc7ff4ea742e7c4d6c1316766ffa35ef74752d2d0dc2a78608e",
+    "apps/desktop/src/runs/runs.css": "a0715935b827ceafb77128780e3b265a68677c8e9c1748a8383823217fcf67a7",
+    "apps/desktop/src/runs/runSelection.test.ts": "8fc949c15ae95a837a243da0b2ef021ad910350770a2af32079f819318354920",
+    "apps/desktop/src/runs/runSelection.ts": "03478455ff9f9211cd9796e3bfde29654337ce45eb4c8d4a83f7b8bdfce626a3",
+    "apps/desktop/src/runs/sessionTree.test.ts": "19de9d139a7f478a7e5911022d7a4b969428b571c59c76c4d564e8759c350bb8",
+    "apps/desktop/src/runs/sessionTree.ts": "6206275cbe3e9cb5c807253216fbd85825930974d22f9a29b9a33142f6db4844",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "cb566ce125dcb3dd7d66cb5cad434fe0eaf89075988bf0d97555069438b0e940",
+    "apps/desktop/src/runs/sidebarFooter.ts": "c126d4ac358e7fbf0a5628193e776e72f3e5b0b24d50768fc6bd44fdbb931804",
+    "apps/desktop/src/runs/useRunHost.ts": "6d3b0ccff2538cb74a23edd842e5a1f8b060f0b0e94255e3c5c3071527e7a918",
+    "apps/desktop/src/RunsPanel.tsx": "d6076478f817280f74a3cdadea6ac49fcbee31355a49cfa14488dd94a33bdaf9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors": "passed",
+    "surfaces current run detail error and suppresses emissions after cancel": "passed",
+    "exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions": "passed",
+    "A -> B project switch immediately isolates state and drops late A page responses and late A errors": "passed",
+    "surfaces current-scope reread/loadMore errors, ignores no-op scope calls, and suppresses emissions after cancel": "passed",
+    "three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent": "passed",
+    "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly": "failed",
+    "switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame": "passed",
+    "applyPickedInState infers session from loaded runs, supports workspace-only scope, deduplicates loaded pendingAccepted, and summarizes draft states": "passed",
+    "groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects": "passed",
+    "100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions": "passed",
+    "contentClearedAt !== null erases both session title and preview without leaking raw input or output": "passed",
+    "just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload": "passed",
+    "status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels": "passed",
+    "soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata": "passed",
+    "covers pausing, live stopRequest, aborted, combined pendingApproval + paused/stopPending secondary labels, and fallback edge cases": "passed",
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost and RunsPanel wire shared persistent host, event subscriptions, and immediate accepted-run recording": "passed"
+  },
+  "artifacts": {
+    "plan.json": "6902d783892dab3d874f4bd8ba07a35902fe2d2b62582d7077b3a4bba8dfa924",
+    "stdout.txt": "5ddd323f1f80bdd3d35a87d17ba598f800b2a599c289fd9f6f3de40b3c467ce9",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
