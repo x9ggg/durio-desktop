@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281",
+  "git": {
+    "head": "8da784a74f527fd633d1177d200dfc3655dd5e8b",
+    "branch": "ticket/162-ui-primitives-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T17:56:54.262Z",
+  "finishedAt": "2026-12-02T17:56:54.390Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/ui/cx.ts",
+      "apps/desktop/src/ui/icons.ts",
+      "apps/desktop/src/ui/dialogLifecycle.ts",
+      "apps/desktop/src/ui/segmentedNav.ts",
+      "apps/desktop/src/ui/IconButton.tsx",
+      "apps/desktop/src/ui/Dialog.tsx",
+      "apps/desktop/src/ui/StatusDot.tsx",
+      "apps/desktop/src/ui/index.ts",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "expectedTests": [
+      "cx joins truthy class tokens cleanly",
+      "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains",
+      "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger",
+      "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End",
+      "UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; Durio UI primitives logic & contracts GREEN"
+  },
+  "inputs": {
+    "apps/desktop/src/ui/cx.ts": "a1d2ae2583c03625ce8721ab75f7660651fe710b517348e5fb32ecc07caef996",
+    "apps/desktop/src/ui/Dialog.tsx": "319949e59deb42ff23231f7039018ac63b0311b095493ab06651d9a9687749d2",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "d0dbf3dfc9f246e19076dcc1f3e60131bcc9b8f1256dd3165f3471efcf180f02",
+    "apps/desktop/src/ui/IconButton.tsx": "f1b6131e6856b387e30e4d0c64ee4b67c4cf73c06362dcabac8032234839be67",
+    "apps/desktop/src/ui/icons.ts": "cf5124a8e351b696fb885255f975554dcf894819c24952e9ec051d885ef8bae7",
+    "apps/desktop/src/ui/index.ts": "bd21155cbe826982d6afffacaae9d8327d8d4513f9de1b5a4b56874d1fa44032",
+    "apps/desktop/src/ui/segmentedNav.ts": "62df64175f56b4ca6c314b09f36b6162b8bdd2c39b552f37bd2983077be6a0a1",
+    "apps/desktop/src/ui/StatusDot.tsx": "5e54ecf12640ec7094506649da8cff63d5044a371923cd2401f91f03284a280d",
+    "apps/desktop/src/ui/ui.test.ts": "fd385c6d8d398fbcb352bc814523899c505c14962776002a3fa3d5bdff2e9bfc"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/ui/cx.ts": "a1d2ae2583c03625ce8721ab75f7660651fe710b517348e5fb32ecc07caef996",
+    "apps/desktop/src/ui/Dialog.tsx": "319949e59deb42ff23231f7039018ac63b0311b095493ab06651d9a9687749d2",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "d0dbf3dfc9f246e19076dcc1f3e60131bcc9b8f1256dd3165f3471efcf180f02",
+    "apps/desktop/src/ui/IconButton.tsx": "f1b6131e6856b387e30e4d0c64ee4b67c4cf73c06362dcabac8032234839be67",
+    "apps/desktop/src/ui/icons.ts": "cf5124a8e351b696fb885255f975554dcf894819c24952e9ec051d885ef8bae7",
+    "apps/desktop/src/ui/index.ts": "bd21155cbe826982d6afffacaae9d8327d8d4513f9de1b5a4b56874d1fa44032",
+    "apps/desktop/src/ui/segmentedNav.ts": "62df64175f56b4ca6c314b09f36b6162b8bdd2c39b552f37bd2983077be6a0a1",
+    "apps/desktop/src/ui/StatusDot.tsx": "5e54ecf12640ec7094506649da8cff63d5044a371923cd2401f91f03284a280d",
+    "apps/desktop/src/ui/ui.test.ts": "fd385c6d8d398fbcb352bc814523899c505c14962776002a3fa3d5bdff2e9bfc"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "cx joins truthy class tokens cleanly": "passed",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains": "passed",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger": "passed",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End": "passed",
+    "UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity": "passed"
+  },
+  "artifacts": {
+    "plan.json": "59d9e15dd277628a858576b96ca92b28c5d1dbf45ad6e673ed905db8daf2f7d2",
+    "stdout.txt": "27a26f67a03f6cf056cac41f9f48e687ee8763e7c3d5cab7020244bbe3b66fdf",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

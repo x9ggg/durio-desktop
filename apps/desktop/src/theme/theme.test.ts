@@ -146,6 +146,7 @@ test('effective theme resolution, document attribute override, and host window t
   assert.equal(toHostWindowTheme('dark'), 'dark');
 
   const fake = createFakeRoot();
+  applyDocumentTheme('dark', null);
   applyDocumentTheme('dark', fake.root);
   assert.equal(fake.getAttr(), 'dark');
   applyDocumentTheme('light', fake.root);
@@ -155,6 +156,7 @@ test('effective theme resolution, document attribute override, and host window t
   assert.deepEqual(fake.calls.at(-1), ['remove', 'data-theme']);
 
   const hostCalls: HostWindowTheme[] = [];
+  await syncHostWindowTheme('system', null);
   await syncHostWindowTheme('system', (value) => {
     hostCalls.push(value);
   });
@@ -194,9 +196,10 @@ test('theme controller initializes synchronously, follows matchMedia only in sys
   assert.deepEqual(hostThemes, [null]);
   assert.equal(media.listenerCount(), 1);
 
-  // Calling init twice is idempotent and does not attach duplicate listeners.
+  // Calling init twice is idempotent: no duplicate listeners or duplicate host theme sync.
   controller.init();
   assert.equal(media.listenerCount(), 1);
+  assert.equal(hostThemes.length, 1);
 
   // In system mode, OS dark-mode switch updates effective theme and notifies subscribers.
   media.emit(true);
@@ -211,6 +214,7 @@ test('theme controller initializes synchronously, follows matchMedia only in sys
   assert.equal(hostThemes.at(-1), 'light');
 
   const countBeforeFlip = seen.length;
+  controller.setPreference('light');
   media.emit(false);
   media.emit(true);
   assert.equal(seen.length, countBeforeFlip);
@@ -227,6 +231,17 @@ test('theme controller initializes synchronously, follows matchMedia only in sys
   assert.equal(media.listenerCount(), 0);
   media.emit(false);
   assert.deepEqual(controller.getState(), { preference: 'system', effective: 'dark' });
+
+  // After dispose(), init() can re-initialize and re-attach the media query listener.
+  controller.init();
+  assert.equal(media.listenerCount(), 1);
+  controller.dispose();
+
+  // Without DOM/browser globals (Node/headless), default controller safely falls back to system/light.
+  const headless = createThemeController();
+  assert.deepEqual(headless.init(), { preference: 'system', effective: 'light' });
+  assert.deepEqual(headless.setPreference('dark'), { preference: 'dark', effective: 'dark' });
+  headless.dispose();
 });
 
 test('Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once', () => {

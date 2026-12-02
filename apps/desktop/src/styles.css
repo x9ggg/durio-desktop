@@ -270,7 +270,9 @@ body {
 .du-seg {
   display: inline-flex;
   gap: 2px;
+  margin: 0;
   padding: 2px;
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--bg-hover);
 }

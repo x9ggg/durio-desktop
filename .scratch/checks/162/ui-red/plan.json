@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/ui/ui.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/ui/cx.ts",
+    "apps/desktop/src/ui/icons.ts",
+    "apps/desktop/src/ui/dialogLifecycle.ts",
+    "apps/desktop/src/ui/segmentedNav.ts",
+    "apps/desktop/src/ui/ui.test.ts"
+  ],
+  "expectedTests": [
+    "cx joins truthy class tokens cleanly",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; Durio UI primitives logic RED"
+}

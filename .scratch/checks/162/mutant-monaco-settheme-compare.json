@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/.scratch/checks/162/theme-green/receipt.json",
+    "sha256": "789c561c72dbe016600437d54eb86f00027ce3bca8bf88d9184b3ddd172df293"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281/.scratch/checks/162/mutant-monaco-settheme/receipt.json",
+    "sha256": "f5690456bc21fb3c95d9dd0d7232fcaf9a701b855e9563e6809e7166a2aa136d"
+  },
+  "actualChanges": [
+    "apps/desktop/src/theme/monacoTheme.ts"
+  ],
+  "failureContains": [
+    "durio-light"
+  ],
+  "killedBy": [
+    "Monaco theme factory matches tokens.css Custard/Husk palette and defines each theme at most once"
+  ]
+}

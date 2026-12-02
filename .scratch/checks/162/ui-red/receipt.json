@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-162-347f8281",
+  "git": {
+    "head": "8da784a74f527fd633d1177d200dfc3655dd5e8b",
+    "branch": "ticket/162-ui-primitives-theme"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T17:46:16.298Z",
+  "finishedAt": "2026-12-02T17:46:16.410Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/ui/cx.ts",
+      "apps/desktop/src/ui/icons.ts",
+      "apps/desktop/src/ui/dialogLifecycle.ts",
+      "apps/desktop/src/ui/segmentedNav.ts",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "expectedTests": [
+      "cx joins truthy class tokens cleanly",
+      "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains",
+      "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger",
+      "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; Durio UI primitives logic RED"
+  },
+  "inputs": {
+    "apps/desktop/src/ui/cx.ts": "873784566e82baddb095ddf4cc8eaf5658c4abaed0304841f6fd30629621df13",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "746ec7e6956293cd63a501ad4ff177fcb7b00507dfcb54dc71d6e4e2e40c3896",
+    "apps/desktop/src/ui/icons.ts": "c66204d22258b46421583bd0b02990f472bef54dc48dcac4bd36e9db5998494c",
+    "apps/desktop/src/ui/segmentedNav.ts": "419c16fb886ad648c3e9914dbb8098c6626564db07f2edcde4a4552c0980854f",
+    "apps/desktop/src/ui/ui.test.ts": "f99d3baec63d8dbcda21c4c8cf5348865962d9c3fda74f51853e6e8dbf539717"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/ui/cx.ts": "873784566e82baddb095ddf4cc8eaf5658c4abaed0304841f6fd30629621df13",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "746ec7e6956293cd63a501ad4ff177fcb7b00507dfcb54dc71d6e4e2e40c3896",
+    "apps/desktop/src/ui/icons.ts": "c66204d22258b46421583bd0b02990f472bef54dc48dcac4bd36e9db5998494c",
+    "apps/desktop/src/ui/segmentedNav.ts": "419c16fb886ad648c3e9914dbb8098c6626564db07f2edcde4a4552c0980854f",
+    "apps/desktop/src/ui/ui.test.ts": "f99d3baec63d8dbcda21c4c8cf5348865962d9c3fda74f51853e6e8dbf539717"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "cx joins truthy class tokens cleanly": "failed",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains": "failed",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger": "failed",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End": "failed"
+  },
+  "artifacts": {
+    "plan.json": "a272e0d8eaedb5820f068ecbabdd1dcbc86961d2c18f972b76d87e3c2b640cd7",
+    "stdout.txt": "78f043d9ece27b6fa43ac85519712b7a24f5c65c0015d7e8538c41e8d9406f2b",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
