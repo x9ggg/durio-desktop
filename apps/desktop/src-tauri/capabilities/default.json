@@ -1,7 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "主窗口只需 core 事件监听与窗口标题同步；业务能力全部经宿主自定义命令。",
+  "description": "主窗口只需 core 事件监听、窗口标题同步、Overlay 顶栏拖拽与原生主题同步；业务能力全部经宿主自定义命令。",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-set-title"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-theme"
+  ]
 }
