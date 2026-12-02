@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-164-9620b649/.scratch/checks/164/green-runs-v2/receipt.json",
+    "sha256": "31b31caf4ff28890ebf47e54791fa2993a16c9fa63e3a5df8f8df29665fb60c1"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-164-9620b649/.scratch/checks/164/mutant-new-session-detail-leak-v2/receipt.json",
+    "sha256": "ec13b4624f79a2d2879fb5b4b912e4bd8d505c4d9987367a3a5b36d4e0cf0ddd"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runs/runSelection.ts"
+  ],
+  "failureContains": [
+    "must isolate old run detail so turnContextView.resetTaskSelection keeping picked.run cannot leak old detail into blank composer"
+  ],
+  "killedBy": [
+    "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly"
+  ]
+}

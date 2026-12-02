@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-imp-164-9620b649",
+  "git": {
+    "head": "2c85be0d6dcf8a076ea3b2cf81b39b969d5e76e7",
+    "branch": "ticket/164-shared-run-host-and-session-tree"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T19:39:39.674Z",
+  "finishedAt": "2026-12-02T19:39:39.801Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/sessionTree.test.ts",
+      "apps/desktop/src/runs/runListController.test.ts",
+      "apps/desktop/src/runs/runSelection.test.ts",
+      "apps/desktop/src/runs/runDetailController.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/runs/sessionTree.ts",
+      "apps/desktop/src/runs/sessionTree.test.ts",
+      "apps/desktop/src/runs/runListController.ts",
+      "apps/desktop/src/runs/runListController.test.ts",
+      "apps/desktop/src/runs/runSelection.ts",
+      "apps/desktop/src/runs/runSelection.test.ts",
+      "apps/desktop/src/runs/runDetailController.ts",
+      "apps/desktop/src/runs/runDetailController.test.ts"
+    ],
+    "expectedTests": [
+      "groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects",
+      "100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions",
+      "contentClearedAt !== null erases both session title and preview without leaking raw input or output",
+      "just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload",
+      "status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels",
+      "soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata",
+      "exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions",
+      "A -> B project switch immediately isolates state and drops late A page responses and late A errors",
+      "three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent",
+      "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly",
+      "switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame",
+      "fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecars/node; pure TS unit tests (RED phase before implementation)"
+  },
+  "inputs": {
+    "apps/desktop/src/runs/runDetailController.test.ts": "890d1ce9d65f60ef8c0a989b5808375d2abd86033edf171845f6a5e48dd8660b",
+    "apps/desktop/src/runs/runDetailController.ts": "f23ef565bd1a89cff1cfdf8a5dfdccbaffddbe059a2b624a1b5b45a3920becd8",
+    "apps/desktop/src/runs/runListController.test.ts": "f14faadafa4d8e5a7e955382769e7a195352969cbef00137ccdf1aea3632dfa3",
+    "apps/desktop/src/runs/runListController.ts": "fad297a5e956163ed9ab48ce91e4f0dee08a0ac971a2fd76e3ae1a682d821e7f",
+    "apps/desktop/src/runs/runSelection.test.ts": "b92c2aa46a06d0bfd8f1d72999677fe7ea8ee4d966b80cd26cafd0e86cfd2ce5",
+    "apps/desktop/src/runs/runSelection.ts": "4b6c2180a28d14d4742dacb500b965e6cd93923d6327e1d498b93195859711ca",
+    "apps/desktop/src/runs/sessionTree.test.ts": "5d0f1813442b6b63ff35eeb11ee926934b524011d9fc8c9c6073b70e21ac3e39",
+    "apps/desktop/src/runs/sessionTree.ts": "729df1da3fab541c0bf078573c1894cfe99bd7a51fb72639f74b739fc10fa7df"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/runs/runDetailController.test.ts": "890d1ce9d65f60ef8c0a989b5808375d2abd86033edf171845f6a5e48dd8660b",
+    "apps/desktop/src/runs/runDetailController.ts": "f23ef565bd1a89cff1cfdf8a5dfdccbaffddbe059a2b624a1b5b45a3920becd8",
+    "apps/desktop/src/runs/runListController.test.ts": "f14faadafa4d8e5a7e955382769e7a195352969cbef00137ccdf1aea3632dfa3",
+    "apps/desktop/src/runs/runListController.ts": "fad297a5e956163ed9ab48ce91e4f0dee08a0ac971a2fd76e3ae1a682d821e7f",
+    "apps/desktop/src/runs/runSelection.test.ts": "b92c2aa46a06d0bfd8f1d72999677fe7ea8ee4d966b80cd26cafd0e86cfd2ce5",
+    "apps/desktop/src/runs/runSelection.ts": "4b6c2180a28d14d4742dacb500b965e6cd93923d6327e1d498b93195859711ca",
+    "apps/desktop/src/runs/sessionTree.test.ts": "5d0f1813442b6b63ff35eeb11ee926934b524011d9fc8c9c6073b70e21ac3e39",
+    "apps/desktop/src/runs/sessionTree.ts": "729df1da3fab541c0bf078573c1894cfe99bd7a51fb72639f74b739fc10fa7df"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors": "failed",
+    "exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions": "failed",
+    "A -> B project switch immediately isolates state and drops late A page responses and late A errors": "failed",
+    "three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent": "failed",
+    "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly": "failed",
+    "switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame": "passed",
+    "groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects": "failed",
+    "100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions": "failed",
+    "contentClearedAt !== null erases both session title and preview without leaking raw input or output": "failed",
+    "just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload": "failed",
+    "status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels": "failed",
+    "soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata": "failed"
+  },
+  "artifacts": {
+    "plan.json": "eb14c401ed8d1f0725ab117e17fc833a4b5396fd79cd011ea548ced1dca49a25",
+    "stdout.txt": "314c2ff49913cb2adc62b31d2d254421f2876022d514463596aca16a518e7c1e",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

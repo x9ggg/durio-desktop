@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors
+ok 1 - fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors
+  ---
+  duration_ms: 0.869541
+  type: 'test'
+  ...
+# Subtest: exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions
+ok 2 - exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions
+  ---
+  duration_ms: 1.002583
+  type: 'test'
+  ...
+# Subtest: A -> B project switch immediately isolates state and drops late A page responses and late A errors
+ok 3 - A -> B project switch immediately isolates state and drops late A page responses and late A errors
+  ---
+  duration_ms: 0.617667
+  type: 'test'
+  ...
+# Subtest: three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent
+ok 4 - three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent
+  ---
+  duration_ms: 1.006875
+  type: 'test'
+  ...
+# Subtest: + 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly
+ok 5 - + 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly
+  ---
+  duration_ms: 0.221875
+  type: 'test'
+  ...
+# Subtest: switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame
+ok 6 - switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame
+  ---
+  duration_ms: 0.107167
+  type: 'test'
+  ...
+# Subtest: groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects
+ok 7 - groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects
+  ---
+  duration_ms: 1.105708
+  type: 'test'
+  ...
+# Subtest: 100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions
+ok 8 - 100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions
+  ---
+  duration_ms: 0.471375
+  type: 'test'
+  ...
+# Subtest: contentClearedAt !== null erases both session title and preview without leaking raw input or output
+ok 9 - contentClearedAt !== null erases both session title and preview without leaking raw input or output
+  ---
+  duration_ms: 0.134792
+  type: 'test'
+  ...
+# Subtest: just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload
+ok 10 - just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload
+  ---
+  duration_ms: 0.176416
+  type: 'test'
+  ...
+# Subtest: status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels
+ok 11 - status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels
+  ---
+  duration_ms: 0.230042
+  type: 'test'
+  ...
+# Subtest: soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata
+ok 12 - soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata
+  ---
+  duration_ms: 0.1035
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114.056042

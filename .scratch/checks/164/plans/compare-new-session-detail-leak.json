@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/164/green-runs-final/receipt.json",
+  "mutant": ".scratch/checks/164/mutant-new-session-detail-leak/receipt.json",
+  "changedInputs": ["apps/desktop/src/runs/runSelection.ts"],
+  "failureContains": ["must isolate old run detail so turnContextView.resetTaskSelection keeping picked.run cannot leak old detail into blank composer"]
+}

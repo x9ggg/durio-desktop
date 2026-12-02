@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/runDetailController.test.ts",
+    "apps/desktop/src/runs/runListController.test.ts",
+    "apps/desktop/src/runs/runSelection.test.ts",
+    "apps/desktop/src/runs/sessionTree.test.ts",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src/runs",
+    "apps/desktop/src/ProjectSidebar.tsx",
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "expectedTests": [
+    "fetches run_detail only for active runId, clears immediately on undefined (+ 新会话/project switch), and drops stale results & errors",
+    "surfaces current run detail error and suppresses emissions after cancel",
+    "exposes hasMore strictly from RunPage.next !== null even when 100-Run page adds 0 new sessions",
+    "A -> B project switch immediately isolates state and drops late A page responses and late A errors",
+    "surfaces current-scope reread/loadMore errors, ignores no-op scope calls, and suppresses emissions after cancel",
+    "three selections (selectedSessionKey, selectedTaskId/targetWorkspace, tracePick) remain strictly independent",
+    "+ 新会话 enters blank composer state, clears activeDetailRunId (preventing turnContextView old run leak), and preserves draft/attachments visibly",
+    "switching from project A to project B isolates browse selection, newSession mode, task, target workspace, trace pick, and pendingAccepted on the same frame",
+    "applyPickedInState infers session from loaded runs, supports workspace-only scope, deduplicates loaded pendingAccepted, and summarizes draft states",
+    "groups current-project runs by (projectId, sessionId) ordered by latest run time DESC and isolates other projects",
+    "100-Run single long session across pagination keeps hasMore usable when new page yields 0 new sessions",
+    "contentClearedAt !== null erases both session title and preview without leaking raw input or output",
+    "just-accepted run appears immediately at top of session tree before list_runs reload and deduplicates after reload",
+    "status indicators separate pendingApproval (.du-ring-dot only from loaded detail), stopPending, paused, and running with text labels",
+    "soft-removed workspace runs remain visible in session tree with explicit removed workspace metadata",
+    "covers pausing, live stopRequest, aborted, combined pendingApproval + paused/stopPending secondary labels, and fallback edge cases",
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer",
+    "useRunHost and RunsPanel wire shared persistent host, event subscriptions, and immediate accepted-run recording"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecars/node; ticket #164 full runs suite"
+}
