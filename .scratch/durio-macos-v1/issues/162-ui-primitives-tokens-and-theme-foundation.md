@@ -3,16 +3,16 @@
 ID: 162
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
 Assignee: none
 Blocked by: none
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 从父规格 161 拆出，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 1，待用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
+Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 1，待用户接受）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 1；全规格视觉与主题底座，零 Rust／协议／Schema／runtime 依赖改动）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)（`durio-tokens.css`、`durio-bundle.css`、`durio-bundle.js`）、[二轮原型](../prototypes/28-workbench-interaction/README.md)、[票 20 Answer](20-workbench-prototype.md#answer)、[票 28 Answer](28-workbench-prototype-round-2.md#answer)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -44,13 +44,14 @@ None (can start immediately)
 
 ## Acceptance Criteria
 
-- [ ] `apps/desktop/package.json` 零新增 runtime 依赖；`crates/`、`packages/`、`apps/desktop/src-tauri/` 与既有 51 个 `*View.ts` 零改动。
-- [ ] `styles.css` 补全原型 20 语义 Token 桥接且 `font.test.ts`、`GitCommitBox.test.ts` 原样通过；`index.html` 零内联 `<script>`。
-- [ ] `apps/desktop/src/ui/` 原语库与图标组件类型完备、通过 `tsc` 与 Biome `lint:ts`，所有纯图标按钮强制携带可读 `aria-label`，原生 `<dialog>` 原语支持 `Esc` 取消与焦点返还。
-- [ ] 新增 Node 单元测试覆盖三态主题偏好读写、异常存储回退 `'system'`、有效主题随 `matchMedia` 变化、移除 `data-theme` 覆盖语义，以及 Monaco／xterm 双主题色板完整字段校验。
-- [ ] `literalInput.test.ts` 递归扫描 `src/**/*.tsx` 且对子目录中缺失 `{...LITERAL}` 的字面量输入可检出失败（经 RED/GREEN 验证），现有全部组件与新增 `src/ui/` 输入均通过。
-- [ ] 完整 `pnpm check` exit 0，既有 2,680 条用例零删除、零回退。
+- [x] `apps/desktop/package.json` 零新增 runtime 依赖；`crates/`、`packages/`、`apps/desktop/src-tauri/` 与既有 51 个 `*View.ts` 零改动。
+- [x] `styles.css` 补全原型 20 语义 Token 桥接且 `font.test.ts`、`GitCommitBox.test.ts` 原样通过；`index.html` 零内联 `<script>`。
+- [x] `apps/desktop/src/ui/` 原语库与图标组件类型完备、通过 `tsc` 与 Biome `lint:ts`，所有纯图标按钮强制携带可读 `aria-label`，原生 `<dialog>` 原语支持 `Esc` 取消与焦点返还。
+- [x] 新增 Node 单元测试覆盖三态主题偏好读写、异常存储回退 `'system'`、有效主题随 `matchMedia` 变化、移除 `data-theme` 覆盖语义，以及 Monaco／xterm 双主题色板完整字段校验。
+- [x] `literalInput.test.ts` 递归扫描 `src/**/*.tsx` 且对子目录中缺失 `{...LITERAL}` 的字面量输入可检出失败（经 RED/GREEN 验证），现有全部组件与新增 `src/ui/` 输入均通过。
+- [x] 完整 `pnpm check` exit 0，既有 2,680 条用例零删除、零回退。
 
 ## Comments
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 1，无前置阻塞），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-03，Wave 1 实现与合并（分支 `ticket/162-ui-primitives-theme` @ `d141c0647` [有序提交 `7e4a8a46d`／`8da784a74`／`d141c0647`]，合并提交 `4a470a455`，零后端／协议／Schema／runtime 依赖改动，待用户接受）：将 `literalInput.test.ts` 升级为递归 `src/**/*.tsx` 扫描与相对路径导入核查；落地 `apps/desktop/src/theme/` 纯前端三态主题底座、首绘前 `main.tsx` 同步初始化、Monaco／xterm 双主题工厂与 `styles.css` Tailwind v4 语义 Token 桥接；自建 `apps/desktop/src/ui/` 15 个 React 19 + TS strict Durio 原语与 46 个 SVG 图标并在 `App.tsx` 可见接入。证据目录 `.scratch/checks/162/`：`literal-recursive-{red,green}/receipt.json`、`theme-{red,green}/receipt.json`、`ui-{red,green}/receipt.json`、`mutant-theme-getstate/receipt.json`（`mutant-theme-getstate-compare.json` `KILLED`）与 `mutant-monaco-settheme/receipt.json`（`mutant-monaco-settheme-compare.json` `KILLED`）。质量度量：`crapper --threshold 10` 全过（32 个被测函数均 `< 10`，最高 `createThemeController = 9.0`；全部 TSX 组件 `CC <= 9`）；`dryer --threshold 0.8` 报 0 处重复；`mutator`（`monacoTheme.ts` 5/5、`dialogLifecycle.ts` 8/8、`theme.ts` 核心 24/24、`segmentedNav.ts` 非等价位点全杀，另 2 处手动 TS 对象字面量变异经 `pnpm check:evidence compare` 验证 `KILLED`）。`int/desktop-ui-shell-161` 合并树与 `d141c0647` 零差异，受禁边界 diff 为空，完整 `pnpm check` exit 0（**2,692 通过** [Desktop TS 858、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
