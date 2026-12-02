@@ -1268,3 +1268,32 @@ dialog.du-dialog::backdrop {
   padding: var(--space-4);
   box-sizing: border-box;
 }
+
+/* ---------- Right Collapsible 4-Tab Panel (320px / 440px wide, ticket 168) ---------- */
+.du-rpanel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-sidebar);
+}
+
+.du-rpanel-h {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--layout-titlebar);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+  flex: none;
+}
+
+.du-rpanel-b {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
