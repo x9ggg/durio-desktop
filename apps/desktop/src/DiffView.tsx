@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AcceptChanges, FileDiff, GitDiff, GitTreeStatus } from '@durio/protocol';
+import { useMonacoContainerLayout, useMonacoThemeSync } from './editor/monacoHost.ts';
 import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
 import { diffPane, type DiffPane } from './reviewView.ts';
 import {
@@ -17,8 +18,8 @@ import {
   type DiffOptionGroup,
   type FileComparison,
 } from './gitDiffView.ts';
-
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+import { useTheme } from './theme/index.ts';
+import { Button } from './ui/index.ts';
 
 async function readComparison(request: ComparisonRequest): Promise<DiffPane> {
   if (request.kind === 'git') return gitDiffPane(await invoke<GitDiff>('git_diff', request));
@@ -36,10 +37,11 @@ export function ComparisonPanel(props: {
   git: boolean;
   gitReady: boolean;
   status: GitTreeStatus | undefined;
+  visible?: boolean;
   accept: (request: AcceptChanges) => void;
   close: () => void;
 }) {
-  const { selection, gitReady, status } = props;
+  const { selection, gitReady, status, visible = true } = props;
   const [choice, setChoice] = useState(selection.choice);
   const [view, setView] = useState<ComparisonView>({ loading: false });
   const control = useMemo(() => followComparison(readComparison, setView), []);
@@ -53,29 +55,31 @@ export function ComparisonPanel(props: {
     setChoice(chooseDiff(choices, value, choice));
   };
   return (
-    <div className="mt-3 rounded-md border border-line p-3 text-xs">
-      <label className="flex items-center gap-2 text-body">
-        比较基线
-        <select
-          value={choice}
-          onChange={(event) => select(event.target.value)}
-          className="rounded border border-line bg-base px-2 py-1"
-        >
-          {choices.map((group) => (
-            <Options key={group.label} group={group} />
-          ))}
-        </select>
-      </label>
+    <div className="mt-3 rounded-md border border-line bg-raised p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-body">
+          比较基线
+          <select
+            value={choice}
+            onChange={(event) => select(event.target.value)}
+            className="rounded border border-line bg-base px-2 py-1 text-primary"
+          >
+            {choices.map((group) => (
+              <Options key={group.label} group={group} />
+            ))}
+          </select>
+        </label>
+        <Button size="sm" variant="ghost" icon="x" onClick={props.close}>
+          关闭 Diff
+        </Button>
+      </div>
       <p role="status" hidden={!view.loading} className="mt-2 text-muted">
         正在读取比较内容…
       </p>
       <p role="status" className="mt-2 text-err empty:hidden">
         {selectedDiffError(view, request, choice, status)}
       </p>
-      <DiffView pane={selectedDiffPane(view, request)} accept={props.accept} />
-      <button type="button" onClick={props.close} className={`${BUTTON} mt-2`}>
-        关闭 Diff
-      </button>
+      <DiffView pane={selectedDiffPane(view, request)} visible={visible} accept={props.accept} />
     </div>
   );
 }
@@ -92,8 +96,12 @@ function Options({ group }: { group: DiffOptionGroup }) {
   );
 }
 
-export function DiffView(props: { pane: DiffPane | undefined; accept: (request: AcceptChanges) => void }) {
-  const { pane } = props;
+export function DiffView(props: {
+  pane: DiffPane | undefined;
+  visible?: boolean;
+  accept: (request: AcceptChanges) => void;
+}) {
+  const { pane, visible = true } = props;
   if (!pane) return null;
   return (
     <div className="mt-3 flex flex-col gap-2 text-xs">
@@ -104,13 +112,16 @@ export function DiffView(props: { pane: DiffPane | undefined; accept: (request: 
           <li key={note}>{note}</li>
         ))}
       </ul>
-      <InlineDiffView pane={pane} accept={props.accept} />
+      <InlineDiffView pane={pane} visible={visible} accept={props.accept} />
     </div>
   );
 }
 
-function InlineDiffView(props: { pane: DiffPane; accept: (request: AcceptChanges) => void }) {
-  const { pane } = props;
+function InlineDiffView(props: { pane: DiffPane; visible: boolean; accept: (request: AcceptChanges) => void }) {
+  const { pane, visible } = props;
+  const theme = useTheme();
+  useMonacoThemeSync(theme.effective);
+
   const container = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<InlineDiff>(NO_DIFF);
   useEffect(() => {
@@ -118,27 +129,29 @@ function InlineDiffView(props: { pane: DiffPane; accept: (request: AcceptChanges
     setView(mounted);
     return mounted.dispose;
   }, [pane]);
+  useMonacoContainerLayout(container, visible && view !== NO_DIFF);
+
   return (
     <>
-      <div className="flex gap-2">
-        <button type="button" disabled={view === NO_DIFF} onClick={view.previous} className={BUTTON}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={view === NO_DIFF} onClick={view.previous}>
           上一处
-        </button>
-        <button type="button" disabled={view === NO_DIFF} onClick={view.next} className={BUTTON}>
+        </Button>
+        <Button size="sm" disabled={view === NO_DIFF} onClick={view.next}>
           下一处
-        </button>
+        </Button>
         <span className="flex-1" />
-        <button
-          type="button"
-          hidden={!pane.accept}
-          disabled={!pane.accept}
-          onClick={() => props.accept(pane.accept!)}
-          className={BUTTON}
-        >
-          接受此文件（磁盘现在的版本）
-        </button>
+        {pane.accept && (
+          <Button size="sm" variant="primary" onClick={() => props.accept(pane.accept!)}>
+            接受此文件（磁盘现在的版本）
+          </Button>
+        )}
       </div>
-      <div ref={container} data-shown={view !== NO_DIFF} className="h-72 data-[shown=false]:hidden" />
+      <div
+        ref={container}
+        data-shown={view !== NO_DIFF}
+        className="h-72 overflow-hidden rounded-md border border-line data-[shown=false]:hidden"
+      />
     </>
   );
 }
