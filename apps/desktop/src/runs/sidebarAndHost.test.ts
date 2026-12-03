@@ -120,7 +120,15 @@ test('ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycl
     floatingRunBarSrc,
     /<StatusDot\s+state=\{model\.dotState\}\s+label=\{model\.label\}\s+showLabel=\{false\}\s*\/>/,
   );
-  assert.match(chatStreamSrc, /<StatusDot\s+state=\{dotState\}\s+label=\{strip\.heading\}\s+showLabel=\{false\}\s*\/>/);
+  assert.match(
+    chatStreamSrc,
+    /<StatusDot\s+state=\{TONE_TO_DOT\[strip\.tone\]\}\s+label=\{strip\.heading\}\s+showLabel=\{false\}\s*\/>/,
+  );
+  assert.doesNotMatch(
+    chatStreamSrc,
+    /strip\.tone === 'err'/,
+    'VerificationSummaryStrip must reuse shared TONE_TO_DOT instead of hand-mapping tones',
+  );
   assert.match(
     chatStreamSrc,
     /<StatusDot\s+state=\{session\.status\.dotState\}\s+label=\{session\.status\.label\}\s+showLabel=\{false\}\s*\/>/,
@@ -292,7 +300,22 @@ test('ApprovalCard delegates ended-state display strictly to describeApproval an
     'ApprovalCard JSX must not re-judge approval.state.state; describeApproval is the single source of truth',
   );
 
-  assert.match(traceViewSrc, /reconcileTraceDetail\(/, 'TraceView must reconcile displayed detail with active filter');
+  const hostSrc = readFileSync(new URL('./useRunHost.ts', import.meta.url), 'utf8');
+  assert.match(
+    hostSrc,
+    /reconcileTraceDetail\(/,
+    'useReconciledTraceDetail must be the single site reconciling trace detail with active filter',
+  );
+  assert.doesNotMatch(
+    traceViewSrc,
+    /reconcileTraceDetail\(/,
+    'TraceView must consume already-reconciled runHost.traceActiveDetail without re-running reconcileTraceDetail',
+  );
+  assert.match(
+    traceViewSrc,
+    /detail=\{runHost\.traceActiveDetail\}/,
+    'TraceView must pass reconciled runHost.traceActiveDetail to TraceDetailPane',
+  );
   assert.match(
     traceViewSrc,
     /runHost\.traceActiveDetailRunId/,
@@ -305,7 +328,11 @@ test('ApprovalCard delegates ended-state display strictly to describeApproval an
   );
 
   const chatModelSrc = readFileSync(new URL('../chat/chatStreamModel.ts', import.meta.url), 'utf8');
-  assert.match(chatModelSrc, /workspaceDirName/, 'chatStreamModel must reuse workspaceDirName from runs/sessionTree');
+  assert.match(
+    chatModelSrc,
+    /import\s*\{[^}]*\bworkspaceDirName\b[^}]*\}\s*from\s*'\.\.\/projectView\.ts'/,
+    'chatStreamModel must import workspaceDirName directly from projectView',
+  );
   assert.doesNotMatch(
     chatModelSrc,
     /workspaceRoot\.split\('\/'\)/,

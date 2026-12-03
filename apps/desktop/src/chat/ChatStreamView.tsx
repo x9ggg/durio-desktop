@@ -20,7 +20,7 @@ import { Facts, type Buffers } from '../RunsPanel.tsx';
 import { newSessionDraftStatus, ToolRecordsList, type RunHost, type SessionSummary } from '../runs/index.ts';
 import { describeToolCall, DOT } from '../runView.ts';
 import { composerTask, type NextTurn } from '../turnContextView.ts';
-import { Button, Icon, Mark, Notice, SelectChip, StatusDot, Tag } from '../ui/index.ts';
+import { Button, Icon, Mark, Notice, SelectChip, StatusDot, TONE_TO_DOT, Tag } from '../ui/index.ts';
 import type { CurrentView } from '../workspaceView.ts';
 import { ChatComposer } from './ChatComposer.tsx';
 import {
@@ -196,8 +196,6 @@ function VerificationSummaryStrip({
   onOpenVerificationTab: () => void;
 }) {
   if (!strip.shown) return null;
-  const dotState =
-    strip.tone === 'ok' ? 'ok' : strip.tone === 'err' ? 'failed' : strip.tone === 'active' ? 'running' : 'idle';
   return (
     <button
       type="button"
@@ -207,7 +205,7 @@ function VerificationSummaryStrip({
     >
       <div className="flex min-w-0 flex-col gap-1">
         <span className="flex items-center gap-2 font-medium text-primary">
-          <StatusDot state={dotState} label={strip.heading} showLabel={false} />
+          <StatusDot state={TONE_TO_DOT[strip.tone]} label={strip.heading} showLabel={false} />
           {strip.heading}
         </span>
         {strip.gaps && <span className="text-err">{strip.gaps}</span>}

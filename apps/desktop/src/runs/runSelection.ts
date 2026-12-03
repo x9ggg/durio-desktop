@@ -1,5 +1,6 @@
-import type { RunSummary } from '@durio/protocol';
+import type { RunDetail, RunSummary } from '@durio/protocol';
 import { NO_PICK, type RunPick } from '../runListView.ts';
+import { traceFor } from '../runView.ts';
 import { inProjectScope, inWorkspace, resetTaskSelection, type Picked, type TurnDraft } from '../turnContextView.ts';
 import { sessionKey } from './sessionTree.ts';
 
@@ -245,6 +246,18 @@ function resolveTraceDetailRunId(params: {
   const selectedWorkspaceId = findRunWorkspaceId(activeDetailRunId, knownRuns, browse, picked);
   if (selectedWorkspaceId === traceWorkspaceFilter) return activeDetailRunId;
   return traceRuns.find((run) => run.workspaceId === traceWorkspaceFilter)?.id;
+}
+
+/** 严守 Trace 详情与当前工作目录筛选的一致性：Run ID 不匹配或属于被排除工作目录时一律隐藏。 */
+export function reconcileTraceDetail(
+  detail: RunDetail | null | undefined,
+  traceActiveDetailRunId: string | undefined,
+  traceWorkspaceFilter: string | null,
+): RunDetail | undefined {
+  const matched = traceFor(detail, traceActiveDetailRunId);
+  if (!matched) return undefined;
+  if (traceWorkspaceFilter !== null && matched.run.workspaceId !== traceWorkspaceFilter) return undefined;
+  return matched;
 }
 
 export function resolveRunSelection(

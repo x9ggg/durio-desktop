@@ -48,6 +48,7 @@ import {
   applyPickedInState,
   clearTransientRunsInState,
   initialRunSelectionState,
+  reconcileTraceDetail,
   recordAcceptedRunInState,
   resetTaskInState,
   resolveRunSelection,
@@ -318,11 +319,11 @@ function useReconciledTraceDetail(params: {
   const shareActiveDetail = traceActiveDetailRunId !== undefined && traceActiveDetailRunId === activeDetailRunId;
   const separateRunId = shareActiveDetail ? undefined : traceActiveDetailRunId;
   const separateState = useActiveRunDetail(separateRunId, revision);
-  const rawDetail = shareActiveDetail ? activeDetail : traceFor(separateState.detail, separateRunId);
-  const detail =
-    rawDetail && (traceWorkspaceFilter === null || rawDetail.run.workspaceId === traceWorkspaceFilter)
-      ? rawDetail
-      : undefined;
+  const detail = reconcileTraceDetail(
+    shareActiveDetail ? activeDetail : separateState.detail,
+    traceActiveDetailRunId,
+    traceWorkspaceFilter,
+  );
   const loading = shareActiveDetail ? detailState.loading : separateRunId !== undefined ? separateState.loading : false;
   const error = shareActiveDetail ? detailState.error : separateRunId !== undefined ? separateState.error : undefined;
   return { detail, loading, error };

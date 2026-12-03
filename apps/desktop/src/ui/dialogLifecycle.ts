@@ -47,23 +47,30 @@ export function restoreDialogFocus(state: DialogFocusState): boolean {
   return true;
 }
 
-/** 同步受控 `open` 状态到原生 `<dialog>`（`showModal()` / `close()`）并管理触发焦点归还。 */
+/** 同步受控 `open` 状态到原生 `<dialog>`（`showModal()` / `close()`）并管理触发焦点归还；返回配套清理函数供 `useLayoutEffect` 严格模式重挂与卸载复用。 */
 export function syncNativeDialog(
   dialog: NativeDialogLike | null,
   open: boolean,
   state: DialogFocusState,
   getActiveElement?: () => FocusableElementLike | null,
-): void {
-  if (!dialog) return;
+): () => void {
+  if (!dialog) {
+    if (!open) restoreDialogFocus(state);
+    return () => {};
+  }
   if (open) {
     if (!dialog.open) {
       state.previousTrigger = getActiveElement ? getActiveElement() : null;
       dialog.showModal();
     }
-    return;
+    return () => {
+      if (dialog.open) dialog.close();
+      restoreDialogFocus(state);
+    };
   }
   if (dialog.open) dialog.close();
   restoreDialogFocus(state);
+  return () => {};
 }
 
 /** 拦截原生 `<dialog>` 的 `Esc` 取消事件，由受控父组件关闭并按序归还焦点。 */

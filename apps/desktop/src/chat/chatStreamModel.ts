@@ -12,9 +12,10 @@ import type {
 } from '@durio/protocol';
 import { CLEARED } from '../contentCleanupView.ts';
 import { pauseLine } from '../pauseView.ts';
+import { workspaceDirName } from '../projectView.ts';
 import { reconciledNote } from '../recoveryView.ts';
 import { classifyLiveRun, type LiveRunStatusDescriptor } from '../runs/runStatus.ts';
-import { compareRunsLatestFirst, workspaceDirName } from '../runs/sessionTree.ts';
+import { compareRunsLatestFirst } from '../runs/sessionTree.ts';
 import { describeChangeBatch, describeRun, runOutput, stopView, turnText, type Tone } from '../runView.ts';
 import type { NoticeTone, StatusDotState } from '../ui/index.ts';
 import { REPORT_NOTE, reportView } from '../verificationView.ts';

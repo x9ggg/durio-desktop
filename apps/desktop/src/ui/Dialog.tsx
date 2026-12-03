@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Button } from './Button.tsx';
 import { cx } from './cx.ts';
 import {
@@ -6,7 +6,6 @@ import {
   handleDialogCancel,
   handleDialogKeyDown,
   readActiveFocusableElement,
-  restoreDialogFocus,
   syncNativeDialog,
 } from './dialogLifecycle.ts';
 
@@ -43,16 +42,10 @@ export function Dialog({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const focusStateRef = useRef(createDialogFocusState());
 
-  useLayoutEffect(() => {
-    syncNativeDialog(dialogRef.current, open, focusStateRef.current, readActiveFocusableElement);
-  }, [open]);
-
-  useEffect(() => {
-    const state = focusStateRef.current;
-    return () => {
-      restoreDialogFocus(state);
-    };
-  }, []);
+  useLayoutEffect(
+    () => syncNativeDialog(dialogRef.current, open, focusStateRef.current, readActiveFocusableElement),
+    [open],
+  );
 
   const dialogStyle = maxWidth ? { width: `min(${maxWidth}px, calc(100vw - 32px))` } : undefined;
 

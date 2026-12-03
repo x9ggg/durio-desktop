@@ -155,6 +155,98 @@ test('native dialog lifecycle opens via showModal, intercepts Esc cancel, and re
   assert.equal(state.previousTrigger, null);
 });
 
+test('conditionally mounted <Dialog open> preserves Esc focus return across React StrictMode mount -> cleanup -> remount -> unmount', () => {
+  let open = false;
+  let showModalCalls = 0;
+  let closeCalls = 0;
+  let activeElement: FocusableElementLike | null = null;
+  let triggerFocused = 0;
+
+  const insideDialog: FocusableElementLike = {
+    isConnected: true,
+    focus() {
+      activeElement = insideDialog;
+    },
+  };
+  const trigger: FocusableElementLike = {
+    isConnected: true,
+    focus() {
+      assert.equal(open, false, 'dialog.close() must lift modal top-layer inertness before restoring trigger focus');
+      triggerFocused += 1;
+      activeElement = trigger;
+    },
+  };
+  const dialog: NativeDialogLike = {
+    get open() {
+      return open;
+    },
+    showModal() {
+      showModalCalls += 1;
+      open = true;
+      activeElement = insideDialog;
+    },
+    close() {
+      closeCalls += 1;
+      open = false;
+    },
+  };
+
+  const state = createDialogFocusState();
+  activeElement = trigger;
+
+  // 1. Initial mount of conditionally mounted <Dialog open> (e.g. ArchiveConfirmDialog).
+  const cleanupFirstMount = syncNativeDialog(dialog, true, state, () => activeElement);
+  assert.equal(dialog.open, true);
+  assert.equal(showModalCalls, 1);
+  assert.equal(state.previousTrigger, trigger);
+  assert.equal(activeElement, insideDialog);
+
+  // 2. React <StrictMode> simulated unmount closes the native dialog and returns focus to trigger.
+  cleanupFirstMount();
+  assert.equal(dialog.open, false);
+  assert.equal(closeCalls, 1);
+  assert.equal(triggerFocused, 1);
+  assert.equal(activeElement, trigger);
+  assert.equal(state.previousTrigger, null);
+
+  // 3. React <StrictMode> remount re-captures trigger cleanly because dialog was closed first.
+  const cleanupRemount = syncNativeDialog(dialog, true, state, () => activeElement);
+  assert.equal(dialog.open, true);
+  assert.equal(showModalCalls, 2);
+  assert.equal(state.previousTrigger, trigger);
+  assert.equal(activeElement, insideDialog);
+
+  // 4. Esc triggers onClose and parent unmounts <Dialog open>; cleanup closes dialog and returns focus to trigger.
+  let closed = 0;
+  assert.equal(
+    handleDialogKeyDown({ key: 'Escape', preventDefault() {} }, () => {
+      closed += 1;
+    }),
+    true,
+  );
+  assert.equal(closed, 1);
+  cleanupRemount();
+  assert.equal(dialog.open, false);
+  assert.equal(closeCalls, 2);
+  assert.equal(triggerFocused, 2);
+  assert.equal(activeElement, trigger);
+  assert.equal(state.previousTrigger, null);
+
+  // 5. Always-mounted controlled dialog (CloneDialog pattern: open false -> true -> false) closes and restores once.
+  const cleanupClosedMount = syncNativeDialog(dialog, false, state, () => activeElement);
+  cleanupClosedMount();
+  const cleanupOpen = syncNativeDialog(dialog, true, state, () => activeElement);
+  assert.equal(dialog.open, true);
+  assert.equal(showModalCalls, 3);
+  cleanupOpen();
+  const cleanupNextClosed = syncNativeDialog(dialog, false, state, () => activeElement);
+  cleanupNextClosed();
+  assert.equal(dialog.open, false);
+  assert.equal(closeCalls, 3);
+  assert.equal(triggerFocused, 3);
+  assert.equal(activeElement, trigger);
+});
+
 test('segmented keyboard navigation wraps around, skips disabled options, and supports Home/End', () => {
   const options = [{}, { disabled: true }, {}, {}];
   assert.equal(nextSegmentedIndex(options, 0, 'ArrowRight'), 2);
@@ -305,8 +397,13 @@ test('CloneDialog and ArchiveConfirmDialog adopt native ui/Dialog with layout-ef
   const dialogSrc = readFileSync(new URL('./Dialog.tsx', import.meta.url), 'utf8');
   assert.match(
     dialogSrc,
-    /useLayoutEffect\(/,
-    'Dialog must capture trigger and open showModal() synchronously in useLayoutEffect',
+    /useLayoutEffect\(\s*\(\)\s*=>\s*syncNativeDialog\(/,
+    'Dialog must return syncNativeDialog cleanup directly from useLayoutEffect so StrictMode closes before restoring focus',
+  );
+  assert.doesNotMatch(
+    dialogSrc,
+    /\buseEffect\(/,
+    'Dialog must not split restoreDialogFocus into a separate useEffect without closing the native dialog',
   );
   assert.match(dialogSrc, /handleDialogKeyDown\(/, 'Dialog must handle Esc keydown for WebKit input focus parity');
 

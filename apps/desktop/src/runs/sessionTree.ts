@@ -4,8 +4,6 @@ import { workspaceDirName } from '../projectView.ts';
 import type { StatusDotState } from '../ui/index.ts';
 import { classifyLiveRunFlags, collectLiveRunFlags, type LiveRunFlags, type LiveRunStatusKind } from './runStatus.ts';
 
-export { workspaceDirName };
-
 export type SessionStatusKind =
   'pendingApproval' | 'stopPending' | 'pausing' | 'paused' | 'running' | 'failed' | 'aborted' | 'completed';
 

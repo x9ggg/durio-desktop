@@ -28,6 +28,7 @@ export {
   clearTransientRunsInState,
   initialRunSelectionState,
   newSessionDraftStatus,
+  reconcileTraceDetail,
   recordAcceptedRunInState,
   resetTaskInState,
   resolveRunSelection,
@@ -54,7 +55,6 @@ export {
 export {
   projectSessionTree,
   sessionKey,
-  workspaceDirName,
   type ProjectSessionsInput,
   type SessionStatusBadge,
   type SessionStatusKind,
