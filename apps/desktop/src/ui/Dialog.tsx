@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Button } from './Button.tsx';
 import { cx } from './cx.ts';
 import {
   createDialogFocusState,
   handleDialogCancel,
+  handleDialogKeyDown,
   readActiveFocusableElement,
   restoreDialogFocus,
   syncNativeDialog,
@@ -19,6 +20,8 @@ export type DialogProps = {
   confirmLabel?: string;
   onConfirm?: () => void;
   danger?: boolean;
+  role?: 'dialog' | 'alertdialog';
+  maxWidth?: number;
   className?: string;
 };
 
@@ -32,13 +35,15 @@ export function Dialog({
   confirmLabel,
   onConfirm,
   danger = false,
+  role,
+  maxWidth,
   className,
 }: DialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const focusStateRef = useRef(createDialogFocusState());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     syncNativeDialog(dialogRef.current, open, focusStateRef.current, readActiveFocusableElement);
   }, [open]);
 
@@ -49,18 +54,23 @@ export function Dialog({
     };
   }, []);
 
+  const dialogStyle = maxWidth ? { width: `min(${maxWidth}px, calc(100vw - 32px))` } : undefined;
+
   return (
     <dialog
       ref={dialogRef}
+      role={role === 'alertdialog' ? 'alertdialog' : undefined}
+      style={dialogStyle}
       className={cx('du-dialog', className)}
       aria-labelledby={titleId}
       onCancel={(event) => handleDialogCancel(event, onClose)}
+      onKeyDown={(event) => handleDialogKeyDown(event, onClose)}
     >
       <h2 id={titleId} className="du-dialog-t">
         {title}
       </h2>
       <div className="du-dialog-b">{typeof children === 'string' ? <p>{children}</p> : children}</div>
-      {footer !== undefined ? (
+      {footer === null ? null : footer !== undefined ? (
         <div className="du-dialog-f">{footer}</div>
       ) : (
         <div className="du-dialog-f">

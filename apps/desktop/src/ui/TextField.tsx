@@ -1,9 +1,11 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode, type Ref } from 'react';
 import { LITERAL } from '../literalInput.ts';
 import { cx } from './cx.ts';
 import { IconButton } from './IconButton.tsx';
 
 export type TextFieldProps = {
+  id?: string;
+  inputRef?: Ref<HTMLInputElement>;
   value: string;
   onChange: (value: string) => void;
   label?: string;
@@ -24,6 +26,7 @@ export type TextFieldProps = {
 
 type ControlProps = {
   id: string;
+  inputRef?: Ref<HTMLInputElement>;
   value: string;
   onChange: (value: string) => void;
   multiline: boolean;
@@ -62,6 +65,7 @@ function FieldControl(props: ControlProps) {
   const inputType = props.isSecret && !props.revealed ? 'password' : 'text';
   return (
     <input
+      ref={props.inputRef}
       {...shared}
       {...LITERAL}
       type={inputType}
@@ -92,13 +96,22 @@ function FieldLabel({ id, label, hideLabel }: { id: string; label?: string; hide
 }
 
 function FieldHelp({ error, hint }: { error?: string; hint?: string }) {
-  const text = error ?? hint;
-  if (!text) return null;
-  return <div className={cx('du-field-h', Boolean(error) && 'du-fail')}>{text}</div>;
+  if (!error && !hint) return null;
+  return (
+    <>
+      {hint && <div className="du-field-h">{hint}</div>}
+      {error && (
+        <div role="alert" className="du-field-h du-fail">
+          {error}
+        </div>
+      )}
+    </>
+  );
 }
 
 export function TextField(props: TextFieldProps) {
-  const id = useId();
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
   const [revealed, setRevealed] = useState(false);
   const multiline = Boolean(props.multiline);
   const isSecret = props.type === 'secret' && !multiline;
@@ -110,6 +123,7 @@ export function TextField(props: TextFieldProps) {
       <div className={cx('du-field-box', multiline && 'du-field-multi', Boolean(props.error) && 'du-field-bad')}>
         <FieldControl
           id={id}
+          inputRef={props.inputRef}
           value={props.value}
           onChange={props.onChange}
           multiline={multiline}

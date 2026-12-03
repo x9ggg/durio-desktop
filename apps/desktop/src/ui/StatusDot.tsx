@@ -1,14 +1,7 @@
 import { cx } from './cx.ts';
+import { STATUS_DOT_LABELS, TONE_TO_DOT, type StatusDotState, type StatusTone } from './statusDotModel.ts';
 
-export type StatusDotState = 'running' | 'waiting' | 'failed' | 'ok' | 'idle';
-
-export const STATUS_DOT_LABELS: Record<StatusDotState, string> = {
-  running: '运行中',
-  waiting: '待审批',
-  failed: '失败',
-  ok: '正常',
-  idle: '空闲',
-};
+export { STATUS_DOT_LABELS, TONE_TO_DOT, type StatusDotState, type StatusTone };
 
 export type StatusDotProps = {
   state: StatusDotState;

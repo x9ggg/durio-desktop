@@ -17,11 +17,18 @@ export type CancelEventLike = {
   preventDefault: () => void;
 };
 
+export type DialogKeyDownEventLike = CancelEventLike & {
+  key: string;
+  defaultPrevented?: boolean;
+  isComposing?: boolean;
+  nativeEvent?: { isComposing?: boolean };
+};
+
 export function createDialogFocusState(): DialogFocusState {
   return { previousTrigger: null };
 }
 
-/** 读取当前文档内可聚焦的活动元素（供原生与受控对话框共用同一触发点捕获判定）。 */
+/** 读取当前文档内可聚焦的活动元素（供原生对话框捕获触发元素）。 */
 export function readActiveFocusableElement(doc?: { activeElement: unknown } | null): FocusableElementLike | null {
   const source = doc !== undefined ? doc : typeof document === 'undefined' ? null : document;
   const active = source?.activeElement;
@@ -38,24 +45,6 @@ export function restoreDialogFocus(state: DialogFocusState): boolean {
   if (!trigger || trigger.isConnected === false) return false;
   trigger.focus();
   return true;
-}
-
-/** 同步受控非原生对话框（`role="dialog"`）的打开前焦点捕获与关闭后焦点归还。 */
-export function syncControlledDialogFocus(
-  wasOpen: boolean,
-  open: boolean,
-  state: DialogFocusState,
-  getActiveElement: () => FocusableElementLike | null = readActiveFocusableElement,
-): boolean {
-  if (open && !wasOpen) {
-    state.previousTrigger = getActiveElement();
-    return true;
-  }
-  if (!open && wasOpen) {
-    restoreDialogFocus(state);
-    return false;
-  }
-  return wasOpen;
 }
 
 /** 同步受控 `open` 状态到原生 `<dialog>`（`showModal()` / `close()`）并管理触发焦点归还。 */
@@ -81,4 +70,12 @@ export function syncNativeDialog(
 export function handleDialogCancel(event: CancelEventLike, onClose: () => void): void {
   event.preventDefault();
   onClose();
+}
+
+/** 拦截对话框内非输入法组合态下的 `Esc` 键，确保焦点位于输入框时仍按受控流程关闭并归还焦点。 */
+export function handleDialogKeyDown(event: DialogKeyDownEventLike, onClose: () => void): boolean {
+  if (event.key !== 'Escape' || event.defaultPrevented) return false;
+  if (event.isComposing || event.nativeEvent?.isComposing) return false;
+  handleDialogCancel(event, onClose);
+  return true;
 }

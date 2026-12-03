@@ -30,18 +30,8 @@ import {
   type ClonePlacementMode,
   type CloneViewTone,
 } from './cloneView.ts';
-import { LITERAL } from './literalInput.ts';
-import {
-  createDialogFocusState,
-  readActiveFocusableElement,
-  restoreDialogFocus,
-  syncControlledDialogFocus,
-} from './ui/dialogLifecycle.ts';
+import { Button, Dialog, Icon, TextField } from './ui/index.ts';
 
-const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-xs text-primary hover:bg-subtle disabled:opacity-50';
-const PRIMARY_BUTTON = 'rounded-md bg-durio px-3 py-1.5 text-xs font-medium text-on-durio disabled:opacity-50';
-const DANGER_BUTTON =
-  'rounded-md border border-err/50 px-3 py-1.5 text-xs font-medium text-err hover:bg-err/10 disabled:opacity-50';
 const TONE_TEXT: Record<CloneViewTone, string> = {
   ok: 'text-ok',
   err: 'text-err',
@@ -78,7 +68,6 @@ export function CloneDialog({
   const mountedRef = useRef(true);
   const wasOpenRef = useRef(false);
   const focusOpenRef = useRef(false);
-  const focusStateRef = useRef(createDialogFocusState());
   const urlInputRef = useRef<HTMLInputElement>(null);
   const openSessionRef = useRef(0);
   const recentSeqRef = useRef(0);
@@ -101,23 +90,24 @@ export function CloneDialog({
 
   useEffect(() => {
     mountedRef.current = true;
-    const focusState = focusStateRef.current;
     return () => {
       mountedRef.current = false;
       openSessionRef.current += 1;
       focusOpenRef.current = false;
-      restoreDialogFocus(focusState);
     };
   }, []);
 
+  // 子组件 <Dialog> 的 useLayoutEffect 会先捕获触发元素并 showModal()，此处再将焦点移至仓库地址输入框。
   useLayoutEffect(() => {
-    const prevOpen = focusOpenRef.current;
-    const nextOpen = syncControlledDialogFocus(prevOpen, open, focusStateRef.current, readActiveFocusableElement);
-    focusOpenRef.current = nextOpen;
-    if (open && !prevOpen) {
+    if (open && !focusOpenRef.current) {
       urlInputRef.current?.focus();
     }
+    focusOpenRef.current = open;
   }, [open]);
+
+  const handleRequestClose = useCallback(() => {
+    if (closableRef.current) onCloseRef.current();
+  }, []);
 
   const notifyRegisteredOnce = useCallback((operationId: string) => {
     if (notifiedRegisteredRef.current.has(operationId)) return;
@@ -177,21 +167,6 @@ export function CloneDialog({
     dispatch({ type: 'syncProjectAvailability', canAddToCurrentProject: addAllowed });
   }, [open, addAllowed]);
 
-  // 全局监听 Escape，避免输入框在克隆期间禁用、焦点退回 document.body 后 Escape 失效。
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && closableRef.current) {
-        e.preventDefault();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
-
   // 订阅流式克隆进度事件；对启动响应返回前先到的事件按 operationId 暂存，防止极快本地克隆丢事件。
   useEffect(() => {
     if (!open) return;
@@ -229,7 +204,13 @@ export function CloneDialog({
   );
   const progressLines = useMemo(() => visibleProgressLines(state.progress), [state.progress]);
 
-  if (!open) return null;
+  if (!open) {
+    return (
+      <Dialog open={false} title="克隆仓库" onClose={handleRequestClose} footer={null}>
+        {null}
+      </Dialog>
+    );
+  }
 
   const activeOp = state.activeOperation;
   const activeRunning = Boolean(activeOp && isCloneActiveStatus(activeOp.status));
@@ -347,33 +328,46 @@ export function CloneDialog({
   );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="clone-repo-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"
-    >
-      <div className="flex max-h-[88vh] w-full max-w-[640px] flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-raised p-5 text-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="clone-repo-dialog-title" className="text-[16px] font-semibold text-primary">
-              克隆仓库
-            </h2>
-            <p className="mt-0.5 text-xs text-muted">
-              使用系统 Git（Command Line Tools）与当前用户凭证助手／SSH 密钥执行克隆；durio
-              不收集、不缓存也不记录任何密码或私钥。
-            </p>
-          </div>
-          <button
-            type="button"
+    <Dialog
+      open={open}
+      title="克隆仓库"
+      maxWidth={640}
+      className="max-h-[88vh] overflow-y-auto"
+      onClose={handleRequestClose}
+      footer={
+        <>
+          <Button
+            variant="ghost"
             disabled={!closable}
             title={closable ? '关闭' : '请先等待克隆结束或点击取消'}
-            onClick={onClose}
-            className={BUTTON}
+            onClick={handleRequestClose}
           >
             关闭
-          </button>
-        </div>
+          </Button>
+          {activeRunning && (
+            <Button variant="danger" disabled={state.cancelling} onClick={() => void handleCancelClone()}>
+              {state.cancelling ? '正在终止并清理…' : '取消克隆'}
+            </Button>
+          )}
+          <Button
+            type="submit"
+            form="clone-repo-form"
+            variant="primary"
+            disabled={formLocked || state.gitReadiness?.state === 'missing'}
+          >
+            {state.submitting ? '正在校验并启动…' : activeRunning ? '克隆进行中…' : '开始克隆'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4 text-sm">
+        <p className="flex items-start gap-1.5 text-xs text-muted">
+          <Icon name="copy" size={14} className="mt-0.5 shrink-0 text-faint" />
+          <span>
+            使用系统 Git（Command Line Tools）与当前用户凭证助手／SSH 密钥执行克隆；durio
+            不收集、不缓存也不记录任何密码或私钥。
+          </span>
+        </p>
 
         {/* 系统 Git 就绪状态 */}
         <GitReadinessBanner
@@ -383,103 +377,65 @@ export function CloneDialog({
         />
 
         {/* 克隆配置表单 */}
-        <form onSubmit={(e) => void handleStartClone(e)} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="clone-url-input" className="text-xs font-medium text-primary">
-              仓库地址
-            </label>
-            <input
-              {...LITERAL}
-              ref={urlInputRef}
-              id="clone-url-input"
-              type="text"
-              disabled={formLocked}
-              placeholder="https://github.com/org/repo.git 或 git@github.com:org/repo.git"
-              value={state.url}
-              onChange={(e) => {
-                dispatch({ type: 'setUrl', value: e.target.value });
-                setFieldErrors((prev) => ({ ...prev, url: undefined }));
-              }}
-              className="rounded-md border border-line bg-base px-2.5 py-1.5 font-mono text-xs text-primary disabled:opacity-60"
-            />
-            <p className="text-[11px] text-muted">
-              支持 https://、http://、ssh://、git@host:path 与 file://；禁止在地址中内嵌密码或令牌。
-            </p>
-            {fieldErrors.url && (
-              <p role="alert" className="text-xs text-err">
-                {fieldErrors.url}
-              </p>
-            )}
-          </div>
+        <form id="clone-repo-form" onSubmit={(e) => void handleStartClone(e)} className="flex flex-col gap-3">
+          <TextField
+            id="clone-url-input"
+            inputRef={urlInputRef}
+            label="仓库地址"
+            mono
+            disabled={formLocked}
+            placeholder="https://github.com/org/repo.git 或 git@github.com:org/repo.git"
+            value={state.url}
+            onChange={(value) => {
+              dispatch({ type: 'setUrl', value });
+              setFieldErrors((prev) => ({ ...prev, url: undefined }));
+            }}
+            hint="支持 https://、http://、ssh://、git@host:path 与 file://；禁止在地址中内嵌密码或令牌。"
+            error={fieldErrors.url}
+          />
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="clone-parent-dir-input" className="text-xs font-medium text-primary">
-              目标父目录
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                {...LITERAL}
-                id="clone-parent-dir-input"
-                type="text"
-                readOnly
-                placeholder="尚未选择文件夹…"
-                value={state.parentDir}
-                className="min-w-0 flex-1 rounded-md border border-line bg-subtle px-2.5 py-1.5 font-mono text-xs text-primary"
-              />
-              <button
-                type="button"
-                disabled={formLocked || pickingDir}
-                onClick={() => void handlePickParentDir()}
-                className={BUTTON}
-              >
+          <TextField
+            id="clone-parent-dir-input"
+            label="目标父目录"
+            mono
+            readOnly
+            placeholder="尚未选择文件夹…"
+            value={state.parentDir}
+            onChange={() => {}}
+            suffix={
+              <Button size="sm" disabled={formLocked || pickingDir} onClick={() => void handlePickParentDir()}>
                 {pickingDir ? '选择中…' : '选择文件夹…'}
-              </button>
-            </div>
-            {fieldErrors.parentDir && (
-              <p role="alert" className="text-xs text-err">
-                {fieldErrors.parentDir}
-              </p>
-            )}
-          </div>
+              </Button>
+            }
+            error={fieldErrors.parentDir}
+          />
 
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="clone-folder-name-input" className="text-xs font-medium text-primary">
-                目标文件夹名
-              </label>
-              {state.folderNameManual && (
-                <button
-                  type="button"
+          <TextField
+            id="clone-folder-name-input"
+            label="目标文件夹名"
+            mono
+            disabled={formLocked}
+            placeholder="默认按仓库地址最后一段自动推导"
+            value={state.folderName}
+            onChange={(value) => {
+              dispatch({ type: 'setFolderName', value });
+              setFieldErrors((prev) => ({ ...prev, folderName: undefined }));
+            }}
+            suffix={
+              state.folderNameManual ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
                   disabled={formLocked}
                   onClick={() => dispatch({ type: 'resetAutoFolderName' })}
-                  className="text-[11px] text-active hover:underline disabled:opacity-50"
                 >
                   恢复按地址自动推导
-                </button>
-              )}
-            </div>
-            <input
-              {...LITERAL}
-              id="clone-folder-name-input"
-              type="text"
-              disabled={formLocked}
-              placeholder="默认按仓库地址最后一段自动推导"
-              value={state.folderName}
-              onChange={(e) => {
-                dispatch({ type: 'setFolderName', value: e.target.value });
-                setFieldErrors((prev) => ({ ...prev, folderName: undefined }));
-              }}
-              className="rounded-md border border-line bg-base px-2.5 py-1.5 font-mono text-xs text-primary disabled:opacity-60"
-            />
-            {targetPathPreview && (
-              <p className="break-all font-mono text-[11px] text-muted">目标路径：{targetPathPreview}</p>
-            )}
-            {fieldErrors.folderName && (
-              <p role="alert" className="text-xs text-err">
-                {fieldErrors.folderName}
-              </p>
-            )}
-          </div>
+                </Button>
+              ) : undefined
+            }
+            hint={targetPathPreview ? `目标路径：${targetPathPreview}` : undefined}
+            error={fieldErrors.folderName}
+          />
 
           <fieldset className="flex flex-col gap-1.5 rounded-lg border border-line bg-base p-3">
             <legend className="px-1 text-xs font-medium text-primary">克隆完成后的落位</legend>
@@ -532,26 +488,6 @@ export function CloneDialog({
               {state.error}
             </p>
           )}
-
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            {activeRunning && (
-              <button
-                type="button"
-                disabled={state.cancelling}
-                onClick={() => void handleCancelClone()}
-                className={DANGER_BUTTON}
-              >
-                {state.cancelling ? '正在终止并清理…' : '取消克隆'}
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={formLocked || state.gitReadiness?.state === 'missing'}
-              className={PRIMARY_BUTTON}
-            >
-              {state.submitting ? '正在校验并启动…' : activeRunning ? '克隆进行中…' : '开始克隆'}
-            </button>
-          </div>
         </form>
 
         {/* 当前无活动卡片时仍可见的状态通知 */}
@@ -603,34 +539,32 @@ export function CloneDialog({
                     <div className="flex flex-wrap gap-2">
                       {item.status === 'published' && (
                         <>
-                          <button
-                            type="button"
+                          <Button
+                            size="sm"
+                            variant="primary"
                             disabled={formLocked || Boolean(state.retryingRegistrationId)}
                             onClick={() => void handleRetryRegistration(item.id, null)}
-                            className={PRIMARY_BUTTON}
                           >
                             {retrying ? '正在重试登记…' : '重试登记'}
-                          </button>
+                          </Button>
                           {item.placement.mode === 'addToProject' && (
-                            <button
-                              type="button"
+                            <Button
+                              size="sm"
                               disabled={formLocked || Boolean(state.retryingRegistrationId)}
                               onClick={() => void handleRetryRegistration(item.id, { mode: 'newProject' })}
-                              className={BUTTON}
                             >
                               改为打开为新项目
-                            </button>
+                            </Button>
                           )}
                         </>
                       )}
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
                         disabled={formLocked}
                         onClick={() => dispatch({ type: 'selectRecentOperation', operation: item })}
-                        className={BUTTON}
                       >
                         查看详情
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 );
@@ -639,7 +573,7 @@ export function CloneDialog({
           </section>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -662,9 +596,9 @@ function GitReadinessBanner({
         className="flex items-center justify-between gap-2 rounded-md border border-err/40 bg-subtle px-3 py-2 text-xs text-err"
       >
         <span className="break-all">{error}</span>
-        <button type="button" onClick={onRecheck} className={BUTTON}>
+        <Button size="sm" onClick={onRecheck}>
           重试检查
-        </button>
+        </Button>
       </div>
     );
   }
@@ -675,9 +609,9 @@ function GitReadinessBanner({
         <p className="font-medium text-err">未检测到系统 Git（Command Line Tools）</p>
         <p className="break-all text-body">{readiness.detail}</p>
         <div>
-          <button type="button" onClick={onRecheck} className={BUTTON}>
+          <Button size="sm" onClick={onRecheck}>
             重新检查系统 Git
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -751,22 +685,22 @@ function ActiveCloneCard({
 
       {operation.status === 'published' && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" disabled={retrying} onClick={onRetryOriginal} className={PRIMARY_BUTTON}>
+          <Button size="sm" variant="primary" disabled={retrying} onClick={onRetryOriginal}>
             {retrying ? '正在重试登记…' : '重试登记（不重新克隆）'}
-          </button>
+          </Button>
           {operation.placement.mode === 'addToProject' && (
-            <button type="button" disabled={retrying} onClick={onRetryAsNewProject} className={BUTTON}>
+            <Button size="sm" disabled={retrying} onClick={onRetryAsNewProject}>
               改为打开为新项目
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {operation.status === 'registered' && (
         <div className="flex justify-end pt-1">
-          <button type="button" onClick={onDoneClose} className={PRIMARY_BUTTON}>
+          <Button size="sm" variant="primary" onClick={onDoneClose}>
             完成并进入工作台
-          </button>
+          </Button>
         </div>
       )}
     </section>

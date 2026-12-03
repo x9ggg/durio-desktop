@@ -17,7 +17,7 @@ import {
   type HistorySearchState,
 } from './historySearchView.ts';
 import './settings/settings.css';
-import { Button, EmptyState, Notice, SearchField, Segmented, Tag, type SegmentedOption } from './ui/index.ts';
+import { Button, EmptyState, Icon, Notice, SearchField, Segmented, Tag, type SegmentedOption } from './ui/index.ts';
 
 type SearchScope = 'currentProject' | 'allProjects';
 
@@ -119,7 +119,10 @@ export function HistorySearchPanel({
               </Button>
             </div>
           )}
-          <h1 className="du-settings-t">历史搜索</h1>
+          <h1 className="du-settings-t flex items-center gap-2">
+            <Icon name="clock" size={18} className="text-muted" />
+            <span>历史搜索</span>
+          </h1>
           <p className="du-settings-sub">
             检索核心库 FTS5 历史文本（已内容清理、彻底清除或项目清除的记录与凭证不会出现）。
           </p>
@@ -268,7 +271,12 @@ function HistoryHitItem({
               {source.workspaceRemoved ? '（已移除）' : ''}
             </span>
           )}
-          {timestamp && <span className="font-mono text-muted">· {timestamp}</span>}
+          {timestamp && (
+            <span className="inline-flex items-center gap-1 font-mono text-muted">
+              <Icon name="clock" size={12} className="text-faint" />
+              {timestamp}
+            </span>
+          )}
         </div>
         <Button size="sm" disabled={jumpingId !== undefined} onClick={() => void onOpen(hit)}>
           {jumpingId === key ? '正在切换…' : source.actionLabel}
