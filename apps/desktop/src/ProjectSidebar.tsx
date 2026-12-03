@@ -32,7 +32,7 @@ import {
   type ProjectsState,
 } from './projectView.ts';
 import type { ShellRoute } from './shell/index.ts';
-import { Button, Icon, IconButton, StatusDot, Tag, cx } from './ui/index.ts';
+import { Button, Dialog, Icon, IconButton, StatusDot, Tag, cx } from './ui/index.ts';
 import {
   DEFAULT_SIDEBAR_VERSION,
   SIDEBAR_FOOTER_ENTRIES,
@@ -788,19 +788,27 @@ function ArchiveConfirmDialog({
 }) {
   const view = archiveConfirmView(confirmation.project, confirmation.activeResources);
   return (
-    <div
+    <Dialog
+      open
       role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="archive-confirm-title"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && !busy) onCancel();
+      title={view.title}
+      maxWidth={480}
+      className="max-h-[80vh] overflow-y-auto"
+      onClose={() => {
+        if (!busy) onCancel();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+      footer={
+        <>
+          <Button variant="ghost" disabled={busy} onClick={onCancel}>
+            {view.cancelLabel}
+          </Button>
+          <Button variant="primary" disabled={busy} onClick={onConfirm}>
+            {busy ? '正在归档…' : view.confirmLabel}
+          </Button>
+        </>
+      }
     >
-      <div className="flex max-h-[80vh] w-[480px] flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-raised p-5 text-sm">
-        <h3 id="archive-confirm-title" className="font-semibold text-primary">
-          {view.title}
-        </h3>
+      <div className="flex flex-col gap-3 text-sm">
         <p className="rounded-md bg-subtle px-3 py-2 text-xs text-active">{view.note}</p>
         <p className="text-xs text-muted">以下执行当前仍在活动（共 {view.resources.length} 项）：</p>
         <ul aria-label="活跃执行资源清单" className="flex flex-col gap-2 text-xs">
@@ -817,21 +825,8 @@ function ArchiveConfirmDialog({
             </li>
           ))}
         </ul>
-        <div className="flex justify-end gap-2 pt-1">
-          <button type="button" autoFocus disabled={busy} onClick={onCancel} className={BUTTON}>
-            {view.cancelLabel}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onConfirm}
-            className="rounded-md bg-durio px-3 py-1.5 text-xs font-medium text-on-durio disabled:opacity-50"
-          >
-            {busy ? '正在归档…' : view.confirmLabel}
-          </button>
-        </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -863,7 +858,7 @@ function ArchivedProjectsSection({
             <div className="flex flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-1.5">
                 <span className="break-all font-medium text-primary">{row.name}</span>
-                <span className="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">已归档</span>
+                <Tag icon="eye-off">已归档</Tag>
                 {row.badge && (
                   <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-err">{row.badge.label}</span>
                 )}

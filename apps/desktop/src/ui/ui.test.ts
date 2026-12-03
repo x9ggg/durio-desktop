@@ -1,19 +1,22 @@
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { cx } from './cx.ts';
 import {
   createDialogFocusState,
   handleDialogCancel,
+  handleDialogKeyDown,
   readActiveFocusableElement,
   restoreDialogFocus,
-  syncControlledDialogFocus,
   syncNativeDialog,
   type FocusableElementLike,
   type NativeDialogLike,
 } from './dialogLifecycle.ts';
 import { ICON_NAMES, ICON_PATHS, isFilledIcon, type IconName } from './icons.ts';
 import { nextSegmentedIndex } from './segmentedNav.ts';
+import { STATUS_DOT_LABELS, TONE_TO_DOT } from './statusDotModel.ts';
 
 function createFakeDialog(initialOpen = false) {
   let open = initialOpen;
@@ -230,78 +233,225 @@ test('SelectChip and .du-chip constrain width and truncate long labels cleanly w
   assert.match(chipIconBlock, /flex:\s*none\b/, '.du-chip icons must not shrink');
 });
 
-test('controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close', () => {
+test('dialog keydown handler intercepts non-composing Escape while ignoring IME composition, prevented events, and other keys', () => {
   const trigger = createFocusable(true);
-  const innerInput = createFocusable(true);
-  const state = createDialogFocusState();
-
   assert.equal(readActiveFocusableElement(), null);
   assert.equal(readActiveFocusableElement(null), null);
   assert.equal(readActiveFocusableElement({ activeElement: null }), null);
   assert.equal(readActiveFocusableElement({ activeElement: { focus: 'not-a-fn' } }), null);
   assert.equal(readActiveFocusableElement({ activeElement: trigger.element }), trigger.element);
 
-  // Closed steady state is a no-op.
+  let prevented = 0;
+  let closed = 0;
+  const makeEvent = (overrides: Partial<Parameters<typeof handleDialogKeyDown>[0]> = {}) => ({
+    key: 'Escape',
+    preventDefault() {
+      prevented += 1;
+    },
+    ...overrides,
+  });
+
+  // Non-Escape key is ignored.
   assert.equal(
-    syncControlledDialogFocus(false, false, state, () => trigger.element),
+    handleDialogKeyDown(makeEvent({ key: 'Enter' }), () => (closed += 1)),
     false,
   );
-  assert.equal(state.previousTrigger, null);
-  assert.equal(trigger.focused, 0);
+  assert.equal(prevented, 0);
+  assert.equal(closed, 0);
 
-  // Opening captures trigger once.
+  // Already defaultPrevented Escape is ignored.
   assert.equal(
-    syncControlledDialogFocus(false, true, state, () => trigger.element),
-    true,
-  );
-  assert.equal(state.previousTrigger, trigger.element);
-  assert.equal(trigger.focused, 0);
-
-  // Re-rendering while already open must not clobber captured trigger with inner input.
-  assert.equal(
-    syncControlledDialogFocus(true, true, state, () => innerInput.element),
-    true,
-  );
-  assert.equal(state.previousTrigger, trigger.element);
-  assert.equal(trigger.focused, 0);
-
-  // Closing restores focus to trigger once and clears reference.
-  assert.equal(
-    syncControlledDialogFocus(true, false, state, () => innerInput.element),
+    handleDialogKeyDown(makeEvent({ defaultPrevented: true }), () => (closed += 1)),
     false,
   );
-  assert.equal(trigger.focused, 1);
-  assert.equal(state.previousTrigger, null);
+  assert.equal(prevented, 0);
+  assert.equal(closed, 0);
 
-  // Default reader falls back cleanly when document is undefined.
-  assert.equal(syncControlledDialogFocus(false, true, state), true);
-  assert.equal(state.previousTrigger, null);
-  assert.equal(syncControlledDialogFocus(true, false, state), false);
+  // IME composing Escape (either top-level or React nativeEvent) must not dismiss dialog.
+  assert.equal(
+    handleDialogKeyDown(makeEvent({ isComposing: true }), () => (closed += 1)),
+    false,
+  );
+  assert.equal(
+    handleDialogKeyDown(makeEvent({ nativeEvent: { isComposing: true } }), () => (closed += 1)),
+    false,
+  );
+  assert.equal(prevented, 0);
+  assert.equal(closed, 0);
+
+  // Plain Escape prevents default and triggers controlled close.
+  assert.equal(
+    handleDialogKeyDown(makeEvent(), () => (closed += 1)),
+    true,
+  );
+  assert.equal(prevented, 1);
+  assert.equal(closed, 1);
 });
 
-test('CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount', () => {
-  const cloneDialogSrc = readFileSync(new URL('../CloneDialog.tsx', import.meta.url), 'utf8');
+test('TONE_TO_DOT and STATUS_DOT_LABELS provide a single complete semantic mapping for all tones and states', () => {
+  assert.deepEqual(TONE_TO_DOT, {
+    ok: 'ok',
+    err: 'failed',
+    active: 'running',
+    muted: 'idle',
+  });
+  assert.deepEqual(Object.keys(STATUS_DOT_LABELS).sort(), ['failed', 'idle', 'ok', 'running', 'waiting']);
+  for (const state of Object.values(TONE_TO_DOT)) {
+    assert.ok(STATUS_DOT_LABELS[state].length > 0, `missing label for mapped state ${state}`);
+  }
+});
 
-  assert.match(cloneDialogSrc, /from '\.\/ui\/dialogLifecycle\.ts'/, 'CloneDialog must reuse ui/dialogLifecycle.ts');
-  assert.match(cloneDialogSrc, /createDialogFocusState\(/, 'CloneDialog must allocate DialogFocusState');
+test('CloneDialog and ArchiveConfirmDialog adopt native ui/Dialog with layout-effect focus capture, Esc close, and zero autoFocus', () => {
+  const dialogSrc = readFileSync(new URL('./Dialog.tsx', import.meta.url), 'utf8');
   assert.match(
-    cloneDialogSrc,
-    /syncControlledDialogFocus\(/,
-    'CloneDialog must capture/restore focus via syncControlledDialogFocus',
+    dialogSrc,
+    /useLayoutEffect\(/,
+    'Dialog must capture trigger and open showModal() synchronously in useLayoutEffect',
   );
-  assert.match(
-    cloneDialogSrc,
-    /restoreDialogFocus\(/,
-    'CloneDialog must restore trigger focus on unmount via restoreDialogFocus',
-  );
+  assert.match(dialogSrc, /handleDialogKeyDown\(/, 'Dialog must handle Esc keydown for WebKit input focus parity');
+
+  const cloneDialogSrc = readFileSync(new URL('../CloneDialog.tsx', import.meta.url), 'utf8');
+  assert.match(cloneDialogSrc, /import\s*\{[^}]*\bDialog\b[^}]*\bTextField\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
+  assert.match(cloneDialogSrc, /<Dialog\b/, 'CloneDialog must render through ui/Dialog');
+  assert.match(cloneDialogSrc, /<TextField\b/, 'CloneDialog must render literal inputs through ui/TextField');
+  assert.doesNotMatch(cloneDialogSrc, /role="dialog"/, 'CloneDialog must not render a custom div role="dialog"');
   assert.match(
     cloneDialogSrc,
     /useLayoutEffect\(/,
-    'CloneDialog must capture trigger synchronously in useLayoutEffect',
+    'CloneDialog must move focus to URL input in useLayoutEffect after Dialog captures trigger',
   );
   assert.doesNotMatch(
     cloneDialogSrc,
     /\bautoFocus\b/,
-    'CloneDialog must not use autoFocus before useLayoutEffect captures the trigger element',
+    'CloneDialog must not use autoFocus before Dialog captures the trigger element',
   );
+
+  const sidebarSrc = readFileSync(new URL('../ProjectSidebar.tsx', import.meta.url), 'utf8');
+  assert.match(sidebarSrc, /import\s*\{[^}]*\bDialog\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
+  assert.match(sidebarSrc, /<Dialog\b[\s\S]*role="alertdialog"/, 'ArchiveConfirmDialog must render via ui/Dialog');
+});
+
+test('GlobalInstructionsPanel and ProjectPage adopt ui/Switch and ui/TextField with accessible labels', () => {
+  const globalInstructionsSrc = readFileSync(new URL('../GlobalInstructionsPanel.tsx', import.meta.url), 'utf8');
+  assert.match(
+    globalInstructionsSrc,
+    /import\s*\{[^}]*\bSwitch\b[^}]*\bTextField\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/,
+  );
+  assert.match(globalInstructionsSrc, /<Switch\b[\s\S]*label="启用全局指令"/);
+  assert.match(globalInstructionsSrc, /<TextField\b[\s\S]*multiline[\s\S]*aria-label="全局指令正文"/);
+
+  const projectPageSrc = readFileSync(new URL('../ProjectPage.tsx', import.meta.url), 'utf8');
+  assert.match(projectPageSrc, /import\s*\{[^}]*\bSwitch\b[^}]*\bTextField\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
+  assert.match(projectPageSrc, /<Switch\b/);
+  assert.match(projectPageSrc, /<TextField\b[\s\S]*aria-label="项目名称"/);
+});
+
+const desktopSrcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function collectProdSourcesOutsideUi(rootDir: string, prefix = ''): Array<{ rel: string; source: string }> {
+  const dir = prefix ? path.join(rootDir, prefix) : rootDir;
+  const out: Array<{ rel: string; source: string }> = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      if (rel === 'ui') continue;
+      out.push(...collectProdSourcesOutsideUi(rootDir, rel));
+    } else if (entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) {
+      out.push({ rel, source: readFileSync(path.join(rootDir, rel), 'utf8') });
+    }
+  }
+  return out;
+}
+
+function extractBarrelValueExports(barrelSource: string): string[] {
+  const exports: string[] = [];
+  for (const match of barrelSource.matchAll(/export\s*\{([^}]+)\}\s*from\s*['"][^'"]+['"]/g)) {
+    for (const part of match[1]!.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed.startsWith('type ')) continue;
+      const exported = trimmed
+        .split(/\s+as\s+/)
+        .pop()!
+        .trim();
+      if (exported) exports.push(exported);
+    }
+  }
+  return exports;
+}
+
+function fileImportsValueFromUi(source: string, symbol: string): boolean {
+  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"][^'"]*ui\/[^'"]+['"]/g)) {
+    for (const part of match[1]!.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed.startsWith('type ')) continue;
+      const imported = trimmed.split(/\s+as\s+/)[0]!.trim();
+      if (imported === symbol) return true;
+    }
+  }
+  return false;
+}
+
+function collectUsedIconsOutsideUi(
+  files: ReadonlyArray<{ rel: string; source: string }>,
+  iconSet: ReadonlySet<string>,
+): Set<string> {
+  const used = new Set<string>();
+  const pullQuotes = (snippet: string) => {
+    for (const m of snippet.matchAll(/['"]([a-z][a-z0-9-]*)['"]/g)) {
+      if (iconSet.has(m[1]!)) used.add(m[1]!);
+    }
+  };
+  for (const { source } of files) {
+    // 1. View-model descriptor fields like `icon: 'sun'`
+    for (const m of source.matchAll(/\bicon:\s*([^\n,;]+)/g)) {
+      pullQuotes(m[1]!);
+    }
+    if (!/from\s*['"][^'"]*ui\//.test(source)) continue;
+    // 2. JSX `icon="..."` or `icon={...}`
+    for (const m of source.matchAll(/\bicon=(?:['"]([^'"]+)['"]|\{([^}]+)\})/g)) {
+      if (m[1] && iconSet.has(m[1])) used.add(m[1]);
+      if (m[2]) pullQuotes(m[2]);
+    }
+    // 3. JSX `<Icon ... name="..."` or `name={...}`
+    for (const m of source.matchAll(/<Icon\b[^>]*\bname=(?:['"]([^'"]+)['"]|\{([^}]+)\})/g)) {
+      if (m[1] && iconSet.has(m[1])) used.add(m[1]);
+      if (m[2]) pullQuotes(m[2]);
+    }
+    // 4. Typed icon helpers/maps returning `IconName`
+    for (const m of source.matchAll(/(?:\):\s*IconName|Record<[^,>]+,\s*IconName>)\s*(?:=\s*)?\{([^}]+)\}/g)) {
+      pullQuotes(m[1]!);
+    }
+  }
+  return used;
+}
+
+test('every value export from src/ui/index.ts and all 46 icons in ICON_NAMES are used in production code outside src/ui/', () => {
+  const barrel = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+  const prodFiles = collectProdSourcesOutsideUi(desktopSrcDir);
+
+  const exportedValues = extractBarrelValueExports(barrel);
+  assert.ok(exportedValues.length >= 15, 'src/ui/index.ts must export all 15 Durio primitives');
+  const unusedExports = exportedValues.filter(
+    (symbol) => !prodFiles.some(({ source }) => fileImportsValueFromUi(source, symbol)),
+  );
+  assert.deepEqual(
+    unusedExports,
+    [],
+    `src/ui/index.ts has unused value export(s) outside src/ui/: ${unusedExports.join(', ')}`,
+  );
+
+  const iconSet = new Set<string>(ICON_NAMES);
+  const usedIcons = collectUsedIconsOutsideUi(prodFiles, iconSet);
+  const unusedIcons = ICON_NAMES.filter((name) => !usedIcons.has(name));
+  assert.deepEqual(
+    unusedIcons,
+    [],
+    `ICON_NAMES has icon(s) unused in production UI outside src/ui/: ${unusedIcons.join(', ')}`,
+  );
+});
+
+test('ProjectPage reuses shared TONE_TO_DOT from src/ui/ instead of duplicating a local mapping', () => {
+  const projectPage = readFileSync(new URL('../ProjectPage.tsx', import.meta.url), 'utf8');
+  assert.match(projectPage, /import\s*\{[^}]*\bTONE_TO_DOT\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
+  assert.doesNotMatch(projectPage, /\bconst\s+TONE_TO_DOT\b/, 'ProjectPage must not redefine local TONE_TO_DOT');
 });

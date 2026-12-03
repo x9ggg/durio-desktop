@@ -31,7 +31,6 @@ import {
 import type { Editor } from './editorView.ts';
 import { workspaceRootLabels } from './fileTreeView.ts';
 import { isInstructionWatchEvent, projectWorkspaceInstructions } from './instructionsManagementView.ts';
-import { LITERAL } from './literalInput.ts';
 import {
   confirmProjectErasure,
   describeStorageUsage,
@@ -54,7 +53,19 @@ import {
   watchStatusesFromProjectWatch,
 } from './projectIdentificationView.ts';
 import './settings/settings.css';
-import { Button, EmptyState, Notice, StatusDot, Tag, type NoticeTone, type StatusDotState } from './ui/index.ts';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  Notice,
+  StatusDot,
+  Switch,
+  TONE_TO_DOT,
+  Tag,
+  TextField,
+  type IconName,
+  type NoticeTone,
+} from './ui/index.ts';
 import {
   describeInstructionsToggle,
   describeProjectWorkspace,
@@ -71,18 +82,18 @@ const TONE_TEXT: Record<ViewTone, string> = {
   active: 'text-active',
   muted: 'text-muted',
 };
-const TONE_TO_DOT: Record<ViewTone, StatusDotState> = {
-  ok: 'ok',
-  err: 'failed',
-  active: 'running',
-  muted: 'idle',
-};
 const TONE_TO_NOTICE: Record<ViewTone, NoticeTone> = {
   ok: 'ok',
   err: 'err',
   active: 'warn',
   muted: 'info',
 };
+
+function workspaceGitIcon(status: GitTreeStatus | undefined): IconName {
+  if (status?.state !== 'ready') return 'circle-dashed';
+  if (status.repository.operation !== null || status.changes.conflicts.length > 0) return 'merge';
+  return status.repository.head.kind === 'detached' ? 'commit' : 'branch';
+}
 
 export type ProjectPageProps = {
   /** 当前展示的项目视图；无项目时展示明确空态。 */
@@ -388,13 +399,12 @@ export function ProjectPage({
           )}
           {editingName ? (
             <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => void handleRenameSubmit(e)}>
-              <input
+              <TextField
                 aria-label="项目名称"
-                {...LITERAL}
                 value={nameDraft}
-                onChange={(e) => setNameDraft(e.target.value)}
+                onChange={setNameDraft}
                 disabled={savingName}
-                className="min-w-48 flex-1 rounded-md border border-line-strong bg-raised px-3 py-1.5 text-sm text-primary outline-none focus:border-brand"
+                className="min-w-48 flex-1"
               />
               <Button type="submit" variant="primary" size="sm" disabled={savingName}>
                 {savingName ? '正在保存…' : '保存名称'}
@@ -780,7 +790,7 @@ function ProjectWorkspacesSection({
             {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
           </Button>
           {onCloneRepository && (
-            <Button size="sm" disabled={busyAny} onClick={onCloneRepository}>
+            <Button size="sm" icon="copy" disabled={busyAny} onClick={onCloneRepository}>
               克隆仓库…
             </Button>
           )}
@@ -1025,7 +1035,8 @@ function ProjectWorkspacesSection({
                 {row.relocationBadge && <p className="mt-1 text-muted">{row.relocationBadge.detail}</p>}
 
                 <div className="mt-2 grid grid-cols-1 gap-2 rounded-md bg-raised px-3 py-2 sm:grid-cols-2">
-                  <div>
+                  <div className="flex items-center gap-1.5">
+                    <Icon name={workspaceGitIcon(gitEntry?.status)} size={13} className="shrink-0 text-muted" />
                     <span className="text-muted">Git 状态：</span>
                     <span className="font-mono text-primary">{gitSummary}</span>
                   </div>
@@ -1042,22 +1053,23 @@ function ProjectWorkspacesSection({
                 </div>
 
                 {/* 按 Workspace 持久化说明文件开关（票 148／149） */}
-                <label className="mt-2.5 flex cursor-pointer items-start gap-2">
-                  <input
-                    type="checkbox"
+                <div className="mt-2.5 flex items-start gap-2.5">
+                  <Switch
+                    id={`workspace-instructions-switch-${row.id}`}
+                    label={`${row.name} ${instructions.label}`}
                     checked={instructions.enabled}
                     disabled={busyAny}
-                    onChange={(e) => void handleToggleInstructions(row.id, e.target.checked)}
+                    onChange={(enabled) => void handleToggleInstructions(row.id, enabled)}
                     className="mt-0.5"
                   />
-                  <span className="flex flex-col">
+                  <label htmlFor={`workspace-instructions-switch-${row.id}`} className="flex cursor-pointer flex-col">
                     <span className="font-medium text-primary">
                       {instructions.label}
                       {togglingThis ? '（保存中…）' : ''}
                     </span>
                     <span className="text-muted">{instructions.detail}</span>
-                  </span>
-                </label>
+                  </label>
+                </div>
               </li>
             );
           })}
@@ -1439,6 +1451,9 @@ function WorkspaceIdentificationCard({ workspace }: { workspace: WorkspaceIdenti
 
         <dt className="text-muted">包管理器</dt>
         <dd>
+          {workspace.packageManager.tone === 'muted' && (
+            <Icon name="circle-dashed" size={13} className="mr-1 text-faint" />
+          )}
           <span className={`font-medium ${TONE_TEXT[workspace.packageManager.tone]}`}>
             {workspace.packageManager.label}
           </span>
@@ -1452,9 +1467,10 @@ function WorkspaceIdentificationCard({ workspace }: { workspace: WorkspaceIdenti
         <dt className="text-muted">框架</dt>
         <dd>
           {workspace.frameworks.length === 0 ? (
-            <div>
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <Icon name="circle-dashed" size={13} className="shrink-0 text-faint" />
               <span className="text-muted">{workspace.frameworksEmptyLabel}</span>
-              {workspace.frameworksNote && <span className="ml-2 text-muted">{workspace.frameworksNote}</span>}
+              {workspace.frameworksNote && <span className="ml-1 text-muted">{workspace.frameworksNote}</span>}
             </div>
           ) : (
             <ul className="flex flex-wrap gap-2">
@@ -1503,7 +1519,10 @@ function WorkspaceIdentificationCard({ workspace }: { workspace: WorkspaceIdenti
         <dt className="text-muted">Git 远端</dt>
         <dd>
           {workspace.gitRemotes.length === 0 ? (
-            <span className="text-muted">未检测到 Git 远端</span>
+            <span className="inline-flex items-center gap-1.5 text-muted">
+              <Icon name="circle-dashed" size={13} className="shrink-0 text-faint" />
+              未检测到 Git 远端
+            </span>
           ) : (
             <ul className="flex flex-col gap-1">
               {workspace.gitRemotes.map((remote) => (
@@ -1837,23 +1856,23 @@ function ProjectInstructionsSection({
 
           {/* 2. Workspace 总开关与根说明文件列表 */}
           <div className="rounded-lg border border-line bg-subtle p-3.5">
-            <label className="flex cursor-pointer items-start gap-2">
-              <input
-                type="checkbox"
-                aria-label={`切换 ${view.workspaceLabel} 说明文件总开关`}
+            <div className="flex items-start gap-2.5">
+              <Switch
+                id="workspace-instructions-master-switch"
+                label={`切换 ${view.workspaceLabel} 说明文件总开关`}
                 checked={view.masterEnabled}
                 disabled={Boolean(busyKey)}
-                onChange={(e) => void handleToggleMaster(e.target.checked)}
+                onChange={(enabled) => void handleToggleMaster(enabled)}
                 className="mt-0.5"
               />
-              <span className="flex flex-col">
+              <label htmlFor="workspace-instructions-master-switch" className="flex cursor-pointer flex-col">
                 <span className="font-medium text-primary">
                   {view.masterStatusText}
                   {busyKey === 'master' ? '（保存中…）' : ''}
                 </span>
                 <span className="text-muted">{view.masterDetailText}</span>
-              </span>
-            </label>
+              </label>
+            </div>
 
             <ul className="mt-3 flex flex-col gap-2">
               {view.rootFiles.map((file) => (
@@ -1874,19 +1893,19 @@ function ProjectInstructionsSection({
                         </Tag>
                       )}
                     </div>
-                    <label className="flex cursor-pointer items-center gap-1.5 text-body">
-                      <input
-                        type="checkbox"
-                        aria-label={`启用 ${file.relPath}`}
+                    <div className="flex items-center gap-2 text-body">
+                      <Switch
+                        id={`instruction-file-switch-${file.relPath}`}
+                        label={`启用 ${file.relPath}`}
                         checked={file.enabled}
                         disabled={!file.canToggle || Boolean(busyKey)}
-                        onChange={(e) => void handleToggleFile(file.relPath, e.target.checked)}
+                        onChange={(enabled) => void handleToggleFile(file.relPath, enabled)}
                       />
-                      <span>
+                      <label htmlFor={`instruction-file-switch-${file.relPath}`} className="cursor-pointer">
                         {file.enabled ? '单文件已启用' : '单文件已停用'}
                         {busyKey === file.relPath ? '（保存中…）' : ''}
-                      </span>
-                    </label>
+                      </label>
+                    </div>
                   </div>
                   <p className="mt-1 text-body">{file.reason}</p>
                   {file.sizeSummary && <p className="mt-1 font-mono text-muted">{file.sizeSummary}</p>}
@@ -1966,19 +1985,19 @@ function ProjectInstructionsSection({
                         )}
                       </div>
                       {rule.toggleable ? (
-                        <label className="flex cursor-pointer items-center gap-1.5 text-body">
-                          <input
-                            type="checkbox"
-                            aria-label={`启用 ${rule.relPath}`}
+                        <div className="flex items-center gap-2 text-body">
+                          <Switch
+                            id={`rule-file-switch-${rule.relPath}`}
+                            label={`启用 ${rule.relPath}`}
                             checked={rule.enabled}
                             disabled={!rule.canToggle || Boolean(busyKey)}
-                            onChange={(e) => void handleToggleFile(rule.relPath, e.target.checked)}
+                            onChange={(enabled) => void handleToggleFile(rule.relPath, enabled)}
                           />
-                          <span>
+                          <label htmlFor={`rule-file-switch-${rule.relPath}`} className="cursor-pointer">
                             {rule.enabled ? '单文件已启用' : '单文件已停用'}
                             {busyKey === rule.relPath ? '（保存中…）' : ''}
-                          </span>
-                        </label>
+                          </label>
+                        </div>
                       ) : (
                         <span className="text-[11px] text-muted">不可启用</span>
                       )}

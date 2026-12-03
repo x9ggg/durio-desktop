@@ -10,7 +10,7 @@ import {
   projectGlobalInstructions,
   reduceGlobalInstructions,
 } from './globalInstructionsView.ts';
-import { Button, Notice } from './ui/index.ts';
+import { Button, Notice, Switch, Tag, TextField } from './ui/index.ts';
 
 export function GlobalInstructionsPanel({
   panelRef,
@@ -114,7 +114,7 @@ export function GlobalInstructionsPanel({
 
       {view.secretWarning && (
         <div className="mt-3">
-          <Notice tone="err" title="已知秘密告警">
+          <Notice tone="err" icon="eye-off" title="已知秘密告警">
             <span className="break-all">{view.secretWarning}</span>
           </Notice>
         </div>
@@ -134,27 +134,34 @@ export function GlobalInstructionsPanel({
             void handleSave();
           }}
         >
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-primary">
-            <input
-              type="checkbox"
-              aria-label="启用全局指令"
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-primary">
+            <Switch
+              id="global-instructions-enabled-switch"
+              label="启用全局指令"
               checked={state.draftEnabled}
               disabled={state.saving}
-              onChange={(e) => dispatch({ type: 'toggleEnabled', enabled: e.target.checked })}
+              onChange={(enabled) => dispatch({ type: 'toggleEnabled', enabled })}
             />
-            <span className="font-medium">启用全局指令</span>
+            <label htmlFor="global-instructions-enabled-switch" className="cursor-pointer font-medium">
+              启用全局指令
+            </label>
+            {!state.draftEnabled && (
+              <Tag tone="outline" icon="eye-off">
+                已停用
+              </Tag>
+            )}
             <span className="text-muted">（独立 32 KiB 预算；跨所有项目生效，随完整备份保留，不受项目清除影响）</span>
-          </label>
+          </div>
 
-          <textarea
-            aria-label="全局指令正文"
+          <TextField
+            multiline
+            mono
             rows={5}
-            spellCheck={false}
+            aria-label="全局指令正文"
             value={state.draftContent}
             disabled={state.saving}
             placeholder="编写跨所有项目生效的个人编码与回复约定（为空或停用时不注入空块；请勿写入任何 API Key 或凭证）"
-            onChange={(e) => dispatch({ type: 'editContent', content: e.target.value })}
-            className="w-full rounded-md border border-line bg-base p-3 font-mono text-xs text-primary outline-none focus:border-brand disabled:opacity-50"
+            onChange={(content) => dispatch({ type: 'editContent', content })}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

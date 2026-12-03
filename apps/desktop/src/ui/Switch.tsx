@@ -1,6 +1,7 @@
 import { cx } from './cx.ts';
 
 export type SwitchProps = {
+  id?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
@@ -8,9 +9,10 @@ export type SwitchProps = {
   className?: string;
 };
 
-export function Switch({ checked, onChange, label, disabled = false, className }: SwitchProps) {
+export function Switch({ id, checked, onChange, label, disabled = false, className }: SwitchProps) {
   return (
     <button
+      id={id}
       type="button"
       role="switch"
       aria-checked={checked}
