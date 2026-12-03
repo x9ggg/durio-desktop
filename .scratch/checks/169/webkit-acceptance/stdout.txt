@@ -1,0 +1,194 @@
+TAP version 13
+# Subtest: 1 & 2. Dual themes (Custard light & Husk dark) update tokens, Monaco, xterm, host theme IPC, and screenshots
+ok 1 - 1 & 2. Dual themes (Custard light & Husk dark) update tokens, Monaco, xterm, host theme IPC, and screenshots
+  ---
+  duration_ms: 20060.223292
+  type: 'test'
+  ...
+# Subtest: 1 & 3(a). 4 viewports (900x640, 1100x760, 1280x820) + 1279<->1280 breakpoint round-trip: zero h-scroll, single-line buttons, no CJK wrap defects
+not ok 2 - 1 & 3(a). 4 viewports (900x640, 1100x760, 1280x820) + 1279<->1280 breakpoint round-trip: zero h-scroll, single-line buttons, no CJK wrap defects
+  ---
+  duration_ms: 2611.88675
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-accept-169-webkit-fbd655d4/.scratch/checks/169-webkit-harness/layout.test.mjs:536:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Container/control clipping defects across viewports:
+      - 900x640-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+      - 900x640-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+      - 900x640-rightpanel: floating dock controls overflow card/center bounds: [{"card":"runbar","text":"暂停","overflowCardPx":13,"overflowCenterPx":-11,"cardWidth":252,"ctrlWidth":68},{"card":"composer","text":"OpenDesign 合成服务 · gpt-5.4-synthetic","overflowCardPx":68,"overflowCenterPx":44,"cardWidth":252,"ctrlWidth":307}]
+      - 1100x760-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+      - 1100x760-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+      - 1280x820-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+      - 1280x820-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+      - 1280x820-editor: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)
+    + actual - expected
+    
+    + [
+    +   '900x640-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)',
+    +   '900x640-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)',
+    +   '900x640-rightpanel: floating dock controls overflow card/center bounds: [{"card":"runbar","text":"暂停","overflowCardPx":13,"overflowCenterPx":-11,"cardWidth":252,"ctrlWidth":68},{"card":"composer","text":"OpenDesign 合成服务 · gpt-5.4-synthetic","overflowCardPx":68,"overflowCenterPx":44,"cardWidth":252,"ctrlWidth":307}]',
+    +   '1100x760-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)',
+    +   '1100x760-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)',
+    +   '1280x820-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)',
+    +   '1280x820-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)',
+    +   '1280x820-editor: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '900x640-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    1: '900x640-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    2: '900x640-rightpanel: floating dock controls overflow card/center bounds: [{"card":"runbar","text":"暂停","overflowCardPx":13,"overflowCenterPx":-11,"cardWidth":252,"ctrlWidth":68},{"card":"composer","text":"OpenDesign 合成服务 · gpt-5.4-synthetic","overflowCardPx":68,"overflowCenterPx":44,"cardWidth":252,"ctrlWidth":307}]'
+    3: '1100x760-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    4: '1100x760-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    5: '1280x820-default: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    6: '1280x820-rightpanel: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+    7: '1280x820-editor: sidebar footer .du-tree-foot overflows by 22px (version label clipped 21px)'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-accept-169-webkit-fbd655d4/.scratch/checks/169-webkit-harness/layout.test.mjs:681:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 3(b). Floating Composer + RunBar NEVER overlap last message, ApprovalCard buttons, or RecoveryPanel actions
+ok 3 - 3(b). Floating Composer + RunBar NEVER overlap last message, ApprovalCard buttons, or RecoveryPanel actions
+  ---
+  duration_ms: 350.252875
+  type: 'test'
+  ...
+# Subtest: 3(c). Independent scrolling across left session subtree, chat stream, right panel 4 tabs, and terminal drawer
+ok 4 - 3(c). Independent scrolling across left session subtree, chat stream, right panel 4 tabs, and terminal drawer
+  ---
+  duration_ms: 1615.884083
+  type: 'test'
+  ...
+# Subtest: 3(d). Hidden panels occupy 0 width/height and are completely absent from keyboard Tab focus order
+ok 5 - 3(d). Hidden panels occupy 0 width/height and are completely absent from keyboard Tab focus order
+  ---
+  duration_ms: 899.997333
+  type: 'test'
+  ...
+# Subtest: 3(e). Terminal fixed grids (80x24 and 120x32) render inside height-capped drawer and scroll without window horizontal overflow
+not ok 6 - 3(e). Terminal fixed grids (80x24 and 120x32) render inside height-capped drawer and scroll without window horizontal overflow
+  ---
+  duration_ms: 581.288417
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-accept-169-webkit-fbd655d4/.scratch/checks/169-webkit-harness/layout.test.mjs:1041:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    80x24: terminal header controls clipped outside .du-term-main (width=380px, overflow=240px): [{"label":"重启","clippedPx":20,"ctrlLeft":852,"ctrlRight":920,"containerRight":900},{"label":"停止","clippedPx":92,"ctrlLeft":924,"ctrlRight":992,"containerRight":900},{"label":"在浏览器中打开","clippedPx":208,"ctrlLeft":996,"ctrlRight":1108,"containerRight":900},{"label":"收起终端抽屉","clippedPx":240,"ctrlLeft":1112,"ctrlRight":1140,"containerRight":900}]
+    + actual - expected
+    
+    + [
+    +   {
+    +     clippedPx: 20,
+    +     containerRight: 900,
+    +     ctrlLeft: 852,
+    +     ctrlRight: 920,
+    +     label: '重启'
+    +   },
+    +   {
+    +     clippedPx: 92,
+    +     containerRight: 900,
+    +     ctrlLeft: 924,
+    +     ctrlRight: 992,
+    +     label: '停止'
+    +   },
+    +   {
+    +     clippedPx: 208,
+    +     containerRight: 900,
+    +     ctrlLeft: 996,
+    +     ctrlRight: 1108,
+    +     label: '在浏览器中打开'
+    +   },
+    +   {
+    +     clippedPx: 240,
+    +     containerRight: 900,
+    +     ctrlLeft: 1112,
+    +     ctrlRight: 1140,
+    +     label: '收起终端抽屉'
+    +   }
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      label: '重启'
+      clippedPx: 20
+      ctrlLeft: 852
+      ctrlRight: 920
+      containerRight: 900
+    1:
+      label: '停止'
+      clippedPx: 92
+      ctrlLeft: 924
+      ctrlRight: 992
+      containerRight: 900
+    2:
+      label: '在浏览器中打开'
+      clippedPx: 208
+      ctrlLeft: 996
+      ctrlRight: 1108
+      containerRight: 900
+    3:
+      label: '收起终端抽屉'
+      clippedPx: 240
+      ctrlLeft: 1112
+      ctrlRight: 1140
+      containerRight: 900
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-accept-169-webkit-fbd655d4/.scratch/checks/169-webkit-harness/layout.test.mjs:1140:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 3(f). All 23 QuickOpen > (Cmd+Shift+P) commands exist; cross-route complex commands focus target; Esc returns focus
+ok 7 - 3(f). All 23 QuickOpen > (Cmd+Shift+P) commands exist; cross-route complex commands focus target; Esc returns focus
+  ---
+  duration_ms: 2437.559959
+  type: 'test'
+  ...
+# Subtest: 3(g). Accessibility audit: ARIA roles, Chinese accessible names, non-color-only status cues, and custom control keyboard flows
+not ok 8 - 3(g). Accessibility audit: ARIA roles, Chinese accessible names, non-color-only status cues, and custom control keyboard flows
+  ---
+  duration_ms: 876.773084
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-accept-169-webkit-fbd655d4/.scratch/checks/169-webkit-harness/layout.test.mjs:1346:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Escape on CloneDialog must return focus to trigger button, got: null
+    
+    null !== '克隆仓库'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '克隆仓库'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-accept-169-webkit-fbd655d4/.scratch/checks/169-webkit-harness/layout.test.mjs:1558:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: Zero WebKit pageerrors, zero console errors, and zero unhandled Tauri IPC calls
+ok 9 - Zero WebKit pageerrors, zero console errors, and zero unhandled Tauri IPC calls
+  ---
+  duration_ms: 1.1555
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 6
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29618.054
