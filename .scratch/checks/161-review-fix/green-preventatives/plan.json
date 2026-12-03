@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts",
+    "apps/desktop/src/runs/historyJump.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/runs/historyJump.ts",
+    "apps/desktop/src/runs/historyJump.test.ts",
+    "apps/desktop/src/runs/useRunHost.ts",
+    "apps/desktop/src/trace/TraceView.tsx",
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "expectedTests": [
+    "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation",
+    "createActiveProjectTracker preserves switched project across stale intermediate renders while still catching external switches",
+    "reconcileSelectedTask preserves cross-project erased-run task override and clears on project switch or new host task"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; local sidecar Node; concurrency and a11y preventative regression tests"
+}

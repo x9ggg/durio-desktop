@@ -1,9 +1,13 @@
 export {
+  createActiveProjectTracker,
   createHistoryHitResolver,
+  reconcileSelectedTask,
   resolveToolCallJumpRoute,
+  type ActiveProjectTracker,
   type HistoryJumpController,
   type HistoryJumpDeps,
   type HistoryJumpResolution,
+  type SelectedTaskOverride,
 } from './historyJump.ts';
 export {
   createRunDetailController,

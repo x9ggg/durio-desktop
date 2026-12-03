@@ -39,7 +39,7 @@ import {
 } from './projectView.ts';
 import { ReviewPanel, type ReviewPanelFocusRequest } from './ReviewPanel.tsx';
 import { ChatStreamView } from './chat/index.ts';
-import { resolveToolCallJumpRoute, useRunHost } from './runs/index.ts';
+import { reconcileSelectedTask, resolveToolCallJumpRoute, useRunHost } from './runs/index.ts';
 import { SettingsView } from './settings/index.ts';
 import { TraceView } from './trace/index.ts';
 import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
@@ -74,6 +74,7 @@ import {
   prepareTraceJump,
   setRightPanelAutoWide,
   toggleRightPanelWidth,
+  type ReviewFocusTarget,
   type RightPanelWidthState,
   type ShellFocusDispatchTargets,
 } from './rightPanel/index.ts';
@@ -448,6 +449,7 @@ export function Workbench({
     [],
   );
 
+  const { consumeFocus, openRightPanel, reconcileProject, requestFocus, setEditor, setRoute } = shell;
   const autoWide =
     (shell.state.rightPanelTab === 'changes' && inlineDiffOpen) ||
     (shell.state.rightPanelTab === 'process' && processDetailExpanded);
@@ -455,9 +457,6 @@ export function Workbench({
     setRightWidthState((prev) => setRightPanelAutoWide(prev, autoWide));
   }, [autoWide]);
   const rightPanelWide = isRightPanelWide(rightWidthState);
-  useEffect(() => {
-    shell.setRightPanelWide(rightPanelWide);
-  }, [rightPanelWide, shell]);
   const handleToggleRightPanelWide = useCallback(() => {
     setRightWidthState((prev) => toggleRightPanelWidth(prev));
   }, []);
@@ -471,9 +470,9 @@ export function Workbench({
   const handleHistoryFocusHandled = useCallback(
     (seq: number) => {
       setHistoryFocusSeq((prev) => (prev === seq ? 0 : prev));
-      shell.consumeFocus(seq);
+      consumeFocus(seq);
     },
-    [shell],
+    [consumeFocus],
   );
 
   const projects = useMemo(
@@ -505,8 +504,8 @@ export function Workbench({
   }, [currentProject]);
 
   useEffect(() => {
-    shell.reconcileProject(Boolean(currentProject));
-  }, [currentProject, shell]);
+    reconcileProject(Boolean(currentProject));
+  }, [currentProject, reconcileProject]);
 
   const currentWorkspace =
     currentProject === undefined
@@ -521,8 +520,8 @@ export function Workbench({
   const routeRef = useRef(shell.state.route);
   routeRef.current = shell.state.route;
   const handleToolCallJump = useCallback(() => {
-    shell.setRoute(resolveToolCallJumpRoute(routeRef.current));
-  }, [shell]);
+    setRoute(resolveToolCallJumpRoute(routeRef.current));
+  }, [setRoute]);
   const runHost = useRunHost({
     project: currentProject,
     workspace: currentWorkspace,
@@ -537,8 +536,8 @@ export function Workbench({
     [currentProjectId],
   );
   useEffect(() => {
-    handleSelectedTask(runHost.selectedTaskId);
-  }, [handleSelectedTask, runHost.selectedTaskId]);
+    setSelectedTask((prev) => reconcileSelectedTask(prev, currentProjectId, runHost.selectedTaskId));
+  }, [currentProjectId, runHost.selectedTaskId]);
 
   const panel = workbenchPanel(
     {
@@ -555,40 +554,50 @@ export function Workbench({
     [editor.state.syncByWorkspace],
   );
 
+  const pushReviewFocus = useCallback((target: ReviewFocusTarget, batchId?: string) => {
+    setReviewFocusRequest((prev) => ({ target, batchId, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+  const handleOpenChangesTab = useCallback(
+    (batchId?: string) => {
+      openRightPanel('changes');
+      pushReviewFocus('sessionBatch', batchId);
+    },
+    [openRightPanel, pushReviewFocus],
+  );
   const focusDispatchTargets = useMemo<ShellFocusDispatchTargets>(
     () => ({
       onFilesFocus: setFilesFocusRequest,
-      onReviewFocus: setReviewFocusRequest,
+      onReviewFocus: (req) => pushReviewFocus(req.target),
       onArchivedFocus: setArchivedFocusSeq,
       onHistoryFocus: setHistoryFocusSeq,
       getSettingsElement: (section) => settingsSectionRefs[section].current,
     }),
-    [settingsSectionRefs],
+    [pushReviewFocus, settingsSectionRefs],
   );
   useShellFocusDispatch(shell, focusDispatchTargets);
 
-  const openModelSettings = useCallback(() => shell.requestFocus('settings.model'), [shell]);
-  const openInstructionsSettings = useCallback(() => shell.requestFocus('settings.instructions'), [shell]);
+  const openModelSettings = useCallback(() => requestFocus('settings.model'), [requestFocus]);
+  const openInstructionsSettings = useCallback(() => requestFocus('settings.instructions'), [requestFocus]);
 
   const handleOpenTrace = useCallback(
     (targetRun: RunSummary | null) => {
       const plan = prepareTraceJump(targetRun, runHost.traceWorkspaceFilter);
       if (plan.clearWorkspaceFilter) runHost.setTraceWorkspaceFilter(null);
       if (plan.pinRun) runHost.focusRun(plan.pinRun);
-      shell.setRoute(plan.nextRoute);
+      setRoute(plan.nextRoute);
     },
-    [runHost, shell],
+    [runHost.traceWorkspaceFilter, runHost.setTraceWorkspaceFilter, runHost.focusRun, setRoute],
   );
 
   const verificationEditor = useMemo(
     () => ({
       ...editor.editor,
       navigate: (...args: Parameters<typeof editor.editor.navigate>) => {
-        shell.setEditor(true);
+        setEditor(true);
         return editor.editor.navigate(...args);
       },
     }),
-    [editor.editor, shell],
+    [editor.editor, setEditor],
   );
 
   const renderCurrentProjectPage = (project: ProjectView) => (
@@ -655,6 +664,10 @@ export function Workbench({
   );
 
   const activeEditor = useMemo(() => activeEditorSnapshot(editor.state), [editor.state]);
+  const commandShellAdapter = useMemo(
+    () => ({ setRoute, setEditor, requestFocus }),
+    [setRoute, setEditor, requestFocus],
+  );
   const workbenchCommandHandlers: WorkbenchCommandHandlers = useMemo(
     () =>
       createWorkbenchCommandHandlers({
@@ -662,7 +675,7 @@ export function Workbench({
           ? { id: currentProject.project.id, archived: currentProject.project.archivedAt !== null }
           : null,
         activeEditor,
-        shell,
+        shell: commandShellAdapter,
         setQuickOpenQuery: files.control.quick.setQuery,
         openFolder: () => void projects.openFolder(),
         openCloneDialog: () => openCloneDialog('newProject'),
@@ -682,6 +695,7 @@ export function Workbench({
       }),
     [
       activeEditor,
+      commandShellAdapter,
       currentProject,
       editor.binding.save,
       editor.binding.switchEol,
@@ -692,7 +706,6 @@ export function Workbench({
       files.gitPanel.control,
       openCloneDialog,
       projects,
-      shell,
     ],
   );
 
@@ -763,7 +776,7 @@ export function Workbench({
     >
       <WorkbenchShellBody
         visibility={shell.visibility}
-        rightPanelWide={shell.state.rightPanelWide}
+        rightPanelWide={rightPanelWide}
         sidebar={
           <ProjectSidebar
             state={projectsState}
@@ -828,10 +841,10 @@ export function Workbench({
               onOpenFolder={() => void projects.openFolder()}
               onCloneRepository={() => openCloneDialog('newProject')}
               onQuickSwitchProject={() => void files.showQuick('#')}
-              onOpenChangesTab={() => shell.openRightPanel('changes')}
-              onOpenVerificationTab={() => shell.openRightPanel('verification')}
+              onOpenChangesTab={handleOpenChangesTab}
+              onOpenVerificationTab={() => openRightPanel('verification')}
               onOpenModelSettings={openModelSettings}
-              onOpenTrace={() => handleOpenTrace(runHost.activeDetail?.run ?? null)}
+              onOpenTrace={handleOpenTrace}
             />
           )
         }

@@ -70,3 +70,94 @@ test('useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persis
   assert.match(appSrc, /<TraceView\b/);
   assert.match(appSrc, /openHistoryHit/);
 });
+
+test('ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels', () => {
+  const chatStreamSrc = readFileSync(new URL('../chat/ChatStreamView.tsx', import.meta.url), 'utf8');
+  const floatingRunBarSrc = readFileSync(new URL('../chat/FloatingRunBar.tsx', import.meta.url), 'utf8');
+  const turnControlsSrc = readFileSync(new URL('../chat/ChatTurnControls.tsx', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+
+  // STD-2: useDockHeight must live inside ActiveChatStream so ResizeObserver binds on Welcome -> Active transition.
+  const activeStreamBody = /function ActiveChatStream\([\s\S]*?\n}\n/.exec(chatStreamSrc)?.[0] ?? '';
+  const chatViewBody = /export function ChatStreamView\([\s\S]*?\n}(?:\n|$)/.exec(chatStreamSrc)?.[0] ?? '';
+  assert.ok(activeStreamBody.length > 0 && chatViewBody.length > 0, 'both stream functions must be present');
+  assert.match(activeStreamBody, /useDockHeight\(/, 'ActiveChatStream must bind useDockHeight when .du-dock mounts');
+  assert.doesNotMatch(chatViewBody, /useDockHeight\(/, 'outer ChatStreamView must not bind useDockHeight before mount');
+
+  // SPEC-1 / STD-3: per-turn trace button passes turn.run directly to handleOpenTrace without stale activeDetail closure.
+  assert.match(chatStreamSrc, /onOpenTrace:\s*\(run:\s*RunSummary\)\s*=>\s*void/);
+  assert.match(chatStreamSrc, /onClick=\{\(\)\s*=>\s*onOpenTrace\(turn\.run\)\}/);
+  assert.doesNotMatch(
+    appSrc,
+    /onOpenTrace=\{\(\)\s*=>\s*handleOpenTrace\(runHost\.activeDetail\?\.run/,
+    'App.tsx must not read stale activeDetail?.run when opening trace from a chat turn',
+  );
+  const chatStreamJsx = /<ChatStreamView\b[\s\S]*?\/>/m.exec(appSrc)?.[0] ?? '';
+  assert.match(chatStreamJsx, /onOpenTrace=\{handleOpenTrace\}/);
+
+  // STD-4: FloatingRunBar must key StopButton by run.id and StopButton must guard async setReply against unmount/switch.
+  assert.match(
+    floatingRunBarSrc,
+    /<StopButton\s+key=\{model\.run\.id\}\s+runId=\{model\.run\.id\}\s+canStop=\{model\.canStop\}\s*\/>/,
+  );
+  const stopButtonBody = /export function StopButton\([\s\S]*?^}/m.exec(turnControlsSrc)?.[0] ?? '';
+  assert.doesNotMatch(stopButtonBody, /\.then\(setReply\)/, 'StopButton must guard setReply with active/mounted ref');
+  assert.match(stopButtonBody, /useEffect\(/, 'StopButton must track mounted/run lifecycle in useEffect');
+
+  // SPEC-3: StatusDot adjacent to domain labels must pass domain label with showLabel={false}.
+  assert.match(
+    floatingRunBarSrc,
+    /<StatusDot\s+state=\{model\.dotState\}\s+label=\{model\.label\}\s+showLabel=\{false\}\s*\/>/,
+  );
+  assert.match(chatStreamSrc, /<StatusDot\s+state=\{dotState\}\s+label=\{strip\.heading\}\s+showLabel=\{false\}\s*\/>/);
+  assert.match(
+    chatStreamSrc,
+    /<StatusDot\s+state=\{session\.status\.dotState\}\s+label=\{session\.status\.label\}\s+showLabel=\{false\}\s*\/>/,
+  );
+});
+
+test('useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation', () => {
+  const hostSrc = readFileSync(new URL('./useRunHost.ts', import.meta.url), 'utf8');
+  const traceViewSrc = readFileSync(new URL('../trace/TraceView.tsx', import.meta.url), 'utf8');
+  const appSrc = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+
+  // openHistoryHit activeProjectRef window guard: use createActiveProjectTracker instead of unconditional ref overwrite.
+  const historyJumpBody = /function useHistoryHitJump\([\s\S]*?\n}\n/.exec(hostSrc)?.[0] ?? '';
+  assert.ok(historyJumpBody.length > 0, 'useHistoryHitJump must be present');
+  assert.match(
+    historyJumpBody,
+    /createActiveProjectTracker/,
+    'useHistoryHitJump must guard project ref via createActiveProjectTracker',
+  );
+  assert.doesNotMatch(
+    historyJumpBody,
+    /activeProjectRef\.current\s*=\s*projectId/,
+    'useHistoryHitJump must not overwrite switched project ref on intermediate renders',
+  );
+
+  // listen(...) cleanup and startup rejection guards in useHostEvents.
+  const hostEventsBody = /function useHostEvents\([\s\S]*?\n}\n/.exec(hostSrc)?.[0] ?? '';
+  assert.ok(hostEventsBody.length > 0, 'useHostEvents must be present');
+  assert.doesNotMatch(
+    hostEventsBody,
+    /s\.then\(\(unlisten\)\s*=>\s*unlisten\(\)\)/,
+    'listen cleanup must attach a rejection handler to avoid unhandled rejections',
+  );
+
+  // TraceRunRow keyboard focusability: native <button type="button" onClick={props.onSelect}> without unreachable <li onKeyDown>.
+  const traceRowBody = /function TraceRunRow\([\s\S]*?\n}\n/.exec(traceViewSrc)?.[0] ?? '';
+  assert.ok(traceRowBody.length > 0, 'TraceRunRow must be present');
+  assert.match(
+    traceRowBody,
+    /<button[\s\S]*?type="button"[\s\S]*?onClick=\{props\.onSelect\}/,
+    'TraceRunRow must select via a natively focusable button',
+  );
+  assert.doesNotMatch(traceRowBody, /onKeyDown=/, 'TraceRunRow must not rely on unreachable <li onKeyDown>');
+
+  // App.tsx preserves selectedTask override on cross-project erased-run history hit.
+  assert.match(
+    appSrc,
+    /reconcileSelectedTask/,
+    'App.tsx must use reconcileSelectedTask to preserve erased-run history hit task',
+  );
+});

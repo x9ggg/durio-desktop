@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be",
+  "git": {
+    "head": "f44cea246bd7cc053dd6252319d124e0a7804b5d",
+    "branch": "fix/161-code-review"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T23:45:26.271Z",
+  "finishedAt": "2026-12-02T23:45:26.383Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/chat/ChatStreamView.tsx",
+      "apps/desktop/src/chat/FloatingRunBar.tsx",
+      "apps/desktop/src/chat/ChatTurnControls.tsx",
+      "apps/desktop/src/App.tsx",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "expectedTests": [
+      "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; STD-2, SPEC-1/STD-3, STD-4, SPEC-3 regression tests"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "691859c2da7745e4d95494a08f2989c1effaccd79a06d94cd8b70b0b7ba18aa7",
+    "apps/desktop/src/chat/ChatStreamView.tsx": "abf093d959e9945fe207dcc8f806fe52deb578ac3d80dce0036abd574a825a20",
+    "apps/desktop/src/chat/ChatTurnControls.tsx": "1d916d49bdc8298a3a4b76e66afa1c4547aa69eb3098edba66b0dc464ca1821a",
+    "apps/desktop/src/chat/FloatingRunBar.tsx": "55048cb59e9316459573e7557d77d116045fe40b3faace88801b28e9c2e849bf",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "375e195fd957047c243f938c2c8b832209cbf2700b98475fdf740c86a43ce1c4"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "691859c2da7745e4d95494a08f2989c1effaccd79a06d94cd8b70b0b7ba18aa7",
+    "apps/desktop/src/chat/ChatStreamView.tsx": "abf093d959e9945fe207dcc8f806fe52deb578ac3d80dce0036abd574a825a20",
+    "apps/desktop/src/chat/ChatTurnControls.tsx": "1d916d49bdc8298a3a4b76e66afa1c4547aa69eb3098edba66b0dc464ca1821a",
+    "apps/desktop/src/chat/FloatingRunBar.tsx": "55048cb59e9316459573e7557d77d116045fe40b3faace88801b28e9c2e849bf",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "375e195fd957047c243f938c2c8b832209cbf2700b98475fdf740c86a43ce1c4"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders": "passed",
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels": "passed"
+  },
+  "artifacts": {
+    "plan.json": "0a7469f414085eb381b4c1bda09ac9211d172555d150e354f1c2f13dc0f4883e",
+    "stdout.txt": "9cb6c1850f6797eb0a7cee97a4b691a77f3fb1c7088e2f7cfde23d4d63ecb440",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

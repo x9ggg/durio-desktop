@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline
+ok 1 - all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline
+  ---
+  duration_ms: 4.701042
+  type: 'test'
+  ...
+# Subtest: unavailability reasons pass through honestly across all 5 routes without firing handlers
+ok 2 - unavailability reasons pass through honestly across all 5 routes without firing handlers
+  ---
+  duration_ms: 0.366708
+  type: 'test'
+  ...
+# Subtest: QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus
+ok 3 - QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus
+  ---
+  duration_ms: 0.163125
+  type: 'test'
+  ...
+# Subtest: editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope
+ok 4 - editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope
+  ---
+  duration_ms: 0.160958
+  type: 'test'
+  ...
+# Subtest: single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+ok 5 - single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+  ---
+  duration_ms: 13.00975
+  type: 'test'
+  ...
+# Subtest: RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+ok 6 - RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+  ---
+  duration_ms: 0.229709
+  type: 'test'
+  ...
+# Subtest: ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+ok 7 - ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+  ---
+  duration_ms: 0.492
+  type: 'test'
+  ...
+# Subtest: App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+ok 8 - App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+  ---
+  duration_ms: 0.3145
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.766791

@@ -27,6 +27,7 @@ import { GitBranchPicker } from './GitBranchPicker.tsx';
 import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
 import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
+import { revealFocused } from './gitOperationLogView.ts';
 import {
   changesPresentation,
   projectSessionBatches,
@@ -63,7 +64,7 @@ import { executeRestore } from './reviewRestore.ts';
 import { createWatchCoalescer } from './watchCoalesce.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
 import { restorePrecheckFlow } from './restoreGitView.ts';
-import { resolveReviewFocusScope } from './rightPanel/commandPipeline.ts';
+import { resolveReviewFocusScope, type ReviewFocusTarget } from './rightPanel/commandPipeline.ts';
 import type { TurnDraft } from './turnContextView.ts';
 import { Button, cx } from './ui/index.ts';
 
@@ -105,7 +106,13 @@ function useReviews(workspaceId: string | undefined, onError: (e: unknown) => vo
     return () => {
       active = false;
       coalescer.cancel();
-      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      subscriptions.forEach(
+        (s) =>
+          void s.then(
+            (unlisten) => unlisten(),
+            () => {},
+          ),
+      );
       window.removeEventListener('focus', onEvent);
     };
   }, [coalescer, workspaceId]);
@@ -170,16 +177,23 @@ function useSessionReviews(
     return () => {
       active = false;
       coalescer.cancel();
-      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      subscriptions.forEach(
+        (s) =>
+          void s.then(
+            (unlisten) => unlisten(),
+            () => {},
+          ),
+      );
       window.removeEventListener('focus', onEvent);
     };
   }, [coalescer]);
   return { batches, refresh };
 }
 
-/** 外部入口（如命令面板 `>`）请求聚焦改动面板中的提交框、分支切换器或 Git 操作区（票 160）。 */
+/** 外部入口（如命令面板 `>` 或对话流改动批次摘要卡）请求聚焦改动面板中的目标区或批次（票 160／165）。 */
 export type ReviewPanelFocusRequest = {
-  target: 'commitBox' | 'branchPicker' | 'gitPanel';
+  target: ReviewFocusTarget;
+  batchId?: string;
   seq: number;
 };
 
@@ -221,6 +235,7 @@ export function ReviewPanel({
   const [precheckText, setPrecheckText] = useState<string>();
   const [commitFocus, setCommitFocus] = useState<{ workspaceId?: string; seq: number }>();
   const [branchFocus, setBranchFocus] = useState<{ workspaceId?: string; seq: number }>();
+  const [focusedBatch, setFocusedBatch] = useState<{ batchId?: string; seq: number }>();
   const gitPanelRef = useRef<HTMLElement | null>(null);
   const handledFocusSeqRef = useRef(0);
   const workspaceId = composerTarget(workspace).id;
@@ -256,6 +271,7 @@ export function ReviewPanel({
     setDiff(fileComparison(workspaceId, path, comparison, batch));
   };
   useEffect(() => setDiff(undefined), [workspaceId, view.scope, sessionId]);
+  useEffect(() => setFocusedBatch(undefined), [sessionId]);
   const targetDiffWorkspaceId = diff?.batch ? diff.workspaceId : workspaceId;
   const activeDiffSelection = activeComparison(diff, targetDiffWorkspaceId, batches);
   const inlineDiffOpen = Boolean(activeDiffSelection);
@@ -316,6 +332,8 @@ export function ReviewPanel({
     } else if (focusRequest.target === 'gitPanel') {
       gitPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       gitPanelRef.current?.focus();
+    } else if (focusRequest.target === 'sessionBatch') {
+      setFocusedBatch({ batchId: focusRequest.batchId, seq: focusRequest.seq });
     }
   }, [focusRequest, view.git, workbenchVisible, workspaceId]);
   const shown = noticeView(notice);
@@ -371,6 +389,9 @@ export function ReviewPanel({
               key={batch.batchId}
               batch={batch}
               multiWorkspace={multiWorkspace}
+              focused={focusedBatch !== undefined && focusedBatch.batchId === batch.batchId}
+              focusSeq={focusedBatch?.seq ?? 0}
+              visible={workbenchVisible && view.scope === '本会话批次改动'}
               open={open}
               accept={accept}
               restore={restore}
@@ -515,15 +536,29 @@ function RestoreNoticeView(props: {
 function BatchCardView(props: {
   batch: SessionBatch;
   multiWorkspace: boolean;
+  focused: boolean;
+  focusSeq: number;
+  visible: boolean;
   open: (batch: BatchReview, path: string) => void;
   accept: (request: AcceptChanges) => void;
   restore: (request: RestoreChanges) => void;
   restored: ReactNode;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const card = batchCard(props.batch, { multiWorkspace: props.multiWorkspace });
   const rejectAll = restoreAll(props.batch);
+  useEffect(() => {
+    if (props.focused && props.visible) {
+      revealFocused(true, cardRef.current);
+    }
+  }, [props.focused, props.focusSeq, props.visible]);
   return (
-    <div className="rounded-md bg-subtle p-3 text-xs">
+    <div
+      ref={cardRef}
+      data-batch-id={props.batch.batchId}
+      data-focused={props.focused}
+      className={cx('rounded-md bg-subtle p-3 text-xs', props.focused && 'ring-2 ring-focus-ring')}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span className={`size-2 rounded-full ${DOT[card.status.tone]}`} />
         <p className="font-medium text-primary">{card.title}</p>

@@ -60,14 +60,25 @@ export function useClearableContent<T>(cleared: boolean) {
 /** 票 59：停止执行中的 Run；结果以宿主答复为准，Run 的实际状态随后从宿主重新读取。 */
 export function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
   const [reply, setReply] = useState<ToneText>({ tone: 'ok', text: '' });
+  const activeRunRef = useRef<string | null>(runId);
+  useEffect(() => {
+    activeRunRef.current = runId;
+    setReply({ tone: 'ok', text: '' });
+    return () => {
+      activeRunRef.current = null;
+    };
+  }, [runId]);
   const stop = (e: React.MouseEvent) => {
     e.stopPropagation();
-    void invoke<StopAnswer>('stop_run', { runId })
+    const targetRunId = runId;
+    void invoke<StopAnswer>('stop_run', { runId: targetRunId })
       .then(stopAnswerLine, (err: unknown) => ({
         tone: 'err' as const,
         text: String(err),
       }))
-      .then(setReply);
+      .then((next) => {
+        if (activeRunRef.current === targetRunId) setReply(next);
+      });
   };
   return (
     <span className="ml-auto flex shrink-0 items-center gap-2 text-xs">

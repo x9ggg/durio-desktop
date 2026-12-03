@@ -1,7 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { HistorySearchHit, RunDetail, RunSummary } from '@durio/protocol';
-import { createHistoryHitResolver, resolveToolCallJumpRoute, type HistoryJumpResolution } from './historyJump.ts';
+import {
+  createActiveProjectTracker,
+  createHistoryHitResolver,
+  reconcileSelectedTask,
+  resolveToolCallJumpRoute,
+  type HistoryJumpResolution,
+} from './historyJump.ts';
 import {
   clearTransientRunsInState,
   initialRunSelectionState,
@@ -399,4 +405,62 @@ test('HistorySearchPanel handles unarchive/switch refusals, erased run detail, p
   gate2.resolve(makeDetail(makeRun({ id: 'run-late', projectId: 'proj-a' })));
   assert.equal((await p5).applied, false);
   assert.equal(cancelledApplied.length, 0);
+});
+
+test('createActiveProjectTracker preserves switched project across stale intermediate renders while still catching external switches', async () => {
+  const tracker = createActiveProjectTracker('proj-a');
+  const detailGate = deferred<RunDetail | null>();
+  const runB = makeRun({ id: 'run-b-jump', projectId: 'proj-b', sessionId: 'sess-b', taskId: 'task-b' });
+  const applied: HistoryJumpResolution[] = [];
+
+  const resolver = createHistoryHitResolver(
+    {
+      getCurrentProjectId: () => tracker.current(),
+      unarchiveProject: async () => true,
+      switchProject: async (pid) => {
+        tracker.markSwitched(pid);
+        return true;
+      },
+      selectWorkspace: async () => {},
+      readRunDetail: () => detailGate.promise,
+      readTaskRuns: async () => [],
+    },
+    (res) => applied.push(res),
+  );
+
+  const pending = resolver.open(makeHit({ projectId: 'proj-b', runId: 'run-b-jump', taskId: 'task-b' }));
+  // Wait microtasks so switchProject resolves and readRunDetail is in flight.
+  await Promise.resolve();
+  await Promise.resolve();
+  // Intermediate re-render with unchanged prop 'proj-a' must NOT clobber tracker back to 'proj-a'.
+  tracker.syncProp('proj-a');
+  assert.equal(tracker.current(), 'proj-b');
+
+  detailGate.resolve(makeDetail(runB));
+  const res = await pending;
+  assert.equal(res.applied, true);
+  assert.equal(res.targetRun?.id, 'run-b-jump');
+  assert.equal(applied.length, 1);
+
+  // Prop catching up to 'proj-b' keeps 'proj-b'; external switch to 'proj-c' updates active project immediately.
+  tracker.syncProp('proj-b');
+  assert.equal(tracker.current(), 'proj-b');
+  tracker.syncProp('proj-c');
+  assert.equal(tracker.current(), 'proj-c');
+});
+
+test('reconcileSelectedTask preserves cross-project erased-run task override and clears on project switch or new host task', () => {
+  const erasedOverride = { projectId: 'proj-b', taskId: 'task-erased' };
+  // Cross-project transition arrives at proj-b with hostTaskId === null -> preserve erased override & identity.
+  assert.equal(reconcileSelectedTask(erasedOverride, 'proj-b', null), erasedOverride);
+
+  // When host later selects a concrete task in proj-b, adopt hostTaskId (and keep identity on no-op).
+  const adopted = reconcileSelectedTask(erasedOverride, 'proj-b', 'task-live');
+  assert.deepEqual(adopted, { projectId: 'proj-b', taskId: 'task-live' });
+  assert.equal(reconcileSelectedTask(adopted, 'proj-b', 'task-live'), adopted);
+
+  // Switching to another project with hostTaskId === null drops proj-b's task cleanly.
+  const switched = reconcileSelectedTask(erasedOverride, 'proj-c', null);
+  assert.deepEqual(switched, { projectId: 'proj-c', taskId: null });
+  assert.equal(reconcileSelectedTask(switched, 'proj-c', null), switched);
 });

@@ -1,0 +1,63 @@
+TAP version 13
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 1 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.724291
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 2 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.280625
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 3 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 0.843875
+  type: 'test'
+  ...
+# Subtest: ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+not ok 4 - ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+  ---
+  duration_ms: 0.639208
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be/apps/desktop/src/runs/sidebarAndHost.test.ts:74:1'
+  failureType: 'testCodeFailure'
+  error: 'ActiveChatStream must bind useDockHeight when .du-dock mounts'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    function ActiveChatStream({
+      turns,
+      runHost,
+      verificationStrip,
+      hasRunBar,
+      feedback,
+      composerElement,
+      blockingAnchorRef,
+      onOpenChangesTab,
+      onOpenVerificationTab,
+      onOpenTrace,
+      onContinueRebuild,
+    }
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be/apps/desktop/src/runs/sidebarAndHost.test.ts:83:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.984583

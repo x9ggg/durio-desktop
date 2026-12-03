@@ -109,3 +109,50 @@ export function createHistoryHitResolver(
 export function resolveToolCallJumpRoute(currentRoute: ShellRoute): 'workbench' | 'trace' {
   return currentRoute === 'trace' ? 'trace' : 'workbench';
 }
+
+export type ActiveProjectTracker = {
+  syncProp: (projectId: string | undefined) => void;
+  markSwitched: (projectId: string) => void;
+  current: () => string | undefined;
+};
+
+/**
+ * 跨项目历史跳转期间跟踪当前激活项目：
+ * 仅在外部 `projectId` prop 自身发生变化时覆写当前值，避免 `switchProject(B)` 刚完成但 React 尚未渲染出 `B`
+ * 时的中间重渲染把 `active` 回写为旧项目 `A` 而误丢弃跨项目跳转。
+ */
+export function createActiveProjectTracker(initialProjectId: string | undefined): ActiveProjectTracker {
+  let lastProp = initialProjectId;
+  let active = initialProjectId;
+  return {
+    syncProp: (projectId) => {
+      if (projectId === lastProp) return;
+      lastProp = projectId;
+      active = projectId;
+    },
+    markSwitched: (projectId) => {
+      active = projectId;
+    },
+    current: () => active,
+  };
+}
+
+export type SelectedTaskOverride = {
+  readonly projectId?: string;
+  readonly taskId: string | null;
+};
+
+/** 同步宿主 `selectedTaskId`：切项目后若宿主暂无选中 Run（如历史命中了已被彻底清除 Run 的任务），保留同项目的显式任务选择。 */
+export function reconcileSelectedTask(
+  current: SelectedTaskOverride,
+  projectId: string | undefined,
+  hostTaskId: string | null,
+): SelectedTaskOverride {
+  if (hostTaskId !== null) {
+    return current.projectId === projectId && current.taskId === hostTaskId
+      ? current
+      : { projectId, taskId: hostTaskId };
+  }
+  if (current.projectId === projectId) return current;
+  return { projectId, taskId: null };
+}

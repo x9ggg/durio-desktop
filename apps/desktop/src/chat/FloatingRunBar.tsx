@@ -15,7 +15,7 @@ function RunBarLead({ model }: { model: ActiveRunBarModel }) {
   if (model.state === 'paused') {
     return <Icon name="pause" size={14} className="shrink-0 text-muted" />;
   }
-  return <StatusDot state={model.dotState} />;
+  return <StatusDot state={model.dotState} label={model.label} showLabel={false} />;
 }
 
 function RunBarBlockingButtons({ model, onFocusBlocking }: { model: ActiveRunBarModel; onFocusBlocking?: () => void }) {
@@ -58,7 +58,7 @@ export function FloatingRunBar({ model, onFocusBlocking, onSelectRun }: Floating
           ) : (
             <RunControls key={model.run.id} run={model.run} controls={[]} compact />
           )}
-          <StopButton runId={model.run.id} canStop={model.canStop} />
+          <StopButton key={model.run.id} runId={model.run.id} canStop={model.canStop} />
         </div>
       </div>
     </section>

@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/shell/shellState.test.ts",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/shell/shellState.ts",
+    "apps/desktop/src/shell/shellState.test.ts",
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts"
+  ],
+  "expectedTests": [
+    "edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants",
+    "App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; local sidecar Node; STD-1 regression tests (no-op identity & single source rightPanelWide)"
+}

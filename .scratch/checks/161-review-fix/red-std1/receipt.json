@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be",
+  "git": {
+    "head": "f44cea246bd7cc053dd6252319d124e0a7804b5d",
+    "branch": "fix/161-code-review"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T23:43:22.480Z",
+  "finishedAt": "2026-12-02T23:43:24.945Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/shell/shellState.test.ts",
+      "apps/desktop/src/rightPanel/rightPanelContract.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/shell/shellState.ts",
+      "apps/desktop/src/shell/shellState.test.ts",
+      "apps/desktop/src/App.tsx",
+      "apps/desktop/src/rightPanel/rightPanelContract.test.ts"
+    ],
+    "expectedTests": [
+      "edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants",
+      "App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; STD-1 regression tests (no-op identity & single source rightPanelWide)"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "63fc038ca99774e101410f511ddea3d5f9c17d6e8929e33111d6fc02478d5ebe",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts": "259a2a7cf976e87899d7d53f69fd691557b1554f8e3ad60512a00413e9a389ae",
+    "apps/desktop/src/shell/shellState.test.ts": "cbe23c34a30f1c1a38036f88cba24d5170d967b572d87b45b8b18c71d36fb729",
+    "apps/desktop/src/shell/shellState.ts": "392e910eee68d784ff2988ac13d009c9456e468b68decc723e2f3fa5a5e6f4d1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "63fc038ca99774e101410f511ddea3d5f9c17d6e8929e33111d6fc02478d5ebe",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts": "259a2a7cf976e87899d7d53f69fd691557b1554f8e3ad60512a00413e9a389ae",
+    "apps/desktop/src/shell/shellState.test.ts": "cbe23c34a30f1c1a38036f88cba24d5170d967b572d87b45b8b18c71d36fb729",
+    "apps/desktop/src/shell/shellState.ts": "392e910eee68d784ff2988ac13d009c9456e468b68decc723e2f3fa5a5e6f4d1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "single VerificationPanel JSX mount contract across the entire apps/desktop/src tree": "passed",
+    "RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders": "passed",
+    "ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width": "passed",
+    "App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps": "failed",
+    "default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench": "passed",
+    "editor split and right panel are mutually exclusive in the right primary slot": "passed",
+    "viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close": "passed",
+    "compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened": "passed",
+    "5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility": "passed",
+    "command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target": "passed",
+    "edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants": "failed"
+  },
+  "artifacts": {
+    "plan.json": "01c79d69da195ba1cd91fb6cefcc4c5341780c88cbc1af4440842f1e7dbd5c6f",
+    "stdout.txt": "f195caf3b25c10757705e1a655fefde94e11443928f06c89a428de365f7f8ffe",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -535,8 +535,10 @@ test('editor, project, and review command edge guards handle CRLF toggle, read-o
   noFileHandlers['editor.closeTab']();
   assert.equal(calls.length, 0);
 
-  // Review scope resolver only switches for commitBox/branchPicker when repository is present.
+  // Review scope resolver switches to repo scope for commitBox/branchPicker (when git exists) and session batch scope regardless of git.
   assert.equal(resolveReviewFocusScope('gitPanel', true), undefined);
   assert.equal(resolveReviewFocusScope('commitBox', false), undefined);
   assert.equal(resolveReviewFocusScope('branchPicker', false), undefined);
+  assert.equal(resolveReviewFocusScope('sessionBatch', true), '本会话批次改动');
+  assert.equal(resolveReviewFocusScope('sessionBatch', false), '本会话批次改动');
 });

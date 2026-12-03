@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be",
+  "git": {
+    "head": "f44cea246bd7cc053dd6252319d124e0a7804b5d",
+    "branch": "fix/161-code-review"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T23:47:43.152Z",
+  "finishedAt": "2026-12-02T23:47:43.266Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/runs/useRunHost.ts",
+      "apps/desktop/src/trace/TraceView.tsx",
+      "apps/desktop/src/App.tsx",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "expectedTests": [
+      "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; concurrency and a11y preventative regression tests"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "48209c36f8c5a52cca041c90d8ac80de68ae417851bdb030ab01f7419ca64b3f",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "ae0a6e421fee4632f263e1b5ee05307894205217e7798f0330e1148a75428d7b",
+    "apps/desktop/src/runs/useRunHost.ts": "c8e3084fe809900403a4b8e3230e0cbb057a1dd2d9605c4176af410ff608dd55",
+    "apps/desktop/src/trace/TraceView.tsx": "fc312ada822cce799f59c795926d44285f850cf30e2996f8751e2117c2a9e893"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "48209c36f8c5a52cca041c90d8ac80de68ae417851bdb030ab01f7419ca64b3f",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "ae0a6e421fee4632f263e1b5ee05307894205217e7798f0330e1148a75428d7b",
+    "apps/desktop/src/runs/useRunHost.ts": "c8e3084fe809900403a4b8e3230e0cbb057a1dd2d9605c4176af410ff608dd55",
+    "apps/desktop/src/trace/TraceView.tsx": "fc312ada822cce799f59c795926d44285f850cf30e2996f8751e2117c2a9e893"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders": "passed",
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels": "passed",
+    "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation": "failed"
+  },
+  "artifacts": {
+    "plan.json": "e28dc7c9f0a82b1150968e8fce34c25eee2b44efd4fb77ee96a7da218b0d250b",
+    "stdout.txt": "b9e473333de495a35948a0b943cb3c80bd076754514233e86814b3427a1b4361",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

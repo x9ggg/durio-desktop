@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+ok 1 - single VerificationPanel JSX mount contract across the entire apps/desktop/src tree
+  ---
+  duration_ms: 13.521709
+  type: 'test'
+  ...
+# Subtest: RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+ok 2 - RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders
+  ---
+  duration_ms: 0.221209
+  type: 'test'
+  ...
+# Subtest: ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+ok 3 - ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width
+  ---
+  duration_ms: 0.164125
+  type: 'test'
+  ...
+# Subtest: App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+ok 4 - App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps
+  ---
+  duration_ms: 0.378375
+  type: 'test'
+  ...
+# Subtest: default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench
+ok 5 - default startup shell state opens sidebar, collapses editor/rightPanel/terminal, and starts on workbench
+  ---
+  duration_ms: 0.5295
+  type: 'test'
+  ...
+# Subtest: editor split and right panel are mutually exclusive in the right primary slot
+ok 6 - editor split and right panel are mutually exclusive in the right primary slot
+  ---
+  duration_ms: 0.192833
+  type: 'test'
+  ...
+# Subtest: viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close
+ok 7 - viewport < 1280px auto-collapses sidebar on editor open and restores user intent on 1279 -> 1280 or editor close
+  ---
+  duration_ms: 0.149083
+  type: 'test'
+  ...
+# Subtest: compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened
+ok 8 - compact 900px viewport folds file tree by default, supports temporary toggle, and restores intent when widened
+  ---
+  duration_ms: 0.166417
+  type: 'test'
+  ...
+# Subtest: 5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility
+ok 9 - 5-page routing projects settings/trace to workbench compat context without affecting shell titles or visibility
+  ---
+  duration_ms: 1.295792
+  type: 'test'
+  ...
+# Subtest: command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target
+ok 10 - command focus pipeline reveals route/pane/tab and enforces single-consume seq on visible target
+  ---
+  duration_ms: 0.488666
+  type: 'test'
+  ...
+# Subtest: edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants
+ok 11 - edge cases: invalid viewport widths, route toggles from non-workbench routes, and panel setters preserve invariants
+  ---
+  duration_ms: 0.158334
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.098083
