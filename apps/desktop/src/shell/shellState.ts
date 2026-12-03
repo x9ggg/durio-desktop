@@ -28,22 +28,22 @@ export type RightPanelTab = (typeof RIGHT_PANEL_TABS)[number]['id'];
 
 export type CompatWorkbenchViewMode = 'workbench' | 'project' | 'history';
 
+export type ShellFilesFocusSubtarget = 'tree' | 'search' | 'replace';
+export type ShellReviewFocusSubtarget = 'gitPanel' | 'commitBox' | 'branchPicker';
+
 export type ShellFocusTarget =
-  | 'files.tree'
-  | 'files.search'
-  | 'files.replace'
-  | 'review.gitPanel'
-  | 'review.commitBox'
-  | 'review.branchPicker'
+  | `files.${ShellFilesFocusSubtarget}`
+  | `review.${ShellReviewFocusSubtarget}`
   | 'history.search'
   | 'sidebar.archived'
-  | 'settings.appearance'
-  | 'settings.model'
-  | 'settings.instructions'
-  | 'settings.toolchain'
-  | 'settings.data'
-  | 'settings.diagnostics'
-  | 'settings.shortcuts';
+  | `settings.${SettingsSectionId}`;
+
+export type ShellFocusTargetDescriptor =
+  | { readonly area: 'files'; readonly subtarget: ShellFilesFocusSubtarget }
+  | { readonly area: 'review'; readonly subtarget: ShellReviewFocusSubtarget }
+  | { readonly area: 'history' }
+  | { readonly area: 'sidebar' }
+  | { readonly area: 'settings'; readonly section: SettingsSectionId };
 
 export type ShellFocusRequest = {
   readonly target: ShellFocusTarget;
@@ -60,7 +60,6 @@ export type ShellState = {
   readonly fileTreeTempOpen: boolean;
   readonly rightPanelOpen: boolean;
   readonly rightPanelTab: RightPanelTab;
-  readonly rightPanelWide: boolean;
   readonly terminalOpen: boolean;
   readonly terminalEverOpened: boolean;
   readonly focusRequest: ShellFocusRequest | null;
@@ -98,46 +97,30 @@ export type ShellAction =
   | { readonly type: 'toggleRightPanel'; readonly tab?: RightPanelTab }
   | { readonly type: 'setRightPanel'; readonly open: boolean; readonly tab?: RightPanelTab }
   | { readonly type: 'setRightPanelTab'; readonly tab: RightPanelTab }
-  | { readonly type: 'setRightPanelWide'; readonly wide: boolean }
   | { readonly type: 'toggleTerminal' }
   | { readonly type: 'setTerminal'; readonly open: boolean }
   | { readonly type: 'requestFocus'; readonly target: ShellFocusTarget }
   | { readonly type: 'consumeFocus'; readonly seq: number }
   | { readonly type: 'reconcileProject'; readonly hasCurrentProject: boolean };
 
-const SETTINGS_SECTION_LABELS: Record<SettingsSectionId, string> = {
-  appearance: '外观',
-  model: '模型服务与价格表',
-  instructions: '全局指令',
-  toolchain: '工具链',
-  data: '数据与备份',
-  diagnostics: '网关与启动诊断',
-  shortcuts: '快捷键',
-};
+const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsSectionId, string>> = Object.fromEntries(
+  SETTINGS_SECTIONS.map((section) => [section.id, section.label]),
+) as Record<SettingsSectionId, string>;
 
-type FocusTargetDescriptor =
-  | { readonly area: 'files' }
-  | { readonly area: 'review' }
-  | { readonly area: 'history' }
-  | { readonly area: 'sidebar' }
-  | { readonly area: 'settings'; readonly section: SettingsSectionId };
+const SETTINGS_FOCUS_DESCRIPTORS = Object.fromEntries(
+  SETTINGS_SECTIONS.map((section) => [`settings.${section.id}`, { area: 'settings', section: section.id }]),
+) as Record<`settings.${SettingsSectionId}`, Extract<ShellFocusTargetDescriptor, { area: 'settings' }>>;
 
-const FOCUS_TARGET_MAP: Record<ShellFocusTarget, FocusTargetDescriptor> = {
-  'files.tree': { area: 'files' },
-  'files.search': { area: 'files' },
-  'files.replace': { area: 'files' },
-  'review.gitPanel': { area: 'review' },
-  'review.commitBox': { area: 'review' },
-  'review.branchPicker': { area: 'review' },
+export const SHELL_FOCUS_TARGETS: Readonly<Record<ShellFocusTarget, ShellFocusTargetDescriptor>> = {
+  'files.tree': { area: 'files', subtarget: 'tree' },
+  'files.search': { area: 'files', subtarget: 'search' },
+  'files.replace': { area: 'files', subtarget: 'replace' },
+  'review.gitPanel': { area: 'review', subtarget: 'gitPanel' },
+  'review.commitBox': { area: 'review', subtarget: 'commitBox' },
+  'review.branchPicker': { area: 'review', subtarget: 'branchPicker' },
   'history.search': { area: 'history' },
   'sidebar.archived': { area: 'sidebar' },
-  'settings.appearance': { area: 'settings', section: 'appearance' },
-  'settings.model': { area: 'settings', section: 'model' },
-  'settings.instructions': { area: 'settings', section: 'instructions' },
-  'settings.toolchain': { area: 'settings', section: 'toolchain' },
-  'settings.data': { area: 'settings', section: 'data' },
-  'settings.diagnostics': { area: 'settings', section: 'diagnostics' },
-  'settings.shortcuts': { area: 'settings', section: 'shortcuts' },
+  ...SETTINGS_FOCUS_DESCRIPTORS,
 };
 
 function normalizeViewportWidth(width: number, fallback: number): number {
@@ -156,7 +139,6 @@ export function createInitialShellState(viewportWidth = WIDE_VIEWPORT_MIN_WIDTH)
     fileTreeTempOpen: false,
     rightPanelOpen: false,
     rightPanelTab: 'changes',
-    rightPanelWide: false,
     terminalOpen: false,
     terminalEverOpened: false,
     focusRequest: null,
@@ -215,22 +197,28 @@ function withProjectPrefix(projectName: string, suffix: string): string {
   return projectName ? `${projectName} · ${suffix}` : suffix;
 }
 
-const ROUTE_TITLE: Record<ShellRoute, (state: ShellState, projectName: string) => string> = {
-  workbench: (_state, projectName) => projectName || 'durio',
+const ROUTE_TITLE: Record<ShellRoute, (state: ShellState, projectName: string, sessionTitle: string) => string> = {
+  workbench: (_state, projectName, sessionTitle) =>
+    sessionTitle ? withProjectPrefix(projectName, sessionTitle) : projectName || 'durio',
   settings: (state) => `设置 · ${SETTINGS_SECTION_LABELS[state.settingsSection]}`,
   trace: (_state, projectName) => withProjectPrefix(projectName, '追踪'),
   project: (_state, projectName) => withProjectPrefix(projectName, '项目'),
   history: () => '历史搜索',
 };
 
-export function resolveShellTitle(state: ShellState, currentProjectName?: string | null): string {
+export function resolveShellTitle(
+  state: ShellState,
+  currentProjectName?: string | null,
+  currentSessionTitle?: string | null,
+): string {
   const projectName = currentProjectName?.trim() || '';
-  return ROUTE_TITLE[state.route](state, projectName);
+  const sessionTitle = currentSessionTitle?.trim() || '';
+  return ROUTE_TITLE[state.route](state, projectName, sessionTitle);
 }
 
 export function isFocusTargetVisible(state: ShellState, target: ShellFocusTarget): boolean {
   const vis = resolveShellVisibility(state);
-  const descriptor = FOCUS_TARGET_MAP[target];
+  const descriptor = SHELL_FOCUS_TARGETS[target];
   if (descriptor.area === 'settings') return vis.settingsVisible && state.settingsSection === descriptor.section;
   if (descriptor.area === 'files') return vis.fileTreeVisible;
   if (descriptor.area === 'review') return vis.rightPanelVisible && state.rightPanelTab === 'changes';
@@ -317,7 +305,7 @@ function applyTerminal(state: ShellState, open: boolean): ShellState {
 }
 
 function revealForFocusTarget(state: ShellState, target: ShellFocusTarget): ShellState {
-  const descriptor = FOCUS_TARGET_MAP[target];
+  const descriptor = SHELL_FOCUS_TARGETS[target];
   if (descriptor.area === 'settings') return { ...state, route: 'settings', settingsSection: descriptor.section };
   if (descriptor.area === 'files') return applyFileTree(applyEditor(state, true), true);
   if (descriptor.area === 'review') return applyRightPanel(state, true, 'changes');
@@ -350,10 +338,6 @@ function applyRightPanelTab(state: ShellState, tab: RightPanelTab): ShellState {
   return state.rightPanelTab === tab ? state : { ...state, rightPanelTab: tab };
 }
 
-function applyRightPanelWide(state: ShellState, wide: boolean): ShellState {
-  return state.rightPanelWide === wide ? state : { ...state, rightPanelWide: wide };
-}
-
 type ActionHandlerMap = {
   [K in ShellAction['type']]: (state: ShellState, action: Extract<ShellAction, { type: K }>) => ShellState;
 };
@@ -371,7 +355,6 @@ const ACTION_HANDLERS: ActionHandlerMap = {
   toggleRightPanel: (state, action) => applyToggleRightPanel(state, action.tab),
   setRightPanel: (state, action) => applyRightPanel(state, action.open, action.tab),
   setRightPanelTab: (state, action) => applyRightPanelTab(state, action.tab),
-  setRightPanelWide: (state, action) => applyRightPanelWide(state, action.wide),
   toggleTerminal: (state) => applyTerminal(state, state.route !== 'workbench' ? true : !state.terminalOpen),
   setTerminal: (state, action) => applyTerminal(state, action.open),
   requestFocus: (state, action) => applyRequestFocus(state, action.target),

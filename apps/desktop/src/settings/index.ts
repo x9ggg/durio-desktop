@@ -14,6 +14,7 @@ export {
   type InstructionScopeComparisonItem,
   type SettingsGroupId,
   type SettingsNavGroup,
+  type SettingsPanelCommandId,
   type SettingsSectionMeta,
 } from './settingsModel.ts';
 export {

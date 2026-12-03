@@ -6,6 +6,8 @@ import {
   matchWorkbenchCommands,
 } from '../workbenchCommandView.ts';
 import {
+  SETTINGS_SECTIONS,
+  SHELL_FOCUS_TARGETS,
   canConsumeFocusRequest,
   createInitialShellState,
   isFocusTargetVisible,
@@ -14,6 +16,7 @@ import {
   resolveShellVisibility,
   toCompatCommandViewMode,
   type ShellAction,
+  type ShellFocusTarget,
   type ShellState,
 } from './shellState.ts';
 
@@ -28,7 +31,7 @@ test('default startup shell state opens sidebar, collapses editor/rightPanel/ter
   assert.equal(state.route, 'workbench');
   assert.equal(state.settingsSection, 'appearance');
   assert.equal(state.rightPanelTab, 'changes');
-  assert.equal(state.rightPanelWide, false);
+  assert.equal('rightPanelWide' in state, false, 'rightPanelWide belongs exclusively to rightPanelModel.ts');
   assert.equal(vis.isWide, true);
   assert.equal(vis.sidebarOpen, true);
   assert.equal(vis.sidebarAutoCollapsed, false);
@@ -307,11 +310,10 @@ test('edge cases: invalid viewport widths, route toggles from non-workbench rout
   assert.equal(wideCoexist.sidebarIntent, true);
   assert.equal(wideCoexist.editorOpen, true);
 
-  // Same-route setRoute, reconcileProject, setRightPanelTab, and setRightPanelWide no-ops preserve reference identity.
+  // Same-route setRoute, reconcileProject, and setRightPanelTab no-ops preserve reference identity.
   assert.equal(apply(base, { type: 'setRoute', route: 'workbench' }), base);
   assert.equal(apply(base, { type: 'reconcileProject', hasCurrentProject: false }), base);
   assert.equal(apply(base, { type: 'setRightPanelTab', tab: base.rightPanelTab }), base);
-  assert.equal(apply(base, { type: 'setRightPanelWide', wide: base.rightPanelWide }), base);
 
   // Toggling editor, rightPanel, or terminal from settings returns to workbench and opens the target pane.
   const inSettings = apply(base, { type: 'openSettings' });
@@ -333,17 +335,15 @@ test('edge cases: invalid viewport widths, route toggles from non-workbench rout
   assert.equal(fromSettingsSidebar.route, 'workbench');
   assert.equal(resolveShellVisibility(fromSettingsSidebar).sidebarVisible, true);
 
-  // Explicit setters: setRightPanelTab, setRightPanelWide, setTerminal, setFileTree, requestFocus(history.search).
+  // Explicit setters: setRightPanelTab, setTerminal, setFileTree, requestFocus(history.search).
   let s = apply(
     base,
     { type: 'setRightPanelTab', tab: 'usage' },
-    { type: 'setRightPanelWide', wide: true },
     { type: 'setTerminal', open: true },
     { type: 'setTerminal', open: false },
     { type: 'setFileTree', open: false },
   );
   assert.equal(s.rightPanelTab, 'usage');
-  assert.equal(s.rightPanelWide, true);
   assert.equal(s.terminalOpen, false);
   assert.equal(s.terminalEverOpened, true);
   assert.equal(s.fileTreeIntent, false);
@@ -360,4 +360,54 @@ test('edge cases: invalid viewport widths, route toggles from non-workbench rout
     resolveShellTitle(apply(base, { type: 'setRoute', route: 'project', hasCurrentProject: true }), '  '),
     '项目',
   );
+});
+
+test('resolveShellTitle displays project and session title on workbench, ignores session title on other routes, and derives settings labels from SETTINGS_SECTIONS', () => {
+  const wb = createInitialShellState(1280);
+  assert.equal(resolveShellTitle(wb, 'demo-app', '修复登录重试'), 'demo-app · 修复登录重试');
+  assert.equal(resolveShellTitle(wb, 'demo-app', '  新会话  '), 'demo-app · 新会话');
+  assert.equal(resolveShellTitle(wb, 'demo-app', '   '), 'demo-app');
+  assert.equal(resolveShellTitle(wb, 'demo-app', null), 'demo-app');
+  assert.equal(resolveShellTitle(wb, null, '新会话'), '新会话');
+  assert.equal(resolveShellTitle(wb, '', ''), 'durio');
+
+  // Non-workbench routes ignore currentSessionTitle.
+  assert.equal(
+    resolveShellTitle(apply(wb, { type: 'setRoute', route: 'trace' }), 'demo-app', '修复登录重试'),
+    'demo-app · 追踪',
+  );
+  assert.equal(
+    resolveShellTitle(
+      apply(wb, { type: 'setRoute', route: 'project', hasCurrentProject: true }),
+      'demo-app',
+      '修复登录重试',
+    ),
+    'demo-app · 项目',
+  );
+  assert.equal(
+    resolveShellTitle(apply(wb, { type: 'setRoute', route: 'history' }), 'demo-app', '修复登录重试'),
+    '历史搜索',
+  );
+
+  // Every settings section title is derived from SETTINGS_SECTIONS.
+  for (const section of SETTINGS_SECTIONS) {
+    const inSection = apply(wb, { type: 'openSettings', section: section.id });
+    assert.equal(resolveShellTitle(inSection, 'demo-app', '修复登录重试'), `设置 · ${section.label}`);
+  }
+});
+
+test('SHELL_FOCUS_TARGETS is the single structured descriptor map for all focus targets', () => {
+  assert.deepEqual(SHELL_FOCUS_TARGETS['files.tree'], { area: 'files', subtarget: 'tree' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['files.search'], { area: 'files', subtarget: 'search' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['files.replace'], { area: 'files', subtarget: 'replace' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['review.gitPanel'], { area: 'review', subtarget: 'gitPanel' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['review.commitBox'], { area: 'review', subtarget: 'commitBox' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['review.branchPicker'], { area: 'review', subtarget: 'branchPicker' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['history.search'], { area: 'history' });
+  assert.deepEqual(SHELL_FOCUS_TARGETS['sidebar.archived'], { area: 'sidebar' });
+
+  for (const section of SETTINGS_SECTIONS) {
+    const target: ShellFocusTarget = `settings.${section.id}`;
+    assert.deepEqual(SHELL_FOCUS_TARGETS[target], { area: 'settings', section: section.id });
+  }
 });

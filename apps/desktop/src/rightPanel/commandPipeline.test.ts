@@ -4,6 +4,7 @@ import type { GitTreeStatus, LineEnding, OpenedFile, Project, ProjectView, Works
 import type { EditorState, Tab } from '../editorView.ts';
 import type { TreeState } from '../fileTreeView.ts';
 import {
+  SETTINGS_SECTIONS,
   SHELL_ROUTES,
   createInitialShellState,
   reduceShellState,
@@ -541,4 +542,48 @@ test('editor, project, and review command edge guards handle CRLF toggle, read-o
   assert.equal(resolveReviewFocusScope('branchPicker', false), undefined);
   assert.equal(resolveReviewFocusScope('sessionBatch', true), '本会话批次改动');
   assert.equal(resolveReviewFocusScope('sessionBatch', false), '本会话批次改动');
+});
+
+test('dispatchShellFocusRequest dispatches every settings section via shared SHELL_FOCUS_TARGETS descriptor', () => {
+  for (const section of SETTINGS_SECTIONS) {
+    let state = reduceShellState(createInitialShellState(1280), {
+      type: 'requestFocus',
+      target: `settings.${section.id}`,
+    });
+    const focused: SettingsSectionId[] = [];
+    const consumedBeforeMount = dispatchShellFocusRequest(
+      state,
+      0,
+      (seq) => {
+        state = reduceShellState(state, { type: 'consumeFocus', seq });
+      },
+      {
+        onFilesFocus: () => assert.fail('unexpected files focus'),
+        onReviewFocus: () => assert.fail('unexpected review focus'),
+        onArchivedFocus: () => assert.fail('unexpected archived focus'),
+        onHistoryFocus: () => assert.fail('unexpected history focus'),
+        getSettingsElement: () => null,
+      },
+    );
+    assert.equal(consumedBeforeMount, 0, section.id);
+    assert.ok(state.focusRequest !== null, section.id);
+
+    const consumedAfterMount = dispatchShellFocusRequest(
+      state,
+      consumedBeforeMount,
+      (seq) => {
+        state = reduceShellState(state, { type: 'consumeFocus', seq });
+      },
+      {
+        onFilesFocus: () => assert.fail('unexpected files focus'),
+        onReviewFocus: () => assert.fail('unexpected review focus'),
+        onArchivedFocus: () => assert.fail('unexpected archived focus'),
+        onHistoryFocus: () => assert.fail('unexpected history focus'),
+        getSettingsElement: (sec) => ({ focus: () => focused.push(sec) }),
+      },
+    );
+    assert.equal(consumedAfterMount, 1, section.id);
+    assert.deepEqual(focused, [section.id], section.id);
+    assert.equal(state.focusRequest, null, section.id);
+  }
 });

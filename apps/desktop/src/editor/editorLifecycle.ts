@@ -19,6 +19,16 @@ import {
 } from '../theme/index.ts';
 import { workspaceDisplayName } from '../workspaceManagementView.ts';
 
+/** Monaco `MarkerSeverity.Error` 与 `MarkerSeverity.Warning` 数值常量（避免直接硬编码魔数）。 */
+export const MONACO_SEVERITY_ERROR = 8;
+export const MONACO_SEVERITY_WARNING = 4;
+
+export type TabEditability = {
+  readonly editable: boolean;
+  readonly eol: LineEnding;
+  readonly nextEol: LineEnding;
+};
+
 export type ContainerRect = {
   readonly width: number;
   readonly height: number;
@@ -185,12 +195,29 @@ export function formatCursorPosition(cursor: CursorPosition | undefined): string
   return `行 ${cursor.line}, 列 ${cursor.column}`;
 }
 
+/** 切换行尾序列（`crlf` <-> `lf`）的唯一规则。 */
+export function toggleLineEnding(eol: LineEnding): LineEnding {
+  return eol === 'crlf' ? 'lf' : 'crlf';
+}
+
+/** 单一真相：解析标签可编辑性（仅非只读文本文件可编辑）、有效行尾序列与切换目标。 */
+export function resolveTabEditability(tab: Tab): TabEditability {
+  const textContent = tab.file.content.kind === 'text' ? tab.file.content : undefined;
+  const editable = textContent !== undefined && textContent.readOnly === null;
+  const eol: LineEnding = tab.current?.eol ?? textContent?.eol ?? 'lf';
+  return {
+    editable,
+    eol,
+    nextEol: toggleLineEnding(eol),
+  };
+}
+
 function buildDiagnosticsStatus(markers: readonly Marker[]): EditorDiagnosticsStatus {
   let errors = 0;
   let warnings = 0;
   for (const marker of markers) {
-    if (marker.severity === 8) errors += 1;
-    else if (marker.severity === 4) warnings += 1;
+    if (marker.severity === MONACO_SEVERITY_ERROR) errors += 1;
+    else if (marker.severity === MONACO_SEVERITY_WARNING) warnings += 1;
   }
   const total = markers.length;
   const parts: string[] = [];
@@ -224,19 +251,17 @@ function buildEncodingLabel(content: Extract<FileContent, { kind: 'text' }>): st
 }
 
 function buildEolStatus(tab: Tab, content: Extract<FileContent, { kind: 'text' }>): EditorEolStatus {
-  const raw = tab.current?.eol ?? content.eol;
-  const current = raw === 'crlf' ? 'CRLF' : 'LF';
-  const next: LineEnding = raw === 'crlf' ? 'lf' : 'crlf';
-  const editable = content.readOnly === null;
+  const { editable, eol, nextEol } = resolveTabEditability(tab);
+  const current = eol === 'crlf' ? 'CRLF' : 'LF';
   const label = content.mixedEol ? `${current}（混用）` : current;
   return {
     current,
-    next,
+    next: nextEol,
     mixed: content.mixedEol,
     editable,
     label,
     toggleAriaLabel: editable
-      ? `行尾序列 ${current}，点击切换为 ${next.toUpperCase()}`
+      ? `行尾序列 ${current}，点击切换为 ${nextEol.toUpperCase()}`
       : `行尾序列 ${current}（只读文件不可切换）`,
   };
 }

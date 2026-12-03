@@ -32,7 +32,6 @@ export type ShellController = {
   readonly openRightPanel: (tab?: RightPanelTab) => void;
   readonly closeRightPanel: () => void;
   readonly setRightPanelTab: (tab: RightPanelTab) => void;
-  readonly setRightPanelWide: (wide: boolean) => void;
   readonly toggleTerminal: () => void;
   readonly setTerminal: (open: boolean) => void;
   readonly requestFocus: (target: ShellFocusTarget) => void;
@@ -68,7 +67,6 @@ export function useShellState(): ShellController {
   const openRightPanel = useCallback((tab?: RightPanelTab) => dispatch({ type: 'setRightPanel', open: true, tab }), []);
   const closeRightPanel = useCallback(() => dispatch({ type: 'setRightPanel', open: false }), []);
   const setRightPanelTab = useCallback((tab: RightPanelTab) => dispatch({ type: 'setRightPanelTab', tab }), []);
-  const setRightPanelWide = useCallback((wide: boolean) => dispatch({ type: 'setRightPanelWide', wide }), []);
   const toggleTerminal = useCallback(() => dispatch({ type: 'toggleTerminal' }), []);
   const setTerminal = useCallback((open: boolean) => dispatch({ type: 'setTerminal', open }), []);
   const requestFocus = useCallback((target: ShellFocusTarget) => dispatch({ type: 'requestFocus', target }), []);
@@ -94,7 +92,6 @@ export function useShellState(): ShellController {
       openRightPanel,
       closeRightPanel,
       setRightPanelTab,
-      setRightPanelWide,
       toggleTerminal,
       setTerminal,
       requestFocus,
@@ -116,7 +113,6 @@ export function useShellState(): ShellController {
       openRightPanel,
       closeRightPanel,
       setRightPanelTab,
-      setRightPanelWide,
       toggleTerminal,
       setTerminal,
       requestFocus,

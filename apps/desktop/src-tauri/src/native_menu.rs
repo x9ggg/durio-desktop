@@ -1,6 +1,7 @@
-//! 定制原生菜单（票 169 S5）：完整保留 Tauri 默认菜单结构与预设项，
-//! 仅将 Edit 子菜单的 Undo / Redo 替换为自定义菜单项，使 ⌘Z / ⇧⌘Z 经由
-//! `durio-edit-history` 事件投递到前端，由 Monaco 或原生输入框各自按焦点处理。
+//! 定制 macOS 原生菜单（票 169 S5，ADR 0003 仅支持 Apple silicon macOS）：
+//! 完整保留 Tauri macOS 默认菜单结构与预设项，仅将 Edit 子菜单的 Undo / Redo
+//! 替换为自定义菜单项，使 ⌘Z / ⇧⌘Z 经由 `durio-edit-history` 事件投递到前端，
+//! 由 Monaco 或原生输入框各自按焦点处理。
 use serde::Serialize;
 use tauri::menu::{
     AboutMetadata, HELP_SUBMENU_ID, IsMenuItem, Menu, MenuEvent, MenuItem, MenuItemKind,
@@ -81,34 +82,84 @@ struct CustomItemSpec {
     accelerator: Option<&'static str>,
 }
 
+type PredefinedBuilder<R> = fn(&AppHandle<R>) -> tauri::Result<PredefinedMenuItem<R>>;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(usize)]
-enum PredefinedItem {
+enum AppPredefined {
     About,
-    Separator,
-    #[cfg(target_os = "macos")]
     Services,
-    #[cfg(target_os = "macos")]
     Hide,
-    #[cfg(target_os = "macos")]
     HideOthers,
-    #[cfg(not(any(
-        target_os = "linux",
-        target_os = "dragonfly",
-        target_os = "freebsd",
-        target_os = "netbsd",
-        target_os = "openbsd"
-    )))]
     Quit,
-    CloseWindow,
+}
+
+impl AppPredefined {
+    fn builder<R: Runtime>(self) -> PredefinedBuilder<R> {
+        match self {
+            Self::About => |app| PredefinedMenuItem::about(app, None, Some(about_metadata(app))),
+            Self::Services => |app| PredefinedMenuItem::services(app, None),
+            Self::Hide => |app| PredefinedMenuItem::hide(app, None),
+            Self::HideOthers => |app| PredefinedMenuItem::hide_others(app, None),
+            Self::Quit => |app| PredefinedMenuItem::quit(app, None),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EditPredefined {
     Cut,
     Copy,
     Paste,
     SelectAll,
-    #[cfg(target_os = "macos")]
+}
+
+impl EditPredefined {
+    fn builder<R: Runtime>(self) -> PredefinedBuilder<R> {
+        match self {
+            Self::Cut => |app| PredefinedMenuItem::cut(app, None),
+            Self::Copy => |app| PredefinedMenuItem::copy(app, None),
+            Self::Paste => |app| PredefinedMenuItem::paste(app, None),
+            Self::SelectAll => |app| PredefinedMenuItem::select_all(app, None),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WindowPredefined {
+    CloseWindow,
     Fullscreen,
     Minimize,
     Maximize,
+}
+
+impl WindowPredefined {
+    fn builder<R: Runtime>(self) -> PredefinedBuilder<R> {
+        match self {
+            Self::CloseWindow => |app| PredefinedMenuItem::close_window(app, None),
+            Self::Fullscreen => |app| PredefinedMenuItem::fullscreen(app, None),
+            Self::Minimize => |app| PredefinedMenuItem::minimize(app, None),
+            Self::Maximize => |app| PredefinedMenuItem::maximize(app, None),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PredefinedItem {
+    Separator,
+    App(AppPredefined),
+    Edit(EditPredefined),
+    Window(WindowPredefined),
+}
+
+impl PredefinedItem {
+    fn builder<R: Runtime>(self) -> PredefinedBuilder<R> {
+        match self {
+            Self::Separator => |app| PredefinedMenuItem::separator(app),
+            Self::App(item) => item.builder(),
+            Self::Edit(item) => item.builder(),
+            Self::Window(item) => item.builder(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,13 +179,6 @@ impl MenuItemSpec {
             text,
             accelerator,
         })
-    }
-
-    fn into_parts(self) -> Result<CustomItemSpec, PredefinedItem> {
-        match self {
-            Self::Custom(custom) => Ok(custom),
-            Self::Predefined(kind) => Err(kind),
-        }
     }
 }
 
@@ -163,160 +207,53 @@ impl SubmenuSpec {
     }
 }
 
-fn default_menu_spec(#[cfg(target_os = "macos")] app_name: &str) -> Vec<SubmenuSpec> {
+fn default_menu_spec(app_name: &str) -> Vec<SubmenuSpec> {
+    use AppPredefined as App;
+    use EditPredefined as Edit;
     use MenuItemSpec::Predefined as Item;
     use PredefinedItem as Pre;
+    use WindowPredefined as Win;
 
     vec![
-        #[cfg(target_os = "macos")]
         SubmenuSpec::new(
             app_name,
             vec![
-                Item(Pre::About),
+                Item(Pre::App(App::About)),
                 Item(Pre::Separator),
-                Item(Pre::Services),
+                Item(Pre::App(App::Services)),
                 Item(Pre::Separator),
-                Item(Pre::Hide),
-                Item(Pre::HideOthers),
+                Item(Pre::App(App::Hide)),
+                Item(Pre::App(App::HideOthers)),
                 Item(Pre::Separator),
-                Item(Pre::Quit),
+                Item(Pre::App(App::Quit)),
             ],
         ),
-        #[cfg(not(any(
-            target_os = "linux",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "netbsd",
-            target_os = "openbsd"
-        )))]
-        SubmenuSpec::new(
-            "File",
-            vec![
-                Item(Pre::CloseWindow),
-                #[cfg(not(target_os = "macos"))]
-                Item(Pre::Quit),
-            ],
-        ),
+        SubmenuSpec::new("File", vec![Item(Pre::Window(Win::CloseWindow))]),
         SubmenuSpec::new(
             "Edit",
             vec![
                 MenuItemSpec::custom(MENU_ID_UNDO, "Undo", Some(ACCEL_UNDO)),
                 MenuItemSpec::custom(MENU_ID_REDO, "Redo", Some(ACCEL_REDO)),
                 Item(Pre::Separator),
-                Item(Pre::Cut),
-                Item(Pre::Copy),
-                Item(Pre::Paste),
-                Item(Pre::SelectAll),
+                Item(Pre::Edit(Edit::Cut)),
+                Item(Pre::Edit(Edit::Copy)),
+                Item(Pre::Edit(Edit::Paste)),
+                Item(Pre::Edit(Edit::SelectAll)),
             ],
         ),
-        #[cfg(target_os = "macos")]
-        SubmenuSpec::new("View", vec![Item(Pre::Fullscreen)]),
+        SubmenuSpec::new("View", vec![Item(Pre::Window(Win::Fullscreen))]),
         SubmenuSpec::with_id(
             WINDOW_SUBMENU_ID,
             "Window",
             vec![
-                Item(Pre::Minimize),
-                Item(Pre::Maximize),
-                #[cfg(target_os = "macos")]
+                Item(Pre::Window(Win::Minimize)),
+                Item(Pre::Window(Win::Maximize)),
                 Item(Pre::Separator),
-                Item(Pre::CloseWindow),
+                Item(Pre::Window(Win::CloseWindow)),
             ],
         ),
-        SubmenuSpec::with_id(
-            HELP_SUBMENU_ID,
-            "Help",
-            vec![
-                #[cfg(not(target_os = "macos"))]
-                Item(Pre::About),
-            ],
-        ),
+        SubmenuSpec::with_id(HELP_SUBMENU_ID, "Help", vec![]),
     ]
-}
-
-type PredefinedBuilder<R> = fn(&AppHandle<R>) -> tauri::Result<PredefinedMenuItem<R>>;
-
-struct PredefinedEntry<R: Runtime> {
-    kind: PredefinedItem,
-    build: PredefinedBuilder<R>,
-}
-
-fn predefined_table<R: Runtime>() -> &'static [PredefinedEntry<R>] {
-    use PredefinedItem as Pre;
-    &[
-        PredefinedEntry {
-            kind: Pre::About,
-            build: |a| PredefinedMenuItem::about(a, None, Some(about_metadata(a))),
-        },
-        PredefinedEntry {
-            kind: Pre::Separator,
-            build: |a| PredefinedMenuItem::separator(a),
-        },
-        #[cfg(target_os = "macos")]
-        PredefinedEntry {
-            kind: Pre::Services,
-            build: |a| PredefinedMenuItem::services(a, None),
-        },
-        #[cfg(target_os = "macos")]
-        PredefinedEntry {
-            kind: Pre::Hide,
-            build: |a| PredefinedMenuItem::hide(a, None),
-        },
-        #[cfg(target_os = "macos")]
-        PredefinedEntry {
-            kind: Pre::HideOthers,
-            build: |a| PredefinedMenuItem::hide_others(a, None),
-        },
-        #[cfg(not(any(
-            target_os = "linux",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "netbsd",
-            target_os = "openbsd"
-        )))]
-        PredefinedEntry {
-            kind: Pre::Quit,
-            build: |a| PredefinedMenuItem::quit(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::CloseWindow,
-            build: |a| PredefinedMenuItem::close_window(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::Cut,
-            build: |a| PredefinedMenuItem::cut(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::Copy,
-            build: |a| PredefinedMenuItem::copy(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::Paste,
-            build: |a| PredefinedMenuItem::paste(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::SelectAll,
-            build: |a| PredefinedMenuItem::select_all(a, None),
-        },
-        #[cfg(target_os = "macos")]
-        PredefinedEntry {
-            kind: Pre::Fullscreen,
-            build: |a| PredefinedMenuItem::fullscreen(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::Minimize,
-            build: |a| PredefinedMenuItem::minimize(a, None),
-        },
-        PredefinedEntry {
-            kind: Pre::Maximize,
-            build: |a| PredefinedMenuItem::maximize(a, None),
-        },
-    ]
-}
-
-fn predefined_builder<R: Runtime>(kind: PredefinedItem) -> PredefinedBuilder<R> {
-    let entry = &predefined_table::<R>()[kind as usize];
-    debug_assert_eq!(entry.kind, kind);
-    entry.build
 }
 
 fn as_menu_refs<R: Runtime, T: IsMenuItem<R>>(items: &[T]) -> Vec<&dyn IsMenuItem<R>> {
@@ -330,13 +267,13 @@ fn materialize_item<R: Runtime>(
     app: &AppHandle<R>,
     spec: MenuItemSpec,
 ) -> tauri::Result<MenuItemKind<R>> {
-    spec.into_parts().map_or_else(
-        |kind| predefined_builder(kind)(app).map(MenuItemKind::Predefined),
-        |custom| {
+    match spec {
+        MenuItemSpec::Custom(custom) => {
             MenuItem::with_id(app, custom.id, custom.text, true, custom.accelerator)
                 .map(MenuItemKind::MenuItem)
-        },
-    )
+        }
+        MenuItemSpec::Predefined(kind) => kind.builder()(app).map(MenuItemKind::Predefined),
+    }
 }
 
 fn build_submenu<R: Runtime>(
@@ -365,10 +302,7 @@ fn materialize_submenu<R: Runtime>(
 }
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    let specs = default_menu_spec(
-        #[cfg(target_os = "macos")]
-        &app.package_info().name,
-    );
+    let specs = default_menu_spec(&app.package_info().name);
     let submenus = specs
         .iter()
         .map(|spec| materialize_submenu(app, spec))
@@ -510,11 +444,13 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
     fn builds_macos_default_menu_with_custom_undo_and_redo_items() {
+        use AppPredefined as App;
+        use EditPredefined as Edit;
         use MenuItemSpec::Predefined as Item;
         use PredefinedItem as Pre;
+        use WindowPredefined as Win;
 
         let menu = default_menu_spec("durio");
         assert_eq!(
@@ -523,38 +459,38 @@ mod tests {
                 SubmenuSpec::new(
                     "durio",
                     vec![
-                        Item(Pre::About),
+                        Item(Pre::App(App::About)),
                         Item(Pre::Separator),
-                        Item(Pre::Services),
+                        Item(Pre::App(App::Services)),
                         Item(Pre::Separator),
-                        Item(Pre::Hide),
-                        Item(Pre::HideOthers),
+                        Item(Pre::App(App::Hide)),
+                        Item(Pre::App(App::HideOthers)),
                         Item(Pre::Separator),
-                        Item(Pre::Quit),
+                        Item(Pre::App(App::Quit)),
                     ],
                 ),
-                SubmenuSpec::new("File", vec![Item(Pre::CloseWindow)]),
+                SubmenuSpec::new("File", vec![Item(Pre::Window(Win::CloseWindow))]),
                 SubmenuSpec::new(
                     "Edit",
                     vec![
                         MenuItemSpec::custom("durio.edit.undo", "Undo", Some("CmdOrCtrl+Z")),
                         MenuItemSpec::custom("durio.edit.redo", "Redo", Some("CmdOrCtrl+Shift+Z")),
                         Item(Pre::Separator),
-                        Item(Pre::Cut),
-                        Item(Pre::Copy),
-                        Item(Pre::Paste),
-                        Item(Pre::SelectAll),
+                        Item(Pre::Edit(Edit::Cut)),
+                        Item(Pre::Edit(Edit::Copy)),
+                        Item(Pre::Edit(Edit::Paste)),
+                        Item(Pre::Edit(Edit::SelectAll)),
                     ],
                 ),
-                SubmenuSpec::new("View", vec![Item(Pre::Fullscreen)]),
+                SubmenuSpec::new("View", vec![Item(Pre::Window(Win::Fullscreen))]),
                 SubmenuSpec::with_id(
                     WINDOW_SUBMENU_ID,
                     "Window",
                     vec![
-                        Item(Pre::Minimize),
-                        Item(Pre::Maximize),
+                        Item(Pre::Window(Win::Minimize)),
+                        Item(Pre::Window(Win::Maximize)),
                         Item(Pre::Separator),
-                        Item(Pre::CloseWindow),
+                        Item(Pre::Window(Win::CloseWindow)),
                     ],
                 ),
                 SubmenuSpec::with_id(HELP_SUBMENU_ID, "Help", vec![]),
@@ -563,38 +499,34 @@ mod tests {
     }
 
     #[test]
-    fn resolves_every_menu_item_spec_and_predefined_table_order() {
-        let table = predefined_table::<tauri::test::MockRuntime>();
-        for (index, entry) in table.iter().enumerate() {
-            assert_eq!(entry.kind as usize, index);
-        }
-
-        let specs = default_menu_spec(
-            #[cfg(target_os = "macos")]
-            "durio",
-        );
-        let mut custom_ids = Vec::new();
-        let mut predefined_count = 0usize;
+    fn resolves_every_macos_menu_item_spec_and_predefined_builder() {
+        let specs = default_menu_spec("durio");
+        let mut custom_items = Vec::new();
+        let mut seen_predefined = Vec::new();
 
         for submenu in specs {
             for item in submenu.items {
-                match item.into_parts() {
-                    Ok(custom) => custom_ids.push((custom.id, custom.accelerator)),
-                    Err(kind) => {
-                        let _builder = predefined_builder::<tauri::test::MockRuntime>(kind);
-                        predefined_count += 1;
+                match item {
+                    MenuItemSpec::Custom(custom) => {
+                        custom_items.push((custom.id, custom.text, custom.accelerator));
+                    }
+                    MenuItemSpec::Predefined(kind) => {
+                        let _builder = kind.builder::<tauri::test::MockRuntime>();
+                        if !seen_predefined.contains(&kind) {
+                            seen_predefined.push(kind);
+                        }
                     }
                 }
             }
         }
 
         assert_eq!(
-            custom_ids,
+            custom_items,
             vec![
-                (MENU_ID_UNDO, Some(ACCEL_UNDO)),
-                (MENU_ID_REDO, Some(ACCEL_REDO)),
+                (MENU_ID_UNDO, "Undo", Some(ACCEL_UNDO)),
+                (MENU_ID_REDO, "Redo", Some(ACCEL_REDO)),
             ]
         );
-        assert!(predefined_count > 0);
+        assert_eq!(seen_predefined.len(), 14);
     }
 }

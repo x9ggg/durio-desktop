@@ -90,7 +90,12 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = GROUP_LABELS.map
   items: SETTINGS_SECTION_REGISTRY.filter((meta) => meta.groupId === group.id),
 }));
 
-export const COMMAND_TO_SETTINGS_SECTION: Partial<Record<WorkbenchCommandId, SettingsSectionId>> = {
+export type SettingsPanelCommandId = Extract<
+  WorkbenchCommandId,
+  'panel.modelService' | 'panel.toolchain' | 'panel.dataManagement' | 'panel.globalInstructions'
+>;
+
+export const COMMAND_TO_SETTINGS_SECTION: Readonly<Record<SettingsPanelCommandId, SettingsSectionId>> = {
   'panel.modelService': 'model',
   'panel.toolchain': 'toolchain',
   'panel.dataManagement': 'data',
@@ -125,7 +130,7 @@ export function getSettingsSectionMeta(id: SettingsSectionId): SettingsSectionMe
 }
 
 export function resolveSettingsSectionForCommand(commandId: WorkbenchCommandId): SettingsSectionId | undefined {
-  return COMMAND_TO_SETTINGS_SECTION[commandId];
+  return (COMMAND_TO_SETTINGS_SECTION as Partial<Record<WorkbenchCommandId, SettingsSectionId>>)[commandId];
 }
 
 export function resolveSettingsFocusTarget(section: SettingsSectionId): ShellFocusTarget {
