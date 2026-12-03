@@ -496,10 +496,12 @@ function TerminalScreen({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="du-term-header">
-        <span className={`size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
-        <span className="min-w-0 truncate font-mono text-xs text-primary">{shownCommand(terminal.command)}</span>
-        <span className="shrink-0 text-[11px] text-faint">{screenCaption(terminal)}</span>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="du-term-header-info">
+          <span className={`size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
+          <span className="du-term-header-title font-mono text-xs text-primary">{shownCommand(terminal.command)}</span>
+          <span className="du-term-header-caption text-[11px] text-faint">{screenCaption(terminal)}</span>
+        </div>
+        <div className="du-term-header-actions">
           <select
             aria-label="当前终端尺寸"
             value={sizeText(size)}

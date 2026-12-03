@@ -4,9 +4,9 @@ import { cx } from './cx.ts';
 import {
   createDialogFocusState,
   handleDialogCancel,
+  readActiveFocusableElement,
   restoreDialogFocus,
   syncNativeDialog,
-  type FocusableElementLike,
 } from './dialogLifecycle.ts';
 
 export type DialogProps = {
@@ -21,15 +21,6 @@ export type DialogProps = {
   danger?: boolean;
   className?: string;
 };
-
-function readActiveFocusable(): FocusableElementLike | null {
-  if (typeof document === 'undefined') return null;
-  const active = document.activeElement;
-  if (active && typeof (active as HTMLElement).focus === 'function') {
-    return active as HTMLElement;
-  }
-  return null;
-}
 
 export function Dialog({
   open,
@@ -48,7 +39,7 @@ export function Dialog({
   const focusStateRef = useRef(createDialogFocusState());
 
   useEffect(() => {
-    syncNativeDialog(dialogRef.current, open, focusStateRef.current, readActiveFocusable);
+    syncNativeDialog(dialogRef.current, open, focusStateRef.current, readActiveFocusableElement);
   }, [open]);
 
   useEffect(() => {

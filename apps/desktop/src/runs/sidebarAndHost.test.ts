@@ -161,3 +161,73 @@ test('useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen
     'App.tsx must use reconcileSelectedTask to preserve erased-run history hit task',
   );
 });
+
+test('sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow', () => {
+  const runsCss = readFileSync(new URL('./runs.css', import.meta.url), 'utf8');
+  const footBlock = /\.du-tree-foot\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
+  const footBtnBlock = /\.du-tree-foot\s+\.du-btn-sm\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
+  const verBlock = /\.du-tree-ver\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
+
+  assert.ok(footBlock.length > 0, '.du-tree-foot rule must exist in runs.css');
+  assert.ok(footBtnBlock.length > 0, '.du-tree-foot .du-btn-sm compact override must exist in runs.css');
+  assert.match(footBlock, /min-width:\s*0\b/, '.du-tree-foot must set min-width: 0');
+  assert.match(footBlock, /box-sizing:\s*border-box\b/, '.du-tree-foot must use border-box');
+
+  const footGap = Number(/gap:\s*(\d+)px/.exec(footBlock)?.[1] ?? Number.NaN);
+  const footPadH = Number(/padding:\s*(?:\d+px\s+)?(\d+)px/.exec(footBlock)?.[1] ?? Number.NaN);
+  const btnPadH = Number(/padding:\s*0\s+(\d+)px/.exec(footBtnBlock)?.[1] ?? Number.NaN);
+  const btnGap = Number(/gap:\s*(\d+)px/.exec(footBtnBlock)?.[1] ?? Number.NaN);
+  const btnFont = Number(/font-size:\s*(\d+)px/.exec(footBtnBlock)?.[1] ?? Number.NaN);
+  const verPadH = Number(/padding:\s*0\s+(\d+)px/.exec(verBlock)?.[1] ?? Number.NaN);
+
+  assert.ok(Number.isFinite(footGap) && footGap <= 3, `expected compact footer gap <= 3px, got ${footGap}`);
+  assert.ok(
+    Number.isFinite(footPadH) && footPadH <= 6,
+    `expected compact footer horizontal padding <= 6px, got ${footPadH}`,
+  );
+  assert.ok(Number.isFinite(btnPadH) && btnPadH <= 7, `expected compact footer button padding <= 7px, got ${btnPadH}`);
+  assert.ok(Number.isFinite(btnGap) && btnGap <= 4, `expected compact footer button gap <= 4px, got ${btnGap}`);
+  assert.ok(
+    Number.isFinite(btnFont) && btnFont <= 12,
+    `expected compact footer button font-size <= 12px, got ${btnFont}`,
+  );
+  assert.ok(
+    Number.isFinite(verPadH) && verPadH <= 4,
+    `expected compact version horizontal padding <= 4px, got ${verPadH}`,
+  );
+
+  // Worst-case horizontal budget for 3 buttons (设置 + 追踪 + 历史搜索 = 8 CJK chars, 3×14px icons, 3×2px borders) + v0.1.0 (~42px) inside 279px inner sidebar.
+  const estimatedWidth =
+    2 * footPadH + 3 * (2 * btnPadH + 2 + 14 + btnGap) + 8 * btnFont + (2 * verPadH + 42) + 3 * footGap;
+  assert.ok(
+    estimatedWidth <= 270,
+    `sidebar footer horizontal budget (${estimatedWidth}px) must stay well within 279px inner sidebar width`,
+  );
+});
+
+test('FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow', () => {
+  const stylesCss = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const runBarSrc = readFileSync(new URL('../chat/FloatingRunBar.tsx', import.meta.url), 'utf8');
+  const turnControlsSrc = readFileSync(new URL('../chat/ChatTurnControls.tsx', import.meta.url), 'utf8');
+
+  const runbarRowBlock = /\.du-runbar-row\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  const runbarActionsBlock = /\.du-runbar-actions\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  const composerBarBlock = /\.du-composer-bar\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+
+  assert.match(runbarRowBlock, /flex-wrap:\s*wrap\b/, '.du-runbar-row must wrap on narrow center widths');
+  assert.match(runbarRowBlock, /min-width:\s*0\b/, '.du-runbar-row must set min-width: 0');
+  assert.match(runbarActionsBlock, /flex-wrap:\s*wrap\b/, '.du-runbar-actions must wrap action buttons');
+  assert.match(runbarActionsBlock, /max-width:\s*100%;/, '.du-runbar-actions must stay within card width');
+  assert.match(runbarActionsBlock, /min-width:\s*0\b/, '.du-runbar-actions must set min-width: 0');
+  assert.match(composerBarBlock, /flex-wrap:\s*wrap\b/, '.du-composer-bar must wrap');
+  assert.match(composerBarBlock, /min-width:\s*0\b/, '.du-composer-bar must set min-width: 0');
+
+  assert.match(runBarSrc, /className="du-runbar-actions"/, 'FloatingRunBar must use wrapping .du-runbar-actions');
+  assert.doesNotMatch(
+    runBarSrc,
+    /className="flex shrink-0 items-center/,
+    'FloatingRunBar must not pin actions in a non-wrapping shrink-0 row',
+  );
+  const compactControlsBody = /function CompactRunControls\([\s\S]*?\n}\n/.exec(turnControlsSrc)?.[0] ?? '';
+  assert.match(compactControlsBody, /flex-wrap/, 'CompactRunControls must allow wrapping inside narrow FloatingRunBar');
+});

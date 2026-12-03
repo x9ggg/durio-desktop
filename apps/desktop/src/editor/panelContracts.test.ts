@@ -84,3 +84,43 @@ test('FilesPanel adopts split file tree layout with narrow collapse hook while p
     'Split file tree should fill available vertical height via du-ft-tree',
   );
 });
+
+test('TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows', () => {
+  const termCss = readDesktop('./editorTerminal.css');
+  const termTsx = readDesktop('../TerminalPanel.tsx');
+
+  const drawerBlock = /\.du-term-drawer\s*\{([^}]*)\}/.exec(termCss)?.[1] ?? '';
+  const headerBlock = /\.du-term-header\s*\{([^}]*)\}/.exec(termCss)?.[1] ?? '';
+  const infoBlock = /\.du-term-header-info\s*\{([^}]*)\}/.exec(termCss)?.[1] ?? '';
+  const titleBlock = /\.du-term-header-title\s*\{([^}]*)\}/.exec(termCss)?.[1] ?? '';
+  const actionsBlock = /\.du-term-header-actions\s*\{([^}]*)\}/.exec(termCss)?.[1] ?? '';
+
+  assert.match(
+    drawerBlock,
+    /grid-template-columns:\s*clamp\(\s*\d+px\s*,\s*\d+%\s*,\s*240px\s*\)\s+minmax\(0,\s*1fr\);/,
+    '.du-term-drawer must narrow sidebar responsively up to 240px',
+  );
+  assert.match(headerBlock, /flex-wrap:\s*wrap;/, '.du-term-header must wrap cleanly');
+  assert.match(headerBlock, /min-width:\s*0;/, '.du-term-header must set min-width: 0');
+  assert.match(infoBlock, /min-width:\s*0;/, '.du-term-header-info must allow shrinking');
+  assert.match(titleBlock, /text-overflow:\s*ellipsis;/, '.du-term-header-title must truncate with ellipsis');
+  assert.match(actionsBlock, /flex-wrap:\s*wrap;/, '.du-term-header-actions must wrap controls');
+  assert.match(actionsBlock, /max-width:\s*100%;/, '.du-term-header-actions must stay within container width');
+  assert.match(actionsBlock, /min-width:\s*0;/, '.du-term-header-actions must set min-width: 0');
+
+  assert.match(
+    termTsx,
+    /className="du-term-header-info"/,
+    'TerminalPanel header must group status/title in .du-term-header-info',
+  );
+  assert.match(
+    termTsx,
+    /className="du-term-header-actions"/,
+    'TerminalPanel header must use wrapping .du-term-header-actions',
+  );
+  assert.doesNotMatch(
+    termTsx,
+    /className="ml-auto flex shrink-0 items-center gap-1"/,
+    'TerminalPanel header must not lock controls into a non-wrapping shrink-0 row',
+  );
+});
