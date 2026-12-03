@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-0bdcbfeb",
+  "git": {
+    "head": "e7123aa6cc1634a3aa6635d65a4143d08b99d280",
+    "branch": "fix/169-native-s5"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T13:21:12.764Z",
+  "finishedAt": "2026-12-03T13:21:53.116Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "native_menu::tests",
+      "--",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src-tauri/src/native_menu.rs",
+      "apps/desktop/src-tauri/src/main.rs"
+    ],
+    "expectedTests": [
+      "native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids",
+      "native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused",
+      "native_menu::tests::handle_event_ignores_missing_or_unfocused_main_window",
+      "native_menu::tests::about_metadata_copies_package_info_and_bundle_config",
+      "native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items",
+      "native_menu::tests::propagates_menu_construction_errors"
+    ],
+    "timeoutMs": 300000,
+    "environment": "macOS arm64; offline worktree fix/169-native-s5"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/main.rs": "61545b11ec76dd4b8109dfc0ef4829206c3e5b0c756e9786193e7acd6d47079e",
+    "apps/desktop/src-tauri/src/native_menu.rs": "4ba64ad8220abde6ea82687e7949a4a9af449f17bd1719812edfba24864b24fc"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/main.rs": "61545b11ec76dd4b8109dfc0ef4829206c3e5b0c756e9786193e7acd6d47079e",
+    "apps/desktop/src-tauri/src/native_menu.rs": "4ba64ad8220abde6ea82687e7949a4a9af449f17bd1719812edfba24864b24fc"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids": "passed",
+    "native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused": "passed",
+    "native_menu::tests::propagates_menu_construction_errors": "passed",
+    "native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items": "passed",
+    "native_menu::tests::about_metadata_copies_package_info_and_bundle_config": "passed",
+    "native_menu::tests::handle_event_ignores_missing_or_unfocused_main_window": "passed"
+  },
+  "artifacts": {
+    "plan.json": "735627c8c5b8d4a6202e43f0e8b345ce30610870e4daaf34b0a479c4fa565ddb",
+    "stdout.txt": "38891d9cb945241aceae0fc0782d8e42834f775c4ea94e2678aacad1e34c34c3",
+    "stderr.txt": "26fa3d8f9c364f7a5520ab76213feba795fd31721fe6d4e32bced1776dcf488b"
+  }
+}

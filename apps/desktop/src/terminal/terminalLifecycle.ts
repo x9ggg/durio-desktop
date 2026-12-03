@@ -8,6 +8,7 @@ export type TerminalObserveResult = 'waiting' | 'opened' | 'hidden' | 'visible' 
 export type TerminalMountGate = {
   observe: (visible: boolean, rect: ContainerRect) => TerminalObserveResult;
   phase: () => TerminalMountPhase;
+  isVisible: () => boolean;
   dispose: () => void;
 };
 
@@ -34,6 +35,7 @@ export type DeferredTerminalScreen<V extends ManagedScreenView> = {
   observe: (visible: boolean, rect: ContainerRect) => TerminalObserveResult;
   setTheme: (effective: EffectiveTheme) => void;
   setSize: (size: TermSize) => void;
+  refresh: () => void;
   clear: () => void;
   view: () => V | undefined;
   phase: () => TerminalMountPhase;
@@ -94,6 +96,9 @@ export function createTerminalMountGate(hooks: TerminalMountGateHooks): Terminal
     },
     phase(): TerminalMountPhase {
       return state.phase;
+    },
+    isVisible(): boolean {
+      return state.phase === 'opened' && state.currentlyVisible;
     },
     dispose(): void {
       if (state.phase === 'disposed') return;
@@ -171,6 +176,9 @@ export function createDeferredTerminalScreen<
     setSize(size: TermSize): void {
       slot.size = { ...size };
       slot.view?.resize({ ...size });
+    },
+    refresh(): void {
+      if (gate.isVisible()) refreshScreenSlot(slot);
     },
     clear: () => slot.term?.clear?.(),
     view: () => slot.view,

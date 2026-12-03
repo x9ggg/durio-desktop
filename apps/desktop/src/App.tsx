@@ -18,6 +18,7 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorGlobalGates, EditorPanel, useEditor } from './EditorPanel.tsx';
+import { useEditHistoryMenu } from './editor/monacoHost.ts';
 import { CloneDialog } from './CloneDialog.tsx';
 import type { ClonePlacementMode } from './cloneView.ts';
 import { followStoreCorruption } from './dataManagementView.ts';
@@ -97,6 +98,7 @@ const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
 };
 
 export function App() {
+  useEditHistoryMenu();
   const [startup, setStartup] = useState<StartupView>();
   const [progress, setProgress] = useState<RunningStartup>({ state: 'running', step: 'data', migration: null });
   const [failure, setFailure] = useState<string>();

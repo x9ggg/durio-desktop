@@ -201,3 +201,91 @@ test('createDeferredTerminalScreen defers term.open and followScreen, hot-swaps 
   assert.equal(clearCalls, 1);
   assert.deepEqual(resizedTo, [{ cols: 80, rows: 24 }]);
 });
+
+test('DeferredTerminalScreen.refresh repaints full row range only while opened and visible', () => {
+  const refreshRanges: Array<[number, number]> = [];
+  let createdTerm: DeferredTerminalInstance | undefined;
+
+  const screen = createDeferredTerminalScreen({
+    container: { tag: 'terminal-host' },
+    initialSize: { cols: 80, rows: 24 },
+    initialTheme: 'light',
+    createTerminal: (size) => {
+      const term: DeferredTerminalInstance = {
+        options: { theme: undefined as ITheme | undefined },
+        rows: size.rows,
+        open: () => {},
+        refresh: (start, end) => refreshRanges.push([start, end]),
+        dispose: () => {},
+      };
+      createdTerm = term;
+      return term;
+    },
+    startFollow: () => ({
+      resize: () => {},
+      dispose: () => {},
+    }),
+  });
+
+  // Pending: refresh is a no-op.
+  screen.refresh();
+  assert.deepEqual(refreshRanges, []);
+
+  // Opened and visible: refresh repaints 0..rows-1.
+  assert.equal(screen.observe(true, { width: 640, height: 240 }), 'opened');
+  screen.refresh();
+  assert.deepEqual(refreshRanges, [[0, 23]]);
+
+  // Collapsed / hidden: refresh is a no-op.
+  assert.equal(screen.observe(false, { width: 0, height: 0 }), 'hidden');
+  screen.refresh();
+  assert.deepEqual(refreshRanges, [[0, 23]]);
+
+  // Zero-sized rect while visible=true is also hidden: refresh stays a no-op.
+  assert.equal(screen.observe(true, { width: 0, height: 240 }), 'hidden');
+  screen.refresh();
+  assert.deepEqual(refreshRanges, [[0, 23]]);
+
+  // Re-visible: observe triggers onReappear once, then explicit refresh repaints again.
+  assert.equal(screen.observe(true, { width: 640, height: 240 }), 'visible');
+  assert.deepEqual(refreshRanges, [
+    [0, 23],
+    [0, 23],
+  ]);
+  createdTerm!.rows = 32;
+  screen.refresh();
+  assert.deepEqual(refreshRanges, [
+    [0, 23],
+    [0, 23],
+    [0, 31],
+  ]);
+
+  // Disposed: refresh is a no-op.
+  screen.dispose();
+  screen.refresh();
+  assert.deepEqual(refreshRanges, [
+    [0, 23],
+    [0, 23],
+    [0, 31],
+  ]);
+
+  // Terminal without optional refresh() handles explicit refresh safely without throwing.
+  const withoutRefresh = createDeferredTerminalScreen({
+    container: { tag: 'terminal-host-no-refresh' },
+    initialSize: { cols: 80, rows: 24 },
+    initialTheme: 'light',
+    createTerminal: (size) => ({
+      options: { theme: undefined as ITheme | undefined },
+      rows: size.rows,
+      open: () => {},
+      dispose: () => {},
+    }),
+    startFollow: () => ({
+      resize: () => {},
+      dispose: () => {},
+    }),
+  });
+  assert.equal(withoutRefresh.observe(true, { width: 640, height: 240 }), 'opened');
+  withoutRefresh.refresh();
+  withoutRefresh.dispose();
+});

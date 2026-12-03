@@ -22,6 +22,7 @@ mod lifecycle;
 mod maintenance;
 mod model_service;
 mod model_settings;
+mod native_menu;
 #[cfg(target_os = "macos")]
 mod native_quit;
 mod prices;
@@ -1961,6 +1962,8 @@ async fn close_exiting<T>(
 
 fn main() {
     tauri::Builder::default()
+        .menu(native_menu::build)
+        .on_menu_event(native_menu::handle_event)
         .manage(Boot::new())
         .manage(instance::OpenRequests::default())
         .manage(instance::Activation::default())

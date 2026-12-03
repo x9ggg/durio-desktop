@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-0bdcbfeb/.scratch/checks/169-native-s5/terminal-green-final/receipt.json",
+    "sha256": "24090d33101dd5800eef7ba8141a82326f42a2199146eef7d2bd53239d1980b5"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-0bdcbfeb/.scratch/checks/169-native-s5/terminal-mutant-refresh-guard/receipt.json",
+    "sha256": "e11fac5ed8ea8aa88e989094490524b0a533a2a63dd4e69f100c81533e46f3f3"
+  },
+  "actualChanges": [
+    "apps/desktop/src/terminal/terminalLifecycle.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ],
+  "killedBy": [
+    "DeferredTerminalScreen.refresh repaints full row range only while opened and visible"
+  ]
+}

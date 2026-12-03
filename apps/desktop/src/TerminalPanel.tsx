@@ -616,7 +616,15 @@ function useScreen(
         : undefined;
     observer?.observe(container);
 
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && visibleRef.current) {
+        screen.refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       cancelAnimationFrame(rafId);
       observer?.disconnect();
       screen.dispose();

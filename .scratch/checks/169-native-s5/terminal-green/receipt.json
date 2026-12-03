@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-0bdcbfeb",
+  "git": {
+    "head": "e7123aa6cc1634a3aa6635d65a4143d08b99d280",
+    "branch": "fix/169-native-s5"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T13:20:57.456Z",
+  "finishedAt": "2026-12-03T13:20:57.601Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/terminal/terminalLifecycle.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/terminal/terminalLifecycle.ts",
+      "apps/desktop/src/terminal/terminalLifecycle.test.ts"
+    ],
+    "expectedTests": [
+      "createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show",
+      "createTerminalMountGate disposed before opening never invokes onDispose or opens later",
+      "createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show",
+      "DeferredTerminalScreen.refresh repaints full row range only while opened and visible"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecar node; offline worktree fix/169-native-s5"
+  },
+  "inputs": {
+    "apps/desktop/src/terminal/terminalLifecycle.test.ts": "c7f5ef8bd0dddfd05409bba073921ed2cfc508e77e8ecd75d8bae72d55faad28",
+    "apps/desktop/src/terminal/terminalLifecycle.ts": "11370ee595846ba521f56455a07a0b4bb376252972483b1cb85049a75f93aad4"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/terminal/terminalLifecycle.test.ts": "c7f5ef8bd0dddfd05409bba073921ed2cfc508e77e8ecd75d8bae72d55faad28",
+    "apps/desktop/src/terminal/terminalLifecycle.ts": "11370ee595846ba521f56455a07a0b4bb376252972483b1cb85049a75f93aad4"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show": "passed",
+    "createTerminalMountGate disposed before opening never invokes onDispose or opens later": "passed",
+    "createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show": "passed",
+    "DeferredTerminalScreen.refresh repaints full row range only while opened and visible": "passed"
+  },
+  "artifacts": {
+    "plan.json": "302404a5fa6709fc88170bf4155c277017cc58bfeee26027eb88efee6eca23af",
+    "stdout.txt": "446be0e985784d55ed747034d65329927f260511a68e56c11a6d28b8a2386b01",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

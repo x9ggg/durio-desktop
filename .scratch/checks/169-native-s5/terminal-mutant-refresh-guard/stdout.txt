@@ -1,0 +1,73 @@
+TAP version 13
+# Subtest: createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show
+ok 1 - createTerminalMountGate blocks open while hidden or zero-sized, opens once on first visible non-zero, and keeps alive across hide/show
+  ---
+  duration_ms: 0.682042
+  type: 'test'
+  ...
+# Subtest: createTerminalMountGate disposed before opening never invokes onDispose or opens later
+ok 2 - createTerminalMountGate disposed before opening never invokes onDispose or opens later
+  ---
+  duration_ms: 0.073917
+  type: 'test'
+  ...
+# Subtest: createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show
+ok 3 - createDeferredTerminalScreen defers term.open and followScreen, hot-swaps Custard/Husk theme, and preserves single subscription across hide/show
+  ---
+  duration_ms: 0.9655
+  type: 'test'
+  ...
+# Subtest: DeferredTerminalScreen.refresh repaints full row range only while opened and visible
+not ok 4 - DeferredTerminalScreen.refresh repaints full row range only while opened and visible
+  ---
+  duration_ms: 0.886916
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-0bdcbfeb/apps/desktop/src/terminal/terminalLifecycle.test.ts:205:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          0,
+          23
+        ],
+    +   [
+    +     0,
+    +     23
+    +   ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 0
+      1: 23
+  actual:
+    0:
+      0: 0
+      1: 23
+    1:
+      0: 0
+      1: 23
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-0bdcbfeb/apps/desktop/src/terminal/terminalLifecycle.test.ts:242:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.513791
