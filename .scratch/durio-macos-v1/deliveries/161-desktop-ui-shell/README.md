@@ -65,6 +65,8 @@
 | Shell Round 2 复审（WebKit 修复后） | `4269fce6f` | `review-169-std`（board `#49`）：**PASS — 0 hard violations / 0 blocking**（仅 1 条可选轻度 CSS 重复提示） | `review-169-spec`（board `#47`）：**PASS — 0 spec findings** | 覆盖 `d1dfba99f...4269fce6f` 10 份产品文件 + 3 份测试文件及累计边界审计；`pnpm check` exit 0（2,777 通过 / 0 失败 / 26 ignored） |
 | S5 原生修复 Round 1 | `52e9a7e09` | `review-169-s5-std`（board `#60`）：FAIL（3 actionable findings：1 Medium `.monaco-editor` 排除过宽阻断 Find Widget 撤销、2 Low 空监听断言与跨平台 `#[cfg]`；+ 1 advisory `MenuFactory` Middle Man） | `review-169-s5-spec`（board `#59`）：**PASS — 0 findings**（局部授权边界与 S5 语义核验通过） | 在 `fix/169-native-s5-review`（`eefaad37b`，并入 `464d03847`）全部闭环并精简 `native_menu.rs`（720 → 600 行） |
 | S5 原生修复 Round 2 复审 | `464d03847` | `review-169-s5-r2-std`（board `#67`）：**PASS — 0 findings** | `review-169-s5-r2-spec`（board `#68`）：**PASS — 0 findings** | 3 项 findings 与结构精简全部核验关闭；全部 6 份目标文件 SHA-256 与 RED/GREEN/mutant 回执逐字节一致；`pnpm check` exit 0（0 失败） |
+| 合入后全量双轴评审 R1 | `328ebb8ac` | `review-std`（board `#25`）：FAIL — 2 项硬违规（`reconcileTraceDetail` 判定重复、`ChatStreamView.tsx` 遗漏 `TONE_TO_DOT`） | `review-spec`（board `#26`）：FAIL — 1 项缺陷（`<StrictMode>` 下条件挂载 `<Dialog open>` `Esc` 回焦丢失） | 在 `fix/161-review-fixes`（`4ffd8370d`）全部闭环并补齐 `<Dialog open>` StrictMode 行为测试与静态守卫 |
+| 合入后全量双轴复审 R2 | `4ffd8370d` | `review-std-r2`（board `#32`）：**PASS — 0 hard violations** | `review-spec-r2`（board `#33`）：**PASS — 0 findings** | `pnpm check` exit 0（**2,809 通过** [Desktop TS 969、Gateway TS 65、Fixtures 155、Rust workspace 1,620]／0 失败／26 ignored）；WebKit 10/10 PASS；`main` 快进至 `4ffd8370d` |
 
 ---
 
@@ -191,7 +193,21 @@
 | S3 退出协调、损坏恢复与诊断导出 | **PASS** | Round 1 + Round 3（`464d03847`） | `QuitPanel`、居中三选一恢复壳层、隔离目录 `durio-diagnostics.jsonl` 9 行合法 JSON 落盘与核心库还原全部实机通过 |
 | S4 隐藏编辑器 `HostGateDialog` | **PASS** | Round 1（`4269fce6f`） | 折叠编辑器下 `SendGate` + `HostGateDialog` 完整可达并落盘写入 |
 | S5 切页保活（终端 + Monaco `⌘Z`/`⇧⌘Z`） | **PASS** | Round 2（`464d03847`） | 非遮挡态 40 行流式终端保活 0 丢行 0 重复；Monaco 切页后 `⌘Z` 撤销回干净态、`⇧⌘Z` 重做、`⌘F` 查找框与 Composer 原生撤销均通过 |
-| S6 历史 → Run → Trace（含双工作目录）→ 改动／验证 | **PASS** | Round 1 + Round 3（`464d03847`） | 跨项目历史定位、单 Run 内容清理、双工作目录 2/1/1 追踪筛选、右侧栏改动与验证面板均通过；**观察记录**：从「全部工作目录」切到 `repo-alpha` 时，左侧 Run 列表立即滤为 1 条 `ALPHA_WS1_FILTER_169`，右侧详情仍保留先前选中的 `repo-alpha-ws2` Run 上下文直至点选列表中其他 Run（属既有冻结 `*View.ts`/`useRunHost.ts` 选中态行为，未影响筛选列表与作用域隔离，记供后续按需微调） |
+| S6 历史 → Run → Trace（含双工作目录）→ 改动／验证 | **PASS** | Round 1 + Round 3（`464d03847`） | 跨项目历史定位、单 Run 内容清理、双工作目录 2/1/1 追踪筛选、右侧栏改动与验证面板均通过；**观察记录勘误与闭环**：R3 观察到从「全部工作目录」切到 `repo-alpha` 时右侧详情仍保留先前选中的 `repo-alpha-ws2` Run 上下文，此前误归因于冻结 `*View.ts`，合入后双轴复审定位其根因在非冻结壳层文件 `apps/desktop/src/runs/runSelection.ts`、`apps/desktop/src/runs/useRunHost.ts` 与 `apps/desktop/src/trace/TraceView.tsx`，已于 **`4ffd8370d`** 彻底修复并单源收口（不改动任何冻结 `*View.ts`） |
 | S7 干净退出与收尾 | **PASS** | Round 1 + Round 2 + Round 3（`464d03847`） | 三轮均经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、共享锁空闲 |
 
 2026-12-04 用户显式确认按选项 1 整批接受 `#161`–`#169`：本地全部置为 `closed`／`completed`，`main` 从 `b019f0993` 以 `git merge --ff-only` 快进至 `int/desktop-ui-shell-161`（保留 `int/desktop-ui-shell-161`，用 `git branch -d` 清理已合并的 `ticket/162..169` 与 `fix/*` 分支）；未推送、未写 GitHub。
+
+---
+
+## 6. 合入后独立双轴复审与 Swarm 整改闭环（2026-12-04，`232793b56...4ffd8370d`）
+
+在 `main` 首次快进（`232793b56`）后，针对 `#161` 整体交付执行了一轮全量独立双轴代码审查与多路 Swarm 整改（`fix/161-review-fixes`：合并 `fix/161-ui-slice` @ `15edf5366`、`fix/161-runs-slice` @ `84da2c162`、`fix/161-shell-slice` @ `7cfa799da` 及交叉接线 `328ebb8ac`，经 Round 1 独立双轴复审检出 3 项阻塞并修复为最终产品提交 **`4ffd8370d`** [`4ffd8370d886d6f3b0d7c40e721fa1cefe170833`]）：
+
+- **整改内容（56 文件，+2,281 / -1,156）**：
+  - **UI 原语与图标全量采纳（#9 / `15edf5366` + `4ffd8370d`）**：消除零调用导出，`src/ui/index.ts` 全部 18 个值导出与 46 个图标均有真实业务调用；`CloneDialog` 与 `ArchiveConfirmDialog` 迁至原生 `<Dialog>` 并修复 `<StrictMode>` 下条件挂载 `<Dialog open>` 的 `useLayoutEffect` 先 `close()` 再 `restoreDialogFocus` 回焦契约（新增行为测试与静态守卫）；抽出共享 `TONE_TO_DOT` 覆盖 `ProjectPage`、`App`、`ProcessTab` 与 `ChatStreamView`。
+  - **Run／Chat／Trace／Verification 单源化（#10 / `84da2c162` + `328ebb8ac` + `4ffd8370d`）**：消除 `useRunHost.ts` 重复 `useTaskVerificationSummary`，改由常驻挂载的 `VerificationPanel` 单源经 `App.tsx` 向 `ChatStreamView` 供数；抽出单一实时 Run 状态优先级 `runs/runStatus.ts`；移除 `ApprovalCard` 重复 JSX 终态重判；在 `runs/runSelection.ts` 落单源 `reconcileTraceDetail` 并于 `useReconciledTraceDetail` 唯一调用，彻底修复 Trace 工作目录筛选切换残留旧详情（同时勘误上表第 194 行，该问题根因在非冻结壳层而非冻结 `*View.ts`）；侧栏版本号单源取自 `tauri.conf.json`；移除死代码 `RunsPanel` 包装并复用 `ContextBreakdownView`/`ToolRecordsList` 与 `projectView.ts` 的 `workspaceDirName`；`rightPanelModel.ts` 改用结构化检查 `tool.gitEffects` 与 `attemptCost`。
+  - **壳层／命令／编辑器／设置／原生菜单收敛（#15 / `7cfa799da` + `328ebb8ac`）**：TitleBar 工作台标题接入活跃会话标题（`projectName · sessionTitle`）并在 `900×640` 稳定单行省略；移除未要求的 `BootstrapShell` 主题切换器及零调用 `TitleBar.trailingExtra`；移除死状态 `rightPanelWide` 与 `SettingsView` 废弃 ref 传参；单源化 `SHELL_FOCUS_TARGETS`、`COMMAND_TO_SETTINGS_SECTION`、`SETTINGS_SECTION_LABELS` 与编辑器可编辑/EOL/严重级常量；补全只读快捷键清单与真实处理器校验；按 ADR 0003 精简 macOS-only `native_menu.rs`。
+- **独立双轴复审 Round 2（`4ffd8370d`）**：**`review-std-r2`（#32）：PASS — 0 hard violations**；**`review-spec-r2`（#33）：PASS — 0 findings**。
+- **边界与全量门禁**：`232793b56...4ffd8370d` 受禁边界（`crates/`、`packages/`、`scripts/`、全部 51 个 `*View.ts`、`monacoBinding.ts`、`apps/desktop/package.json`、`index.html`、`tokens.css`）diff 全空，`apps/desktop/src-tauri/` 仅改动 `src/native_menu.rs`；真实 `.githooks/pre-commit`（`scripts/agent-checks/heavy.sh pnpm check`）exit 0，共 **2,809 通过**（Desktop TS 969、Gateway TS 65、Fixtures 155、Rust workspace 1,620）／0 失败／26 ignored／0 警告；Playwright WebKit 10 组回归在 `4ffd8370d` 实测 **10/10 PASS**（0 pageerror、0 console error/warning、0 未处理 IPC，含 `CloneDialog` `Esc` 回焦、`900×640` TitleBar 零溢出与 S5 闭环）。
+- **主线与同步状态**：`main` 已从 `232793b56` 以 `git merge --ff-only` 快进至 `4ffd8370d`（保留 `int/desktop-ui-shell-161`，已合并的 `fix/161-*` 分支用 `git branch -d` 清理）；未推送、未写 GitHub，同步状态保持 `pending`。
