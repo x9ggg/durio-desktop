@@ -1,0 +1,11 @@
+
+running 6 tests
+test native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items ... ok
+test native_menu::tests::resolves_every_menu_item_spec_and_predefined_table_order ... ok
+test native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids ... ok
+test native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused ... ok
+test native_menu::tests::about_metadata_copies_package_info_and_bundle_config ... ok
+test native_menu::tests::handle_event_ignores_missing_or_unfocused_main_window ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1499 filtered out; finished in 0.00s
+

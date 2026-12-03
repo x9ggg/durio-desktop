@@ -48,7 +48,8 @@ const NON_TEXT_INPUT_TYPES = new Set([
   'submit',
 ]);
 
-const EXCLUDED_NATIVE_SELECTOR = '.xterm-helper-textarea, .monaco-editor';
+const EXCLUDED_NATIVE_SELECTOR =
+  '.xterm-helper-textarea, .monaco-editor .inputarea, .monaco-editor .native-edit-context';
 
 export function isEditHistoryAction(value: unknown): value is EditHistoryAction {
   return value === 'undo' || value === 'redo';
@@ -92,7 +93,7 @@ function findFocusedMonacoEditor(registry: EditHistoryMonacoRegistry): EditHisto
 /**
  * 原生 Edit 菜单 undo/redo 路由：
  * 1) 优先投递给当前具备文本焦点的普通 Monaco 或 Diff modified 编辑器；
- * 2) 否则若焦点在非 xterm/Monaco 的原生可编辑控件上，调用 `execCommand(action)`；
+ * 2) 否则若焦点在非 xterm/Monaco 隐藏输入节点的原生可编辑控件上，调用 `execCommand(action)`；
  * 3) 其余场景空操作，避免误触发隐藏文本框的浏览器撤销栈。
  */
 export function dispatchEditHistoryAction(action: EditHistoryAction, env: EditHistoryEnv): EditHistoryDispatchResult {
@@ -126,5 +127,6 @@ export function followEditHistoryMenu(subscribe: EditHistoryListener, env: EditH
   return () => {
     active = false;
     unlisten?.();
+    unlisten = undefined;
   };
 }

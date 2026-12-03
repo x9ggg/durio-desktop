@@ -30,6 +30,17 @@ function fakeDiffEditor(modified: EditHistoryMonacoEditor): EditHistoryMonacoDif
   };
 }
 
+function closestMatching(...matchedSelectors: string[]): NonNullable<EditHistoryElement['closest']> {
+  const matched = new Set(matchedSelectors);
+  return (selectorList) =>
+    selectorList
+      .split(',')
+      .map((part) => part.trim())
+      .some((part) => matched.has(part))
+      ? {}
+      : null;
+}
+
 function fakeEnv(options: {
   editors?: readonly EditHistoryMonacoEditor[];
   diffEditors?: readonly EditHistoryMonacoDiffEditor[];
@@ -105,6 +116,10 @@ test('dispatchEditHistoryAction falls back to execCommand for editable native in
     { tagName: 'INPUT', type: 'SEARCH' },
     { tagName: 'INPUT', type: 'password' },
     { tagName: 'DIV', isContentEditable: true },
+    {
+      tagName: 'TEXTAREA',
+      closest: closestMatching('.monaco-editor', '.monaco-editor .find-widget', '.monaco-editor .find-widget textarea'),
+    },
   ] satisfies EditHistoryElement[]) {
     const { env, execCalls } = fakeEnv({ activeElement });
     assert.equal(dispatchEditHistoryAction('undo', env), 'dom');
@@ -134,11 +149,16 @@ test('dispatchEditHistoryAction ignores xterm helper textarea, monaco internal t
     { tagName: 'INPUT', type: 'color' },
     {
       tagName: 'TEXTAREA',
-      closest: (selector) => (selector.includes('.xterm-helper-textarea') ? {} : null),
+      closest: closestMatching('.xterm-helper-textarea'),
     },
     {
       tagName: 'TEXTAREA',
-      closest: (selector) => (selector.includes('.monaco-editor') ? {} : null),
+      closest: closestMatching('.monaco-editor .inputarea'),
+    },
+    {
+      tagName: 'DIV',
+      isContentEditable: true,
+      closest: closestMatching('.monaco-editor .native-edit-context'),
     },
   ];
 
@@ -181,6 +201,7 @@ test('followEditHistoryMenu dispatches valid events, ignores invalid payloads, a
     unlistenCalls += 1;
   });
   await Promise.resolve();
+  stop();
   stop();
   assert.equal(unlistenCalls, 1);
   listener?.({ action: 'redo' });

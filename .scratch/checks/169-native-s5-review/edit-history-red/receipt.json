@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4",
+  "git": {
+    "head": "52e9a7e09a712de5e6754f94d802d8fe478892cc",
+    "branch": "fix/169-native-s5-review"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T14:21:52.072Z",
+  "finishedAt": "2026-12-03T14:21:54.079Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/editor/editHistoryMenu.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/editor/editHistoryMenu.ts",
+      "apps/desktop/src/editor/editHistoryMenu.test.ts"
+    ],
+    "expectedTests": [
+      "dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable",
+      "dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements",
+      "followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; bundled sidecar node; offline worktree fix/169-native-s5-review"
+  },
+  "inputs": {
+    "apps/desktop/src/editor/editHistoryMenu.test.ts": "af938e3a9bad9f48dff2dbbce8f5b8956d2dd238d9b8eb83d5641ab2e2d001ae",
+    "apps/desktop/src/editor/editHistoryMenu.ts": "70e18b984e8e0ae97a404153a59c63ceebffcfc33fa34908e4c8382d199064c8"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/editor/editHistoryMenu.test.ts": "af938e3a9bad9f48dff2dbbce8f5b8956d2dd238d9b8eb83d5641ab2e2d001ae",
+    "apps/desktop/src/editor/editHistoryMenu.ts": "70e18b984e8e0ae97a404153a59c63ceebffcfc33fa34908e4c8382d199064c8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "isEditHistoryAction accepts only undo and redo and exports durio-edit-history event name": "passed",
+    "dispatchEditHistoryAction prioritizes focused normal Monaco editor over native elements": "passed",
+    "dispatchEditHistoryAction routes to focused diff modified Monaco editor": "passed",
+    "dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable": "failed",
+    "dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements": "failed",
+    "parseEditHistoryAction extracts valid actions and rejects malformed payloads": "passed",
+    "followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races": "failed"
+  },
+  "artifacts": {
+    "plan.json": "06c1661a971f8db914238fd083fa9390dc924751cd90dae73dab8ba19200576d",
+    "stdout.txt": "5f2e9534b1b3ce5ff4eef326e0cd9399efecf544d014cb1de54b25aa97cb8072",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
