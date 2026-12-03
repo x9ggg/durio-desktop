@@ -3,16 +3,16 @@
 ID: 169
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/desktop-ui-shell-161，待用户接受；Track A WebKit 通过，Track B 原生包已就绪待 cmux 执行）
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
 Assignee: none
 Blocked by: 168
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-03 Track A Playwright WebKit 9/9 通过并并入夹具与回执于 int/desktop-ui-shell-161，Track B 原生 debug durio.app 已构建签名并备好 cmux 交接工具包但受阻于当前 Herdr 会话缺少 mcp__cmux-cua__* 标记未验证；保持 open 待 cmux 执行与用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 Track B Round 1 旧构建 4269fce6f FAIL 归档于 ~/Durio-artifacts/ui-shell-161/native/，S5 双因根修经用户局部授权在 native_menu.rs + editHistoryMenu.ts 闭环并通过双轴复审 Round 2 落定产品候选 464d03847；Track A Playwright WebKit Round 3 10/10 PASS 已并入 98c21f0e1；Track B Round 2 新构建 464d03847 ~/Durio-artifacts/ui-shell-161/native-r2/ 待补跑；保持 open 待 Track B R2 与用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-03（Track A WebKit 9/9 通过；Track B 原生交接包已就绪待 cmux 执行；保持 open 待用户接受）
+Updated: 2026-12-03（Track A WebKit R3 10/10 PASS @ 464d03847；Track B R1 FAIL @ 4269fce6f 已根修闭环；Track B R2 @ 464d03847 待补跑；保持 open 待用户接受）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 6，最终质量与视觉/交互验收闭环）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)、[二轮原型](../prototypes/28-workbench-interaction/README.md)、[测试约定](../../../docs/agents/testing.md)、[子代理编排](../../../docs/agents/orchestration.md)、[本地环境](../../../docs/agents/environment.md) 与 [票 79](79-review-narrow-layout.md)／[票 85](85-composer-narrow-buttons.md) 的 WebKit 布局验收范式。
 
@@ -52,9 +52,9 @@ Updated: 2026-12-03（Track A WebKit 9/9 通过；Track B 原生交接包已就�
 
 ## Acceptance Criteria
 
-- [x] Playwright WebKit 夹具覆盖 `900×640`、`1100×760`、`1280×820`、`1279↔1280` 往返与 Custard／Husk 双主题，全部几何、非遮挡、滚动隔离、隐藏面板隔离、终端滚看、23 条命令跨页落焦／`Esc` 回焦与无障碍语义断言全绿。
-- [ ] 真实 macOS `.app` bundle 在 cmux 中完成上述 6 组原生场景验证并留存候选 SHA、AX 树摘录、关键截图与必要宿主回读证据（大文件存 `~/Durio-artifacts/` 附 SHA-256），WebKit 桩证据与原生结果严格分栏记录、任何未测项如实标注未验证。
-- [x] 边界审计确认：`crates/`、`packages/`、`apps/desktop/src-tauri/src/` 与既有 51 个 `*View.ts` 相对 `main`（`171db2df6`）零业务改动，`apps/desktop/package.json` 零新增 runtime 依赖。
+- [x] Playwright WebKit 夹具覆盖 `900×640`、`1100×760`、`1280×820`、`1279↔1280` 往返与 Custard／Husk 双主题，全部几何、非遮挡、滚动隔离、隐藏面板隔离、终端滚看、23 条命令跨页落焦／`Esc` 回焦、无障碍语义与 S5 流式终端保活／`durio-edit-history` 撤销重做断言全绿（Round 3 10/10 PASS @ `464d03847`）。
+- [ ] 真实 macOS `.app` bundle 在 cmux 中完成上述 6 组原生场景验证并留存候选 SHA、AX 树摘录、关键截图与必要宿主回读证据（大文件存 `~/Durio-artifacts/` 附 SHA-256），WebKit 桩证据与原生结果严格分栏记录、任何未测项如实标注未验证（Round 1 @ `4269fce6f` **FAIL** 归档于 `native/`；Round 2 @ `464d03847` 待补跑于 `native-r2/`）。
+- [x] 边界审计确认：`crates/`、`packages/`、`apps/desktop/src/monacoBinding.ts` 与既有 51 个 `*View.ts` 相对 `main`（`171db2df6`）零业务改动，`apps/desktop/package.json` 零新增 runtime 依赖；`apps/desktop/src-tauri/src/` 仅包含经用户局部授权用于 S5 `Edit -> Undo/Redo` 菜单根修的 `native_menu.rs` 与 `main.rs` 3 行接入。
 - [x] 最终候选产品 SHA 通过完整 `pnpm check` exit 0，既有 **2,680 条通过用例**与 `26 ignored` 零回退、零删除。
 
 ## Comments
@@ -70,3 +70,10 @@ Updated: 2026-12-03（Track A WebKit 9/9 通过；Track B 原生交接包已就�
     - 已在 `~/Durio-artifacts/ui-shell-161/native/` 备妥 `BUILD.json`、`BRIEF.md`（覆盖全部 6 组原生场景 S1–S6 + S0/S7）、`repos-before.sha256`、`tools/{setup-fixtures,start-fake-upstream,launch}.sh` 与 `kit-sha256.txt`（SHA-256 `8e43b7f10d405fb5ddd0b93d0d1c92ad0807412c67d91016b845c79818a37446`），隔离路径 `/private/tmp/durio-161-native`（短链 `/tmp/d161`，`supervisor.sock` 84 字节）。
     - 全部 6 组原生场景保持未勾选与「未验证（待 cmux 会话执行）」。
   - **门禁与状态**：完整 `pnpm check` exit 0（**2,777 通过** [Desktop TS 943、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），累计受禁边界 diff 为空。保持 `Status: ready-for-agent`、`State: open`，待 Track B cmux 执行与用户接受；未推送、未写 GitHub。
+- 2026-12-03（后续），Track B Round 1 实测复盘、S5 根修与 Track A Round 3 状态更新（详见[交付与双轨验收报告](../deliveries/161-desktop-ui-shell/README.md)）：
+  - **轨道 B Round 1（旧构建 `4269fce6f`）— FAIL**：已在 cmux 真实原生宿主完成首轮执行，证据完好保留于 `~/Durio-artifacts/ui-shell-161/native/`（`RESULT.md`、`evidence-sha256.txt` 共 **209 项**，清单 SHA-256 `6b32f2496d1538262a47b34180bd155712c78cc01b700ae66dd3749272fd1750`）。S0、S1 主路径、S2、S4 通过；S5 失败（终端视口空白 + Monaco 首次 `⌘Z` 未撤销）；S3 隔离诊断导出文件与 S6 同项目双工作目录筛选受阻；S7 正常退出收尾通过。
+  - **S5 两项失败双重复现定位与根修闭环（最新产品候选 `464d03847`）**：
+    - （a）S5 终端空白系 cmux 验收期间 `durio.app` 窗口完全遮挡导致 `WKWebView` 挂起 `rAF` 所致，前端在 `TerminalPanel.tsx` + `terminalLifecycle.ts` 补齐 `visibilitychange -> visible` 防御性刷新（不破坏单实例保活与延迟 `term.open()`）；
+    - （b）S5 Monaco `⌘Z` 未撤销系既有 macOS Tauri 默认 `Edit -> Undo` 菜单拦截所致，经用户局部授权在 `apps/desktop/src-tauri/src/native_menu.rs`（+ `main.rs` 3 行接入）与 `apps/desktop/src/editor/editHistoryMenu.ts` 根修（`fix/169-native-s5` → `52e9a7e09`；审查整改 `fix/169-native-s5-review` → `464d03847`），通过双轴复审 Round 2（`review-169-s5-r2-std` #67 = 0 findings、`review-169-s5-r2-spec` #68 = 0 findings），`pnpm check` exit 0（0 失败）。
+  - **轨道 A Playwright WebKit Round 3（`464d03847`）— PASS（10/10 通过、0 缺陷）**：新增第 10 组 S5 流式终端保活 + `durio-edit-history` 撤销／重做／Find Widget 回落／xterm 拦截回归，实测 10/10 全绿（`0` pageerror / console error / warning / unhandled IPC）。回执 `.scratch/checks/169/webkit-acceptance-r3/`（`verdict: "PASS"`）经 `ticket/169-webkit-s5-r3`（`67ef17da8`）以 `--no-ff` 合入 `int/desktop-ui-shell-161`（`98c21f0e1`，`git diff 464d03847 98c21f0e1 -- apps packages crates scripts` 为空）；产物归档 `~/Durio-artifacts/ui-shell-161/webkit-r3/`（25 项，`sha256.txt` SHA-256 `5c8c0ad4cfa192757b6473928c614013553fac927ab946fb67836ee963733703`）。
+  - **轨道 B Round 2（新构建 `464d03847`，目录 `~/Durio-artifacts/ui-shell-161/native-r2/`）— 待补跑**：覆盖 `R2-S0`、`R2-S5`（前置不遮挡终端保活 + Monaco `⌘Z`/`⇧⌘Z` 撤销重做）、`R2-S3`（隔离诊断导出文件）、`R2-S6`（`repo-alpha-ws2` 同项目双工作目录筛选）与 `R2-S7`（干净退出）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
