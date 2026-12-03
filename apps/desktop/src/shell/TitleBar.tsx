@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { IconButton, Mark } from '../ui/index.ts';
 import type { ShellRoute } from './shellState.ts';
 
@@ -25,7 +24,6 @@ export type TitleBarProps = {
   readonly title: string;
   readonly subtitle?: string;
   readonly controls?: TitleBarWorkbenchControls;
-  readonly trailingExtra?: ReactNode;
 };
 
 function TitleBarLeadingControl({ controls }: { readonly controls?: TitleBarWorkbenchControls }) {
@@ -67,13 +65,7 @@ function TitleBarLead({ title, subtitle, controls }: Pick<TitleBarProps, 'title'
   );
 }
 
-function TitleBarActions({
-  controls,
-  trailingExtra,
-}: {
-  readonly controls: TitleBarWorkbenchControls;
-  readonly trailingExtra?: ReactNode;
-}) {
+function TitleBarActions({ controls }: { readonly controls: TitleBarWorkbenchControls }) {
   return (
     <div className="du-shell-titlebar-actions" role="toolbar" aria-label="工作台操作">
       <IconButton icon="compose" label="新建会话" onClick={controls.onNewSession} />
@@ -116,7 +108,6 @@ function TitleBarActions({
         active={controls.route === 'settings'}
         onClick={controls.onOpenSettings}
       />
-      {trailingExtra}
     </div>
   );
 }
@@ -126,17 +117,13 @@ function TitleBarActions({
  * 左侧为实机 macOS 三颗红绿灯预留水平安全避让区（不绘制假红绿灯），
  * 仅安全区与中间空白区挂 `data-tauri-drag-region`，所有可交互按钮均不参与拖拽以免干扰点击。
  */
-export function TitleBar({ title, subtitle, controls, trailingExtra }: TitleBarProps) {
+export function TitleBar({ title, subtitle, controls }: TitleBarProps) {
   return (
     <header className="du-shell-titlebar">
       <div className="du-traffic-safe" data-tauri-drag-region="" aria-hidden="true" />
       <TitleBarLead title={title} subtitle={subtitle} controls={controls} />
       <div className="du-shell-titlebar-spacer" data-tauri-drag-region="" aria-hidden="true" />
-      {controls ? (
-        <TitleBarActions controls={controls} trailingExtra={trailingExtra} />
-      ) : (
-        trailingExtra && <div className="du-shell-titlebar-actions">{trailingExtra}</div>
-      )}
+      {controls && <TitleBarActions controls={controls} />}
     </header>
   );
 }

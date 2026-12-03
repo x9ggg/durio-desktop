@@ -14,6 +14,7 @@ import {
   type ProjectView,
   type RunSummary,
   type StartupProgress,
+  type VerificationView,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
@@ -63,8 +64,7 @@ import {
   type WorkbenchCommandHandlers,
 } from './workbenchCommandView.ts';
 import { activeWorkbench, workbenchPanel } from './workspaceView.ts';
-import { THEME_OPTIONS, useTheme } from './theme/index.ts';
-import { Button, Icon, Mark, Segmented, StatusDot, type StatusDotState } from './ui/index.ts';
+import { Button, Icon, Mark, StatusDot, TONE_TO_DOT } from './ui/index.ts';
 import {
   INITIAL_RIGHT_PANEL_WIDTH,
   RightPanel,
@@ -90,12 +90,6 @@ import {
   type SettingsSectionId,
   type ShellController,
 } from './shell/index.ts';
-
-const STATUS_TONE_TO_DOT: Record<GatewayView['tone'], StatusDotState> = {
-  ok: 'ok',
-  err: 'failed',
-  active: 'running',
-};
 
 export function App() {
   useEditHistoryMenu();
@@ -187,26 +181,12 @@ function BootstrapShell({
   failure?: string;
   error?: string;
 }) {
-  const theme = useTheme();
   const subtitle = startup?.blocked ? '启动恢复' : failure ? '启动诊断' : '启动中';
   const showQuit = Boolean(startup?.blocked || failure);
 
   return (
     <ShellFrame
-      titleBar={
-        <TitleBar
-          title="durio"
-          subtitle={subtitle}
-          trailingExtra={
-            <Segmented
-              options={THEME_OPTIONS}
-              value={theme.preference}
-              onChange={theme.setPreference}
-              label="外观主题"
-            />
-          }
-        />
-      }
+      titleBar={<TitleBar title="durio" subtitle={subtitle} />}
       banners={<GlobalBanners />}
       overlays={showQuit ? <QuitPanel /> : undefined}
     >
@@ -389,7 +369,7 @@ function GatewayDetail({ status }: { status: GatewayStatus }) {
 function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' | 'detail'>) {
   return (
     <p className="flex items-start gap-2 text-sm">
-      <StatusDot state={STATUS_TONE_TO_DOT[tone]} label={label} className="shrink-0 font-medium text-primary" />
+      <StatusDot state={TONE_TO_DOT[tone]} label={label} className="shrink-0 font-medium text-primary" />
       <span className="text-muted">{detail}</span>
     </p>
   );
@@ -429,6 +409,7 @@ export function Workbench({
   const [rightWidthState, setRightWidthState] = useState<RightPanelWidthState>(INITIAL_RIGHT_PANEL_WIDTH);
   const [inlineDiffOpen, setInlineDiffOpen] = useState(false);
   const [processDetailExpanded, setProcessDetailExpanded] = useState(false);
+  const [verificationView, setVerificationView] = useState<VerificationView | null>(null);
 
   const appearanceRef = useRef<HTMLElement | null>(null);
   const modelServiceRef = useRef<HTMLElement | null>(null);
@@ -711,7 +692,12 @@ export function Workbench({
     ],
   );
 
-  const shellTitle = resolveShellTitle(shell.state, currentProject?.project.name);
+  const activeSessionTitle = currentProject
+    ? runHost.isNewSession
+      ? '新会话'
+      : runHost.sessionTree.sessions.find((s) => s.key === runHost.selectedSessionKey)?.title
+    : undefined;
+  const shellTitle = resolveShellTitle(shell.state, currentProject?.project.name, activeSessionTitle);
 
   return (
     <ShellFrame
@@ -839,6 +825,7 @@ export function Workbench({
               buffers={editor}
               next={next}
               runHost={runHost}
+              verificationView={verificationView}
               onRefused={() => void projects.refresh()}
               onOpenFolder={() => void projects.openFolder()}
               onCloneRepository={() => openCloneDialog('newProject')}
@@ -947,6 +934,7 @@ export function Workbench({
                 project={currentProject}
                 taskId={selectedTaskId}
                 editor={verificationEditor}
+                onViewChange={setVerificationView}
               />
             }
           />
@@ -985,10 +973,6 @@ export function Workbench({
               </>
             }
             sectionRefs={settingsSectionRefs}
-            modelServiceRef={modelServiceRef}
-            globalInstructionsRef={globalInstructionsRef}
-            toolchainRef={toolchainRef}
-            dataManagementRef={dataManagementRef}
           />
         }
         projectView={currentProject ? renderCurrentProjectPage(currentProject) : undefined}

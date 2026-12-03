@@ -7,23 +7,8 @@ import { Facts } from '../RunsPanel.tsx';
 import type { RunHost } from '../runs/index.ts';
 import { turnText } from '../runView.ts';
 import { RulesList } from '../trace/TraceDetailPane.tsx';
-import {
-  Button,
-  EmptyState,
-  Notice,
-  StatTile,
-  StatTileGroup,
-  StatusDot,
-  Tag,
-  type StatusDotState,
-} from '../ui/index.ts';
+import { Button, EmptyState, Notice, StatTile, StatTileGroup, StatusDot, TONE_TO_DOT, Tag } from '../ui/index.ts';
 import { projectProcessTab, type ProcessToolStep } from './rightPanelModel.ts';
-
-const TONE_TO_DOT: Record<'ok' | 'err' | 'active', StatusDotState> = {
-  ok: 'ok',
-  err: 'failed',
-  active: 'running',
-};
 
 export type ProcessTabProps = {
   readonly runHost: RunHost;

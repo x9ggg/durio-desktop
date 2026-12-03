@@ -29,14 +29,6 @@ export type SettingsViewProps = {
   readonly onModelSettingsChanged?: () => void;
   readonly onGlobalInstructionsChanged?: () => void;
   readonly diagnosticsSlot?: ReactNode;
-  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
-  readonly modelServiceRef?: RefObject<HTMLElement | null>;
-  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
-  readonly globalInstructionsRef?: RefObject<HTMLElement | null>;
-  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
-  readonly toolchainRef?: RefObject<HTMLElement | null>;
-  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
-  readonly dataManagementRef?: RefObject<HTMLElement | null>;
   readonly sectionRefs?: Partial<Record<SettingsSectionId, RefObject<HTMLElement | null>>>;
 };
 
