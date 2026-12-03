@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/chat/ChatStreamView.tsx",
+    "apps/desktop/src/chat/FloatingRunBar.tsx",
+    "apps/desktop/src/chat/ChatTurnControls.tsx",
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "expectedTests": [
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; local sidecar Node; STD-2, SPEC-1/STD-3, STD-4, SPEC-3 regression tests"
+}

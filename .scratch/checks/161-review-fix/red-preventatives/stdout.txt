@@ -1,0 +1,98 @@
+TAP version 13
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 1 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.743084
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 2 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.288125
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 3 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 0.819833
+  type: 'test'
+  ...
+# Subtest: ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+ok 4 - ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+  ---
+  duration_ms: 0.936667
+  type: 'test'
+  ...
+# Subtest: useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+not ok 5 - useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+  ---
+  duration_ms: 0.516167
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be/apps/desktop/src/runs/sidebarAndHost.test.ts:113:1'
+  failureType: 'testCodeFailure'
+  error: 'useHistoryHitJump must guard project ref via createActiveProjectTracker'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    function useHistoryHitJump(
+      projectId: string | undefined,
+      setSelectionState: Dispatch<SetStateAction<RunSelectionState>>,
+    ) {
+      const activeProjectRef = useRef(projectId);
+      activeProjectRef.current = projectId;
+      const resolverRef = useRef<ReturnType<typeof createHistoryHitResolver> | null>(null);
+    
+      useEffect(() => () => resolverRef.current?.cancel(), []);
+    
+      return useCallback(
+        (
+          hit: HistorySearchHit,
+          projectActions: Pick<HistoryJumpDeps, 'unarchiveProject' | 'switchProject' | 'selectWorkspace'>,
+        ) => {
+          resolverRef.current?.cancel();
+          const resolver = createHistoryHitResolver(
+            {
+              getCurrentProjectId: () => activeProjectRef.current,
+              unarchiveProject: projectActions.unarchiveProject,
+              switchProject: async (nextProjectId) => {
+                const ok = await projectActions.switchProject(nextProjectId);
+                if (ok) activeProjectRef.current = nextProjectId;
+                return ok;
+              },
+              selectWorkspace: projectActions.selectWorkspace,
+              readRunDetail: (runId) => invoke<RunDetail | null>('run_detail', { runId }),
+              readTaskRuns: (taskId) => invoke<RunSummary[]>('task_runs', { taskId }),
+            },
+            (resolution) => {
+              if (resolution.targetRun) {
+                setSelectionState((prev) => selectPinnedRunInState(prev, resolution.targetRun!));
+              }
+            },
+          );
+          resolverRef.current = resolver;
+          return resolver.open(hit);
+        },
+        [setSelectionState],
+      );
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be/apps/desktop/src/runs/sidebarAndHost.test.ts:121:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.803458

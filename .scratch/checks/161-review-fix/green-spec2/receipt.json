@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be",
+  "git": {
+    "head": "f44cea246bd7cc053dd6252319d124e0a7804b5d",
+    "branch": "fix/161-code-review"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T23:47:12.104Z",
+  "finishedAt": "2026-12-02T23:47:12.250Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/rightPanel/commandPipeline.test.ts",
+      "apps/desktop/src/rightPanel/rightPanelContract.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/rightPanel/commandPipeline.ts",
+      "apps/desktop/src/rightPanel/commandPipeline.test.ts",
+      "apps/desktop/src/rightPanel/rightPanelContract.test.ts",
+      "apps/desktop/src/ReviewPanel.tsx",
+      "apps/desktop/src/chat/ChatStreamView.tsx",
+      "apps/desktop/src/App.tsx"
+    ],
+    "expectedTests": [
+      "editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope",
+      "ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; SPEC-2 regression tests (sessionBatch focus scope & batch location)"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "48209c36f8c5a52cca041c90d8ac80de68ae417851bdb030ab01f7419ca64b3f",
+    "apps/desktop/src/chat/ChatStreamView.tsx": "6aaf8ed6f145e04c342ae6be1ec90ef10eb4d368c8e1a6c66a49d097b9a03779",
+    "apps/desktop/src/ReviewPanel.tsx": "63626bc965dfc617a760c1089306dc103820281c9d3bd7c04e613cca6d28f028",
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts": "fdf7371a968af2dac416e601e0b93b3efe1ad26f04cc4f8ed7e760f8b30d0c1d",
+    "apps/desktop/src/rightPanel/commandPipeline.ts": "1aab9456afe3f2229380a003a066a41d7c41c0eefcecda3b076f5601d83776ff",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts": "5583bc25f12cb6e35b99fc19d15eea728b37e31465d7eadc126e8bfd47b94ce1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "48209c36f8c5a52cca041c90d8ac80de68ae417851bdb030ab01f7419ca64b3f",
+    "apps/desktop/src/chat/ChatStreamView.tsx": "6aaf8ed6f145e04c342ae6be1ec90ef10eb4d368c8e1a6c66a49d097b9a03779",
+    "apps/desktop/src/ReviewPanel.tsx": "63626bc965dfc617a760c1089306dc103820281c9d3bd7c04e613cca6d28f028",
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts": "fdf7371a968af2dac416e601e0b93b3efe1ad26f04cc4f8ed7e760f8b30d0c1d",
+    "apps/desktop/src/rightPanel/commandPipeline.ts": "1aab9456afe3f2229380a003a066a41d7c41c0eefcecda3b076f5601d83776ff",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts": "5583bc25f12cb6e35b99fc19d15eea728b37e31465d7eadc126e8bfd47b94ce1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "all 23 WORKBENCH_COMMAND_IDS execute deterministically from all 5 routes with full route/pane/tab/focus pipeline": "passed",
+    "unavailability reasons pass through honestly across all 5 routes without firing handlers": "passed",
+    "QuickOpen Esc returns focus to triggering element across keepOpen switches, while execute never steals target focus": "passed",
+    "editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope": "passed",
+    "single VerificationPanel JSX mount contract across the entire apps/desktop/src tree": "passed",
+    "RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/440px width toggle, and zero placeholders": "passed",
+    "ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width": "passed",
+    "App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub, and raw scrollIntoView jumps": "passed"
+  },
+  "artifacts": {
+    "plan.json": "a6d2d6bae235501deabdbafdfd85607d7e714e62f85038c0159115c681400b1c",
+    "stdout.txt": "14218fc15131fd791e0c32a126bfcbd17c97e4cee5dcdbf7dca1ea588544d39e",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

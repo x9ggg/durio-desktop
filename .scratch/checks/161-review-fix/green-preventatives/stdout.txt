@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+ok 1 - HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run
+  ---
+  duration_ms: 8.233042
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+ok 2 - HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null
+  ---
+  duration_ms: 0.163875
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+ok 3 - HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first
+  ---
+  duration_ms: 0.176542
+  type: 'test'
+  ...
+# Subtest: clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+ok 4 - clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing
+  ---
+  duration_ms: 0.112375
+  type: 'test'
+  ...
+# Subtest: HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel
+ok 5 - HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel
+  ---
+  duration_ms: 0.285125
+  type: 'test'
+  ...
+# Subtest: createActiveProjectTracker preserves switched project across stale intermediate renders while still catching external switches
+ok 6 - createActiveProjectTracker preserves switched project across stale intermediate renders while still catching external switches
+  ---
+  duration_ms: 0.169708
+  type: 'test'
+  ...
+# Subtest: reconcileSelectedTask preserves cross-project erased-run task override and clears on project switch or new host task
+ok 7 - reconcileSelectedTask preserves cross-project erased-run task override and clears on project switch or new host task
+  ---
+  duration_ms: 0.089125
+  type: 'test'
+  ...
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 8 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.848416
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 9 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.443583
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 10 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 0.991416
+  type: 'test'
+  ...
+# Subtest: ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+ok 11 - ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+  ---
+  duration_ms: 1.062125
+  type: 'test'
+  ...
+# Subtest: useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+ok 12 - useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+  ---
+  duration_ms: 0.431709
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 115.37525

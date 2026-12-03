@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/rightPanel/commandPipeline.ts",
+    "apps/desktop/src/rightPanel/commandPipeline.test.ts",
+    "apps/desktop/src/rightPanel/rightPanelContract.test.ts",
+    "apps/desktop/src/ReviewPanel.tsx",
+    "apps/desktop/src/chat/ChatStreamView.tsx",
+    "apps/desktop/src/App.tsx"
+  ],
+  "expectedTests": [
+    "editor, project, and review command edge guards handle CRLF toggle, read-only/saving/binary tabs, and non-git scope",
+    "ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; local sidecar Node; SPEC-2 regression tests (sessionBatch focus scope & batch location)"
+}

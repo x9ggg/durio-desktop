@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-161-review-7d53f5be",
+  "git": {
+    "head": "f44cea246bd7cc053dd6252319d124e0a7804b5d",
+    "branch": "fix/161-code-review"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-02T23:49:39.209Z",
+  "finishedAt": "2026-12-02T23:49:39.360Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts",
+      "apps/desktop/src/runs/historyJump.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/runs/historyJump.ts",
+      "apps/desktop/src/runs/historyJump.test.ts",
+      "apps/desktop/src/runs/useRunHost.ts",
+      "apps/desktop/src/trace/TraceView.tsx",
+      "apps/desktop/src/App.tsx",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "expectedTests": [
+      "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation",
+      "createActiveProjectTracker preserves switched project across stale intermediate renders while still catching external switches",
+      "reconcileSelectedTask preserves cross-project erased-run task override and clears on project switch or new host task"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; local sidecar Node; concurrency and a11y preventative regression tests"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "2bca66436053a9495fa4416fa759dbe502d3581019606d3c15a018a979adacdb",
+    "apps/desktop/src/runs/historyJump.test.ts": "afff0db3fa7512f4c2eeccbb59be2aced839399f6d3271625a8998fc9fb585ae",
+    "apps/desktop/src/runs/historyJump.ts": "4205135e8bad9434458bb8e1b146d67bdb83ae291cecb0250b0df5f31353c648",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "45b47ff33109f0b393d92becdb694954f91e50a76bcf3c44e1933fbde42089eb",
+    "apps/desktop/src/runs/useRunHost.ts": "02b0a54929e29d79a0ec2aa651e94cd82ca7f10ac963a21e3e6dbd71ab11cd03",
+    "apps/desktop/src/trace/TraceView.tsx": "820a17fac729e15faee43c22ad6f96a760f1cd6ccf0e9168c1a221837a57c5f4"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "2bca66436053a9495fa4416fa759dbe502d3581019606d3c15a018a979adacdb",
+    "apps/desktop/src/runs/historyJump.test.ts": "afff0db3fa7512f4c2eeccbb59be2aced839399f6d3271625a8998fc9fb585ae",
+    "apps/desktop/src/runs/historyJump.ts": "4205135e8bad9434458bb8e1b146d67bdb83ae291cecb0250b0df5f31353c648",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "45b47ff33109f0b393d92becdb694954f91e50a76bcf3c44e1933fbde42089eb",
+    "apps/desktop/src/runs/useRunHost.ts": "02b0a54929e29d79a0ec2aa651e94cd82ca7f10ac963a21e3e6dbd71ab11cd03",
+    "apps/desktop/src/trace/TraceView.tsx": "820a17fac729e15faee43c22ad6f96a760f1cd6ccf0e9168c1a221837a57c5f4"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "HistorySearchPanel hit unarchives archived project, switches project/workspace, and resolves off-page target run": "passed",
+    "HistorySearchPanel hit on soft-removed workspace skips selectWorkspace and falls back to task_runs when runId is null": "passed",
+    "HistorySearchPanel cross-project stale response isolation discards slow hit A when hit B completes first": "passed",
+    "clearTransientRunsInState wipes pendingAccepted and pinnedRun on cleanup while preserving trace routing": "passed",
+    "HistorySearchPanel handles unarchive/switch refusals, erased run detail, project-only hits, and explicit cancel": "passed",
+    "createActiveProjectTracker preserves switched project across stale intermediate renders while still catching external switches": "passed",
+    "reconcileSelectedTask preserves cross-project erased-run task override and clears on project switch or new host task": "passed",
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders": "passed",
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels": "passed",
+    "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3e8c3e0a62764d1907ad6652e3275c51eebd94dbe27b38adc6ebb89b67c338fe",
+    "stdout.txt": "b29b840c0d6222aa004fb539483e8414713d0d22552ccfd588b1c565a792fdcf",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
