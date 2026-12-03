@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { parseEditHistoryAction } from '../editor/editHistoryMenu.ts';
 import { quickOpenShortcut } from '../searchView.ts';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from '../shell/shellState.ts';
 import { evaluateWorkbenchCommands, type WorkbenchCommandContext } from '../workbenchCommandView.ts';
@@ -163,12 +164,41 @@ test('read-only shortcuts reference stays in exact parity with workbenchCommandV
   assert.match(fileTreeSource, /meta && lower === 'a'/);
   assert.match(fileTreeSource, /meta && event\.shiftKey && lower === 'm'/);
   assert.match(fileTreeSource, /event\.key === 'Backspace' \|\| event\.key === 'Delete'/);
+  assert.match(fileTreeSource, /event\.key === 'Escape'/);
   assert.ok(items.some((item) => item.keys === 'F2' && item.sourceFile === 'fileTreeView.ts'));
   assert.ok(items.some((item) => item.keys === '⌘A' && item.sourceFile === 'fileTreeView.ts'));
   assert.ok(items.some((item) => item.keys === '⌘⇧M' && item.sourceFile === 'fileTreeView.ts'));
   assert.ok(items.some((item) => item.keys.includes('Delete') && item.sourceFile === 'fileTreeView.ts'));
+  assert.ok(items.some((item) => item.keys === 'Esc' && item.sourceFile === 'fileTreeView.ts'));
 
-  // 4. Every sourceFile listed in shortcut items must resolve to a real file in apps/desktop/src/.
+  // 4. Native Edit menu undo/redo routing parity (⌘Z / ⇧⌘Z -> editHistoryMenu.ts & native_menu.rs).
+  assert.equal(parseEditHistoryAction({ action: 'undo' }), 'undo');
+  assert.equal(parseEditHistoryAction({ action: 'redo' }), 'redo');
+  const editHistorySource = readSrc('../editor/editHistoryMenu.ts');
+  assert.match(editHistorySource, /value === 'undo' \|\| value === 'redo'/);
+  assert.match(editHistorySource, /monacoEditor\.trigger\('menu', action, null\)/);
+  assert.match(editHistorySource, /env\.execCommand\(action\)/);
+  const nativeMenuSource = readSrc('../../src-tauri/src/native_menu.rs');
+  assert.match(nativeMenuSource, /ACCEL_UNDO: &str = "CmdOrCtrl\+Z"/);
+  assert.match(nativeMenuSource, /ACCEL_REDO: &str = "CmdOrCtrl\+Shift\+Z"/);
+  assert.ok(items.some((item) => item.keys === '⌘Z' && item.sourceFile === 'editor/editHistoryMenu.ts'));
+  assert.ok(items.some((item) => item.keys === '⇧⌘Z' && item.sourceFile === 'editor/editHistoryMenu.ts'));
+
+  // 5. ChatComposer Enter (send) and ⇧Enter (newline) parity.
+  const chatComposerSource = readSrc('../chat/ChatComposer.tsx');
+  assert.match(chatComposerSource, /e\.key === 'Enter' && !e\.shiftKey/);
+  assert.ok(items.some((item) => item.keys === 'Enter' && item.sourceFile === 'chat/ChatComposer.tsx'));
+  assert.ok(items.some((item) => item.keys === '⇧Enter' && item.sourceFile === 'chat/ChatComposer.tsx'));
+
+  // 6. Esc handlers parity across QuickOpen (FilesPanel.tsx) and native modal Dialog (ui/Dialog.tsx).
+  const filesPanelSource = readSrc('../FilesPanel.tsx');
+  assert.match(filesPanelSource, /e\.key === 'Escape'/);
+  assert.ok(items.some((item) => item.keys === 'Esc' && item.sourceFile === 'FilesPanel.tsx'));
+  const dialogSource = readSrc('../ui/Dialog.tsx');
+  assert.match(dialogSource, /handleDialogCancel/);
+  assert.ok(items.some((item) => item.keys === 'Esc' && item.sourceFile === 'ui/Dialog.tsx'));
+
+  // 7. Every sourceFile listed in shortcut items must resolve to a real file in apps/desktop/src/.
   for (const item of items) {
     const src = readSrc(`../${item.sourceFile}`);
     assert.ok(src.length > 0, `referenced sourceFile ${item.sourceFile} must be non-empty`);

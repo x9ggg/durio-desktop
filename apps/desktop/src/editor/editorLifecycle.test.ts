@@ -3,13 +3,17 @@ import { test } from 'node:test';
 import type { FileContent, OpenedFile, ProjectView } from '@durio/protocol';
 import type { Language, Marker, Tab } from '../editorView.ts';
 import {
+  MONACO_SEVERITY_ERROR,
+  MONACO_SEVERITY_WARNING,
   buildEditorStatusBar,
   createMonacoLayoutGate,
   formatCursorPosition,
   isPositiveRect,
   layoutMonacoInContainer,
   parseBreadcrumb,
+  resolveTabEditability,
   syncMonacoTheme,
+  toggleLineEnding,
   type MonacoEditorRegistry,
   type MonacoLayoutableEditor,
 } from './editorLifecycle.ts';
@@ -166,9 +170,30 @@ test('buildEditorStatusBar projects cursor, encoding, clickable LF/CRLF toggle, 
   assert.equal(formatCursorPosition({ line: 12, column: 4 }), '行 12, 列 4');
 
   const markers: Marker[] = [
-    { severity: 8, message: 'err1', startLineNumber: 2, startColumn: 1, source: 'ts', code: '2322' },
-    { severity: 8, message: 'err2', startLineNumber: 5, startColumn: 3, source: 'ts', code: '2345' },
-    { severity: 4, message: 'warn1', startLineNumber: 8, startColumn: 1, source: 'ts', code: '6133' },
+    {
+      severity: MONACO_SEVERITY_ERROR,
+      message: 'err1',
+      startLineNumber: 2,
+      startColumn: 1,
+      source: 'ts',
+      code: '2322',
+    },
+    {
+      severity: MONACO_SEVERITY_ERROR,
+      message: 'err2',
+      startLineNumber: 5,
+      startColumn: 3,
+      source: 'ts',
+      code: '2345',
+    },
+    {
+      severity: MONACO_SEVERITY_WARNING,
+      message: 'warn1',
+      startLineNumber: 8,
+      startColumn: 1,
+      source: 'ts',
+      code: '6133',
+    },
   ];
 
   const editableBar = buildEditorStatusBar(
@@ -348,4 +373,57 @@ test('parseBreadcrumb extracts workspace basename and relative segments cleanly'
   assert.deepEqual(outside.segments, ['var', 'tmp', 'real.ts']);
   assert.equal(outside.outside, true);
   assert.match(outside.via, /\/tmp\/link\.ts/);
+});
+
+test('resolveTabEditability, toggleLineEnding, and named Monaco severity constants serve as single source of truth', () => {
+  assert.equal(MONACO_SEVERITY_ERROR, 8);
+  assert.equal(MONACO_SEVERITY_WARNING, 4);
+  assert.equal(toggleLineEnding('lf'), 'crlf');
+  assert.equal(toggleLineEnding('crlf'), 'lf');
+
+  // Editable text tab where current buffer EOL overrides initial disk EOL.
+  assert.deepEqual(resolveTabEditability(makeTab({ current: { revision: 2, eol: 'crlf' } }, { eol: 'lf' })), {
+    editable: true,
+    eol: 'crlf',
+    nextEol: 'lf',
+  });
+
+  // Editable text tab without current buffer falls back to opened content EOL.
+  assert.deepEqual(resolveTabEditability(makeTab({ current: undefined }, { eol: 'crlf' })), {
+    editable: true,
+    eol: 'crlf',
+    nextEol: 'lf',
+  });
+
+  // Read-only text tab is non-editable while preserving EOL metadata.
+  assert.deepEqual(
+    resolveTabEditability(makeTab({ current: undefined }, { eol: 'lf', readOnly: { kind: 'outsideWorkspace' } })),
+    { editable: false, eol: 'lf', nextEol: 'crlf' },
+  );
+
+  // Non-text binary tab is non-editable with safe LF default.
+  const binaryTab: Tab = {
+    ...makeTab({ current: undefined }),
+    file: {
+      path: '/repo/logo.png',
+      target: '/repo/logo.png',
+      inWorkspace: 'logo.png',
+      version: { sha256: 'bin', size: 12 },
+      content: { kind: 'binary' },
+    },
+  };
+  assert.deepEqual(resolveTabEditability(binaryTab), { editable: false, eol: 'lf', nextEol: 'crlf' });
+
+  // Non-error/non-warning severities (e.g. Info = 2) are included in total without triggering err/active tones.
+  const infoOnlyBar = buildEditorStatusBar(
+    makeTab(),
+    LANGUAGES,
+    [{ severity: 2, message: 'info', startLineNumber: 1, startColumn: 1, source: 'ts', code: '80001' }],
+    { kind: 'watching' },
+  );
+  assert.equal(infoOnlyBar.diagnostics.total, 1);
+  assert.equal(infoOnlyBar.diagnostics.errors, 0);
+  assert.equal(infoOnlyBar.diagnostics.warnings, 0);
+  assert.equal(infoOnlyBar.diagnostics.tone, 'muted');
+  assert.equal(infoOnlyBar.diagnostics.label, '诊断 1');
 });

@@ -1,17 +1,27 @@
 // 23 条工作台命令全量路由与单次落焦管道（票 168；零修改 workbenchCommandView.ts，纯 TS 无 DOM 依赖）。
 import type { LineEnding } from '@durio/protocol';
+import { resolveTabEditability, toggleLineEnding } from '../editor/editorLifecycle.ts';
 import type { EditorState } from '../editorView.ts';
 import {
+  COMMAND_TO_SETTINGS_SECTION,
+  resolveSettingsFocusTarget,
+  type SettingsPanelCommandId,
+} from '../settings/settingsModel.ts';
+import {
+  SHELL_FOCUS_TARGETS,
   canConsumeFocusRequest,
   type SettingsSectionId,
+  type ShellFilesFocusSubtarget,
   type ShellFocusTarget,
+  type ShellFocusTargetDescriptor,
+  type ShellReviewFocusSubtarget,
   type ShellRoute,
   type ShellState,
 } from '../shell/shellState.ts';
 import type { WorkbenchCommandHandlers } from '../workbenchCommandView.ts';
 
-export type ReviewFocusTarget = 'commitBox' | 'branchPicker' | 'gitPanel' | 'sessionBatch';
-export type FilesFocusTarget = 'tree' | 'search' | 'replace';
+export type ReviewFocusTarget = ShellReviewFocusSubtarget | 'sessionBatch';
+export type FilesFocusTarget = ShellFilesFocusSubtarget;
 export type ReviewFocusScope = '本会话批次改动' | '仓库未提交改动';
 
 export type FocusableElementLike = {
@@ -54,35 +64,11 @@ export type ShellFocusDispatchTargets = {
   readonly getSettingsElement: (section: SettingsSectionId) => FocusableElementLike | null | undefined;
 };
 
-const FILES_FOCUS_SUBTARGET: Partial<Record<ShellFocusTarget, FilesFocusTarget>> = {
-  'files.tree': 'tree',
-  'files.search': 'search',
-  'files.replace': 'replace',
-};
-
-const REVIEW_FOCUS_SUBTARGET: Partial<Record<ShellFocusTarget, ReviewFocusTarget>> = {
-  'review.gitPanel': 'gitPanel',
-  'review.commitBox': 'commitBox',
-  'review.branchPicker': 'branchPicker',
-};
-
-const SETTINGS_FOCUS_SECTION: Partial<Record<ShellFocusTarget, SettingsSectionId>> = {
-  'settings.appearance': 'appearance',
-  'settings.model': 'model',
-  'settings.instructions': 'instructions',
-  'settings.toolchain': 'toolchain',
-  'settings.data': 'data',
-  'settings.diagnostics': 'diagnostics',
-  'settings.shortcuts': 'shortcuts',
-};
-
-/** 从 EditorState 提取当前活动标签的最小命令快照（在边界解析一次，供编辑器命令共用）。 */
+/** 从 EditorState 提取当前活动标签的最小命令快照（复用 editorLifecycle 单一判定规则）。 */
 export function activeEditorSnapshot(editorState: EditorState): ActiveEditorSnapshot | null {
   const activeTab = editorState.tabs.find((tab) => tab.key === editorState.active);
   if (!activeTab) return null;
-  const textContent = activeTab.file.content.kind === 'text' ? activeTab.file.content : undefined;
-  const editable = textContent !== undefined && textContent.readOnly === null;
-  const eol: LineEnding = activeTab.current?.eol ?? textContent?.eol ?? 'lf';
+  const { editable, eol } = resolveTabEditability(activeTab);
   return {
     key: activeTab.key,
     editable,
@@ -115,7 +101,7 @@ function createEditorCommandHandlers(deps: WorkbenchCommandDeps) {
       const active = deps.activeEditor;
       if (!active?.editable) return;
       deps.shell.setEditor(true);
-      deps.switchEditorEol(active.key, active.eol === 'crlf' ? 'lf' : 'crlf');
+      deps.switchEditorEol(active.key, toggleLineEnding(active.eol));
     },
   } as const;
 }
@@ -133,6 +119,14 @@ function createProjectCommandHandlers(deps: WorkbenchCommandDeps) {
   } as const;
 }
 
+function createSettingsCommandHandlers(shell: CommandShellAdapter): Record<SettingsPanelCommandId, () => void> {
+  return Object.fromEntries(
+    (Object.entries(COMMAND_TO_SETTINGS_SECTION) as Array<[SettingsPanelCommandId, SettingsSectionId]>).map(
+      ([commandId, section]) => [commandId, () => shell.requestFocus(resolveSettingsFocusTarget(section))],
+    ),
+  ) as Record<SettingsPanelCommandId, () => void>;
+}
+
 /** 穷尽构造全部 23 条 WORKBENCH_COMMAND_IDS 真实处理器，确保从任意五页执行均命中确定性路由与落焦管道。 */
 export function createWorkbenchCommandHandlers(deps: WorkbenchCommandDeps): WorkbenchCommandHandlers {
   const { shell } = deps;
@@ -145,10 +139,7 @@ export function createWorkbenchCommandHandlers(deps: WorkbenchCommandDeps): Work
     'panel.focusFileTree': () => shell.requestFocus('files.tree'),
     'panel.focusSearch': () => shell.requestFocus('files.search'),
     'panel.focusReplace': () => shell.requestFocus('files.replace'),
-    'panel.modelService': () => shell.requestFocus('settings.model'),
-    'panel.toolchain': () => shell.requestFocus('settings.toolchain'),
-    'panel.dataManagement': () => shell.requestFocus('settings.data'),
-    'panel.globalInstructions': () => shell.requestFocus('settings.instructions'),
+    ...createSettingsCommandHandlers(shell),
     'quickOpen.files': () => deps.setQuickOpenQuery(''),
     'quickOpen.projects': () => deps.setQuickOpenQuery('#'),
     ...createProjectCommandHandlers(deps),
@@ -163,6 +154,39 @@ export function createWorkbenchCommandHandlers(deps: WorkbenchCommandDeps): Work
   };
 }
 
+function applyFocusDescriptor(
+  descriptor: ShellFocusTargetDescriptor,
+  seq: number,
+  consumedSeq: number,
+  consumeFocus: (seq: number) => void,
+  targets: ShellFocusDispatchTargets,
+): number {
+  if (descriptor.area === 'files') {
+    targets.onFilesFocus({ target: descriptor.subtarget, seq });
+    consumeFocus(seq);
+    return seq;
+  }
+  if (descriptor.area === 'review') {
+    targets.onReviewFocus({ target: descriptor.subtarget, seq });
+    consumeFocus(seq);
+    return seq;
+  }
+  if (descriptor.area === 'sidebar') {
+    targets.onArchivedFocus(seq);
+    consumeFocus(seq);
+    return seq;
+  }
+  if (descriptor.area === 'history') {
+    targets.onHistoryFocus(seq);
+    return seq;
+  }
+  const element = targets.getSettingsElement(descriptor.section);
+  if (!element) return consumedSeq;
+  element.focus();
+  consumeFocus(seq);
+  return seq;
+}
+
 /** 单次聚焦消费调度：仅在目标路由、面板与 DOM 元素可见就绪后消费 seq 并落焦，返回最新的已消费 seq。 */
 export function dispatchShellFocusRequest(
   state: ShellState,
@@ -174,37 +198,5 @@ export function dispatchShellFocusRequest(
   if (!pending) return consumedSeq;
   const ready = canConsumeFocusRequest(state, pending.target, consumedSeq);
   if (!ready) return consumedSeq;
-
-  const fileTarget = FILES_FOCUS_SUBTARGET[ready.target];
-  if (fileTarget) {
-    targets.onFilesFocus({ target: fileTarget, seq: ready.seq });
-    consumeFocus(ready.seq);
-    return ready.seq;
-  }
-
-  const reviewTarget = REVIEW_FOCUS_SUBTARGET[ready.target];
-  if (reviewTarget) {
-    targets.onReviewFocus({ target: reviewTarget, seq: ready.seq });
-    consumeFocus(ready.seq);
-    return ready.seq;
-  }
-
-  if (ready.target === 'sidebar.archived') {
-    targets.onArchivedFocus(ready.seq);
-    consumeFocus(ready.seq);
-    return ready.seq;
-  }
-
-  if (ready.target === 'history.search') {
-    targets.onHistoryFocus(ready.seq);
-    return ready.seq;
-  }
-
-  const settingsSection = SETTINGS_FOCUS_SECTION[ready.target];
-  if (!settingsSection) return consumedSeq;
-  const element = targets.getSettingsElement(settingsSection);
-  if (!element) return consumedSeq;
-  element.focus();
-  consumeFocus(ready.seq);
-  return ready.seq;
+  return applyFocusDescriptor(SHELL_FOCUS_TARGETS[ready.target], ready.seq, consumedSeq, consumeFocus, targets);
 }

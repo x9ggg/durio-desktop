@@ -76,4 +76,15 @@ test('SettingsView mounts all 7 real sections with PriceBookPanel, diagnosticsSl
 
   // Read-only shortcuts constraint: SettingsView must not contain any shortcut-recording/editing inputs.
   assert.doesNotMatch(settingsView, /<(?:input|textarea)\b/, 'SettingsView must not add shortcut editing inputs');
+
+  // Section refs must read directly from props.sectionRefs without legacy sectionRefFor indirection.
+  assert.doesNotMatch(
+    settingsView,
+    /\bsectionRefFor\b/,
+    'SettingsView must remove redundant sectionRefFor indirection',
+  );
+  assert.match(settingsView, /panelRef=\{props\.sectionRefs\?\.model\}/);
+  assert.match(settingsView, /panelRef=\{props\.sectionRefs\?\.instructions\}/);
+  assert.match(settingsView, /panelRef=\{props\.sectionRefs\?\.toolchain\}/);
+  assert.match(settingsView, /panelRef=\{props\.sectionRefs\?\.data\}/);
 });

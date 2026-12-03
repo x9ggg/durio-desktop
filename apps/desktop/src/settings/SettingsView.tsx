@@ -29,9 +29,13 @@ export type SettingsViewProps = {
   readonly onModelSettingsChanged?: () => void;
   readonly onGlobalInstructionsChanged?: () => void;
   readonly diagnosticsSlot?: ReactNode;
+  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
   readonly modelServiceRef?: RefObject<HTMLElement | null>;
+  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
   readonly globalInstructionsRef?: RefObject<HTMLElement | null>;
+  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
   readonly toolchainRef?: RefObject<HTMLElement | null>;
+  /** @deprecated 由 `sectionRefs` 统一提供；待 integrator 与 `App.tsx` 同步移除。 */
   readonly dataManagementRef?: RefObject<HTMLElement | null>;
   readonly sectionRefs?: Partial<Record<SettingsSectionId, RefObject<HTMLElement | null>>>;
 };
@@ -154,28 +158,17 @@ function ShortcutsSectionContent({ sectionRef }: { readonly sectionRef?: RefObje
   );
 }
 
-function sectionRefFor(
-  props: SettingsViewProps,
-  id: SettingsSectionId,
-  direct?: RefObject<HTMLElement | null>,
-): RefObject<HTMLElement | null> | undefined {
-  return direct ?? props.sectionRefs?.[id];
-}
-
 const SECTION_RENDERERS: Readonly<Record<SettingsSectionId, (props: SettingsViewProps) => ReactNode>> = {
   appearance: (props) => <AppearanceSectionContent sectionRef={props.sectionRefs?.appearance} />,
   model: (props) => (
     <div className="mt-5 flex flex-col gap-5">
-      <ModelServicePanel
-        panelRef={sectionRefFor(props, 'model', props.modelServiceRef)}
-        onChanged={props.onModelSettingsChanged}
-      />
+      <ModelServicePanel panelRef={props.sectionRefs?.model} onChanged={props.onModelSettingsChanged} />
     </div>
   ),
   instructions: (props) => (
     <div className="mt-5 flex flex-col gap-2">
       <GlobalInstructionsPanel
-        panelRef={sectionRefFor(props, 'instructions', props.globalInstructionsRef)}
+        panelRef={props.sectionRefs?.instructions}
         recheckRevision={props.modelSettingsRevision ?? 0}
         onChanged={props.onGlobalInstructionsChanged}
       />
@@ -184,15 +177,12 @@ const SECTION_RENDERERS: Readonly<Record<SettingsSectionId, (props: SettingsView
   ),
   toolchain: (props) => (
     <div className="mt-5">
-      <ToolchainPanel panelRef={sectionRefFor(props, 'toolchain', props.toolchainRef)} />
+      <ToolchainPanel panelRef={props.sectionRefs?.toolchain} />
     </div>
   ),
   data: (props) => (
     <div className="mt-5">
-      <DataManagementPanel
-        panelRef={sectionRefFor(props, 'data', props.dataManagementRef)}
-        storeCorruption={props.storeCorruption}
-      />
+      <DataManagementPanel panelRef={props.sectionRefs?.data} storeCorruption={props.storeCorruption} />
     </div>
   ),
   diagnostics: (props) => (

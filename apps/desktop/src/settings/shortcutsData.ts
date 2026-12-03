@@ -2,7 +2,7 @@
 // 每条条目均直接对应仓库内真实键盘处理器与 `workbenchCommandView.ts` 注册表，并由 `settings.test.ts` 逐项审计防漂移。
 import type { WorkbenchCommandId } from '../workbenchCommandView.ts';
 
-export type ShortcutCategoryId = 'global' | 'editor' | 'fileTree' | 'navigation';
+export type ShortcutCategoryId = 'global' | 'chat' | 'editor' | 'fileTree' | 'navigation';
 
 export type ShortcutReferenceItem = {
   readonly id: string;
@@ -60,18 +60,46 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         sourceFile: 'FilesPanel.tsx',
       },
       {
-        id: 'escape-cancel',
+        id: 'escape-quick-open',
         keys: 'Esc',
-        action: '关闭当前对话框或弹出面板并返回原焦点；在文件树中取消多选',
-        scope: '对话框 / 快速打开 / 文件树',
+        action: '关闭快速打开或命令面板并返回原焦点',
+        scope: '快速打开 / 命令面板',
+        sourceFile: 'FilesPanel.tsx',
+      },
+      {
+        id: 'escape-dialog',
+        keys: 'Esc',
+        action: '关闭当前模态对话框并返回原焦点',
+        scope: '模态对话框',
         sourceFile: 'ui/Dialog.tsx',
       },
     ],
   },
   {
+    id: 'chat',
+    title: '对话输入框',
+    description: '焦点位于对话主流底部的消息输入框时的发送与换行按键。',
+    items: [
+      {
+        id: 'chat-send',
+        keys: 'Enter',
+        action: '发送当前消息（非输入法组合态时）',
+        scope: '对话输入框',
+        sourceFile: 'chat/ChatComposer.tsx',
+      },
+      {
+        id: 'chat-newline',
+        keys: '⇧Enter',
+        action: '在对话输入框中插入换行',
+        scope: '对话输入框',
+        sourceFile: 'chat/ChatComposer.tsx',
+      },
+    ],
+  },
+  {
     id: 'editor',
-    title: '编辑器',
-    description: '焦点位于 Monaco 编辑器内时的文件保存按键。',
+    title: '编辑器与文本输入',
+    description: '焦点位于 Monaco 编辑器或原生文本输入框时的保存与编辑历史按键。',
     items: [
       {
         id: 'editor-save',
@@ -80,6 +108,20 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         scope: '编辑器',
         commandId: 'editor.save',
         sourceFile: 'monacoBinding.ts',
+      },
+      {
+        id: 'edit-undo',
+        keys: '⌘Z',
+        action: '撤销上一步编辑（经 macOS 原生 Edit 菜单按焦点路由至 Monaco 编辑器或原生输入框）',
+        scope: '编辑器 / 原生文本输入框',
+        sourceFile: 'editor/editHistoryMenu.ts',
+      },
+      {
+        id: 'edit-redo',
+        keys: '⇧⌘Z',
+        action: '重做已撤销编辑（经 macOS 原生 Edit 菜单按焦点路由至 Monaco 编辑器或原生输入框）',
+        scope: '编辑器 / 原生文本输入框',
+        sourceFile: 'editor/editHistoryMenu.ts',
       },
     ],
   },
@@ -141,6 +183,13 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         id: 'tree-trash',
         keys: 'Delete / ⌫',
         action: '将所选条目移至废纸篓（经确认对话框）',
+        scope: '文件树',
+        sourceFile: 'fileTreeView.ts',
+      },
+      {
+        id: 'tree-escape',
+        keys: 'Esc',
+        action: '关闭文件树行内表单或取消多选',
         scope: '文件树',
         sourceFile: 'fileTreeView.ts',
       },

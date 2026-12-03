@@ -54,7 +54,7 @@ function TitleBarLead({ title, subtitle, controls }: Pick<TitleBarProps, 'title'
     <div className="du-shell-titlebar-lead">
       <TitleBarLeadingControl controls={controls} />
       <div className="du-shell-titlebar-heading" data-tauri-drag-region="">
-        <h1 className="du-shell-titlebar-t" data-tauri-drag-region="">
+        <h1 className="du-shell-titlebar-t" data-tauri-drag-region="" title={title}>
           {title}
         </h1>
         {subtitle && (
