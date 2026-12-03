@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "native_menu::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src/native_menu.rs",
+    "apps/desktop/src-tauri/src/main.rs"
+  ],
+  "expectedTests": [
+    "native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids",
+    "native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused",
+    "native_menu::tests::handle_event_ignores_missing_or_unfocused_main_window",
+    "native_menu::tests::about_metadata_copies_package_info_and_bundle_config",
+    "native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items",
+    "native_menu::tests::resolves_every_menu_item_spec_and_predefined_table_order"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; offline worktree fix/169-native-s5-review"
+}

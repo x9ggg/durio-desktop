@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/editor/editHistoryMenu.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/editor/editHistoryMenu.ts",
+    "apps/desktop/src/editor/editHistoryMenu.test.ts"
+  ],
+  "expectedTests": [
+    "dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable",
+    "dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements",
+    "followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; bundled sidecar node; offline worktree fix/169-native-s5-review"
+}

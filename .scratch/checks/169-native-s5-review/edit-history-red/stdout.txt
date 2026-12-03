@@ -1,0 +1,108 @@
+TAP version 13
+# Subtest: isEditHistoryAction accepts only undo and redo and exports durio-edit-history event name
+ok 1 - isEditHistoryAction accepts only undo and redo and exports durio-edit-history event name
+  ---
+  duration_ms: 0.470708
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction prioritizes focused normal Monaco editor over native elements
+ok 2 - dispatchEditHistoryAction prioritizes focused normal Monaco editor over native elements
+  ---
+  duration_ms: 0.600041
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction routes to focused diff modified Monaco editor
+ok 3 - dispatchEditHistoryAction routes to focused diff modified Monaco editor
+  ---
+  duration_ms: 0.13375
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable
+not ok 4 - dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable
+  ---
+  duration_ms: 0.740916
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4/apps/desktop/src/editor/editHistoryMenu.test.ts:110:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'none' !== 'dom'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'dom'
+  actual: 'none'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4/apps/desktop/src/editor/editHistoryMenu.test.ts:125:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements
+not ok 5 - dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements
+  ---
+  duration_ms: 0.682833
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4/apps/desktop/src/editor/editHistoryMenu.test.ts:131:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'dom' !== 'none'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'none'
+  actual: 'dom'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4/apps/desktop/src/editor/editHistoryMenu.test.ts:167:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: parseEditHistoryAction extracts valid actions and rejects malformed payloads
+ok 6 - parseEditHistoryAction extracts valid actions and rejects malformed payloads
+  ---
+  duration_ms: 0.09525
+  type: 'test'
+  ...
+# Subtest: followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races
+not ok 7 - followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races
+  ---
+  duration_ms: 0.20125
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4/apps/desktop/src/editor/editHistoryMenu.test.ts:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-s5-r2-9de0e8f4/apps/desktop/src/editor/editHistoryMenu.test.ts:206:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 4
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90.906875
