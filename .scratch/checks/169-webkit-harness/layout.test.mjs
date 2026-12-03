@@ -79,6 +79,7 @@ const report = {
   terminalGrids: {},
   commands23: {},
   accessibility: {},
+  s5KeepAliveAndEditHistory: {},
   screenshots: [],
 };
 
@@ -1560,6 +1561,505 @@ test('3(g). Accessibility audit: ARIA roles, Chinese accessible names, non-color
     '克隆仓库',
     `Escape on CloneDialog must return focus to trigger button, got: ${focusAfterDialogEsc}`,
   );
+});
+
+test('S5. Terminal streaming keep-alive across routes/drawer/visibilitychange and Monaco durio-edit-history undo/redo loop', async () => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await waitFrames(3);
+
+  const ensureWorkbench = async () => {
+    const backBtn = page.locator('header.du-shell-titlebar button[aria-label="返回工作台"]');
+    if (await backBtn.isVisible().catch(() => false)) {
+      await backBtn.click();
+    }
+    await page.locator('section[aria-label="对话主流"]').waitFor({ state: 'visible' });
+    await waitFrames(2);
+  };
+
+  const goSettings = async () => {
+    await page.locator('header.du-shell-titlebar button[aria-label="设置"]').click();
+    await page.locator('.du-settings-shell').waitFor({ state: 'visible' });
+    await waitFrames(2);
+  };
+
+  const goTrace = async () => {
+    await page.locator('header.du-shell-titlebar button[aria-label="追踪视图"]').click();
+    await page.locator('.du-trace-root').waitFor({ state: 'visible' });
+    await waitFrames(2);
+  };
+
+  const goProject = async () => {
+    await page.locator('header.du-shell-titlebar button[aria-label="项目页"]').click();
+    await page.locator('section[aria-label="项目页"]').first().waitFor({ state: 'visible' });
+    await waitFrames(2);
+  };
+
+  await ensureWorkbench();
+  // Start from clean workbench with right panel, editor split, and terminal drawer closed
+  if (await page.locator('aside[aria-label="右侧面板"]').isVisible().catch(() => false)) {
+    await page.locator('header.du-shell-titlebar button[aria-label="切换右侧栏"]').click();
+  }
+  if (await page.locator('section[aria-label="编辑器分栏"]').isVisible().catch(() => false)) {
+    await page.locator('header.du-shell-titlebar button[aria-label="切换编辑器分栏"]').click();
+  }
+  if (await page.locator('section[aria-label="终端抽屉"]').isVisible().catch(() => false)) {
+    await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+  }
+  await waitFrames(3);
+
+  try {
+    // -------------------------------------------------------------------------
+    // Part A: S5 Terminal live streaming keep-alive
+    // -------------------------------------------------------------------------
+    await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+    await page.locator('section[aria-label="终端抽屉"]').waitFor({ state: 'visible' });
+    await waitFrames(3);
+
+    const cmdInput = page.locator('section[aria-label="终端抽屉"] input[aria-label="终端命令"]');
+    if (!(await cmdInput.isVisible().catch(() => false))) {
+      await page.locator('aside[aria-label="终端会话列表"] button[aria-label="运行新终端命令"]').click();
+      await cmdInput.waitFor({ state: 'visible' });
+    }
+
+    const beforeTermCounts = await page.evaluate(() => ({
+      listenCount: (window.__HOST_CALLS__ || []).filter(
+        (c) => c.cmd === 'plugin:event|listen' && c.args?.event === 'terminal-output',
+      ).length,
+      startCount: (window.__HOST_CALLS__ || []).filter((c) => c.cmd === 'start_terminal').length,
+    }));
+
+    const streamCommand = './scripts/stream-counter.sh 40 0.25';
+    await cmdInput.fill(streamCommand);
+    await page.locator('section[aria-label="终端抽屉"] form button[type="submit"]').click();
+
+    // Wait for start_terminal -> terminal_output initial subscribe/replay and xterm mount
+    await page.waitForFunction(
+      (prevStarts) => {
+        const calls = window.__HOST_CALLS__ || [];
+        const starts = calls.filter((c) => c.cmd === 'start_terminal');
+        if (starts.length <= prevStarts) return false;
+        const latestOutput = calls.filter((c) => c.cmd === 'terminal_output').at(-1);
+        const rows = document.querySelector('section[aria-label="终端输出"] .xterm-rows');
+        return Boolean(latestOutput && rows && rows.getBoundingClientRect().height > 0);
+      },
+      beforeTermCounts.startCount,
+    );
+    await waitFrames(4);
+
+    const streamInstanceId = await page.evaluate(() => {
+      const outputCalls = (window.__HOST_CALLS__ || []).filter((c) => c.cmd === 'terminal_output');
+      const instanceId = outputCalls.at(-1)?.args?.instanceId ?? null;
+      window.__S5_XTERM_NODE__ = document.querySelector('section[aria-label="终端输出"] .xterm');
+      return instanceId;
+    });
+    assert.ok(streamInstanceId, 'Expected dynamic streaming terminal instanceId after start_terminal');
+    assert.notEqual(streamInstanceId, 'term-inst-1', 'Dynamic start_terminal must allocate a fresh instanceId');
+
+    const pushStreamRange = async (startLine, endLine) => {
+      for (let i = startLine; i <= endLine; i += 1) {
+        const line = `TERM_KEEPALIVE_LINE_${String(i).padStart(3, '0')}\r\n`;
+        await page.evaluate(
+          ({ id, text }) => {
+            window.__PUSH_TERMINAL_OUTPUT__(id, text, 'terminal');
+          },
+          { id: streamInstanceId, text: line },
+        );
+        if (i % 4 === 0) await waitFrames(1);
+      }
+      await waitFrames(2);
+    };
+
+    // 1) Stream lines 1..8 while visible on workbench
+    await pushStreamRange(1, 8);
+
+    // 2) Switch to Settings while streaming lines 9..16
+    await goSettings();
+    await pushStreamRange(9, 16);
+
+    // 3) Switch to Trace while streaming lines 17..24
+    await goTrace();
+    await pushStreamRange(17, 24);
+
+    // 4) Switch to Project page while streaming lines 25..30
+    await goProject();
+    await pushStreamRange(25, 30);
+
+    // 5) Return to Workbench, collapse terminal drawer while streaming lines 31..36
+    await ensureWorkbench();
+    await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+    await page.locator('section[aria-label="终端抽屉"]').waitFor({ state: 'hidden' });
+    await waitFrames(2);
+    await pushStreamRange(31, 36);
+
+    // 6) Re-expand terminal drawer, dispatch visibilitychange, and stream lines 37..40 + DONE (total 41 lines)
+    await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+    await page.locator('section[aria-label="终端抽屉"]').waitFor({ state: 'visible' });
+    await waitFrames(3);
+
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitFrames(2);
+
+    await pushStreamRange(37, 40);
+    await page.evaluate((id) => {
+      window.__PUSH_TERMINAL_OUTPUT__(id, 'TERM_KEEPALIVE_DONE\r\n', 'terminal');
+    }, streamInstanceId);
+
+    await page.waitForFunction(() => {
+      const rows = document.querySelector('section[aria-label="终端输出"] .xterm-rows');
+      return Boolean(rows && (rows.textContent || '').includes('TERM_KEEPALIVE_DONE'));
+    });
+    await waitFrames(3);
+    await takeShot('custard-1280x820-s5-terminal-keepalive');
+
+    const termKeepAlive = await page.evaluate(
+      ({ id, prevListenCount }) => {
+        const calls = window.__HOST_CALLS__ || [];
+        const xtermEl = document.querySelector('section[aria-label="终端输出"] .xterm');
+        const rows = [...document.querySelectorAll('section[aria-label="终端输出"] .xterm-rows > div')]
+          .map((el) => (el.textContent || '').trim())
+          .filter(Boolean);
+        const terminalOutputCallsForInstance = calls.filter(
+          (c) => c.cmd === 'terminal_output' && c.args?.instanceId === id,
+        ).length;
+        const terminalOutputListenDelta =
+          calls.filter((c) => c.cmd === 'plugin:event|listen' && c.args?.event === 'terminal-output').length -
+          prevListenCount;
+        const startCall = calls.filter((c) => c.cmd === 'start_terminal').at(-1);
+        return {
+          instanceId: id,
+          startedCommand: startCall?.args?.request?.command ?? null,
+          xtermSameInstance: Boolean(xtermEl && xtermEl === window.__S5_XTERM_NODE__ && xtermEl.isConnected),
+          terminalOutputCallsForInstance,
+          terminalOutputListenDelta,
+          renderedRowCount: rows.length,
+          renderedRows: rows,
+        };
+      },
+      { id: streamInstanceId, prevListenCount: beforeTermCounts.listenCount },
+    );
+
+    assert.equal(termKeepAlive.startedCommand, streamCommand, 'start_terminal must receive exact stream-counter command');
+    assert.equal(
+      termKeepAlive.xtermSameInstance,
+      true,
+      `xterm instance must stay mounted without recreation across routes/drawer/visibilitychange: ${JSON.stringify(termKeepAlive)}`,
+    );
+    assert.equal(
+      termKeepAlive.terminalOutputCallsForInstance,
+      1,
+      `Expected exactly 1 terminal_output replay call for ${streamInstanceId}, got ${termKeepAlive.terminalOutputCallsForInstance}`,
+    );
+    assert.equal(
+      termKeepAlive.terminalOutputListenDelta,
+      1,
+      `Expected exactly 1 terminal-output listener subscription for ${streamInstanceId}, got ${termKeepAlive.terminalOutputListenDelta}`,
+    );
+    assert.ok(
+      termKeepAlive.renderedRows.some((r) => r.includes('TERM_KEEPALIVE_DONE')),
+      `Expected TERM_KEEPALIVE_DONE in .xterm-rows: ${JSON.stringify(termKeepAlive.renderedRows)}`,
+    );
+    for (let n = 19; n <= 40; n += 1) {
+      const marker = `TERM_KEEPALIVE_LINE_${String(n).padStart(3, '0')}`;
+      assert.ok(
+        termKeepAlive.renderedRows.some((r) => r.includes(marker)),
+        `Expected ${marker} in .xterm-rows: ${JSON.stringify(termKeepAlive.renderedRows)}`,
+      );
+    }
+
+    // Collapse terminal drawer briefly while exercising Monaco editor split; we will re-open it for the xterm-helper-textarea check
+    await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+    await page.locator('section[aria-label="终端抽屉"]').waitFor({ state: 'hidden' });
+    await waitFrames(2);
+
+    // -------------------------------------------------------------------------
+    // Part B: S5 Monaco durio-edit-history undo/redo loop + Find widget + xterm helper guard
+    // -------------------------------------------------------------------------
+    await page.locator('header.du-shell-titlebar button[aria-label="切换编辑器分栏"]').click();
+    await page.locator('section[aria-label="编辑器分栏"]').waitFor({ state: 'visible' });
+    await page.locator('.monaco-editor .view-lines').first().waitFor({ state: 'visible' });
+    await page.waitForFunction(() =>
+      (document.querySelector('.monaco-editor .view-lines')?.textContent || '').includes('WorkbenchShellDemo'),
+    );
+    await waitFrames(3);
+
+    const readEditorState = () =>
+      page.evaluate(() => {
+        const monacoRoot = document.querySelector('.monaco-editor');
+        const viewLinesText = (document.querySelector('.monaco-editor .view-lines')?.textContent || '').replace(
+          /\u00a0/g,
+          ' ',
+        );
+        const dirtyDot = document.querySelector(
+          'section[aria-label="编辑器"] [role="tablist"][aria-label="打开的文件"] [role="tab"][aria-selected="true"] span[role="img"][aria-label="未保存"]',
+        );
+        const dirty = Boolean(dirtyDot && !dirtyDot.hasAttribute('hidden'));
+        return {
+          hasDraft: viewLinesText.includes('// KEEPALIVE_DRAFT_169'),
+          dirty,
+          sameMonacoNode: Boolean(monacoRoot && monacoRoot === window.__S5_MONACO_NODE__ && monacoRoot.isConnected),
+          activeElementTag: document.activeElement?.tagName ?? null,
+          activeElementClass: document.activeElement?.className ?? null,
+          viewLinesPreview: viewLinesText.slice(0, 140),
+        };
+      });
+
+    await page.evaluate(() => {
+      window.__S5_MONACO_NODE__ = document.querySelector('.monaco-editor');
+    });
+
+    const initialEditor = await readEditorState();
+    assert.equal(initialEditor.dirty, false, `Editor tab must start clean: ${JSON.stringify(initialEditor)}`);
+    assert.equal(initialEditor.hasDraft, false, 'Editor buffer must not contain draft initially');
+
+    // Focus Monaco editor and insert draft comment at top of buffer as a single edit transaction
+    await page.locator('.monaco-editor .view-lines').first().click({ position: { x: 24, y: 12 } });
+    await waitFrames(2);
+    await page.keyboard.press('Meta+ArrowUp');
+    await page.keyboard.press('Home');
+    await waitFrames(1);
+    await page.keyboard.insertText('// KEEPALIVE_DRAFT_169');
+    await waitFrames(4);
+
+    const afterDraft = await readEditorState();
+    assert.equal(afterDraft.hasDraft, true, `Monaco must show inserted draft: ${JSON.stringify(afterDraft)}`);
+    assert.equal(afterDraft.dirty, true, `Tab must become dirty after typing draft: ${JSON.stringify(afterDraft)}`);
+
+    // Two full route-switch rounds: Settings -> Workbench -> Project -> Workbench (x2)
+    for (let round = 1; round <= 2; round += 1) {
+      await goSettings();
+      await ensureWorkbench();
+      await goProject();
+      await ensureWorkbench();
+    }
+    await page.locator('.monaco-editor .view-lines').first().waitFor({ state: 'visible' });
+    await waitFrames(3);
+
+    const afterRouteRounds = await readEditorState();
+    assert.equal(
+      afterRouteRounds.sameMonacoNode,
+      true,
+      `Monaco DOM instance must survive two route rounds without recreation: ${JSON.stringify(afterRouteRounds)}`,
+    );
+    assert.equal(
+      afterRouteRounds.hasDraft,
+      true,
+      `Draft must persist after two route rounds: ${JSON.stringify(afterRouteRounds)}`,
+    );
+    assert.equal(
+      afterRouteRounds.dirty,
+      true,
+      `Dirty state must persist after two route rounds: ${JSON.stringify(afterRouteRounds)}`,
+    );
+
+    // Focus Monaco and trigger native menu undo via durio-edit-history.
+    // Note: Monaco splits undo stops at whitespace boundaries (e.g. "//" + " KEEPALIVE_DRAFT_169"),
+    // so assert the very first undo already reverts KEEPALIVE_DRAFT_169, then unwind remaining
+    // typing stops (<= 4) until the tab returns to clean state and replay the exact same count on redo.
+    await page.locator('.monaco-editor .view-lines').first().click({ position: { x: 24, y: 12 } });
+    await waitFrames(2);
+    await page.evaluate(() => {
+      window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'undo' });
+    });
+    await waitFrames(4);
+
+    const afterFirstUndo = await readEditorState();
+    assert.equal(
+      afterFirstUndo.hasDraft,
+      false,
+      `First durio-edit-history undo must revert // KEEPALIVE_DRAFT_169: ${JSON.stringify(afterFirstUndo)}`,
+    );
+
+    let undoSteps = 1;
+    let afterUndo = afterFirstUndo;
+    while (afterUndo.dirty && undoSteps < 5) {
+      await page.evaluate(() => {
+        window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'undo' });
+      });
+      await waitFrames(3);
+      undoSteps += 1;
+      afterUndo = await readEditorState();
+    }
+    assert.equal(
+      afterUndo.hasDraft,
+      false,
+      `durio-edit-history undo must revert // KEEPALIVE_DRAFT_169: ${JSON.stringify(afterUndo)}`,
+    );
+    assert.equal(
+      afterUndo.dirty,
+      false,
+      `durio-edit-history undo (${undoSteps} steps) must restore clean tab state: ${JSON.stringify(afterUndo)}`,
+    );
+
+    // Trigger native menu redo via durio-edit-history (same step count) and verify draft restores
+    for (let s = 0; s < undoSteps; s += 1) {
+      await page.evaluate(() => {
+        window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'redo' });
+      });
+      await waitFrames(3);
+    }
+
+    const afterRedo = await readEditorState();
+    assert.equal(
+      afterRedo.hasDraft,
+      true,
+      `durio-edit-history redo (${undoSteps} steps) must restore // KEEPALIVE_DRAFT_169: ${JSON.stringify(afterRedo)}`,
+    );
+    assert.equal(
+      afterRedo.dirty,
+      true,
+      `durio-edit-history redo must restore dirty tab state: ${JSON.stringify(afterRedo)}`,
+    );
+    await takeShot('custard-1280x820-s5-monaco-edit-history');
+
+    // Spy on document.execCommand to verify native DOM fallback (find widget) vs xterm exclusion
+    await page.evaluate(() => {
+      window.__S5_ORIG_EXEC_COMMAND__ = document.execCommand;
+      window.__S5_EXEC_COMMANDS__ = [];
+      document.execCommand = function spyExecCommand(cmd, ...rest) {
+        const active = document.activeElement;
+        window.__S5_EXEC_COMMANDS__.push({
+          cmd,
+          tag: active?.tagName ?? null,
+          className: active?.className ?? null,
+          inFindWidget: Boolean(active?.closest('.find-widget')),
+          isXtermHelper: Boolean(active?.matches('.xterm-helper-textarea')),
+        });
+        return window.__S5_ORIG_EXEC_COMMAND__.call(this, cmd, ...rest);
+      };
+    });
+
+    // 1) Open Monaco built-in Find widget (Cmd+F / .find-widget textarea) -> durio-edit-history falls back to DOM
+    await page.locator('.monaco-editor .view-lines').first().click({ position: { x: 24, y: 12 } });
+    await waitFrames(2);
+    await page.keyboard.press('Meta+KeyF');
+    const findTextarea = page.locator('.monaco-editor .find-widget textarea').first();
+    await findTextarea.waitFor({ state: 'visible' });
+    await findTextarea.click();
+    await page.keyboard.type('Custard');
+    await waitFrames(2);
+
+    await page.evaluate(() => {
+      window.__S5_EXEC_COMMANDS__ = [];
+      window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'undo' });
+    });
+    await waitFrames(3);
+
+    const findWidgetCheck = await page.evaluate(() => ({
+      execCommands: [...(window.__S5_EXEC_COMMANDS__ || [])],
+      activeInFindWidget: Boolean(document.activeElement?.closest('.find-widget')),
+      findValue: document.querySelector('.monaco-editor .find-widget textarea')?.value ?? null,
+    }));
+    const editorAfterFindUndo = await readEditorState();
+
+    assert.equal(
+      findWidgetCheck.activeInFindWidget,
+      true,
+      `Focus must remain inside .find-widget: ${JSON.stringify(findWidgetCheck)}`,
+    );
+    assert.ok(
+      findWidgetCheck.execCommands.some((c) => c.cmd === 'undo' && c.inFindWidget),
+      `Find widget undo must fall back to document.execCommand('undo'): ${JSON.stringify(findWidgetCheck)}`,
+    );
+    assert.equal(
+      editorAfterFindUndo.hasDraft,
+      true,
+      `Find widget undo must NOT undo Monaco code buffer: ${JSON.stringify(editorAfterFindUndo)}`,
+    );
+    assert.equal(
+      editorAfterFindUndo.dirty,
+      true,
+      `Find widget undo must keep Monaco tab dirty: ${JSON.stringify(editorAfterFindUndo)}`,
+    );
+
+    // Close find widget
+    await page.keyboard.press('Escape');
+    await waitFrames(2);
+
+    // 2) Focus .xterm-helper-textarea -> durio-edit-history must NOT invoke document.execCommand
+    await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+    await page.locator('section[aria-label="终端抽屉"]').waitFor({ state: 'visible' });
+    await waitFrames(3);
+
+    const xtermHelper = page.locator('section[aria-label="终端输出"] .xterm-helper-textarea').first();
+    await xtermHelper.focus();
+    await waitFrames(2);
+
+    const xtermGuardCheck = await page.evaluate(() => {
+      window.__S5_EXEC_COMMANDS__ = [];
+      const activeIsXtermHelper = Boolean(document.activeElement?.matches('.xterm-helper-textarea'));
+      window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'undo' });
+      window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'redo' });
+      return {
+        activeIsXtermHelper,
+        execCommands: [...(window.__S5_EXEC_COMMANDS__ || [])],
+      };
+    });
+    await waitFrames(2);
+    const editorAfterXtermEvents = await readEditorState();
+
+    assert.equal(
+      xtermGuardCheck.activeIsXtermHelper,
+      true,
+      `Active element must be .xterm-helper-textarea: ${JSON.stringify(xtermGuardCheck)}`,
+    );
+    assert.deepEqual(
+      xtermGuardCheck.execCommands,
+      [],
+      `.xterm-helper-textarea must NOT trigger document.execCommand: ${JSON.stringify(xtermGuardCheck)}`,
+    );
+    assert.equal(
+      editorAfterXtermEvents.hasDraft,
+      true,
+      `durio-edit-history on xterm must NOT alter Monaco buffer: ${JSON.stringify(editorAfterXtermEvents)}`,
+    );
+
+    report.s5KeepAliveAndEditHistory = {
+      termKeepAlive,
+      monacoEditHistory: {
+        initialEditor,
+        afterDraft,
+        afterRouteRounds,
+        undoSteps,
+        afterFirstUndo,
+        afterUndo,
+        afterRedo,
+        findWidgetCheck,
+        editorAfterFindUndo,
+        xtermGuardCheck,
+        editorAfterXtermEvents,
+      },
+    };
+  } finally {
+    await page
+      .evaluate(() => {
+        if (window.__S5_ORIG_EXEC_COMMAND__) {
+          document.execCommand = window.__S5_ORIG_EXEC_COMMAND__;
+          delete window.__S5_ORIG_EXEC_COMMAND__;
+        }
+      })
+      .catch(() => {});
+    // Restore clean buffer & close panels
+    if (await page.locator('.monaco-editor .view-lines').first().isVisible().catch(() => false)) {
+      await page.locator('.monaco-editor .view-lines').first().click({ position: { x: 24, y: 12 } }).catch(() => {});
+      for (let i = 0; i < 4; i += 1) {
+        await page
+          .evaluate(() => {
+            window.__EMIT_TAURI_EVENT__('durio-edit-history', { action: 'undo' });
+          })
+          .catch(() => {});
+      }
+      await waitFrames(2);
+    }
+    if (await page.locator('section[aria-label="终端抽屉"]').isVisible().catch(() => false)) {
+      await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click().catch(() => {});
+    }
+    if (await page.locator('section[aria-label="编辑器分栏"]').isVisible().catch(() => false)) {
+      await page.locator('header.du-shell-titlebar button[aria-label="切换编辑器分栏"]').click().catch(() => {});
+    }
+    await waitFrames(3);
+  }
 });
 
 test('Zero WebKit pageerrors, zero console errors, and zero unhandled Tauri IPC calls', async () => {
