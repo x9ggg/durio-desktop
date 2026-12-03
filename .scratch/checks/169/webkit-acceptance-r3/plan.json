@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/checks/169-webkit-harness/layout.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/vite.config.ts",
+    ".scratch/checks/169-webkit-harness"
+  ],
+  "expectedTests": [
+    "1 & 2. Dual themes (Custard light & Husk dark) update tokens, Monaco, xterm, host theme IPC, and screenshots",
+    "1 & 3(a). 4 viewports (900x640, 1100x760, 1280x820) + 1279<->1280 breakpoint round-trip: zero h-scroll, single-line buttons, no CJK wrap defects",
+    "3(b). Floating Composer + RunBar NEVER overlap last message, ApprovalCard buttons, or RecoveryPanel actions",
+    "3(c). Independent scrolling across left session subtree, chat stream, right panel 4 tabs, and terminal drawer",
+    "3(d). Hidden panels occupy 0 width/height and are completely absent from keyboard Tab focus order",
+    "3(e). Terminal fixed grids (80x24 and 120x32) render inside height-capped drawer and scroll without window horizontal overflow",
+    "3(f). All 23 QuickOpen > (Cmd+Shift+P) commands exist; cross-route complex commands focus target; Esc returns focus",
+    "3(g). Accessibility audit: ARIA roles, Chinese accessible names, non-color-only status cues, and custom control keyboard flows",
+    "S5. Terminal streaming keep-alive across routes/drawer/visibilitychange and Monaco durio-edit-history undo/redo loop",
+    "Zero WebKit pageerrors, zero console errors, and zero unhandled Tauri IPC calls"
+  ],
+  "timeoutMs": 240000,
+  "environment": "macOS arm64；Round 3 复验候选 464d03847cf234c7d2dc593390da06f06150fa7f；Playwright WebKit（~/Library/Caches/ms-playwright/webkit-2359，playwright-core 取自 ~/.npm/_npx）；vite build 真实 apps/desktop/src/App.tsx + styles.css + tokens.css + GeistMono-Variable.woff2；合成 Tauri IPC/window/event 桥新增 start_terminal 动态流式终端与 terminal_output/terminal-output 增量追加；覆盖既有 9 组回归 + 第 10 组 S5 终端流式保活（41 行流式输出跨路由/抽屉折叠/visibilitychange）与 Monaco durio-edit-history 撤销重做闭环（含查找框 DOM 回落与 .xterm-helper-textarea 排除）；截图与测量落盘 ~/Durio-artifacts/ui-shell-161/webkit-r3/"
+}

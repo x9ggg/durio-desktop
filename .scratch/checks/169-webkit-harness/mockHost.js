@@ -650,9 +650,23 @@ export function installMockTauriHost() {
   let currentProjectId = PROJECT_1_ID;
   let currentEol = 'lf';
   let callbackId = 0;
+  let dynamicTerminalSeq = TERMINALS.length;
   const callbacks = new Map();
   const listeners = new Map();
   const hostCalls = [];
+  const terminals = TERMINALS.map((t) => ({
+    ...t,
+    instance: { ...t.instance },
+    service: t.service ? { ...t.service } : null,
+  }));
+  const terminalChunks = new Map();
+
+  function encodeBase64Utf8(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
 
   window.__HOST_CALLS__ = hostCalls;
   window.__UNHANDLED_COMMANDS__ = [];
@@ -662,6 +676,22 @@ export function installMockTauriHost() {
       const cb = callbacks.get(id);
       if (cb) cb({ event: eventName, payload });
     }
+  };
+  window.__PUSH_TERMINAL_OUTPUT__ = (instanceId, text, stream = 'terminal') => {
+    let chunks = terminalChunks.get(instanceId);
+    if (!chunks) {
+      chunks = [];
+      terminalChunks.set(instanceId, chunks);
+    }
+    const chunk = {
+      instanceId,
+      index: chunks.length,
+      stream,
+      data: encodeBase64Utf8(text),
+    };
+    chunks.push(chunk);
+    window.__EMIT_TAURI_EVENT__('terminal-output', chunk);
+    return chunk;
   };
 
   function getProject(id) {
@@ -1034,14 +1064,60 @@ export function installMockTauriHost() {
 
         case 'list_terminals':
         case 'list_active_terminals':
-          return TERMINALS;
+          return terminals;
 
-        case 'terminal_output':
+        case 'start_terminal': {
+          const req = args.request ?? {};
+          dynamicTerminalSeq += 1;
+          const wsId = req.workspaceId ?? WS_1_ID;
+          const wsLabel =
+            wsId === WS_2_ID ? 'durio-docs' : wsId === WS_3_ID ? 'mobile-sync' : wsId === WS_ARCH_ID ? 'legacy-proto' : 'durio-core';
+          const sessionId = `term-sess-${dynamicTerminalSeq}`;
+          const instanceId = `term-inst-${dynamicTerminalSeq}`;
+          const now = Date.now();
+          const created = {
+            sessionId,
+            workspaceId: wsId,
+            workspaceLabel: wsLabel,
+            workspaceRemoved: false,
+            command: req.command ?? '',
+            pty: req.mode?.kind !== 'pipes',
+            createdAt: now,
+            instance: {
+              instanceId,
+              seq: 1,
+              state: { state: 'running' },
+              startedAt: now,
+              leader: 55200 + dynamicTerminalSeq,
+              stopRequestedAt: null,
+              stopReason: null,
+              endedAt: null,
+              collection: null,
+              access: [],
+              restartPending: false,
+              owner: { kind: 'user' },
+            },
+            service: null,
+          };
+          terminalChunks.set(instanceId, []);
+          terminals.unshift(created);
+          return created;
+        }
+
+        case 'terminal_output': {
+          const instanceId = args.instanceId ?? 'term-inst-1';
+          if (terminalChunks.has(instanceId)) {
+            return {
+              instanceId,
+              chunks: [...terminalChunks.get(instanceId)],
+              droppedBytes: 0,
+            };
+          }
           return {
-            instanceId: args.instanceId ?? 'term-inst-1',
+            instanceId,
             chunks: [
               {
-                instanceId: args.instanceId ?? 'term-inst-1',
+                instanceId,
                 index: 0,
                 stream: 'terminal',
                 data: btoa(TERMINAL_LINES),
@@ -1049,9 +1125,13 @@ export function installMockTauriHost() {
             ],
             droppedBytes: 0,
           };
+        }
+
+        case 'terminal_input':
+          return { kind: 'accepted' };
 
         case 'resize_terminal':
-          return { accepted: true, message: '' };
+          return { kind: 'accepted' };
 
         case 'model_settings':
           return {
