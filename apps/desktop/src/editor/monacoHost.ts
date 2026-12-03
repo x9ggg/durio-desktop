@@ -1,12 +1,29 @@
+import { listen } from '@tauri-apps/api/event';
 import { useEffect, useState, type RefObject } from 'react';
 import { monaco } from '../monaco.ts';
 import type { EffectiveTheme } from '../theme/index.ts';
+import { EVENT_EDIT_HISTORY, followEditHistoryMenu } from './editHistoryMenu.ts';
 import {
   createMonacoLayoutGate,
   layoutMonacoInContainer,
   syncMonacoTheme,
   type CursorPosition,
 } from './editorLifecycle.ts';
+
+/** 订阅原生 Edit 菜单派发的 undo/redo 事件，按焦点路由到 Monaco 或原生可编辑控件。 */
+export function useEditHistoryMenu(): void {
+  useEffect(
+    () =>
+      followEditHistoryMenu((onPayload) => listen<unknown>(EVENT_EDIT_HISTORY, (event) => onPayload(event.payload)), {
+        monaco: monaco.editor,
+        get activeElement() {
+          return document.activeElement;
+        },
+        execCommand: (action) => document.execCommand(action),
+      }),
+    [],
+  );
+}
 
 /** 随有效主题原位热切换 Monaco 全局主题（同时覆盖普通与 Diff 编辑器，不重建实例或模型）。 */
 export function useMonacoThemeSync(effective: EffectiveTheme): void {
