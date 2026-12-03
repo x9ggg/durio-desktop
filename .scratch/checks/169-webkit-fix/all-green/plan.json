@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts",
+    "apps/desktop/src/ui/ui.test.ts",
+    "apps/desktop/src/editor/panelContracts.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/runs/runs.css",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts",
+    "apps/desktop/src/styles.css",
+    "apps/desktop/src/ui/SelectChip.tsx",
+    "apps/desktop/src/chat/FloatingRunBar.tsx",
+    "apps/desktop/src/chat/ChatTurnControls.tsx",
+    "apps/desktop/src/editor/editorTerminal.css",
+    "apps/desktop/src/TerminalPanel.tsx",
+    "apps/desktop/src/editor/panelContracts.test.ts",
+    "apps/desktop/src/ui/dialogLifecycle.ts",
+    "apps/desktop/src/ui/Dialog.tsx",
+    "apps/desktop/src/CloneDialog.tsx",
+    "apps/desktop/src/ui/ui.test.ts"
+  ],
+  "expectedTests": [
+    "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow",
+    "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards",
+    "FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow",
+    "TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows",
+    "controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close",
+    "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; consolidated post-format GREEN verification for Defects #1-#4"
+}

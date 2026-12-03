@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/editor/panelContracts.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/editor/editorTerminal.css",
+    "apps/desktop/src/TerminalPanel.tsx",
+    "apps/desktop/src/editor/panelContracts.test.ts"
+  ],
+  "expectedTests": [
+    "TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; unit/contract test RED for Defect #3"
+}

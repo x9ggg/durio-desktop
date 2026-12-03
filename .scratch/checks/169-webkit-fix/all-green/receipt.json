@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8",
+  "git": {
+    "head": "d1dfba99fcf46d91b33ca90e6103ee5d7011707a",
+    "branch": "fix/169-webkit-defects"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T01:13:42.147Z",
+  "finishedAt": "2026-12-03T01:13:42.272Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts",
+      "apps/desktop/src/ui/ui.test.ts",
+      "apps/desktop/src/editor/panelContracts.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/runs/runs.css",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts",
+      "apps/desktop/src/styles.css",
+      "apps/desktop/src/ui/SelectChip.tsx",
+      "apps/desktop/src/chat/FloatingRunBar.tsx",
+      "apps/desktop/src/chat/ChatTurnControls.tsx",
+      "apps/desktop/src/editor/editorTerminal.css",
+      "apps/desktop/src/TerminalPanel.tsx",
+      "apps/desktop/src/editor/panelContracts.test.ts",
+      "apps/desktop/src/ui/dialogLifecycle.ts",
+      "apps/desktop/src/ui/Dialog.tsx",
+      "apps/desktop/src/CloneDialog.tsx",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "expectedTests": [
+      "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow",
+      "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards",
+      "FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow",
+      "TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows",
+      "controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close",
+      "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; consolidated post-format GREEN verification for Defects #1-#4"
+  },
+  "inputs": {
+    "apps/desktop/src/chat/ChatTurnControls.tsx": "f4cec84aa0b9a6a18baa0ed3725a243bfd626fdec800d6be27524eacd2b59b44",
+    "apps/desktop/src/chat/FloatingRunBar.tsx": "53bfcd3eba1bf7f978b37adb913713a026cf6d830e932f2c94bef3fe1019439f",
+    "apps/desktop/src/CloneDialog.tsx": "9319403420a91a975b13d77ca8b3bae855fe3c76c78edbeda156a750c651a0fb",
+    "apps/desktop/src/editor/editorTerminal.css": "19be7f3e863b18d8845bde9230ff24f79f1cde2f1bb0f7f6d3270a6b675671e4",
+    "apps/desktop/src/editor/panelContracts.test.ts": "5b48d67942188335a272f4aab34f4865c5f5fd3c7bd921f333bbd7e83b42e9ac",
+    "apps/desktop/src/runs/runs.css": "0ef87403d0b1a4d0d194408389f268f242d5e17712d8df336b95fc291fcf7bce",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "4e5d1a29fee869a5bd3a5762e81d04a026871e6b8b175cae6a6eb7091b43c036",
+    "apps/desktop/src/styles.css": "08dacd18785e555f38a863cc4e49e2f85c92ae1e84980b9bc6bf9975ebeece92",
+    "apps/desktop/src/TerminalPanel.tsx": "951db1742d17f6d9743df58b86a87fbe3bf48f52c62bfcf84e74cbcb080b7d7a",
+    "apps/desktop/src/ui/Dialog.tsx": "949916c8f22a4105c018551175f020b02e2fefd5bc79e4d917cf6d96cd385b37",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "8a3ea672b994d9d1276cd62672b14761bfb73e57bab5b7e8f2c71e32c3e3bad4",
+    "apps/desktop/src/ui/SelectChip.tsx": "276f148a233a04eb6c77d43c42418b68568b6cf4f32db0683f9dda9f5df27d22",
+    "apps/desktop/src/ui/ui.test.ts": "980860e5f605e59b955ab491e03c37b892961a721b52cf757438f1ef6a3e363e"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/chat/ChatTurnControls.tsx": "f4cec84aa0b9a6a18baa0ed3725a243bfd626fdec800d6be27524eacd2b59b44",
+    "apps/desktop/src/chat/FloatingRunBar.tsx": "53bfcd3eba1bf7f978b37adb913713a026cf6d830e932f2c94bef3fe1019439f",
+    "apps/desktop/src/CloneDialog.tsx": "9319403420a91a975b13d77ca8b3bae855fe3c76c78edbeda156a750c651a0fb",
+    "apps/desktop/src/editor/editorTerminal.css": "19be7f3e863b18d8845bde9230ff24f79f1cde2f1bb0f7f6d3270a6b675671e4",
+    "apps/desktop/src/editor/panelContracts.test.ts": "5b48d67942188335a272f4aab34f4865c5f5fd3c7bd921f333bbd7e83b42e9ac",
+    "apps/desktop/src/runs/runs.css": "0ef87403d0b1a4d0d194408389f268f242d5e17712d8df336b95fc291fcf7bce",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "4e5d1a29fee869a5bd3a5762e81d04a026871e6b8b175cae6a6eb7091b43c036",
+    "apps/desktop/src/styles.css": "08dacd18785e555f38a863cc4e49e2f85c92ae1e84980b9bc6bf9975ebeece92",
+    "apps/desktop/src/TerminalPanel.tsx": "951db1742d17f6d9743df58b86a87fbe3bf48f52c62bfcf84e74cbcb080b7d7a",
+    "apps/desktop/src/ui/Dialog.tsx": "949916c8f22a4105c018551175f020b02e2fefd5bc79e4d917cf6d96cd385b37",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "8a3ea672b994d9d1276cd62672b14761bfb73e57bab5b7e8f2c71e32c3e3bad4",
+    "apps/desktop/src/ui/SelectChip.tsx": "276f148a233a04eb6c77d43c42418b68568b6cf4f32db0683f9dda9f5df27d22",
+    "apps/desktop/src/ui/ui.test.ts": "980860e5f605e59b955ab491e03c37b892961a721b52cf757438f1ef6a3e363e"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key": "passed",
+    "DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only": "passed",
+    "TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice": "passed",
+    "FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts": "passed",
+    "TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows": "passed",
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders": "passed",
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels": "passed",
+    "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation": "passed",
+    "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow": "passed",
+    "FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow": "passed",
+    "cx joins truthy class tokens cleanly": "passed",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains": "passed",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger": "passed",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End": "passed",
+    "UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity": "passed",
+    "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards": "passed",
+    "controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close": "passed",
+    "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount": "passed"
+  },
+  "artifacts": {
+    "plan.json": "42d38d76f2c174355bd2ea8963d17174483157cf64b8f781c84016b90c1d6fa5",
+    "stdout.txt": "c7146a6bdf7d5458d04424998f27a516223978353db921dbdd78f23108ea16f9",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

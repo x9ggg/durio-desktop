@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8",
+  "git": {
+    "head": "d1dfba99fcf46d91b33ca90e6103ee5d7011707a",
+    "branch": "fix/169-webkit-defects"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T01:10:08.856Z",
+  "finishedAt": "2026-12-03T01:10:08.977Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/ui/dialogLifecycle.ts",
+      "apps/desktop/src/CloneDialog.tsx",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "expectedTests": [
+      "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; unit/contract test RED for Defect #4"
+  },
+  "inputs": {
+    "apps/desktop/src/CloneDialog.tsx": "df3e865b1d7ae5b5194fbf372a5726ad612e68f6c0eafdbb53b28227ec9ebe7a",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "d0dbf3dfc9f246e19076dcc1f3e60131bcc9b8f1256dd3165f3471efcf180f02",
+    "apps/desktop/src/ui/ui.test.ts": "e75e862e483fc0feaaa6a690e82db311417988c8005157f1433750a7e20d2790"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/CloneDialog.tsx": "df3e865b1d7ae5b5194fbf372a5726ad612e68f6c0eafdbb53b28227ec9ebe7a",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "d0dbf3dfc9f246e19076dcc1f3e60131bcc9b8f1256dd3165f3471efcf180f02",
+    "apps/desktop/src/ui/ui.test.ts": "e75e862e483fc0feaaa6a690e82db311417988c8005157f1433750a7e20d2790"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "cx joins truthy class tokens cleanly": "passed",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains": "passed",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger": "passed",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End": "passed",
+    "UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity": "passed",
+    "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards": "passed",
+    "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount": "failed"
+  },
+  "artifacts": {
+    "plan.json": "8eeb5af730848845e4704e54426d9f178e3afcc4d51126bb7dcf06a4cdbf5bdb",
+    "stdout.txt": "f8be0c5fbcb94a30c8ad016080f66c16ff58d19cdaca6abc6185ce286988b884",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
