@@ -1,0 +1,46 @@
+
+running 6 tests
+test native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids ... FAILED
+test native_menu::tests::propagates_menu_construction_errors ... FAILED
+test native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused ... FAILED
+test native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items ... FAILED
+test native_menu::tests::about_metadata_copies_package_info_and_bundle_config ... ok
+test native_menu::tests::handle_event_ignores_missing_or_unfocused_main_window ... ok
+
+failures:
+
+---- native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids stdout ----
+
+thread 'native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids' (12794706) panicked at apps/desktop/src-tauri/src/native_menu.rs:382:9:
+assertion `left == right` failed
+  left: None
+ right: Some(Undo)
+
+---- native_menu::tests::propagates_menu_construction_errors stdout ----
+
+thread 'native_menu::tests::propagates_menu_construction_errors' (12794707) panicked at apps/desktop/src-tauri/src/native_menu.rs:543:85:
+called `Result::unwrap_err()` on an `Ok` value: []
+
+---- native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused stdout ----
+
+thread 'native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused' (12794704) panicked at apps/desktop/src-tauri/src/native_menu.rs:391:9:
+assertion failed: dispatch_menu_event(MENU_ID_UNDO, true,
+    |name, payload| emitted.push((name.to_owned(), payload)))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items stdout ----
+
+thread 'native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items' (12794703) panicked at apps/desktop/src-tauri/src/native_menu.rs:472:9:
+assertion `left == right` failed
+  left: []
+ right: [FakeSubmenu { id: None, title: "durio", items: [About, Separator, Services, Separator, Hide, HideOthers, Separator, Quit] }, FakeSubmenu { id: None, title: "File", items: [CloseWindow] }, FakeSubmenu { id: None, title: "Edit", items: [Custom { id: "durio.edit.undo", text: "Undo", accelerator: Some("CmdOrCtrl+Z") }, Custom { id: "durio.edit.redo", text: "Redo", accelerator: Some("CmdOrCtrl+Shift+Z") }, Separator, Cut, Copy, Paste, SelectAll] }, FakeSubmenu { id: None, title: "View", items: [Fullscreen] }, FakeSubmenu { id: Some("__tauri_window_menu__"), title: "Window", items: [Minimize, Maximize, Separator, CloseWindow] }, FakeSubmenu { id: Some("__tauri_help_menu__"), title: "Help", items: [] }]
+
+
+failures:
+    native_menu::tests::builds_macos_default_menu_with_custom_undo_and_redo_items
+    native_menu::tests::dispatches_edit_history_event_only_when_main_window_is_focused
+    native_menu::tests::maps_edit_history_menu_ids_and_ignores_unknown_ids
+    native_menu::tests::propagates_menu_construction_errors
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 1499 filtered out; finished in 0.01s
+

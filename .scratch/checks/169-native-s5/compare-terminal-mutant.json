@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/169-native-s5/terminal-green-final/receipt.json",
+  "mutant": ".scratch/checks/169-native-s5/terminal-mutant-refresh-guard/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/terminal/terminalLifecycle.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ]
+}

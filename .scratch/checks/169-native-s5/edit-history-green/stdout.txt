@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: isEditHistoryAction accepts only undo and redo and exports durio-edit-history event name
+ok 1 - isEditHistoryAction accepts only undo and redo and exports durio-edit-history event name
+  ---
+  duration_ms: 0.415958
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction prioritizes focused normal Monaco editor over native elements
+ok 2 - dispatchEditHistoryAction prioritizes focused normal Monaco editor over native elements
+  ---
+  duration_ms: 0.385333
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction routes to focused diff modified Monaco editor
+ok 3 - dispatchEditHistoryAction routes to focused diff modified Monaco editor
+  ---
+  duration_ms: 0.108584
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable
+ok 4 - dispatchEditHistoryAction falls back to execCommand for editable native inputs, textareas, and contentEditable
+  ---
+  duration_ms: 0.145334
+  type: 'test'
+  ...
+# Subtest: dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements
+ok 5 - dispatchEditHistoryAction ignores xterm helper textarea, monaco internal textarea, non-text inputs, readOnly/disabled controls, and non-editable elements
+  ---
+  duration_ms: 0.135708
+  type: 'test'
+  ...
+# Subtest: parseEditHistoryAction extracts valid actions and rejects malformed payloads
+ok 6 - parseEditHistoryAction extracts valid actions and rejects malformed payloads
+  ---
+  duration_ms: 0.06275
+  type: 'test'
+  ...
+# Subtest: followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races
+ok 7 - followEditHistoryMenu dispatches valid events, ignores invalid payloads, and handles unmount races
+  ---
+  duration_ms: 0.48775
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.272333
