@@ -3,16 +3,17 @@
 ID: 169
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
+State: closed
+Resolution: completed（2026-12-04 用户接受）
 Assignee: none
 Blocked by: 168
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-04 产品候选 464d03847 已完成 S5 双因根修与双轴复审 R2 0 findings、Track A Playwright WebKit R3 10/10 PASS 与 Track B cmux 原生三轮组合覆盖 S0–S7 全通过；全量 pnpm check exit 0 共 2,791 通过／0 失败／26 ignored；保持 open 待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-04 用户按选项 1 接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-04（Track A WebKit R3 10/10 PASS 与 Track B cmux 原生 Round 1+2+3 组合全通过 @ 464d03847，保持 open 待用户接受）
+Updated: 2026-12-04（用户接受并快进合入 main）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 6，最终质量与视觉/交互验收闭环）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)、[二轮原型](../prototypes/28-workbench-interaction/README.md)、[测试约定](../../../docs/agents/testing.md)、[子代理编排](../../../docs/agents/orchestration.md)、[本地环境](../../../docs/agents/environment.md) 与 [票 79](79-review-narrow-layout.md)／[票 85](85-composer-narrow-buttons.md) 的 WebKit 布局验收范式。
 
@@ -83,3 +84,4 @@ Updated: 2026-12-04（Track A WebKit R3 10/10 PASS 与 Track B cmux 原生 Round
     - **R3-S6 PASS**：`repo-alpha` + `repo-alpha-ws2` 同项目双工作目录各完成一条假上游 Run，独立追踪页按「全部工作目录」/ `repo-alpha` / `repo-alpha-ws2` 分别精确显示 2 / 1 / 1 条与对应作用域（透明记录：切到 `repo-alpha` 时右侧详情仍显示先前选中的 `repo-alpha-ws2` 上下文，直至点选列表其他 Run）。
     - **R3-S7 PASS**：经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、`host.log` 正常关停、12/12 夹具一致、受跟踪 Git 状态干净、共享锁空闲。
   - **历史证据与状态**：Round 1（209/209）、Round 2（121/121）、Round 3（90/90）与 WebKit R3（25/25）四份清单均独立复核全通；完整 `pnpm check` exit 0（**2,791 通过** [Desktop TS 951、Gateway TS 65、Fixtures 155、Rust workspace 1,620]／0 失败／26 ignored）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；`main` 未改动，未推送、未写 GitHub。
+- 2026-12-04，本地接受与结案：用户按选项 1 整批接受规格 `161`（`162`–`169`，最终产品候选 `464d03847`），本票正式置为本地 `closed`／`completed` 并随 `int/desktop-ui-shell-161` 快进合入 `main`；未推送、未写 GitHub。

@@ -10,7 +10,7 @@
 >   - **Round 1（旧构建 `4269fce6f`，`~/Durio-artifacts/ui-shell-161/native/`，209/209 OK）**：**FAIL**——S0、S1 主路径、S2 双反色主题、S4 隐藏编辑器 `HostGateDialog`、S6 历史跨项目跳转／单 Run 清理／右侧栏改动与验证、S7 正常退出通过；S5 失败（终端视口空白 + Monaco 首次 `⌘Z` 未撤销）；S3 隔离诊断文件与 S6 同项目双工作目录筛选受阻。S5 两项根因均已双重复现并在 `464d03847` 根修闭环。
 >   - **Round 2（新构建 `464d03847`／`5afa003db`，`~/Durio-artifacts/ui-shell-161/native-r2/`，121/121 OK）**：**BLOCKED（S5 全项 PASS，R2-S3 夹具注入遗漏清除 WAL）**——Preflight、R2-S0 与 **R2-S5 全项通过**（非遮挡态 40 行流式终端保活 `001`–`040` + `TERM_KEEPALIVE_DONE` 零丢行零重复、Monaco 切页后 `⌘Z` 撤销回干净态与 `⇧⌘Z` 重做、`⌘F` 查找框与 Composer 原生撤销、磁盘哈希一致、`⌘Q` → `QuitPanel`）；R2-S3 因任务单仅覆写 `core.db` 而保留含已提交页 1 的 `core.db-wal` 致未入恢复壳层而按停止条件停住，阻塞后 R2-S7 收尾通过。
 >   - **Round 3（同一预构建 `464d03847`／`5afa003db`，零重构建，`~/Durio-artifacts/ui-shell-161/native-r3/`，90/90 OK）**：**PASS**——Preflight、**R3-S3**（清除活跃 WAL/SHM 后预检返回 `file is not a database`，进入居中恢复壳层并真实导出 `/private/tmp/durio-161-native-r3/diag-export/durio-diagnostics.jsonl` 3,307 B／9 行合法 JSON，还原核心库后 `quick_check=ok`／Schema 58）、**R3-S6**（同项目 `repo-alpha` + `repo-alpha-ws2` 双工作目录两条 Run 在独立追踪页按筛选精确显示 2 / 1 / 1 条）与 **R3-S7**（经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、`host.log` 正常关停、12/12 夹具一致、受跟踪 Git 干净、锁空闲）全部通过。
-> - **票据与主线状态**：全部票据 `#161`–`#169` 保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`（未关闭，已就绪待用户审阅决定是否合入 `main`）；`main` 维持在 `b019f0993` 未改动；未推送、未写 GitHub。
+> - **票据与主线状态**：2026-12-04 用户显式确认按选项 1 整批接受规格 `#161`（子票 `#162`–`#169`），本地置为 `closed`／`completed`，并将 `main` 从 `b019f0993` 以 `git merge --ff-only` 快进至 `int/desktop-ui-shell-161`（保留 `int/desktop-ui-shell-161`，清理已合并的 `ticket/162..169` 与 `fix/*` 分支）；未推送、未写 GitHub。
 
 ---
 
@@ -194,4 +194,4 @@
 | S6 历史 → Run → Trace（含双工作目录）→ 改动／验证 | **PASS** | Round 1 + Round 3（`464d03847`） | 跨项目历史定位、单 Run 内容清理、双工作目录 2/1/1 追踪筛选、右侧栏改动与验证面板均通过；**观察记录**：从「全部工作目录」切到 `repo-alpha` 时，左侧 Run 列表立即滤为 1 条 `ALPHA_WS1_FILTER_169`，右侧详情仍保留先前选中的 `repo-alpha-ws2` Run 上下文直至点选列表中其他 Run（属既有冻结 `*View.ts`/`useRunHost.ts` 选中态行为，未影响筛选列表与作用域隔离，记供后续按需微调） |
 | S7 干净退出与收尾 | **PASS** | Round 1 + Round 2 + Round 3（`464d03847`） | 三轮均经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、共享锁空闲 |
 
-全部验证与双轨交付闭环已就绪；`#161`–`#169` 保持 `open（已实现于 int/desktop-ui-shell-161，待用户接受）`，等待用户审阅并裁定是否快进合入 `main` 与本地关票。
+2026-12-04 用户显式确认按选项 1 整批接受 `#161`–`#169`：本地全部置为 `closed`／`completed`，`main` 从 `b019f0993` 以 `git merge --ff-only` 快进至 `int/desktop-ui-shell-161`（保留 `int/desktop-ui-shell-161`，用 `git branch -d` 清理已合并的 `ticket/162..169` 与 `fix/*` 分支）；未推送、未写 GitHub。

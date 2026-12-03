@@ -3,16 +3,17 @@
 ID: 166
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
+State: closed
+Resolution: completed（2026-12-04 用户接受）
 Assignee: none
 Blocked by: 163
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 3，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-04 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 3，待用户接受）
+Updated: 2026-12-04（用户接受并快进合入 main）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 3，与 [164](164-shared-run-host-and-project-session-tree.md)、[167](167-standalone-settings-project-and-history-views.md) 并行；零 Rust／协议／Schema 变更）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)（`FileTree`、`CodeEditor`、`SearchResults`、`TerminalPanel`）、[二轮原型](../prototypes/28-workbench-interaction/README.md)（文件级审阅、外部修改三选一、监听只读状态）、[票 22 Answer](22-project-workbench.md#answer)、[票 28 Answer](28-workbench-prototype-round-2.md#answer) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -58,3 +59,4 @@ Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 3，�
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 3，Blocked by `163`，与 `164`/`167` 并行），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-03，Wave 3 实现、合并与壳层接线（分支 `ticket/166-editor-split-terminal-drawer-theme` @ `49108bd12` [有序提交 `638be6f73`／`9ad80a9f6`／`49108bd12`]，合并提交 `a8c46f605`，Wave 3 统一接线提交 `ba140b9c1`，零后端／协议／Schema／runtime 依赖改动，待用户接受）：新增 `apps/desktop/src/editor/`（`editorLifecycle.ts`、`monacoHost.ts`、`editorTerminal.css`）与 `apps/desktop/src/terminal/terminalLifecycle.ts`；将 `EditorPanel.tsx` 移除固定 `h-[420px]`/`h-[320px]` 升级为自适应满高、路径面包屑、底部状态栏（可切 LF/CRLF、可展开诊断与验证跳转、只读监听状态）、稳定 `MonacoView` 身份与隐藏恢复 `layout()` 及 Custard/Husk 热切换；`DiffView.tsx` 接入双主题与尺寸恢复并守住原型 28 仅 hunk 导航；`FilesPanel.tsx` 对齐 `236px` 分栏与窄口折叠；`TerminalPanel.tsx` 升级双栏抽屉、可见非零延迟 `term.open()` 与隐藏保活、固定 `80×24`/`120×32` 及 Custard/Husk xterm 配色；并在 `App.tsx`／`styles.css` 去除外层 padding 包装与外层滚动条、接通 `visible`/`isCompact`/`onCollapse`/`onOpenVerification`。证据目录 `.scratch/checks/166/`：`editor-lifecycle-{red,green,baseline}/receipt.json`、`terminal-lifecycle-{red,green,baseline}/receipt.json`、`panel-contracts-{red,green}/receipt.json`、手动变异 `mutant-terminal-reappear/receipt.json`（`report-mutant-terminal-reappear.json` `KILLED`）与 `mutant-editor-reset/receipt.json`（`report-mutant-editor-reset.json` `KILLED`）。质量度量：`crapper --threshold 10` 全过（20/20 函数 100.0% 覆盖，最高 CRAP 9.0）；`dryer --threshold 0.8` 报 0 处重复；`mutator --timeout-factor 3` 击杀 `terminalLifecycle.ts` 17/18（仅余 1 处防御性可选链）与 `editorLifecycle.ts` 全部逻辑位点，另 2 处手动变异经 `pnpm check:evidence compare` 验证 `KILLED`。`int/desktop-ui-shell-161` 接线后完整 `pnpm check` exit 0（**2,742 通过** [Desktop TS 908、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），受禁边界 diff 为空（`apps/desktop/src-tauri/` 仅改动票 163 的 2 份 JSON）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-04，本地接受与结案：用户按选项 1 整批接受规格 `161`（`162`–`169`，最终产品候选 `464d03847`），本票正式置为本地 `closed`／`completed` 并随 `int/desktop-ui-shell-161` 快进合入 `main`；未推送、未写 GitHub。

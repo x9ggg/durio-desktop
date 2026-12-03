@@ -3,16 +3,17 @@
 ID: 161
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
+State: closed
+Resolution: completed（2026-12-04 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-04 候选 464d03847 已完成 S5 根修与双轴复审 R2 0 findings、Track A WebKit R3 10/10 PASS 与 Track B cmux 原生三轮组合 S0–S7 全通过，完整 pnpm check exit 0 共 2,791 通过／0 失败／26 ignored；保持 open 待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-04 用户按选项 1 接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-04（已于 int/desktop-ui-shell-161 完成 S5 根修闭环、双轴复审 R2 0 findings、Track A WebKit R3 10/10 PASS 与 Track B cmux 原生三轮组合 PASS，保持 open 待用户接受）
+Updated: 2026-12-04（用户接受并快进合入 main）
 
 地图：[durio macOS 初版](../map.md)。本票是「桌面前端 UI 壳层与设计稿对齐」专项实施规格，基于 `main`（`171db2df6`，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，工作台 P2 [规格 154](154-workbench-p2-closing.md) 与持久化 P2 [规格 150](150-persistence-p2-closing.md) 均已合入），把当前 `apps/desktop/src/App.tsx` 的竖排调试卡片收拢进设计稿的满屏桌面工作台壳层。视觉与交互基准取自仓库本地现成的[一轮交互原型](../prototypes/20-workbench-interaction/README.md)（`durio-tokens.css`、`durio-bundle.css`、`durio-bundle.js`、`app.js`）与[二轮交互原型](../prototypes/28-workbench-interaction/README.md)（修正与补充），行为与术语依据来自[票 20 Answer](20-workbench-prototype.md#answer)、[票 22 Answer](22-project-workbench.md#answer)、[票 28 Answer](28-workbench-prototype-round-2.md#answer)、[票 40 收口](40-scope-and-acceptance-consolidation.md#answer)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)，以及 2026-12-02 用户确认的 A1–A4 基础边界与 Codex（`gpt-6.2-astra` high）只读源码评审后的最终裁定（Q5–Q10，见 Comments）。前置工作台 P2 与持久化 P2 均已合入 `main`，本票无阻塞。
 
@@ -276,3 +277,4 @@ Updated: 2026-12-04（已于 int/desktop-ui-shell-161 完成 S5 根修闭环、�
   - **Track A WebKit Round 3**：在 `464d03847` 上新增第 10 组 S5 流式终端保活 + `durio-edit-history` 撤销／重做／Find Widget 回落／xterm 拦截回归，实测 **10/10 PASS**（`98c21f0e1`，`webkit-r3/` 25/25 OK）。
   - **Track B cmux 原生 Round 2 & Round 3**：基于 `464d03847` 重建并 ad-hoc deep-seal 的同一份 `durio.app`（`601,124 KiB`，零重构建），Round 2（`native-r2/` 121/121 OK）验证 `R2-S0` 与 **`R2-S5` 全项 PASS**（非遮挡 40 行流式终端保活 + Monaco `⌘Z`/`⇧⌘Z` + `⌘F`/Composer 撤销）；Round 3（`native-r3/` 90/90 OK）按删除活跃 WAL/SHM 修订口径验证 **`R3-S3` PASS**（恢复壳层 + 9 行合法 JSON 隔离诊断包 + 核心库还原）、**`R3-S6` PASS**（`repo-alpha` + `repo-alpha-ws2` 2/1/1 追踪筛选）与 **`R3-S7` PASS**。三轮组合全覆盖 S0–S7。
   - **最终门禁与状态**：完整 `pnpm check` exit 0（**2,791 通过** [Desktop TS 951、Gateway TS 65、Fixtures 155、Rust workspace 1,620]／0 失败／26 ignored）。`161`–`169` 保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；`main` 维持在 `b019f0993` 未改动；未推送、未写 GitHub。
+- 2026-12-04，本地接受与结案：用户显式确认按选项 1 整批接受父规格 `161` 与子票 `162`–`169`（最终产品候选 `464d03847`，完整 `pnpm check` exit 0 共 2,791 通过／0 失败／26 ignored，双轴评审与复审均 0 findings，Track A WebKit R3 10/10 PASS，Track B cmux 原生三轮组合全覆盖 S0–S7 PASS）。本票与子票 `162`–`169` 正式本地置为 `State: closed`、`Resolution: completed（2026-12-04 用户接受）`，随后将 `main` 从 `b019f0993` 以 `git merge --ff-only` 快进至 `int/desktop-ui-shell-161`（保留 `int/desktop-ui-shell-161`，用 `git branch -d` 清理已合并的 `ticket/162..169` 与 `fix/*` 分支）；未推送、未写 GitHub。

@@ -3,16 +3,17 @@
 ID: 164
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
+State: closed
+Resolution: completed（2026-12-04 用户接受）
 Assignee: none
 Blocked by: 163
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 3，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-04 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 3，待用户接受）
+Updated: 2026-12-04（用户接受并快进合入 main）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 3，与 [166](166-editor-split-terminal-drawer-and-theme-sync.md)、[167](167-standalone-settings-project-and-history-views.md) 并行；零 Rust／协议／Schema 变更）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)（`SessionNav`、`app.js`）、[票 20 Answer](20-workbench-prototype.md#answer)、[规格 141](141-multi-project-and-multi-workspace.md)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -55,3 +56,4 @@ Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 3，�
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 3，Blocked by `163`，与 `166`/`167` 并行），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-03，Wave 3 实现、合并与壳层接线（分支 `ticket/164-shared-run-host-and-session-tree` @ `db3f7d8c0` [有序提交 `3e6964615`／`09710b149`／`e64487ed7`／`db3f7d8c0`]，合并提交 `9cc512ee8`，Wave 3 统一接线提交 `ba140b9c1`，零后端／协议／Schema／runtime 依赖改动，待用户接受）：抽出 `apps/desktop/src/runs/` 单一常驻共享 Run 状态宿主（`useRunHost`、`sessionTree`、`runListController`、`runSelection`、`runDetailController`、`sidebarFooter`、`runs.css`），重构 `ProjectSidebar.tsx` 为项目／会话融合树（独立滚动会话子区、`+ 新会话`、`加载更早记录`、零 N+1 详情调用、固定 3 入口底栏），并将 `RunsPanel.tsx` 与 `App.tsx` 统一接入单一提升的 `runHost`（含 `TitleBar.onNewSession`、`ProjectSidebar` 与 `selectedTask`／`reviewSession` 同步）。证据目录 `.scratch/checks/164/`：`red-runs-core/receipt.json`、`green-runs-core/receipt.json`、`green-runs-final/receipt.json`、`green-runs-v2/receipt.json`、手动 TS 对象字面量变异 `mutant-new-session-detail-leak-v2/receipt.json` 与 `compare-new-session-detail-leak-v2-report.json`（`KILLED`，exit 0）。质量度量：`crapper --threshold 10` 全过（纯模块 32 个函数 100.0% 覆盖，最高 CRAP 9.0）；`dryer --threshold 0.8` 报 0 处重复；`mutator --timeout-factor 3` 在 `runDetailController.ts` 与 `runListController.ts` 100% 击杀、`runSelection.ts`（34/36，仅 2 处非空 ID 等价 `?? -> ||`）与 `sessionTree.ts`（仅 3 处等价 `?? -> ||`）零真实存活，另手动变异 `KILLED`。`int/desktop-ui-shell-161` 接线后完整 `pnpm check` exit 0（**2,742 通过** [Desktop TS 908、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），受禁边界 diff 为空（`apps/desktop/src-tauri/` 仅改动票 163 的 2 份 JSON）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-04，本地接受与结案：用户按选项 1 整批接受规格 `161`（`162`–`169`，最终产品候选 `464d03847`），本票正式置为本地 `closed`／`completed` 并随 `int/desktop-ui-shell-161` 快进合入 `main`；未推送、未写 GitHub。

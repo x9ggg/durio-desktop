@@ -3,16 +3,17 @@
 ID: 163
 Type: task
 Status: ready-for-agent
-State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
+State: closed
+Resolution: completed（2026-12-04 用户接受）
 Assignee: none
 Blocked by: 162
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-03 已在 int/desktop-ui-shell-161 实现并合入 Wave 2，待用户接受；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-04 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 2，待用户接受）
+Updated: 2026-12-04（用户接受并快进合入 main）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 2；唯一允许修改 `tauri.conf.json` 与 `capabilities/default.json` 的票，零 Rust 代码改动）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)、[二轮原型](../prototypes/28-workbench-interaction/README.md)、[票 20 Answer](20-workbench-prototype.md#answer)、[票 28 Answer](28-workbench-prototype-round-2.md#answer) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -57,3 +58,4 @@ Updated: 2026-12-03（已在 int/desktop-ui-shell-161 实现并合入 Wave 2，�
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 2，Blocked by `162`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
 - 2026-12-03，Wave 2 实现与合并（分支 `ticket/163-overlay-shell-routing-gates` @ `e0ca043a5` [有序提交 `fc9302b9c`／`93758bc90`／`e0ca043a5`]，合并提交 `1a0b74397`，零 Rust／协议／Schema／runtime 依赖改动，待用户接受）：按规格仅更新 `tauri.conf.json`（Overlay、`hiddenTitle`、`1280×820`、`900×640`）与 `capabilities/default.json`（`allow-start-dragging`、`allow-set-theme`）；在 `apps/desktop/src/shell/` 落地纯 TS 壳层状态机、五页路由与 `workbenchCommandView.ts` 显式兼容投影、单次聚焦调度、三行满屏 Overlay 壳层及 `TitleBar`／`GlobalBanners`；将 `EditorGlobalGates`（`HostGateDialog`＋`CloseDialog`）提升至常驻顶层并保留全部既有 P1/P2 可达入口与启动恢复流。证据目录 `.scratch/checks/163/`：`red-shell-state/receipt.json`、`red-shell-config/receipt.json`、`green-shell-state/receipt.json`、`green-shell-state-post-format/receipt.json`、`green-shell-config-post-format/receipt.json`、手动箭头函数变异比对 `report-mutant-route-title.json`（`KILLED`）与 `report-mutant-toggle-editor.json`（初轮 `SURVIVED`）→ 补测后 `report-mutant-toggle-editor-v2.json`（`KILLED`）。质量度量：`crapper --threshold 10` 全过（`shellState.ts` 24/24 函数 100.0% 覆盖，最高 CRAP 7.0）；`dryer --threshold 0.8` 报 0 处重复；`mutator --timeout-factor 3` 在 `shellState.ts` 击杀 100/102（98.0%，仅余 2 处非空字面量联合上的严格等价 `?? -> ||` 变异）＋ 2/2 手动箭头函数变异经 `pnpm check:evidence compare` 验证 `KILLED`。`int/desktop-ui-shell-161` 合并树与 `e0ca043a5` 零差异，受禁边界 diff 为空（`apps/desktop/src-tauri/` 仅改动 `tauri.conf.json` 与 `capabilities/default.json`），完整 `pnpm check` exit 0（**2,702 通过** [Desktop TS 868、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored）。保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`；未推送、未写 GitHub。
+- 2026-12-04，本地接受与结案：用户按选项 1 整批接受规格 `161`（`162`–`169`，最终产品候选 `464d03847`），本票正式置为本地 `closed`／`completed` 并随 `int/desktop-ui-shell-161` 快进合入 `main`；未推送、未写 GitHub。
