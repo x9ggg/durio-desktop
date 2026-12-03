@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8",
+  "git": {
+    "head": "d1dfba99fcf46d91b33ca90e6103ee5d7011707a",
+    "branch": "fix/169-webkit-defects"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T01:10:56.672Z",
+  "finishedAt": "2026-12-03T01:10:56.791Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/ui/dialogLifecycle.ts",
+      "apps/desktop/src/ui/Dialog.tsx",
+      "apps/desktop/src/CloneDialog.tsx",
+      "apps/desktop/src/ui/ui.test.ts"
+    ],
+    "expectedTests": [
+      "controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close",
+      "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; unit/contract test GREEN for Defect #4"
+  },
+  "inputs": {
+    "apps/desktop/src/CloneDialog.tsx": "9319403420a91a975b13d77ca8b3bae855fe3c76c78edbeda156a750c651a0fb",
+    "apps/desktop/src/ui/Dialog.tsx": "949916c8f22a4105c018551175f020b02e2fefd5bc79e4d917cf6d96cd385b37",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "8a3ea672b994d9d1276cd62672b14761bfb73e57bab5b7e8f2c71e32c3e3bad4",
+    "apps/desktop/src/ui/ui.test.ts": "4a2eab15cb32b73d1699554f23918f6b164d7b072a36e328d25aaf54b6af26b8"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/CloneDialog.tsx": "9319403420a91a975b13d77ca8b3bae855fe3c76c78edbeda156a750c651a0fb",
+    "apps/desktop/src/ui/Dialog.tsx": "949916c8f22a4105c018551175f020b02e2fefd5bc79e4d917cf6d96cd385b37",
+    "apps/desktop/src/ui/dialogLifecycle.ts": "8a3ea672b994d9d1276cd62672b14761bfb73e57bab5b7e8f2c71e32c3e3bad4",
+    "apps/desktop/src/ui/ui.test.ts": "4a2eab15cb32b73d1699554f23918f6b164d7b072a36e328d25aaf54b6af26b8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "cx joins truthy class tokens cleanly": "passed",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains": "passed",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger": "passed",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End": "passed",
+    "UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity": "passed",
+    "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards": "passed",
+    "controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close": "passed",
+    "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount": "passed"
+  },
+  "artifacts": {
+    "plan.json": "63c1743c458332eebee952e98a689823bb241cd019899bfab07b2b5668e5e3f1",
+    "stdout.txt": "5b2016b553d04f0dca668d68f84e0eded0803dd2e27be3f5cbf5d692679eb041",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

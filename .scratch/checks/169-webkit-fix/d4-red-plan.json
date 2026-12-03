@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/ui/ui.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/ui/dialogLifecycle.ts",
+    "apps/desktop/src/CloneDialog.tsx",
+    "apps/desktop/src/ui/ui.test.ts"
+  ],
+  "expectedTests": [
+    "CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; unit/contract test RED for Defect #4"
+}

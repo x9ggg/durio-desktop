@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key
+ok 1 - EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key
+  ---
+  duration_ms: 0.813584
+  type: 'test'
+  ...
+# Subtest: DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only
+ok 2 - DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only
+  ---
+  duration_ms: 0.198416
+  type: 'test'
+  ...
+# Subtest: TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice
+ok 3 - TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice
+  ---
+  duration_ms: 0.332666
+  type: 'test'
+  ...
+# Subtest: FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts
+ok 4 - FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts
+  ---
+  duration_ms: 0.623583
+  type: 'test'
+  ...
+# Subtest: TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows
+ok 5 - TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows
+  ---
+  duration_ms: 0.549417
+  type: 'test'
+  ...
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 6 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.770292
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 7 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.293334
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 8 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 0.912458
+  type: 'test'
+  ...
+# Subtest: ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+ok 9 - ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+  ---
+  duration_ms: 1.03
+  type: 'test'
+  ...
+# Subtest: useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+ok 10 - useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+  ---
+  duration_ms: 0.410667
+  type: 'test'
+  ...
+# Subtest: sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow
+ok 11 - sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow
+  ---
+  duration_ms: 0.415792
+  type: 'test'
+  ...
+# Subtest: FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow
+ok 12 - FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow
+  ---
+  duration_ms: 0.410667
+  type: 'test'
+  ...
+# Subtest: cx joins truthy class tokens cleanly
+ok 13 - cx joins truthy class tokens cleanly
+  ---
+  duration_ms: 0.458541
+  type: 'test'
+  ...
+# Subtest: icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+ok 14 - icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+  ---
+  duration_ms: 0.618333
+  type: 'test'
+  ...
+# Subtest: native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+ok 15 - native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+  ---
+  duration_ms: 0.218
+  type: 'test'
+  ...
+# Subtest: segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+ok 16 - segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+  ---
+  duration_ms: 0.13175
+  type: 'test'
+  ...
+# Subtest: UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+ok 17 - UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+  ---
+  duration_ms: 0.677
+  type: 'test'
+  ...
+# Subtest: SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards
+ok 18 - SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards
+  ---
+  duration_ms: 0.475625
+  type: 'test'
+  ...
+# Subtest: controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close
+ok 19 - controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close
+  ---
+  duration_ms: 0.133625
+  type: 'test'
+  ...
+# Subtest: CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount
+ok 20 - CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount
+  ---
+  duration_ms: 0.164917
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.79275

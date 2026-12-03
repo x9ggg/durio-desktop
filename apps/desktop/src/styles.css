@@ -235,6 +235,9 @@ body {
   font-size: 13px;
   line-height: 20px;
   height: 30px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -258,7 +261,16 @@ body {
 }
 
 .du-chip .du-icon {
+  flex: none;
   color: var(--fg-muted);
+}
+
+.du-chip-l,
+.du-chip-v {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .du-chip-v {
@@ -1014,8 +1026,10 @@ dialog.du-dialog::backdrop {
 
 .du-runbar-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   min-height: 40px;
   padding: 2px 4px;
   box-sizing: border-box;
@@ -1026,7 +1040,7 @@ dialog.du-dialog::backdrop {
 }
 
 .du-runbar-main {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -1042,6 +1056,18 @@ dialog.du-dialog::backdrop {
   color: var(--fg-body);
   text-align: left;
   cursor: pointer;
+}
+
+.du-runbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
 }
 
 .du-runbar-main:hover {
@@ -1098,6 +1124,7 @@ dialog.du-dialog::backdrop {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   margin-top: var(--space-1);
 }
 

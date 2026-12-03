@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8",
+  "git": {
+    "head": "d1dfba99fcf46d91b33ca90e6103ee5d7011707a",
+    "branch": "fix/169-webkit-defects"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T01:06:21.262Z",
+  "finishedAt": "2026-12-03T01:06:21.384Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/ui/ui.test.ts",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/styles.css",
+      "apps/desktop/src/ui/SelectChip.tsx",
+      "apps/desktop/src/chat/FloatingRunBar.tsx",
+      "apps/desktop/src/chat/ChatTurnControls.tsx",
+      "apps/desktop/src/ui/ui.test.ts",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "expectedTests": [
+      "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards",
+      "FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; unit/contract test RED for Defect #2"
+  },
+  "inputs": {
+    "apps/desktop/src/chat/ChatTurnControls.tsx": "1d916d49bdc8298a3a4b76e66afa1c4547aa69eb3098edba66b0dc464ca1821a",
+    "apps/desktop/src/chat/FloatingRunBar.tsx": "55048cb59e9316459573e7557d77d116045fe40b3faace88801b28e9c2e849bf",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "a5e4a8c41ee9d5f518e110111037663d87b8734f21a84071cdc92da54e6ef733",
+    "apps/desktop/src/styles.css": "de8f59568e6c6cf83d6ede926631b18e53ed089a71e463e327731471757d10db",
+    "apps/desktop/src/ui/SelectChip.tsx": "fb5f3f964bfb337e9d5dc00b9d3c9453752cc9659713e0e16538404c491939b0",
+    "apps/desktop/src/ui/ui.test.ts": "7bc47e7fc75bb3f04dded8a3a1aa4e5563eef2a497d7164bf1138df8defaa946"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/chat/ChatTurnControls.tsx": "1d916d49bdc8298a3a4b76e66afa1c4547aa69eb3098edba66b0dc464ca1821a",
+    "apps/desktop/src/chat/FloatingRunBar.tsx": "55048cb59e9316459573e7557d77d116045fe40b3faace88801b28e9c2e849bf",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "a5e4a8c41ee9d5f518e110111037663d87b8734f21a84071cdc92da54e6ef733",
+    "apps/desktop/src/styles.css": "de8f59568e6c6cf83d6ede926631b18e53ed089a71e463e327731471757d10db",
+    "apps/desktop/src/ui/SelectChip.tsx": "fb5f3f964bfb337e9d5dc00b9d3c9453752cc9659713e0e16538404c491939b0",
+    "apps/desktop/src/ui/ui.test.ts": "7bc47e7fc75bb3f04dded8a3a1aa4e5563eef2a497d7164bf1138df8defaa946"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders": "passed",
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels": "passed",
+    "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation": "passed",
+    "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow": "passed",
+    "FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow": "failed",
+    "cx joins truthy class tokens cleanly": "passed",
+    "icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains": "passed",
+    "native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger": "passed",
+    "segmented keyboard navigation wraps around, skips disabled options, and supports Home/End": "passed",
+    "UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity": "passed",
+    "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards": "failed"
+  },
+  "artifacts": {
+    "plan.json": "a12299f1cd3cbfbf7fd78bafcaabcaf25d62331c761941664b8efd7c1f1a8b11",
+    "stdout.txt": "7fbb84e9f2fd88df888fd949f98ba099f284d30813f20d31e67a6d9068371475",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

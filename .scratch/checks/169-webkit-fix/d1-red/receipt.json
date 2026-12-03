@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8",
+  "git": {
+    "head": "d1dfba99fcf46d91b33ca90e6103ee5d7011707a",
+    "branch": "fix/169-webkit-defects"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T01:03:07.740Z",
+  "finishedAt": "2026-12-03T01:03:07.855Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/runs/runs.css",
+      "apps/desktop/src/runs/sidebarAndHost.test.ts"
+    ],
+    "expectedTests": [
+      "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; unit/contract test RED for Defect #1"
+  },
+  "inputs": {
+    "apps/desktop/src/runs/runs.css": "a0715935b827ceafb77128780e3b265a68677c8e9c1748a8383823217fcf67a7",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "b2404162705e1d05fcbadb85598711859a5d8197a6b0dddaada984af459bb973"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/runs/runs.css": "a0715935b827ceafb77128780e3b265a68677c8e9c1748a8383823217fcf67a7",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts": "b2404162705e1d05fcbadb85598711859a5d8197a6b0dddaada984af459bb973"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items": "passed",
+    "ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer": "passed",
+    "useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders": "passed",
+    "ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels": "passed",
+    "useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation": "passed",
+    "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow": "failed"
+  },
+  "artifacts": {
+    "plan.json": "cd623406df959dc7935b60a9ffc09b2432546c046e3759ef115f379646700772",
+    "stdout.txt": "cb3aeb5c941e8d6458ca09e9c97b30597cf1046337ffb3e799e6d38b623484cb",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
