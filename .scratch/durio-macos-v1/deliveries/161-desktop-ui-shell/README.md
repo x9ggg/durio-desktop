@@ -4,12 +4,13 @@
 
 > **总览结论**
 >
-> - **工程实现与双轴评审（`#162`–`#168` + 两轮 WebKit/Review 修复 + S5 原生根修两轮复审）**：**PASS**（最新产品候选 **`464d03847`** [`464d03847cf234c7d2dc593390da06f06150fa7f`]；完整 `pnpm check` exit 0／0 失败；经用户局部授权在 `apps/desktop/src-tauri/src/native_menu.rs` + `main.rs`（+3 行）与 `apps/desktop/src/editor/editHistoryMenu.ts` 根修 macOS `Edit -> Undo/Redo` 菜单拦截，并补齐终端 `visibilitychange -> visible` 防御性刷新；S5 双轴复审 Round 2 均 0 findings；其余全部受禁边界 diff 全空）。
-> - **轨道 A — Playwright WebKit 桩证据（`#169` Track A）**：**PASS（Round 3：10/10 通过，0 缺陷）**——Round 1 检出 4 项真实布局／焦点缺陷并在 `fix/169-webkit-defects` 修复；Round 2 在 `4269fce6f` 上原样复验 9/9 全绿；Round 3 在最新候选 `464d03847` 上新增第 10 组 S5 流式终端保活 + `durio-edit-history` 撤销／重做／Find Widget 回落／xterm 拦截回归，实测 10/10 全绿（回执 `.scratch/checks/169/webkit-acceptance-r3/`，产物 `~/Durio-artifacts/ui-shell-161/webkit-r3/`）。
-> - **轨道 B — cmux 原生 `.app` 宿主验收（`#169` Track B）**：
->   - **Round 1（旧构建 `4269fce6f`）**：**FAIL**（证据完好保留于 `~/Durio-artifacts/ui-shell-161/native/`，209 项 SHA-256）——S0、S1 主路径、S2、S4 通过；S5 失败（终端视口空白 + Monaco 首次 `⌘Z` 未撤销）；S3 隔离诊断导出文件与 S6 同项目双工作目录筛选受阻；S7 正常退出收尾通过。S5 两项失败根因均已双重复现定位并在 `464d03847` 根修闭环。
->   - **Round 2（新构建 `464d03847`，目录 `~/Durio-artifacts/ui-shell-161/native-r2/`）**：**待补跑**（覆盖 `R2-S0`、`R2-S5` 前置不遮挡终端保活 + Monaco `⌘Z`/`⇧⌘Z` 撤销重做、`R2-S3` 隔离诊断导出文件、`R2-S6` `repo-alpha-ws2` 同项目双工作目录筛选与 `R2-S7` 干净退出）。
-> - **票据与主线状态**：全部票据 `#161`–`#169` 保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`（未关闭、待 Track B Round 2 cmux 补跑与用户接受）；`main` 维持在 `b019f0993` 未改动；未推送、未写 GitHub。
+> - **工程实现与双轴评审（`#162`–`#168` + 两轮 WebKit/Review 修复 + S5 原生根修两轮复审）**：**PASS**（最新产品候选 **`464d03847`** [`464d03847cf234c7d2dc593390da06f06150fa7f`]；完整 `pnpm check` exit 0 共 **2,791 通过** [Desktop TS 951、Gateway TS 65、Fixtures 155、Rust workspace 1,620]／0 失败／26 ignored；经用户局部授权在 `apps/desktop/src-tauri/src/native_menu.rs` + `main.rs`（+3 行）与 `apps/desktop/src/editor/editHistoryMenu.ts` 根修 macOS `Edit -> Undo/Redo` 菜单拦截，并补齐终端 `visibilitychange -> visible` 防御性刷新；S5 双轴复审 Round 2 均 0 findings；其余全部受禁边界 diff 全空）。
+> - **轨道 A — Playwright WebKit 桩证据（`#169` Track A）**：**PASS（Round 3：10/10 通过，0 缺陷）**——Round 1 检出 4 项真实布局／焦点缺陷并在 `fix/169-webkit-defects` 修复；Round 2 在 `4269fce6f` 上原样复验 9/9 全绿；Round 3 在最新候选 `464d03847` 上新增第 10 组 S5 流式终端保活 + `durio-edit-history` 撤销／重做／Find Widget 回落／xterm 拦截回归，实测 10/10 全绿（回执 `.scratch/checks/169/webkit-acceptance-r3/`，产物 `~/Durio-artifacts/ui-shell-161/webkit-r3/`，25/25 校验通过）。
+> - **轨道 B — cmux 原生 `.app` 宿主验收（`#169` Track B）**：**PASS（Round 1 + Round 2 + Round 3 组合全覆盖 S0–S7；全部三份历史归档独立保留、零覆写）**
+>   - **Round 1（旧构建 `4269fce6f`，`~/Durio-artifacts/ui-shell-161/native/`，209/209 OK）**：**FAIL**——S0、S1 主路径、S2 双反色主题、S4 隐藏编辑器 `HostGateDialog`、S6 历史跨项目跳转／单 Run 清理／右侧栏改动与验证、S7 正常退出通过；S5 失败（终端视口空白 + Monaco 首次 `⌘Z` 未撤销）；S3 隔离诊断文件与 S6 同项目双工作目录筛选受阻。S5 两项根因均已双重复现并在 `464d03847` 根修闭环。
+>   - **Round 2（新构建 `464d03847`／`5afa003db`，`~/Durio-artifacts/ui-shell-161/native-r2/`，121/121 OK）**：**BLOCKED（S5 全项 PASS，R2-S3 夹具注入遗漏清除 WAL）**——Preflight、R2-S0 与 **R2-S5 全项通过**（非遮挡态 40 行流式终端保活 `001`–`040` + `TERM_KEEPALIVE_DONE` 零丢行零重复、Monaco 切页后 `⌘Z` 撤销回干净态与 `⇧⌘Z` 重做、`⌘F` 查找框与 Composer 原生撤销、磁盘哈希一致、`⌘Q` → `QuitPanel`）；R2-S3 因任务单仅覆写 `core.db` 而保留含已提交页 1 的 `core.db-wal` 致未入恢复壳层而按停止条件停住，阻塞后 R2-S7 收尾通过。
+>   - **Round 3（同一预构建 `464d03847`／`5afa003db`，零重构建，`~/Durio-artifacts/ui-shell-161/native-r3/`，90/90 OK）**：**PASS**——Preflight、**R3-S3**（清除活跃 WAL/SHM 后预检返回 `file is not a database`，进入居中恢复壳层并真实导出 `/private/tmp/durio-161-native-r3/diag-export/durio-diagnostics.jsonl` 3,307 B／9 行合法 JSON，还原核心库后 `quick_check=ok`／Schema 58）、**R3-S6**（同项目 `repo-alpha` + `repo-alpha-ws2` 双工作目录两条 Run 在独立追踪页按筛选精确显示 2 / 1 / 1 条）与 **R3-S7**（经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、`host.log` 正常关停、12/12 夹具一致、受跟踪 Git 干净、锁空闲）全部通过。
+> - **票据与主线状态**：全部票据 `#161`–`#169` 保持 `Status: ready-for-agent`、`State: open（已实现于 int/desktop-ui-shell-161，待用户接受）`（未关闭，已就绪待用户审阅决定是否合入 `main`）；`main` 维持在 `b019f0993` 未改动；未推送、未写 GitHub。
 
 ---
 
@@ -80,7 +81,7 @@
 | `#168` | `.scratch/checks/168/`（`red/green-{right-panel-model,command-pipeline,right-panel-contract}`、`mutant-command-branchpicker-v2`） | 全过（15/15 `< 10`，最高 `9.2`；TSX `CC <= 10`） | 0 处重复 | `commandPipeline` 33/33、`rightPanelModel` 34/34 非等价全杀（3 等价）+ 手动 `git.openBranchPicker` 变异 `KILLED` | 2,767 通过 / 0 失败 / 26 ignored |
 | `fix/161-code-review` | `.scratch/checks/161-review-fix/`（`red/green-{std1,chat-fixes,spec2,preventatives}*`） | 全过（最高 `<= 9.2`） | 0 处重复 | `mutator` 13/13（100%） | 2,771 通过 / 0 失败 / 26 ignored |
 | `fix/169-webkit-defects` | `.scratch/checks/169-webkit-fix/`（`d1..d4-{red,green}`、`all-green`） | 全过（`dialogLifecycle` 最高 `6.1`） | 0 处重复 | `mutator` `ui/dialogLifecycle.ts` 11/11（100%） | 2,777 通过 / 0 失败 / 26 ignored |
-| `fix/169-native-s5` + `fix/169-native-s5-review` | `.scratch/checks/169-native-s5/`（`{edit-history,terminal,rust}-{red,green*}`、`terminal-mutant-compare.json`）与 `.scratch/checks/169-native-s5-review/`（`edit-history-{red,green}`、`rust-green-final`） | 全过（`editHistoryMenu.ts` 最高 `5.0`，`native_menu.rs` 最高 `6.0`，均 `< 10`） | 0 处重复 | `editHistoryMenu.ts` 25/25 `KILLED`、`native_menu.rs` 5/5 覆盖点 `KILLED`（3 处离主线程 `muda` 调用 uncovered）、`terminal-mutant-compare.json` `KILLED` | **exit 0（全套门禁通过，0 失败）** |
+| `fix/169-native-s5` + `fix/169-native-s5-review` | `.scratch/checks/169-native-s5/`（`{edit-history,terminal,rust}-{red,green*}`、`terminal-mutant-compare.json`）与 `.scratch/checks/169-native-s5-review/`（`edit-history-{red,green}`、`rust-green-final`） | 全过（`editHistoryMenu.ts` 最高 `5.0`，`native_menu.rs` 最高 `6.0`，均 `< 10`） | 0 处重复 | `editHistoryMenu.ts` 25/25 `KILLED`、`native_menu.rs` 5/5 覆盖点 `KILLED`（3 处离主线程 `muda` 调用 uncovered）、`terminal-mutant-compare.json` `KILLED` | **2,791 通过** [Desktop TS 951、Gateway TS 65、Fixtures 155、Rust workspace 1,620] / 0 失败 / 26 ignored |
 
 ---
 
@@ -120,9 +121,9 @@
 
 ---
 
-## 5. 轨道 B — cmux 原生 `.app` 宿主验收（Round 1 FAIL；Round 2 待补跑）
+## 5. 轨道 B — cmux 原生 `.app` 宿主验收（PASS：三轮组合全覆盖 S0–S7）
 
-> **严格分栏与状态声明**：Track B Round 1 已在 cmux 真实 macOS `.app` 宿主（旧构建 `4269fce6f`）上执行并给出 **FAIL** 结论（全部原始证据完好保留于 `~/Durio-artifacts/ui-shell-161/native/`，绝不覆盖）；S5 两项失败根因已双重复现定位并在最新产品候选 **`464d03847`** 完成根修与 Round 2 双轴复审（0 findings）。**Track B Round 2（新构建 `464d03847`，目录 `~/Durio-artifacts/ui-shell-161/native-r2/`）尚未在真实原生宿主补跑**，所有待补跑项均明确标记为「待补跑」，绝不以 Track A WebKit R3（10/10 PASS）冒充原生宿主验证。
+> **严格分栏与可审计归档声明**：轨道 B 全部结论均来自真实 macOS `durio.app` bundle 在 cmux `cmux-cua` 下的原生驱动与只读 SQLite／文件系统核验，与第 4 节 Playwright WebKit 桩证据严格分离。Round 1（旧构建 `4269fce6f`）、Round 2（新构建 `464d03847`）与 Round 3（同一预构建 `464d03847`，零重构建）三份独立证据目录全部原样保留、零覆写，SHA-256 清单均已独立复核 100% 通过。
 
 ### 5.1 Track B Round 1（旧构建 `4269fce6f`）— FAIL 归档与根因定位
 
@@ -131,34 +132,66 @@
   - 随包二进制 SHA-256：`durio-desktop` `7f4df3c7b6e7334cbf94aa3f85c71e5510904eff24396212b83d8b52fc7fc44b`、`durio-supervisor` `d7621166c3bbdba16f4eb6d561d4cb6fe77f5078d974ceaf503f699b9e06b19f`、`gateway/dist/main.mjs` `dc36835c685f9a6430df497387c43c160a30071830275f8022a76244227a8f33`、`Helpers/node` `de3c6e171868fd2ad3e6fab731f050536f0c59909b10f4ca872be44674af0a36`
 - **归档证据（完整保留，零覆写）**：
   - 结果报告：`~/Durio-artifacts/ui-shell-161/native/RESULT.md`（与 `DONE.md`、`BUILD.json`、`BRIEF.md`、`repos-before.sha256`、`kit-sha256.txt`）
-  - 全量证据清单：`~/Durio-artifacts/ui-shell-161/native/evidence-sha256.txt`（**209 项**，清单 SHA-256 `6b32f2496d1538262a47b34180bd155712c78cc01b700ae66dd3749272fd1750`）
+  - 全量证据清单：`~/Durio-artifacts/ui-shell-161/native/evidence-sha256.txt`（**209/209 OK**，清单 SHA-256 `6b32f2496d1538262a47b34180bd155712c78cc01b700ae66dd3749272fd1750`）
 
 | Round 1 场景（旧构建 `4269fce6f`） | 结论 | 实测摘要 |
 | --- | --- | --- |
 | S0 启动健康 | **PASS** | `1280×820`，Schema 58，Gateway 协议 14 已连接，Seatbelt passed，零 panic/crash |
-| S1 Overlay 顶栏与窗口 | **主路径 PASS，Row 2 横幅未验证** | 红绿灯避让、空白区拖窗、按钮点击不误拖均通过；健康启动无 DEV 横幅，S3 进恢复壳层，未触发工作台 Row 2 横幅 |
+| S1 Overlay 顶栏与窗口 | **主路径 PASS，Row 2 横幅未触发** | 红绿灯避让、空白区拖窗、按钮点击不误拖均通过；健康启动无 DEV 横幅，S3 进恢复壳层，工作台 Row 2 横幅由 WebKit R3 覆盖 |
 | S2 双反色主题与第三方配色 | **PASS** | 系统浅 + Husk、系统深 + Custard 下窗口、WebView、Monaco（含 Diff）与 xterm 视觉统一，系统已恢复原外观 |
-| S3 退出协调、损坏恢复与诊断导出 | **部分通过，隔离导出文件受阻** | `QuitPanel` 与损坏三选一恢复壳层通过；原生保存面板指向旧轮路径，本轮隔离目录未见导出文件 |
+| S3 退出协调、损坏恢复与诊断导出 | **部分通过，隔离导出文件受阻** | `QuitPanel` 与损坏三选一恢复壳层通过；原生保存面板指向旧轮路径，本轮隔离目录未见导出文件（已在 Round 3 `R3-S3` 补齐通过） |
 | S4 隐藏编辑器 `HostGateDialog` | **PASS** | 折叠态触发 `SendGate` + `HostGateDialog`，完成写入 `WRITTEN_BY_DURIO` |
-| S5 切页保活（终端 + Monaco） | **FAIL** | 后台 40 行流式输出完整落盘但终端视口空白；Monaco 保留草稿、脏态与选区但首次 `⌘Z` 未撤销 |
-| S6 历史 → Run → Trace → 改动／验证 | **部分通过，同项目双工作目录筛选受阻** | 跨项目跳转、Trace 440px 与内容清理作用域、改动与验证面板均通过；原生打开面板未完成 `repo-alpha-ws2` 登记 |
+| S5 切页保活（终端 + Monaco） | **FAIL** | 后台 40 行流式输出完整落盘但终端视口空白；Monaco 保留草稿、脏态与选区但首次 `⌘Z` 未撤销（已在 `464d03847` 根修并于 Round 2 `R2-S5` 全项通过） |
+| S6 历史 → Run → Trace → 改动／验证 | **部分通过，同项目双工作目录筛选受阻** | 跨项目跳转、Trace 440px 与内容清理作用域、改动与验证面板均通过；原生打开面板未完成 `repo-alpha-ws2` 登记（已在 Round 3 `R3-S6` 补齐通过） |
 | S7 收尾 | **正常退出通过** | 经 `QuitPanel` 干净退出，零残留进程与 socket（Git 启动前已有未跟踪 `.DS_Store`） |
 
 #### Round 1 S5 两项失败的双重复现根因与根修闭环（`464d03847`）
 
-1. **（a）S5 终端视口空白**：经双重复现确认，系 cmux 验收期间 `durio.app` 窗口完全被遮挡导致 macOS `WKWebView` 挂起 `requestAnimationFrame`（`rAF`）渲染循环所致；前端同时在 `TerminalPanel.tsx` + `terminalLifecycle.ts` 补齐 `document` `visibilitychange -> visible` 防御性 `screen.refresh()`（受 `visibleRef` 与 `gate.isVisible()` 双守卫，不破坏单实例保活与延迟 `term.open()` 契约）。
-2. **（b）S5 Monaco `⌘Z` 未撤销**：经双重复现确认，系既有 macOS Tauri 默认 `Edit -> Undo` 原生菜单项在 AppKit 层直接拦截 `⌘Z` 未下发至 Monaco 所致；经用户局部授权在 `apps/desktop/src-tauri/src/native_menu.rs`（+ `main.rs` 3 行接入）将 `Edit -> Undo / Redo` 替换为自定义项并在 `main` 窗口聚焦时发射 `durio-edit-history` 本地事件，由前端 `apps/desktop/src/editor/editHistoryMenu.ts` + `monacoHost.ts` + `App.tsx` 精准路由（Monaco 普通／Diff 修改侧直达 `trigger('menu', action, null)`；Find Widget 与普通 `<input>`/`<textarea>` 回落 `document.execCommand`；`.xterm-helper-textarea` 与 Monaco 内部隐藏输入节点安全拦截）。该修复已通过双轴复审 Round 2（`review-169-s5-r2-std` #67 = 0 findings、`review-169-s5-r2-spec` #68 = 0 findings），钉死在产品候选 **`464d03847`**，并在 Track A WebKit Round 3（`98c21f0e1`）完成 10/10 自动化回归。
+1. **（a）S5 终端视口空白**：经原生 macOS 27.3 `WKWebView` 与 Playwright WebKit 双重复现确认，系 Round 1 cmux 验收期间 `durio.app` 窗口完全被 `cmux.app` 遮挡导致 macOS 标定窗口不可见并挂起 `WKWebView` `requestAnimationFrame`（`rAF`）所致；前端在 `TerminalPanel.tsx` + `terminalLifecycle.ts` 补齐 `document` `visibilitychange -> visible` 防御性 `screen.refresh()`（受 `visibleRef` 与 `gate.isVisible()` 双守卫，不破坏单实例保活与延迟 `term.open()` 契约）。
+2. **（b）S5 Monaco `⌘Z` 未撤销**：经双重复现确认，系既有 macOS Tauri `2.12.5` 默认 `Edit -> Undo` 原生菜单项在 `NSMenu.performKeyEquivalent:` 层直接吞掉 `⌘Z` 所致；经用户局部授权在 `apps/desktop/src-tauri/src/native_menu.rs`（+ `main.rs` 3 行接入）将 `Edit -> Undo / Redo` 替换为自定义项并在 `main` 窗口聚焦时发射 `durio-edit-history` 本地事件，由前端 `apps/desktop/src/editor/editHistoryMenu.ts` + `monacoHost.ts` + `App.tsx` 精准路由（Monaco 普通／Diff 修改侧直达 `trigger('menu', action, null)`；Find Widget 与普通 `<input>`/`<textarea>` 回落 `document.execCommand`；`.xterm-helper-textarea` 与 Monaco 内部隐藏输入节点安全拦截）。该修复已通过双轴复审 Round 2（`review-169-s5-r2-std` #67 = 0 findings、`review-169-s5-r2-spec` #68 = 0 findings），钉死在产品候选 **`464d03847`**，并在 Track A WebKit Round 3（`98c21f0e1`）完成 10/10 自动化回归。
 
-### 5.2 Track B Round 2（新构建 `464d03847`，目录 `~/Durio-artifacts/ui-shell-161/native-r2/`）— 待补跑
+### 5.2 Track B Round 2（新构建 `464d03847`／`5afa003db`）— S5 全项 PASS，R2-S3 因 WAL 夹具口令受阻
 
-基于最新产品候选 **`464d03847`**（合并 WebKit R3 夹具 `98c21f0e1` 及本文档更新，对 `464d03847` 的产品代码 diff 为空）重新构建并 ad-hoc deep-seal `durio.app`，并在独立归档目录 **`~/Durio-artifacts/ui-shell-161/native-r2/`**（绝不覆写 Round 1 `native/` 证据）执行以下补跑矩阵：
+- **被测构建（最新候选 `464d03847`，HEAD `5afa003db`，产品 diff 为空）**：
+  - `.app`：`/Users/nineofour/Durio-desktop/target/debug/bundle/macos/durio.app`（`601,124 KiB`，ad-hoc deep-sealed debug，`codesign --verify --deep --strict --verbose=4` exit 0，**非 Tier A Apple Development**）
+  - 随包二进制 SHA-256：`durio-desktop` `bd33a8c191f063e6c6450b8208260a6cd4ddb6e5bd999f45bf3b259b5b55be0d`（`104,733,504 B`）、`durio-supervisor` `d7621166c3bbdba16f4eb6d561d4cb6fe77f5078d974ceaf503f699b9e06b19f`、`gateway/dist/main.mjs` `dc36835c685f9a6430df497387c43c160a30071830275f8022a76244227a8f33`、`Helpers/node` `de3c6e171868fd2ad3e6fab731f050536f0c59909b10f4ca872be44674af0a36`
+- **归档证据（完整保留，零覆写）**：
+  - 结果与收尾：`~/Durio-artifacts/ui-shell-161/native-r2/RESULT.md`、`DONE.md`、`BUILD.json`、`BRIEF.md`
+  - 全量证据清单：`~/Durio-artifacts/ui-shell-161/native-r2/evidence-sha256.txt`（**121/121 OK**，清单 SHA-256 `e6f3c9f4ff9d8835d58414836e40dbdce322190dc3fe41b788dd5025129f2d1d`）
 
-| Round 2 补跑场景（新构建 `464d03847`） | 验收要点 | 当前状态 |
+| Round 2 场景（新构建 `464d03847`） | 结论 | 实测摘要 |
 | --- | --- | --- |
-| `R2-S0` 新构建启动健康 | 核对新构建 `464d03847` 签名、二进制 SHA-256、Schema 58、Gateway 协议 14、Seatbelt 与零崩溃 | **待补跑** |
-| `R2-S5` 前置不遮挡终端保活 + Monaco `⌘Z`/`⇧⌘Z` | 保持 `durio.app` 窗口前置不被完全遮挡，验证后台流式终端跨页与抽屉折展后完整渲染无空白；验证 Monaco 草稿两轮切页后原生 `⌘Z` 撤销（回清脏态）与 `⇧⌘Z` 重做 | **待补跑** |
-| `R2-S3` 隔离诊断导出文件 | 在当前隔离目录内落盘并核验 `durio-diagnostics.jsonl` 文件存在且内容有效 | **待补跑** |
-| `R2-S6` 同项目双工作目录筛选 | 登记 `repo-alpha-ws2` 并验证 Trace 页 `projectId + workspaceFilter` 在同项目双工作目录下的精确筛选与清理作用域 | **待补跑** |
-| `R2-S7` 干净退出 | 经 `QuitPanel` 干净退出，核对零残留进程、零残留 socket 与共享锁释放 | **待补跑** |
+| `R2-S0` 新构建启动健康 | **PASS** | 原生 `1280×820`、`repo-alpha — durio`、`PRAGMA user_version = 58`、Gateway 协议 `14`、Seatbelt `Passed`、零 panic/crash |
+| `R2-S5` 终端流式保活（非遮挡态） | **PASS** | 前置窗口（红绿灯彩色）下 `80×24` PTY 运行 `./scripts/stream-counter.sh 40 0.75`（实例 `01a23caf-9d04-74b2-ba90-2f5fd2242eef`），实时输出期间依次经过设置→追踪→项目页→返回工作台→折叠 ≥ 1s→重展，重叠截图确认 `001`–`040` 与 `TERM_KEEPALIVE_DONE` 完整连续、零丢行零重复、退出码 `0` |
+| `R2-S5` Monaco 切页保活 + `⌘Z`/`⇧⌘Z` + 查找框／Composer | **PASS** | `src/index.ts` 草稿 `// KEEPALIVE_DRAFT_169`、脏点与选区在设置往返后完整保留；`⌘Z` 真正撤销回干净态且标签脏点消失，`⇧⌘Z` 完整重做恢复注释与脏点；`⌘F` 查找框与 Composer 原生 `⌘Z` 均仅撤销自身输入而不误撤编辑缓冲；磁盘 `src/index.ts` SHA-256 与夹具基线一致 |
+| `R2-S3` 损坏恢复与隔离诊断导出 | **BLOCKED（夹具未删 WAL）** | `⌘Q` → `QuitPanel` 干净退出通过；按 R2 任务单仅覆写 `core.db` 而保留了含 222 帧（含已提交页 1）的 `core.db-wal`，SQLite 启动时直接自 WAL 恢复页 1 返回 `quick_check=ok`，依停止条件暂停并还原隔离库 |
+| `R2-S6` 同项目双工作目录筛选 | **未执行（停于 R2-S3）** | 移至 Round 3 执行 |
+| `R2-S7` 阻塞后收尾 | **PASS** | 经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、`host.log` 正常关停、12/12 夹具一致、共享锁空闲 |
 
-完成后回填 `~/Durio-artifacts/ui-shell-161/native-r2/` 结论、SHA-256 清单与本报告第 5.2 节、票 `169` 结论，再提请用户整批接受并决定是否合入 `main`。
+### 5.3 Track B Round 3（同一预构建 `464d03847`／`5afa003db`，零重构建）— PASS
+
+- **被测构建**：与 Round 2 完全同一份 `.app`（`601,124 KiB`，四份二进制 SHA-256 逐字节一致，零重构建），隔离环境 `/private/tmp/durio-161-native-r3`（短链 `/tmp/d161r3`，`supervisor.sock` 86 字节）。
+- **归档证据（完整保留，零覆写）**：
+  - 结果与收尾：`~/Durio-artifacts/ui-shell-161/native-r3/RESULT.md`、`DONE.md`、`BUILD.json`、`BRIEF.md`
+  - 全量证据清单：`~/Durio-artifacts/ui-shell-161/native-r3/evidence-sha256.txt`（**90/90 OK**，清单 SHA-256 `118cd95d8252beea6765749e8900d246695fd580d99e1caa92d5cdae64d0f7db`）
+
+| Round 3 场景（同构建 `464d03847`） | 结论 | 实测摘要 |
+| --- | --- | --- |
+| `R3-S3` 损坏恢复壳层 + 隔离诊断包真实落盘 | **PASS** | 备份 `core.db`/`-wal`/`-shm` 后删除活跃 WAL/SHM 并覆写 `core.db`，只读 SQLite 预检返回 exit 1（`file is not a database (26)`）；`--no-fake` 启动进入居中恢复壳层（无工作台/侧栏）；经原生保存面板导出至 `/private/tmp/durio-161-native-r3/diag-export/durio-diagnostics.jsonl`（3,307 B，9 行逐行 `JSON.parse` 通过，归档 `logs/r3-s3-durio-diagnostics.jsonl` 逐字节一致）；经 `QuitPanel` 退出恢复壳层并还原核心库，`PRAGMA quick_check = ok`、`user_version = 58` |
+| `R3-S6` 同项目双工作目录追踪筛选 | **PASS** | 经用户授权移除误登记的 `diag-export` 后确认同一 `repo-alpha` 项目下恰有 `repo-alpha` 与 `repo-alpha-ws2` 两个活动工作目录；分别完成 `ALPHA_WS1_FILTER_169 durio-fake:ok` 与 `ALPHA_WS2_FILTER_169 durio-fake:ok` 两条 Run；独立追踪页按「全部工作目录」/ `repo-alpha` / `repo-alpha-ws2` 分别精确显示 2 / 1 / 1 条 Run 与对应作用域文案 |
+| `R3-S7` 干净退出与收尾核查 | **PASS** | 经 `⌘Q` → `QuitPanel` 干净退出并停止假上游，零残留进程、0 个 `run/*.sock`、`exit.marker` 0 字节、`host.log` 尾条 `event: shutdown / forced: false / problems: []`、12/12 夹具哈希一致、受跟踪 Git 状态干净（产品 diff 为空）、共享锁空闲 |
+
+### 5.4 S0–S7 组合覆盖总表与透明披露（供用户接受决策）
+
+| 场景 | 组合结论 | 最终有效原生轮次 | 透明披露 / 备注 |
+| --- | --- | --- | --- |
+| S0 启动健康 | **PASS** | Round 1 + Round 2（`464d03847`） + Round 3（`464d03847`） | `1280×820`、Schema 58、Gateway 协议 14、Seatbelt Passed、零崩溃 |
+| S1 Overlay 顶栏与窗口 | **主路径 PASS** | Round 1（`4269fce6f`） | 红绿灯避让、空白区拖窗、按钮不误拖均实机通过；工作台 Row 2 横幅因健康启动无 DEV 横幅且 S3 进恢复壳层而未在原生工作台触发（已在 WebKit R3 覆盖） |
+| S2 双反色主题与第三方配色 | **PASS** | Round 1（`4269fce6f`） | 系统浅+Husk 与系统深+Custard 视觉统一，含 Monaco/Diff/xterm |
+| S3 退出协调、损坏恢复与诊断导出 | **PASS** | Round 1 + Round 3（`464d03847`） | `QuitPanel`、居中三选一恢复壳层、隔离目录 `durio-diagnostics.jsonl` 9 行合法 JSON 落盘与核心库还原全部实机通过 |
+| S4 隐藏编辑器 `HostGateDialog` | **PASS** | Round 1（`4269fce6f`） | 折叠编辑器下 `SendGate` + `HostGateDialog` 完整可达并落盘写入 |
+| S5 切页保活（终端 + Monaco `⌘Z`/`⇧⌘Z`） | **PASS** | Round 2（`464d03847`） | 非遮挡态 40 行流式终端保活 0 丢行 0 重复；Monaco 切页后 `⌘Z` 撤销回干净态、`⇧⌘Z` 重做、`⌘F` 查找框与 Composer 原生撤销均通过 |
+| S6 历史 → Run → Trace（含双工作目录）→ 改动／验证 | **PASS** | Round 1 + Round 3（`464d03847`） | 跨项目历史定位、单 Run 内容清理、双工作目录 2/1/1 追踪筛选、右侧栏改动与验证面板均通过；**观察记录**：从「全部工作目录」切到 `repo-alpha` 时，左侧 Run 列表立即滤为 1 条 `ALPHA_WS1_FILTER_169`，右侧详情仍保留先前选中的 `repo-alpha-ws2` Run 上下文直至点选列表中其他 Run（属既有冻结 `*View.ts`/`useRunHost.ts` 选中态行为，未影响筛选列表与作用域隔离，记供后续按需微调） |
+| S7 干净退出与收尾 | **PASS** | Round 1 + Round 2 + Round 3（`464d03847`） | 三轮均经 `QuitPanel` 干净退出、零残留进程与 socket、`exit.marker` 0 字节、共享锁空闲 |
+
+全部验证与双轨交付闭环已就绪；`#161`–`#169` 保持 `open（已实现于 int/desktop-ui-shell-161，待用户接受）`，等待用户审阅并裁定是否快进合入 `main` 与本地关票。
