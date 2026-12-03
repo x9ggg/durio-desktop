@@ -307,9 +307,11 @@ test('edge cases: invalid viewport widths, route toggles from non-workbench rout
   assert.equal(wideCoexist.sidebarIntent, true);
   assert.equal(wideCoexist.editorOpen, true);
 
-  // Same-route setRoute and reconcileProject no-ops preserve reference identity.
+  // Same-route setRoute, reconcileProject, setRightPanelTab, and setRightPanelWide no-ops preserve reference identity.
   assert.equal(apply(base, { type: 'setRoute', route: 'workbench' }), base);
   assert.equal(apply(base, { type: 'reconcileProject', hasCurrentProject: false }), base);
+  assert.equal(apply(base, { type: 'setRightPanelTab', tab: base.rightPanelTab }), base);
+  assert.equal(apply(base, { type: 'setRightPanelWide', wide: base.rightPanelWide }), base);
 
   // Toggling editor, rightPanel, or terminal from settings returns to workbench and opens the target pane.
   const inSettings = apply(base, { type: 'openSettings' });

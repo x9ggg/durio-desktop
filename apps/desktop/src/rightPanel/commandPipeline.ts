@@ -10,7 +10,7 @@ import {
 } from '../shell/shellState.ts';
 import type { WorkbenchCommandHandlers } from '../workbenchCommandView.ts';
 
-export type ReviewFocusTarget = 'commitBox' | 'branchPicker' | 'gitPanel';
+export type ReviewFocusTarget = 'commitBox' | 'branchPicker' | 'gitPanel' | 'sessionBatch';
 export type FilesFocusTarget = 'tree' | 'search' | 'replace';
 export type ReviewFocusScope = '本会话批次改动' | '仓库未提交改动';
 
@@ -91,8 +91,9 @@ export function activeEditorSnapshot(editorState: EditorState): ActiveEditorSnap
   };
 }
 
-/** `git.focusCommitBox` 与 `git.openBranchPicker` 均须在存在 Git 仓库时切至「仓库未提交改动」范围。 */
+/** `sessionBatch` 切回「本会话批次改动」；`git.focusCommitBox` 与 `git.openBranchPicker` 在存在 Git 仓库时切至「仓库未提交改动」。 */
 export function resolveReviewFocusScope(target: ReviewFocusTarget, hasGit: boolean): ReviewFocusScope | undefined {
+  if (target === 'sessionBatch') return '本会话批次改动';
   if (!hasGit) return undefined;
   if (target === 'commitBox' || target === 'branchPicker') return '仓库未提交改动';
   return undefined;

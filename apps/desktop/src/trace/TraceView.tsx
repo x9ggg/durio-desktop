@@ -134,40 +134,40 @@ function TraceRunRow(props: {
   const rebuild = reconciledNote(run, row.selected);
   return (
     <li
-      onClick={props.onSelect}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          props.onSelect();
-        }
-      }}
       data-selected={row.selected}
-      className="cursor-pointer rounded-lg border border-line bg-raised px-3.5 py-2.5 hover:bg-hover data-[selected=true]:border-line-strong data-[selected=true]:bg-selected"
+      className="flex items-start gap-2 rounded-lg border border-line bg-raised px-3.5 py-2.5 hover:bg-hover data-[selected=true]:border-line-strong data-[selected=true]:bg-selected"
     >
-      <p className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          aria-label="选中此 Run"
-          checked={props.picked}
-          onClick={(e) => e.stopPropagation()}
-          onChange={props.onPick}
-          className="mt-1 shrink-0"
-        />
-        <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
-        <span className="shrink-0 font-medium text-primary">{row.label}</span>
-        <span className="shrink-0 text-xs text-muted">{turnText(run.turnSeq)}</span>
-        {row.workspaceBadge && (
-          <Tag mono>
-            {row.workspaceBadge.label}
-            {row.workspaceBadge.removed ? ' · 已移除' : ''}
-          </Tag>
+      <input
+        type="checkbox"
+        aria-label="选中此 Run"
+        checked={props.picked}
+        onChange={props.onPick}
+        className="mt-1 shrink-0"
+      />
+      <button
+        type="button"
+        onClick={props.onSelect}
+        className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      >
+        <span className="flex items-start gap-2 text-sm">
+          <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
+          <span className="shrink-0 font-medium text-primary">{row.label}</span>
+          <span className="shrink-0 text-xs text-muted">{turnText(run.turnSeq)}</span>
+          {row.workspaceBadge && (
+            <Tag mono>
+              {row.workspaceBadge.label}
+              {row.workspaceBadge.removed ? ' · 已移除' : ''}
+            </Tag>
+          )}
+          <span className="min-w-0 flex-1 truncate text-muted">{row.input}</span>
+        </span>
+        {row.output && (
+          <span className="mt-1 block line-clamp-2 whitespace-pre-wrap text-xs text-body">{row.output}</span>
         )}
-        <span className="min-w-0 flex-1 truncate text-muted">{row.input}</span>
-        <StopButton runId={run.id} canStop={row.canStop} />
-      </p>
-      {row.output && <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-body">{row.output}</p>}
-      {row.note && <p className="mt-1 text-xs text-muted">{row.note}</p>}
-      {rebuild && <p className="mt-1 text-xs text-active">{rebuild}</p>}
+        {row.note && <span className="mt-1 block text-xs text-muted">{row.note}</span>}
+        {rebuild && <span className="mt-1 block text-xs text-active">{rebuild}</span>}
+      </button>
+      <StopButton key={run.id} runId={run.id} canStop={row.canStop} />
     </li>
   );
 }

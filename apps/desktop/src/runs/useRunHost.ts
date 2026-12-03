@@ -36,7 +36,13 @@ import {
   type RunFilterOption,
 } from '../turnContextView.ts';
 import { WORKSPACE_INSTRUCTIONS_CHANGED } from '../workspaceManagementView.ts';
-import { createHistoryHitResolver, type HistoryJumpDeps, type HistoryJumpResolution } from './historyJump.ts';
+import {
+  createActiveProjectTracker,
+  createHistoryHitResolver,
+  type ActiveProjectTracker,
+  type HistoryJumpDeps,
+  type HistoryJumpResolution,
+} from './historyJump.ts';
 import { createRunDetailController, INITIAL_RUN_DETAIL_STATE, type RunDetailState } from './runDetailController.ts';
 import { createRunListController, INITIAL_RUN_LIST_STATE, type RunListState } from './runListController.ts';
 import {
@@ -231,14 +237,25 @@ function useHostEvents() {
     const reread = () => void ready();
     window.addEventListener(TOOLCHAIN_CHECKED, reread);
     window.addEventListener('focus', reread);
-    void Promise.all(subscriptions).then(() => {
-      if (!alive) return;
-      refresh();
-      void ready();
-    });
+    void Promise.all(subscriptions).then(
+      () => {
+        if (!alive) return;
+        refresh();
+        void ready();
+      },
+      (e: unknown) => {
+        if (alive) setHostError(String(e));
+      },
+    );
     return () => {
       alive = false;
-      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+      subscriptions.forEach(
+        (s) =>
+          void s.then(
+            (unlisten) => unlisten(),
+            () => {},
+          ),
+      );
       window.removeEventListener(TOOLCHAIN_CHECKED, reread);
       window.removeEventListener('focus', reread);
     };
@@ -608,8 +625,11 @@ function useHistoryHitJump(
   projectId: string | undefined,
   setSelectionState: Dispatch<SetStateAction<RunSelectionState>>,
 ) {
-  const activeProjectRef = useRef(projectId);
-  activeProjectRef.current = projectId;
+  const projectTrackerRef = useRef<ActiveProjectTracker | null>(null);
+  if (projectTrackerRef.current === null) {
+    projectTrackerRef.current = createActiveProjectTracker(projectId);
+  }
+  projectTrackerRef.current.syncProp(projectId);
   const resolverRef = useRef<ReturnType<typeof createHistoryHitResolver> | null>(null);
 
   useEffect(() => () => resolverRef.current?.cancel(), []);
@@ -620,13 +640,14 @@ function useHistoryHitJump(
       projectActions: Pick<HistoryJumpDeps, 'unarchiveProject' | 'switchProject' | 'selectWorkspace'>,
     ) => {
       resolverRef.current?.cancel();
+      const tracker = projectTrackerRef.current!;
       const resolver = createHistoryHitResolver(
         {
-          getCurrentProjectId: () => activeProjectRef.current,
+          getCurrentProjectId: () => tracker.current(),
           unarchiveProject: projectActions.unarchiveProject,
           switchProject: async (nextProjectId) => {
             const ok = await projectActions.switchProject(nextProjectId);
-            if (ok) activeProjectRef.current = nextProjectId;
+            if (ok) tracker.markSwitched(nextProjectId);
             return ok;
           },
           selectWorkspace: projectActions.selectWorkspace,

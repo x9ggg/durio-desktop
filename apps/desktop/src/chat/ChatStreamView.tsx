@@ -3,7 +3,14 @@
 // 底部安全留白随悬浮 dock 实高自适应，右侧栏关闭时全部阻塞动作（审批、暂停/继续、停止、恢复、SendGate）原地 100% 可达。
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ModelRequestView, ProjectView, ToolCallRecords, ToolCallView, WorkspaceView } from '@durio/protocol';
+import type {
+  ModelRequestView,
+  ProjectView,
+  RunSummary,
+  ToolCallRecords,
+  ToolCallView,
+  WorkspaceView,
+} from '@durio/protocol';
 import { restartNote } from '../approvalView.ts';
 import { revealFocused } from '../gitOperationLogView.ts';
 import type { EraseProjectProjection } from '../projectErasureView.ts';
@@ -45,10 +52,10 @@ export type ChatStreamViewProps = {
   onOpenFolder: () => void;
   onCloneRepository: () => void;
   onQuickSwitchProject: () => void;
-  onOpenChangesTab: () => void;
+  onOpenChangesTab: (batchId?: string) => void;
   onOpenVerificationTab: () => void;
   onOpenModelSettings: () => void;
-  onOpenTrace: () => void;
+  onOpenTrace: (run: RunSummary) => void;
 };
 
 function useDockHeight(ref: React.RefObject<HTMLDivElement | null>): number {
@@ -165,12 +172,12 @@ function ChangeBatchSummaryCard({
   onOpenChangesTab,
 }: {
   summary: ChatChangeBatchSummary;
-  onOpenChangesTab: () => void;
+  onOpenChangesTab: (batchId?: string) => void;
 }) {
   return (
     <button
       type="button"
-      onClick={onOpenChangesTab}
+      onClick={() => onOpenChangesTab(summary.batches.at(-1)?.id)}
       className="flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-raised px-3.5 py-2.5 text-left text-xs hover:bg-hover"
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -210,7 +217,7 @@ function VerificationSummaryStrip({
     >
       <div className="flex min-w-0 flex-col gap-1">
         <span className="flex items-center gap-2 font-medium text-primary">
-          <StatusDot state={dotState} />
+          <StatusDot state={dotState} label={strip.heading} showLabel={false} />
           {strip.heading}
         </span>
         {strip.gaps && <span className="text-err">{strip.gaps}</span>}
@@ -232,7 +239,7 @@ function ChatTurnUserBubble({
 }: {
   turn: ChatTurnItem;
   onSelectRun: () => void;
-  onOpenTrace: () => void;
+  onOpenTrace: (run: RunSummary) => void;
 }) {
   return (
     <div className="du-msg du-msg-user">
@@ -249,14 +256,7 @@ function ChatTurnUserBubble({
           <button type="button" onClick={onSelectRun} className="underline hover:text-primary">
             {turn.isSelectedRun ? '当前选中' : '查看本轮明细'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onSelectRun();
-              onOpenTrace();
-            }}
-            className="underline hover:text-primary"
-          >
+          <button type="button" onClick={() => onOpenTrace(turn.run)} className="underline hover:text-primary">
             追踪
           </button>
         </div>
@@ -320,8 +320,8 @@ function ChatTurnBlock({
   focusedToolCallId?: string;
   focusToolCallSeq: number;
   onSelectRun: () => void;
-  onOpenChangesTab: () => void;
-  onOpenTrace: () => void;
+  onOpenChangesTab: (batchId?: string) => void;
+  onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
   blockingAnchorRef?: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -444,7 +444,7 @@ function WelcomeEmptyView({
           <div className="du-welcome-h">继续最近的会话</div>
           {recentSessions.slice(0, 5).map((session) => (
             <button key={session.key} type="button" className="du-welcome-row" onClick={() => onSelectSession(session)}>
-              <StatusDot state={session.status.dotState} />
+              <StatusDot state={session.status.dotState} label={session.status.label} showLabel={false} />
               <span className="min-w-0 flex-1 truncate">{session.title}</span>
               <span className="text-xs text-muted">{session.status.label}</span>
               <Icon name="chevron-right" size={14} className="shrink-0 text-faint" />
@@ -574,9 +574,8 @@ function ActiveChatStream({
   turns,
   runHost,
   verificationStrip,
-  bottomClearance,
+  hasRunBar,
   feedback,
-  dockRef,
   composerElement,
   blockingAnchorRef,
   onOpenChangesTab,
@@ -587,16 +586,19 @@ function ActiveChatStream({
   turns: ChatTurnItem[];
   runHost: RunHost;
   verificationStrip: VerificationStripModel;
-  bottomClearance: number;
+  hasRunBar: boolean;
   feedback: React.ReactNode;
-  dockRef: React.RefObject<HTMLDivElement | null>;
   composerElement: React.ReactNode;
   blockingAnchorRef: React.RefObject<HTMLDivElement | null>;
-  onOpenChangesTab: () => void;
+  onOpenChangesTab: (batchId?: string) => void;
   onOpenVerificationTab: () => void;
-  onOpenTrace: () => void;
+  onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
 }) {
+  const dockRef = useRef<HTMLDivElement>(null);
+  const dockHeight = useDockHeight(dockRef);
+  const bottomClearance = computeStreamBottomClearance(dockHeight, hasRunBar);
+
   return (
     <div className="du-chat-root">
       <section className="du-chat-scroll" aria-label="对话主流">
@@ -664,14 +666,11 @@ export function ChatStreamView(props: ChatStreamViewProps) {
     onOpenTrace,
   } = props;
 
-  const dockRef = useRef<HTMLDivElement>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const blockingAnchorRef = useRef<HTMLDivElement>(null);
-  const dockHeight = useDockHeight(dockRef);
   const { turns, runBar, verificationStrip } = useChatStreamModel(runHost);
   const draftNotice = runHost.isNewSession ? newSessionDraftStatus(next) : null;
   const showWelcome = runHost.isNewSession || turns.length === 0;
-  const bottomClearance = computeStreamBottomClearance(dockHeight, runBar.visible);
 
   const focusComposer = () => focusElement(composerTextareaRef.current, 'nearest');
   const selectBarRun = () => {
@@ -734,9 +733,8 @@ export function ChatStreamView(props: ChatStreamViewProps) {
       turns={turns}
       runHost={runHost}
       verificationStrip={verificationStrip}
-      bottomClearance={bottomClearance}
+      hasRunBar={runBar.visible}
       feedback={feedback}
-      dockRef={dockRef}
       composerElement={composerElement}
       blockingAnchorRef={blockingAnchorRef}
       onOpenChangesTab={onOpenChangesTab}

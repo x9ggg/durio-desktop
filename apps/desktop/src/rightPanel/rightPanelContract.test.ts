@@ -46,11 +46,35 @@ test('RightPanel renders 4 real tabs with semantic tablist/tab/tabpanel, 320px/4
 
 test('ReviewPanel switches to repository scope for both commitBox and branchPicker and notifies inline diff width', () => {
   const reviewSource = readFileSync(path.join(srcDir, 'ReviewPanel.tsx'), 'utf8');
+  const chatStreamSource = readFileSync(path.join(srcDir, 'chat', 'ChatStreamView.tsx'), 'utf8');
+  const appSource = readFileSync(path.join(srcDir, 'App.tsx'), 'utf8');
   assert.match(
     reviewSource,
     /resolveReviewFocusScope/,
-    'ReviewPanel must use shared scope resolver for commitBox & branchPicker',
+    'ReviewPanel must use shared scope resolver for commitBox, branchPicker, and sessionBatch',
   );
+  assert.match(
+    reviewSource,
+    /target:\s*'sessionBatch'|'sessionBatch'/,
+    'ReviewPanel must handle sessionBatch focus target',
+  );
+  assert.match(
+    reviewSource,
+    /data-batch-id=\{props\.batch\.batchId\}/,
+    'BatchCardView must expose data-batch-id for locating clicked batch',
+  );
+  assert.match(reviewSource, /revealFocused\(/, 'BatchCardView must scroll the targeted batch card into view');
+  assert.match(
+    chatStreamSource,
+    /onOpenChangesTab:\s*\(batchId\?:\s*string\)\s*=>\s*void/,
+    'ChatStreamViewProps.onOpenChangesTab must pass target batchId',
+  );
+  assert.match(
+    chatStreamSource,
+    /onOpenChangesTab\(summary\.batches\.at\(-1\)\?\.id\)/,
+    'ChangeBatchSummaryCard must pass clicked batchId to onOpenChangesTab',
+  );
+  assert.match(appSource, /'sessionBatch'/, 'App.tsx must dispatch sessionBatch ReviewPanelFocusRequest');
   assert.match(reviewSource, /onInlineDiffChange/, 'ReviewPanel must notify right panel when inline Diff opens/closes');
   assert.match(
     reviewSource,
@@ -77,4 +101,14 @@ test('App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub,
   assert.match(appSource, /<RightPanel\b/, 'App.tsx must mount modular RightPanel');
   assert.match(appSource, /createWorkbenchCommandHandlers/, 'App.tsx must wire all 23 commands via commandPipeline');
   assert.match(appSource, /dispatchShellFocusRequest/, 'App.tsx must dispatch focus via commandPipeline');
+  assert.doesNotMatch(
+    appSource,
+    /shell\.setRightPanelWide\(/,
+    'App.tsx must not mirror rightPanelWide back into shellState via useEffect (STD-1 infinite loop & dual source)',
+  );
+  assert.match(
+    appSource,
+    /rightPanelWide=\{rightPanelWide\}/,
+    'App.tsx must pass rightPanelWide directly from rightWidthState to WorkbenchShellBody',
+  );
 });

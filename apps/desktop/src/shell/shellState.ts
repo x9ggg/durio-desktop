@@ -346,6 +346,14 @@ function applyReconcileProject(state: ShellState, hasCurrentProject: boolean): S
   return !hasCurrentProject && state.route === 'project' ? { ...state, route: 'workbench' } : state;
 }
 
+function applyRightPanelTab(state: ShellState, tab: RightPanelTab): ShellState {
+  return state.rightPanelTab === tab ? state : { ...state, rightPanelTab: tab };
+}
+
+function applyRightPanelWide(state: ShellState, wide: boolean): ShellState {
+  return state.rightPanelWide === wide ? state : { ...state, rightPanelWide: wide };
+}
+
 type ActionHandlerMap = {
   [K in ShellAction['type']]: (state: ShellState, action: Extract<ShellAction, { type: K }>) => ShellState;
 };
@@ -362,8 +370,8 @@ const ACTION_HANDLERS: ActionHandlerMap = {
   setFileTree: (state, action) => applyFileTree(state, action.open),
   toggleRightPanel: (state, action) => applyToggleRightPanel(state, action.tab),
   setRightPanel: (state, action) => applyRightPanel(state, action.open, action.tab),
-  setRightPanelTab: (state, action) => ({ ...state, rightPanelTab: action.tab }),
-  setRightPanelWide: (state, action) => ({ ...state, rightPanelWide: action.wide }),
+  setRightPanelTab: (state, action) => applyRightPanelTab(state, action.tab),
+  setRightPanelWide: (state, action) => applyRightPanelWide(state, action.wide),
   toggleTerminal: (state) => applyTerminal(state, state.route !== 'workbench' ? true : !state.terminalOpen),
   setTerminal: (state, action) => applyTerminal(state, action.open),
   requestFocus: (state, action) => applyRequestFocus(state, action.target),
