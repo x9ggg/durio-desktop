@@ -3,16 +3,16 @@
 ID: 161
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受）
 Assignee: none
 Blocked by: none
 Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 经第一轮用户确认 A1–A4 与 GPT-6.2-Astra high 只读源码评审并由调度者最终裁定发布父规格与 8 张子票 162–169，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 全量实现与双轴终审、Track A WebKit 9/9 通过及 Track B 原生打包交接已完成于 int/desktop-ui-shell-161，均保持 open 待 Track B cmux 执行与用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-02（发布父规格与 8 张实现子票，未批准实施）
+Updated: 2026-12-03（已于 int/desktop-ui-shell-161 完成实现、双轴评审、Track A WebKit 验收与 Track B 原生交接包构建，待 Track B cmux 执行与用户接受）
 
 地图：[durio macOS 初版](../map.md)。本票是「桌面前端 UI 壳层与设计稿对齐」专项实施规格，基于 `main`（`171db2df6`，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，工作台 P2 [规格 154](154-workbench-p2-closing.md) 与持久化 P2 [规格 150](150-persistence-p2-closing.md) 均已合入），把当前 `apps/desktop/src/App.tsx` 的竖排调试卡片收拢进设计稿的满屏桌面工作台壳层。视觉与交互基准取自仓库本地现成的[一轮交互原型](../prototypes/20-workbench-interaction/README.md)（`durio-tokens.css`、`durio-bundle.css`、`durio-bundle.js`、`app.js`）与[二轮交互原型](../prototypes/28-workbench-interaction/README.md)（修正与补充），行为与术语依据来自[票 20 Answer](20-workbench-prototype.md#answer)、[票 22 Answer](22-project-workbench.md#answer)、[票 28 Answer](28-workbench-prototype-round-2.md#answer)、[票 40 收口](40-scope-and-acceptance-consolidation.md#answer)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)，以及 2026-12-02 用户确认的 A1–A4 基础边界与 Codex（`gpt-6.2-astra` high）只读源码评审后的最终裁定（Q5–Q10，见 Comments）。前置工作台 P2 与持久化 P2 均已合入 `main`，本票无阻塞。
 
@@ -265,3 +265,9 @@ Updated: 2026-12-02（发布父规格与 8 张实现子票，未批准实施）
   5. **Q9（五页路由、命令管道与单 Verification）**：壳层维护五值路由，冻结 `workbenchCommandView.ts` 等全部 51 个 `*View.ts`（仅构造上下文处显式兼容投影）；建立统一「切路由→展面板/Tab→DOM 就绪落焦→`Esc` 回焦」管道；补齐 `HistorySearchPanel` 跨项目直达目标 Run；收敛唯一 `VerificationPanel` 实例，项目页保留 `#144` 跳转入口不挂第二实例。
   6. **Q10（8 票 DAG 与三层门禁）**：拆分为 6 波次 8 张实现子票（`162` → `163` → `164 ∥ 166 ∥ 167` → `165` [←164] → `168` [←165,166,167] → `169` [←168]），设立工程 `pnpm check`、Playwright WebKit 多视口/双主题夹具与 cmux 原生 Tauri bundle 三层强门禁。
 - 2026-12-02：正式发布父规格 `161` 与 8 张实现子票 [162](162-ui-primitives-tokens-and-theme-foundation.md)–[169](169-webkit-layout-and-cmux-native-shell-acceptance.md)（均设 `Parent: 161`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施）。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-03，六波次集成、双轴评审、WebKit 验收与原生交接打包完成于 `int/desktop-ui-shell-161`（待 Track B cmux 执行与用户接受，详见[交付与双轨验收报告](../deliveries/161-desktop-ui-shell/README.md)）：
+  - **实现与合并**：在基于 `main`（`b019f0993`）的 `int/desktop-ui-shell-161` 完成 Wave 1–5 全部 7 张实现票并入（`162` 合并 `4a470a455`、`163` 合并 `1a0b74397`、`164` 合并 `9cc512ee8`、`166` 合并 `a8c46f605`、`167` 合并 `1adc71db5` ＋ Wave 3 接线 `ba140b9c1`、`165` 合并 `09dae37f0`、`168` 合并 `97e4e7145`），全部票据 `crapper < 10`、`dryer` 0 重复、`mutator` + 手动对象字面量变异全杀。
+  - **两轮双轴 `code-review`**：Round 1（`97e4e7145`）检出 6 项阻塞（`STD-1..4`、`SPEC-1..3`），于 `fix/161-code-review`（`95a5a6c59`，合并 `d1dfba99f`）闭环并通过复审（`review-161-spec` #36 = 0、`review-161-std` #37 = 0）；Round 2（`4269fce6f`，WebKit 缺陷修复后）复审再次 0 findings（`review-169-spec` #47 = 0、`review-169-std` #49 = 0）。
+  - **轨道 A（Playwright WebKit 桩证据）**：**PASS（9/9 通过、0 缺陷）**。Round 1 RED（`d1dfba99f`，`.scratch/checks/169/webkit-acceptance/`）检出 4 项真实布局／焦点缺陷；`fix/169-webkit-defects`（`8a34f62f6`，合并为钉死产品候选 `4269fce6f`）修复；Round 2 GREEN（`4269fce6f`，`.scratch/checks/169/webkit-acceptance-r2/`）在未改夹具上 9/9 全绿；夹具与回执并入 `b93b55ee6`（零产品代码变动）。
+  - **轨道 B（cmux 原生 `.app` 宿主验收）**：**未验证（受阻：当前 Herdr 会话未挂载 `mcp__cmux-cua__*`）**。已在 `4269fce6f` 上构建并 ad-hoc deep-seal 真实 debug `durio.app`（`codesign --verify --deep --strict --verbose=4` 退出 0，非 Tier A），并备好完整 cmux 交接工具包 `~/Durio-artifacts/ui-shell-161/native/`（`BUILD.json`、`BRIEF.md`、`repos-before.sha256`、`tools/*`、`kit-sha256.txt`）。
+  - **门禁与边界**：最终 `pnpm check` exit 0（**2,777 通过** [Desktop TS 943、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored）；相对 `main`（`b019f0993`）的 `crates/`、`packages/`、`apps/desktop/src-tauri/src/`、51 个既有 `*View.ts`、`apps/desktop/package.json`、`apps/desktop/index.html` 与 `apps/desktop/src/tokens.css` 均零改动（`src-tauri/` 仅改动 `tauri.conf.json` 与 `capabilities/default.json`）。`161`–`169` 全部保持 `open`，`main` 未改动，未推送、未写 GitHub。

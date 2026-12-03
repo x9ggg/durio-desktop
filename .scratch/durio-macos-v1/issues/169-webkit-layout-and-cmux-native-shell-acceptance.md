@@ -3,16 +3,16 @@
 ID: 169
 Type: task
 Status: ready-for-agent
-State: open
+State: open（已实现于 int/desktop-ui-shell-161，待用户接受；Track A WebKit 通过，Track B 原生包已就绪待 cmux 执行）
 Assignee: none
 Blocked by: 168
 Parent: 161
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-02 从父规格 161 拆出，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-03 Track A Playwright WebKit 9/9 通过并并入夹具与回执于 int/desktop-ui-shell-161，Track B 原生 debug durio.app 已构建签名并备好 cmux 交接工具包但受阻于当前 Herdr 会话缺少 mcp__cmux-cua__* 标记未验证；保持 open 待 cmux 执行与用户接受；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 171db2df6
-Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
+Updated: 2026-12-03（Track A WebKit 9/9 通过；Track B 原生交接包已就绪待 cmux 执行；保持 open 待用户接受）
 
 父规格：[161：桌面前端 UI 壳层与设计稿对齐](161-desktop-ui-shell-alignment.md)（Wave 6，最终质量与视觉/交互验收闭环）。依据：[一轮原型](../prototypes/20-workbench-interaction/README.md)、[二轮原型](../prototypes/28-workbench-interaction/README.md)、[测试约定](../../../docs/agents/testing.md)、[子代理编排](../../../docs/agents/orchestration.md)、[本地环境](../../../docs/agents/environment.md) 与 [票 79](79-review-narrow-layout.md)／[票 85](85-composer-narrow-buttons.md) 的 WebKit 布局验收范式。
 
@@ -52,11 +52,21 @@ Updated: 2026-12-02（从父规格 161 拆出，未批准实施）
 
 ## Acceptance Criteria
 
-- [ ] Playwright WebKit 夹具覆盖 `900×640`、`1100×760`、`1280×820`、`1279↔1280` 往返与 Custard／Husk 双主题，全部几何、非遮挡、滚动隔离、隐藏面板隔离、终端滚看、23 条命令跨页落焦／`Esc` 回焦与无障碍语义断言全绿。
+- [x] Playwright WebKit 夹具覆盖 `900×640`、`1100×760`、`1280×820`、`1279↔1280` 往返与 Custard／Husk 双主题，全部几何、非遮挡、滚动隔离、隐藏面板隔离、终端滚看、23 条命令跨页落焦／`Esc` 回焦与无障碍语义断言全绿。
 - [ ] 真实 macOS `.app` bundle 在 cmux 中完成上述 6 组原生场景验证并留存候选 SHA、AX 树摘录、关键截图与必要宿主回读证据（大文件存 `~/Durio-artifacts/` 附 SHA-256），WebKit 桩证据与原生结果严格分栏记录、任何未测项如实标注未验证。
-- [ ] 边界审计确认：`crates/`、`packages/`、`apps/desktop/src-tauri/src/` 与既有 51 个 `*View.ts` 相对 `main`（`171db2df6`）零业务改动，`apps/desktop/package.json` 零新增 runtime 依赖。
-- [ ] 最终候选产品 SHA 通过完整 `pnpm check` exit 0，既有 **2,680 条通过用例**与 `26 ignored` 零回退、零删除。
+- [x] 边界审计确认：`crates/`、`packages/`、`apps/desktop/src-tauri/src/` 与既有 51 个 `*View.ts` 相对 `main`（`171db2df6`）零业务改动，`apps/desktop/package.json` 零新增 runtime 依赖。
+- [x] 最终候选产品 SHA 通过完整 `pnpm check` exit 0，既有 **2,680 条通过用例**与 `26 ignored` 零回退、零删除。
 
 ## Comments
 
 - 2026-12-02：从[父规格 161](161-desktop-ui-shell-alignment.md)拆出（Wave 6，Blocked by `168`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。未修改产品代码、未推送、未写 GitHub。
+- 2026-12-03，Wave 6 双轨验收状态更新（详见[交付与双轨验收报告](../deliveries/161-desktop-ui-shell/README.md)）：
+  - **轨道 A（Playwright WebKit 桩证据）— PASS（9/9 通过、0 缺陷）**：
+    - Round 1 RED（`d1dfba99f`，`.scratch/checks/169/webkit-acceptance/`，`~/Durio-artifacts/ui-shell-161/webkit/sha256.txt` SHA-256 `dea7111aa9cb44cf71f6e6dcb36a789215ae3cf26b9d0863748fc23990678d48`）：检出 4 项真实缺陷（侧栏底栏 `.du-tree-foot` 溢出 22px、`900×640` + 右侧栏 `FloatingRunBar`/`SelectChip` 溢出、`900×640` `.du-term-header` 裁切 4 按钮、`CloneDialog` `Esc` 未回焦）。
+    - 缺陷修复与独立复审：`fix/169-webkit-defects`（`5be10ab25`、`8a34f62f6`，并入 `int/desktop-ui-shell-161` @ `4269fce6f`）按 TDD 闭环全部 4 项缺陷（`.scratch/checks/169-webkit-fix/`，`crapper <= 6.1`、`dryer` 0 重复、`mutator` 11/11 全杀），获 Round 2 双轴复审 0 findings（`review-169-spec` #47 = 0、`review-169-std` #49 = 0）。
+    - Round 2 GREEN（`4269fce6f`，`.scratch/checks/169/webkit-acceptance-r2/`，`~/Durio-artifacts/ui-shell-161/webkit-r2/sha256.txt` SHA-256 `b5b2af2c86734e6662c84c6f033c5ffee19512dd68a8e06a99de3c8d1ce41048`）：原样未改夹具复验 9/9 全绿，0 缺陷、0 pageerror/console error/warning/unhandled IPC。夹具与回执经 `ticket/169-webkit-layout-harness`（`a362e937e`）合并入 `int/desktop-ui-shell-161`（`b93b55ee6`，零产品代码差异）。
+  - **轨道 B（cmux 原生 `.app` 宿主验收）— 未验证（受阻：当前 Herdr 会话未挂载 `mcp__cmux-cua__*`）**：
+    - 已在钉死候选 `4269fce6f` 上构建并 ad-hoc deep-seal 真实 debug `durio.app`（`/Users/nineofour/Durio-desktop/target/debug/bundle/macos/durio.app`，`600,948 KiB`，`codesign --verify --deep --strict --verbose=4` 退出 0，**非 Tier A Apple Development**；`durio-desktop` SHA-256 `7f4df3c7b6e7334cbf94aa3f85c71e5510904eff24396212b83d8b52fc7fc44b`）。
+    - 已在 `~/Durio-artifacts/ui-shell-161/native/` 备妥 `BUILD.json`、`BRIEF.md`（覆盖全部 6 组原生场景 S1–S6 + S0/S7）、`repos-before.sha256`、`tools/{setup-fixtures,start-fake-upstream,launch}.sh` 与 `kit-sha256.txt`（SHA-256 `8e43b7f10d405fb5ddd0b93d0d1c92ad0807412c67d91016b845c79818a37446`），隔离路径 `/private/tmp/durio-161-native`（短链 `/tmp/d161`，`supervisor.sock` 84 字节）。
+    - 全部 6 组原生场景保持未勾选与「未验证（待 cmux 会话执行）」。
+  - **门禁与状态**：完整 `pnpm check` exit 0（**2,777 通过** [Desktop TS 943、Gateway TS 65、Fixtures 155、Rust workspace 1,614]／0 失败／26 ignored），累计受禁边界 diff 为空。保持 `Status: ready-for-agent`、`State: open`，待 Track B cmux 执行与用户接受；未推送、未写 GitHub。
