@@ -51,7 +51,7 @@ export function FloatingRunBar({ model, onFocusBlocking, onSelectRun }: Floating
             {model.detail ? <span className="text-muted"> · {model.detail}</span> : null}
           </span>
         </button>
-        <div className="flex shrink-0 items-center gap-1.5 pr-1">
+        <div className="du-runbar-actions">
           <RunBarBlockingButtons model={model} onFocusBlocking={onFocusBlocking} />
           {detail ? (
             <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} compact />

@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/runs/runs.css",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "expectedTests": [
+    "sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; unit/contract test RED for Defect #1"
+}

@@ -248,7 +248,7 @@
 /* ---------- Two-Column Collapsible Terminal Drawer ---------- */
 .du-term-drawer {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: clamp(176px, 28%, 240px) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   min-width: 0;
@@ -301,13 +301,59 @@
 
 .du-term-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
+  row-gap: 4px;
+  min-width: 0;
   min-height: 36px;
   flex: none;
   padding: 4px var(--space-2) 4px var(--space-3);
   border-bottom: 1px solid var(--line);
   background: var(--bg-raised);
+  box-sizing: border-box;
+}
+
+.du-term-header-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.du-term-header-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.du-term-header-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
+}
+
+.du-term-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.du-term-header-actions .du-btn-sm {
+  height: 26px;
+  padding: 0 7px;
+  gap: 4px;
+  font-size: 12px;
 }
 
 .du-term-viewport {

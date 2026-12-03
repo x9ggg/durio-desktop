@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 1 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.76
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 2 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.291208
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 3 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 0.874
+  type: 'test'
+  ...
+# Subtest: ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+ok 4 - ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+  ---
+  duration_ms: 0.98025
+  type: 'test'
+  ...
+# Subtest: useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+ok 5 - useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+  ---
+  duration_ms: 0.382666
+  type: 'test'
+  ...
+# Subtest: sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow
+ok 6 - sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow
+  ---
+  duration_ms: 0.387292
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79.607125

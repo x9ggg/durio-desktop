@@ -81,7 +81,7 @@ export function StopButton({ runId, canStop }: { runId: string; canStop: boolean
       });
   };
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-2 text-xs">
+    <span className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
       <span className={`empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</span>
       {canStop ? (
         <Button size="sm" variant="danger" icon="stop" onClick={stop}>
@@ -125,7 +125,7 @@ function CompactRunControls({
   onPress: (button: ControlButton) => void;
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-1.5 text-xs">
+    <span className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 text-xs">
       {reply.text && <span className={TEXT[reply.tone]}>{reply.text}</span>}
       {buttons.map((button) => (
         <Button

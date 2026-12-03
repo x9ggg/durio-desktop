@@ -5,7 +5,9 @@ import { cx } from './cx.ts';
 import {
   createDialogFocusState,
   handleDialogCancel,
+  readActiveFocusableElement,
   restoreDialogFocus,
+  syncControlledDialogFocus,
   syncNativeDialog,
   type FocusableElementLike,
   type NativeDialogLike,
@@ -204,4 +206,102 @@ test('UI primitives enforce accessible IconButton labels, native dialog semantic
   ]) {
     assert.match(barrel, new RegExp(`\\b${symbol}\\b`), `src/ui/index.ts missing export ${symbol}`);
   }
+});
+
+test('SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards', () => {
+  const chipTsx = readFileSync(new URL('./SelectChip.tsx', import.meta.url), 'utf8');
+  const stylesCss = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+
+  assert.match(chipTsx, /<span className="du-chip-l">\{label\}<\/span>/, 'SelectChip must wrap label in .du-chip-l');
+  assert.match(chipTsx, /<span className="du-chip-v">\{value\}<\/span>/, 'SelectChip must wrap value in .du-chip-v');
+
+  const chipBlock = /\.du-chip\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  assert.match(chipBlock, /max-width:\s*100%;/, '.du-chip must constrain max-width: 100%');
+  assert.match(chipBlock, /min-width:\s*0\b/, '.du-chip must allow shrinking via min-width: 0');
+  assert.match(chipBlock, /overflow:\s*hidden\b/, '.du-chip must hide overflow');
+
+  const chipLabelBlock = /\.du-chip-l,\s*\.du-chip-v\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  assert.match(chipLabelBlock, /min-width:\s*0\b/, '.du-chip-l/.du-chip-v must set min-width: 0');
+  assert.match(chipLabelBlock, /overflow:\s*hidden\b/, '.du-chip-l/.du-chip-v must set overflow: hidden');
+  assert.match(chipLabelBlock, /text-overflow:\s*ellipsis\b/, '.du-chip-l/.du-chip-v must truncate with ellipsis');
+  assert.match(chipLabelBlock, /white-space:\s*nowrap\b/, '.du-chip-l/.du-chip-v must stay single-line');
+
+  const chipIconBlock = /\.du-chip\s+\.du-icon\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  assert.match(chipIconBlock, /flex:\s*none\b/, '.du-chip icons must not shrink');
+});
+
+test('controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close', () => {
+  const trigger = createFocusable(true);
+  const innerInput = createFocusable(true);
+  const state = createDialogFocusState();
+
+  assert.equal(readActiveFocusableElement(), null);
+  assert.equal(readActiveFocusableElement(null), null);
+  assert.equal(readActiveFocusableElement({ activeElement: null }), null);
+  assert.equal(readActiveFocusableElement({ activeElement: { focus: 'not-a-fn' } }), null);
+  assert.equal(readActiveFocusableElement({ activeElement: trigger.element }), trigger.element);
+
+  // Closed steady state is a no-op.
+  assert.equal(
+    syncControlledDialogFocus(false, false, state, () => trigger.element),
+    false,
+  );
+  assert.equal(state.previousTrigger, null);
+  assert.equal(trigger.focused, 0);
+
+  // Opening captures trigger once.
+  assert.equal(
+    syncControlledDialogFocus(false, true, state, () => trigger.element),
+    true,
+  );
+  assert.equal(state.previousTrigger, trigger.element);
+  assert.equal(trigger.focused, 0);
+
+  // Re-rendering while already open must not clobber captured trigger with inner input.
+  assert.equal(
+    syncControlledDialogFocus(true, true, state, () => innerInput.element),
+    true,
+  );
+  assert.equal(state.previousTrigger, trigger.element);
+  assert.equal(trigger.focused, 0);
+
+  // Closing restores focus to trigger once and clears reference.
+  assert.equal(
+    syncControlledDialogFocus(true, false, state, () => innerInput.element),
+    false,
+  );
+  assert.equal(trigger.focused, 1);
+  assert.equal(state.previousTrigger, null);
+
+  // Default reader falls back cleanly when document is undefined.
+  assert.equal(syncControlledDialogFocus(false, true, state), true);
+  assert.equal(state.previousTrigger, null);
+  assert.equal(syncControlledDialogFocus(true, false, state), false);
+});
+
+test('CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount', () => {
+  const cloneDialogSrc = readFileSync(new URL('../CloneDialog.tsx', import.meta.url), 'utf8');
+
+  assert.match(cloneDialogSrc, /from '\.\/ui\/dialogLifecycle\.ts'/, 'CloneDialog must reuse ui/dialogLifecycle.ts');
+  assert.match(cloneDialogSrc, /createDialogFocusState\(/, 'CloneDialog must allocate DialogFocusState');
+  assert.match(
+    cloneDialogSrc,
+    /syncControlledDialogFocus\(/,
+    'CloneDialog must capture/restore focus via syncControlledDialogFocus',
+  );
+  assert.match(
+    cloneDialogSrc,
+    /restoreDialogFocus\(/,
+    'CloneDialog must restore trigger focus on unmount via restoreDialogFocus',
+  );
+  assert.match(
+    cloneDialogSrc,
+    /useLayoutEffect\(/,
+    'CloneDialog must capture trigger synchronously in useLayoutEffect',
+  );
+  assert.doesNotMatch(
+    cloneDialogSrc,
+    /\bautoFocus\b/,
+    'CloneDialog must not use autoFocus before useLayoutEffect captures the trigger element',
+  );
 });

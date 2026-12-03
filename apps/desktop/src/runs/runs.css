@@ -139,16 +139,26 @@
 .du-tree-foot {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex: none;
-  padding: 8px;
+  min-width: 0;
+  padding: 6px;
+  box-sizing: border-box;
   border-top: 1px solid var(--line);
   background: var(--bg-sidebar);
 }
 
-.du-tree-ver {
-  margin-left: auto;
+.du-tree-foot .du-btn-sm {
+  flex: none;
   padding: 0 6px;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.du-tree-ver {
+  flex: none;
+  margin-left: auto;
+  padding: 0 2px;
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 16px;

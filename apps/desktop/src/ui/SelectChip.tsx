@@ -21,7 +21,7 @@ export function SelectChip({
   return (
     <button type={type} aria-haspopup={ariaHasPopup} className={cx('du-chip', className)} {...rest}>
       {icon && <Icon name={icon} size={15} />}
-      {label && <span>{label}</span>}
+      {label && <span className="du-chip-l">{label}</span>}
       {value && <span className="du-chip-v">{value}</span>}
       <Icon name="chevron-down" size={14} />
     </button>

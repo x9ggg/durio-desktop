@@ -2,7 +2,7 @@
 // 挂载于欢迎页／工作台顶栏、侧栏项目区与项目页「工作目录」分节，并通过工作台回调开放给未来命令面板复用。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   EVENT_CLONE_PROGRESS,
   type CancelCloneOutcome,
@@ -31,6 +31,12 @@ import {
   type CloneViewTone,
 } from './cloneView.ts';
 import { LITERAL } from './literalInput.ts';
+import {
+  createDialogFocusState,
+  readActiveFocusableElement,
+  restoreDialogFocus,
+  syncControlledDialogFocus,
+} from './ui/dialogLifecycle.ts';
 
 const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-xs text-primary hover:bg-subtle disabled:opacity-50';
 const PRIMARY_BUTTON = 'rounded-md bg-durio px-3 py-1.5 text-xs font-medium text-on-durio disabled:opacity-50';
@@ -71,6 +77,9 @@ export function CloneDialog({
 
   const mountedRef = useRef(true);
   const wasOpenRef = useRef(false);
+  const focusOpenRef = useRef(false);
+  const focusStateRef = useRef(createDialogFocusState());
+  const urlInputRef = useRef<HTMLInputElement>(null);
   const openSessionRef = useRef(0);
   const recentSeqRef = useRef(0);
   const activeOpIdRef = useRef<string | null>(null);
@@ -92,11 +101,23 @@ export function CloneDialog({
 
   useEffect(() => {
     mountedRef.current = true;
+    const focusState = focusStateRef.current;
     return () => {
       mountedRef.current = false;
       openSessionRef.current += 1;
+      focusOpenRef.current = false;
+      restoreDialogFocus(focusState);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const prevOpen = focusOpenRef.current;
+    const nextOpen = syncControlledDialogFocus(prevOpen, open, focusStateRef.current, readActiveFocusableElement);
+    focusOpenRef.current = nextOpen;
+    if (open && !prevOpen) {
+      urlInputRef.current?.focus();
+    }
+  }, [open]);
 
   const notifyRegisteredOnce = useCallback((operationId: string) => {
     if (notifiedRegisteredRef.current.has(operationId)) return;
@@ -369,9 +390,9 @@ export function CloneDialog({
             </label>
             <input
               {...LITERAL}
+              ref={urlInputRef}
               id="clone-url-input"
               type="text"
-              autoFocus
               disabled={formLocked}
               placeholder="https://github.com/org/repo.git 或 git@github.com:org/repo.git"
               value={state.url}

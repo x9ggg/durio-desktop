@@ -1,0 +1,150 @@
+TAP version 13
+# Subtest: sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+ok 1 - sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items
+  ---
+  duration_ms: 0.816375
+  type: 'test'
+  ...
+# Subtest: ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+ok 2 - ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer
+  ---
+  duration_ms: 0.348417
+  type: 'test'
+  ...
+# Subtest: useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+ok 3 - useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders
+  ---
+  duration_ms: 1.033
+  type: 'test'
+  ...
+# Subtest: ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+ok 4 - ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycle, direct trace jump, keyed stop guard, and single-source StatusDot labels
+  ---
+  duration_ms: 0.985792
+  type: 'test'
+  ...
+# Subtest: useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+ok 5 - useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen rejection guards, TraceRunRow keyboard focus, and erased-task preservation
+  ---
+  duration_ms: 0.379458
+  type: 'test'
+  ...
+# Subtest: sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow
+ok 6 - sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow
+  ---
+  duration_ms: 0.394833
+  type: 'test'
+  ...
+# Subtest: FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow
+not ok 7 - FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow
+  ---
+  duration_ms: 0.627958
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8/apps/desktop/src/runs/sidebarAndHost.test.ts:203:1'
+  failureType: 'testCodeFailure'
+  error: '.du-runbar-actions must stay within card width'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-left: auto;
+      max-width: 100%;
+      min-width: 0;
+      padding: 2px 4px;
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8/apps/desktop/src/runs/sidebarAndHost.test.ts:215:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: cx joins truthy class tokens cleanly
+ok 8 - cx joins truthy class tokens cleanly
+  ---
+  duration_ms: 0.425292
+  type: 'test'
+  ...
+# Subtest: icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+ok 9 - icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+  ---
+  duration_ms: 0.564708
+  type: 'test'
+  ...
+# Subtest: native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+ok 10 - native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+  ---
+  duration_ms: 0.207542
+  type: 'test'
+  ...
+# Subtest: segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+ok 11 - segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+  ---
+  duration_ms: 0.107583
+  type: 'test'
+  ...
+# Subtest: UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+ok 12 - UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+  ---
+  duration_ms: 0.62525
+  type: 'test'
+  ...
+# Subtest: SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards
+not ok 13 - SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards
+  ---
+  duration_ms: 0.491208
+  type: 'test'
+  location: '/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8/apps/desktop/src/ui/ui.test.ts:209:1'
+  failureType: 'testCodeFailure'
+  error: '.du-chip must constrain max-width: 100%'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    
+      font: inherit;
+      font-size: 13px;
+      line-height: 20px;
+      height: 30px;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 var(--space-2);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--fg-body);
+      cursor: pointer;
+      white-space: nowrap;
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8/apps/desktop/src/ui/ui.test.ts:217:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 11
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84.014208

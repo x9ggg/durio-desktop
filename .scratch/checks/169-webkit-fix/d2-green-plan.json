@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/ui/ui.test.ts",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/styles.css",
+    "apps/desktop/src/ui/SelectChip.tsx",
+    "apps/desktop/src/chat/FloatingRunBar.tsx",
+    "apps/desktop/src/chat/ChatTurnControls.tsx",
+    "apps/desktop/src/ui/ui.test.ts",
+    "apps/desktop/src/runs/sidebarAndHost.test.ts"
+  ],
+  "expectedTests": [
+    "SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards",
+    "FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; bundled sidecar Node; unit/contract test GREEN for Defect #2"
+}

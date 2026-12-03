@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: cx joins truthy class tokens cleanly
+ok 1 - cx joins truthy class tokens cleanly
+  ---
+  duration_ms: 0.451584
+  type: 'test'
+  ...
+# Subtest: icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+ok 2 - icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains
+  ---
+  duration_ms: 0.248459
+  type: 'test'
+  ...
+# Subtest: native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+ok 3 - native dialog lifecycle opens via showModal, intercepts Esc cancel, and returns focus to connected trigger
+  ---
+  duration_ms: 0.186083
+  type: 'test'
+  ...
+# Subtest: segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+ok 4 - segmented keyboard navigation wraps around, skips disabled options, and supports Home/End
+  ---
+  duration_ms: 0.106375
+  type: 'test'
+  ...
+# Subtest: UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+ok 5 - UI primitives enforce accessible IconButton labels, native dialog semantics, and StatusDot ring-dot parity
+  ---
+  duration_ms: 0.645125
+  type: 'test'
+  ...
+# Subtest: SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards
+ok 6 - SelectChip and .du-chip constrain width and truncate long labels cleanly without overflowing narrow cards
+  ---
+  duration_ms: 0.448958
+  type: 'test'
+  ...
+# Subtest: controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close
+ok 7 - controlled dialog focus lifecycle captures trigger on open, ignores steady renders, and restores focus on close
+  ---
+  duration_ms: 0.122917
+  type: 'test'
+  ...
+# Subtest: CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount
+ok 8 - CloneDialog captures active trigger before focusing URL input and restores focus via dialogLifecycle on close/unmount
+  ---
+  duration_ms: 0.146
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.306667

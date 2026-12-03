@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.gemini/antigravity-cli/worktrees/db4c67c9-4661-4f1d-87d9-1f0508ceb896/swarm-fix-169-webkit-725ef4e8",
+  "git": {
+    "head": "d1dfba99fcf46d91b33ca90e6103ee5d7011707a",
+    "branch": "fix/169-webkit-defects"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-12-03T01:09:06.743Z",
+  "finishedAt": "2026-12-03T01:09:06.854Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/editor/panelContracts.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/editor/editorTerminal.css",
+      "apps/desktop/src/TerminalPanel.tsx",
+      "apps/desktop/src/editor/panelContracts.test.ts"
+    ],
+    "expectedTests": [
+      "TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; bundled sidecar Node; unit/contract test GREEN for Defect #3"
+  },
+  "inputs": {
+    "apps/desktop/src/editor/editorTerminal.css": "19be7f3e863b18d8845bde9230ff24f79f1cde2f1bb0f7f6d3270a6b675671e4",
+    "apps/desktop/src/editor/panelContracts.test.ts": "6a6374e0d6344f3bd9f587e7c87f5cd500c9cbdceb7362d1056496c384274c44",
+    "apps/desktop/src/TerminalPanel.tsx": "951db1742d17f6d9743df58b86a87fbe3bf48f52c62bfcf84e74cbcb080b7d7a"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/editor/editorTerminal.css": "19be7f3e863b18d8845bde9230ff24f79f1cde2f1bb0f7f6d3270a6b675671e4",
+    "apps/desktop/src/editor/panelContracts.test.ts": "6a6374e0d6344f3bd9f587e7c87f5cd500c9cbdceb7362d1056496c384274c44",
+    "apps/desktop/src/TerminalPanel.tsx": "951db1742d17f6d9743df58b86a87fbe3bf48f52c62bfcf84e74cbcb080b7d7a"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "EditorPanel removes fixed h-[420px], uses elastic full height, bottom status bar, layout recovery, and dual-theme sync without changing MonacoView key": "passed",
+    "DiffView hot-swaps durio-light/durio-dark theme, recovers layout, and keeps Proto 28 hunk navigation only": "passed",
+    "TerminalPanel uses deferred visible non-zero open gate, removes hardcoded bg-black, syncs Custard/Husk xterm theme, and preserves fixed grids and droppedNotice": "passed",
+    "FilesPanel adopts split file tree layout with narrow collapse hook while preserving workspace switch and QuickOpen contracts": "passed",
+    "TerminalPanel narrows sidebar gracefully and wraps .du-term-header controls without clipping on narrow 900x640 windows": "passed"
+  },
+  "artifacts": {
+    "plan.json": "329adf265255e76ae61231701c581c57d0621e2164f25363b632d87626feea90",
+    "stdout.txt": "c2d38e17abd39d276c7234cbd70d49862d6ab20d722b2e8d7184c9e1132c3c4a",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
