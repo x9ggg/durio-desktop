@@ -117,11 +117,13 @@ export function VerificationPanel({
   project,
   taskId,
   editor,
+  onViewChange,
 }: {
   workspace: WorkspaceView | null | undefined;
   project?: ProjectView | null;
   taskId?: string | null;
   editor: Editor;
+  onViewChange?: (view: VerificationView | null) => void;
 }) {
   const [errState, setErrState] = useState<{ scopeKey: string; message?: string }>({ scopeKey: '' });
   const projectId = project?.project.id;
@@ -148,6 +150,12 @@ export function VerificationPanel({
     onLoaded,
     onScopedError,
   );
+  const onViewChangeRef = useRef(onViewChange);
+  onViewChangeRef.current = onViewChange;
+  useEffect(() => {
+    onViewChange?.(view);
+  }, [onViewChange, view]);
+  useEffect(() => () => onViewChangeRef.current?.(null), []);
   const error = errState.scopeKey === scopeKey ? errState.message : undefined;
   const setError = useCallback((message: string | undefined) => setErrState({ scopeKey, message }), [scopeKey]);
   const failed = useCallback((e: unknown) => setErrState({ scopeKey, message: String(e) }), [scopeKey]);

@@ -13,7 +13,8 @@ import type {
 import { CLEARED } from '../contentCleanupView.ts';
 import { pauseLine } from '../pauseView.ts';
 import { reconciledNote } from '../recoveryView.ts';
-import { compareRunsLatestFirst } from '../runs/sessionTree.ts';
+import { classifyLiveRun, type LiveRunStatusDescriptor } from '../runs/runStatus.ts';
+import { compareRunsLatestFirst, workspaceDirName } from '../runs/sessionTree.ts';
 import { describeChangeBatch, describeRun, runOutput, stopView, turnText, type Tone } from '../runView.ts';
 import type { NoticeTone, StatusDotState } from '../ui/index.ts';
 import { REPORT_NOTE, reportView } from '../verificationView.ts';
@@ -89,10 +90,6 @@ const MIN_CLEARANCE_NO_RUNBAR = 216;
 const MIN_CLEARANCE_WITH_RUNBAR = 272;
 const DOCK_EXTRA_PADDING = 32;
 
-function isLiveRun(run: RunSummary): boolean {
-  return run.status.state === 'accepted' || run.status.state === 'running';
-}
-
 function belongsToSession(run: RunSummary | null | undefined, projectId: string, sessionId: string): run is RunSummary {
   return Boolean(run && run.projectId === projectId && run.sessionId === sessionId);
 }
@@ -129,7 +126,7 @@ function workspaceBadgeForRun(
   showWorkspaceBadge: boolean,
 ): { label: string; removed: boolean } | undefined {
   if (!showWorkspaceBadge && !run.workspaceRemoved) return undefined;
-  const label = run.workspaceLabel || run.workspaceRoot.split('/').filter(Boolean).at(-1) || run.workspaceRoot;
+  const label = run.workspaceLabel || workspaceDirName(run.workspaceRoot);
   return { label, removed: run.workspaceRemoved };
 }
 
@@ -242,10 +239,7 @@ function hasPendingApprovalInDetail(detail: RunDetail | undefined, runId: string
 }
 
 function isBlockingOrActiveRun(run: RunSummary, activeDetail: RunDetail | undefined): boolean {
-  if (isLiveRun(run)) return true;
-  if (run.pause?.state === 'pausing' || run.pause?.state === 'paused') return true;
-  if (run.unsettledProcesses > 0) return true;
-  return hasPendingApprovalInDetail(activeDetail, run.id);
+  return classifyLiveRun(run, hasPendingApprovalInDetail(activeDetail, run.id)) !== null;
 }
 
 function pickRunBarCandidate(
@@ -272,36 +266,43 @@ type RunBarClassification = {
   detail: string;
 };
 
-function classifyPauseOrStopState(run: RunSummary): RunBarClassification | null {
-  const paused = pauseLine(run);
-  if (run.pause?.state === 'paused' && paused) {
-    return { state: 'paused', dotState: 'idle', label: paused.label, detail: paused.detail };
+function classifyRunBarState(run: RunSummary, status: LiveRunStatusDescriptor): RunBarClassification {
+  switch (status.kind) {
+    case 'pendingApproval':
+      return {
+        state: 'waiting',
+        dotState: status.dotState,
+        label: status.label,
+        detail: '存在越界审批待确认，请直接在对话流中处理',
+      };
+    case 'unsettledStop':
+    case 'stoppingLive':
+      return {
+        state: 'stopPending',
+        dotState: status.dotState,
+        label: status.label,
+        detail: stopView(run).note,
+      };
+    case 'paused':
+    case 'pausing': {
+      const paused = pauseLine(run);
+      return {
+        state: status.kind,
+        dotState: status.dotState,
+        label: paused?.label ?? status.label,
+        detail: paused?.detail ?? '',
+      };
+    }
+    case 'running': {
+      const desc = describeRun(run.status, run.lastAttemptUnreachable);
+      return {
+        state: 'running',
+        dotState: status.dotState,
+        label: desc.label,
+        detail: desc.detail || turnText(run.turnSeq),
+      };
+    }
   }
-  if (run.pause?.state === 'pausing' && paused) {
-    return { state: 'pausing', dotState: 'running', label: paused.label, detail: paused.detail };
-  }
-  if (run.stopRequest !== null && isLiveRun(run)) {
-    return { state: 'stopPending', dotState: 'running', label: '正在停止', detail: stopView(run).note };
-  }
-  return null;
-}
-
-function classifyRunBarState(run: RunSummary, hasPendingApproval: boolean): RunBarClassification {
-  if (hasPendingApproval) {
-    return {
-      state: 'waiting',
-      dotState: 'waiting',
-      label: '待审批',
-      detail: '存在越界审批待确认，请直接在对话流中处理',
-    };
-  }
-  if (run.unsettledProcesses > 0) {
-    return { state: 'stopPending', dotState: 'failed', label: '停止未决', detail: stopView(run).note };
-  }
-  const pauseOrStop = classifyPauseOrStopState(run);
-  if (pauseOrStop) return pauseOrStop;
-  const desc = describeRun(run.status, run.lastAttemptUnreachable);
-  return { state: 'running', dotState: 'running', label: desc.label, detail: desc.detail || turnText(run.turnSeq) };
 }
 
 /** 仅在当前会话或目标工作目录存在运行中、暂停中、待审批或停止未决 Run 时浮现 RunBar（零虚构队列）。 */
@@ -314,7 +315,9 @@ export function projectFloatingRunBar(input: {
   const run = pickRunBarCandidate(input.sessionTurns, input.projectRuns, input.targetWorkspaceId, input.activeDetail);
   if (!run) return { visible: false };
   const hasPendingApproval = hasPendingApprovalInDetail(input.activeDetail, run.id);
-  const classified = classifyRunBarState(run, hasPendingApproval);
+  const status = classifyLiveRun(run, hasPendingApproval);
+  if (!status) return { visible: false };
+  const classified = classifyRunBarState(run, status);
   return {
     visible: true,
     run,
@@ -331,7 +334,7 @@ export function projectVerificationStrip(
   view: VerificationView | null,
   selectedTaskId: string | null,
 ): VerificationStripModel {
-  if (!selectedTaskId || !view) {
+  if (!selectedTaskId || !view || view.taskId !== selectedTaskId) {
     return { shown: false, heading: '', tone: 'muted', gaps: '', unsaved: '', separationNote: '' };
   }
   const report = reportView(view);

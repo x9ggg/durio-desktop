@@ -6,7 +6,7 @@ import { sessionKey } from './sessionTree.ts';
 export type BrowseSelection =
   | { mode: 'idle' }
   | { mode: 'newSession'; projectId: string }
-  | { mode: 'session'; projectId: string; sessionKey: string; sessionId: string; runId: string };
+  | { mode: 'session'; projectId: string; sessionKey: string; sessionId: string; runId: string; workspaceId: string };
 
 export type RunSelectionState = {
   /** ① 会话浏览选择与空白新会话态。 */
@@ -29,6 +29,8 @@ export type ResolvedRunSelection = {
   isNewSession: boolean;
   /** 当前应展示详情的 Run；在 `+ 新会话` 空白态或跨项目隔离时必为 undefined。 */
   activeDetailRunId: string | undefined;
+  /** 独立追踪视图按 `traceWorkspaceFilter` 协调后的活跃详情 Run；绝不指向被当前筛选排除的工作目录。 */
+  traceActiveDetailRunId: string | undefined;
   /** 下一轮续作绑定的 Task（与会话浏览、Trace 多选严格分离）。 */
   selectedTaskId: string | null;
   targetWorkspaceId: string | undefined;
@@ -62,6 +64,7 @@ export function selectSessionInState(
       sessionKey: sessionKey(target.projectId, target.sessionId),
       sessionId: target.sessionId,
       runId: target.id,
+      workspaceId: target.workspaceId,
     },
     picked: {
       workspaceId: target.workspaceId,
@@ -211,6 +214,39 @@ function resolveTransientRun(
   return loadedRuns.some((run) => run.id === transient.id) ? null : transient;
 }
 
+function findRunWorkspaceId(
+  runId: string,
+  knownRuns: readonly (RunSummary | null | undefined)[],
+  browse: BrowseSelection,
+  picked: Picked | undefined,
+): string | undefined {
+  for (const run of knownRuns) {
+    if (run && run.id === runId) return run.workspaceId;
+  }
+  if (browse.mode === 'session' && browse.runId === runId) return browse.workspaceId;
+  if (picked?.run === runId) return picked.workspaceId;
+  return undefined;
+}
+
+function resolveTraceDetailRunId(params: {
+  activeDetailRunId: string | undefined;
+  traceWorkspaceFilter: string | null;
+  traceRuns: readonly RunSummary[];
+  knownRuns: readonly (RunSummary | null | undefined)[];
+  browse: BrowseSelection;
+  picked: Picked | undefined;
+}): string | undefined {
+  const { activeDetailRunId, traceWorkspaceFilter, traceRuns, knownRuns, browse, picked } = params;
+  if (traceWorkspaceFilter === null) return activeDetailRunId;
+  if (activeDetailRunId === undefined) return undefined;
+  if (traceRuns.some((run) => run.id === activeDetailRunId && run.workspaceId === traceWorkspaceFilter)) {
+    return activeDetailRunId;
+  }
+  const selectedWorkspaceId = findRunWorkspaceId(activeDetailRunId, knownRuns, browse, picked);
+  if (selectedWorkspaceId === traceWorkspaceFilter) return activeDetailRunId;
+  return traceRuns.find((run) => run.workspaceId === traceWorkspaceFilter)?.id;
+}
+
 export function resolveRunSelection(
   state: RunSelectionState,
   params: {
@@ -219,24 +255,41 @@ export function resolveRunSelection(
     projectWorkspaceIds?: ReadonlySet<string>;
     traceScopeId: string | undefined;
     loadedRuns: readonly RunSummary[];
+    traceRuns?: readonly RunSummary[];
   },
 ): ResolvedRunSelection {
-  const { projectId, workspaceId, projectWorkspaceIds, traceScopeId, loadedRuns } = params;
+  const { projectId, workspaceId, projectWorkspaceIds, traceScopeId, loadedRuns, traceRuns } = params;
   const scoped =
     projectId !== undefined
       ? inProjectScope([...loadedRuns], projectId, null, state.picked, projectWorkspaceIds)
       : inWorkspace([...loadedRuns], workspaceId, state.picked);
 
   const browseFields = resolveBrowseFields(state.browse, projectId, scoped.run, loadedRuns);
+  const traceWorkspaceFilter =
+    state.traceWorkspaceFilter.projectId === projectId ? state.traceWorkspaceFilter.workspaceId : null;
+  const pendingAccepted = resolveTransientRun(state.pendingAccepted, projectId, loadedRuns);
+  const pinnedRun = resolveTransientRun(state.pinnedRun, projectId, loadedRuns);
+  const effectiveTraceRuns =
+    traceRuns ??
+    (traceWorkspaceFilter === null ? loadedRuns : loadedRuns.filter((run) => run.workspaceId === traceWorkspaceFilter));
+  const traceActiveDetailRunId = resolveTraceDetailRunId({
+    activeDetailRunId: browseFields.activeDetailRunId,
+    traceWorkspaceFilter,
+    traceRuns: effectiveTraceRuns,
+    knownRuns: [...loadedRuns, pendingAccepted, pinnedRun],
+    browse: state.browse,
+    picked: state.picked,
+  });
+
   return {
     ...browseFields,
+    traceActiveDetailRunId,
     selectedTaskId: browseFields.isNewSession ? null : scoped.task,
     targetWorkspaceId: state.targetWorkspace.projectId === projectId ? state.targetWorkspace.workspaceId : undefined,
-    traceWorkspaceFilter:
-      state.traceWorkspaceFilter.projectId === projectId ? state.traceWorkspaceFilter.workspaceId : null,
+    traceWorkspaceFilter,
     tracePick: state.tracePick.scopeId === traceScopeId ? state.tracePick.pick : NO_PICK,
-    pendingAccepted: resolveTransientRun(state.pendingAccepted, projectId, loadedRuns),
-    pinnedRun: resolveTransientRun(state.pinnedRun, projectId, loadedRuns),
+    pendingAccepted,
+    pinnedRun,
   };
 }
 

@@ -266,3 +266,110 @@ test('applyPickedInState infers session from loaded runs, supports workspace-onl
   assert.match(attachOnly.summary, /1 个附件/);
   assert.ok(!attachOnly.summary.includes('待发草稿'), 'attachments-only draft must not claim text draft');
 });
+
+test('Spec #165: switching traceWorkspaceFilter reconciles traceActiveDetailRunId without leaking excluded workspace Run or disturbing Chat selection', () => {
+  const runA = makeRun({ id: 'r-a1', sessionId: 's-a', taskId: 't-a', workspaceId: 'ws-a' });
+  const runB1 = makeRun({ id: 'r-b1', sessionId: 's-b', taskId: 't-b', workspaceId: 'ws-b', acceptedAt: 2_000 });
+  const runB2 = makeRun({ id: 'r-b2', sessionId: 's-b', taskId: 't-b', workspaceId: 'ws-b', acceptedAt: 1_500 });
+  const pinnedB = makeRun({
+    id: 'r-b-old',
+    sessionId: 's-b-old',
+    taskId: 't-b-old',
+    workspaceId: 'ws-b',
+    acceptedAt: 500,
+  });
+  const wsIds = new Set(['ws-a', 'ws-b', 'ws-c']);
+
+  // Select runA (ws-a) under all workspaces: Chat and Trace agree on r-a1.
+  let state = selectSessionInState(initialRunSelectionState(), runA);
+  const allScope = resolveRunSelection(state, {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a',
+    loadedRuns: [runB1, runB2, runA],
+    traceRuns: [runB1, runB2, runA],
+  });
+  assert.equal(allScope.activeDetailRunId, 'r-a1');
+  assert.equal(allScope.traceActiveDetailRunId, 'r-a1');
+
+  // Switch traceWorkspaceFilter to ws-b: Chat remains on r-a1/s-a/t-a, Trace falls back to first visible ws-b run (r-b1).
+  state = setWorkspaceChoiceInState(state, 'traceWorkspaceFilter', 'proj-a', 'ws-b');
+  const filteredB = resolveRunSelection(state, {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a\0w:ws-b',
+    loadedRuns: [runB1, runB2, runA],
+    traceRuns: [runB1, runB2],
+  });
+  assert.equal(filteredB.selectedSessionKey, sessionKey('proj-a', 's-a'), 'Chat session must stay unaffected');
+  assert.equal(filteredB.selectedTaskId, 't-a', 'Chat task must stay unaffected');
+  assert.equal(filteredB.activeDetailRunId, 'r-a1', 'Chat activeDetailRunId must stay unaffected');
+  assert.equal(
+    filteredB.traceActiveDetailRunId,
+    'r-b1',
+    'Trace must fall back to the first visible Run in filtered traceRuns instead of showing excluded ws-a Run',
+  );
+
+  // While ws-b traceRuns is still empty (loading or empty workspace ws-c), Trace clears instead of keeping r-a1.
+  const loadingOrEmpty = resolveRunSelection(state, {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a\0w:ws-b',
+    loadedRuns: [runB1, runB2, runA],
+    traceRuns: [],
+  });
+  assert.equal(loadingOrEmpty.activeDetailRunId, 'r-a1');
+  assert.equal(loadingOrEmpty.traceActiveDetailRunId, undefined);
+
+  // Stale traceRuns containing only ws-a runs must never be chosen as fallback for ws-b filter.
+  const staleTraceRuns = resolveRunSelection(state, {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a\0w:ws-b',
+    loadedRuns: [runA],
+    traceRuns: [runA],
+  });
+  assert.equal(staleTraceRuns.traceActiveDetailRunId, undefined);
+
+  // Off-page pinned Run whose workspace MATCHES traceWorkspaceFilter stays selected in Trace.
+  const pinnedInBState = {
+    ...selectSessionInState(state, pinnedB),
+    pinnedRun: pinnedB,
+  };
+  const pinnedMatch = resolveRunSelection(pinnedInBState, {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a\0w:ws-b',
+    loadedRuns: [runB1, runB2, runA],
+    traceRuns: [runB1, runB2],
+  });
+  assert.equal(pinnedMatch.traceActiveDetailRunId, 'r-b-old');
+
+  // Switching traceWorkspaceFilter back to 全部工作目录 restores r-a1 in Trace immediately.
+  const backToAll = resolveRunSelection(setWorkspaceChoiceInState(state, 'traceWorkspaceFilter', 'proj-a', null), {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a',
+    loadedRuns: [runB1, runB2, runA],
+    traceRuns: [runB1, runB2, runA],
+  });
+  assert.equal(backToAll.traceActiveDetailRunId, 'r-a1');
+
+  // In + 新会话 blank mode, Trace keeps undefined rather than leaking a stale detail.
+  const newSessFiltered = resolveRunSelection(startNewSessionInState(state, 'proj-a'), {
+    projectId: 'proj-a',
+    workspaceId: 'ws-a',
+    projectWorkspaceIds: wsIds,
+    traceScopeId: 'p:proj-a\0w:ws-b',
+    loadedRuns: [runB1, runB2, runA],
+    traceRuns: [runB1, runB2],
+  });
+  assert.equal(newSessFiltered.activeDetailRunId, undefined);
+  assert.equal(newSessFiltered.traceActiveDetailRunId, undefined);
+});

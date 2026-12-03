@@ -9,6 +9,7 @@ import type {
   RunSummary,
   ToolCallRecords,
   ToolCallView,
+  VerificationView,
   WorkspaceView,
 } from '@durio/protocol';
 import { restartNote } from '../approvalView.ts';
@@ -16,8 +17,8 @@ import { revealFocused } from '../gitOperationLogView.ts';
 import type { EraseProjectProjection } from '../projectErasureView.ts';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
 import { Facts, type Buffers } from '../RunsPanel.tsx';
-import { newSessionDraftStatus, type RunHost, type SessionSummary } from '../runs/index.ts';
-import { describeToolCall, DOT, toolRecordsText } from '../runView.ts';
+import { newSessionDraftStatus, ToolRecordsList, type RunHost, type SessionSummary } from '../runs/index.ts';
+import { describeToolCall, DOT } from '../runView.ts';
 import { composerTask, type NextTurn } from '../turnContextView.ts';
 import { Button, Icon, Mark, Notice, SelectChip, StatusDot, Tag } from '../ui/index.ts';
 import type { CurrentView } from '../workspaceView.ts';
@@ -48,6 +49,7 @@ export type ChatStreamViewProps = {
   buffers: Buffers;
   next: NextTurn;
   runHost: RunHost;
+  verificationView?: VerificationView | null;
   onRefused: () => void;
   onOpenFolder: () => void;
   onCloneRepository: () => void;
@@ -118,7 +120,6 @@ function ChatToolStep({
   }, [focused, focusSeq]);
 
   const loadRecords = () => records.load(() => invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }));
-  const recordText = records.value ? toolRecordsText(records.value, tool, requests) : null;
 
   return (
     <div
@@ -136,7 +137,7 @@ function ChatToolStep({
         <Icon name={open ? 'chevron-down' : 'chevron-right'} size={13} className="shrink-0 text-muted" />
         <span className={`size-2 shrink-0 rounded-full ${DOT[shown.tone]}`} />
         <span className="min-w-0 flex-1 truncate font-medium text-primary">{shown.label}</span>
-        {tool.gitEffects !== null && <Tag tone="outline">Git 效果</Tag>}
+        {tool.gitEffects != null && <Tag tone="outline">Git 效果</Tag>}
       </button>
       {open && (
         <div className="border-t border-line px-3 py-2.5">
@@ -149,18 +150,7 @@ function ChatToolStep({
             </button>
           )}
           <ErrorLine error={records.error} />
-          {recordText && (
-            <div className="mt-2 flex flex-col gap-2">
-              <p className="font-medium text-primary">完整输出（宿主记录，stdout／stderr 合并，已脱敏）</p>
-              <pre className="max-h-60 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">
-                {recordText.output}
-              </pre>
-              <p className="font-medium text-primary">{recordText.modelViewTitle}</p>
-              <pre className="max-h-60 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">
-                {recordText.modelView}
-              </pre>
-            </div>
-          )}
+          <ToolRecordsList records={records.value} tool={tool} requests={requests} maxHeightClass="max-h-60" />
         </div>
       )}
     </div>
@@ -456,7 +446,7 @@ function WelcomeEmptyView({
   );
 }
 
-function useChatStreamModel(runHost: RunHost) {
+function useChatStreamModel(runHost: RunHost, verificationView?: VerificationView | null) {
   const turns = useMemo(
     () =>
       projectChatTurns({
@@ -495,8 +485,8 @@ function useChatStreamModel(runHost: RunHost) {
     [turns, runHost.projectRuns, runHost.targetWorkspace?.workspace.id, runHost.activeDetail],
   );
   const verificationStrip = useMemo(
-    () => projectVerificationStrip(runHost.verificationView, runHost.selectedTaskId),
-    [runHost.verificationView, runHost.selectedTaskId],
+    () => projectVerificationStrip(verificationView ?? null, runHost.selectedTaskId),
+    [verificationView, runHost.selectedTaskId],
   );
   return { turns, runBar, verificationStrip };
 }
@@ -656,6 +646,7 @@ export function ChatStreamView(props: ChatStreamViewProps) {
     buffers,
     next,
     runHost,
+    verificationView,
     onRefused,
     onOpenFolder,
     onCloneRepository,
@@ -668,7 +659,7 @@ export function ChatStreamView(props: ChatStreamViewProps) {
 
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const blockingAnchorRef = useRef<HTMLDivElement>(null);
-  const { turns, runBar, verificationStrip } = useChatStreamModel(runHost);
+  const { turns, runBar, verificationStrip } = useChatStreamModel(runHost, verificationView);
   const draftNotice = runHost.isNewSession ? newSessionDraftStatus(next) : null;
   const showWelcome = runHost.isNewSession || turns.length === 0;
 

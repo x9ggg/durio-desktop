@@ -1,8 +1,7 @@
 // 右侧面板 Tab 4：模型用量与参考费用概览（消费共享 RunHost 与 UsageCard/TaskUsageCard/ContextBreakdown，严守「缺失 ≠ 0」）。
 import type { RunSummary } from '@durio/protocol';
 import { ErrorLine } from '../chat/ChatTurnControls.tsx';
-import type { RunHost } from '../runs/index.ts';
-import type { ContextBreakdown } from '../turnContextView.ts';
+import { ContextBreakdownView, type RunHost } from '../runs/index.ts';
 import { Button, EmptyState } from '../ui/index.ts';
 import { TaskUsageCard, UsageCard } from '../UsageCard.tsx';
 import { projectUsageTab } from './rightPanelModel.ts';
@@ -11,37 +10,6 @@ export type UsageTabProps = {
   readonly runHost: RunHost;
   readonly onOpenTrace: (targetRun: RunSummary | null) => void;
 };
-
-function ContextBreakdownCard({ breakdown }: { readonly breakdown: ContextBreakdown }) {
-  return (
-    <section
-      aria-label="Turn 上下文构成"
-      data-testid="right-panel-context-breakdown"
-      className="rounded-lg border border-line bg-raised p-3 text-xs"
-    >
-      <h3 className="font-semibold text-primary">上下文构成（ContextBreakdown）</h3>
-      <p className="mt-1 text-muted">{breakdown.summaryText}</p>
-      {breakdown.buckets.length > 0 && (
-        <ul className="mt-2 flex flex-wrap gap-1.5">
-          {breakdown.buckets.map((bucket) => (
-            <li
-              key={bucket.role}
-              data-role={bucket.role}
-              className="rounded border border-line bg-subtle px-2 py-0.5 text-[11px] text-body"
-            >
-              <span className="font-medium text-primary">{bucket.label}</span>
-              <span className="text-muted">
-                {' '}
-                · {bucket.bytes.toLocaleString('en-US')} 字节 · ≈ {bucket.estimatedTokens.toLocaleString('en-US')}{' '}
-                tokens
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
 
 export function UsageTab({ runHost, onOpenTrace }: UsageTabProps) {
   const view = projectUsageTab({
@@ -92,7 +60,15 @@ export function UsageTab({ runHost, onOpenTrace }: UsageTabProps) {
         <TaskUsageCard run={view.run} revision={runHost.revision} book={runHost.priceBookState.book} />
       </section>
 
-      {view.contextBreakdown && <ContextBreakdownCard breakdown={view.contextBreakdown} />}
+      {view.contextBreakdown && (
+        <ContextBreakdownView
+          breakdown={view.contextBreakdown}
+          testId="right-panel-context-breakdown"
+          variant="card"
+          ariaLabel="Turn 上下文构成"
+          heading="上下文构成（ContextBreakdown）"
+        />
+      )}
 
       <section aria-label="单次请求用量" className="flex flex-col gap-2">
         <h3 className="text-xs font-semibold text-primary">单次模型请求（{view.requests.length}）</h3>

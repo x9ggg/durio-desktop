@@ -1,3 +1,4 @@
+import tauriConfig from '../../src-tauri/tauri.conf.json' with { type: 'json' };
 import type { ShellRoute } from '../shell/index.ts';
 import type { IconName } from '../ui/index.ts';
 
@@ -17,4 +18,4 @@ export const SIDEBAR_FOOTER_ENTRIES: readonly SidebarFooterEntry[] = [
   { route: 'history', label: '历史搜索', ariaLabel: '历史搜索', icon: 'search' },
 ] as const;
 
-export const DEFAULT_SIDEBAR_VERSION = 'v0.1.0';
+export const DEFAULT_SIDEBAR_VERSION = `v${tauriConfig.version}`;

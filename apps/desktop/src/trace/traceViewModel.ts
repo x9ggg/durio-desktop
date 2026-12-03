@@ -1,6 +1,6 @@
 // 独立追踪视图的纯视图模型（票 165，纯 TS，无 DOM 依赖）：
 // 如实反映已加载页统计、缺口与未决进程，绝不把缺失用量伪造为 0 或把单页统计宣称为全量。
-import type { RunSummary } from '@durio/protocol';
+import type { RunDetail, RunSummary } from '@durio/protocol';
 import type { RunScope } from '../runListView.ts';
 import type { RunFilterOption } from '../turnContextView.ts';
 
@@ -54,4 +54,16 @@ export function projectTraceOverview(runs: readonly RunSummary[], traceHasMore: 
     gapsAndUnsettled,
     gapsSub: `缺口 ${gapCount} · 未决进程 ${unsettledCount}`,
   };
+}
+
+/** 严守 Trace 详情与当前工作目录筛选的一致性：Run ID 不匹配或属于被排除工作目录时一律隐藏。 */
+export function reconcileTraceDetail(
+  detail: RunDetail | undefined,
+  traceActiveDetailRunId: string | undefined,
+  traceWorkspaceFilter: string | null,
+): RunDetail | undefined {
+  if (!detail || !traceActiveDetailRunId) return undefined;
+  if (detail.run.id !== traceActiveDetailRunId) return undefined;
+  if (traceWorkspaceFilter !== null && detail.run.workspaceId !== traceWorkspaceFilter) return undefined;
+  return detail;
 }

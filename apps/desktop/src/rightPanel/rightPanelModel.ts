@@ -3,7 +3,7 @@
 import type { PriceBook, RunDetail, RunSummary, ToolCallView } from '@durio/protocol';
 import { restartNote } from '../approvalView.ts';
 import { CLEARED } from '../contentCleanupView.ts';
-import { attemptCost, attemptCostLines } from '../costView.ts';
+import { attemptCost, attemptCostLines, type AttemptCost } from '../costView.ts';
 import { gitEffectFacts } from '../gitEffectView.ts';
 import { pauseLine } from '../pauseView.ts';
 import { bindingFacts, describeRun, describeToolCall, requestSources, stopView, type Tone } from '../runView.ts';
@@ -114,6 +114,19 @@ export function setRightPanelAutoWide(state: RightPanelWidthState, autoWide: boo
   return { mode: nextMode, autoWide };
 }
 
+function gitEffectBadgesForTool(observation: ToolCallView['gitEffects']): string[] {
+  if (!observation) return [];
+  const facts = gitEffectFacts(observation);
+  const badges: string[] = [];
+  const summaryFact = facts[0];
+  if (summaryFact) badges.push(summaryFact[1]);
+  if (observation.state === 'changed' && observation.attributionUncertain) {
+    const attributionFact = facts[2];
+    badges.push(attributionFact ? attributionFact[1] : '归属不确定');
+  }
+  return badges;
+}
+
 function projectToolStep(
   tool: ToolCallView,
   detail: RunDetail,
@@ -121,9 +134,6 @@ function projectToolStep(
   focusedToolCallId?: string,
 ): ProcessToolStep {
   const shown = describeToolCall(tool, detail.modelRequests, cleared);
-  const gitEffectBadges = gitEffectFacts(tool.gitEffects)
-    .filter(([key]) => key === 'Git 效果' || key === 'Git 效果归属')
-    .map(([, value]) => value);
   return {
     id: tool.id,
     seq: tool.seq,
@@ -133,7 +143,7 @@ function projectToolStep(
     detail: shown.detail,
     restart: restartNote(tool, detail.approvals),
     commandSummary: cleared ? CLEARED : tool.command,
-    gitEffectBadges,
+    gitEffectBadges: gitEffectBadgesForTool(tool.gitEffects),
     facts: shown.facts,
     focused: tool.id === focusedToolCallId,
   };
@@ -203,6 +213,15 @@ function describePriceBookNote(book: PriceBook): string {
   return `本地参考价格表：${book.rules.length} 条价格规则${revNote}（参考费用标示 ≈ 与规则版本，不代表服务商账单）。`;
 }
 
+function costVersionLinesForAttempt(cost: AttemptCost): string[] {
+  if (cost.kind !== 'priced') return [];
+  const lines = attemptCostLines(cost);
+  const out: string[] = [];
+  if (lines[1]) out.push(lines[1]);
+  if (cost.revisedTo !== null && lines[2]) out.push(lines[2]);
+  return out;
+}
+
 export function projectUsageTab(input: {
   detail?: RunDetail;
   loading: boolean;
@@ -237,9 +256,7 @@ export function projectUsageTab(input: {
     summary: requestUsage(req, detail.binding, book),
     costVersionLines: [
       ...new Set(
-        req.attempts
-          .flatMap((attempt) => attemptCostLines(attemptCost(attempt, detail.binding, book)))
-          .filter((line) => line.startsWith('价格规则') || line.startsWith('此后价格已修订')),
+        req.attempts.flatMap((attempt) => costVersionLinesForAttempt(attemptCost(attempt, detail.binding, book))),
       ),
     ],
   }));
