@@ -284,6 +284,13 @@ test('projectVerificationStrip, projectComposerModelChip, and computeStreamBotto
   assert.match(strip.heading, /失败/);
   assert.match(strip.separationNote, /Run 已结束不等于通过/);
 
+  const mismatchedStrip = projectVerificationStrip(view, 't-other');
+  assert.equal(
+    mismatchedStrip.shown,
+    false,
+    'verification strip must not render another task verification view when taskId differs',
+  );
+
   const unconfigured = projectComposerModelChip(undefined);
   assert.equal(unconfigured.configured, false);
   const blocked = projectComposerModelChip({
@@ -436,5 +443,44 @@ test('projectChatTurns and projectFloatingRunBar cover workspace badges, failed/
   if (stoppingBar.visible) {
     assert.equal(stoppingBar.state, 'stopPending');
     assert.equal(stoppingBar.label, '正在停止');
+  }
+
+  // Paused or pausing live Run with a stopRequest must follow unified priority (stoppingLive > paused/pausing).
+  const pausedStoppingRun = makeRun({
+    id: 'run-paused-stopping',
+    status: { state: 'running' },
+    pause: { state: 'paused', pauseId: 'p-stop', requestedAt: 5, pausedAt: 6 } as unknown as RunSummary['pause'],
+    stopRequest: { reason: '用户停止', requestedAt: 10 } as unknown as RunSummary['stopRequest'],
+  });
+  const pausedStoppingBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [pausedStoppingRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(pausedStoppingBar.visible, true);
+  if (pausedStoppingBar.visible) {
+    assert.equal(pausedStoppingBar.state, 'stopPending');
+    assert.equal(pausedStoppingBar.dotState, 'running');
+    assert.equal(pausedStoppingBar.label, '正在停止');
+  }
+
+  const pausingStoppingRun = makeRun({
+    id: 'run-pausing-stopping',
+    status: { state: 'accepted' },
+    pause: { state: 'pausing', pauseId: 'p-stop2', requestedAt: 5, pausedAt: null } as unknown as RunSummary['pause'],
+    stopRequest: { reason: '用户停止', requestedAt: 10 } as unknown as RunSummary['stopRequest'],
+  });
+  const pausingStoppingBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [pausingStoppingRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+  });
+  assert.equal(pausingStoppingBar.visible, true);
+  if (pausingStoppingBar.visible) {
+    assert.equal(pausingStoppingBar.state, 'stopPending');
+    assert.equal(pausingStoppingBar.dotState, 'running');
+    assert.equal(pausingStoppingBar.label, '正在停止');
   }
 });

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { RunSummary } from '@durio/protocol';
-import { describeTraceCleanupScope, projectTraceOverview } from './traceViewModel.ts';
+import type { RunDetail, RunSummary } from '@durio/protocol';
+import { describeTraceCleanupScope, projectTraceOverview, reconcileTraceDetail } from './traceViewModel.ts';
 
 function makeRun(over: Partial<RunSummary> = {}): RunSummary {
   return {
@@ -79,4 +79,28 @@ test('projectTraceOverview reports honest loaded-page counts and flags hasMore, 
   assert.equal(complete.modelRequests, 4);
   assert.equal(complete.modelRequestsSub, '各次调用详情见右侧 440px 详情栏');
   assert.equal(complete.gapsAndUnsettled, 0);
+});
+
+test('reconcileTraceDetail rejects details from excluded workspaces or mismatched Run IDs', () => {
+  const detailW1 = {
+    run: makeRun({ id: 'r-w1', workspaceId: 'w1' }),
+    binding: {} as RunDetail['binding'],
+    modelRequests: [],
+    toolCalls: [],
+    changeBatches: [],
+    turn: { id: 'u1', gateChoice: null, context: null },
+    approvals: [],
+    controls: [],
+  } as RunDetail;
+
+  assert.equal(reconcileTraceDetail(detailW1, 'r-w1', null), detailW1);
+  assert.equal(reconcileTraceDetail(detailW1, 'r-w1', 'w1'), detailW1);
+  assert.equal(
+    reconcileTraceDetail(detailW1, 'r-w1', 'w2'),
+    undefined,
+    'detail from excluded workspace w1 must never render under w2 filter',
+  );
+  assert.equal(reconcileTraceDetail(detailW1, 'r-w2', 'w2'), undefined, 'mismatched Run ID must be cleared');
+  assert.equal(reconcileTraceDetail(detailW1, undefined, 'w1'), undefined);
+  assert.equal(reconcileTraceDetail(undefined, 'r-w1', 'w1'), undefined);
 });

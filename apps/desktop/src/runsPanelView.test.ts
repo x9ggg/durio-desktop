@@ -484,8 +484,23 @@ test('票 165 TraceView / TraceDetailPane / FloatingRunBar / useRunHost / UsageC
   );
   assert.match(usageCard, /followTaskUsage/, 'TaskUsageCard must use guarded task usage controller');
 
-  // 负断言：确认所有权已真实迁出 RunsPanel.tsx，不存在空桥或注释骗正则。
+  // 负断言：确认所有权已真实迁出 RunsPanel.tsx，不存在空桥、废弃包装或注释骗正则。
   assert.doesNotMatch(runsPanel, /<RunControls\b/, 'RunsPanel must not keep duplicate RunControls');
   assert.doesNotMatch(runsPanel, /<ContextRowView\b/, 'RunsPanel must not keep duplicate ContextRowView');
   assert.doesNotMatch(runsPanel, /workspace_rules/, 'RunsPanel must not keep duplicate RulesList');
+  assert.doesNotMatch(runsPanel, /\bexport function RunsPanel\b/, 'RunsPanel.tsx must remove dead RunsPanel wrapper');
+  assert.doesNotMatch(runsPanel, /\bStandaloneRunsPanel\b|\bRunsPanelBridge\b|\bNOOP\b/);
+
+  // 共享展示原语：ContextBreakdownView 与 ToolRecordsList 分别单源复用，保留既有 testid 与 aria-label。
+  const usageTab = readFileSync(new URL('./rightPanel/UsageTab.tsx', import.meta.url), 'utf8');
+  const chatStream = readFileSync(new URL('./chat/ChatStreamView.tsx', import.meta.url), 'utf8');
+  assert.match(traceDetail, /<ContextBreakdownView\b[^>]*testId="context-breakdown"/);
+  assert.match(usageTab, /<ContextBreakdownView\b[\s\S]*testId="right-panel-context-breakdown"/);
+  assert.match(usageTab, /ariaLabel="Turn 上下文构成"/);
+  assert.doesNotMatch(traceDetail, /\bfunction ContextBreakdownBar\b/);
+  assert.doesNotMatch(usageTab, /\bfunction ContextBreakdownCard\b/);
+  assert.match(traceDetail, /<ToolRecordsList\b/);
+  assert.match(chatStream, /<ToolRecordsList\b/);
+  assert.doesNotMatch(traceDetail, /\bfunction ToolRecordsView\b/);
+  assert.doesNotMatch(chatStream, /完整输出（宿主记录，stdout／stderr 合并，已脱敏）/);
 });

@@ -17,6 +17,17 @@ test('sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史�
     assert.ok(!allText.includes(forbidden), `footer must not include placeholder entry: ${forbidden}`);
   }
   assert.match(DEFAULT_SIDEBAR_VERSION, /^v\d+\.\d+\.\d+/);
+  const tauriConf = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8')) as {
+    version: string;
+  };
+  assert.equal(
+    DEFAULT_SIDEBAR_VERSION,
+    `v${tauriConf.version}`,
+    'sidebar version must match apps/desktop/src-tauri/tauri.conf.json single source of truth',
+  );
+  const footerSrc = readFileSync(new URL('./sidebarFooter.ts', import.meta.url), 'utf8');
+  assert.match(footerSrc, /tauri\.conf\.json/, 'sidebarFooter.ts must import tauri.conf.json directly');
+  assert.doesNotMatch(footerSrc, /['"]v0\.1\.0['"]/, 'sidebarFooter.ts must not hardcode app version');
 });
 
 test('ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer', () => {
@@ -230,4 +241,74 @@ test('FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px c
   );
   const compactControlsBody = /function CompactRunControls\([\s\S]*?\n}\n/.exec(turnControlsSrc)?.[0] ?? '';
   assert.match(compactControlsBody, /flex-wrap/, 'CompactRunControls must allow wrapping inside narrow FloatingRunBar');
+});
+
+test('VerificationView has a single live source in VerificationPanel and flows into ChatStreamView via optional prop', () => {
+  const hostSrc = readFileSync(new URL('./useRunHost.ts', import.meta.url), 'utf8');
+  const verificationSrc = readFileSync(new URL('../VerificationPanel.tsx', import.meta.url), 'utf8');
+  const chatStreamSrc = readFileSync(new URL('../chat/ChatStreamView.tsx', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(
+    hostSrc,
+    /useTaskVerificationSummary/,
+    'useRunHost must not keep duplicate useTaskVerificationSummary hook',
+  );
+  assert.doesNotMatch(hostSrc, /['"]verification_view['"]/, 'useRunHost must not invoke verification_view directly');
+  assert.doesNotMatch(hostSrc, /\bverificationView\s*:/, 'RunHost must not expose duplicate verificationView field');
+  assert.match(
+    verificationSrc,
+    /onViewChange\?:\s*\(view:\s*VerificationView \| null\)\s*=>\s*void/,
+    'VerificationPanel must expose optional onViewChange callback prop',
+  );
+  assert.match(
+    verificationSrc,
+    /onViewChangeRef\.current\?\.\(null\)/,
+    'VerificationPanel must publish null upward on unmount',
+  );
+  assert.match(
+    chatStreamSrc,
+    /verificationView\?:\s*VerificationView \| null/,
+    'ChatStreamViewProps must accept optional verificationView prop',
+  );
+  assert.match(
+    chatStreamSrc,
+    /projectVerificationStrip\(verificationView \?\? null,\s*runHost\.selectedTaskId\)/,
+    'ChatStreamView must project verification strip from verificationView prop',
+  );
+});
+
+test('ApprovalCard delegates ended-state display strictly to describeApproval and TraceView renders filter-reconciled detail', () => {
+  const turnControlsSrc = readFileSync(new URL('../chat/ChatTurnControls.tsx', import.meta.url), 'utf8');
+  const traceViewSrc = readFileSync(new URL('../trace/TraceView.tsx', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(
+    turnControlsSrc,
+    /此审批已失效/,
+    'ApprovalCard must not append a duplicate ended-state paragraph that conflates expired/stale/revoked',
+  );
+  assert.doesNotMatch(
+    turnControlsSrc,
+    /approval\.state\.state/,
+    'ApprovalCard JSX must not re-judge approval.state.state; describeApproval is the single source of truth',
+  );
+
+  assert.match(traceViewSrc, /reconcileTraceDetail\(/, 'TraceView must reconcile displayed detail with active filter');
+  assert.match(
+    traceViewSrc,
+    /runHost\.traceActiveDetailRunId/,
+    'TraceRunList must highlight the filter-reconciled traceActiveDetailRunId',
+  );
+  assert.doesNotMatch(
+    traceViewSrc,
+    /detail=\{runHost\.activeDetail\}/,
+    'TraceView must not pass unfiltered runHost.activeDetail directly to TraceDetailPane',
+  );
+
+  const chatModelSrc = readFileSync(new URL('../chat/chatStreamModel.ts', import.meta.url), 'utf8');
+  assert.match(chatModelSrc, /workspaceDirName/, 'chatStreamModel must reuse workspaceDirName from runs/sessionTree');
+  assert.doesNotMatch(
+    chatModelSrc,
+    /workspaceRoot\.split\('\/'\)/,
+    'chatStreamModel must not duplicate inline workspaceDirName path splitting',
+  );
 });

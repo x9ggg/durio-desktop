@@ -273,9 +273,6 @@ export function ApprovalCard({
       <p className="mt-2 text-body">{shown.purpose}</p>
       <Facts facts={shown.facts} />
       <ApprovalActions open={shown.open} savable={shown.savable} onAnswer={answer} />
-      {!shown.open && approval.state.state !== 'approved' && approval.state.state !== 'denied' && (
-        <p className="mt-1.5 text-muted">此审批已失效，不可再操作。</p>
-      )}
       {canRevoke(approval, run.status) ? (
         <Button size="sm" variant="danger" className="mt-2" onClick={revoke}>
           撤销批准（依赖它的在途命令会被停止）

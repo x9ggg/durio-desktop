@@ -15,6 +15,7 @@ export {
   type RunDetailController,
   type RunDetailState,
 } from './runDetailController.ts';
+export { ContextBreakdownView, ToolRecordsList } from './runDisplayParts.tsx';
 export {
   createRunListController,
   INITIAL_RUN_LIST_STATE,
@@ -41,8 +42,19 @@ export {
   type WorkspaceChoiceSlot,
 } from './runSelection.ts';
 export {
+  classifyLiveRun,
+  classifyLiveRunFlags,
+  collectLiveRunFlags,
+  findPauseState,
+  isLiveRun,
+  type LiveRunFlags,
+  type LiveRunStatusDescriptor,
+  type LiveRunStatusKind,
+} from './runStatus.ts';
+export {
   projectSessionTree,
   sessionKey,
+  workspaceDirName,
   type ProjectSessionsInput,
   type SessionStatusBadge,
   type SessionStatusKind,

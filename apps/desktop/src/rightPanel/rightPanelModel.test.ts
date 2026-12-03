@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type {
   AttemptView,
@@ -461,4 +462,89 @@ test('prepareTraceJump locks onto the current Run and clears conflicting trace w
     pinRun: null,
     clearWorkspaceFilter: false,
   });
+});
+
+test('rightPanelModel inspects tool.gitEffects and attemptCost structurally without Chinese string-scraping', () => {
+  const modelSrc = readFileSync(new URL('./rightPanelModel.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(modelSrc, /key === ['"]Git 效果['"]/, 'must not scrape Git 效果 fact keys by Chinese string');
+  assert.doesNotMatch(
+    modelSrc,
+    /line\.startsWith\(['"]价格规则['"]\)/,
+    'must not scrape cost version lines by Chinese prefix',
+  );
+
+  // All ToolGitEffects states: null, unchanged, notCollected, changed (certain vs uncertain).
+  const detail = makeDetail({
+    toolCalls: [
+      makeToolCall({ id: 'tc-none', seq: 1, gitEffects: undefined }),
+      makeToolCall({
+        id: 'tc-unchanged',
+        seq: 2,
+        gitEffects: { state: 'unchanged', startedAt: 1, endedAt: 2 },
+      }),
+      makeToolCall({
+        id: 'tc-not-collected',
+        seq: 3,
+        gitEffects: { state: 'notCollected', detail: '不是 Git 仓库' },
+      }),
+      makeToolCall({
+        id: 'tc-certain',
+        seq: 4,
+        gitEffects: {
+          state: 'changed',
+          attributionUncertain: false,
+          effects: [{ kind: 'newCommit', sha: 'aaaaaaa' }],
+          startedAt: 1,
+          endedAt: 2,
+        },
+      }),
+      makeToolCall({
+        id: 'tc-uncertain',
+        seq: 5,
+        gitEffects: {
+          state: 'changed',
+          attributionUncertain: true,
+          effects: [{ kind: 'newCommit', sha: 'bbbbbbb' }],
+          startedAt: 1,
+          endedAt: 2,
+        },
+      }),
+    ],
+  });
+  const proc = projectProcessTab({ detail, loading: false });
+  assert.deepEqual(proc.toolSteps[0]?.gitEffectBadges, []);
+  assert.deepEqual(proc.toolSteps[1]?.gitEffectBadges, ['该 ToolCall 期间未观察到 Git 变化']);
+  assert.deepEqual(proc.toolSteps[2]?.gitEffectBadges, ['Git 效果未采集：不是 Git 仓库']);
+  assert.deepEqual(proc.toolSteps[3]?.gitEffectBadges, ['发生在该 ToolCall 期间：新提交 aaaaaaa']);
+  assert.deepEqual(proc.toolSteps[4]?.gitEffectBadges, ['发生在该 ToolCall 期间：新提交 bbbbbbb', '归属不确定']);
+
+  // Revised price rule: attempt priced under v1 while v2 exists later -> surfaces both rule version and revision notice.
+  const revisedBook: PriceBook = {
+    rules: [
+      { ...SAMPLE_BOOK.rules[0]!, version: 1, effectiveAt: 1, savedAt: 100, priceBookRevision: 1 },
+      { ...SAMPLE_BOOK.rules[0]!, version: 2, effectiveAt: 5000, savedAt: 5000, priceBookRevision: 5 },
+    ],
+    rates: [],
+  };
+  const revisedDetail = makeDetail({
+    modelRequests: [
+      {
+        id: 'req-rev',
+        seq: 1,
+        attempts: [makeAttempt({ id: 'att-rev', sentAt: 1010, priceBookRevision: 1 })],
+        sourceToolCallIds: [],
+      },
+      {
+        id: 'req-unknown',
+        seq: 2,
+        attempts: [makeAttempt({ id: 'att-unk', usage: { finalReport: null, snapshot: null, late: null } })],
+        sourceToolCallIds: [],
+      },
+    ],
+  });
+  const usage = projectUsageTab({ detail: revisedDetail, loading: false, book: revisedBook });
+  assert.equal(usage.requests[0]?.costVersionLines.length, 2);
+  assert.match(usage.requests[0]?.costVersionLines[0] ?? '', /^价格规则 v1（/);
+  assert.equal(usage.requests[0]?.costVersionLines[1], '此后价格已修订为 v2，未重估');
+  assert.deepEqual(usage.requests[1]?.costVersionLines, []);
 });

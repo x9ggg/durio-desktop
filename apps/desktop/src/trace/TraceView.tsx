@@ -26,7 +26,7 @@ import { runRow, turnText } from '../runView.ts';
 import { TraceExportButton } from '../TraceExportButton.tsx';
 import { Button, EmptyState, StatTile, StatTileGroup, Tag } from '../ui/index.ts';
 import { TraceDetailPane } from './TraceDetailPane.tsx';
-import { describeTraceCleanupScope, projectTraceOverview } from './traceViewModel.ts';
+import { describeTraceCleanupScope, projectTraceOverview, reconcileTraceDetail } from './traceViewModel.ts';
 
 export type TraceViewProps = {
   runHost: RunHost;
@@ -255,7 +255,12 @@ function TraceRunList({ runHost }: { runHost: RunHost }) {
           {runHost.traceRuns.map((run) => (
             <TraceRunRow
               key={run.id}
-              row={runRow(run, runHost.live[run.id], run.id === runHost.activeDetailRunId, runHost.showWorkspaceBadge)}
+              row={runRow(
+                run,
+                runHost.live[run.id],
+                run.id === runHost.traceActiveDetailRunId,
+                runHost.showWorkspaceBadge,
+              )}
               run={run}
               picked={isPicked(runHost.tracePick, run)}
               onPick={() => runHost.setTracePick((current) => togglePick(current, run.id))}
@@ -277,6 +282,11 @@ function TraceRunList({ runHost }: { runHost: RunHost }) {
 
 export function TraceView({ runHost }: TraceViewProps) {
   const rulesWorkspaceId = runHost.traceWorkspaceFilter ?? runHost.targetWorkspace?.workspace.id;
+  const traceDetail = reconcileTraceDetail(
+    runHost.traceActiveDetail,
+    runHost.traceActiveDetailRunId,
+    runHost.traceWorkspaceFilter,
+  );
 
   return (
     <section className="du-trace-root" aria-label="独立追踪视图">
@@ -286,9 +296,9 @@ export function TraceView({ runHost }: TraceViewProps) {
       </div>
 
       <TraceDetailPane
-        detail={runHost.activeDetail}
-        loading={runHost.detailLoading}
-        error={runHost.detailError}
+        detail={traceDetail}
+        loading={runHost.traceDetailLoading}
+        error={runHost.traceDetailError}
         revision={runHost.revision}
         book={runHost.priceBookState.book}
         bookError={runHost.priceBookState.error}

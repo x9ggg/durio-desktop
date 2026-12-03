@@ -17,7 +17,6 @@ import {
   type RunPage,
   type RunReadiness,
   type RunSummary,
-  type VerificationView,
   type WorkspaceView,
 } from '@durio/protocol';
 import { selectedReviewSession, type ReviewSession } from '../gitChangesView.ts';
@@ -105,6 +104,10 @@ export type RunHost = {
   activeDetail: RunDetail | undefined;
   detailLoading: boolean;
   detailError: string | undefined;
+  traceActiveDetailRunId: string | undefined;
+  traceActiveDetail: RunDetail | undefined;
+  traceDetailLoading: boolean;
+  traceDetailError: string | undefined;
   selectedTaskId: string | null;
   taskRuns: RunSummary[];
   reviewSession: ReviewSession;
@@ -121,9 +124,8 @@ export type RunHost = {
   instructionsError: string | undefined;
   toggleWorkspaceInstructions: (workspaceId: string, enabled: boolean) => Promise<void>;
 
-  /** 价格表、验证摘要与 ToolCall 跳转焦点。 */
+  /** 价格表与 ToolCall 跳转焦点。 */
   priceBookState: PriceBookState;
-  verificationView: VerificationView | null;
   focusedToolCallId: string | undefined;
   focusToolCallSeq: number;
   pendingAccepted: RunSummary | null;
@@ -279,7 +281,11 @@ function useScopedRunList(scopeKey: string | undefined, revision: number) {
   useEffect(() => () => controller.cancel(), [controller]);
 
   const loadMore = useCallback(() => controller.loadMore(), [controller]);
-  return { state, loadMore };
+  const scopedState = useMemo(
+    () => (state.scopeKey === scopeKey ? state : { ...INITIAL_RUN_LIST_STATE, scopeKey }),
+    [state, scopeKey],
+  );
+  return { state: scopedState, loadMore };
 }
 
 /** 单个活跃 Run 的详情 Hook（零 N+1，切项目与进入新会话空白态当帧清空）。 */
@@ -296,6 +302,30 @@ function useActiveRunDetail(runId: string | undefined, revision: number) {
 
   useEffect(() => () => controller.cancel(), [controller]);
   return state;
+}
+
+/** Trace 视图按 `traceWorkspaceFilter` 协调后的详情 Hook：与主选中一致时零重复读取，筛选排除时独立加载首个可见 Run。 */
+function useReconciledTraceDetail(params: {
+  activeDetailRunId: string | undefined;
+  activeDetail: RunDetail | undefined;
+  detailState: RunDetailState;
+  traceActiveDetailRunId: string | undefined;
+  traceWorkspaceFilter: string | null;
+  revision: number;
+}) {
+  const { activeDetailRunId, activeDetail, detailState, traceActiveDetailRunId, traceWorkspaceFilter, revision } =
+    params;
+  const shareActiveDetail = traceActiveDetailRunId !== undefined && traceActiveDetailRunId === activeDetailRunId;
+  const separateRunId = shareActiveDetail ? undefined : traceActiveDetailRunId;
+  const separateState = useActiveRunDetail(separateRunId, revision);
+  const rawDetail = shareActiveDetail ? activeDetail : traceFor(separateState.detail, separateRunId);
+  const detail =
+    rawDetail && (traceWorkspaceFilter === null || rawDetail.run.workspaceId === traceWorkspaceFilter)
+      ? rawDetail
+      : undefined;
+  const loading = shareActiveDetail ? detailState.loading : separateRunId !== undefined ? separateState.loading : false;
+  const error = shareActiveDetail ? detailState.error : separateRunId !== undefined ? separateState.error : undefined;
+  return { detail, loading, error };
 }
 
 /** 当前选中 Task 的全部 Run（按单 Task 读取，切项目隔离错误）。 */
@@ -327,49 +357,6 @@ function useScopedTaskRuns(
   }, [projectId, taskId, revision, onError]);
 
   return state.taskId === taskId ? state.runs : [];
-}
-
-function verificationSummaryScopeKey(
-  projectId: string | undefined,
-  workspaceId: string | undefined,
-  taskId: string | null,
-): string {
-  return taskId ? `${projectId ?? ''}\0${workspaceId ?? ''}\0${taskId}` : '';
-}
-
-/** 对话主流验证摘要条只读快照：随 Task 与 revision 更新，不挂独立文件 watcher 也不创建第二套 VerificationPanel。 */
-function useTaskVerificationSummary(
-  projectId: string | undefined,
-  workspaceId: string | undefined,
-  taskId: string | null,
-  revision: number,
-): VerificationView | null {
-  const scopeKey = verificationSummaryScopeKey(projectId, workspaceId, taskId);
-  const [state, setState] = useState<{ scopeKey: string; view: VerificationView | null }>({
-    scopeKey: '',
-    view: null,
-  });
-
-  useEffect(() => {
-    if (!taskId) {
-      setState({ scopeKey: '', view: null });
-      return;
-    }
-    let active = true;
-    const apply = (view: VerificationView | null) => {
-      if (active) setState({ scopeKey, view });
-    };
-    void invoke<VerificationView | null>('verification_view', {
-      projectId: projectId ?? null,
-      workspaceId: workspaceId ?? null,
-      taskId,
-    }).then(apply, () => apply(null));
-    return () => {
-      active = false;
-    };
-  }, [projectId, workspaceId, taskId, revision, scopeKey]);
-
-  return state.scopeKey === scopeKey ? state.view : null;
 }
 
 function useWorkspaceInstructionsEvent(skipNextSyncRef: React.RefObject<boolean>) {
@@ -700,6 +687,7 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
         projectWorkspaceIds,
         traceScopeId: runScopeId,
         loadedRuns: projectList.state.list.runs,
+        traceRuns: effectiveTraceList.state.list.runs,
       }),
     [
       selectionState,
@@ -708,11 +696,20 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
       projectWorkspaceIds,
       runScopeId,
       projectList.state.list.runs,
+      effectiveTraceList.state.list.runs,
     ],
   );
 
   const detailState = useActiveRunDetail(resolved.activeDetailRunId, revision);
   const activeDetail = traceFor(detailState.detail, resolved.activeDetailRunId);
+  const traceDetailState = useReconciledTraceDetail({
+    activeDetailRunId: resolved.activeDetailRunId,
+    activeDetail,
+    detailState,
+    traceActiveDetailRunId: resolved.traceActiveDetailRunId,
+    traceWorkspaceFilter,
+    revision,
+  });
   const sessionTree = useMemo(
     () =>
       projectSessionTree({
@@ -731,12 +728,6 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
   );
 
   const taskRuns = useScopedTaskRuns(projectId, resolved.selectedTaskId, revision, setHostError);
-  const verificationView = useTaskVerificationSummary(
-    projectId,
-    targetWorkspace?.workspace.id,
-    resolved.selectedTaskId,
-    revision,
-  );
   const reviewSession = useReviewSessionForTask(
     projectId,
     projectWorkspaceIds,
@@ -800,6 +791,10 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
     activeDetail,
     detailLoading: detailState.loading,
     detailError: detailState.error,
+    traceActiveDetailRunId: resolved.traceActiveDetailRunId,
+    traceActiveDetail: traceDetailState.detail,
+    traceDetailLoading: traceDetailState.loading,
+    traceDetailError: traceDetailState.error,
     selectedTaskId: resolved.selectedTaskId,
     taskRuns,
     reviewSession,
@@ -812,7 +807,6 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
     instructionsError: wsInstructions.error,
     toggleWorkspaceInstructions: wsInstructions.toggle,
     priceBookState,
-    verificationView,
     focusedToolCallId: focusToolCall.id,
     focusToolCallSeq: focusToolCall.seq,
     pendingAccepted: resolved.pendingAccepted,

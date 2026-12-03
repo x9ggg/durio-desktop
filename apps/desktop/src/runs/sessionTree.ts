@@ -2,6 +2,9 @@ import type { RunDetail, RunSummary } from '@durio/protocol';
 import { CLEARED } from '../contentCleanupView.ts';
 import { workspaceDirName } from '../projectView.ts';
 import type { StatusDotState } from '../ui/index.ts';
+import { classifyLiveRunFlags, collectLiveRunFlags, type LiveRunFlags, type LiveRunStatusKind } from './runStatus.ts';
+
+export { workspaceDirName };
 
 export type SessionStatusKind =
   'pendingApproval' | 'stopPending' | 'pausing' | 'paused' | 'running' | 'failed' | 'aborted' | 'completed';
@@ -77,10 +80,6 @@ export function sessionKey(projectId: string, sessionId: string): string {
   return `${projectId}\0${sessionId}`;
 }
 
-function isLiveRun(run: RunSummary): boolean {
-  return run.status.state === 'accepted' || run.status.state === 'running';
-}
-
 export function compareRunsLatestFirst(a: RunSummary, b: RunSummary): number {
   if (a.acceptedAt !== b.acceptedAt) return b.acceptedAt - a.acceptedAt;
   if (a.turnSeq !== b.turnSeq) return b.turnSeq - a.turnSeq;
@@ -93,28 +92,18 @@ function hasLoadedPendingApproval(detail: RunDetail | null | undefined, projectI
   return detail.approvals.some((approval) => approval.state.state === 'pending');
 }
 
-function findPauseState(runs: readonly RunSummary[]): 'paused' | 'pausing' | null {
-  if (runs.some((run) => run.pause?.state === 'paused')) return 'paused';
-  if (runs.some((run) => run.pause?.state === 'pausing')) return 'pausing';
-  return null;
+function mapLiveKindToSessionKind(kind: LiveRunStatusKind): SessionStatusKind {
+  return kind === 'unsettledStop' || kind === 'stoppingLive' ? 'stopPending' : kind;
 }
 
 function primaryStatusDescriptor(
   latestRun: RunSummary,
-  flags: {
-    hasPendingApproval: boolean;
-    hasUnsettledStop: boolean;
-    isStoppingLive: boolean;
-    pauseState: 'paused' | 'pausing' | null;
-    hasLiveRun: boolean;
-  },
+  flags: LiveRunFlags,
 ): { kind: SessionStatusKind; dotState: StatusDotState; label: string } {
-  if (flags.hasPendingApproval) return { kind: 'pendingApproval', dotState: 'waiting', label: '待审批' };
-  if (flags.hasUnsettledStop) return { kind: 'stopPending', dotState: 'failed', label: '停止未决' };
-  if (flags.isStoppingLive) return { kind: 'stopPending', dotState: 'running', label: '正在停止' };
-  if (flags.pauseState === 'paused') return { kind: 'paused', dotState: 'idle', label: '已暂停' };
-  if (flags.pauseState === 'pausing') return { kind: 'pausing', dotState: 'running', label: '正在暂停' };
-  if (flags.hasLiveRun) return { kind: 'running', dotState: 'running', label: '运行中' };
+  const live = classifyLiveRunFlags(flags);
+  if (live) {
+    return { kind: mapLiveKindToSessionKind(live.kind), dotState: live.dotState, label: live.label };
+  }
   if (latestRun.status.state === 'failed') return { kind: 'failed', dotState: 'failed', label: '失败' };
   if (latestRun.status.state === 'aborted') return { kind: 'aborted', dotState: 'failed', label: '已中止' };
   return { kind: 'completed', dotState: 'ok', label: '已完成' };
@@ -122,7 +111,7 @@ function primaryStatusDescriptor(
 
 function secondaryStatusLabels(
   primaryKind: SessionStatusKind,
-  flags: { hasUnsettledStop: boolean; isStoppingLive: boolean; pauseState: 'paused' | 'pausing' | null },
+  flags: Pick<LiveRunFlags, 'hasUnsettledStop' | 'isStoppingLive' | 'pauseState'>,
 ): string[] {
   const extra: string[] = [];
   if (primaryKind !== 'stopPending') {
@@ -136,23 +125,14 @@ function secondaryStatusLabels(
 
 function resolveSessionStatus(runs: readonly RunSummary[], hasPendingApproval: boolean): SessionStatusBadge {
   const latestRun = runs[0]!;
-  const hasUnsettledStop = runs.some((run) => run.unsettledProcesses > 0);
-  const isStoppingLive = runs.some((run) => run.stopRequest !== null && isLiveRun(run));
-  const pauseState = findPauseState(runs);
-  const hasLiveRun = runs.some(isLiveRun);
-  const primary = primaryStatusDescriptor(latestRun, {
-    hasPendingApproval,
-    hasUnsettledStop,
-    isStoppingLive,
-    pauseState,
-    hasLiveRun,
-  });
+  const flags = collectLiveRunFlags(runs, hasPendingApproval);
+  const primary = primaryStatusDescriptor(latestRun, flags);
   return {
     ...primary,
     hasPendingApproval,
-    hasUnsettledStop: hasUnsettledStop || isStoppingLive,
-    pauseState,
-    secondaryLabels: secondaryStatusLabels(primary.kind, { hasUnsettledStop, isStoppingLive, pauseState }),
+    hasUnsettledStop: flags.hasUnsettledStop || flags.isStoppingLive,
+    pauseState: flags.pauseState,
+    secondaryLabels: secondaryStatusLabels(primary.kind, flags),
   };
 }
 

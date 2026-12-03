@@ -24,6 +24,7 @@ import { attemptCost, attemptCostLines } from '../costView.ts';
 import { revealFocused } from '../gitOperationLogView.ts';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
 import { Facts } from '../RunsPanel.tsx';
+import { ContextBreakdownView, ToolRecordsList } from '../runs/index.ts';
 import {
   followEarliestRestorable,
   followWorkspaceRules,
@@ -39,17 +40,10 @@ import {
   DOT,
   recordsText,
   requestSources,
-  toolRecordsText,
   traceState,
   usageRows,
 } from '../runView.ts';
-import {
-  contentText,
-  turnContextView,
-  type ContextBreakdown,
-  type ContextRow,
-  type ContextRowMeta,
-} from '../turnContextView.ts';
+import { contentText, turnContextView, type ContextRow, type ContextRowMeta } from '../turnContextView.ts';
 import { Button, EmptyState } from '../ui/index.ts';
 import { TaskUsageCard, UsageCard } from '../UsageCard.tsx';
 import { requestUsage } from '../usageView.ts';
@@ -214,7 +208,7 @@ function TurnContextCard({
         )}
       </div>
       <ErrorLine error={instructionsError} />
-      {view.breakdown.shown && <ContextBreakdownBar breakdown={view.breakdown} />}
+      {view.breakdown.shown && <ContextBreakdownView breakdown={view.breakdown} testId="context-breakdown" />}
       {view.notes.map((note) => (
         <p key={note} className="text-muted">
           {note}
@@ -231,32 +225,6 @@ function TurnContextCard({
           />
         ))}
       </ul>
-    </div>
-  );
-}
-
-function ContextBreakdownBar({ breakdown }: { breakdown: ContextBreakdown }) {
-  return (
-    <div data-testid="context-breakdown" className="mt-2 rounded border border-line bg-raised px-2.5 py-2 text-[11px]">
-      <p className="font-medium text-primary">{breakdown.summaryText}</p>
-      {breakdown.buckets.length > 0 && (
-        <ul className="mt-1.5 flex flex-wrap gap-1.5">
-          {breakdown.buckets.map((bucket) => (
-            <li
-              key={bucket.role}
-              data-role={bucket.role}
-              className="rounded border border-line bg-subtle px-2 py-0.5 text-body"
-            >
-              <span className="font-medium text-primary">{bucket.label}</span>
-              <span className="text-muted">
-                {' '}
-                · {bucket.bytes.toLocaleString('en-US')} 字节 · ≈ {bucket.estimatedTokens.toLocaleString('en-US')}{' '}
-                tokens
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -394,28 +362,7 @@ function ToolCallCard({
         查看完整输出与交给模型的结果
       </button>
       <ErrorLine error={records.error} />
-      <ToolRecordsView records={records.value} tool={tool} requests={requests} />
-    </div>
-  );
-}
-
-function ToolRecordsView({
-  records,
-  tool,
-  requests,
-}: {
-  records?: ToolCallRecords;
-  tool: ToolCallView;
-  requests: ModelRequestView[];
-}) {
-  if (!records) return null;
-  const text = toolRecordsText(records, tool, requests);
-  return (
-    <div className="mt-2 flex flex-col gap-2">
-      <p className="font-medium text-primary">完整输出（宿主记录，stdout／stderr 合并，已脱敏）</p>
-      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.output}</pre>
-      <p className="font-medium text-primary">{text.modelViewTitle}</p>
-      <pre className="max-h-64 overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body">{text.modelView}</pre>
+      <ToolRecordsList records={records.value} tool={tool} requests={requests} />
     </div>
   );
 }
