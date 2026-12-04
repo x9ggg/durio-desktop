@@ -287,9 +287,10 @@ function classifyRunBarState(run: RunSummary, status: LiveRunStatusDescriptor): 
     case 'paused':
     case 'pausing': {
       const paused = pauseLine(run);
+      const resuming = run.pause?.state === 'paused' && run.pause.resuming;
       return {
         state: status.kind,
-        dotState: status.dotState,
+        dotState: resuming ? 'running' : status.dotState,
         label: paused?.label ?? status.label,
         detail: paused?.detail ?? '',
       };

@@ -133,6 +133,7 @@ function CompactRunControls({
           size="sm"
           variant={button.kind === 'resume' ? 'primary' : 'ghost'}
           icon={button.kind === 'resume' ? 'play' : 'pause'}
+          disabled={button.disabled}
           onClick={() => onPress(button)}
         >
           {button.label}
@@ -192,6 +193,7 @@ export function RunControls({
             size="sm"
             variant={button.kind === 'resume' ? 'primary' : 'default'}
             icon={button.kind === 'resume' ? 'play' : 'pause'}
+            disabled={button.disabled}
             onClick={() => press(button)}
           >
             {button.label}

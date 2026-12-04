@@ -855,3 +855,191 @@ test('a relative providerStateDir fails at the adapter stage before creating a s
   assert.ok(last?.type === 'finished' && last.outcome.kind === 'failed' && last.outcome.stage === 'adapter');
   assert.match(last.outcome.detail, /Provider 私有状态目录/);
 });
+
+test('pure text stream paused mid-flight completes naturally without aborting or emitting pausedAtBoundary', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+  const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+  dirs.push(workspaceRoot, providerStateDir);
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({ host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'runEvent') runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+  };
+
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-pure-text',
+      provider: 'pi-sdk',
+      workspaceRoot,
+      providerStateDir,
+      input: 'durio-fake:text-held',
+      context: NO_CONTEXT,
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+        relayToken: KEY,
+        limits: LIMITS,
+      },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    send,
+  );
+
+  // 等待纯模型流已发出首个文本增量（HTTP 响应在途）
+  for (let i = 0; i < 100 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  assert.ok(eventsOf(frames).some((e) => e.type === 'output'));
+
+  runs.handle({ type: 'pauseRun', runId: 'run-pure-text', pauseId: 'p-text', epoch: 1 }, send);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(
+    eventsOf(frames).some((e) => e.type === 'pausedAtBoundary' || e.type === 'finished'),
+    false,
+    'in-flight pure model stream must stay running without premature pausedAtBoundary or abort',
+  );
+
+  await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+  await runs.idle();
+  await fake.close();
+  await host.close();
+
+  const evs = eventsOf(frames);
+  assert.equal(
+    evs.some((e) => e.type === 'pausedAtBoundary'),
+    false,
+    'a pure text stream that finishes the run emits finished rather than pausedAtBoundary',
+  );
+  assert.deepEqual(evs.at(-1), {
+    type: 'finished',
+    outcome: { kind: 'completed', text: 'SYNTHETIC_PURE_TEXT_HELD' },
+  });
+});
+
+test('pauseRun parks before dispatching proposed tool calls, supports replanNote on resume, and unblocks on abort', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+  const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+  dirs.push(workspaceRoot, providerStateDir);
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({ host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+    if (frame.type === 'runEvent') runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+  };
+
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-tool-boundary',
+      provider: 'pi-sdk',
+      workspaceRoot,
+      providerStateDir,
+      input: 'durio-fake:model-held',
+      context: NO_CONTEXT,
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+        relayToken: KEY,
+        limits: LIMITS,
+      },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    send,
+  );
+
+  for (let i = 0; i < 100 && fake.state.requests.length < 1; i++) {
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  assert.equal(fake.state.requests.length, 1);
+
+  runs.handle({ type: 'pauseRun', runId: 'run-tool-boundary', pauseId: 'p-1', epoch: 1 }, send);
+  await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+
+  for (let i = 0; i < 100 && !eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'); i++) {
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  const evsWhilePaused = eventsOf(frames);
+  assert.deepEqual(
+    evsWhilePaused.filter((e) => e.type === 'pausedAtBoundary'),
+    [{ type: 'pausedAtBoundary', pauseId: 'p-1', epoch: 1 }],
+  );
+  assert.equal(
+    evsWhilePaused.some((e) => e.type === 'toolExecRequested'),
+    false,
+    'beforeToolCall parks before sending toolExecRequested to host',
+  );
+
+  // Resume with replanNote: blocks the stale pre-pause tool call and feeds the replan note back to the model.
+  runs.handle(
+    {
+      type: 'resumeRun',
+      runId: 'run-tool-boundary',
+      pauseId: 'p-1',
+      nextEpoch: 2,
+      replanNote: 'SYNTHETIC_DISK_CHANGED: durio-marker.txt',
+    },
+    send,
+  );
+
+  for (let i = 0; i < 100 && fake.state.requests.length < 2; i++) {
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  assert.equal(fake.state.requests.length, 2, 'blocked stale tool call returns replan reason to next model request');
+  assert.match(fake.state.requests[1]!.body, /SYNTHETIC_DISK_CHANGED: durio-marker\.txt/);
+  assert.equal(
+    eventsOf(frames).some((e) => e.type === 'toolExecRequested'),
+    false,
+    'stale tool call invalidated by replanNote never reaches host',
+  );
+  await runs.idle();
+
+  // Also verify AbortRun unblocks a run parked at PausedAtBoundary cleanly without hanging.
+  const abortFrames: GatewayFrame[] = [];
+  const abortSend = (frame: GatewayFrame) => {
+    abortFrames.push(frame);
+    if (frame.type === 'runEvent')
+      runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, abortSend);
+  };
+  runs.handle(
+    {
+      type: 'startRun',
+      runId: 'run-abort-at-boundary',
+      provider: 'pi-sdk',
+      workspaceRoot,
+      providerStateDir,
+      input: 'durio-fake:model-held',
+      context: NO_CONTEXT,
+      model: {
+        id: 'fake-model',
+        api: 'openai-responses',
+        baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+        relayToken: KEY,
+        limits: LIMITS,
+      },
+      toolOutputToken: OUTPUT_TOKEN,
+    },
+    abortSend,
+  );
+  runs.handle({ type: 'pauseRun', runId: 'run-abort-at-boundary', pauseId: 'p-abort', epoch: 1 }, abortSend);
+  for (let i = 0; i < 100 && !eventsOf(abortFrames).some((e) => e.type === 'pausedAtBoundary'); i++) {
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  assert.ok(eventsOf(abortFrames).some((e) => e.type === 'pausedAtBoundary'));
+  runs.handle({ type: 'abortRun', runId: 'run-abort-at-boundary', reason: 'user stop' }, abortSend);
+  await runs.idle();
+  assert.deepEqual(eventsOf(abortFrames).at(-1), {
+    type: 'finished',
+    outcome: { kind: 'aborted', partialText: '' },
+  });
+
+  await fake.close();
+  await host.close();
+});

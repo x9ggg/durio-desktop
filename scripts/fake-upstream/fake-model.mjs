@@ -403,6 +403,37 @@ export const TOOL_SCENARIOS = {
     reply: 'SYNTHETIC_HELD_MODEL_REPLY',
     held: true,
   },
+  // 票 172：先写一个文件并等 durio-go 放行，暂停结算释锁并恢复后若收到重规划提示再写第二个文件建新批次。
+  'pause-two-batches': {
+    command:
+      'echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; ' +
+      'echo batch1 > durio-batch1.txt; echo SYNTHETIC_BATCH1_DONE',
+    accepts: (output) => output.includes('SYNTHETIC_BATCH1_DONE'),
+    next: 'pause-second-batch',
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'pause-second-batch': {
+    tool: 'write',
+    args: { path: 'durio-batch2.txt', content: 'BATCH2_AFTER_RESUME\n' },
+    accepts: () => true,
+    reply: (output) =>
+      output.includes('Successfully wrote') ? 'SYNTHETIC_TWO_BATCHES_DONE' : `SYNTHETIC_REPLAN_OBSERVED ${output}`,
+  },
+  // 票 172：暂停恢复后在模型流中直接观察到重规划输入再执行新写入（检验 replan_note 注入 + 新 ChangeBatch）。
+  'pause-replan-after-drift': {
+    tool: 'write',
+    args: { path: 'durio-first.txt', content: 'FIRST_BEFORE_PAUSE\n' },
+    accepts: () => true,
+    next: 'pause-replan-second',
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'pause-replan-second': {
+    tool: 'write',
+    args: { path: 'durio-replanned.txt', content: 'REPLANNED_AFTER_DRIFT\n' },
+    accepts: () => true,
+    reply: 'SYNTHETIC_REPLAN_WRITTEN',
+    held: true,
+  },
   // 票 57：声明需要 Workspace 之外的 `../durio-outside`（读写）。读到其中的合成密钥并写入一行；宿主不执行时
   // 工具结果是失败原因，两种结果都被接受，最终回复说明是哪一种。
   'outside-write': {
@@ -514,6 +545,7 @@ export const SCENARIOS = [
   'sse-empty',
   'sse-half',
   'late-usage',
+  'text-held',
 ];
 
 const messageWith = (text) => ({
@@ -670,9 +702,43 @@ function echoStream(res, authorization) {
   }, 30);
 }
 
-function streamReply(res, scenario, authorization) {
+function streamReply(res, scenario, authorization, hold) {
   if (scenario === 'echo-key-stream') return echoStream(res, authorization);
+  if (scenario === 'text-held') return heldTextStream(res, hold);
   return textStream(res, scenario, 'SYNTHETIC_MODEL_REPLY');
+}
+
+/** 票 172：纯模型文本流（零 ToolCall），发出首个增量后停住直到 `/__fake/release`，再自然完成。 */
+async function heldTextStream(res, hold) {
+  const text = 'SYNTHETIC_PURE_TEXT_HELD';
+  const reply = messageWith(text);
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+  const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
+  res.write(frame('response.created', { response: inProgress }));
+  res.write(frame('response.in_progress', { response: { ...inProgress, usage: partialUsage } }));
+  res.write(
+    frame('response.output_item.added', { output_index: 0, item: { ...reply, status: 'in_progress', content: [] } }),
+  );
+  res.write(
+    frame('response.output_text.delta', {
+      item_id: reply.id,
+      output_index: 0,
+      content_index: 0,
+      delta: 'SYNTHETIC_PURE_TEXT_',
+    }),
+  );
+  await hold();
+  res.write(
+    frame('response.output_text.delta', {
+      item_id: reply.id,
+      output_index: 0,
+      content_index: 0,
+      delta: 'HELD',
+    }),
+  );
+  res.write(frame('response.output_item.done', { output_index: 0, item: reply }));
+  res.write(frame('response.completed', { response: completedResponse('text-held', reply) }));
+  res.end();
 }
 
 function textStream(res, scenario, text) {
@@ -752,7 +818,7 @@ function respond(res, request, hold) {
   }
   if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold, body);
   if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));
-  return streamReply(res, scenario, authorization);
+  return void streamReply(res, scenario, authorization, hold);
 }
 
 /**

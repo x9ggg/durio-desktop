@@ -31,7 +31,10 @@ macro_rules! active_terminal_instance_sql {
 macro_rules! unsettled_tool_call_sql {
     () => {
         "(json_extract(c.collection, '$.state') = 'pending'
-          OR (c.state = 'running' AND (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL)))
+          OR (c.state = 'running'
+              AND (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL)
+              AND (NOT EXISTS (SELECT 1 FROM tool_step s WHERE s.tool_call_id = c.id)
+                   OR EXISTS (SELECT 1 FROM tool_step s WHERE s.tool_call_id = c.id AND s.state = 'running'))))
          AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'toolCall' AND p.holder_id = c.id)"
     };
 }
@@ -98,6 +101,18 @@ impl CoreStore {
             &format!("SELECT EXISTS (SELECT 1 FROM ({UNSETTLED_WRITERS}))"),
             [],
             |row| row.get(0),
+        )
+    }
+
+    /// 指定 Run（或来源于它的作业）此刻是否仍有未收束的写入者（票 172 暂停释锁核验）。
+    pub fn run_has_unsettled_writers(&self, run_id: &str) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            &format!(
+                "WITH unsettled_writer(run_id) AS ({UNSETTLED_WRITERS})
+                 SELECT EXISTS (SELECT 1 FROM unsettled_writer WHERE run_id = ?1)"
+            ),
+            [run_id],
+            |r| r.get(0),
         )
     }
 

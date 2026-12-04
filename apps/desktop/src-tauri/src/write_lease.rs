@@ -3,8 +3,9 @@
 //! [`WriteLease`] 协调 Agent 与 Restore 的写入归属。编辑器和文件树的用户磁盘操作只与首次基线扫描互斥，
 //! 可以在其余 Run 期间正常进行。各阶段丢弃即退出并唤醒等待者。外部程序的写入不受此协调约束。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 use durio_platform::DirectoryIdentity;
@@ -38,10 +39,142 @@ impl WriteScope {
 
     /// 两个范围是否实际重叠：同一目录、一个包含另一个（按路径分量比较），或登记身份指向同一个目录
     /// （同一目录经不同路径登记）。不同的登记、别名或嵌套都不产生独立的写入归属。
-    fn overlaps(&self, other: &Self) -> bool {
+    pub(crate) fn overlaps(&self, other: &Self) -> bool {
         self.root.starts_with(&other.root)
             || other.root.starts_with(&self.root)
             || self.identity.is_some() && self.identity == other.identity
+    }
+}
+
+/// 绑定 `(pause_id, epoch)` 的可撤销写入归属预约键（票 172）。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ReservationKey {
+    pub pause_id: String,
+    pub epoch: u64,
+}
+
+/// 预约已被停止或撤权取消。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReservationCancelled;
+
+/// 已排队的写入归属预约句柄：允许同步撤销，确保停止／撤权在获权前或获权同拍到达均令预约失效（票 172）。
+#[derive(Clone)]
+pub struct ReservationHandle {
+    coordinator: Arc<WriteCoordinator>,
+    id: u64,
+    key: ReservationKey,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl ReservationHandle {
+    #[allow(dead_code)]
+    pub fn key(&self) -> &ReservationKey {
+        &self.key
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
+
+    /// 同步取消预约：若仍在队列中则立即移出并唤醒后续等待者；若与获权同拍则置位取消标记供持有人立即退还租约。
+    pub fn cancel(&self) -> bool {
+        let was_active = !self.cancelled.swap(true, Ordering::SeqCst);
+        let left = {
+            let mut queue = unpoisoned(&self.coordinator.queue);
+            queue.reservations.remove(&self.id);
+            queue.waiting.remove(&self.id).is_some()
+        };
+        if left || was_active {
+            self.coordinator.changed.send_replace(());
+        }
+        was_active
+    }
+}
+
+/// `WriteCoordinator::reserve` 的同步结果：无冲突立即取得裸租约，否则同步入队并返回可撤销句柄与等待 Future。
+pub enum ReserveOutcome {
+    Granted(WriteLease),
+    Queued {
+        handle: ReservationHandle,
+        wait: ReservedLease,
+    },
+}
+
+/// 绑定 `(pause_id, epoch)` 的可撤销预约等待 Future；丢弃即退出等待队列。
+pub struct ReservedLease {
+    coordinator: Arc<WriteCoordinator>,
+    id: u64,
+    cancelled: Arc<AtomicBool>,
+    changed: watch::Receiver<()>,
+    settled: bool,
+}
+
+impl ReservedLease {
+    /// 等待取得裸 `WriteLease`；若预约在获权前或获权同拍被取消，返回 `Err(ReservationCancelled)` 且绝不占用租约。
+    pub async fn wait(mut self) -> Result<WriteLease, ReservationCancelled> {
+        loop {
+            match self.try_claim() {
+                Some(result) => {
+                    self.settled = true;
+                    return result;
+                }
+                None => {
+                    let _ = self.changed.changed().await;
+                }
+            }
+        }
+    }
+
+    /// 单次非阻塞核对（供确定性单元测试与 `wait` 共用）。
+    pub fn try_claim(&mut self) -> Option<Result<WriteLease, ReservationCancelled>> {
+        let mut queue = unpoisoned(&self.coordinator.queue);
+        if self.cancelled.load(Ordering::SeqCst) || !queue.reservations.contains_key(&self.id) {
+            queue.reservations.remove(&self.id);
+            let left = queue.waiting.remove(&self.id).is_some();
+            drop(queue);
+            if left {
+                self.coordinator.changed.send_replace(());
+            }
+            self.settled = true;
+            return Some(Err(ReservationCancelled));
+        }
+        if !queue.grantable(self.id) {
+            return None;
+        }
+        let scope = queue
+            .waiting
+            .remove(&self.id)
+            .expect("未取得的预约在等待表中");
+        queue.reservations.remove(&self.id);
+        // 再次在锁内确认未与取消同拍：若已取消则直接唤醒后续等待者而不进入 held。
+        if self.cancelled.load(Ordering::SeqCst) {
+            drop(queue);
+            self.coordinator.changed.send_replace(());
+            self.settled = true;
+            return Some(Err(ReservationCancelled));
+        }
+        queue.held.insert(self.id, scope);
+        self.settled = true;
+        Some(Ok(WriteLease {
+            coordinator: self.coordinator.clone(),
+            id: self.id,
+        }))
+    }
+}
+
+impl Drop for ReservedLease {
+    fn drop(&mut self) {
+        if self.settled {
+            return;
+        }
+        let left = {
+            let mut queue = unpoisoned(&self.coordinator.queue);
+            queue.reservations.remove(&self.id);
+            queue.waiting.remove(&self.id).is_some()
+        };
+        if left {
+            self.coordinator.changed.send_replace(());
+        }
     }
 }
 
@@ -52,6 +185,8 @@ struct Queue {
     held: BTreeMap<u64, WriteScope>,
     /// 等待中的申请，按申请序号（即申请顺序）。
     waiting: BTreeMap<u64, WriteScope>,
+    /// 仍有效的可撤销预约（按申请序号）。
+    reservations: HashMap<u64, ReservationKey>,
     publishing: BTreeMap<u64, WriteScope>,
     /// 等待已有用户写入的扫描也在这里，新的重叠发布等扫描退出。
     capturing: BTreeMap<u64, WriteScope>,
@@ -127,6 +262,42 @@ impl WriteCoordinator {
                 let _ = changed.changed().await;
             }
         }
+    }
+
+    /// 同步创建绑定 `(pause_id, epoch)` 的可撤销写入归属预约（票 172）：
+    /// - 无冲突时立即返回裸 `WriteLease`；
+    /// - 存在重叠占用时同步按 FIFO 排进等待队列，返回 `ReservationHandle`（供 `stop`/`revoke` 同步取消）与等待对象，
+    ///   不阻塞 Tauri 同步命令线程。
+    pub fn reserve(self: &Arc<Self>, scope: WriteScope, key: ReservationKey) -> ReserveOutcome {
+        let mut queue = unpoisoned(&self.queue);
+        let id = queue.next_id();
+        queue.waiting.insert(id, scope);
+        if queue.grantable(id) {
+            let scope = queue.waiting.remove(&id).expect("刚插入等待表");
+            queue.held.insert(id, scope);
+            return ReserveOutcome::Granted(WriteLease {
+                coordinator: self.clone(),
+                id,
+            });
+        }
+        queue.reservations.insert(id, key.clone());
+        let changed = self.changed.subscribe();
+        drop(queue);
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let handle = ReservationHandle {
+            coordinator: self.clone(),
+            id,
+            key,
+            cancelled: cancelled.clone(),
+        };
+        let wait = ReservedLease {
+            coordinator: self.clone(),
+            id,
+            cancelled,
+            changed,
+            settled: false,
+        };
+        ReserveOutcome::Queued { handle, wait }
     }
 
     /// 用户磁盘操作在阻塞线程取得。与其他用户操作并行，仅等待已申请的重叠基线扫描。

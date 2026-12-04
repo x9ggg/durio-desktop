@@ -597,6 +597,7 @@ fn a_continued_run_reads_back_its_turn_pause_stop_and_unsettled_processes_from_t
         pause_id,
         requested_at,
         paused_at,
+        ..
     }) = paused.pause.as_deref().cloned()
     else {
         panic!("paused: {:?}", paused.pause);

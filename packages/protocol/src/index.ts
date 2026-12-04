@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -207,7 +207,7 @@ access: Array<RequestedAccess>,
 /**
  * 模型给出的用途说明，只作展示，不构成授权。
  */
-purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, } | { "type": "ruleInjectionSettled", callId: string, delivered: boolean, };
+purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, } | { "type": "ruleInjectionSettled", callId: string, delivered: boolean, } | { "type": "pausedAtBoundary", pauseId: string, epoch: number, };
 
 /**
  * Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
@@ -294,7 +294,7 @@ model: RunModel,
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
-toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "pauseRun", runId: string, pauseId: string, epoch: number, } | { "type": "resumeRun", runId: string, pauseId: string, nextEpoch: number, replanNote?: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
 
 /**
  * 宿主为一个 Run 准备的上下文（票 60、票 22「说明文件」）。全部内容由宿主读取并已记录；Gateway 只把它交给
@@ -1636,10 +1636,22 @@ export type RunStopRequest = { requestedAt: number, reason: string, };
 export type StopAnswer = { "kind": "stopping", run: RunSummary, } | { "kind": "repeated", run: RunSummary, } | { "kind": "ended", run: RunSummary, };
 
 /**
- * Run 的暂停（票 58、票 10「暂停、停止与控制范围」）。暂停只是不再开启新步骤：命令进程没有被挂起，写入归属与
- * 授权都还在，也不表示 Run 已结束或资源已停止。
+ * Run 的暂停（票 58、票 10「暂停、停止与控制范围」、票 172）。暂停只是不再开启新步骤：到达安全边界并结算批次后释放
+ * 裸 `WriteLease`（有未收束进程、活跃服务／作业或结算失败时保留并注明原因），不表示 Run 已结束或资源已停止。
  */
-export type RunPause = { "state": "pausing", pauseId: string, requestedAt: number, } | { "state": "paused", pauseId: string, requestedAt: number, pausedAt: number, };
+export type RunPause = { "state": "pausing", pauseId: string, requestedAt: number, } | { "state": "paused", pauseId: string, requestedAt: number, pausedAt: number, 
+/**
+ * 已释放 Workspace 写入归属的时刻；仍保留归属或历史记录未记载时为 None（票 172）。
+ */
+leaseReleasedAt: number | null, 
+/**
+ * 仍保留 Workspace 写入归属的原因（如结算失败、未收束进程、活跃服务或可写作业；票 172）。
+ */
+leaseHoldReason: string | null, 
+/**
+ * 用户已请求继续、正在排队重新取得 Workspace 写入归属并核对磁盘变化（票 172）。
+ */
+resuming: boolean, };
 
 /**
  * 用户对 Run 的控制请求（票 58）。
@@ -1711,7 +1723,7 @@ export type QuitPhase = "idle" | "review" | "stopping" | "pending" | "ready" | "
 
 export type QuitResourceKind = "run" | "toolCall" | "modelAttempt" | "terminal" | "backgroundJob" | "gateway" | "supervisor" | "recording";
 
-export type QuitResourceState = "active" | "stopping" | "ended" | "unresolved";
+export type QuitResourceState = "active" | "paused" | "stopping" | "ended" | "unresolved";
 
 export type QuitResource = { kind: QuitResourceKind, id: string, label: string, workspaceRoot: string | null, state: QuitResourceState, detail: string, };
 

@@ -83,7 +83,9 @@ use crate::toolchain::Toolchain;
 use crate::turn_context;
 use crate::verification;
 use crate::workspace_files::RegisteredRoot;
-use crate::write_lease::{DiskPhaseLease, WriteCoordinator, WriteLease, WriteScope};
+use crate::write_lease::{
+    DiskPhaseLease, ReservationHandle, WriteCoordinator, WriteLease, WriteScope,
+};
 
 /// 等待中继记下提出该工具调用的响应的上限。
 const PROPOSAL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -278,12 +280,22 @@ pub struct RunManager {
     notify: Notify,
     /// 宿主所在的运行时：停止与收束的后续工作从 Tauri 的同步命令线程发起时也能在这里运行。
     runtime: tokio::runtime::Handle,
-    /// 收束未确认、又没有可核对进程组（身份不明）的命令持有的写入归属：一直保持（票 59）。
-    unsettled: Mutex<Vec<WriteSlot>>,
-    /// 满盘导致批次结算／未封存释放未能落盘时保留的写入归属，避免静默释放破坏未决批次隔离（票 171）。
+    /// 收束未确认、又没有可核对进程组（身份不明）的命令持有的写入归属：一直保持（票 59）；按 Run 归类供暂停释锁核实（票 172）。
+    unsettled: Arc<Mutex<Vec<(String, WriteSlot)>>>,
+    /// 正在异步核对进程组收束的未决命令计数，按 Run（票 172）。
+    settling_processes: Arc<Mutex<HashMap<String, usize>>>,
+    /// 满盘或任意结算失败导致批次结算／未封存释放未能落盘时保留的写入归属，避免静默释放破坏未决批次隔离（票 171、票 172）。
     unsettled_leases: Arc<Mutex<Vec<WriteLease>>>,
     /// 原宿主遗留且身份不足的 writer，按具体对象保留占用；只有可靠的用户裁定能逐项移除。
     recovered_holds: Arc<Mutex<HashMap<crate::store::Holder, Vec<WriteSlot>>>>,
+    /// 测试接缝：排队恢复已取得裸 WriteLease、尚未进入 `commit_resume` 前的同拍停住窗口（票 172）。
+    #[cfg(test)]
+    pub(super) resume_lease_acquired: Mutex<
+        Option<(
+            tokio::sync::oneshot::Sender<()>,
+            tokio::sync::oneshot::Receiver<()>,
+        )>,
+    >,
     /// 确定性交错：用户裁定事务已提交、内存 lease 尚未释放。仅供崩溃/并发验证。
     #[cfg(test)]
     release_committed: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>>,
@@ -364,6 +376,12 @@ struct LiveRun {
     service_id: Option<i64>,
     /// 本 Run 启动时冻结的 `.durio/rules/*.md` 规则快照、独立 32 KiB 预算与并发去重状态机（票 156）。
     rules: Arc<crate::instructions::RunRuleTracker>,
+    /// 本 Run 的单调派发代次（票 172）：暂停边界冻结旧代次，恢复推进至 `epoch + 1`。
+    dispatch_epoch: u64,
+    /// 暂停后排队重新取得裸 `WriteLease` 的可撤销预约句柄（票 172）。
+    resume_reservation: Option<ReservationHandle>,
+    /// 暂停到达边界时捕获的 Workspace 与已批准资源磁盘指纹（票 172），供恢复后重验磁盘变化。
+    pause_snapshot: Option<pause::PauseDiskSnapshot>,
 }
 
 /// 一个执行中 Run 的 Gateway 事件流在宿主侧的位置（票 07、票 19 Q9）：下一个应生效的序号、先到的后续事件，
@@ -453,16 +471,58 @@ impl LiveRun {
 
 type SupervisorSlot = Arc<OnceCell<Result<Arc<Supervisor>, String>>>;
 
-/// 本 Run 打开的 Change Batch 持有的写入归属；None 表示还没有可写入的批次。ToolCall 执行期间也持有它，
-/// Run 结束后归属在最后一个在途命令有结局时才释放。
-type WriteSlot = Arc<tokio::sync::Mutex<Option<HeldBatch>>>;
+/// 结算失败持锁未决的写入归属包装（票 172）：若 Run 在重结成功前结束或停止，析构时把 `WriteLease` 转入
+/// `unsettled_leases`，绝不静默释放给排队者。
+pub(super) struct SettleFailedLease {
+    lease: Option<WriteLease>,
+    unsettled_leases: Arc<Mutex<Vec<WriteLease>>>,
+}
+
+impl SettleFailedLease {
+    pub(super) fn new(lease: WriteLease, unsettled_leases: Arc<Mutex<Vec<WriteLease>>>) -> Self {
+        Self {
+            lease: Some(lease),
+            unsettled_leases,
+        }
+    }
+
+    pub(super) fn take(&mut self) -> Option<WriteLease> {
+        self.lease.take()
+    }
+}
+
+impl Drop for SettleFailedLease {
+    fn drop(&mut self) {
+        if let Some(lease) = self.lease.take() {
+            unpoisoned(&self.unsettled_leases).push(lease);
+        }
+    }
+}
+
+/// 本 Run 的写入归属状态（票 172）：严格区分无归属、裸 `WriteLease`（暂停恢复后、下次实际写入前）、
+/// 开放 `ChangeBatch` 以及批次结算失败持锁未决态。
+#[derive(Default)]
+pub(super) enum WriteState {
+    #[default]
+    None,
+    Bare(WriteLease),
+    Open(HeldBatch),
+    SettleFailed {
+        lease: SettleFailedLease,
+        batch_id: String,
+        detail: String,
+    },
+}
+
+/// 本 Run 的写入归属槽。ToolCall 执行期间也持有它的克隆；Run 结束或暂停结算时由原子状态机收束。
+type WriteSlot = Arc<tokio::sync::Mutex<WriteState>>;
 
 type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
 
 /// 本 Run 打开的、基线完整的批次持有的写入归属。最后一个持有者丢弃它（写入者收束：Run 已结束、在途命令都有了
-/// 结局）时，先捕获并记下批次结果（[`review::record_result`]），再释放写入归属：下一个重叠的写入者看到的是
-/// 结果之后的磁盘。结果记不下来只报告（批次显示为没有结果、不可审阅），不阻止释放。
-struct HeldBatch(Option<Settle>);
+/// 结局）时，先捕获并记下批次结果并标记该批次 `released`（[`review::record_result_and_release_typed`]），
+/// 成功后再释放写入归属；任何结算失败（含写库、盘满、捕获失败）均保留写入归属占用，绝不释放给排队者（票 171、票 172）。
+pub(super) struct HeldBatch(Option<Settle>);
 
 struct Settle {
     completion: Arc<completion::Completion>,
@@ -478,25 +538,23 @@ struct Settle {
 
 impl Settle {
     fn record(self) {
-        let recorded =
-            review::record_result_typed(&self.store, &self.blobs, &self.batch_id, &self.secrets);
+        let recorded = review::record_result_and_release_typed(
+            &self.store,
+            &self.blobs,
+            &self.batch_id,
+            &self.secrets,
+        );
         match recorded {
             Ok(()) => drop(self.lease),
             Err(err) => {
                 let problem = format!(
-                    "Change Batch {} 的结果没有记下：{}",
+                    "Change Batch {} 的结果没有记下，已保留写入归属：{}",
                     self.batch_id, err.detail
                 );
                 eprintln!("[durio] {problem}");
                 self.completion.record_problem(problem);
-                let disk_full = err.kind == crate::storage_gate::StorageErrorKind::DiskFull
-                    || CoreStore::lock(&self.store).is_ok_and(|s| s.storage_full().is_active());
-                if disk_full {
-                    // 满盘导致结算未落盘（含前置工具收束因满盘未落盘的级联未决）：保留写入归属占用，绝不静默释放（票 171）。
-                    unpoisoned(&self.unsettled_leases).push(self.lease);
-                } else {
-                    drop(self.lease);
-                }
+                // 任何结算失败（写库／盘满／捕获失败）均保留写入归属占用，绝不释放给排队者（票 171、票 172）。
+                unpoisoned(&self.unsettled_leases).push(self.lease);
             }
         }
         (self.notify)(UiEvent::RunChanged(RunChanged {
@@ -538,8 +596,8 @@ struct DispatchGate {
     stops: Mutex<HashMap<String, String>>,
     /// 已撤销的补充授权来源（[`source_key`]，票 59）：依赖其中任何一个的 ToolCall 不再交出。
     revoked: Mutex<HashSet<String>>,
-    /// 有未结束暂停的 Run 与该暂停（票 58）；只在派发锁内改变。
-    pauses: Mutex<HashMap<String, String>>,
+    /// 有未结束暂停的 Run 与其派发屏障状态（票 58、票 172）；只在派发锁内改变。
+    pauses: Mutex<HashMap<String, pause::PauseGate>>,
 }
 
 impl DispatchGate {
@@ -575,6 +633,12 @@ struct ToolLife {
     parked: bool,
     /// 文件工具 ToolCall 的步骤进度（票 61）；shell 命令没有。
     file: Option<files::FileCall>,
+    /// 该 ToolCall 收到时的派发代次（票 172）。
+    dispatch_epoch: u64,
+    /// 当前步结果是否已写入核心库、仅停在交还前门禁（票 172）。
+    result_recorded: bool,
+    /// 暂停期间磁盘版本变化导致该暂停前旧调用失效的说明（票 172）。
+    invalidated_by_drift: Option<String>,
 }
 
 impl ToolLife {
@@ -796,9 +860,12 @@ impl RunManager {
             progress: watch::channel(0).0,
             notify: Arc::from(deps.notify),
             runtime: tokio::runtime::Handle::current(),
-            unsettled: Mutex::default(),
+            unsettled: Arc::default(),
+            settling_processes: Arc::default(),
             unsettled_leases: Arc::default(),
             recovered_holds: Arc::default(),
+            #[cfg(test)]
+            resume_lease_acquired: Mutex::new(None),
             #[cfg(test)]
             release_committed: Default::default(),
             #[cfg(test)]
@@ -1278,6 +1345,9 @@ impl RunManager {
                     events: EventStream::new(),
                     service_id: model.upstream().service_id,
                     rules: prepared.rules,
+                    dispatch_epoch: 1,
+                    resume_reservation: None,
+                    pause_snapshot: None,
                 },
             );
             let frame = HostFrame::StartRun {
@@ -1574,12 +1644,33 @@ impl RunManager {
             .filter(|(key, _)| key.0 == run_id)
             .for_each(|(_, tool)| tool.stop(reason));
         unpoisoned(&self.gate.pauses).remove(run_id);
+        self.cancel_resume_reservation(run_id);
         self.close_endpoint(run_id);
         let mut store = self.store()?;
         store
             .request_run_stop(run_id, reason)
             .map(drop)
             .map_err(|e| e.to_string())
+    }
+
+    /// 取消该 Run 仍在排队的恢复 `WriteLease` 预约（票 172）；无论在获权前还是获权同拍到达均令预约立即失效。
+    fn cancel_resume_reservation(&self, run_id: &str) {
+        if let Some(run) = unpoisoned(&self.live).get_mut(run_id)
+            && let Some(handle) = run.resume_reservation.take()
+        {
+            handle.cancel();
+        }
+    }
+
+    /// 取消同一 Workspace 下全部 Run 的排队恢复预约（删除 Workspace 规则时，票 172）。
+    fn cancel_workspace_resume_reservations(&self, workspace_id: &str) {
+        for run in unpoisoned(&self.live).values_mut() {
+            if run.workspace_id == workspace_id
+                && let Some(handle) = run.resume_reservation.take()
+            {
+                handle.cancel();
+            }
+        }
     }
 
     /// 停止生效之后：收束在途读取、唤醒准备中的命令、请 Provider 停止并为它的确认计时；停止请求没能记下时按缺口显示。
@@ -1717,6 +1808,7 @@ impl RunManager {
             tool.sources.push(source.clone());
         }
         self.revoke_source(tools, source);
+        self.cancel_resume_reservation(&target.run_id);
         self.terminals.revoke_approval(approval_id);
     }
 
@@ -1752,6 +1844,7 @@ impl RunManager {
                     Ok(Some(workspace_id)) => {
                         self.quarantine.clear_rule(rule_id);
                         self.revoke_source(&mut tools, rule_source);
+                        self.cancel_workspace_resume_reservations(&workspace_id);
                         Ok(workspace_id)
                     }
                     Ok(None) => Err("规则不存在或已删除".to_owned()),
@@ -1774,6 +1867,7 @@ impl RunManager {
                             }
                         };
                         self.revoke_source(&mut tools, rule_source);
+                        self.cancel_workspace_resume_reservations(&workspace_id);
                         let msg = format!(
                             "规则删除已在内存与派发边界生效并已尝试停止依赖执行{note}，但未能耐久写入核心库或账本：{write_err}"
                         );
@@ -1810,8 +1904,13 @@ impl RunManager {
         })?
     }
 
-    /// 该 Run 仍在执行，没有停止请求或缺口。
+    /// 该 Run 仍在执行，没有停止请求、缺口或活跃暂停（票 66、票 172）。
     fn still_running(&self, run_id: &str) -> Result<(), String> {
+        if unpoisoned(&self.gate.pauses).contains_key(run_id) {
+            return Err(format!(
+                "Run {run_id} 正在暂停或已暂停，派发代次已冻结，暂不能接管服务"
+            ));
+        }
         let running = unpoisoned(&self.live).contains_key(run_id)
             && !unpoisoned(&self.gate.stops).contains_key(run_id)
             && !unpoisoned(&self.gate.gaps).contains_key(run_id);
@@ -2319,6 +2418,9 @@ impl RunManager {
             RunEvent::RuleInjectionSettled { call_id, delivered } => {
                 self.on_rule_injection_settled(run_id, &call_id, delivered);
             }
+            RunEvent::PausedAtBoundary { pause_id, epoch } => {
+                self.on_paused_at_boundary(run_id, &pause_id, epoch);
+            }
             RunEvent::Finished { outcome } if self.is_live(run_id) => {
                 let (status, output) = status_of(outcome, self.relay.take_reply(run_id));
                 self.end_run(run_id, &status, output.as_deref());
@@ -2379,15 +2481,38 @@ impl RunManager {
     fn receive_tool(self: &Arc<Self>, request: ToolRequest) {
         let key = (request.run_id.clone(), request.call_id.clone());
         let mut tools = unpoisoned(&self.gate.tools);
+        if self.pause_epoch_frozen(&request.run_id) {
+            drop(tools);
+            self.reply_tool(
+                request,
+                failed("Run 已在安全边界暂停，派发代次已冻结，未执行迟到的工具调用"),
+                false,
+            );
+            return;
+        }
+        let epoch = unpoisoned(&self.live)
+            .get(&request.run_id)
+            .map_or(1, |run| run.dispatch_epoch);
         let accepted = match request.file.as_ref().filter(|f| f.step > 0) {
             None => match tools.entry(key) {
                 std::collections::hash_map::Entry::Vacant(slot) => {
-                    slot.insert(ToolLife::default());
+                    slot.insert(ToolLife {
+                        dispatch_epoch: epoch,
+                        ..Default::default()
+                    });
                     Some(true)
                 }
                 std::collections::hash_map::Entry::Occupied(_) => Some(false),
             },
-            Some(step) => tools.get_mut(&key).map(|tool| tool.take_step(step)),
+            Some(step) => tools.get_mut(&key).map(|tool| {
+                let ok = tool.take_step(step);
+                if ok {
+                    tool.dispatch_epoch = epoch;
+                    tool.result_recorded = false;
+                    tool.invalidated_by_drift = None;
+                }
+                ok
+            }),
         };
         drop(tools);
         match accepted {
@@ -2502,10 +2627,13 @@ impl RunManager {
 
     /// Trace 或 Run 状态无法可靠记录：记下缺口、关闭中继端点、请 Provider 停止该 Run，不继续无记录运行。
     fn stop_for_gap(&self, run_id: &str, detail: &str) {
-        self.gate.revoke_for_gap(run_id, detail);
-        if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
-            run.end_reads();
-        }
+        self.gate.locked(|| {
+            unpoisoned(&self.gate.gaps).insert(run_id.to_owned(), detail.to_owned());
+            self.cancel_resume_reservation(run_id);
+            if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
+                run.end_reads();
+            }
+        });
         self.wake_tools();
         self.close_endpoint(run_id);
         let abort = HostFrame::AbortRun {
@@ -2543,6 +2671,9 @@ impl RunManager {
         if let Some(run) = &mut run {
             run.end_reads();
             run.rules.release_all();
+            if let Some(handle) = run.resume_reservation.take() {
+                handle.cancel();
+            }
         }
         let in_flight = {
             let mut tools = unpoisoned(&self.gate.tools);
@@ -2812,8 +2943,11 @@ impl RunManager {
         }
     }
 
-    /// 本 Run 的写入归属，不另取（不写入的步骤沿用它）。
+    /// 本 Run 的写入归属，不另取（不写入的步骤沿用它）；暂停代次已冻结时拒绝克隆写入槽（票 172）。
     fn run_write_slot(&self, run_id: &str) -> Result<WriteSlot, ToolExecResult> {
+        if self.pause_epoch_frozen(run_id) {
+            return Err(failed("Run 已在安全边界暂停，派发代次已冻结，命令未执行"));
+        }
         unpoisoned(&self.live)
             .get(run_id)
             .map(|run| run.write.clone())
@@ -3179,8 +3313,8 @@ impl RunManager {
         self.writes.clone()
     }
 
-    /// 首次受管写入前（票 53）：取得 Workspace 写入归属，登记 Change Batch 并捕获写入前基线；基线完整才允许
-    /// 写入。本 Run 已有打开的批次时沿用（不等自己）。排队期间 ToolCall 被取消或 Run 停止即退出队列，命令不执行。
+    /// 首次受管写入前（票 53、票 172）：取得 Workspace 写入归属（若暂停恢复后已持裸 `WriteLease` 则原地升级，
+    /// 不二次排队自锁），登记 Change Batch 并捕获写入前基线；基线完整才允许写入。
     async fn write_batch(
         &self,
         request: &ToolRequest,
@@ -3188,37 +3322,113 @@ impl RunManager {
         redactor: &Redactor,
     ) -> Result<WriteSlot, ToolExecResult> {
         let key = (request.run_id.clone(), request.call_id.clone());
-        let (slot, scope) = {
-            let live = unpoisoned(&self.live);
-            let run = live
-                .get(&request.run_id)
-                .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
-            (run.write.clone(), run.write_scope.clone())
-        };
-        let mut held = slot.lock().await;
-        if held.is_none() {
-            self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
-                .map_err(|why| self.not_started(&key, tool_call_id, redactor, why))?;
-            self.checkpoint_room()
-                .await
-                .map_err(|why| self.not_started(&key, tool_call_id, redactor, why))?;
-            let lease = tokio::select! {
-                lease = self.writes.acquire(scope.clone()) => lease,
-                why = self.until_halted(&key) => {
-                    return Err(self.not_started(&key, tool_call_id, redactor, why));
-                }
-            };
-            *held = Some(
-                self.open_batch(&key, tool_call_id, redactor, &scope, lease)
-                    .await?,
-            );
-        }
-        drop(held);
+        let slot = self.run_write_slot(&request.run_id)?;
+        self.ensure_write_batch(&key, tool_call_id, redactor, &slot)
+            .await?;
         Ok(slot)
     }
 
-    /// 持有写入归属后：两段式登记批次与基线（[`baseline::capture_workspace`]）。基线不完整时释放归属、命令不执行；
-    /// 批次或基线记不下来是必要记录失败，按缺口停止 Run。
+    /// 确保 `slot` 已持有开放 `ChangeBatch`：若当前为暂停恢复后的裸 `WriteLease` 则原地升级打开新批次，
+    /// 若此前批次结算失败持锁未决则明确拒绝写入。
+    pub(super) async fn ensure_write_batch(
+        &self,
+        key: &ToolKey,
+        tool_call_id: &str,
+        redactor: &Redactor,
+        slot: &WriteSlot,
+    ) -> Result<(), ToolExecResult> {
+        let scope = {
+            if self.pause_epoch_frozen(&key.0) {
+                return Err(self.not_started(
+                    key,
+                    tool_call_id,
+                    redactor,
+                    "Run 已在安全边界暂停，派发代次已冻结，命令未执行".into(),
+                ));
+            }
+            let live = unpoisoned(&self.live);
+            let run = live
+                .get(&key.0)
+                .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
+            run.write_scope.clone()
+        };
+        let mut held = tokio::select! {
+            biased;
+            why = self.until_halted(key) => {
+                return Err(self.not_started(key, tool_call_id, redactor, why));
+            }
+            held = slot.lock() => held,
+        };
+        match &mut *held {
+            WriteState::Open(_) => Ok(()),
+            WriteState::SettleFailed {
+                batch_id, detail, ..
+            } => {
+                let why = format!(
+                    "上一改动批次 {batch_id} 结算失败，写入归属保持锁定，命令未执行：{detail}"
+                );
+                Err(self.not_started(key, tool_call_id, redactor, why))
+            }
+            WriteState::Bare(_) => {
+                let WriteState::Bare(lease) = std::mem::replace(&mut *held, WriteState::None)
+                else {
+                    unreachable!();
+                };
+                if let Err(why) =
+                    self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
+                {
+                    *held = WriteState::Bare(lease);
+                    return Err(self.not_started(key, tool_call_id, redactor, why));
+                }
+                if let Err(why) = self.checkpoint_room().await {
+                    *held = WriteState::Bare(lease);
+                    return Err(self.not_started(key, tool_call_id, redactor, why));
+                }
+                match self
+                    .open_batch(key, tool_call_id, redactor, &scope, lease, true)
+                    .await
+                {
+                    Ok(batch) => {
+                        *held = WriteState::Open(batch);
+                        Ok(())
+                    }
+                    Err((refused, returned)) => {
+                        if let Some(lease) = returned {
+                            *held = WriteState::Bare(lease);
+                        }
+                        Err(refused)
+                    }
+                }
+            }
+            WriteState::None => {
+                self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
+                    .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
+                self.checkpoint_room()
+                    .await
+                    .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
+                let lease = tokio::select! {
+                    biased;
+                    why = self.until_halted(key) => {
+                        return Err(self.not_started(key, tool_call_id, redactor, why));
+                    }
+                    lease = self.writes.acquire(scope.clone()) => lease,
+                };
+                match self
+                    .open_batch(key, tool_call_id, redactor, &scope, lease, false)
+                    .await
+                {
+                    Ok(batch) => {
+                        *held = WriteState::Open(batch);
+                        Ok(())
+                    }
+                    Err((refused, _)) => Err(refused),
+                }
+            }
+        }
+    }
+
+    /// 持有写入归属后：两段式登记批次与基线（[`baseline::capture_workspace`]）。基线不完整时拒绝本次命令
+    /// （原本持裸 `WriteLease` 时归还裸租约，否则释放归属）；批次或基线记不下来是必要记录失败，按缺口停止 Run。
     async fn open_batch(
         &self,
         key: &ToolKey,
@@ -3226,52 +3436,69 @@ impl RunManager {
         redactor: &Redactor,
         scope: &WriteScope,
         lease: WriteLease,
-    ) -> Result<HeldBatch, ToolExecResult> {
+        keep_bare_on_refusal: bool,
+    ) -> Result<HeldBatch, (ToolExecResult, Option<WriteLease>)> {
         let run_id = &key.0;
         let unrecorded = |detail: String| {
             let _ = self.not_started(key, tool_call_id, redactor, format!("{detail}，命令未执行"));
-            self.refuse_for_gap(run_id, &detail)
+            (self.refuse_for_gap(run_id, &detail), None)
         };
-        let scan = self
-            .wait_for_baseline_scan(key, scope)
-            .await
-            .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
+        let scan = match self.wait_for_baseline_scan(key, scope).await {
+            Ok(scan) => scan,
+            Err(why) => {
+                return Err((
+                    self.not_started(key, tool_call_id, redactor, why),
+                    keep_bare_on_refusal.then_some(lease),
+                ));
+            }
+        };
         // 动作点复检：新建 Change Batch 登记前再核验空间（票 171）。
-        self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
-            .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
-        let batch = self
+        if let Err(why) =
+            self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
+        {
+            return Err((
+                self.not_started(key, tool_call_id, redactor, why),
+                keep_bare_on_refusal.then_some(lease),
+            ));
+        }
+        let batch = match self
             .store()
             .and_then(|mut s| s.begin_change_batch(run_id).map_err(|e| e.to_string()))
-            .map_err(|e| unrecorded(format!("Change Batch 登记失败：{e}")))?;
+        {
+            Ok(batch) => batch,
+            Err(e) => return Err(unrecorded(format!("Change Batch 登记失败：{e}"))),
+        };
         self.changed(run_id);
-        let captured = self
-            .capture_baseline(scope, redactor, scan)
-            .await
-            .map_err(|e| {
+        let captured = match self.capture_baseline(scope, redactor, scan).await {
+            Ok(captured) => captured,
+            Err(e) => {
                 self.storage_full.observe_io_error(
                     &e,
                     self.area.root(),
                     durio_protocol::app::StorageVolumeRole::AppData,
                     "写入前基线内容保存失败",
                 );
-                unrecorded(format!("写入前基线内容保存失败：{e}"))
-            })?;
-        self.store()
-            .and_then(|mut s| {
-                s.record_baseline(&batch, &scope.registered_root().path, &captured)
-                    .map_err(|e| e.to_string())
-            })
-            .map_err(|e| unrecorded(format!("写入前基线写入失败：{e}")))?;
+                return Err(unrecorded(format!("写入前基线内容保存失败：{e}")));
+            }
+        };
+        if let Err(e) = self.store().and_then(|mut s| {
+            s.record_baseline(&batch, &scope.registered_root().path, &captured)
+                .map_err(|e| e.to_string())
+        }) {
+            return Err(unrecorded(format!("写入前基线写入失败：{e}")));
+        }
         self.changed(run_id);
         if captured.complete() {
             return Ok(HeldBatch(Some(
                 self.batch_owner(run_id, batch, redactor, lease),
             )));
         }
-        drop(lease);
         let gaps = captured.gaps.len();
         let detail = format!("写入前基线不完整（{gaps} 项未能保护），未开始写入，命令未执行");
-        Err(self.not_started(key, tool_call_id, redactor, detail))
+        Err((
+            self.not_started(key, tool_call_id, redactor, detail),
+            keep_bare_on_refusal.then_some(lease),
+        ))
     }
 
     /// 新的写入批次登记之前（票 127）：检查点占用超过上限时先清理可以安全清理的，仍超过就不开始写入。
@@ -3593,6 +3820,12 @@ impl RunManager {
                 if self.pause_holds(&key.0) {
                     return Err(Undispatched::Paused);
                 }
+                if let Some(drift) = tools
+                    .get(key)
+                    .and_then(|tool| tool.invalidated_by_drift.clone())
+                {
+                    return Err(Undispatched::Halted(drift));
+                }
                 #[cfg(test)]
                 if let Some(checked) = self.dispatch_checked.get() {
                     checked(key);
@@ -3658,6 +3891,18 @@ impl RunManager {
                 Err(Undispatched::Halted(why)) => why,
                 Err(Undispatched::Paused) => {
                     let Err(why) = self.until_resumed(&key).await else {
+                        if services::writes(request)
+                            && let Err(refused) = self
+                                .ensure_write_batch(
+                                    &key,
+                                    &prepared.tool_call_id,
+                                    &prepared.redactor,
+                                    &prepared.write,
+                                )
+                                .await
+                        {
+                            return refused;
+                        }
                         continue;
                     };
                     why
@@ -3676,6 +3921,9 @@ impl RunManager {
         outcome: impl Future<Output = ExecOutcome>,
     ) -> ToolExecResult {
         let outcome = outcome.await;
+        if let Some(tool) = unpoisoned(&self.gate.tools).get_mut(key) {
+            tool.exec = None;
+        }
         let process = process_of(&outcome);
         let (end, output) = tool_state(outcome);
         let checked = check.map(|check| (check, execution_of(&end)));
@@ -3807,9 +4055,15 @@ impl RunManager {
     /// 释放。没有可核对的进程组（身份不明）时一直保持。只观察、不发信号：组号可能已被复用。
     fn hold_until_settled(&self, pending: Unsettled, write: WriteSlot) {
         let Some(group) = pending.group else {
-            return unpoisoned(&self.unsettled).push(write);
+            return unpoisoned(&self.unsettled).push((pending.run_id, write));
         };
+        *unpoisoned(&self.settling_processes)
+            .entry(pending.run_id.clone())
+            .or_default() += 1;
         let (store, notify) = (self.store.clone(), self.notify.clone());
+        let settling = self.settling_processes.clone();
+        let unsettled = self.unsettled.clone();
+        let completion = self.completion.clone();
         let observe = self.runtime.spawn(async move {
             let platform = durio_platform::current();
             while !durio_platform::running_members(&platform, group).is_ok_and(|r| r.is_empty()) {
@@ -3820,15 +4074,35 @@ impl RunManager {
             };
             let recorded = CoreStore::lock(&store).and_then(|mut s| {
                 s.settle_tool_collection(&pending.tool_call_id, &settled)
-                    .map_err(|e| e.to_string())
+                    .map_err(|e| {
+                        s.storage_full().observe_sqlite_error(
+                            None,
+                            &e,
+                            "ToolCall 收束结果写入失败",
+                        );
+                        e.to_string()
+                    })
             });
             if let Err(e) = recorded {
-                eprintln!(
-                    "[durio] ToolCall {} 的收束结果没能记下：{e}",
+                let problem = format!(
+                    "ToolCall {} 的收束结果没能记下，写入归属继续保留：{e}",
                     pending.tool_call_id
                 );
+                eprintln!("[durio] {problem}");
+                completion.record_problem(problem);
+                unpoisoned(&unsettled).push((pending.run_id.clone(), write));
+            } else {
+                drop(write);
             }
-            drop(write);
+            {
+                let mut counts = unpoisoned(&settling);
+                if let Some(count) = counts.get_mut(&pending.run_id) {
+                    *count = count.saturating_sub(1);
+                    if *count == 0 {
+                        counts.remove(&pending.run_id);
+                    }
+                }
+            }
             notify(UiEvent::RunChanged(RunChanged {
                 run_id: pending.run_id,
             }));
@@ -4056,6 +4330,25 @@ impl RunManager {
             && let Some(gap) = unpoisoned(&self.gate.gaps).get(&run.id)
         {
             run.trace_gap = Some(format!("{gap}（缺口本身未能写入核心库）"));
+        }
+        if let Some(durio_protocol::app::RunPause::Paused {
+            lease_hold_reason,
+            resuming,
+            ..
+        }) = run.pause.as_deref_mut()
+        {
+            *resuming = unpoisoned(&self.live).get(&run.id).is_some_and(|live| {
+                live.resume_reservation
+                    .as_ref()
+                    .is_some_and(|h| !h.is_cancelled())
+            });
+            if lease_hold_reason.is_none()
+                && let Some(reason) = unpoisoned(&self.gate.pauses)
+                    .get(&run.id)
+                    .and_then(|gate| gate.lease_hold_reason.clone())
+            {
+                *lease_hold_reason = Some(reason);
+            }
         }
         run
     }

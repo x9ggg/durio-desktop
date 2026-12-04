@@ -289,10 +289,15 @@ pub(crate) struct Shared {
     exchanges: Mutex<Tasks>,
 }
 
-/// 一个开放的 Run：token 与受理时冻结的上游（票 70）。
+/// 一个开放的 Run：token、受理时冻结的上游（票 70）与派发代次屏障状态（票 172）。
 pub(crate) struct Grant {
     token: String,
     upstream: Upstream,
+    dispatch_epoch: u64,
+    /// 已受理暂停正在收束当前代次：立刻禁止重试发送，但允许竞态在途的当前代次首发请求自然完成，避免 HTTP 误杀原 Run。
+    pausing_epoch: Option<u64>,
+    /// 已确认到达安全边界的冻结代次：拒绝该代次或旧代次的任何新发送与重试。
+    frozen_epoch: Option<u64>,
 }
 
 type Body = BoxBody<Bytes, std::io::Error>;
@@ -301,6 +306,8 @@ type Body = BoxBody<Bytes, std::io::Error>;
 enum Unsent {
     /// 最终发送判定时端点已关闭（Run 已停止或已结束）：不是记录缺口。
     Closed,
+    /// 最终发送判定时派发代次已冻结或过期（暂停边界后或旧代次重试，票 172）：不是记录缺口。
+    EpochFrozen(&'static str),
     /// 最终发送判定时服务已停用、撤权或删除（票 70）：不是记录缺口。
     Refused(&'static str),
     /// 冻结的凭证引用读不到当前有效材料。
@@ -356,9 +363,42 @@ impl Relay {
             Grant {
                 token: token.clone(),
                 upstream,
+                dispatch_epoch: 1,
+                pausing_epoch: None,
+                frozen_epoch: None,
             },
         );
         token
+    }
+
+    /// 暂停受理时冻结当前 `dispatch_epoch` 的重试发送（不以 HTTP 错误打断竞态在途的当前代次首发请求；票 172）。
+    pub fn freeze_pause_retries(&self, run_id: &str, epoch: u64) {
+        if let Some(grant) = self.shared.grants().get_mut(run_id)
+            && grant.dispatch_epoch == epoch
+        {
+            grant.pausing_epoch = Some(epoch);
+        }
+    }
+
+    /// 暂停已到达安全边界后彻底冻结 `epoch`：任何该代次或旧代次的新模型发送与重试均被拦截（票 172）。
+    pub fn freeze_at_boundary(&self, run_id: &str, epoch: u64) {
+        if let Some(grant) = self.shared.grants().get_mut(run_id)
+            && grant.dispatch_epoch == epoch
+        {
+            grant.pausing_epoch = Some(epoch);
+            grant.frozen_epoch = Some(epoch);
+        }
+    }
+
+    /// 恢复生效后推进 `dispatch_epoch` 并解冻新代次的发送资格（票 172）。
+    pub fn advance_epoch(&self, run_id: &str, next_epoch: u64) {
+        if let Some(grant) = self.shared.grants().get_mut(run_id)
+            && next_epoch > grant.dispatch_epoch
+        {
+            grant.dispatch_epoch = next_epoch;
+            grant.pausing_epoch = None;
+            grant.frozen_epoch = None;
+        }
     }
 
     /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
@@ -602,10 +642,11 @@ impl Shared {
     ) -> Response<Body> {
         #[cfg(test)]
         self.seam(SendSeam::BeforeDecision, &run_id);
-        let (model_request_id, attempt) = match self.first_attempt(&run_id, &permit, &outgoing) {
-            Ok(admitted) => admitted,
-            Err(unsent) => return self.unsent(&run_id, unsent),
-        };
+        let (model_request_id, epoch, attempt) =
+            match self.first_attempt(&run_id, &permit, &outgoing) {
+                Ok(admitted) => admitted,
+                Err(unsent) => return self.unsent(&run_id, unsent),
+            };
         #[cfg(test)]
         self.seam(SendSeam::AfterDecision, &run_id);
         let call = Call {
@@ -613,6 +654,7 @@ impl Shared {
             run_id,
             token: permit.token,
             model_request_id,
+            epoch,
             upstream: permit.upstream,
             started: std::time::Instant::now(),
             #[cfg(test)]
@@ -626,7 +668,7 @@ impl Shared {
         run_id: &str,
         permit: &AdmittedRequest,
         outgoing: &Outgoing,
-    ) -> Result<(String, Attempt), Unsent> {
+    ) -> Result<(String, u64, Attempt), Unsent> {
         let prepared = self.credential(&permit.upstream)?;
         #[cfg(test)]
         self.seam(SendSeam::AfterCredentialRead, run_id);
@@ -634,7 +676,7 @@ impl Shared {
             .with_current(|credential| {
                 let (redactor, provider) = self.redactors(&permit.token);
                 let record = outgoing.record(&redactor);
-                let ids = self.begin(permit, run_id, &record, &credential)?;
+                let (ids, epoch) = self.begin(permit, run_id, &record, &credential)?;
                 let attempt = Attempt {
                     run_id: run_id.to_owned(),
                     id: ids.attempt_id,
@@ -642,7 +684,7 @@ impl Shared {
                     outgoing: provider,
                     credential,
                 };
-                Ok((ids.model_request_id, attempt))
+                Ok((ids.model_request_id, epoch, attempt))
             })
             .map_err(Unsent::Credential)?
     }
@@ -707,6 +749,11 @@ impl Shared {
                 run_id,
                 StatusCode::CONFLICT,
                 "durio relay: Run 已停止或已结束，请求未发送",
+            ),
+            Unsent::EpochFrozen(reason) => self.reply(
+                run_id,
+                StatusCode::CONFLICT,
+                &format!("durio relay: {reason}，请求未发送"),
             ),
             Unsent::Refused(reason) => self.reply(
                 run_id,
@@ -785,11 +832,12 @@ impl Shared {
                 let (redactor, outgoing) = self.redactors(&call.token);
                 let record = request.record(&redactor);
                 let blob = self.record_request(&record)?;
-                let ids = self.decide(
+                let (ids, _) = self.decide(
                     &call.admission,
                     run_id,
                     &call.upstream,
                     &credential,
+                    Some(call.epoch),
                     |store| store.retry_attempt(&call.model_request_id, &record.path, &blob),
                 )?;
                 Ok(Attempt {
@@ -843,7 +891,7 @@ impl Shared {
         run_id: &str,
         record: &RequestRecord,
         credential: &ObservedCredential,
-    ) -> Result<AttemptIds, Unsent> {
+    ) -> Result<(AttemptIds, u64), Unsent> {
         self.storage_full
             .preflight_app_data()
             .map_err(Unsent::DiskFull)?;
@@ -857,6 +905,7 @@ impl Shared {
             run_id,
             &permit.upstream,
             credential,
+            None,
             |store| store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried),
         )
     }
@@ -888,14 +937,28 @@ impl Shared {
         run_id: &str,
         upstream: &Upstream,
         credential: &ObservedCredential,
+        retry_epoch: Option<u64>,
         register: impl FnOnce(&mut CoreStore) -> Result<AttemptIds, BeginError>,
-    ) -> Result<AttemptIds, Unsent> {
+    ) -> Result<(AttemptIds, u64), Unsent> {
         admission
             .decide(|| {
                 let open = self.grants();
-                if !open.contains_key(run_id) {
+                let Some(grant) = open.get(run_id) else {
                     return Err(Unsent::Closed);
+                };
+                if let Some(expected_epoch) = retry_epoch {
+                    if grant.dispatch_epoch != expected_epoch
+                        || grant.pausing_epoch.is_some()
+                        || grant.frozen_epoch.is_some()
+                    {
+                        return Err(Unsent::EpochFrozen("Run 派发代次已冻结或变更，禁止重试"));
+                    }
+                } else if grant.frozen_epoch.is_some() {
+                    return Err(Unsent::EpochFrozen(
+                        "Run 已在安全边界暂停，冻结代次拒绝新模型请求",
+                    ));
                 }
+                let epoch = grant.dispatch_epoch;
                 self.storage_full
                     .preflight_app_data()
                     .map_err(Unsent::DiskFull)?;
@@ -922,7 +985,7 @@ impl Shared {
                 self.notify(RelayEvent::Recorded {
                     run_id: run_id.to_owned(),
                 });
-                Ok(ids)
+                Ok((ids, epoch))
             })
             .map_err(|_| Unsent::Refused("应用正在退出"))?
     }
@@ -1193,6 +1256,7 @@ struct Call {
     run_id: String,
     token: String,
     model_request_id: String,
+    epoch: u64,
     upstream: Upstream,
     started: std::time::Instant,
     #[cfg(test)]

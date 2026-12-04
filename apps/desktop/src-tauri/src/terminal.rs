@@ -18,6 +18,7 @@
 //!   它依赖的批准被撤销时停止；Agent 的停止与查看只作用于本 Run 的实例；不在工作台重启（那等于接管，票 66）。
 
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -84,7 +85,24 @@ type LiveTable = Arc<Mutex<HashMap<String, Live>>>;
 type Outputs = Arc<Mutex<HashMap<String, Output>>>;
 /// 实例收束之前一直持有的东西（Run 的开发服务器持有该 Run 的写入归属，票 65）。
 pub type Hold = Box<dyn std::any::Any + Send + Sync>;
-type Kept = Arc<Mutex<Vec<Hold>>>;
+
+/// 收束未确认或持久化失败时继续保留的写入归属记录，保留原归属与范围供暂停释锁核验（票 172）。
+struct KeptHold {
+    run_id: Option<String>,
+    workspace_scope: crate::write_lease::WriteScope,
+    is_background_job: bool,
+    _hold: Hold,
+}
+
+/// 正在异步核对进程组收束的实例元数据（供暂停释锁核验；票 172）。
+struct SettlingMeta {
+    run_id: Option<String>,
+    workspace_scope: crate::write_lease::WriteScope,
+    is_background_job: bool,
+}
+
+type Kept = Arc<Mutex<Vec<KeptHold>>>;
+type SettlingTable = Arc<Mutex<HashMap<String, SettlingMeta>>>;
 
 pub struct Terminals {
     store: Arc<Mutex<CoreStore>>,
@@ -102,6 +120,8 @@ pub struct Terminals {
     outputs: Outputs,
     /// 收束未确认、又没有可核对进程组（身份不明）的实例持有的东西：一直保持。
     kept: Kept,
+    /// 正在轮询核对进程组收束的实例（尚未释放其 `Hold`）。
+    settling: SettlingTable,
     completion: Arc<Mutex<Completion>>,
     #[cfg(test)]
     next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
@@ -139,6 +159,8 @@ struct Live {
     exec_id: u64,
     pty: bool,
     run_id: Option<String>,
+    workspace_scope: crate::write_lease::WriteScope,
+    is_background_job: Arc<AtomicBool>,
     rules: Vec<i64>,
     approvals: Vec<String>,
     /// 收束已启动，即使停止请求无法持久化也不再接受新的交互或接管。
@@ -292,6 +314,7 @@ impl Terminals {
             outputs: Arc::default(),
             checks: Arc::default(),
             kept: Arc::default(),
+            settling: Arc::default(),
             completion: Arc::default(),
             #[cfg(test)]
             next_follow_exit: Mutex::new(None),
@@ -644,8 +667,62 @@ impl Terminals {
             format!("接管记录没能写下，服务仍归属 Run {run_id}、随该 Run 收束：{e}")
         })?;
         entry.run_id = None;
+        entry.is_background_job.store(true, Ordering::SeqCst);
         entry.approvals = granted_by.map(str::to_owned).into_iter().collect();
         Ok(entry.session_id.clone())
+    }
+
+    /// 票 172 暂停释锁核验：若该 Run 仍有未交接的运行中／收束未决服务，或同重叠 `WriteScope` 上存在活跃可写
+    /// `BackgroundJob`，返回保留写入归属的原因；均不存在时为 None。
+    pub(crate) fn pause_write_hold_reason(
+        &self,
+        run_id: &str,
+        scope: &crate::write_lease::WriteScope,
+    ) -> Option<String> {
+        {
+            let live = unpoisoned(&self.live);
+            if live
+                .values()
+                .any(|entry| entry.run_id.as_deref() == Some(run_id))
+            {
+                return Some("本 Run 仍有未交接的运行中开发服务器".into());
+            }
+            if live.values().any(|entry| {
+                entry.is_background_job.load(Ordering::SeqCst)
+                    && entry.workspace_scope.overlaps(scope)
+            }) {
+                return Some("同工作目录仍有活跃可写 Background Job".into());
+            }
+        }
+        {
+            let settling = unpoisoned(&self.settling);
+            if settling
+                .values()
+                .any(|entry| entry.run_id.as_deref() == Some(run_id))
+            {
+                return Some("本 Run 仍有收束核对中的开发服务器".into());
+            }
+            if settling
+                .values()
+                .any(|entry| entry.is_background_job && entry.workspace_scope.overlaps(scope))
+            {
+                return Some("同工作目录仍有收束核对中的可写 Background Job".into());
+            }
+        }
+        let kept = unpoisoned(&self.kept);
+        if kept
+            .iter()
+            .any(|entry| entry.run_id.as_deref() == Some(run_id))
+        {
+            return Some("本 Run 仍有收束未决的开发服务器".into());
+        }
+        if kept
+            .iter()
+            .any(|entry| entry.is_background_job && entry.workspace_scope.overlaps(scope))
+        {
+            return Some("同工作目录仍有收束未决的可写 Background Job".into());
+        }
+        None
     }
 
     /// Run 结束（或停止、Gateway 断开）且没有被接管：按原 Run 收束它仍在运行的服务实例（票 65、票 66 ③）。
@@ -958,6 +1035,13 @@ impl Terminals {
             Starter::User => (None, None),
             Starter::Run { run_id, hold } => (Some(run_id), Some(hold)),
         };
+        let identity = self
+            .store()
+            .ok()
+            .and_then(|s| s.workspace_root(&prepared.workspace_id).ok().flatten())
+            .and_then(|(_, identity)| identity);
+        let workspace_scope = crate::write_lease::WriteScope::new(&prepared.root, identity);
+        let is_background_job = Arc::new(AtomicBool::new(false));
         let instance_id = instance_id.to_owned();
         unpoisoned(&self.outputs).insert(instance_id.clone(), Output::default());
         let live = Live {
@@ -965,7 +1049,9 @@ impl Terminals {
             supervisor,
             exec_id,
             pty: launch.size.is_some(),
-            run_id,
+            run_id: run_id.clone(),
+            workspace_scope: workspace_scope.clone(),
+            is_background_job: is_background_job.clone(),
             rules,
             approvals,
             stopping: None,
@@ -978,11 +1064,15 @@ impl Terminals {
             notify: self.notify.clone(),
             session_id: launch.session_id.to_owned(),
             instance_id,
+            run_id,
+            workspace_scope,
+            is_background_job,
             service: launch
                 .service_port
                 .map(|port| (port, self.checks.clone(), ended.clone())),
             hold: Mutex::new(hold),
             kept: self.kept.clone(),
+            settling: self.settling.clone(),
             completion: self.completion.clone(),
             #[cfg(test)]
             watch_exit: unpoisoned(&self.next_watch_exit).take(),
@@ -1339,11 +1429,15 @@ struct Follow {
     notify: Notify,
     session_id: String,
     instance_id: String,
+    run_id: Option<String>,
+    workspace_scope: crate::write_lease::WriteScope,
+    is_background_job: Arc<AtomicBool>,
     /// 开发服务器：端口、就绪核对结论表与实例结束的信号。
     service: Option<(u16, Checks, watch::Receiver<bool>)>,
     /// 收束确认之前一直持有的东西（Run 的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
     hold: Mutex<Option<Hold>>,
     kept: Kept,
+    settling: SettlingTable,
     completion: Arc<Mutex<Completion>>,
     #[cfg(test)]
     watch_exit: Option<Arc<crate::test_support::ExitTaskState>>,
@@ -1428,16 +1522,32 @@ impl Follow {
         let ended_recorded =
             self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
         let hold = unpoisoned(&self.hold).take();
+        let is_job = self.is_background_job.load(Ordering::SeqCst);
+        let run_id = if is_job { None } else { self.run_id.clone() };
         match (&collection, process) {
             (Some(ProcessCollection::Pending { running, .. }), Some(process)) => {
-                self.settle(process.leader, !running.is_empty(), hold);
+                self.settle(process.leader, !running.is_empty(), hold, run_id, is_job);
             }
             (Some(ProcessCollection::Pending { .. }), None) => {
-                unpoisoned(&self.kept).extend(hold);
+                if let Some(hold) = hold {
+                    unpoisoned(&self.kept).push(KeptHold {
+                        run_id,
+                        workspace_scope: self.workspace_scope.clone(),
+                        is_background_job: is_job,
+                        _hold: hold,
+                    });
+                }
             }
             _ if !ended_recorded => {
                 // 结束结局写入失败（例如满盘）：保留占用不静默释放，供恢复与收束核对（票 171）。
-                unpoisoned(&self.kept).extend(hold);
+                if let Some(hold) = hold {
+                    unpoisoned(&self.kept).push(KeptHold {
+                        run_id,
+                        workspace_scope: self.workspace_scope.clone(),
+                        is_background_job: is_job,
+                        _hold: hold,
+                    });
+                }
             }
             _ => drop(hold),
         }
@@ -1445,11 +1555,28 @@ impl Follow {
 
     /// 收束未确认：按间隔核对进程组，直到组里已没有运行中的成员才记为已收束（身份不明时保持未确认）。
     /// 只观察、不发信号：组号可能已被复用。
-    fn settle(&self, group: u32, forced: bool, hold: Option<Hold>) {
+    fn settle(
+        &self,
+        group: u32,
+        forced: bool,
+        hold: Option<Hold>,
+        run_id: Option<String>,
+        is_background_job: bool,
+    ) {
         let (store, notify) = (self.store.clone(), self.notify.clone());
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
         let completion = self.completion.clone();
         let kept = self.kept.clone();
+        let settling = self.settling.clone();
+        let workspace_scope = self.workspace_scope.clone();
+        unpoisoned(&settling).insert(
+            instance_id.clone(),
+            SettlingMeta {
+                run_id: run_id.clone(),
+                workspace_scope: workspace_scope.clone(),
+                is_background_job,
+            },
+        );
         let task = tokio::spawn(async move {
             let platform = durio_platform::current();
             while !settled(&platform, group) {
@@ -1469,10 +1596,18 @@ impl Follow {
                 eprintln!("[durio] {problem}");
                 unpoisoned(&completion).problems.push(problem);
                 // 落盘失败（例如满盘）时保留写入归属占用，绝不静默释放（票 171）。
-                unpoisoned(&kept).extend(hold);
+                if let Some(hold) = hold {
+                    unpoisoned(&kept).push(KeptHold {
+                        run_id,
+                        workspace_scope,
+                        is_background_job,
+                        _hold: hold,
+                    });
+                }
             } else {
                 drop(hold);
             }
+            unpoisoned(&settling).remove(&instance_id);
             notify(UiEvent::TerminalChanged(TerminalChanged { session_id }));
         });
         unpoisoned(&self.completion).keep(TerminalTask {

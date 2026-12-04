@@ -117,6 +117,13 @@ pub enum RunEvent {
     /// `delivered == true` 时宿主在同一事务内落盘 `turn_context(role = ruleFile, state = sent, ...)`；
     /// `delivered == false`（如 `read` offset 越界报错、输出读取失败、取消或工具报错）时宿主释放规则预留与预算占用，不记 `sent`。
     RuleInjectionSettled { call_id: String, delivered: bool },
+    /// Gateway 已响应 [`HostFrame::PauseRun`] 并在自然安全边界（下一轮模型请求或下一步工具派发前）停住，
+    /// 不再开启新步骤；匹配当前 `(pause_id, epoch)` 时宿主据此确认已暂停（票 172）。
+    PausedAtBoundary {
+        pause_id: String,
+        #[ts(type = "number")]
+        epoch: u64,
+    },
 }
 
 impl RunEvent {
@@ -132,6 +139,7 @@ impl RunEvent {
             RunEvent::ToolExecCancelled { .. } => "toolExecCancelled",
             RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
             RunEvent::RuleInjectionSettled { .. } => "ruleInjectionSettled",
+            RunEvent::PausedAtBoundary { .. } => "pausedAtBoundary",
         }
     }
 }
@@ -339,6 +347,25 @@ pub enum HostFrame {
     AbortRun {
         run_id: String,
         reason: String,
+    },
+    /// 宿主已受理暂停并冻结 `epoch`：请 Gateway 在不中断在途模型响应的前提下，于自然安全边界停住并回发
+    /// [`RunEvent::PausedAtBoundary`]（若该响应直接结束 Run 则正常回发 [`RunEvent::Finished`]；票 172）。
+    PauseRun {
+        run_id: String,
+        pause_id: String,
+        #[ts(type = "number")]
+        epoch: u64,
+    },
+    /// 宿主已重新取得写入归属并重验通过，请 Gateway 解除 `pause_id` 的步边界停顿并以 `next_epoch` 继续；
+    /// 暂停期间磁盘发生变更时携带 `replan_note` 作为显式重新规划上下文（票 172）。
+    ResumeRun {
+        run_id: String,
+        pause_id: String,
+        #[ts(type = "number")]
+        next_epoch: u64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        replan_note: Option<String>,
     },
     /// 宿主对 [`RunEvent::ToolExecRequested`] 的回复；结束事实与完整输出已先写入核心库与 Blob 库。
     /// 重复收到同一请求（例如重连后的重放）时宿主按已记录的结局再回一次，不再执行。
@@ -558,6 +585,10 @@ mod tests {
             RunEvent::RuleInjectionSettled {
                 call_id: call_id(),
                 delivered: true,
+            },
+            RunEvent::PausedAtBoundary {
+                pause_id: "p".into(),
+                epoch: 1,
             },
         ] {
             let wire = serde_json::to_value(&event).unwrap();

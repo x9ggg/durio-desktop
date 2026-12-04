@@ -251,21 +251,21 @@ fn v57_to_v58_migration_preserves_data_and_crash_recovery_marks_unfinished_unkno
     }
 
     let (mut reopened, startup) = CoreStore::open(fx.area.clone()).unwrap();
-    assert_eq!(SCHEMA_VERSION, 58);
-    assert_eq!(reopened.schema_version_for_test(), 58);
+    const { assert!(SCHEMA_VERSION >= 58) };
+    assert_eq!(reopened.schema_version_for_test(), SCHEMA_VERSION);
     assert!(
         matches!(
             startup,
             durio_protocol::app::StoreStartup::Ready {
                 schema: durio_protocol::app::SchemaChange::Upgraded {
                     from: 57,
-                    to: 58,
+                    to,
                     ..
                 },
                 ..
-            }
+            } if to == SCHEMA_VERSION
         ),
-        "expected v57->v58 upgrade: {startup:?}"
+        "expected v57->latest upgrade: {startup:?}"
     );
     assert_eq!(
         reopened.global_instructions().unwrap().content,
