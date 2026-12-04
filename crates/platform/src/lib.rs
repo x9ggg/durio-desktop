@@ -130,6 +130,48 @@ pub trait Platform {
 
     /// ③ 把 `path`（不跟随链接）移到废纸篓，可在访达中恢复；不永久删除（票 22、票 52）。
     fn move_to_trash(&self, path: &Path) -> io::Result<()>;
+
+    /// ① 读取 `path`（或最近存在的上级目录）所在卷的身份与可用空间（macOS `statfs`；票 171）。
+    fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace> {
+        volume_space(path)
+    }
+}
+
+/// 所在卷的身份与可用容量快照（macOS `statfs`；票 171）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VolumeSpace {
+    /// 稳定的卷标识（macOS `f_fsid` 十六进制）；同一已挂载卷上的路径归并至同一标识。
+    pub volume_id: String,
+    /// 卷挂载点路径（如 `/`、`/System/Volumes/Data`、`/Volumes/External`）。
+    pub mount_point: String,
+    /// 非特权用户当前可用字节数（`f_bavail * f_bsize`）。
+    pub available_bytes: u64,
+    /// 卷总容量字节数（`f_blocks * f_bsize`）。
+    pub total_bytes: u64,
+}
+
+/// 卷空间探测接缝：生产走 [`SystemVolumeSpace`]（真实 macOS `statfs`），测试可注入闭包覆盖多卷空间（票 171）。
+pub trait VolumeSpaceProbe: Send + Sync {
+    fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace>;
+}
+
+/// 生产默认探测实现：直接经 macOS `statfs` 查询真实卷空间。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SystemVolumeSpace;
+
+impl VolumeSpaceProbe for SystemVolumeSpace {
+    fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace> {
+        volume_space(path)
+    }
+}
+
+impl<F> VolumeSpaceProbe for F
+where
+    F: Fn(&Path) -> io::Result<VolumeSpace> + Send + Sync,
+{
+    fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace> {
+        self(path)
+    }
 }
 
 /// 目录对象的身份：所在的卷与卷内的对象编号。目录改名、在卷内移动或只改时间等元数据时不变；
@@ -227,6 +269,12 @@ pub fn macos_version() -> io::Result<String> {
 #[cfg(target_os = "macos")]
 pub fn is_excluded_from_backup(path: &Path) -> io::Result<bool> {
     macos::is_excluded_from_backup(path)
+}
+
+/// 查询 `path`（或其最近存在的上级目录）所在卷的标识与可用字节数（macOS `statfs`；票 171）。
+#[cfg(target_os = "macos")]
+pub fn volume_space(path: &Path) -> io::Result<VolumeSpace> {
+    macos::volume_space(path)
 }
 
 /// ④ 凭证库：按服务名与账户名（命名凭证引用）读写一项秘密（票 15、票 21）。只由宿主进程使用；

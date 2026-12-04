@@ -1679,3 +1679,84 @@ fn lifecycle_seal_if_idle_enforces_atomic_admission_closure_and_cannot_be_reopen
     assert!(lifecycle.cancel(&review_id).is_err());
     assert!(lifecycle.enter().is_err());
 }
+
+/// 票 171（P0-2）：完整备份的多卷预检必须独立核验外部备份目标父目录所在卷；
+/// 即使应用数据区卷空间充裕，外部备份卷低于 256 MiB 阈值时也必须直接拒绝、激活全局门禁、
+/// 不留 `.partial` 或备份目录，且用户重新检测解封后绝不自动重放备份。
+#[test]
+fn full_backup_preflight_checks_external_backup_volume_separately_and_blocks_without_creating_partial_dir()
+ {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    let data = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let out_dir = tempfile::tempdir().unwrap();
+    let real_out = out_dir.path().canonicalize().unwrap();
+    let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+    let _store = CoreStore::open(area.clone()).unwrap().0;
+    let blobs = BlobStore::new(area.clone());
+    let protected = ProtectedDirs::new(home.path(), area.root());
+
+    let ext_free = Arc::new(AtomicU64::new(16 * 1024 * 1024));
+    let ext_free_probe = ext_free.clone();
+    let app_root = area.root().to_path_buf();
+    let out_root = real_out.clone();
+    let gate = Arc::new(crate::storage_gate::StorageFullGate::with_probe(
+        area.clone(),
+        Arc::new(move |p: &Path| {
+            if p.starts_with(&out_root) {
+                Ok(durio_platform::VolumeSpace {
+                    volume_id: "fs:external-backup".into(),
+                    mount_point: "/Volumes/ExternalBackup".into(),
+                    available_bytes: ext_free_probe.load(Ordering::SeqCst),
+                    total_bytes: 100 * 1024 * 1024 * 1024,
+                })
+            } else {
+                Ok(durio_platform::VolumeSpace {
+                    volume_id: format!("fs:app:{}", app_root.display()),
+                    mount_point: "/".into(),
+                    available_bytes: 10 * 1024 * 1024 * 1024,
+                    total_bytes: 100 * 1024 * 1024 * 1024,
+                })
+            }
+        }),
+        crate::storage_gate::STORAGE_LOW_FREE_BYTES,
+    ));
+
+    let err = super::create_backup_with_storage_gate(
+        &area,
+        &blobs,
+        &protected,
+        out_dir.path(),
+        "0.1.0",
+        gate.clone(),
+    )
+    .expect_err("low external backup volume must block full backup");
+    assert!(err.contains("磁盘空间不足"), "{err}");
+
+    let snap = gate.snapshot();
+    let state = snap.state.expect("gate must be active");
+    assert_eq!(
+        state.source,
+        durio_protocol::app::StorageFullSource::Preflight
+    );
+    assert_eq!(state.volumes.len(), 1);
+    assert_eq!(
+        state.volumes[0].role,
+        durio_protocol::app::StorageVolumeRole::ExternalBackup
+    );
+    assert!(
+        std::fs::read_dir(&real_out).unwrap().next().is_none(),
+        "preflight refusal must not leave any partial or backup directory"
+    );
+
+    // 恢复外部卷空间后重新检测：门禁清除，但不自动重放先前失败的备份。
+    ext_free.store(4 * 1024 * 1024 * 1024, Ordering::SeqCst);
+    let cleared = gate.recheck();
+    assert!(cleared.state.is_none());
+    assert!(cleared.generation > snap.generation);
+    assert!(
+        std::fs::read_dir(&real_out).unwrap().next().is_none(),
+        "recheck must never auto-replay a previously refused backup"
+    );
+}

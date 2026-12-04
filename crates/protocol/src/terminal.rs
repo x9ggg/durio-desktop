@@ -213,5 +213,12 @@ pub struct TerminalOutput {
 )]
 pub enum TerminalAnswer {
     Accepted,
-    Refused { detail: String },
+    /// 满盘或写库失败时仍已下发停止信号尝试收束进程，但停止请求未落盘（票 171）。
+    AttemptedUnpersisted {
+        detail: String,
+        outcome: crate::app::ControlOutcomeFacts,
+    },
+    Refused {
+        detail: String,
+    },
 }

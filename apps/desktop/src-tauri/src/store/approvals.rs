@@ -91,6 +91,20 @@ impl CoreStore {
         Ok(id)
     }
 
+    /// 查询一条未删除 Workspace 规则所属的 Workspace（只读，供满盘撤权写失败时仍封禁该 Workspace 依赖执行）。
+    pub fn active_workspace_rule_workspace(
+        &self,
+        rule_id: i64,
+    ) -> rusqlite::Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT workspace_id FROM workspace_rule WHERE id = ?1 AND removed_at IS NULL",
+                [rule_id],
+                |r| r.get(0),
+            )
+            .optional()
+    }
+
     /// 审批对应的操作；没有这次审批时为 None。
     pub fn approval_target(&self, approval_id: &str) -> rusqlite::Result<Option<ApprovalTarget>> {
         self.conn
@@ -312,12 +326,14 @@ impl CoreStore {
         Ok(runs)
     }
 
-    /// 该 Run 批准过的资源，按批准。内容已清理的 Run 没有可匹配的资源（裁定 T1b：路径已清掉）。
+    /// 该 Run 批准过的资源，按批准。内容已清理的 Run 没有可匹配的资源（裁定 T1b：路径已清掉）；
+    /// 已进入本地撤权隔离列表的审批立即失效、绝不放行（票 171）。
     pub fn approved_resources(
         &self,
         run_id: &str,
     ) -> rusqlite::Result<Vec<(String, Vec<Resource>)>> {
-        self.conn
+        let rows: Vec<(String, Vec<Resource>)> = self
+            .conn
             .prepare(
                 "SELECT id, resources FROM approval
                  WHERE run_id = ?1 AND state = 'approved' AND revoked_at IS NULL
@@ -326,7 +342,11 @@ impl CoreStore {
                  ORDER BY ended_at, rowid",
             )?
             .query_map([run_id], |r| Ok((r.get(0)?, from_json(r, 1)?)))?
-            .collect()
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(rows
+            .into_iter()
+            .filter(|(id, _)| !self.quarantine.is_approval_revoked(id))
+            .collect())
     }
 
     /// 规则列表：该 Workspace 的规则集版本与仍在的规则，含停用的（按保存顺序）。
@@ -355,7 +375,7 @@ impl CoreStore {
                 |r| r.get(0),
             )
             .optional()?;
-        let rules = self
+        let rules: Vec<SavedRule> = self
             .conn
             .prepare(&format!(
                 "SELECT id, path, action, purpose, approval_id, saved_at, disabled FROM workspace_rule
@@ -363,6 +383,10 @@ impl CoreStore {
             ))?
             .query_map([workspace_id], rule_row)?
             .collect::<rusqlite::Result<_>>()?;
+        let rules = rules
+            .into_iter()
+            .filter(|rule| !self.quarantine.is_rule_revoked(rule.id))
+            .collect();
         Ok((version.unwrap_or(0), rules))
     }
 }

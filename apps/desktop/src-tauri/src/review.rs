@@ -48,29 +48,79 @@ const DIFF_BYTES: usize = 5 * 1024 * 1024;
 pub(crate) const RELOCATION_READ_ONLY_REASON: &str =
     "工作目录已重新定位到不同目录对象，此前捕获的历史批次仅保留只读审阅，不能自动写回恢复";
 
+/// 批次结果记录的结构化失败（保留 `StorageErrorKind`，避免过早字符串化吞掉 `DiskFull`；票 171）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordResultError {
+    pub kind: crate::storage_gate::StorageErrorKind,
+    pub detail: String,
+}
+
+/// 写入者收束后、释放写入归属前：捕获批次结果并记下，同时保留底层存储错误分类并接入 `StorageFullGate`。
+pub fn record_result_typed(
+    store: &Mutex<CoreStore>,
+    blobs: &BlobStore,
+    batch_id: &str,
+    secrets: &Redactor,
+) -> Result<(), RecordResultError> {
+    let (storage_full, pending) = {
+        let locked = CoreStore::lock(store).map_err(|detail| RecordResultError {
+            kind: crate::storage_gate::StorageErrorKind::IoOther,
+            detail,
+        })?;
+        let storage_full = locked.storage_full();
+        let root =
+            pending_result_root_locked(&locked, batch_id).map_err(|detail| RecordResultError {
+                kind: crate::storage_gate::StorageErrorKind::IoOther,
+                detail,
+            })?;
+        (storage_full, root)
+    };
+    let Some(root) = pending else {
+        return Ok(());
+    };
+    let captured = baseline::capture_workspace(&root, secrets, blobs, &|_| {}).map_err(|e| {
+        let kind = storage_full.observe_io_error(
+            &e,
+            storage_full.app_data_root(),
+            durio_protocol::app::StorageVolumeRole::AppData,
+            "批次结果内容保存失败",
+        );
+        RecordResultError {
+            kind,
+            detail: format!("批次结果内容保存失败：{e}"),
+        }
+    })?;
+    let mut locked = CoreStore::lock(store).map_err(|detail| RecordResultError {
+        kind: crate::storage_gate::StorageErrorKind::IoOther,
+        detail,
+    })?;
+    locked
+        .record_batch_result(batch_id, &root.path, &captured)
+        .map(drop)
+        .map_err(|e| {
+            let kind = storage_full.observe_sqlite_error(None, &e, "批次结果没能记下");
+            RecordResultError {
+                kind,
+                detail: format!("批次结果没能记下：{e}"),
+            }
+        })
+}
+
 /// 写入者收束后、释放写入归属前：捕获批次结果并记下。已有持久结果时成功返回，不重新捕获/插入；未决门禁优先。
+#[cfg(test)]
 pub fn record_result(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,
     batch_id: &str,
     secrets: &Redactor,
 ) -> Result<(), String> {
-    let Some(root) = pending_result_root(store, batch_id)? else {
-        return Ok(());
-    };
-    let captured = baseline::capture_workspace(&root, secrets, blobs, &|_| {})
-        .map_err(|e| format!("批次结果内容保存失败：{e}"))?;
-    CoreStore::lock(store)?
-        .record_batch_result(batch_id, &root.path, &captured)
-        .map(drop)
-        .map_err(|e| format!("批次结果没能记下：{e}"))
+    record_result_typed(store, blobs, batch_id, secrets).map_err(|e| e.detail)
 }
 
-fn pending_result_root(
-    store: &Mutex<CoreStore>,
+fn pending_result_root_locked(
+    store: &CoreStore,
     batch_id: &str,
 ) -> Result<Option<RegisteredRoot>, String> {
-    let store = CoreStore::lock(store)?;
     if store
         .batch_has_unsettled_writers(batch_id)
         .map_err(unread)?

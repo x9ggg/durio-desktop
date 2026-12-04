@@ -1146,3 +1146,45 @@ fn a_prepared_quit_without_the_completed_schema_cannot_bypass_abnormal_startup()
         "migration does not invent a completion proof"
     );
 }
+
+/// 票 171（P0-1 回归）：异常退出后 `PRAGMA quick_check` 遭遇底层 I/O 错误（非 `SQLITE_CORRUPT`/`SQLITE_NOTADB`）
+/// 绝不可转为 `StoreStartup::Damaged` 或诱导进入损坏移旁／新建空库恢复流程。
+#[test]
+fn abnormal_restart_quick_check_io_error_is_never_classified_as_damaged() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let data = tempfile::tempdir().unwrap();
+    let ws = tempfile::tempdir().unwrap();
+    {
+        let area = area(data.path());
+        let (mut store, _) = CoreStore::open(area).unwrap();
+        store
+            .register_workspace(ws.path().to_str().unwrap())
+            .unwrap();
+        // 保存未 checkpoint 的 WAL 字节，模拟异常退出后重启时残留 WAL。
+        let wal_bytes = std::fs::read(data.path().join("core.db-wal")).unwrap_or_default();
+        drop(store);
+        if !wal_bytes.is_empty() {
+            std::fs::write(data.path().join("core.db-wal"), wal_bytes).unwrap();
+        }
+    }
+    leave_without_a_clean_exit(data.path());
+    let shm = data.path().join("core.db-shm");
+    std::fs::write(&shm, b"").unwrap();
+    std::fs::set_permissions(&shm, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+    let refused = CoreStore::open(area(data.path())).map(|(_, o)| o);
+    let _ = std::fs::set_permissions(&shm, std::fs::Permissions::from_mode(0o600));
+
+    assert!(
+        matches!(
+            refused,
+            Err(StoreStartup::StorageUnavailable {
+                kind: durio_protocol::app::StorageStartupIssue::IoError
+                    | durio_protocol::app::StorageStartupIssue::DiskFull,
+                ..
+            })
+        ),
+        "non-corruption quick_check I/O failure must return StorageUnavailable, never Damaged: {refused:?}"
+    );
+}

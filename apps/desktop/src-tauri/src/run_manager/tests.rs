@@ -6,6 +6,7 @@ mod git_effects;
 mod git_environment;
 mod git_log;
 mod linked_worktrees;
+mod storage_full;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -284,7 +285,10 @@ async fn fx_built(
         notify: Arc::new(move |event| terminal_sink.lock().unwrap().push(event)),
         open_url: Arc::new(|_| Ok(())),
     });
-    let blobs = Arc::new(BlobStore::new(area.clone()));
+    let storage_full = store.lock().unwrap().storage_full();
+    let sf_sink = events.clone();
+    storage_full.attach_notify(Arc::new(move |event| sf_sink.lock().unwrap().push(event)));
+    let blobs = Arc::new(BlobStore::with_storage_full(area.clone(), storage_full));
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
         blobs: blobs.clone(),

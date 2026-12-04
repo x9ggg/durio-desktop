@@ -861,3 +861,113 @@ fn probe_a_run_command_still_running_when_the_app_quits() {
         "the run's command {shell} outlived the host by 5 s"
     );
 }
+
+/// 票 171（P0-3）：审批撤销与 Workspace 规则删除在写核心库失败（如满盘）时，绝不能静默未生效：
+/// 必须立即封住内存授权与派发边界、写入本地撤权隔离、停止所有依赖在途命令，并诚实报告耐久写失败。
+#[tokio::test]
+async fn revoking_approval_and_rule_under_write_failure_still_seals_and_stops_live_execution() {
+    let fx = fx().await;
+    fx.withhold_cancels();
+    let outside = fx.outside();
+
+    // 1. 审批撤销写失败：内存与隔离立即生效，依赖命令仍被停止。
+    let (run1, approval) = fx
+        .approved_in(&outside, "durio-fake:outside-slow", false)
+        .await;
+    let shell1 = pid_in(&outside.workspace, "durio-shell.pid").await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_approval_revoke BEFORE UPDATE OF revoked_at ON approval
+         BEGIN SELECT RAISE(ABORT, 'injected approval revoke write failure'); END",
+    );
+
+    let err = fx
+        .manager
+        .revoke_approval(&approval)
+        .expect_err("unpersisted approval revocation must report durable-write failure");
+    assert!(
+        err.contains("injected approval revoke write failure"),
+        "{err}"
+    );
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .quarantine()
+            .is_approval_revoked(&approval),
+        "approval must be immediately quarantined even when DB write fails"
+    );
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .approved_resources(&run1.id)
+            .unwrap()
+            .is_empty(),
+        "quarantined approval must no longer authorize execution"
+    );
+    let tool1 = fx.tool_ended(&run1.id, &fx.only_tool(&run1.id).id).await;
+    assert!(
+        tool1
+            .host_stop
+            .as_deref()
+            .unwrap_or_default()
+            .contains("授权已撤销"),
+        "{:?}",
+        tool1.host_stop
+    );
+    assert!(gone(shell1).await);
+    fx.finished(&run1.id).await;
+    let _ = std::fs::remove_file(outside.workspace.join("durio-shell.pid"));
+
+    // 2. Workspace 规则删除写失败：内存与隔离立即生效，依赖命令仍被停止。
+    let (setup_run, _) = fx
+        .approved_in(&outside, "durio-fake:outside-write", true)
+        .await;
+    fx.finished(&setup_run.id).await;
+    let rule = fx
+        .manager
+        .workspace_rules(&outside.workspace_id)
+        .unwrap()
+        .rules[0]
+        .id;
+
+    let run2 = fx.start_in(&outside, "durio-fake:outside-slow");
+    let shell2 = pid_in(&outside.workspace, "durio-shell.pid").await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_rule_remove BEFORE UPDATE OF removed_at ON workspace_rule
+         BEGIN SELECT RAISE(ABORT, 'injected rule remove write failure'); END",
+    );
+
+    let err = fx
+        .manager
+        .remove_workspace_rule(rule)
+        .expect_err("unpersisted rule removal must report durable-write failure");
+    assert!(err.contains("injected rule remove write failure"), "{err}");
+    assert!(
+        fx.store.lock().unwrap().quarantine().is_rule_revoked(rule),
+        "rule must be immediately quarantined even when DB write fails"
+    );
+    assert!(
+        fx.store
+            .lock()
+            .unwrap()
+            .workspace_rules(&outside.workspace_id)
+            .unwrap()
+            .1
+            .is_empty(),
+        "quarantined rule must no longer authorize execution"
+    );
+    let tool2 = fx.tool_ended(&run2.id, &fx.only_tool(&run2.id).id).await;
+    assert!(
+        tool2
+            .host_stop
+            .as_deref()
+            .unwrap_or_default()
+            .contains("授权已撤销"),
+        "{:?}",
+        tool2.host_stop
+    );
+    assert!(gone(shell2).await);
+    fx.finished(&run2.id).await;
+    fx.shutdown().await;
+}

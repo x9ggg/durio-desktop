@@ -1842,3 +1842,75 @@ fn the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline() {
             .is_some()
     );
 }
+
+/// 票 171（P0-2 & P1-1）：中继在请求落盘遇到真实 `ENOSPC` 时拒绝发往上游并触发全局满盘门禁；
+/// `finish` 同时遇到 Blob `ENOSPC` 与数据库 `finish_attempt` 失败时不得吞掉任一错误，且 `trace_gap` 写库失败必须进入收束诊断。
+#[tokio::test]
+async fn relay_blocks_on_enospc_and_never_swallows_combined_blob_and_db_finish_errors() {
+    let mut fx = fx().await;
+    let storage_full = fx.store.lock().unwrap().storage_full();
+
+    // 1. 请求阶段绕过预检直接命中 Blob ENOSPC：返回 503，触发 StorageFullGate(Enospc)，绝不发往上游。
+    let token1 = fx.run("run-enospc-req");
+    fx.blobs.fail_puts_with_enospc_for_test(None);
+    let (status, body) = fx.ask("run-enospc-req", &token1, "hello").await;
+    assert_eq!(status, 503, "{body}");
+    assert!(body.contains("磁盘空间不足"), "{body}");
+    assert!(
+        fx.upstream.captured().await.is_empty(),
+        "request must never reach upstream when blob write hits ENOSPC"
+    );
+    let snap = storage_full.snapshot();
+    assert_eq!(
+        snap.state.as_ref().map(|s| s.source),
+        Some(durio_protocol::app::StorageFullSource::Enospc)
+    );
+
+    // 清空 ENOSPC 并通过 recheck 解封门禁，验证后续响应阶段双错不吞错。
+    fx.blobs.clear_enospc_for_test();
+    assert!(storage_full.recheck().state.is_none());
+
+    // 2. 响应阶段 Blob ENOSPC + DB finish_attempt 失败 + record_trace_gap 失败同时发生：
+    //    两条 finish 错误必须都被报告在 TraceGap 中，且 trace_gap 写库失败记入 Relay 收束问题。
+    let token2 = fx.run("run-enospc-finish");
+    // 仅拦截响应 Blob（含 "transportError" 字段，区别于请求 Blob）。
+    fx.blobs
+        .fail_puts_with_enospc_for_test(Some("transportError"));
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_attempt_finish BEFORE UPDATE OF ended_at ON attempt
+         BEGIN SELECT RAISE(ABORT, 'injected attempt finish failure'); END;
+         CREATE TRIGGER fail_trace_gap BEFORE UPDATE OF trace_gap ON run
+         BEGIN SELECT RAISE(ABORT, 'injected trace gap write failure'); END;",
+    );
+
+    let (status2, _) = fx.ask("run-enospc-finish", &token2, "hello").await;
+    assert_eq!(status2, 200);
+    let gap_detail = loop {
+        match tokio::time::timeout(std::time::Duration::from_secs(5), fx.events.recv())
+            .await
+            .expect("expected TraceGap event")
+        {
+            Some(RelayEvent::TraceGap { run_id, detail }) if run_id == "run-enospc-finish" => {
+                break detail;
+            }
+            Some(_) => continue,
+            None => panic!("relay event channel closed before TraceGap"),
+        }
+    };
+    assert!(
+        gap_detail.contains("响应记录保存失败")
+            && gap_detail.contains("injected attempt finish failure"),
+        "both blob and DB errors must be preserved without swallowing: {gap_detail}"
+    );
+    assert!(
+        storage_full.is_active(),
+        "blob ENOSPC during relay finish must trip StorageFullGate"
+    );
+    let problems = fx.relay.wait_pumps().await;
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.contains("injected trace gap write failure")),
+        "trace_gap DB write failure must surface in relay completion problems: {problems:?}"
+    );
+}

@@ -88,6 +88,7 @@ type Kept = Arc<Mutex<Vec<Hold>>>;
 
 pub struct Terminals {
     store: Arc<Mutex<CoreStore>>,
+    quarantine: Arc<crate::storage_gate::RevocationQuarantine>,
     supervisors: Arc<SupervisorHub>,
     pub(crate) toolchain: Arc<Toolchain>,
     workbench: Arc<Workbench>,
@@ -148,6 +149,12 @@ struct Live {
 struct StopReceipt {
     session_id: String,
     ended: watch::Receiver<bool>,
+    persistence_gap: Option<String>,
+}
+
+struct StopLiveOutcome {
+    ended: watch::Receiver<bool>,
+    persistence_gap: Option<String>,
 }
 
 #[derive(Default)]
@@ -270,8 +277,12 @@ enum Starter {
 impl Terminals {
     /// 上次运行时仍未记下结局的实例由宿主启动时的核对记为丢失（票 72，[`crate::store::CoreStore::reconcile_last_run`]）。
     pub fn new(deps: TerminalDeps) -> Arc<Self> {
+        let quarantine = CoreStore::lock(&deps.store)
+            .expect("初始化 Terminals 时核心库锁可用")
+            .quarantine();
         Arc::new(Self {
             store: deps.store,
+            quarantine,
             supervisors: deps.supervisors,
             toolchain: deps.toolchain,
             workbench: deps.workbench,
@@ -689,23 +700,47 @@ impl Terminals {
         })
     }
 
-    /// 用户停止实例：先记下停止请求，再请监督器先协作、宽限期满再强制终止它的进程组。
+    /// 用户停止实例：先尝试记下停止请求，再请监督器先协作、宽限期满再强制终止进程组；
+    /// 即使满盘／核心库写入失败，也记录缺口并照常发出停止信号，绝不静默拒绝（票 171 P0-3）。
     pub fn stop(&self, instance_id: &str) -> TerminalAnswer {
-        match self.stop_live(instance_id, USER_STOP, Unrecorded::Refuse) {
-            Ok(Some(_)) => TerminalAnswer::Accepted,
+        match self.stop_live_outcome(instance_id, USER_STOP, Unrecorded::StopAndReportGap) {
+            Ok(Some(StopLiveOutcome {
+                persistence_gap: None,
+                ..
+            })) => TerminalAnswer::Accepted,
+            Ok(Some(StopLiveOutcome {
+                persistence_gap: Some(gap),
+                ..
+            })) => TerminalAnswer::AttemptedUnpersisted {
+                detail: format!("已尝试停止实例，但停止请求未能写入核心库：{gap}"),
+                outcome: durio_protocol::app::ControlOutcomeFacts {
+                    dispatch_sealed_or_stop_attempted: true,
+                    intent_persisted: false,
+                    collection_confirmed: false,
+                    persistence_gap: Some(gap),
+                },
+            },
             Ok(None) => not_running(),
             Err(detail) => TerminalAnswer::Refused { detail },
         }
     }
 
     /// 首次确认退出只停止这个已捕获的实例；控制 Hub 保留，取消之后仍能接受新的实例。
+    /// 即使满盘／写库失败也照常发出停止信号，并返回写库失败原因供退出流程记入缺口（票 171 P0-3）。
     pub(crate) fn request_quit_stop(&self, instance_id: &str) -> Result<(), String> {
-        self.stop_live(
+        match self.stop_live_outcome(
             instance_id,
             "用户确认退出，请求停止实例",
-            Unrecorded::Refuse,
-        )
-        .map(|_| ())
+            Unrecorded::StopAndReportGap,
+        )? {
+            Some(StopLiveOutcome {
+                persistence_gap: Some(gap),
+                ..
+            }) => Err(format!(
+                "已尝试停止实例 {instance_id}，但退出停止请求未能写入核心库：{gap}"
+            )),
+            _ => Ok(()),
+        }
     }
 
     /// 在外部浏览器打开开发服务器实例的实际地址：只对仍在运行、此刻核对为就绪的实例。
@@ -783,7 +818,7 @@ impl Terminals {
         }
     }
 
-    /// 删除规则与终端实际派发、交互及接管互斥；删除提交后，依赖它的实例不能再接收输入。
+    /// 删除规则与终端实际派发、交互及接管互斥；删除提交或进入满盘撤权隔离后，依赖它的实例立刻停止且不再接收输入（票 171）。
     /// Run 调用者先取得其工具派发锁，然后才进入这里。
     pub fn revoke_rule<T>(
         &self,
@@ -791,13 +826,18 @@ impl Terminals {
         remove: impl FnOnce() -> Result<T, String>,
     ) -> Result<T, String> {
         let mut live = unpoisoned(&self.live);
-        let removed = remove()?;
-        let stopped = self.stop_selected(&mut live, REVOKED, |live| live.rules.contains(&rule_id));
+        let result = remove();
+        let should_stop = result.is_ok() || self.quarantine.is_rule_revoked(rule_id);
+        let stopped = if should_stop {
+            self.stop_selected(&mut live, REVOKED, |live| live.rules.contains(&rule_id))
+        } else {
+            Vec::new()
+        };
         drop(live);
         for stop in stopped {
             self.announce_stop(stop);
         }
-        Ok(removed)
+        result
     }
 
     /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
@@ -1019,7 +1059,30 @@ impl Terminals {
         reason: &str,
         unrecorded: Unrecorded,
     ) -> Result<Option<watch::Receiver<bool>>, String> {
-        self.stop_live_checked(instance_id, reason, unrecorded, || Ok(()))
+        self.stop_live_outcome(instance_id, reason, unrecorded)
+            .map(|opt| opt.map(|outcome| outcome.ended))
+    }
+
+    fn stop_live_outcome(
+        &self,
+        instance_id: &str,
+        reason: &str,
+        unrecorded: Unrecorded,
+    ) -> Result<Option<StopLiveOutcome>, String> {
+        let stop = {
+            let mut live = unpoisoned(&self.live);
+            live.get_mut(instance_id)
+                .map(|target| self.stop_target(instance_id, target, reason, unrecorded))
+                .transpose()?
+        };
+        Ok(stop.map(|stop| {
+            let persistence_gap = stop.persistence_gap.clone();
+            let ended = self.announce_stop(stop);
+            StopLiveOutcome {
+                ended,
+                persistence_gap,
+            }
+        }))
     }
 
     fn stop_live_checked(
@@ -1063,28 +1126,35 @@ impl Terminals {
         unrecorded: Unrecorded,
     ) -> Result<StopReceipt, String> {
         let recorded = self.store().and_then(|mut s| {
-            s.request_terminal_stop(instance_id, reason)
-                .map_err(|e| e.to_string())
+            s.request_terminal_stop(instance_id, reason).map_err(|e| {
+                s.storage_full()
+                    .observe_sqlite_error(None, &e, "终端实例停止请求写入失败");
+                e.to_string()
+            })
         });
-        match (recorded, unrecorded) {
-            (Ok(_), _) => {}
+        let persistence_gap = match (recorded, unrecorded) {
+            (Ok(_), _) => None,
             (Err(e), Unrecorded::Refuse) => return Err(format!("停止请求没能记下，未生效：{e}")),
-            (Err(e), Unrecorded::StopAnyway) => {
+            (Err(e), Unrecorded::StopAnyway | Unrecorded::StopAndReportGap) => {
                 eprintln!(
-                    "[durio] 实例 {instance_id} 的停止请求没能记下，仍按「{reason}」停止：{e}"
+                    "[durio] 实例 {instance_id} 的停止请求没能记下，已继续按「{reason}」停止：{e}"
                 );
+                Some(e)
             }
-        }
+        };
         target.stopping.get_or_insert_with(|| reason.to_owned());
         target.supervisor.stop(target.exec_id, STOP_GRACE);
         Ok(StopReceipt {
             session_id: target.session_id.clone(),
             ended: target.ended.clone(),
+            persistence_gap,
         })
     }
 
     fn announce_stop(&self, stop: StopReceipt) -> watch::Receiver<bool> {
-        let StopReceipt { session_id, ended } = stop;
+        let StopReceipt {
+            session_id, ended, ..
+        } = stop;
         (self.notify)(UiEvent::TerminalChanged(TerminalChanged { session_id }));
         ended
     }
@@ -1140,8 +1210,10 @@ async fn wait_for_end(ended: Option<watch::Receiver<bool>>) {
 /// 停止请求写不进核心库时怎么办。
 #[derive(Clone, Copy)]
 enum Unrecorded {
-    /// 不生效：返回原因（用户的停止与重启、Agent 的停止）。
+    /// 不生效：返回原因（重启、Agent 主动停止）。
     Refuse,
+    /// 照样停止并把落盘缺口记入收束诊断，返回给调用方诚实告知「已尝试停止但未落盘」（用户停止、退出停止；票 171）。
+    StopAndReportGap,
     /// 照样停止并报告缺口：实例赖以运行的授权已失效（Run 结束、撤销），不能让它继续存活。
     StopAnyway,
 }
@@ -1353,13 +1425,18 @@ impl Follow {
             } => (TerminalEnd::Lost(detail), Some(collection), process),
         };
         let collection = process.map_or(collection.clone(), |p| with_session(collection, p.leader));
-        self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
+        let ended_recorded =
+            self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
         let hold = unpoisoned(&self.hold).take();
         match (&collection, process) {
             (Some(ProcessCollection::Pending { running, .. }), Some(process)) => {
                 self.settle(process.leader, !running.is_empty(), hold);
             }
             (Some(ProcessCollection::Pending { .. }), None) => {
+                unpoisoned(&self.kept).extend(hold);
+            }
+            _ if !ended_recorded => {
+                // 结束结局写入失败（例如满盘）：保留占用不静默释放，供恢复与收束核对（票 171）。
                 unpoisoned(&self.kept).extend(hold);
             }
             _ => drop(hold),
@@ -1371,6 +1448,8 @@ impl Follow {
     fn settle(&self, group: u32, forced: bool, hold: Option<Hold>) {
         let (store, notify) = (self.store.clone(), self.notify.clone());
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
+        let completion = self.completion.clone();
+        let kept = self.kept.clone();
         let task = tokio::spawn(async move {
             let platform = durio_platform::current();
             while !settled(&platform, group) {
@@ -1379,12 +1458,21 @@ impl Follow {
             let settled = ProcessCollection::Collected { forced };
             let recorded = CoreStore::lock(&store).and_then(|mut s| {
                 s.settle_terminal_collection(&instance_id, &settled)
-                    .map_err(|e| e.to_string())
+                    .map_err(|e| {
+                        s.storage_full()
+                            .observe_sqlite_error(None, &e, "终端实例收束结果写入失败");
+                        e.to_string()
+                    })
             });
             if let Err(e) = recorded {
-                eprintln!("[durio] 终端实例 {instance_id} 的收束结果没能记下：{e}");
+                let problem = format!("终端实例 {instance_id} 的收束结果没能记下：{e}");
+                eprintln!("[durio] {problem}");
+                unpoisoned(&completion).problems.push(problem);
+                // 落盘失败（例如满盘）时保留写入归属占用，绝不静默释放（票 171）。
+                unpoisoned(&kept).extend(hold);
+            } else {
+                drop(hold);
             }
-            drop(hold);
             notify(UiEvent::TerminalChanged(TerminalChanged { session_id }));
         });
         unpoisoned(&self.completion).keep(TerminalTask {
@@ -1396,12 +1484,21 @@ impl Follow {
         });
     }
 
-    fn write(&self, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) {
-        let written =
-            CoreStore::lock(&self.store).and_then(|mut s| op(&mut s).map_err(|e| e.to_string()));
+    fn write(&self, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) -> bool {
+        let written = CoreStore::lock(&self.store).and_then(|mut s| {
+            op(&mut s).map_err(|e| {
+                s.storage_full()
+                    .observe_sqlite_error(None, &e, "终端实例记录写入失败");
+                e.to_string()
+            })
+        });
         if let Err(e) = written {
-            eprintln!("[durio] 终端实例 {} 的记录没能写下：{e}", self.instance_id);
+            let problem = format!("终端实例 {} 的记录没能写下：{e}", self.instance_id);
+            eprintln!("[durio] {problem}");
+            unpoisoned(&self.completion).problems.push(problem);
+            return false;
         }
+        true
     }
 
     fn changed(&self) {

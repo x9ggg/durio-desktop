@@ -8,6 +8,8 @@ use std::sync::Arc;
 use sha2::{Digest, Sha256};
 
 use crate::data_area::AppDataArea;
+use crate::storage_gate::StorageFullGate;
+use durio_protocol::app::StorageVolumeRole;
 
 /// 已原子落盘的 Blob。没有公开构造函数：持有它即证明内容已在 Blob 库里。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,9 +63,13 @@ pub struct BlobStore {
     /// 在途导出的个数（评审修复 P-11）；在写入闸内读，大于 0 时回收不删除。
     exports: std::sync::Mutex<u32>,
     _area: Arc<AppDataArea>,
+    storage_full: Option<Arc<StorageFullGate>>,
     /// 测试接缝：内容含该片段的写入失败。
     #[cfg(test)]
     fail_containing: std::sync::Mutex<Option<Vec<u8>>>,
+    /// 测试接缝：内容含该片段（或任意内容，None 表示全部）的写入返回真实 ENOSPC。
+    #[cfg(test)]
+    enospc_containing: std::sync::Mutex<Option<Option<Vec<u8>>>>,
     /// 测试接缝：读取故障。
     #[cfg(test)]
     get_fault: std::sync::Mutex<Option<GetFault>>,
@@ -81,15 +87,35 @@ pub enum GetFault {
 
 impl BlobStore {
     pub fn new(area: Arc<AppDataArea>) -> Self {
+        Self::build(area, None)
+    }
+
+    pub(crate) fn with_storage_full(
+        area: Arc<AppDataArea>,
+        storage_full: Arc<StorageFullGate>,
+    ) -> Self {
+        Self::build(area, Some(storage_full))
+    }
+
+    fn build(area: Arc<AppDataArea>, storage_full: Option<Arc<StorageFullGate>>) -> Self {
         Self {
             dir: area.blob_dir(),
             gate: Default::default(),
             exports: Default::default(),
             _area: area,
+            storage_full,
             #[cfg(test)]
             fail_containing: Default::default(),
             #[cfg(test)]
+            enospc_containing: Default::default(),
+            #[cfg(test)]
             get_fault: Default::default(),
+        }
+    }
+
+    fn observe_write_error(&self, err: &std::io::Error, context: &str) {
+        if let Some(gate) = &self.storage_full {
+            gate.observe_io_error(err, &self.dir, StorageVolumeRole::AppData, context);
         }
     }
 
@@ -106,8 +132,40 @@ impl BlobStore {
         *self.fail_containing.lock().unwrap() = Some(fragment.as_bytes().to_vec());
     }
 
+    /// 测试用的 ENOSPC 故障注入接缝：`Some(fragment)` 仅对含该片段的写入返回 `ENOSPC`；`None` 全部返回 `ENOSPC`。
+    #[cfg(test)]
+    pub fn fail_puts_with_enospc_for_test(&self, fragment: Option<&str>) {
+        *self.enospc_containing.lock().unwrap() = Some(fragment.map(|s| s.as_bytes().to_vec()));
+    }
+
+    /// 清除 ENOSPC 测试注入。
+    #[cfg(test)]
+    pub fn clear_enospc_for_test(&self) {
+        *self.enospc_containing.lock().unwrap() = None;
+    }
+
     /// 写入内容并返回其引用；同内容已存在时不重写。
     pub fn put(&self, bytes: &[u8], media_type: &'static str) -> std::io::Result<BlobRef> {
+        let res = self.put_inner(bytes, media_type);
+        if let Err(ref err) = res {
+            self.observe_write_error(err, "Blob 写入失败");
+        }
+        res
+    }
+
+    fn put_inner(&self, bytes: &[u8], media_type: &'static str) -> std::io::Result<BlobRef> {
+        #[cfg(test)]
+        if let Some(target) = &*self.enospc_containing.lock().unwrap() {
+            let matched = match target {
+                None => true,
+                Some(fragment) => bytes
+                    .windows(fragment.len())
+                    .any(|w| w == fragment.as_slice()),
+            };
+            if matched {
+                return Err(std::io::Error::from_raw_os_error(libc::ENOSPC));
+            }
+        }
         #[cfg(test)]
         if let Some(fragment) = &*self.fail_containing.lock().unwrap()
             && bytes
@@ -140,6 +198,18 @@ impl BlobStore {
     /// 写入并原子覆盖目标 Blob 文件（供完整备份恢复补齐缺失或修复磁盘已损坏的 Blob 使用，票 151）。
     /// 不沿用已有坏文件，经临时文件＋`sync_all`＋持写入闸原子 `rename` 替换，并落盘父目录。
     pub fn put_replacing(
+        &self,
+        bytes: &[u8],
+        media_type: &'static str,
+    ) -> std::io::Result<BlobRef> {
+        let res = self.put_replacing_inner(bytes, media_type);
+        if let Err(ref err) = res {
+            self.observe_write_error(err, "Blob 替换写入失败");
+        }
+        res
+    }
+
+    fn put_replacing_inner(
         &self,
         bytes: &[u8],
         media_type: &'static str,

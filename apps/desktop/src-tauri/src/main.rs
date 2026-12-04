@@ -37,6 +37,7 @@ mod run_manager;
 mod shared;
 mod snapshot_restore;
 mod snapshot_retention;
+mod storage_gate;
 mod storage_usage;
 mod store;
 mod supervisor;
@@ -76,9 +77,9 @@ use durio_protocol::app::{
     SaveAs, SaveAsOutcome, SaveFile, SaveGlobalInstructions, SaveGlobalInstructionsOutcome,
     SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome, SearchQuery, SearchScope,
     SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
-    StorageUsage, StoreIntegrityReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
-    ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace,
-    WorkspaceInstructionsView, WorkspaceRules, WorkspaceView,
+    StorageFullSnapshot, StorageUsage, StoreIntegrityReport, ToolCallRecords, ToolCandidate,
+    ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState,
+    Workspace, WorkspaceInstructionsView, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::clone::{
     CancelCloneOutcome, CloneGitReadiness, CloneOperationView, ClonePlacement, CloneRequest,
@@ -260,6 +261,29 @@ fn store_corruption_status(host: State<'_, Host>) -> Option<CoreStoreCorruption>
 #[tauri::command]
 async fn restart_for_recovery(app: AppHandle, host: State<'_, Host>) -> Result<(), String> {
     host.prepare_restart_for_recovery().await?;
+    app.request_restart();
+    Ok(())
+}
+
+/// 读取当前全局磁盘空间不足门禁快照（票 171）。
+#[tauri::command]
+fn storage_full_status(host: State<'_, Host>) -> StorageFullSnapshot {
+    host.storage_full_status()
+}
+
+/// 用户点击顶部横幅「重新检测」：核验全部受影响卷是否已恢复安全空间，绝不自动重放旧动作（票 171）。
+#[tauri::command]
+async fn recheck_storage_full(host: State<'_, Host>) -> Result<StorageFullSnapshot, String> {
+    host.recheck_storage_full().await
+}
+
+/// 启动受阻于磁盘空间不足或底层存储 I/O 时，用户释放空间后重新尝试启动（绝不移旁或清空核心库；票 171）。
+#[tauri::command]
+async fn retry_blocked_startup(app: AppHandle) -> Result<(), String> {
+    let blocked = app
+        .try_state::<BlockedStartup>()
+        .ok_or("启动未被阻止，无需重新尝试启动")?;
+    blocked.prepare_retry_restart()?;
     app.request_restart();
     Ok(())
 }
@@ -1981,6 +2005,9 @@ fn main() {
             check_store_integrity,
             store_corruption_status,
             restart_for_recovery,
+            storage_full_status,
+            recheck_storage_full,
+            retry_blocked_startup,
             create_full_backup,
             inspect_full_backup,
             restore_from_full_backup,

@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  EVENT_STORAGE_FULL,
   EVENT_STORE_CORRUPTION,
   type AddWorkspace,
   type ArchiveProjectOutcome,
@@ -14,6 +15,8 @@ import {
   type ProjectView,
   type RunSummary,
   type StartupProgress,
+  type StorageFullSnapshot,
+  type StorageFullState,
   type VerificationView,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
@@ -23,6 +26,7 @@ import { useEditHistoryMenu } from './editor/monacoHost.ts';
 import { CloneDialog } from './CloneDialog.tsx';
 import type { ClonePlacementMode } from './cloneView.ts';
 import { followStoreCorruption } from './dataManagementView.ts';
+import { acceptStorageFullSnapshot, followStorageFull } from './storageFullView.ts';
 import { HistorySearchPanel } from './HistorySearchPanel.tsx';
 import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, QuickOpenDialog, useFiles, type FilesPanelFocusRequest } from './FilesPanel.tsx';
@@ -199,11 +203,20 @@ function BootstrapShell({
   );
 }
 
-/** 宿主就绪后的完整满屏五页壳层：持续监听运行时核心库损坏并向全局通知槽与设置页同步。 */
+/** 宿主就绪后的完整满屏五页壳层：持续监听运行时核心库损坏与全局磁盘满门禁，向全局通知槽与设置页同步。 */
 function ReadyShell({ view }: { view: StartupView }) {
   const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
+  const [storageFull, setStorageFull] = useState<StorageFullState | null>(null);
+  const storageFullGenRef = useRef(-1);
   const [globalInstructionsRevision, setGlobalInstructionsRevision] = useState(0);
   const [modelSettingsRevision, setModelSettingsRevision] = useState(0);
+
+  const applyStorageFullSnapshot = useCallback((snapshot: StorageFullSnapshot) => {
+    const merged = acceptStorageFullSnapshot(storageFullGenRef.current, snapshot);
+    if (!merged.accepted) return;
+    storageFullGenRef.current = merged.generation;
+    setStorageFull(merged.state);
+  }, []);
 
   useEffect(
     () =>
@@ -218,10 +231,24 @@ function ReadyShell({ view }: { view: StartupView }) {
     [],
   );
 
+  useEffect(
+    () =>
+      followStorageFull(
+        {
+          subscribe: (onEvent) => listen<StorageFullSnapshot>(EVENT_STORAGE_FULL, (event) => onEvent(event.payload)),
+          snapshot: () => invoke<StorageFullSnapshot>('storage_full_status'),
+        },
+        applyStorageFullSnapshot,
+      ),
+    [applyStorageFullSnapshot],
+  );
+
   return (
     <Workbench
       startupView={view}
       storeCorruption={storeCorruption}
+      storageFull={storageFull}
+      onStorageFullSnapshot={applyStorageFullSnapshot}
       globalInstructionsRevision={globalInstructionsRevision + modelSettingsRevision}
       modelSettingsRevision={modelSettingsRevision}
       onModelSettingsChanged={() => setModelSettingsRevision((n) => n + 1)}
@@ -260,6 +287,21 @@ const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
 };
 
 function StartupDiagnosticsSection({ view }: { view: StartupView }) {
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string>();
+
+  async function handleRetryStartup() {
+    if (retrying) return;
+    setRetrying(true);
+    setRetryError(undefined);
+    try {
+      await invoke('retry_blocked_startup');
+    } catch (error) {
+      setRetryError(`无法重启重试：${String(error)}`);
+      setRetrying(false);
+    }
+  }
+
   return (
     <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
       <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
@@ -269,6 +311,14 @@ function StartupDiagnosticsSection({ view }: { view: StartupView }) {
         detail={view.summary}
       />
       <StartupSteps steps={view.steps} />
+      {view.storageRetryable && (
+        <div className="mt-3 flex flex-col gap-2">
+          <Button size="sm" className="self-start" disabled={retrying} onClick={() => void handleRetryStartup()}>
+            {retrying ? '正在重新启动…' : '释放空间后重新启动重试'}
+          </Button>
+          {retryError && <p className="text-xs text-err">{retryError}</p>}
+        </div>
+      )}
       <DiagnosticsExport />
     </section>
   );
@@ -379,6 +429,8 @@ function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' 
 export type WorkbenchProps = {
   startupView?: StartupView;
   storeCorruption?: CoreStoreCorruption | null;
+  storageFull?: StorageFullState | null;
+  onStorageFullSnapshot?: (snapshot: StorageFullSnapshot) => void;
   globalInstructionsRevision?: number;
   modelSettingsRevision?: number;
   onModelSettingsChanged?: () => void;
@@ -389,6 +441,8 @@ export type WorkbenchProps = {
 export function Workbench({
   startupView,
   storeCorruption = null,
+  storageFull = null,
+  onStorageFullSnapshot,
   globalInstructionsRevision = 0,
   modelSettingsRevision = 0,
   onModelSettingsChanged,
@@ -731,7 +785,13 @@ export function Workbench({
           }}
         />
       }
-      banners={<GlobalBanners storeCorruption={storeCorruption} />}
+      banners={
+        <GlobalBanners
+          storeCorruption={storeCorruption}
+          storageFull={storageFull}
+          onStorageFullSnapshot={onStorageFullSnapshot}
+        />
+      }
       overlays={
         <>
           <EditorGlobalGates {...editor} />

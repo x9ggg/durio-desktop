@@ -2104,3 +2104,202 @@ async fn restart_refuses_removed_and_unavailable_workspace_without_killing_live_
     );
     fx.ended(&live_gone.session_id).await;
 }
+
+/// 票 171（P0-3）：停止请求落盘失败（模拟满盘 / DB 写失败）时，用户 `stop` 与退出 `request_quit_stop`
+/// 绝不能只报错而不发停止信号：必须记录缺口、继续终止运行中实例，并诚实报告「已尝试停止但未落盘」。
+#[tokio::test]
+async fn stop_and_quit_stop_still_terminate_process_when_stop_write_fails_on_disk_full() {
+    let fx = fx().await;
+    let first = fx
+        .start(pipes("printf 'READY\\n'; exec /bin/sleep 30"))
+        .await;
+    fx.until_output(&first.instance.instance_id, OutputStream::Stdout, "READY")
+        .await;
+    let second = fx
+        .start(pipes("printf 'READY\\n'; exec /bin/sleep 30"))
+        .await;
+    fx.until_output(&second.instance.instance_id, OutputStream::Stdout, "READY")
+        .await;
+
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_terminal_stop BEFORE UPDATE OF stop_requested_at ON terminal_instance
+         BEGIN SELECT RAISE(ABORT, 'injected terminal stop write failure'); END",
+    );
+
+    let answer = fx.terminals.stop(&first.instance.instance_id);
+    assert!(
+        matches!(
+            &answer,
+            TerminalAnswer::AttemptedUnpersisted { detail, outcome }
+                if detail.contains("injected terminal stop write failure")
+                    && outcome.dispatch_sealed_or_stop_attempted
+                    && !outcome.intent_persisted
+                    && !outcome.collection_confirmed
+        ),
+        "disk-full stop must still attempt stop and report AttemptedUnpersisted: {answer:?}"
+    );
+    fx.ended(&first.session_id).await;
+
+    let quit_err = fx
+        .terminals
+        .request_quit_stop(&second.instance.instance_id)
+        .expect_err("unpersisted quit stop must report persistence gap honestly");
+    assert!(
+        quit_err.contains("injected terminal stop write failure"),
+        "{quit_err}"
+    );
+    fx.ended(&second.session_id).await;
+    fx.terminals.close().await;
+}
+
+/// 票 171（P1-1）：`Follow::end` 与 `Follow::settle` 在核心库写入失败时绝不静默吞错或静默释放 `Hold`：
+/// 必须记录问题到 `completion.problems`，并把 `Hold` 保留在 `kept` 中。
+#[tokio::test]
+async fn terminal_follow_write_and_settle_failures_never_swallow_errors_or_drop_holds() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    struct DropProbe(Arc<AtomicBool>);
+    impl Drop for DropProbe {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+
+    let data = tempfile::tempdir().unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let mut core = CoreStore::open(area.clone()).unwrap().0;
+    let workspace = project.path().canonicalize().unwrap();
+    let workspace_id = core
+        .register_workspace(workspace.to_str().unwrap())
+        .unwrap()
+        .id;
+    let grant = ExecutionGrant {
+        read_write: vec![workspace.to_string_lossy().into_owned()],
+        read_only: vec![],
+        home: String::new(),
+        denied: vec![],
+        mach_services: vec![],
+        listen: vec![],
+    };
+    core.begin_terminal(
+        &NewSession {
+            id: "sess-sweep",
+            workspace_id: &workspace_id,
+            command: "true",
+            pty: false,
+            service_port: None,
+        },
+        &NewInstance {
+            id: "inst-end-fail",
+            session_id: "sess-sweep",
+            grant: &grant,
+            access: &[],
+            run_id: None,
+        },
+    )
+    .unwrap();
+    core.add_terminal_instance(&NewInstance {
+        id: "inst-settle-fail",
+        session_id: "sess-sweep",
+        grant: &grant,
+        access: &[],
+        run_id: None,
+    })
+    .unwrap();
+    core.end_terminal_instance(
+        "inst-settle-fail",
+        &TerminalEnd::Exited(Some(ExecExit::Code { code: 0 })),
+        Some(&ProcessCollection::Pending {
+            running: vec![],
+            detail: "pending".into(),
+        }),
+    )
+    .unwrap();
+    core.inject_failure_for_test(
+        "CREATE TRIGGER fail_end_instance BEFORE UPDATE OF ended_at ON terminal_instance
+         WHEN NEW.id = 'inst-end-fail'
+         BEGIN SELECT RAISE(ABORT, 'injected end_terminal_instance failure'); END;
+         CREATE TRIGGER fail_settle_instance BEFORE UPDATE OF collection ON terminal_instance
+         WHEN NEW.id = 'inst-settle-fail'
+         BEGIN SELECT RAISE(ABORT, 'injected settle_terminal_collection failure'); END;",
+    );
+    let store = Arc::new(Mutex::new(core));
+    let completion = Arc::new(Mutex::new(Completion::default()));
+    let kept: Kept = Arc::default();
+
+    // 1. Follow::end 写库失败：问题入 completion，hold 留驻 kept 而不释放。
+    let dropped_end = Arc::new(AtomicBool::new(false));
+    let follow_end = Follow {
+        store: store.clone(),
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: "sess-sweep".into(),
+        instance_id: "inst-end-fail".into(),
+        service: None,
+        hold: Mutex::new(Some(Box::new(DropProbe(dropped_end.clone())))),
+        kept: kept.clone(),
+        watch_exit: None,
+        completion: completion.clone(),
+    };
+    follow_end.end(ExecOutcome::Finished {
+        exit: Some(ExecExit::Code { code: 0 }),
+        output: String::new(),
+        collection: ProcessCollection::Collected { forced: false },
+        process: None,
+    });
+    assert!(
+        !dropped_end.load(Ordering::SeqCst),
+        "hold must be retained when end_terminal_instance fails"
+    );
+    assert!(
+        unpoisoned(&completion)
+            .problems
+            .iter()
+            .any(|p| p.contains("injected end_terminal_instance failure")),
+        "end failure must be recorded in completion.problems"
+    );
+
+    // 2. Follow::settle 写库失败：问题入 completion，hold 留驻 kept 而不释放。
+    let dropped_settle = Arc::new(AtomicBool::new(false));
+    let follow_settle = Follow {
+        store,
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: "sess-sweep".into(),
+        instance_id: "inst-settle-fail".into(),
+        service: None,
+        hold: Mutex::default(),
+        kept: kept.clone(),
+        watch_exit: None,
+        completion: completion.clone(),
+    };
+    // 选一个已不存在的进程组号（u32::MAX / 2 附近不存在的组），立即通过 settled() 并尝试写库。
+    follow_settle.settle(
+        999_999,
+        false,
+        Some(Box::new(DropProbe(dropped_settle.clone()))),
+    );
+    for _ in 0..100 {
+        if unpoisoned(&completion)
+            .problems
+            .iter()
+            .any(|p| p.contains("injected settle_terminal_collection failure"))
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(
+        unpoisoned(&completion)
+            .problems
+            .iter()
+            .any(|p| p.contains("injected settle_terminal_collection failure")),
+        "settle failure must be recorded in completion.problems"
+    );
+    assert!(
+        !dropped_settle.load(Ordering::SeqCst),
+        "hold must be retained when settle_terminal_collection fails"
+    );
+    assert_eq!(unpoisoned(&kept).len(), 2);
+}

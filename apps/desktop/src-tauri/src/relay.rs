@@ -276,6 +276,8 @@ pub(crate) struct Shared {
     #[cfg(test)]
     exchange_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
     deps: RelayDeps,
+    /// 全局磁盘空间不足门禁（票 171），与 `CoreStore` 共用单源状态。
+    storage_full: Arc<crate::storage_gate::StorageFullGate>,
     /// 仍开放的 Run：token 与它冻结的上游。
     grants: Mutex<HashMap<String, Grant>>,
     /// 中继代替上游答复 Provider 的最近一次原因（票 81）：Provider 报告模型阶段失败时 Run 状态用它，不拆答复原文。
@@ -303,12 +305,17 @@ enum Unsent {
     Refused(&'static str),
     /// 冻结的凭证引用读不到当前有效材料。
     Credential(String),
+    /// 磁盘空间不足（预检拦截或写盘 `ENOSPC`/`SQLITE_FULL`）：触发全局门禁并按 Trace 缺口处理（票 171）。
+    DiskFull(String),
     /// 必要记录失败：按 Trace 缺口处理。
     Unrecorded(String),
 }
 
 impl Relay {
     pub async fn start(deps: RelayDeps) -> std::io::Result<Self> {
+        let storage_full = CoreStore::lock(&deps.store)
+            .map_err(std::io::Error::other)?
+            .storage_full();
         let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
         let port = listener.local_addr()?.port();
         let shared = Arc::new(Shared {
@@ -319,6 +326,7 @@ impl Relay {
             #[cfg(test)]
             exchange_exit: Mutex::new(None),
             deps,
+            storage_full,
             grants: Mutex::new(HashMap::new()),
             replies: Mutex::default(),
             client: upstream_client(),
@@ -497,13 +505,24 @@ fn collect_connection(result: Result<(), JoinError>, problems: &mut Vec<String>)
     }
 }
 
-fn unrecorded_begin(error: BeginError) -> Unsent {
-    Unsent::Unrecorded(match error {
-        BeginError::UnrecordedToolResult(call_id) => {
-            format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
+fn unrecorded_begin(
+    storage_full: &crate::storage_gate::StorageFullGate,
+    error: BeginError,
+) -> Unsent {
+    match error {
+        BeginError::UnrecordedToolResult(call_id) => Unsent::Unrecorded(format!(
+            "请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果"
+        )),
+        BeginError::Store(error) => {
+            let kind = storage_full.observe_sqlite_error(None, &error, "模型调用登记失败");
+            let msg = format!("模型调用登记失败：{error}");
+            if kind == crate::storage_gate::StorageErrorKind::DiskFull {
+                Unsent::DiskFull(msg)
+            } else {
+                Unsent::Unrecorded(msg)
+            }
         }
-        BeginError::Store(error) => format!("模型调用登记失败：{error}"),
-    })
+    }
 }
 
 struct AdmittedRequest {
@@ -699,6 +718,14 @@ impl Shared {
                 StatusCode::SERVICE_UNAVAILABLE,
                 &format!("durio relay: 凭证不可用，请求未发送：{reason}"),
             ),
+            Unsent::DiskFull(detail) => {
+                self.trace_gap(run_id, detail);
+                self.reply(
+                    run_id,
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "durio relay: 磁盘空间不足，请求未发送",
+                )
+            }
             Unsent::Unrecorded(detail) => {
                 self.trace_gap(run_id, detail);
                 self.reply(
@@ -752,6 +779,9 @@ impl Shared {
         self.seam(SendSeam::AfterRetryCredentialRead, run_id);
         prepared
             .with_current(|credential| {
+                self.storage_full
+                    .preflight_app_data()
+                    .map_err(Unsent::DiskFull)?;
                 let (redactor, outgoing) = self.redactors(&call.token);
                 let record = request.record(&redactor);
                 let blob = self.record_request(&record)?;
@@ -814,6 +844,9 @@ impl Shared {
         record: &RequestRecord,
         credential: &ObservedCredential,
     ) -> Result<AttemptIds, Unsent> {
+        self.storage_full
+            .preflight_app_data()
+            .map_err(Unsent::DiskFull)?;
         let blob = self.record_request(record)?;
         let carried: Vec<String> = tool_results(&record.body)
             .into_iter()
@@ -830,10 +863,20 @@ impl Shared {
 
     fn record_request(&self, record: &RequestRecord) -> Result<BlobRef, Unsent> {
         let json = serde_json::to_vec(record).expect("请求记录可序列化");
-        self.deps
-            .blobs
-            .put(&json, "application/json")
-            .map_err(|e| Unsent::Unrecorded(format!("请求记录保存失败：{e}")))
+        self.deps.blobs.put(&json, "application/json").map_err(|e| {
+            let kind = self.storage_full.observe_io_error(
+                &e,
+                self.storage_full.app_data_root(),
+                durio_protocol::app::StorageVolumeRole::AppData,
+                "请求记录保存失败",
+            );
+            let msg = format!("请求记录保存失败：{e}");
+            if kind == crate::storage_gate::StorageErrorKind::DiskFull {
+                Unsent::DiskFull(msg)
+            } else {
+                Unsent::Unrecorded(msg)
+            }
+        })
     }
 
     /// 最终发送判定：在端点表的锁内核对端点仍开放，在同一把核心库锁内核对服务的使用状态、登记 Attempt 并标记为发送
@@ -853,12 +896,28 @@ impl Shared {
                 if !open.contains_key(run_id) {
                     return Err(Unsent::Closed);
                 }
+                self.storage_full
+                    .preflight_app_data()
+                    .map_err(Unsent::DiskFull)?;
                 let mut store = self.store().map_err(Unsent::Unrecorded)?;
                 usable(&store, upstream, credential)?;
-                let ids = register(&mut store).map_err(unrecorded_begin)?;
+                let ids = register(&mut store)
+                    .map_err(|err| unrecorded_begin(&self.storage_full, err))?;
                 store
                     .mark_attempt_sent(&ids.attempt_id, &credential.version)
-                    .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
+                    .map_err(|e| {
+                        let kind = self.storage_full.observe_sqlite_error(
+                            None,
+                            &e,
+                            "模型调用发送状态写入失败",
+                        );
+                        let msg = format!("模型调用发送状态写入失败：{e}");
+                        if kind == crate::storage_gate::StorageErrorKind::DiskFull {
+                            Unsent::DiskFull(msg)
+                        } else {
+                            Unsent::Unrecorded(msg)
+                        }
+                    })?;
                 drop((store, open));
                 self.notify(RelayEvent::Recorded {
                     run_id: run_id.to_owned(),
@@ -999,11 +1058,19 @@ impl Shared {
         self.after_pump_record_for_test(&attempt).await;
     }
 
-    /// 先存响应记录，再写 Attempt 的结束事实。任一步失败都记为 Trace 缺口。`sse`：上游以事件流应答。
+    /// 先存响应记录，再写 Attempt 的结束事实。任一步失败（包括两步同时失败）都结构化分类、触发满盘门禁并记为 Trace 缺口。
     fn finish(&self, attempt: &Attempt, record: ResponseRecord, sse: bool) {
         let (state, usage, error) = classify(&record, sse, &attempt.redactor);
         let json = serde_json::to_vec(&record).expect("响应记录可序列化");
         let saved = self.deps.blobs.put(&json, "application/json");
+        if let Err(ref err) = saved {
+            self.storage_full.observe_io_error(
+                err,
+                self.storage_full.app_data_root(),
+                durio_protocol::app::StorageVolumeRole::AppData,
+                "中继响应记录保存失败",
+            );
+        }
         let proposed = proposed_calls(&record);
         let end = AttemptEnd {
             state,
@@ -1013,16 +1080,22 @@ impl Shared {
             response: saved.as_ref().ok(),
             proposed_calls: &proposed,
         };
-        let written = self.store().and_then(|mut store| {
-            store
-                .finish_attempt(&attempt.id, &end)
-                .map_err(|e| format!("模型调用结束记录写入失败：{e}"))
-        });
+        let written = match self.store() {
+            Ok(mut store) => store.finish_attempt(&attempt.id, &end).map_err(|e| {
+                self.storage_full
+                    .observe_sqlite_error(None, &e, "模型调用结束记录写入失败");
+                format!("模型调用结束记录写入失败：{e}")
+            }),
+            Err(lock_err) => Err(lock_err),
+        };
         self.notify(RelayEvent::Recorded {
             run_id: attempt.run_id.clone(),
         });
         let failure = match (saved, written) {
-            (Err(e), _) => Some(format!("响应记录保存失败：{e}")),
+            (Err(blob_err), Err(db_err)) => {
+                Some(format!("响应记录保存失败：{blob_err}；同时{db_err}"))
+            }
+            (Err(e), Ok(())) => Some(format!("响应记录保存失败：{e}")),
             (Ok(_), Err(detail)) => Some(detail),
             (Ok(_), Ok(())) => None,
         };
@@ -1036,10 +1109,21 @@ impl Shared {
         (self.deps.halt)(run_id, &detail);
         self.grants().remove(run_id);
         eprintln!("[durio] Run {run_id} Trace 缺口：{detail}");
-        if let Ok(mut store) = self.store()
-            && let Err(e) = store.record_trace_gap(run_id, &detail)
-        {
-            eprintln!("[durio] Run {run_id} 的 Trace 缺口也无法写入核心库：{e}");
+        match self.store() {
+            Ok(mut store) => {
+                if let Err(e) = store.record_trace_gap(run_id, &detail) {
+                    self.storage_full
+                        .observe_sqlite_error(None, &e, "Trace 缺口写入核心库失败");
+                    let problem = format!("Run {run_id} 的 Trace 缺口无法写入核心库：{e}");
+                    eprintln!("[durio] {problem}");
+                    unpoisoned(&self.pumps).problems.push(problem);
+                }
+            }
+            Err(lock_err) => {
+                let problem = format!("Run {run_id} 的 Trace 缺口无法锁定核心库写入：{lock_err}");
+                eprintln!("[durio] {problem}");
+                unpoisoned(&self.pumps).problems.push(problem);
+            }
         }
         self.notify(RelayEvent::TraceGap {
             run_id: run_id.to_owned(),

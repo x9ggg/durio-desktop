@@ -30,6 +30,7 @@ use crate::blob_store::{BlobStore, hex};
 use crate::data_area::AppDataArea;
 use crate::model_service::{ModelSources, credential_problem};
 use crate::snapshot_restore::{copy_partial, header_version, replace_core_from_partial};
+use crate::storage_gate::{StorageErrorKind, StorageFullGate, classify_io_error};
 use crate::store::{
     ObservedReadOnlyConn, StoreCorruptionGate, blob_reference_columns_on, run_quick_check_on,
     service_state,
@@ -115,7 +116,16 @@ pub fn create_backup(
     parent_dir: &Path,
     app_version: &str,
 ) -> Result<FullBackupCreated, String> {
-    create_backup_observed(area, blobs, protected, parent_dir, app_version, None, None)
+    create_backup_observed(
+        area,
+        blobs,
+        protected,
+        parent_dir,
+        app_version,
+        None,
+        None,
+        None,
+    )
 }
 
 /// 测试辅助：带 `ModelSources`（已知秘密防线 ③）创建完整备份。
@@ -136,12 +146,73 @@ pub fn create_backup_with_sources(
         app_version,
         Some(sources),
         None,
+        None,
     )
+}
+
+/// 测试辅助：带自定义 `StorageFullGate` 创建完整备份，验证多卷预检与外部卷真实 `ENOSPC`（票 171）。
+#[cfg(test)]
+pub fn create_backup_with_storage_gate(
+    area: &AppDataArea,
+    blobs: &BlobStore,
+    protected: &ProtectedDirs,
+    parent_dir: &Path,
+    app_version: &str,
+    storage_full: Arc<StorageFullGate>,
+) -> Result<FullBackupCreated, String> {
+    create_backup_observed(
+        area,
+        blobs,
+        protected,
+        parent_dir,
+        app_version,
+        None,
+        None,
+        Some(storage_full),
+    )
+}
+
+fn preflight_backup_volumes(
+    storage_full: Option<&StorageFullGate>,
+    app_data: &Path,
+    real_parent: &Path,
+) -> Result<(), String> {
+    let Some(gate) = storage_full else {
+        return Ok(());
+    };
+    gate.preflight(&[
+        (app_data, durio_protocol::app::StorageVolumeRole::AppData),
+        (
+            real_parent,
+            durio_protocol::app::StorageVolumeRole::ExternalBackup,
+        ),
+    ])
+}
+
+fn map_backup_io_err(
+    storage_full: Option<&StorageFullGate>,
+    real_parent: &Path,
+    err: std::io::Error,
+    context: &str,
+) -> String {
+    if let Some(gate) = storage_full {
+        gate.observe_io_error(
+            &err,
+            real_parent,
+            durio_protocol::app::StorageVolumeRole::ExternalBackup,
+            context,
+        );
+    } else if classify_io_error(&err) == StorageErrorKind::DiskFull {
+        return format!("{context}（目标卷空间耗尽）：{err}");
+    }
+    format!("{context}：{err}")
 }
 
 /// 在用户选择的外部父目录 `parent_dir` 下创建完整备份，并将全部只读核心库读取接入统一的
 /// `StoreCorruptionGate`（命中 `SQLITE_CORRUPT`／`SQLITE_NOTADB` 或快照 `quick_check` 异常时立即触发运行中停写），
-/// 并在生成与校验快照前后核查已保存全局指令不含当前已知秘密（票 155 防线 ③）。
+/// 并在生成与校验快照前后核查已保存全局指令不含当前已知秘密（票 155 防线 ③），同时按应用数据区卷与外部备份目标父目录卷
+/// 执行多卷 `statfs` 预检与动作点复检（票 171）。
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn create_backup_observed(
     area: &AppDataArea,
     blobs: &BlobStore,
@@ -150,8 +221,10 @@ pub(crate) fn create_backup_observed(
     app_version: &str,
     sources: Option<&ModelSources>,
     corruption: Option<Arc<StoreCorruptionGate>>,
+    storage_full: Option<Arc<StorageFullGate>>,
 ) -> Result<FullBackupCreated, String> {
     let real_parent = validate_backup_parent(area, protected, parent_dir)?;
+    preflight_backup_volumes(storage_full.as_deref(), area.root(), &real_parent)?;
     let _hold = blobs.export_hold();
 
     if let Some(sources) = sources {
@@ -161,6 +234,8 @@ pub(crate) fn create_backup_observed(
         crate::instructions::verify_global_instructions_for_backup(&src_conn, sources)?;
     }
 
+    // 动作点复检：创建暂存目录前再次核验目标卷空间（票 171）。
+    preflight_backup_volumes(storage_full.as_deref(), area.root(), &real_parent)?;
     let created_at = crate::shared::now_millis();
     let stamp = format_utc_stamp(created_at);
     // UUIDv7 前 12 位是毫秒时间戳（前 8 位约 65 秒才变化一次）；取末尾 8 位 rand_b 随机位保证同秒连续备份不碰撞。
@@ -177,9 +252,11 @@ pub(crate) fn create_backup_observed(
             match std::fs::create_dir(&staging) {
                 Ok(()) => Some(Ok((staging, target))),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => None,
-                Err(e) => Some(Err(format!(
-                    "无法建立完整备份暂存目录 {}：{e}",
-                    staging.display()
+                Err(e) => Some(Err(map_backup_io_err(
+                    storage_full.as_deref(),
+                    &real_parent,
+                    e,
+                    &format!("无法建立完整备份暂存目录 {}", staging.display()),
                 ))),
             }
         })
@@ -201,6 +278,7 @@ pub(crate) fn create_backup_observed(
         created_at,
         sources,
         corruption,
+        storage_full,
     );
     if built.is_err() {
         let _ = std::fs::remove_dir_all(&staging);
@@ -219,8 +297,10 @@ fn build_backup_in_staging(
     created_at: i64,
     sources: Option<&ModelSources>,
     corruption: Option<Arc<StoreCorruptionGate>>,
+    storage_full: Option<Arc<StorageFullGate>>,
 ) -> Result<FullBackupCreated, String> {
-    // 1. 经共享的 `ObservedReadOnlyConn`（只读 + busy_timeout 5s + 损坏观测）对核心库执行 VACUUM INTO 落盘一致快照。
+    // 1. 动作点复检后，经共享的 `ObservedReadOnlyConn` 对核心库执行 VACUUM INTO 落盘一致快照。
+    preflight_backup_volumes(storage_full.as_deref(), area.root(), real_parent)?;
     let core_src = area.core_db();
     let staged_db = staging.join(CORE_DB_FILE);
     let staged_db_str = staged_db
@@ -231,11 +311,29 @@ fn build_backup_in_staging(
             .map_err(|e| format!("无法以只读方式打开核心库 {}：{e}", core_src.display()))?;
         src_conn
             .observe(src_conn.execute("VACUUM INTO ?1", [staged_db_str]))
-            .map_err(|e| format!("生成核心库一致快照失败（VACUUM INTO）：{e}"))?;
+            .map_err(|e| {
+                if let Some(gate) = storage_full.as_deref() {
+                    gate.observe_sqlite_error_on(
+                        Some(&src_conn),
+                        &e,
+                        real_parent,
+                        durio_protocol::app::StorageVolumeRole::ExternalBackup,
+                        "生成核心库一致快照失败（VACUUM INTO）",
+                    );
+                }
+                format!("生成核心库一致快照失败（VACUUM INTO）：{e}")
+            })?;
     }
     File::open(&staged_db)
         .and_then(|f| f.sync_all())
-        .map_err(|e| format!("核心库快照落盘失败：{e}"))?;
+        .map_err(|e| {
+            map_backup_io_err(
+                storage_full.as_deref(),
+                real_parent,
+                e,
+                "核心库快照落盘失败",
+            )
+        })?;
 
     // 2. 复核快照 quick_check、读取 schema_version 与 SHA-256（同样接入损坏观测）。
     let snap_conn = ObservedReadOnlyConn::open(&staged_db, corruption)
@@ -278,14 +376,33 @@ fn build_backup_in_staging(
             Ok(bytes) => {
                 let bucket = &id[..2];
                 let bucket_dir = blobs_root.join(bucket);
-                std::fs::create_dir_all(&bucket_dir)
-                    .map_err(|e| format!("无法建立备份 Blob 目录 {}：{e}", bucket_dir.display()))?;
+                std::fs::create_dir_all(&bucket_dir).map_err(|e| {
+                    map_backup_io_err(
+                        storage_full.as_deref(),
+                        real_parent,
+                        e,
+                        &format!("无法建立备份 Blob 目录 {}", bucket_dir.display()),
+                    )
+                })?;
                 let dest = bucket_dir.join(&id);
-                let mut file = File::create(&dest)
-                    .map_err(|e| format!("无法写入备份 Blob {}：{e}", dest.display()))?;
+                let mut file = File::create(&dest).map_err(|e| {
+                    map_backup_io_err(
+                        storage_full.as_deref(),
+                        real_parent,
+                        e,
+                        &format!("无法写入备份 Blob {}", dest.display()),
+                    )
+                })?;
                 file.write_all(&bytes)
                     .and_then(|()| file.sync_all())
-                    .map_err(|e| format!("备份 Blob {} 落盘失败：{e}", dest.display()))?;
+                    .map_err(|e| {
+                        map_backup_io_err(
+                            storage_full.as_deref(),
+                            real_parent,
+                            e,
+                            &format!("备份 Blob {} 落盘失败", dest.display()),
+                        )
+                    })?;
                 let len = bytes.len() as u64;
                 blob_bytes = blob_bytes.saturating_add(len);
                 synced_buckets.insert(bucket_dir);
@@ -330,11 +447,19 @@ fn build_backup_in_staging(
         serde_json::to_vec_pretty(&manifest).map_err(|e| format!("序列化备份清单失败：{e}"))?;
     let manifest_path = staging.join(MANIFEST_FILE);
     {
-        let mut file = File::create(&manifest_path)
-            .map_err(|e| format!("无法建立备份清单 {}：{e}", manifest_path.display()))?;
+        let mut file = File::create(&manifest_path).map_err(|e| {
+            map_backup_io_err(
+                storage_full.as_deref(),
+                real_parent,
+                e,
+                &format!("无法建立备份清单 {}", manifest_path.display()),
+            )
+        })?;
         file.write_all(&manifest_bytes)
             .and_then(|()| file.sync_all())
-            .map_err(|e| format!("备份清单落盘失败：{e}"))?;
+            .map_err(|e| {
+                map_backup_io_err(storage_full.as_deref(), real_parent, e, "备份清单落盘失败")
+            })?;
     }
     sync_dir(staging)?;
 
@@ -345,10 +470,15 @@ fn build_backup_in_staging(
         ));
     }
     std::fs::rename(staging, target).map_err(|e| {
-        format!(
-            "无法发布完整备份目录 {} → {}：{e}",
-            staging.display(),
-            target.display()
+        map_backup_io_err(
+            storage_full.as_deref(),
+            real_parent,
+            e,
+            &format!(
+                "无法发布完整备份目录 {} → {}",
+                staging.display(),
+                target.display()
+            ),
         )
     })?;
     sync_dir(real_parent)?;

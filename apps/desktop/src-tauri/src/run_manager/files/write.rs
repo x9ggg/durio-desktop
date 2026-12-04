@@ -70,19 +70,34 @@ impl Drop for Unsealed {
         let Some(pending) = self.0.take() else {
             return;
         };
-        let ended = CoreStore::lock(&pending.store).and_then(|mut s| {
-            s.release_unsealed_capture(&pending.batch_id)
-                .map_err(|e| e.to_string())
-        });
-        if let Err(error) = ended {
-            let problem = format!(
-                "Change Batch {} 未能记录未开始写入：{error}",
-                pending.batch_id
-            );
-            eprintln!("[durio] {problem}");
-            pending.completion.record_problem(problem);
+        let ended = CoreStore::lock(&pending.store)
+            .map_err(|e| (crate::storage_gate::StorageErrorKind::IoOther, e))
+            .and_then(|mut s| {
+                s.release_unsealed_capture(&pending.batch_id).map_err(|e| {
+                    let kind = s.storage_full().observe_sqlite_error(
+                        None,
+                        &e,
+                        "Change Batch 释放未封存状态写入失败",
+                    );
+                    (kind, e.to_string())
+                })
+            });
+        match ended {
+            Ok(_) => drop(pending.lease),
+            Err((kind, error)) => {
+                let problem = format!(
+                    "Change Batch {} 未能记录未开始写入：{error}",
+                    pending.batch_id
+                );
+                eprintln!("[durio] {problem}");
+                pending.completion.record_problem(problem);
+                if kind == crate::storage_gate::StorageErrorKind::DiskFull {
+                    unpoisoned(&pending.unsettled_leases).push(pending.lease);
+                } else {
+                    drop(pending.lease);
+                }
+            }
         }
-        drop(pending.lease);
         (pending.notify)(super::super::UiEvent::RunChanged(
             durio_protocol::app::RunChanged {
                 run_id: pending.run_id,
@@ -265,6 +280,8 @@ impl RunManager {
         call: &Call<'_>,
         scope: &WriteScope,
     ) -> Result<Unsealed, ToolExecResult> {
+        self.preflight_run_volumes(Path::new(&scope.registered_root().path))
+            .map_err(|why| call.refused(self, why))?;
         self.checkpoint_room()
             .await
             .map_err(|why| call.refused(self, why))?;
@@ -273,6 +290,9 @@ impl RunManager {
             why = self.until_halted(call.key) => return Err(call.refused(self, why)),
             lease = self.writes.acquire(scope.clone()) => lease,
         };
+        // 动作点复检：新建 Change Batch 登记前再核验空间（票 171）。
+        self.preflight_run_volumes(Path::new(&scope.registered_root().path))
+            .map_err(|why| call.refused(self, why))?;
         let batch = self
             .store()
             .and_then(|mut store| {
@@ -303,7 +323,15 @@ impl RunManager {
         let capture = self
             .capture_baseline(scope, call.redactor, scan)
             .await
-            .map_err(|e| call.unrecorded(self, &format!("写入前基线内容保存失败：{e}")))?;
+            .map_err(|e| {
+                self.storage_full.observe_io_error(
+                    &e,
+                    self.area.root(),
+                    durio_protocol::app::StorageVolumeRole::AppData,
+                    "写入前基线内容保存失败",
+                );
+                call.unrecorded(self, &format!("写入前基线内容保存失败：{e}"))
+            })?;
         if capture.complete() {
             return Ok(capture);
         }
