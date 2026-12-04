@@ -128,6 +128,25 @@ impl CoreStore {
         Ok(checkpoint_id)
     }
 
+    /// 同一事务内记下批次结果并将该指定批次改为 `released`（票 172）：
+    /// 供暂停封存结算与批次收束使用，确保结算提交后暂停期 Restore 立即可用；失败时整体回滚。
+    pub fn record_batch_result_and_release(
+        &mut self,
+        batch_id: &str,
+        root_path: &str,
+        capture: &Capture,
+    ) -> rusqlite::Result<String> {
+        let tx = self.conn.transaction()?;
+        let checkpoint_id = insert_result(&tx, batch_id, root_path, capture)?;
+        tx.execute(
+            "UPDATE change_batch SET state = 'released', ended_at = coalesce(ended_at, ?2)
+             WHERE id = ?1 AND state IN ('capturing', 'open')",
+            params![batch_id, now_millis()],
+        )?;
+        tx.commit()?;
+        Ok(checkpoint_id)
+    }
+
     /// Workspace 的可审阅批次，最近建立的在前。
     pub fn review_batches(&self, workspace_id: &str) -> rusqlite::Result<Vec<ReviewBatch>> {
         self.rows(

@@ -265,7 +265,15 @@ test('status indicators separate pendingApproval (.du-ring-dot only from loaded 
     sessionId: 'sess-paused',
     acceptedAt: 4_000,
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p1', requestedAt: 4_100, pausedAt: 4_200 },
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 4_100,
+      pausedAt: 4_200,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
   });
   const stopPendingRun = makeRun({
     id: 'r-stop',
@@ -376,7 +384,15 @@ test('covers pausing, live stopRequest, aborted, combined pendingApproval + paus
     sessionId: 'sess-combo',
     acceptedAt: 8_000,
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p2', requestedAt: 8_100, pausedAt: 8_200 },
+    pause: {
+      state: 'paused',
+      pauseId: 'p2',
+      requestedAt: 8_100,
+      pausedAt: 8_200,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
     unsettledProcesses: 1,
     workspaceLabel: '',
     workspaceRoot: '/work/fallback-dir',

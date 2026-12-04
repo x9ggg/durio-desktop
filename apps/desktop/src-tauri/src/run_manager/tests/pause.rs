@@ -329,13 +329,21 @@ async fn a_pause_while_the_model_streams_waits_for_its_response_and_holds_the_co
     assert_eq!(fx.upstream.release().await, 1);
     fx.until_paused(&run.id).await;
 
-    let held = fx.only_tool(&run.id);
-    assert_eq!(held.state, ToolCallState::Running);
-    assert_eq!(
-        (held.supervisor_pid, &held.grant),
-        (None, &None),
-        "the proposed command is not handed over while paused"
+    // 票 172：Gateway 在 beforeToolCall 步边界先停住并回发 PausedAtBoundary，故暂停态尚未向宿主发起 ToolExecRequested
+    // （若极窄窗口下已先发到宿主，则停在宿主派发前门禁且未交出监督器）。
+    let tools = fx.manager.run_detail(&run.id).unwrap().unwrap().tool_calls;
+    assert!(
+        tools.len() <= 1,
+        "at most one proposed tool call: {tools:?}"
     );
+    if let Some(held) = tools.first() {
+        assert_eq!(held.state, ToolCallState::Running);
+        assert_eq!(
+            (held.supervisor_pid, &held.grant),
+            (None, &None),
+            "the proposed command is not handed over while paused"
+        );
+    }
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert!(!fx.workspace.join("durio-ran.log").exists());
     assert_eq!(fx.upstream_requests().await, 1);
@@ -649,5 +657,674 @@ async fn a_pause_requested_from_outside_the_async_runtime_is_accepted_and_settle
         fx.resume(&run.id, &pause).outcome,
         RunControlOutcome::Applied
     );
+    fx.shutdown().await;
+}
+
+/// 票 172：暂停到达安全边界且无未收束写入者时，显式封存并结算当前 ChangeBatch，释放裸 WriteLease，
+/// 使同 Workspace 的其他写入者或文件恢复能立即推进。
+#[tokio::test]
+async fn pausing_after_a_write_settles_the_batch_and_releases_write_lease_for_a_peer_writer() {
+    use futures_util::FutureExt;
+
+    let fx = fx().await;
+    let run = fx.start("durio-fake:pause-gated");
+    let (tool, _, _) = fx.slow_command_running(&run.id).await;
+
+    let pause = pausing(fx.pause(&run.id));
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let _ended = fx.tool_ended(&run.id, &tool).await;
+    let _paused = fx.until_paused(&run.id).await;
+
+    let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
+    assert_eq!(detail.change_batches.len(), 1);
+    assert_eq!(
+        detail.change_batches[0].state,
+        durio_protocol::app::ChangeBatchState::Released,
+        "pause boundary must settle and release the open change batch"
+    );
+    let review_batch = fx
+        .store
+        .lock()
+        .unwrap()
+        .review_batch(&detail.change_batches[0].id)
+        .unwrap()
+        .unwrap();
+    assert!(
+        review_batch.result.is_some(),
+        "settled batch must record its result before releasing WriteLease"
+    );
+
+    let (root, identity) = fx
+        .store
+        .lock()
+        .unwrap()
+        .workspace_root(&fx.workspace_id)
+        .unwrap()
+        .unwrap();
+    let scope = crate::write_lease::WriteScope::new(root, identity);
+    let peer_lease = fx.manager.writes().acquire(scope).now_or_never();
+    assert!(
+        peer_lease.is_some(),
+        "WriteLease must be released while paused so peer writers/restore can proceed"
+    );
+    drop(peer_lease);
+
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
+    fx.shutdown().await;
+}
+
+/// 票 172：批次结算因任意错误（含非满盘 DB 写入失败）失败时，绝不静默释放 WriteLease 给排队者。
+#[tokio::test]
+async fn a_non_disk_full_batch_settlement_failure_retains_write_lease_instead_of_releasing_it() {
+    use futures_util::FutureExt;
+
+    let fx = fx().await;
+    let run = fx.start("durio-fake:pause-gated");
+    let (_tool, _, _) = fx.slow_command_running(&run.id).await;
+
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_settle_non_enospc BEFORE INSERT ON change_batch_result
+         BEGIN SELECT RAISE(FAIL, 'synthetic db settle failure'); END;",
+    );
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed);
+
+    // 等待 Settle::record 后台阻塞任务执行完毕（完成记录写下问题或落盘完成）。
+    for _ in 0..200 {
+        if !fx.manager.unsettled_leases.lock().unwrap().is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let (root, identity) = fx
+        .store
+        .lock()
+        .unwrap()
+        .workspace_root(&fx.workspace_id)
+        .unwrap()
+        .unwrap();
+    let scope = crate::write_lease::WriteScope::new(root, identity);
+    let peer_lease = fx.manager.writes().acquire(scope).now_or_never();
+    assert!(
+        peer_lease.is_none(),
+        "failed batch settlement must keep WriteLease held instead of releasing it to queued waiters"
+    );
+    fx.shutdown().await;
+}
+
+/// 票 172（P0-2）：纯模型流（零 ToolCall）在途暂停时严格保持「正在暂停」（绝不提前标 Paused，
+/// 也不靠 Relay 返 HTTP 错误终结 Run）；流正常结束并直接终结 Run 时，Run 正常 completed、run_pause 结束为 runEnded。
+#[tokio::test]
+async fn pure_model_stream_stays_pausing_until_natural_completion_without_http_error() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:text-held");
+    fx.model_streaming().await;
+
+    let pause = pausing(fx.pause(&run.id));
+    fx.still_pausing(&run.id).await;
+    assert_eq!(fx.upstream.release().await, 1);
+
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(
+        detail.run.status,
+        RunStatus::Completed,
+        "pure model stream must complete naturally without synthetic HTTP 4xx/5xx error: {:?}",
+        detail.run.status
+    );
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_PURE_TEXT_HELD")
+    );
+    assert_eq!(detail.run.pause, None);
+    let record = fx
+        .store
+        .lock()
+        .unwrap()
+        .pause_record(&pause)
+        .unwrap()
+        .expect("pause record kept");
+    assert_eq!(
+        record.paused_at, None,
+        "never falsely marked Paused mid-stream"
+    );
+    assert_eq!(record.end, Some(crate::store::PauseEnd::RunEnded));
+    fx.shutdown().await;
+}
+
+/// 票 172（P0-3）：完整写入归属交接闭环：
+/// Run A 写入后暂停 → 批次 #1 结算并释放 WriteLease（落 lease_released_at）→ 同 Workspace 写入者修改磁盘 →
+/// Run A 恢复在冲突期间非阻塞排队（resuming = true）→ 获权后重验磁盘变化并向 Gateway/Provider 注入重规划提示 →
+/// 下次实际写入原地升级裸 WriteLease，打开全新的 ChangeBatch（seq = 2）。
+#[tokio::test]
+async fn pause_releases_lease_peer_modifies_disk_queued_resume_revalidates_and_opens_new_batch() {
+    use futures_util::FutureExt;
+
+    let fx = fx().await;
+    let run = fx.start("durio-fake:pause-two-batches");
+    let (tool, _, _) = fx.slow_command_running(&run.id).await;
+
+    let pause = pausing(fx.pause(&run.id));
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let _ended = fx.tool_ended(&run.id, &tool).await;
+    let paused = fx.until_paused(&run.id).await;
+    assert!(
+        matches!(
+            paused,
+            RunPause::Paused {
+                lease_released_at: Some(_),
+                lease_hold_reason: None,
+                resuming: false,
+                ..
+            }
+        ),
+        "clean pause after write must record lease_released_at: {paused:?}"
+    );
+
+    // 同 Workspace 的对等写入者立即拿到 WriteLease 并改写磁盘文件。
+    let (root, identity) = fx
+        .store
+        .lock()
+        .unwrap()
+        .workspace_root(&fx.workspace_id)
+        .unwrap()
+        .unwrap();
+    let scope = crate::write_lease::WriteScope::new(root, identity);
+    let peer_lease = fx
+        .manager
+        .writes()
+        .acquire(scope.clone())
+        .now_or_never()
+        .expect("peer writer acquires WriteLease immediately while Run A is paused");
+    std::fs::write(
+        fx.workspace.join("durio-marker.txt"),
+        "MODIFIED_BY_PEER_DURING_PAUSE\n",
+    )
+    .unwrap();
+
+    // Workspace 被占用时调用同步 resume_run：必须立即返回 Applied 并标记 resuming = true，绝不阻塞主线程。
+    let queued = fx.resume(&run.id, &pause);
+    assert_eq!(queued.outcome, RunControlOutcome::Applied);
+    assert!(
+        matches!(
+            queued.run.pause.as_deref(),
+            Some(RunPause::Paused { resuming: true, .. })
+        ),
+        "contended resume must queue non-blockingly with resuming=true: {:?}",
+        queued.run.pause
+    );
+    // 对等写入者放手之前，Run A 不得发起第二次上游模型请求。
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(fx.upstream_requests().await, 1);
+
+    // 对等写入者释放 WriteLease：Run A 获权、检测到 durio-marker.txt 变化并注入 replan_note、
+    // 随后执行 pause-second-batch 建立新的 ChangeBatch #2。
+    drop(peer_lease);
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_TWO_BATCHES_DONE")
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-batch2.txt")).unwrap(),
+        "BATCH2_AFTER_RESUME\n"
+    );
+    assert_eq!(
+        detail.change_batches.len(),
+        2,
+        "resumed write must open a brand-new ChangeBatch instead of reusing the settled batch: {:?}",
+        detail.change_batches
+    );
+    assert_eq!(
+        (detail.change_batches[0].seq, detail.change_batches[1].seq),
+        (1, 2)
+    );
+    for batch in &detail.change_batches {
+        assert_eq!(batch.state, durio_protocol::app::ChangeBatchState::Released);
+    }
+
+    let requests = fx.upstream.captured().await;
+    assert!(
+        requests.len() >= 2,
+        "expected follow-up model request: {requests:?}"
+    );
+    let second_body = requests[1].to_string();
+    assert!(
+        second_body.contains("[durio 暂停恢复磁盘核对]")
+            && second_body.contains("durio-marker.txt"),
+        "replan_note must reach the Provider after disk drift during pause: {second_body}"
+    );
+    fx.shutdown().await;
+}
+
+/// 票 172（P0-3）：暂停期间已批准的越界资源在磁盘上发生变化时，恢复重验必须使旧批准失效、
+/// 拦下暂停前准备好的旧命令（绝不继续执行），并向 Provider 报告变更原因。
+#[tokio::test]
+async fn disk_change_during_pause_invalidates_pre_pause_approval_and_blocks_stale_command() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, OUTSIDE_WRITE);
+    let asked = fx.approval_requested(&run.id, 1).await;
+
+    let pause = pausing(fx.pause(&run.id));
+    fx.until_paused(&run.id).await;
+    applied(fx.answer(&asked.id, approve()));
+    // 暂停期间外部文件被改写（不同于批准时的磁盘版本）。
+    std::fs::write(outside.dir.join("secret.txt"), "CHANGED_DURING_PAUSE\n").unwrap();
+
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(
+        outside.written(),
+        None,
+        "stale pre-pause command must NOT execute after target changed during pause"
+    );
+    assert!(!outside.ran());
+    let approval = fx.approval(&run.id, &asked.id);
+    assert!(
+        matches!(
+            &approval.state,
+            ApprovalState::Stale { detail, .. } if detail.contains("暂停期间磁盘文件已变化")
+        ),
+        "affected approval must be invalidated as stale on disk drift: {approval:?}"
+    );
+    let tool = fx.only_tool(&run.id);
+    assert!(
+        matches!(tool.state, ToolCallState::NotStarted { .. }),
+        "stale pre-pause command must end as NotStarted: {tool:?}"
+    );
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    fx.shutdown().await;
+}
+
+/// 票 172（P0-3）：暂停边界结算开放批次失败时，必须保持持有 WriteLease 并落 `lease_hold_reason`、
+/// 阻止排队者进入，且故障解除前拒绝继续；故障解除后再次继续可重结成功并推进。
+#[tokio::test]
+async fn pause_settlement_failure_keeps_write_lease_and_persists_hold_reason_until_retry_succeeds()
+{
+    use futures_util::FutureExt;
+
+    let fx = fx().await;
+    let run = fx.start("durio-fake:pause-gated");
+    let (tool, _, _) = fx.slow_command_running(&run.id).await;
+
+    let pause = pausing(fx.pause(&run.id));
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_pause_settle BEFORE INSERT ON change_batch_result
+         BEGIN SELECT RAISE(FAIL, 'synthetic pause settle failure'); END;",
+    );
+    std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+    let _ended = fx.tool_ended(&run.id, &tool).await;
+    let paused = fx.until_paused(&run.id).await;
+    assert!(
+        matches!(
+            &paused,
+            RunPause::Paused {
+                lease_released_at: None,
+                lease_hold_reason: Some(reason),
+                resuming: false,
+                ..
+            } if reason.contains("synthetic pause settle failure")
+        ),
+        "failed pause settlement must persist lease_hold_reason and keep lease_released_at=None: {paused:?}"
+    );
+
+    let (root, identity) = fx
+        .store
+        .lock()
+        .unwrap()
+        .workspace_root(&fx.workspace_id)
+        .unwrap()
+        .unwrap();
+    let scope = crate::write_lease::WriteScope::new(root, identity);
+    assert!(
+        fx.manager.writes().acquire(scope).now_or_never().is_none(),
+        "peer writer must stay blocked when pause settlement failed"
+    );
+
+    // 故障未解除前继续被拒绝，保持暂停和持锁。
+    let refused = fx.resume(&run.id, &pause);
+    assert!(
+        matches!(&refused.outcome, RunControlOutcome::Refused { detail } if detail.contains("未能结算")),
+        "resume must be refused while settlement still fails: {refused:?}"
+    );
+
+    // 解除故障后再次继续：重结原批次成功并顺利完成 Run。
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("DROP TRIGGER fail_pause_settle;");
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
+    fx.shutdown().await;
+}
+
+/// 票 172（P0-3）：恢复获权与 `stop_run`／`revoke_approval` 的四种双向竞态（获权前 vs 获权同拍）
+/// 均保证预约失效、零新派发且 `WriteLease` 干净交还给后续等待者。
+#[tokio::test]
+async fn queued_resume_races_with_stop_and_revoke_both_before_and_same_tick_as_lease_grant() {
+    use futures_util::FutureExt;
+
+    async fn workspace_scope(fx: &Fx) -> crate::write_lease::WriteScope {
+        let (root, identity) = fx
+            .store
+            .lock()
+            .unwrap()
+            .workspace_root(&fx.workspace_id)
+            .unwrap()
+            .unwrap();
+        crate::write_lease::WriteScope::new(root, identity)
+    }
+
+    // 1. stop_run 在获权前到达：预约取消，对等写入者放手后零新派发且锁立即可用。
+    {
+        let fx = fx().await;
+        let run = fx.start("durio-fake:pause-gated");
+        let (tool, _, _) = fx.slow_command_running(&run.id).await;
+        let pause = pausing(fx.pause(&run.id));
+        std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+        let _ = fx.tool_ended(&run.id, &tool).await;
+        fx.until_paused(&run.id).await;
+
+        let scope = workspace_scope(&fx).await;
+        let peer = fx
+            .manager
+            .writes()
+            .acquire(scope.clone())
+            .now_or_never()
+            .unwrap();
+        assert_eq!(
+            fx.resume(&run.id, &pause).outcome,
+            RunControlOutcome::Applied
+        );
+        assert!(matches!(
+            fx.pause_now(&run.id),
+            Some(RunPause::Paused { resuming: true, .. })
+        ));
+
+        fx.manager.stop_run(&run.id).unwrap();
+        drop(peer);
+        let detail = fx.finished(&run.id).await;
+        assert!(!matches!(detail.run.status, RunStatus::Completed));
+        assert_eq!(
+            fx.upstream_requests().await,
+            1,
+            "zero new model dispatch after stop"
+        );
+        assert!(
+            fx.manager.writes().acquire(scope).now_or_never().is_some(),
+            "WriteLease must be cleanly free after stop-before-grant"
+        );
+        fx.shutdown().await;
+    }
+
+    // 2. stop_run 与获权同拍到达（通过 resume_lease_acquired 确定性接缝卡在已获权、commit_resume 之前）。
+    {
+        let fx = fx().await;
+        let run = fx.start("durio-fake:pause-gated");
+        let (tool, _, _) = fx.slow_command_running(&run.id).await;
+        let pause = pausing(fx.pause(&run.id));
+        std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+        let _ = fx.tool_ended(&run.id, &tool).await;
+        fx.until_paused(&run.id).await;
+
+        let scope = workspace_scope(&fx).await;
+        let peer = fx
+            .manager
+            .writes()
+            .acquire(scope.clone())
+            .now_or_never()
+            .unwrap();
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+        *fx.manager.resume_lease_acquired.lock().unwrap() = Some((entered_tx, release_rx));
+
+        assert_eq!(
+            fx.resume(&run.id, &pause).outcome,
+            RunControlOutcome::Applied
+        );
+        drop(peer);
+        entered_rx
+            .await
+            .expect("queued resume acquired bare WriteLease");
+        fx.manager.stop_run(&run.id).unwrap();
+        let _ = release_tx.send(());
+
+        let detail = fx.finished(&run.id).await;
+        assert!(!matches!(detail.run.status, RunStatus::Completed));
+        assert_eq!(
+            fx.upstream_requests().await,
+            1,
+            "zero new model dispatch after same-tick stop"
+        );
+        assert!(
+            fx.manager.writes().acquire(scope).now_or_never().is_some(),
+            "WriteLease must be returned cleanly after same-tick stop"
+        );
+        fx.shutdown().await;
+    }
+
+    // 3. revoke_approval 在获权前到达：预约取消，Run 保持暂停、零新派发且锁干净交还。
+    {
+        let gate = GatedSupervisor::new();
+        let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+        let outside = fx.outside();
+        let run = fx.start_in(&outside, OUTSIDE_WRITE);
+        let asked = fx.approval_requested(&run.id, 1).await;
+        applied(fx.answer(&asked.id, approve()));
+        gate.started().await;
+        let pause = pausing(fx.pause(&run.id));
+        gate.open();
+        fx.until_paused(&run.id).await;
+
+        let scope = workspace_scope(&fx).await;
+        let peer = fx
+            .manager
+            .writes()
+            .acquire(scope.clone())
+            .now_or_never()
+            .unwrap();
+        assert_eq!(
+            fx.resume(&run.id, &pause).outcome,
+            RunControlOutcome::Applied
+        );
+        assert!(matches!(
+            fx.pause_now(&run.id),
+            Some(RunPause::Paused { resuming: true, .. })
+        ));
+
+        fx.manager.revoke_approval(&asked.id).unwrap();
+        drop(peer);
+        for _ in 0..100 {
+            if matches!(
+                fx.pause_now(&run.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(
+            matches!(
+                fx.pause_now(&run.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ),
+            "revoke-before-grant must cancel reservation and keep Run paused: {:?}",
+            fx.pause_now(&run.id)
+        );
+        assert_eq!(
+            fx.upstream_requests().await,
+            1,
+            "zero new model dispatch after revoke"
+        );
+        assert!(
+            fx.manager.writes().acquire(scope).now_or_never().is_some(),
+            "WriteLease must stay free after revoke-before-grant"
+        );
+        fx.manager.stop_run(&run.id).unwrap();
+        fx.finished(&run.id).await;
+        fx.shutdown().await;
+    }
+
+    // 4. revoke_approval 与获权同拍到达：通过 resume_lease_acquired 接缝确认零新派发且锁干净退回。
+    {
+        let gate = GatedSupervisor::new();
+        let fx = fx_supervised(Model::Fake, GatewayLaunch::development, gate.program()).await;
+        let outside = fx.outside();
+        let run = fx.start_in(&outside, OUTSIDE_WRITE);
+        let asked = fx.approval_requested(&run.id, 1).await;
+        applied(fx.answer(&asked.id, approve()));
+        gate.started().await;
+        let pause = pausing(fx.pause(&run.id));
+        gate.open();
+        fx.until_paused(&run.id).await;
+
+        let scope = workspace_scope(&fx).await;
+        let peer = fx
+            .manager
+            .writes()
+            .acquire(scope.clone())
+            .now_or_never()
+            .unwrap();
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+        *fx.manager.resume_lease_acquired.lock().unwrap() = Some((entered_tx, release_rx));
+
+        assert_eq!(
+            fx.resume(&run.id, &pause).outcome,
+            RunControlOutcome::Applied
+        );
+        drop(peer);
+        entered_rx
+            .await
+            .expect("queued resume acquired bare WriteLease");
+        fx.manager.revoke_approval(&asked.id).unwrap();
+        let _ = release_tx.send(());
+
+        for _ in 0..100 {
+            if matches!(
+                fx.pause_now(&run.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(
+            matches!(
+                fx.pause_now(&run.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ),
+            "same-tick revoke must cancel reservation and keep Run paused: {:?}",
+            fx.pause_now(&run.id)
+        );
+        assert_eq!(
+            fx.upstream_requests().await,
+            1,
+            "zero new model dispatch after same-tick revoke"
+        );
+        assert!(
+            fx.manager.writes().acquire(scope).now_or_never().is_some(),
+            "WriteLease must be returned cleanly after same-tick revoke"
+        );
+        fx.manager.stop_run(&run.id).unwrap();
+        fx.finished(&run.id).await;
+        fx.shutdown().await;
+    }
+}
+
+/// 票 172（P0-3）：Run 暂停时仍有归属本 Run 且未交接的活跃 `dev_server` 时，必须保留 `WriteLease`
+/// 并落 `lease_hold_reason`，同时在暂停代次冻结期间拒绝 `keep_service` 接管。
+#[tokio::test]
+async fn active_dev_server_during_pause_retains_write_lease_and_blocks_keep_service() {
+    use durio_protocol::terminal::ServiceState;
+    use futures_util::FutureExt;
+
+    let fx = fx().await;
+    std::fs::write(fx.workspace.join("serve.pl"), crate::test_support::SERVE_PL).unwrap();
+    let port = crate::test_support::free_port();
+    fx.listen_rule(&fx.workspace_id, port);
+    let run = fx.start(&format!("durio-fake:kept-dev-server durio-port={port}"));
+    let service = fx
+        .run_service(&fx.workspace_id, &run.id, |v| {
+            matches!(
+                v.service.as_ref().map(|s| &s.state),
+                Some(ServiceState::Ready { .. })
+            )
+        })
+        .await;
+    let instance_id = service.instance.instance_id.clone();
+
+    // 等待第二次（held）模型请求真正抵达假上游，再发起暂停并放行。
+    for _ in 0..200 {
+        if fx.upstream_requests().await >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let pause = pausing(fx.pause(&run.id));
+    while fx.upstream.release().await == 0 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let paused = fx.until_paused(&run.id).await;
+    assert!(
+        matches!(
+            &paused,
+            RunPause::Paused {
+                lease_released_at: None,
+                lease_hold_reason: Some(reason),
+                ..
+            } if reason.contains("开发服务器")
+        ),
+        "active dev_server must retain WriteLease with explicit lease_hold_reason: {paused:?}"
+    );
+
+    let (root, identity) = fx
+        .store
+        .lock()
+        .unwrap()
+        .workspace_root(&fx.workspace_id)
+        .unwrap()
+        .unwrap();
+    let scope = crate::write_lease::WriteScope::new(root, identity);
+    assert!(
+        fx.manager.writes().acquire(scope).now_or_never().is_none(),
+        "WriteLease must stay held while Run's dev_server is running during pause"
+    );
+    let keep_err = fx
+        .manager
+        .keep_service(&instance_id)
+        .expect_err("keep_service must be refused while Run is paused");
+    assert!(keep_err.contains("暂停"), "{keep_err}");
+
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        RunControlOutcome::Applied
+    );
+    assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
     fx.shutdown().await;
 }

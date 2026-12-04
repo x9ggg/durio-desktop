@@ -33,6 +33,7 @@ pub enum QuitResourceKind {
 #[serde(rename_all = "camelCase")]
 pub enum QuitResourceState {
     Active,
+    Paused,
     Stopping,
     Ended,
     Unresolved,

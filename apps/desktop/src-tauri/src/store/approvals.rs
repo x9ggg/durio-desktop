@@ -349,6 +349,61 @@ impl CoreStore {
             .collect())
     }
 
+    /// 票 172：返回某 Run 尚未失效的审批（pending 或有效 approved），连同关联的 `provider_call_id` 与资源列表，
+    /// 供暂停恢复后核对磁盘变化并使受影响旧批准失效。
+    pub fn run_approvals_for_revalidation(
+        &self,
+        run_id: &str,
+    ) -> rusqlite::Result<Vec<(String, String, Vec<Resource>)>> {
+        let rows: Vec<(String, String, Vec<Resource>)> = self
+            .conn
+            .prepare(
+                "SELECT a.id, c.provider_call_id, a.resources
+                 FROM approval a
+                 JOIN tool_call c ON c.id = a.tool_call_id
+                 WHERE a.run_id = ?1
+                   AND (a.state = 'pending' OR (a.state = 'approved' AND a.revoked_at IS NULL))
+                 ORDER BY a.requested_at, a.rowid",
+            )?
+            .query_map([run_id], |r| Ok((r.get(0)?, r.get(1)?, from_json(r, 2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(rows
+            .into_iter()
+            .filter(|(id, _, _)| !self.quarantine.is_approval_revoked(id))
+            .collect())
+    }
+
+    /// 票 172：暂停期间磁盘发生变更导致某条旧审批失效：
+    /// - `pending` 或未保存为规则的 `approved` 转为 `stale` 并写明原因；
+    /// - 已保存为规则的 `approved` 记 `revoked_at`（遵守 `CHECK (saved_as_rule = 0 OR state = 'approved')`）使本次 Run 临时批准不再放行。
+    pub fn invalidate_approval_for_disk_change(
+        &mut self,
+        approval_id: &str,
+        detail: &str,
+    ) -> rusqlite::Result<bool> {
+        let now = now_millis();
+        let tx = self.conn.transaction()?;
+        let stale_changed = tx.execute(
+            "UPDATE approval
+             SET state = 'stale', detail = ?2, ended_at = coalesce(ended_at, ?3)
+             WHERE id = ?1
+               AND (state = 'pending' OR (state = 'approved' AND revoked_at IS NULL AND saved_as_rule = 0))",
+            params![approval_id, detail, now],
+        )?;
+        let revoked_changed = if stale_changed == 0 {
+            tx.execute(
+                "UPDATE approval
+                 SET revoked_at = ?2
+                 WHERE id = ?1 AND state = 'approved' AND revoked_at IS NULL AND saved_as_rule = 1",
+                params![approval_id, now],
+            )?
+        } else {
+            0
+        };
+        tx.commit()?;
+        Ok(stale_changed + revoked_changed > 0)
+    }
+
     /// 规则列表：该 Workspace 的规则集版本与仍在的规则，含停用的（按保存顺序）。
     pub fn listed_workspace_rules(
         &self,

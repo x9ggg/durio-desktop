@@ -143,7 +143,15 @@ test('sidebar sessionTree and FloatingRunBar agree on paused live Run with stopR
   const pausedWithStop = makeRun({
     id: 'run-paused-stop',
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p1', requestedAt: 100, pausedAt: 200 },
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 100,
+      pausedAt: 200,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
     stopRequest: { requestedAt: 300, reason: '用户停止' },
   });
   const pausingWithStop = makeRun({
@@ -155,14 +163,30 @@ test('sidebar sessionTree and FloatingRunBar agree on paused live Run with stopR
   const pausedWithUnsettled = makeRun({
     id: 'run-paused-unsettled',
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p3', requestedAt: 100, pausedAt: 200 },
+    pause: {
+      state: 'paused',
+      pauseId: 'p3',
+      requestedAt: 100,
+      pausedAt: 200,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
     stopRequest: { requestedAt: 300, reason: '用户停止' },
     unsettledProcesses: 2,
   });
   const pausedWithApproval = makeRun({
     id: 'run-paused-approval',
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p4', requestedAt: 100, pausedAt: 200 },
+    pause: {
+      state: 'paused',
+      pauseId: 'p4',
+      requestedAt: 100,
+      pausedAt: 200,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
     stopRequest: { requestedAt: 300, reason: '用户停止' },
     unsettledProcesses: 1,
   });

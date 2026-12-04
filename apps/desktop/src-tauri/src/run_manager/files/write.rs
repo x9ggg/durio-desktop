@@ -7,7 +7,7 @@ use tokio::sync::MutexGuard;
 
 use super::super::{
     HeldBatch, Parked, PreparedTool, ReadyTool, RunManager, RunScope, Settle, ToolKey, ToolRequest,
-    Undispatched, WriteSlot,
+    Undispatched, WriteSlot, WriteState,
 };
 use super::{Busy, FileStep};
 use crate::baseline::Capture;
@@ -17,7 +17,7 @@ use crate::redact::Redactor;
 use crate::shared::unpoisoned;
 use crate::store::CoreStore;
 use crate::supervisor::ExecOutcome;
-use crate::write_lease::WriteScope;
+use crate::write_lease::{WriteLease, WriteScope};
 
 pub(in crate::run_manager) struct FileWrite {
     requested: String,
@@ -43,11 +43,28 @@ impl Call<'_> {
     }
 }
 
-/// 持有 Run 的写入槽，暂停恢复时仍为同一次准备。已有基线从不取出或重新封存。
+/// 持有 Run 的写入槽；进入 `until_resumed` 前必须释放（回滚未封存批次），避免与暂停边界结算互锁（票 172）。
 struct Ownership<'a> {
     capturing: Option<Unsealed>,
-    held: MutexGuard<'a, Option<HeldBatch>>,
+    /// 本次捕获是否从暂停恢复后的裸 `WriteLease` 升级而来（回滚时归还为 `WriteState::Bare`）。
+    from_bare: bool,
+    held: MutexGuard<'a, WriteState>,
     scope: WriteScope,
+}
+
+impl Ownership<'_> {
+    /// 交出前需要退回等待（例如命中暂停或缓冲重试）：先释放未封存批次，必要时把裸 `WriteLease` 放回槽内，再交还槽锁。
+    fn rollback(mut self) {
+        if let Some(pending) = self.capturing.take() {
+            if self.from_bare {
+                if let Some(lease) = pending.release_returning_lease() {
+                    *self.held = WriteState::Bare(lease);
+                }
+            } else {
+                drop(pending);
+            }
+        }
+    }
 }
 
 struct FileHandoff<'a> {
@@ -63,6 +80,40 @@ impl Unsealed {
     fn batch(&self) -> &Settle {
         self.0.as_ref().expect("还未封存")
     }
+
+    /// 显式释放未封存批次记录，成功时把原 `WriteLease` 交回调用者（供裸租约回滚）；写库失败时保留于 `unsettled_leases`。
+    fn release_returning_lease(mut self) -> Option<WriteLease> {
+        let pending = self.0.take()?;
+        let ended = CoreStore::lock(&pending.store).and_then(|mut s| {
+            s.release_unsealed_capture(&pending.batch_id).map_err(|e| {
+                s.storage_full().observe_sqlite_error(
+                    None,
+                    &e,
+                    "Change Batch 释放未封存状态写入失败",
+                );
+                e.to_string()
+            })
+        });
+        let returned = match ended {
+            Ok(_) => Some(pending.lease),
+            Err(error) => {
+                let problem = format!(
+                    "Change Batch {} 未能记录未开始写入，已保留写入归属：{error}",
+                    pending.batch_id
+                );
+                eprintln!("[durio] {problem}");
+                pending.completion.record_problem(problem);
+                unpoisoned(&pending.unsettled_leases).push(pending.lease);
+                None
+            }
+        };
+        (pending.notify)(super::super::UiEvent::RunChanged(
+            durio_protocol::app::RunChanged {
+                run_id: pending.run_id,
+            },
+        ));
+        returned
+    }
 }
 
 impl Drop for Unsealed {
@@ -70,32 +121,27 @@ impl Drop for Unsealed {
         let Some(pending) = self.0.take() else {
             return;
         };
-        let ended = CoreStore::lock(&pending.store)
-            .map_err(|e| (crate::storage_gate::StorageErrorKind::IoOther, e))
-            .and_then(|mut s| {
-                s.release_unsealed_capture(&pending.batch_id).map_err(|e| {
-                    let kind = s.storage_full().observe_sqlite_error(
-                        None,
-                        &e,
-                        "Change Batch 释放未封存状态写入失败",
-                    );
-                    (kind, e.to_string())
-                })
-            });
+        let ended = CoreStore::lock(&pending.store).and_then(|mut s| {
+            s.release_unsealed_capture(&pending.batch_id).map_err(|e| {
+                s.storage_full().observe_sqlite_error(
+                    None,
+                    &e,
+                    "Change Batch 释放未封存状态写入失败",
+                );
+                e.to_string()
+            })
+        });
         match ended {
             Ok(_) => drop(pending.lease),
-            Err((kind, error)) => {
+            Err(error) => {
                 let problem = format!(
-                    "Change Batch {} 未能记录未开始写入：{error}",
+                    "Change Batch {} 未能记录未开始写入，已保留写入归属：{error}",
                     pending.batch_id
                 );
                 eprintln!("[durio] {problem}");
                 pending.completion.record_problem(problem);
-                if kind == crate::storage_gate::StorageErrorKind::DiskFull {
-                    unpoisoned(&pending.unsettled_leases).push(pending.lease);
-                } else {
-                    drop(pending.lease);
-                }
+                // 任意释放未封存失败均保留写入归属，绝不静默释放给排队者（票 171、票 172）。
+                unpoisoned(&pending.unsettled_leases).push(pending.lease);
             }
         }
         (pending.notify)(super::super::UiEvent::RunChanged(
@@ -161,31 +207,58 @@ impl RunManager {
             redactor: &prepared.redactor,
             scope: &prepared.scope,
         };
-        let mut owner = self.file_ownership(&call, &prepared.write).await?;
+        // 尚未封存的首次写入批次在缓冲门控重试或最终探针暂停期间保持同一 Ownership，避免产生虚假第二批次；
+        // 若本调用仅借用已开放的既有批次（capturing == None）且派发点命中暂停，则释放槽锁以便暂停边界结算并交接 WriteLease（票 172）。
+        let mut owner: Option<Ownership<'_>> = None;
         loop {
             self.until_resumed(key)
                 .await
                 .map_err(|why| call.refused(self, why))?;
-            let Some(FileHandoff {
+            if owner.is_none() {
+                owner = Some(self.file_ownership(&call, &prepared.write).await?);
+            }
+            let current = owner.as_mut().expect("ownership initialized");
+            let handoff = match self
+                .plan_file_handoff(&call, current, prepared, &mut write)
+                .await
+            {
+                Ok(Some(handoff)) => handoff,
+                Ok(None) => continue,
+                Err(err) => {
+                    if let Some(owned) = owner.take() {
+                        owned.rollback();
+                    }
+                    return Err(err);
+                }
+            };
+            let FileHandoff {
                 capture,
                 ready,
                 editor,
                 create_only,
-            }) = self
-                .plan_file_handoff(&call, &owner, prepared, &mut write)
-                .await?
-            else {
-                continue;
-            };
+            } = handoff;
             // 对仍缺失的目标，Bash 拒绝截断交出后才出现的普通文件，包括另存的空占位。
             let guarded = create_only.then(|| format!("set -C\n{}", prepared.exec));
             let command = guarded.as_deref().unwrap_or(&prepared.exec);
-            let Some(outcome) =
-                self.dispatch_file(&call, &ready, command, &mut owner, capture.as_ref())?
-            else {
-                continue;
-            };
-            drop(owner);
+            let outcome =
+                match self.dispatch_file(&call, &ready, command, current, capture.as_ref()) {
+                    Ok(Some(outcome)) => outcome,
+                    Ok(None) => {
+                        drop(editor);
+                        if current.capturing.is_none() {
+                            owner = None;
+                        }
+                        continue;
+                    }
+                    Err(err) => {
+                        drop(editor);
+                        if let Some(owned) = owner.take() {
+                            owned.rollback();
+                        }
+                        return Err(err);
+                    }
+                };
+            drop(owner.take());
             self.changed(&key.0);
             let result = self.finish_dispatched(key, &ready, None, outcome).await;
             drop(editor);
@@ -254,22 +327,54 @@ impl RunManager {
         self.until_resumed(call.key)
             .await
             .map_err(|why| call.refused(self, why))?;
+        if self.pause_epoch_frozen(&call.key.0) {
+            return Err(call.refused(
+                self,
+                "Run 已在安全边界暂停，派发代次已冻结，命令未执行".into(),
+            ));
+        }
         let scope = unpoisoned(&self.live)
             .get(&call.key.0)
             .map(|run| run.write_scope.clone());
         let scope = scope.ok_or_else(|| call.refused(self, "Run 不在执行中，命令未执行".into()))?;
-        let held = tokio::select! {
+        let mut held = tokio::select! {
             biased;
             why = self.until_halted(call.key) => return Err(call.refused(self, why)),
             held = slot.lock() => held,
         };
-        let capturing = if held.is_none() {
-            Some(self.begin_file_capture(call, &scope).await?)
-        } else {
-            None
+        let (capturing, from_bare) = match &mut *held {
+            WriteState::Open(_) => (None, false),
+            WriteState::SettleFailed {
+                batch_id, detail, ..
+            } => {
+                let why = format!(
+                    "上一改动批次 {batch_id} 结算失败，写入归属保持锁定，命令未执行：{detail}"
+                );
+                return Err(call.refused(self, why));
+            }
+            WriteState::Bare(_) => {
+                let WriteState::Bare(lease) = std::mem::replace(&mut *held, WriteState::None)
+                else {
+                    unreachable!();
+                };
+                match self.begin_file_capture(call, &scope, Some(lease)).await {
+                    Ok(unsealed) => (Some(unsealed), true),
+                    Err((err, returned)) => {
+                        if let Some(lease) = returned {
+                            *held = WriteState::Bare(lease);
+                        }
+                        return Err(err);
+                    }
+                }
+            }
+            WriteState::None => match self.begin_file_capture(call, &scope, None).await {
+                Ok(unsealed) => (Some(unsealed), false),
+                Err((err, _)) => return Err(err),
+            },
         };
         Ok(Ownership {
             capturing,
+            from_bare,
             held,
             scope,
         })
@@ -279,28 +384,40 @@ impl RunManager {
         &self,
         call: &Call<'_>,
         scope: &WriteScope,
-    ) -> Result<Unsealed, ToolExecResult> {
-        self.preflight_run_volumes(Path::new(&scope.registered_root().path))
-            .map_err(|why| call.refused(self, why))?;
-        self.checkpoint_room()
-            .await
-            .map_err(|why| call.refused(self, why))?;
-        let lease = tokio::select! {
-            biased;
-            why = self.until_halted(call.key) => return Err(call.refused(self, why)),
-            lease = self.writes.acquire(scope.clone()) => lease,
+        existing_lease: Option<WriteLease>,
+    ) -> Result<Unsealed, (ToolExecResult, Option<WriteLease>)> {
+        let keep_bare = existing_lease.is_some();
+        if let Err(why) = self.preflight_run_volumes(Path::new(&scope.registered_root().path)) {
+            return Err((call.refused(self, why), existing_lease));
+        }
+        if let Err(why) = self.checkpoint_room().await {
+            return Err((call.refused(self, why), existing_lease));
+        }
+        let lease = match existing_lease {
+            Some(lease) => lease,
+            None => tokio::select! {
+                biased;
+                why = self.until_halted(call.key) => return Err((call.refused(self, why), None)),
+                lease = self.writes.acquire(scope.clone()) => lease,
+            },
         };
         // 动作点复检：新建 Change Batch 登记前再核验空间（票 171）。
-        self.preflight_run_volumes(Path::new(&scope.registered_root().path))
-            .map_err(|why| call.refused(self, why))?;
-        let batch = self
-            .store()
-            .and_then(|mut store| {
-                store
-                    .begin_change_batch(&call.key.0)
-                    .map_err(|e| e.to_string())
-            })
-            .map_err(|error| call.unrecorded(self, &format!("Change Batch 登记失败：{error}")))?;
+        if let Err(why) = self.preflight_run_volumes(Path::new(&scope.registered_root().path)) {
+            return Err((call.refused(self, why), keep_bare.then_some(lease)));
+        }
+        let batch = match self.store().and_then(|mut store| {
+            store
+                .begin_change_batch(&call.key.0)
+                .map_err(|e| e.to_string())
+        }) {
+            Ok(batch) => batch,
+            Err(error) => {
+                return Err((
+                    call.unrecorded(self, &format!("Change Batch 登记失败：{error}")),
+                    None,
+                ));
+            }
+        };
         self.changed(&call.key.0);
         Ok(Unsealed(Some(self.batch_owner(
             &call.key.0,
@@ -372,7 +489,7 @@ impl RunManager {
                     &ready.tool_call_id,
                 )
                 .map_err(|error| format!("写入前基线或交出记录没能写入核心库：{error}"))?;
-            *owner.held = Some(HeldBatch(pending.0.take()));
+            *owner.held = WriteState::Open(HeldBatch(pending.0.take()));
             return Ok(());
         }
         store

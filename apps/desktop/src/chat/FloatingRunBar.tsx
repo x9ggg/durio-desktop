@@ -12,7 +12,7 @@ export type FloatingRunBarProps = {
 type ActiveRunBarModel = Extract<FloatingRunBarModel, { visible: true }>;
 
 function RunBarLead({ model }: { model: ActiveRunBarModel }) {
-  if (model.state === 'paused') {
+  if (model.state === 'paused' && !(model.run.pause?.state === 'paused' && model.run.pause.resuming)) {
     return <Icon name="pause" size={14} className="shrink-0 text-muted" />;
   }
   return <StatusDot state={model.dotState} label={model.label} showLabel={false} />;

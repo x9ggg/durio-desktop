@@ -27,26 +27,42 @@ pub enum PauseEnd {
     Stopped,
 }
 
-/// 一次暂停的归属与结束方式（尚未结束为 None）。
+/// 一次暂停的归属、派发代次、写入归属结果与结束方式（尚未结束为 None）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PauseRecord {
     pub run_id: String,
+    pub dispatch_epoch: u64,
+    pub paused_at: Option<i64>,
+    pub lease_released_at: Option<i64>,
+    pub lease_hold_reason: Option<String>,
     pub end: Option<PauseEnd>,
 }
 
 impl CoreStore {
-    /// 受理一次暂停：暂停、它的回执与这次请求的控制记录（已生效）在同一事务里写入。返回暂停的身份。
-    /// 该 Run 已有未结束的暂停、或幂等键已被占用时失败，什么都不写入。
+    /// 受理一次暂停（默认代次 1，供测试与兼容入口使用）。
+    #[cfg(test)]
     pub fn begin_pause(
         &mut self,
         run_id: &str,
         receipt: &CommandReceipt<'_>,
     ) -> rusqlite::Result<String> {
+        self.begin_pause_with_epoch(run_id, 1, receipt)
+    }
+
+    /// 受理一次暂停并记录冻结的 `dispatch_epoch`（票 172）：暂停、它的回执与这次请求的控制记录（已生效）在同一事务里写入。
+    /// 该 Run 已有未结束的暂停、或幂等键已被占用时失败，什么都不写入。
+    pub fn begin_pause_with_epoch(
+        &mut self,
+        run_id: &str,
+        dispatch_epoch: u64,
+        receipt: &CommandReceipt<'_>,
+    ) -> rusqlite::Result<String> {
         let id = uuid::Uuid::now_v7().to_string();
+        let epoch = i64::try_from(dispatch_epoch).unwrap_or(i64::MAX);
         let tx = self.conn.transaction()?;
         tx.execute(
-            "INSERT INTO run_pause (id, run_id, requested_at) VALUES (?1, ?2, ?3)",
-            params![id, run_id, now_millis()],
+            "INSERT INTO run_pause (id, run_id, requested_at, dispatch_epoch) VALUES (?1, ?2, ?3, ?4)",
+            params![id, run_id, now_millis(), epoch],
         )?;
         if !insert_receipt(&tx, receipt, &id)? {
             return Err(rusqlite::Error::StatementChangedRows(0));
@@ -73,31 +89,67 @@ impl CoreStore {
             .optional()
     }
 
-    /// 暂停的归属与结束方式；没有这次暂停时为 None。
+    /// 暂停的归属、派发代次、写入归属结果与结束方式；没有这次暂停时为 None。
     pub fn pause_record(&self, pause_id: &str) -> rusqlite::Result<Option<PauseRecord>> {
-        let row: Option<(String, Option<String>)> = self
+        type PauseRow = (
+            String,
+            i64,
+            Option<i64>,
+            Option<i64>,
+            Option<String>,
+            Option<String>,
+        );
+        let row: Option<PauseRow> = self
             .conn
-            .query_row(
-                "SELECT run_id, end_kind FROM run_pause WHERE id = ?1",
-                [pause_id],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()?;
-        row.map(|(run_id, end)| {
-            Ok(PauseRecord {
-                run_id,
-                end: end.as_deref().map(parse_enum).transpose()?,
-            })
-        })
+                .query_row(
+                    "SELECT run_id, dispatch_epoch, paused_at, lease_released_at, lease_hold_reason, end_kind
+                     FROM run_pause WHERE id = ?1",
+                    [pause_id],
+                    |r| {
+                        Ok((
+                            r.get(0)?,
+                            r.get(1)?,
+                            r.get(2)?,
+                            r.get(3)?,
+                            r.get(4)?,
+                            r.get(5)?,
+                        ))
+                    },
+                )
+                .optional()?;
+        row.map(
+            |(run_id, epoch, paused_at, lease_released_at, lease_hold_reason, end)| {
+                Ok(PauseRecord {
+                    run_id,
+                    dispatch_epoch: u64::try_from(epoch.max(1)).unwrap_or(1),
+                    paused_at,
+                    lease_released_at,
+                    lease_hold_reason,
+                    end: end.as_deref().map(parse_enum).transpose()?,
+                })
+            },
+        )
         .transpose()
     }
 
-    /// 暂停到达可继续边界：只记第一次，已结束的暂停不再改写。
+    /// 暂停到达可继续边界（不附带写入归属释放或保留说明，供测试使用）。
+    #[cfg(test)]
     pub fn mark_paused(&mut self, pause_id: &str) -> rusqlite::Result<()> {
+        self.mark_paused_with_lease(pause_id, None, None)
+    }
+
+    /// 暂停到达可继续边界并记录写入归属释放时刻或保留原因（票 172）：只记第一次，已结束的暂停不再改写。
+    pub fn mark_paused_with_lease(
+        &mut self,
+        pause_id: &str,
+        lease_released_at: Option<i64>,
+        lease_hold_reason: Option<&str>,
+    ) -> rusqlite::Result<()> {
         self.conn.execute(
-            "UPDATE run_pause SET paused_at = ?2
+            "UPDATE run_pause
+             SET paused_at = ?2, lease_released_at = ?3, lease_hold_reason = ?4
              WHERE id = ?1 AND paused_at IS NULL AND ended_at IS NULL",
-            params![pause_id, now_millis()],
+            params![pause_id, now_millis(), lease_released_at, lease_hold_reason],
         )?;
         Ok(())
     }
@@ -190,16 +242,21 @@ fn insert_control(
     Ok(())
 }
 
-/// Run 摘要里从第 `at` 列起的未结束暂停（身份、受理时间、到达边界的时间）；没有时为 None。
+/// Run 摘要里从第 `at` 列起的未结束暂停（身份、受理时间、到达边界的时间），
+/// 以及第 `lease_at` 列起的写入归属释放时刻与保留原因（票 172）；没有时为 None。
 pub(super) fn pause_columns(
     r: &rusqlite::Row<'_>,
     at: usize,
+    lease_at: usize,
 ) -> rusqlite::Result<Option<Box<RunPause>>> {
     let Some(pause_id) = r.get::<_, Option<String>>(at)? else {
         return Ok(None);
     };
     let requested_at = r.get(at + 1)?;
-    Ok(Some(Box::new(match r.get(at + 2)? {
+    let paused_at: Option<i64> = r.get(at + 2)?;
+    let lease_released_at: Option<i64> = r.get(lease_at)?;
+    let lease_hold_reason: Option<String> = r.get(lease_at + 1)?;
+    Ok(Some(Box::new(match paused_at {
         None => RunPause::Pausing {
             pause_id,
             requested_at,
@@ -208,6 +265,9 @@ pub(super) fn pause_columns(
             pause_id,
             requested_at,
             paused_at,
+            lease_released_at,
+            lease_hold_reason,
+            resuming: false,
         },
     })))
 }

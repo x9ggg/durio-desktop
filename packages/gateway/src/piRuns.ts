@@ -318,10 +318,145 @@ export function outcomeOf(
 /** 宿主控制 socket 的地址与本 Gateway 实例身份：读取工具输出的短连接也连到这里。 */
 type HostAddress = { socketPath: string; instanceId: string };
 
-/** 进行中的单个 Run 句柄：在 `createSession` 之前即登记，确保在途 `abortRun` 不丢失、重复 `startRun` 不覆盖。 */
+type PauseBarrier = {
+  pauseId: string;
+  epoch: number;
+  emitted: boolean;
+};
+
+type PauseDecision = { kind: 'resumed'; replanNote?: string } | { kind: 'aborted' };
+
+type RunPauseController = {
+  pause: (pauseId: string, epoch: number) => void;
+  resume: (pauseId: string, nextEpoch: number, replanNote?: string) => void;
+  abort: () => void;
+  waitAtBoundary: (signal?: AbortSignal) => Promise<PauseDecision>;
+  takeReplanNote: () => string | undefined;
+  clearReplanNote: () => void;
+};
+
+/**
+ * 单个 Run 在 Gateway 侧的步边界暂停控制器（票 172）：
+ * - `pause` 仅记录待停屏障，绝不调用 `session.abort()` 打断在途模型流；
+ * - 到达自然安全边界（下一轮 `prepareRequest` 或下一步 `beforeToolCall`）时只回发一次 `pausedAtBoundary` 并等待；
+ * - `resume` 推进 `activeEpoch`、携带可选 `replanNote` 并唤醒停驻点；旧 `epoch` 帧一律忽略。
+ */
+class PauseController implements RunPauseController {
+  private readonly emit: (event: RunEvent) => void;
+  private activeEpoch = 1;
+  private aborted = false;
+  private pendingPause: PauseBarrier | null = null;
+  private pendingReplanNote: string | undefined;
+  private waiters: Array<(decision: PauseDecision) => void> = [];
+
+  constructor(emit: (event: RunEvent) => void) {
+    this.emit = emit;
+  }
+
+  private flush(decision: PauseDecision) {
+    const current = this.waiters;
+    this.waiters = [];
+    for (const wake of current) wake(decision);
+  }
+
+  pause(pauseId: string, epoch: number) {
+    if (this.aborted || epoch < this.activeEpoch) return;
+    if (this.pendingPause && this.pendingPause.pauseId === pauseId && this.pendingPause.epoch === epoch) return;
+    this.pendingPause = { pauseId, epoch, emitted: false };
+  }
+
+  resume(pauseId: string, nextEpoch: number, replanNote?: string) {
+    if (this.aborted || nextEpoch <= this.activeEpoch) return;
+    if (this.pendingPause && this.pendingPause.pauseId !== pauseId) return;
+    this.activeEpoch = nextEpoch;
+    this.pendingPause = null;
+    if (replanNote) this.pendingReplanNote = replanNote;
+    this.flush({ kind: 'resumed', replanNote });
+  }
+
+  abort() {
+    if (this.aborted) return;
+    this.aborted = true;
+    this.pendingPause = null;
+    this.pendingReplanNote = undefined;
+    this.flush({ kind: 'aborted' });
+  }
+
+  waitAtBoundary(signal?: AbortSignal): Promise<PauseDecision> {
+    if (!this.pendingPause) return Promise.resolve({ kind: 'resumed' });
+    if (this.aborted || signal?.aborted) return Promise.resolve({ kind: 'aborted' });
+    if (!this.pendingPause.emitted) {
+      this.pendingPause.emitted = true;
+      this.emit({ type: 'pausedAtBoundary', pauseId: this.pendingPause.pauseId, epoch: this.pendingPause.epoch });
+    }
+    return new Promise((resolve) => {
+      const onAbort = () => {
+        this.waiters = this.waiters.filter((w) => w !== wake);
+        resolve({ kind: 'aborted' });
+      };
+      const wake = (decision: PauseDecision) => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve(decision);
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      this.waiters.push(wake);
+    });
+  }
+
+  takeReplanNote(): string | undefined {
+    const note = this.pendingReplanNote;
+    this.pendingReplanNote = undefined;
+    return note;
+  }
+
+  clearReplanNote() {
+    this.pendingReplanNote = undefined;
+  }
+}
+
+function createPauseController(emit: (event: RunEvent) => void): RunPauseController {
+  return new PauseController(emit);
+}
+
+/** 在 Pi AgentSession 的 `prepareRequest` 与 `beforeToolCall` 安装步边界暂停拦截（票 172）。 */
+function installPauseBoundaryHooks(session: AgentSession, pauseCtrl: RunPauseController) {
+  const previousPrepareRequest = session.agent.prepareRequest;
+  session.agent.prepareRequest = async (request, signal) => {
+    const decision = await pauseCtrl.waitAtBoundary(signal);
+    if (decision.kind === 'aborted') throw new Error('aborted');
+    const note = pauseCtrl.takeReplanNote();
+    if (note) {
+      session.sessionManager.appendMessage({
+        role: 'user',
+        content: note,
+        timestamp: Date.now(),
+      });
+    }
+    if (!previousPrepareRequest) return undefined;
+    const updated = await previousPrepareRequest(request, signal);
+    return updated ?? undefined;
+  };
+
+  const previousBeforeToolCall = session.agent.beforeToolCall;
+  session.agent.beforeToolCall = async (context, signal) => {
+    const decision = await pauseCtrl.waitAtBoundary(signal);
+    if (decision.kind === 'aborted') {
+      return { block: true, reason: 'Operation aborted', terminate: true };
+    }
+    if (decision.replanNote) {
+      pauseCtrl.clearReplanNote();
+      return { block: true, reason: decision.replanNote };
+    }
+    return previousBeforeToolCall ? previousBeforeToolCall(context, signal) : undefined;
+  };
+}
+
+/** 进行中的单个 Run 句柄：在 `createSession` 之前即登记，确保在途 `abortRun`/`pauseRun` 不丢失、重复 `startRun` 不覆盖。 */
 type ActiveRun = {
   stream: RunStream;
   abort: () => void;
+  pause: (pauseId: string, epoch: number) => void;
+  resume: (pauseId: string, nextEpoch: number, replanNote?: string) => void;
 };
 
 /** 进行中的 Run 共享的状态：每个 Run 的活动句柄与等待宿主回复的 ToolCall。 */
@@ -340,12 +475,20 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
   let session: AgentSession | undefined;
   let aborted = false;
   const source = { ...state.host, runId, readToken: command.toolOutputToken };
+  let pauseCtrl: RunPauseController | undefined;
   const abort = () => {
     aborted = true;
+    pauseCtrl?.abort();
     void session?.abort().catch(() => {});
   };
   const events = runStream(runId, send, abort, state.ackLimits);
-  const active: ActiveRun = { stream: events, abort };
+  pauseCtrl = createPauseController((event) => events.emit(event));
+  const active: ActiveRun = {
+    stream: events,
+    abort,
+    pause: (pauseId, epoch) => pauseCtrl.pause(pauseId, epoch),
+    resume: (pauseId, nextEpoch, replanNote) => pauseCtrl.resume(pauseId, nextEpoch, replanNote),
+  };
   state.runs.set(runId, active);
   const outputs: ToolOutputs = {
     read: (callId, ref) => readToolOutput(source, callId, ref),
@@ -361,6 +504,7 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
       events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
       return;
     }
+    installPauseBoundaryHooks(session, pauseCtrl);
     session.subscribe((event) => {
       if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
       streamed += event.assistantMessageEvent.delta;
@@ -418,6 +562,10 @@ export function createPiRuns({
       switch (command.type) {
         case 'abortRun':
           return state.runs.get(command.runId)?.abort();
+        case 'pauseRun':
+          return state.runs.get(command.runId)?.pause(command.pauseId, command.epoch);
+        case 'resumeRun':
+          return state.runs.get(command.runId)?.resume(command.pauseId, command.nextEpoch, command.replanNote);
         case 'toolExecFinished':
           return state.waiters.get(waiterKey(command.runId, command.callId))?.resolve(command.result);
         case 'runEventsAcked':

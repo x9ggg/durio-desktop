@@ -182,3 +182,63 @@ fn publish_all_async_admits_all_scopes_atomically_without_partial_publication() 
     assert!(cap_parent.as_mut().now_or_never().is_some());
     assert!(cap_other.as_mut().now_or_never().is_some());
 }
+
+/// 票 172：绑定 `(pause_id, epoch)` 的可撤销预约遵守 FIFO，且在获权前与获权同拍取消均干净释放锁并唤醒后续等待者。
+#[test]
+fn cancellable_reservations_handle_uncontended_before_grant_and_same_tick_cancellation() {
+    let writes = WriteCoordinator::new();
+    let key = |pause_id: &str, epoch: u64| ReservationKey {
+        pause_id: pause_id.to_owned(),
+        epoch,
+    };
+
+    // 1. 无冲突时同步立即取得裸 WriteLease。
+    let ReserveOutcome::Granted(first) = writes.reserve(scope("/w/app"), key("p0", 1)) else {
+        panic!("uncontended reservation must grant synchronously");
+    };
+
+    // 2. 冲突时入队，在获权前被取消：不阻塞后面的等待者，且返回 ReservationCancelled。
+    let ReserveOutcome::Queued {
+        handle: h_before,
+        wait: mut w_before,
+    } = writes.reserve(scope("/w/app"), key("p1", 1))
+    else {
+        panic!("contended reservation must queue");
+    };
+    let mut after_before = ask(&writes, scope("/w/app"));
+    assert!(w_before.try_claim().is_none());
+    assert!(poll(&mut after_before).is_none());
+
+    assert!(h_before.cancel());
+    assert!(h_before.is_cancelled());
+    assert_eq!(
+        w_before.try_claim().map(|r| r.err()),
+        Some(Some(ReservationCancelled))
+    );
+
+    // 释放 first 后，后面的 after_before 立刻获权（取消的 p1 不再挡路）。
+    drop(first);
+    let second =
+        poll(&mut after_before).expect("cancelled reservation must not block later waiters");
+
+    // 3. 获权同拍取消：释放 holder 后、claim 之前取消，try_claim 必须返回 ReservationCancelled 且不进入 held。
+    let ReserveOutcome::Queued {
+        handle: h_same_tick,
+        wait: mut w_same_tick,
+    } = writes.reserve(scope("/w/app"), key("p2", 2))
+    else {
+        panic!("contended reservation must queue");
+    };
+    let mut third = ask(&writes, scope("/w/app"));
+    drop(second);
+    // 此刻 p2 处于队首可获权状态，但在同拍被取消：
+    assert!(h_same_tick.cancel());
+    assert_eq!(
+        w_same_tick.try_claim().map(|r| r.err()),
+        Some(Some(ReservationCancelled))
+    );
+    assert!(
+        poll(&mut third).is_some(),
+        "same-tick cancelled reservation must leave the lock free for queued waiters"
+    );
+}

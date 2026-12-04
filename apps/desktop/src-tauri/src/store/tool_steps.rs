@@ -64,6 +64,31 @@ impl CoreStore {
         }
         if last {
             finish_call(&tx, tool_call_id, end, now)?;
+        } else if let Some((leader, collection)) = end.process {
+            if matches!(
+                collection,
+                durio_protocol::supervisor::ProcessCollection::Pending { .. }
+            ) {
+                let collection = serde_json::to_string(collection).expect("收束结果可序列化");
+                tx.execute(
+                    "UPDATE tool_call SET process_leader = coalesce(?2, process_leader), collection = ?3
+                     WHERE id = ?1 AND state = 'running'",
+                    params![tool_call_id, leader, collection],
+                )?;
+            } else {
+                // 多步文件工具（如 edit）的前序步已干净退出且收束完成：清除在途交出标记，避免暂停结算误判未决 writer（票 172）。
+                tx.execute(
+                    "UPDATE tool_call SET handed_over_at = NULL, process_leader = NULL, process_started = NULL
+                     WHERE id = ?1 AND state = 'running'",
+                    [tool_call_id],
+                )?;
+            }
+        } else {
+            tx.execute(
+                "UPDATE tool_call SET handed_over_at = NULL, process_leader = NULL, process_started = NULL
+                 WHERE id = ?1 AND state = 'running'",
+                [tool_call_id],
+            )?;
         }
         tx.commit()
     }

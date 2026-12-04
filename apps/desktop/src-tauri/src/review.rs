@@ -56,11 +56,33 @@ pub struct RecordResultError {
 }
 
 /// 写入者收束后、释放写入归属前：捕获批次结果并记下，同时保留底层存储错误分类并接入 `StorageFullGate`。
+#[cfg(test)]
 pub fn record_result_typed(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,
     batch_id: &str,
     secrets: &Redactor,
+) -> Result<(), RecordResultError> {
+    record_result_with_mode(store, blobs, batch_id, secrets, false)
+}
+
+/// 写入者收束或暂停封存时：同一事务内捕获并记下批次结果且将指定 `batch_id` 标为 `released`（票 172），
+/// 使暂停期 Restore 立即可用；若已有持久结果则仍确保该批次转为 `released`。
+pub fn record_result_and_release_typed(
+    store: &Mutex<CoreStore>,
+    blobs: &BlobStore,
+    batch_id: &str,
+    secrets: &Redactor,
+) -> Result<(), RecordResultError> {
+    record_result_with_mode(store, blobs, batch_id, secrets, true)
+}
+
+fn record_result_with_mode(
+    store: &Mutex<CoreStore>,
+    blobs: &BlobStore,
+    batch_id: &str,
+    secrets: &Redactor,
+    release_batch: bool,
 ) -> Result<(), RecordResultError> {
     let (storage_full, pending) = {
         let locked = CoreStore::lock(store).map_err(|detail| RecordResultError {
@@ -76,6 +98,19 @@ pub fn record_result_typed(
         (storage_full, root)
     };
     let Some(root) = pending else {
+        if release_batch {
+            let mut locked = CoreStore::lock(store).map_err(|detail| RecordResultError {
+                kind: crate::storage_gate::StorageErrorKind::IoOther,
+                detail,
+            })?;
+            locked.release_change_batch(batch_id).map_err(|e| {
+                let kind = storage_full.observe_sqlite_error(None, &e, "批次释放状态写入失败");
+                RecordResultError {
+                    kind,
+                    detail: format!("批次释放状态写入失败：{e}"),
+                }
+            })?;
+        }
         return Ok(());
     };
     let captured = baseline::capture_workspace(&root, secrets, blobs, &|_| {}).map_err(|e| {
@@ -94,16 +129,18 @@ pub fn record_result_typed(
         kind: crate::storage_gate::StorageErrorKind::IoOther,
         detail,
     })?;
-    locked
-        .record_batch_result(batch_id, &root.path, &captured)
-        .map(drop)
-        .map_err(|e| {
-            let kind = storage_full.observe_sqlite_error(None, &e, "批次结果没能记下");
-            RecordResultError {
-                kind,
-                detail: format!("批次结果没能记下：{e}"),
-            }
-        })
+    let res = if release_batch {
+        locked.record_batch_result_and_release(batch_id, &root.path, &captured)
+    } else {
+        locked.record_batch_result(batch_id, &root.path, &captured)
+    };
+    res.map(drop).map_err(|e| {
+        let kind = storage_full.observe_sqlite_error(None, &e, "批次结果没能记下");
+        RecordResultError {
+            kind,
+            detail: format!("批次结果没能记下：{e}"),
+        }
+    })
 }
 
 /// 写入者收束后、释放写入归属前：捕获批次结果并记下。已有持久结果时成功返回，不重新捕获/插入；未决门禁优先。

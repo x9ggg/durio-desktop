@@ -10,7 +10,9 @@ use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery, RecoveryT
 use durio_protocol::supervisor::ProcessCollection;
 use durio_protocol::terminal::TerminalChanged;
 
-use super::{HeldBatch, RunManager, SETTLE_PROBE, Settle, UiEvent, WriteSlot, unpoisoned};
+use super::{
+    HeldBatch, RunManager, SETTLE_PROBE, Settle, UiEvent, WriteSlot, WriteState, unpoisoned,
+};
 use crate::store::{CoreStore, Holder, LeftBatch, LeftProcess, Leftovers};
 use crate::supervisor::{ExecProcess, collect_orphan};
 use crate::write_lease::WriteScope;
@@ -143,7 +145,7 @@ impl RunManager {
             let (store, blobs, secrets, notify) = settle;
             let ready = notify.clone();
             let run_id = batch.run_id.clone();
-            *filling.lock().await = Some(HeldBatch(Some(Settle {
+            *filling.lock().await = WriteState::Open(HeldBatch(Some(Settle {
                 completion,
                 lease,
                 unsettled_leases,
@@ -251,9 +253,10 @@ fn recovery_held(
 }
 
 fn slots_ready(slots: &[WriteSlot]) -> bool {
-    slots
-        .iter()
-        .all(|slot| slot.try_lock().is_ok_and(|value| value.is_some()))
+    slots.iter().all(|slot| {
+        slot.try_lock()
+            .is_ok_and(|value| !matches!(&*value, WriteState::None))
+    })
 }
 
 /// 记下遗留进程的收束结果（只改写仍未确认的那一项）；保留底层错误分类并触发 `StorageFullGate`（票 171）。

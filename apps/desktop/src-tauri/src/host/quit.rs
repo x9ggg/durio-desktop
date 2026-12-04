@@ -1,6 +1,7 @@
 //! 从同一核心库快照读取Run及其尚未结束的工具/模型尝试，不切换当前Workspace。
 use durio_protocol::app::{
-    AttemptState, AttemptView, RunDetail, RunStatus, RunSummary, ToolCallState, ToolCallView,
+    AttemptState, AttemptView, RunDetail, RunPause, RunStatus, RunSummary, ToolCallState,
+    ToolCallView,
 };
 use durio_protocol::lifecycle::{QuitResource, QuitResourceKind, QuitResourceState};
 use durio_protocol::supervisor::ProcessCollection;
@@ -219,7 +220,12 @@ fn observe_run(run: &RunSummary) -> Observation {
     if !matches!(run.status, RunStatus::Accepted | RunStatus::Running) && run.ended_at.is_some() {
         (QuitResourceState::Ended, "Run实际终态已登记".into())
     } else {
-        (current_state(run), "仍在等待Run实际结束".into())
+        let state = current_state(run);
+        let detail = match state {
+            QuitResourceState::Paused => "Run 已暂停，等待协调停止",
+            _ => "仍在等待Run实际结束",
+        };
+        (state, detail.into())
     }
 }
 
@@ -302,13 +308,31 @@ fn observe_terminal(instance: &TerminalInstanceView) -> Observation {
 }
 
 fn run_resource(run: &RunSummary) -> QuitResource {
+    let state = current_state(run);
+    let detail = if run.stop_request.is_some() {
+        "已请求停止，等待 Run 实际终态与记录落盘".into()
+    } else {
+        match run.pause.as_deref() {
+            Some(RunPause::Paused {
+                lease_hold_reason: Some(reason),
+                ..
+            }) => format!("Run 已暂停（写入归属保留：{reason}）；确认退出后会协调停止"),
+            Some(RunPause::Paused {
+                lease_released_at: Some(_),
+                ..
+            }) => "Run 已暂停（已释放写入归属）；确认退出后会协调停止".into(),
+            Some(RunPause::Paused { .. }) => "Run 已暂停；确认退出后会协调停止".into(),
+            Some(RunPause::Pausing { .. }) => "Run 正在暂停；确认退出后会协调停止".into(),
+            None => "Run 尚未结束；停止请求与实际结局分别保留".into(),
+        }
+    };
     QuitResource {
         kind: QuitResourceKind::Run,
         id: run.id.clone(),
         label: format!("Run {}", run.id),
         workspace_root: Some(run.workspace_root.clone()),
-        state: current_state(run),
-        detail: "Run尚未结束；停止请求与实际结局分别保留".into(),
+        state,
+        detail,
     }
 }
 
@@ -378,6 +402,8 @@ fn current_state(run: &RunSummary) -> QuitResourceState {
         QuitResourceState::Unresolved
     } else if run.stop_request.is_some() {
         QuitResourceState::Stopping
+    } else if matches!(run.pause.as_deref(), Some(RunPause::Paused { .. })) {
+        QuitResourceState::Paused
     } else {
         QuitResourceState::Active
     }
@@ -812,5 +838,43 @@ mod tests {
 
         let captured = targets(&fx.store).expect("all-ended store skips run_detail completely");
         assert!(captured.into_resources().is_empty());
+    }
+
+    #[test]
+    fn a_paused_run_is_distinguished_from_an_active_run_in_quit_targets() {
+        let mut fx = fx();
+        accept(&mut fx, "run-running");
+        fx.store.mark_run_running("run-running").unwrap();
+        accept(&mut fx, "run-paused");
+        fx.store.mark_run_running("run-paused").unwrap();
+        let pause_id = fx
+            .store
+            .begin_pause(
+                "run-paused",
+                &crate::store::CommandReceipt {
+                    scope: "pauseRun",
+                    key: "k-quit-pause",
+                    content_sha256: "run-paused",
+                },
+            )
+            .unwrap();
+        fx.store.mark_paused(&pause_id).unwrap();
+
+        let captured = targets(&fx.store).unwrap();
+        let resources = captured.into_resources();
+        let running = resources
+            .iter()
+            .find(|r| r.kind == QuitResourceKind::Run && r.id == "run-running")
+            .expect("running run is captured as quit target");
+        let paused = resources
+            .iter()
+            .find(|r| r.kind == QuitResourceKind::Run && r.id == "run-paused")
+            .expect("paused run is captured as quit target");
+        assert_eq!(running.state, QuitResourceState::Active);
+        assert_eq!(paused.state, QuitResourceState::Paused);
+        assert!(
+            paused.detail.contains("已暂停"),
+            "QuitPanel must distinguish paused runs from running runs: {paused:?}"
+        );
     }
 }

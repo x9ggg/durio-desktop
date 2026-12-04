@@ -763,12 +763,20 @@ async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
         "fixture INVALID: an actual model stream was held"
     );
     fx.until_paused(&run.id).await;
-    let held = fx.only_tool(&run.id);
-    assert_eq!(
-        (&*held.tool, held.supervisor_pid),
-        ("write", None),
-        "fixture INVALID: a real write was registered but not dispatched"
+    // 票 172：Gateway 在 beforeToolCall 步边界先停住并回发 PausedAtBoundary，故暂停态尚未发起 FileOpRequested
+    // （极窄竞态下已到宿主时亦未交出监督器）。
+    let tools = fx.tools_of(&run.id);
+    assert!(
+        tools.len() <= 1,
+        "at most one proposed write tool call: {tools:?}"
     );
+    if let Some(held) = tools.first() {
+        assert_eq!(
+            (&*held.tool, held.supervisor_pid),
+            ("write", None),
+            "fixture INVALID: a real write was registered but not dispatched"
+        );
+    }
     frontend.edit_without_a_draft("JUST_TYPED\n").await;
     assert!(
         fx.buffers

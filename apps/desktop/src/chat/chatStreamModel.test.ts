@@ -121,7 +121,15 @@ test('projectChatTurns returns empty list in newSession mode and surfaces pause,
     status: { state: 'aborted', detail: '宿主重开前未结束' },
     reconciledAt: 5000,
     unsettledProcesses: 1,
-    pause: { state: 'paused', pauseId: 'p1', requestedAt: 4000, pausedAt: 4100 } as unknown as RunSummary['pause'],
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 4000,
+      pausedAt: 4100,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
   });
 
   assert.deepEqual(
@@ -377,7 +385,15 @@ test('projectChatTurns and projectFloatingRunBar cover workspace badges, failed/
   const pausedRun = makeRun({
     id: 'run-paused',
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p1', requestedAt: 1, pausedAt: 2 } as unknown as RunSummary['pause'],
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 1,
+      pausedAt: 2,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
   });
   const pausedBar = projectFloatingRunBar({
     sessionTurns: projectChatTurns({
@@ -449,7 +465,15 @@ test('projectChatTurns and projectFloatingRunBar cover workspace badges, failed/
   const pausedStoppingRun = makeRun({
     id: 'run-paused-stopping',
     status: { state: 'running' },
-    pause: { state: 'paused', pauseId: 'p-stop', requestedAt: 5, pausedAt: 6 } as unknown as RunSummary['pause'],
+    pause: {
+      state: 'paused',
+      pauseId: 'p-stop',
+      requestedAt: 5,
+      pausedAt: 6,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
     stopRequest: { reason: '用户停止', requestedAt: 10 } as unknown as RunSummary['stopRequest'],
   });
   const pausedStoppingBar = projectFloatingRunBar({

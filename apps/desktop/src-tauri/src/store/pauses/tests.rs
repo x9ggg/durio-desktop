@@ -71,13 +71,13 @@ fn a_pause_reads_back_as_pausing_then_paused_and_is_gone_once_resumed() {
     assert_eq!(detail(&fx, "r1").run.pause, None);
     assert_eq!(fx.store.open_pause("r1").unwrap(), None);
     assert!(!fx.store.resume_pause(&id).unwrap(), "resumed only once");
-    assert_eq!(
-        fx.store.pause_record(&id).unwrap(),
-        Some(PauseRecord {
-            run_id: "r1".into(),
-            end: Some(PauseEnd::Resumed),
-        })
-    );
+    let record = fx.store.pause_record(&id).unwrap().unwrap();
+    assert_eq!(record.run_id, "r1");
+    assert_eq!(record.dispatch_epoch, 1);
+    assert_eq!(record.paused_at, Some(paused_at));
+    assert_eq!(record.lease_released_at, None);
+    assert_eq!(record.lease_hold_reason, None);
+    assert_eq!(record.end, Some(PauseEnd::Resumed));
     assert_eq!(
         outcomes(&fx, "r1"),
         [
@@ -389,7 +389,8 @@ fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
              end_kind TEXT CHECK (end_kind IN ('resumed', 'runEnded', 'hostRestarted')),
              CHECK ((ended_at IS NULL) = (end_kind IS NULL))
          ) STRICT;
-         INSERT INTO run_pause_58 SELECT * FROM run_pause;
+         INSERT INTO run_pause_58 (id, run_id, requested_at, paused_at, ended_at, end_kind)
+         SELECT id, run_id, requested_at, paused_at, ended_at, end_kind FROM run_pause;
          CREATE TABLE run_control_58 (
              id INTEGER PRIMARY KEY,
              run_id TEXT NOT NULL REFERENCES run(id),
@@ -463,4 +464,104 @@ fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
         .unwrap();
     assert_eq!(end, "stopped");
     begin(&mut fx, "r1", "k5");
+}
+
+/// 票 172：非空 v58 核心库前向迁移到 v59：历史 `run_pause` 行完整可读（`lease_released_at`、`lease_hold_reason` 为 NULL，
+/// `dispatch_epoch` 默认 1），外键检查零异常；升级后可记录带 `dispatch_epoch`、释放时刻与保留原因的新暂停。
+#[test]
+fn non_empty_v58_core_store_upgrades_cleanly_to_v59_preserving_pause_rows_and_foreign_keys() {
+    let mut old = fx();
+    accept(&mut old, "r1");
+    accept(&mut old, "r2");
+    old.store.mark_run_running("r1").unwrap();
+    old.store.mark_run_running("r2").unwrap();
+    let resumed_id = begin(&mut old, "r1", "k-v58-resumed");
+    old.store.mark_paused(&resumed_id).unwrap();
+    assert!(old.store.resume_pause(&resumed_id).unwrap());
+    let open_id = begin(&mut old, "r2", "k-v58-open");
+    old.store.mark_paused(&open_id).unwrap();
+
+    // 撤去 v59 新增列并将 user_version 置为 58，构造真实非空 v58 库。
+    old.store.revert_pause_boundary_columns_for_test();
+    old.store
+        .inject_failure_for_test("PRAGMA user_version = 58;");
+    let Fx {
+        _data: data,
+        _project: project,
+        store,
+        blobs,
+        workspace_id,
+    } = old;
+    drop((store, blobs));
+
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::reacquire(data.path()).unwrap());
+    let (mut reopened, startup) = CoreStore::open(area.clone()).unwrap();
+    const { assert!(crate::store::SCHEMA_VERSION >= 59) };
+    assert_eq!(
+        reopened.schema_version_for_test(),
+        crate::store::SCHEMA_VERSION
+    );
+    assert!(
+        matches!(
+            startup,
+            durio_protocol::app::StoreStartup::Ready {
+                schema: durio_protocol::app::SchemaChange::Upgraded { from: 58, to, .. },
+                ..
+            } if to == crate::store::SCHEMA_VERSION
+        ),
+        "expected v58->v59 upgrade: {startup:?}"
+    );
+    assert_eq!(
+        reopened.foreign_key_violations_for_test(),
+        Vec::<String>::new(),
+        "PRAGMA foreign_key_check must return 0 violations after v58 -> v59 migration"
+    );
+
+    let r1_pause = reopened.pause_record(&resumed_id).unwrap().unwrap();
+    assert_eq!(r1_pause.run_id, "r1");
+    assert_eq!(r1_pause.dispatch_epoch, 1);
+    assert_eq!(r1_pause.lease_released_at, None);
+    assert_eq!(r1_pause.lease_hold_reason, None);
+    assert_eq!(r1_pause.end, Some(PauseEnd::Resumed));
+
+    let r2_pause = reopened.pause_record(&open_id).unwrap().unwrap();
+    assert_eq!(r2_pause.run_id, "r2");
+    assert_eq!(r2_pause.dispatch_epoch, 1);
+    assert_eq!(r2_pause.lease_released_at, None);
+    assert_eq!(r2_pause.lease_hold_reason, None);
+    assert_eq!(r2_pause.end, None);
+
+    // 验证升级后新列可正常写入与经 SUMMARY_SELECT 回读（不偏移 rowid 分页列）。
+    let next_id = reopened
+        .begin_pause_with_epoch("r1", 3, &receipt("k-v59-next", "r1"))
+        .unwrap();
+    reopened
+        .mark_paused_with_lease(&next_id, None, Some("存在活跃开发服务器"))
+        .unwrap();
+    let rec = reopened.pause_record(&next_id).unwrap().unwrap();
+    assert_eq!(rec.dispatch_epoch, 3);
+    assert_eq!(rec.lease_released_at, None);
+    assert_eq!(rec.lease_hold_reason.as_deref(), Some("存在活跃开发服务器"));
+    let summary = reopened.run_detail("r1").unwrap().unwrap().run;
+    assert!(
+        matches!(
+            summary.pause.as_deref(),
+            Some(RunPause::Paused {
+                pause_id,
+                lease_released_at: None,
+                lease_hold_reason: Some(reason),
+                resuming: false,
+                ..
+            }) if pause_id == &next_id && reason == "存在活跃开发服务器"
+        ),
+        "{:?}",
+        summary.pause
+    );
+    let page = reopened.run_page(&workspace_id, None).unwrap();
+    assert_eq!(
+        page.runs.len(),
+        2,
+        "SUMMARY_SELECT pagination rowid stays intact"
+    );
+    drop((reopened, project));
 }

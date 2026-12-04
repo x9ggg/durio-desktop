@@ -242,7 +242,16 @@ impl RunManager {
             match launched {
                 Ok(Ok(_session)) => break,
                 Ok(Err(why)) | Err(Undispatched::Halted(why)) => return Err(refuse(why)),
-                Err(Undispatched::Paused) => self.until_resumed(key).await.map_err(refuse)?,
+                Err(Undispatched::Paused) => {
+                    self.until_resumed(key).await.map_err(refuse)?;
+                    self.ensure_write_batch(
+                        key,
+                        &prepared.tool_call_id,
+                        &prepared.redactor,
+                        &prepared.write,
+                    )
+                    .await?;
+                }
             }
         }
         self.changed(&key.0);

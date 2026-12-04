@@ -32,7 +32,17 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
 });
 
 const pausing = run({ pause: { state: 'pausing', pauseId: 'p1', requestedAt: 5 } });
-const paused = run({ pause: { state: 'paused', pauseId: 'p1', requestedAt: 5, pausedAt: 9 } });
+const paused = run({
+  pause: {
+    state: 'paused',
+    pauseId: 'p1',
+    requestedAt: 5,
+    pausedAt: 9,
+    leaseReleasedAt: null,
+    leaseHoldReason: null,
+    resuming: false,
+  },
+});
 
 test('pausing and paused are two states, neither of them an end, a suspended process or a stopped resource', () => {
   const asked = pauseLine(pausing)!;
@@ -134,4 +144,50 @@ test('every control request is listed in order with what became of it', () => {
       { tone: 'err', text: '继续 · 需要重建：Run 已结束' },
     ],
   );
+});
+
+test('paused view reports released lease, held lease reason, and queued resume re-verification truthfully', () => {
+  const released = run({
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 5,
+      pausedAt: 9,
+      leaseReleasedAt: 10,
+      leaseHoldReason: null,
+      resuming: false,
+    },
+  });
+  const held = run({
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 5,
+      pausedAt: 9,
+      leaseReleasedAt: null,
+      leaseHoldReason: '批次结算失败（disk full）',
+      resuming: false,
+    },
+  });
+  const resuming = run({
+    pause: {
+      state: 'paused',
+      pauseId: 'p1',
+      requestedAt: 5,
+      pausedAt: 9,
+      leaseReleasedAt: 10,
+      leaseHoldReason: null,
+      resuming: true,
+    },
+  });
+
+  assert.match(pauseLine(released)!.detail, /释放 Workspace 写入归属/);
+  assert.match(pauseLine(held)!.detail, /写入归属暂未释放（批次结算失败（disk full））/);
+  assert.equal(pauseLine(resuming)!.label, '正在继续');
+  assert.match(pauseLine(resuming)!.detail, /排队重新取得 Workspace 写入归属/);
+  assert.deepEqual(controlButtons(resuming), [{ kind: 'resume', label: '等待继续…', pauseId: 'p1', disabled: true }]);
+  assert.deepEqual(controlAnswerLine('resume', { outcome: { kind: 'applied' }, run: resuming }), {
+    tone: 'ok',
+    text: '继续已排队：正在等待 Workspace 写入归属，获权后自动核对并继续',
+  });
 });

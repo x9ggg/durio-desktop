@@ -2556,8 +2556,8 @@ pub enum StopAnswer {
     Ended { run: RunSummary },
 }
 
-/// Run 的暂停（票 58、票 10「暂停、停止与控制范围」）。暂停只是不再开启新步骤：命令进程没有被挂起，写入归属与
-/// 授权都还在，也不表示 Run 已结束或资源已停止。
+/// Run 的暂停（票 58、票 10「暂停、停止与控制范围」、票 172）。暂停只是不再开启新步骤：到达安全边界并结算批次后释放
+/// 裸 `WriteLease`（有未收束进程、活跃服务／作业或结算失败时保留并注明原因），不表示 Run 已结束或资源已停止。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "state",
@@ -2578,6 +2578,16 @@ pub enum RunPause {
         requested_at: i64,
         #[ts(type = "number")]
         paused_at: i64,
+        /// 已释放 Workspace 写入归属的时刻；仍保留归属或历史记录未记载时为 None（票 172）。
+        #[ts(type = "number | null")]
+        #[serde(default)]
+        lease_released_at: Option<i64>,
+        /// 仍保留 Workspace 写入归属的原因（如结算失败、未收束进程、活跃服务或可写作业；票 172）。
+        #[serde(default)]
+        lease_hold_reason: Option<String>,
+        /// 用户已请求继续、正在排队重新取得 Workspace 写入归属并核对磁盘变化（票 172）。
+        #[serde(default)]
+        resuming: bool,
     },
 }
 

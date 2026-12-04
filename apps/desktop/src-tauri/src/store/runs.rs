@@ -613,7 +613,8 @@ const SUMMARY_SELECT: &str =
         AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at,
     coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
         WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0),
-    r.rowid, r.content_cleared_at, r.project_id, w.removed_at
+    r.rowid, r.content_cleared_at, r.project_id, w.removed_at,
+    p.lease_released_at, p.lease_hold_reason
     FROM run r
     JOIN turn t ON t.id = r.turn_id
     JOIN workspace w ON w.id = r.workspace_id
@@ -787,7 +788,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         accepted_at,
         ended_at,
         model_request_count,
-        pause: super::pauses::pause_columns(r, 16)?,
+        pause: super::pauses::pause_columns(r, 16, 28)?,
         stop_request: stop_request(r)?,
         unsettled_processes: unsettled(r)?,
         reconciled_at,

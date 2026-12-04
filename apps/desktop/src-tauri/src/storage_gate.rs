@@ -279,6 +279,7 @@ impl StorageFullGate {
         }
     }
 
+    #[allow(dead_code)]
     pub fn is_active(&self) -> bool {
         unpoisoned(&self.inner).state.is_some()
     }

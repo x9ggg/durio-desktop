@@ -4,7 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVENT_QUIT_CHANGED, type QuitPhase, type QuitView } from '@durio/protocol';
 import { isDirty, quitChoice, type Editor, type EditorState, type Tab } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
-import { canCancelQuit, followQuit, idleQuitState, type QuitBuffers, type QuitClientState } from './quitController.ts';
+import {
+  canCancelQuit,
+  followQuit,
+  idleQuitState,
+  quitResourceStateLabel,
+  type QuitBuffers,
+  type QuitClientState,
+} from './quitController.ts';
 
 const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50';
 const TITLE: Record<QuitPhase, string> = {
@@ -110,13 +117,24 @@ function QuitDialog({
         {TITLE[phase]}
       </h2>
       <p className="mt-2 text-sm">
-        确认退出后会停止各 Workspace 的 Run、终端和 Background Job。请逐项处理未保存的内容。
+        确认退出后会停止各 Workspace 的运行中及已暂停 Run、终端和 Background Job。请逐项处理未保存的内容。
       </p>
       <QuitFiles state={editorState} client={client} disabled={state.busy} />
       <ul className="mt-3 flex flex-col gap-2 text-sm">
         {state.view.resources.map((resource) => (
           <li key={`${resource.kind}:${resource.id}`} className="rounded-md bg-subtle p-2">
-            <p className="break-all font-medium text-primary">{resource.label}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="break-all font-medium text-primary">{resource.label}</p>
+              <span
+                className={
+                  resource.state === 'paused'
+                    ? 'rounded border border-line px-1.5 py-0.5 text-[11px] font-medium text-active'
+                    : 'rounded border border-line px-1.5 py-0.5 text-[11px] text-muted'
+                }
+              >
+                {quitResourceStateLabel(resource.state)}
+              </span>
+            </div>
             <p className="break-all text-xs text-muted">{resource.workspaceRoot}</p>
             <p className="break-words">{resource.detail}</p>
           </li>

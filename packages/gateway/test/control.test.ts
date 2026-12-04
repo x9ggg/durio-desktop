@@ -143,6 +143,11 @@ test('after the handshake run commands reach the handler and its events reach th
     createInterface({ input: socket }).on('line', (line) => received.push(JSON.parse(line)));
     sendRaw(socket, JSON.stringify(welcome));
     sendRaw(socket, JSON.stringify(startRun));
+    sendRaw(socket, JSON.stringify({ type: 'pauseRun', runId: 'run-1', pauseId: 'p-1', epoch: 1 }));
+    sendRaw(
+      socket,
+      JSON.stringify({ type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 'files changed' }),
+    );
     sendRaw(socket, JSON.stringify({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }));
     sendRaw(socket, JSON.stringify({ type: 'runEventsAcked', runId: 'run-1', seq: 1 }));
     setTimeout(() => socket.end(), 200);
@@ -164,6 +169,8 @@ test('after the handshake run commands reach the handler and its events reach th
   assert.deepEqual(outcome, { kind: 'hostGone', afterWelcome: true });
   assert.deepEqual(commands, [
     startRun,
+    { type: 'pauseRun', runId: 'run-1', pauseId: 'p-1', epoch: 1 },
+    { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 'files changed' },
     { type: 'abortRun', runId: 'run-1', reason: 'trace gap' },
     { type: 'runEventsAcked', runId: 'run-1', seq: 1 },
   ]);
@@ -189,6 +196,13 @@ test('run commands missing fields are protocol errors', async () => {
     { ...startRun, context: { instructions: [], projectFacts: null, history: [{ prompt: 7, reply: null }] } },
     { ...startRun, context: { instructions: [], projectFacts: null, history: {} } },
     { type: 'abortRun', runId: 'run-1' },
+    { type: 'pauseRun', runId: 'run-1', pauseId: 'p-1' },
+    { type: 'pauseRun', runId: 'run-1', pauseId: 'p-1', epoch: -1 },
+    { type: 'pauseRun', runId: 'run-1', pauseId: 'p-1', epoch: 1.5 },
+    { type: 'pauseRun', runId: 'run-1', epoch: 1 },
+    { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1' },
+    { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: -1 },
+    { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 42 },
     { type: 'runEventsAcked', runId: 'run-1' },
     { type: 'runEventsAcked', runId: 'run-1', seq: -1 },
     { type: 'runEventsAcked', runId: 'run-1', seq: 1.5 },
@@ -277,6 +291,28 @@ test('a tool result from the host is accepted only with its run, call and a comp
   for (const [line, error] of refused) {
     assert.deepEqual(parse(line), { ok: false, error }, line);
   }
+  assert.deepEqual(
+    parseHostFrame(
+      JSON.stringify({ type: 'pauseRun', runId: 'run-1', pauseId: 'p-1', epoch: 1 }),
+      'gateway-1',
+      'handshake',
+    ),
+    {
+      ok: false,
+      error: 'handshake 阶段不应收到 pauseRun',
+    },
+  );
+  assert.deepEqual(
+    parseHostFrame(
+      JSON.stringify({ type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2 }),
+      'gateway-1',
+      'handshake',
+    ),
+    {
+      ok: false,
+      error: 'handshake 阶段不应收到 resumeRun',
+    },
+  );
   assert.deepEqual(
     parseHostFrame(
       finished({ kind: 'exited', exitCode: 0, output: { blobId: 'b', byteLen: 0 } }),

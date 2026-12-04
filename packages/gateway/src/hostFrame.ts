@@ -87,6 +87,14 @@ const frameProblem = {
       : 'startRun 的模型路径缺少字段';
   },
   abortRun: (f: Fields) => (allStrings(f, ['runId', 'reason']) ? undefined : 'abortRun 缺少字段'),
+  pauseRun: (f: Fields) =>
+    allStrings(f, ['runId', 'pauseId']) && isNonNegativeSafeInt(f.epoch) ? undefined : 'pauseRun 缺少字段',
+  resumeRun: (f: Fields) =>
+    allStrings(f, ['runId', 'pauseId']) &&
+    isNonNegativeSafeInt(f.nextEpoch) &&
+    (f.replanNote === undefined || typeof f.replanNote === 'string')
+      ? undefined
+      : 'resumeRun 缺少字段',
   toolExecFinished: (f: Fields) => {
     if (!allStrings(f, ['runId', 'callId'])) return 'toolExecFinished 缺少字段';
     const result = f.result;
@@ -100,7 +108,7 @@ const frameProblem = {
 /** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
 const allowedIn = {
   handshake: ['welcome', 'rejected'],
-  connected: ['startRun', 'abortRun', 'toolExecFinished', 'runEventsAcked'],
+  connected: ['startRun', 'abortRun', 'pauseRun', 'resumeRun', 'toolExecFinished', 'runEventsAcked'],
 } satisfies Record<string, HostFrame['type'][]>;
 
 export type ChannelPhase = keyof typeof allowedIn;

@@ -111,6 +111,12 @@ impl CoreStore {
         self.release_matching(batch_id, "id = ?1 AND state = 'capturing'")
     }
 
+    /// 写入者已收束：释放指定批次的写入归属（票 172 暂停按指定批次封存结算用）。
+    #[allow(dead_code)]
+    pub fn release_change_batch(&mut self, batch_id: &str) -> rusqlite::Result<()> {
+        self.release_matching(batch_id, "id = ?1 AND state IN ('capturing', 'open')")
+    }
+
     /// 写入者已收束：Run 仍在捕获或已打开的批次释放写入归属。
     pub fn release_change_batches(&mut self, run_id: &str) -> rusqlite::Result<()> {
         self.release_matching(run_id, "run_id = ?1 AND state IN ('capturing', 'open')")

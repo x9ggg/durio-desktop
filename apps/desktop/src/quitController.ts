@@ -1,4 +1,4 @@
-import type { QuitDiscard, QuitView } from '@durio/protocol';
+import type { QuitDiscard, QuitResource, QuitResourceState, QuitView } from '@durio/protocol';
 
 export type QuitClientState = { view: QuitView; busy: boolean; problem?: string };
 export type QuitHost = {
@@ -19,6 +19,34 @@ export type QuitBuffers = {
 
 const IDLE: QuitView = { revision: 0, id: null, phase: 'idle', resources: [], problems: [] };
 export const idleQuitState = (): QuitClientState => ({ view: IDLE, busy: false });
+export const QUIT_RESOURCE_STATE_LABEL: Record<QuitResourceState, string> = {
+  active: '运行中',
+  paused: '已暂停',
+  stopping: '正在停止',
+  ended: '已结束',
+  unresolved: '未决',
+};
+
+/** 退出面板单源状态文案，显式区分运行中与已暂停 Run（票 172）。 */
+export function quitResourceStateLabel(state: QuitResourceState): string {
+  return QUIT_RESOURCE_STATE_LABEL[state];
+}
+
+/** 汇总退出捕获对象中的运行中与已暂停 Run 数量（票 172）。 */
+export function summarizeQuitResources(resources: readonly QuitResource[]): {
+  runningRuns: number;
+  pausedRuns: number;
+} {
+  let runningRuns = 0;
+  let pausedRuns = 0;
+  for (const resource of resources) {
+    if (resource.kind !== 'run') continue;
+    if (resource.state === 'paused') pausedRuns += 1;
+    else if (resource.state === 'active' || resource.state === 'stopping') runningRuns += 1;
+  }
+  return { runningRuns, pausedRuns };
+}
+
 export function canCancelQuit(view: QuitView) {
   return !['committing', 'exiting'].includes(view.phase);
 }

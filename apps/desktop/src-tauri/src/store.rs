@@ -1625,6 +1625,12 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     CREATE INDEX clone_operation_started ON clone_operation(started_at DESC);
     CREATE INDEX clone_operation_project ON clone_operation(project_id) WHERE project_id IS NOT NULL;
     CREATE INDEX clone_operation_workspace ON clone_operation(workspace_id) WHERE workspace_id IS NOT NULL;
+", "
+    -- 票 172：暂停派发代次屏障与 Workspace 写入归属释放／保留原因（Schema v58 → v59）。
+    -- 保留历史 run_pause 行完整可读：旧行 lease_released_at / lease_hold_reason 为 NULL，dispatch_epoch 默认 1。
+    ALTER TABLE run_pause ADD COLUMN lease_released_at INTEGER;
+    ALTER TABLE run_pause ADD COLUMN lease_hold_reason TEXT;
+    ALTER TABLE run_pause ADD COLUMN dispatch_epoch INTEGER NOT NULL DEFAULT 1;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -2445,9 +2451,20 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 159 的仓库克隆两段式耐久表（只用于旧库升级测试夹具）。
+    /// 撤去票 172 的 `run_pause` 派发代次与写入归属列（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_pause_boundary_columns_for_test(&self) {
+        self.inject_failure_for_test(
+            "ALTER TABLE run_pause DROP COLUMN dispatch_epoch;
+             ALTER TABLE run_pause DROP COLUMN lease_hold_reason;
+             ALTER TABLE run_pause DROP COLUMN lease_released_at;",
+        );
+    }
+
+    /// 撤去票 159 的仓库克隆两段式耐久表（连同其后票 172 的 `run_pause` 扩展列；只用于旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_clone_operations_for_test(&self) {
+        self.revert_pause_boundary_columns_for_test();
         assert_eq!(self.row_count_for_test("clone_operation"), 0);
         self.inject_failure_for_test("DROP TABLE IF EXISTS clone_operation;");
     }
