@@ -1,8 +1,10 @@
 # durio macOS 初版本地进度跟踪
 
-更新时间：2026-12-04。GitHub 尚未同步；本地编号不预占远端编号。
+更新时间：2026-12-05。GitHub 尚未同步；本地编号不预占远端编号。
 
 ## 当前状态
+
+2026-12-05 经全仓源码审计、用户确认 Q1–Q6 全部推荐项及独立 Codex（`durio-desktop-codex`）只读源码对照复审硬化收口（全部采纳 P0-1–P0-9 与 6 项硬化建议）后，正式发布修订版父规格[票 170：执行生命周期全量闭环与跨模块接管（P2）](issues/170-p2-execution-lifecycle-closing.md)（基线 `983f7b1a5`／产品 `4ffd8370d`，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，`Status: ready-for-agent`、`State: open`、`Sync: pending`）及 7 张垂直实现子票 [171](issues/171-disk-full-gate-and-storage-errors.md)–[177](issues/177-execution-lifecycle-fault-and-native-acceptance.md)（`Parent: 170`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，按 6 波次无 Schema／Wire Protocol 冲突 DAG 组织：Wave 1 为 `171` 与 `172` [`v58→v59`, `p14→p15`，顺序集成 `171→172`]；Wave 2 为 `173` [`v59→v60`, `p15→p16`, ←171、172]；Wave 3 为 `174` [`v60→v61`, `p16→p17`, ←171、173]；Wave 4 为 `175` [`p17→p18`, ←172、173、174]；Wave 5 为 `176` [`v61→v62`, `p18→p19`, ←174、175]；Wave 6 为 `177` [←171–176]），覆盖 [P2 阶段清单](../../docs/acceptance/stages/p2.md)「执行生命周期全部（票 10）」与「跨模块：宿主崩溃、休眠、Background Job 接管（票 23）」两道门槛行并补齐票 09 G5。尚未批准实施，未修改产品代码、未推送、未写 GitHub。入口见[规格一节](#执行生命周期-p2-收尾规格2026-12-05)。下一段是 2026-12-04 的记录。
 
 2026-12-04 父规格[票 161：桌面前端 UI 壳层与设计稿对齐](issues/161-desktop-ui-shell-alignment.md)合入后全量双轴复审与 Swarm 整改（`232793b56...4ffd8370d`，产品提交 **`4ffd8370d`**，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`）已落地 `main`：经三切片修复、交叉接线与 Round 1 复审发现整改（含 `<Dialog open>` `<StrictMode>` 回焦、单源 `VerificationView` / `runStatus.ts` / `reconcileTraceDetail` 修复 Trace 工作目录筛选残留详情、共享 `TONE_TO_DOT`、`TitleBar` 会话标题、移除未要求 `BootstrapShell` 主题切换器与死代码/重复映射、macOS-only `native_menu.rs` 精简），通过 Round 2 独立双轴复审（`review-std-r2` #32：**PASS — 0 hard violations**；`review-spec-r2` #33：**PASS — 0 findings**）；真实 pre-commit 完整 `pnpm check` exit 0 共 **2,809 通过** [Desktop TS 969、Gateway TS 65、Fixtures 155、Rust workspace 1,620]／0 失败／26 ignored，Playwright WebKit **10/10 PASS**，全部受禁边界 diff 为空（`src-tauri/` 仅改动 `native_menu.rs`）。`main` 从 `232793b56` 以 `git merge --ff-only` 快进至 `4ffd8370d`（已合并的 `fix/161-*` 分支清理，`int/desktop-ui-shell-161` 保留）；票 `161` 保持 `closed`／`completed`、`Sync: pending`，未推送、未写 GitHub。详见[交付与双轨验收报告](deliveries/161-desktop-ui-shell/README.md)。下一段是同日较早的记录。
 
@@ -502,6 +504,28 @@
 | [169：Playwright WebKit 多视口布局回归与 cmux 原生验收](issues/169-webkit-layout-and-cmux-native-shell-acceptance.md)        | Wave 6 | [168](issues/168-right-panel-tabs-single-verification-and-commands.md)                                                                                                                                | 经局部授权仅 `native_menu.rs` + `main.rs`（+3 行，macOS Edit Undo/Redo 路由） | closed / completed（2026-12-04 用户接受） |
 
 未同步：随 101–169 一并同步；当前未推送、未写 GitHub。
+
+## 执行生命周期 P2 收尾规格（2026-12-05）
+
+来源是[票 10 Answer](issues/10-execution-lifecycle.md#answer)、[票 08 Answer](issues/08-security-boundaries.md#answer)、[票 09 Answer](issues/09-file-git-recovery.md#answer)、[票 19 Answer](issues/19-storage.md#answer)、[票 20 Answer](issues/20-workbench-prototype.md#answer)、[票 23 Answer](issues/23-quality-and-acceptance.md#answer)、[票 25 Answer](issues/25-isolation-route.md#answer)、[执行生命周期参考研究](../../docs/research/execution-lifecycle-reference.md)、2026-12-05 用户确认的 Q1–Q6 决议及独立 Codex（`durio-desktop-codex`）只读源码复审后的全部 P0-1–P0-9 硬化裁定。在 `main`（`983f7b1a5`，产品 `4ffd8370d`，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，2,809 通过／26 ignored）之上，闭环 [P2 阶段清单](../../docs/acceptance/stages/p2.md)「执行生命周期全部（票 10）」与「跨模块：宿主崩溃、休眠、Background Job 接管（票 23）」两道门槛行并补齐票 09 G5（多追加 Turn 批次边界）。
+
+| 票                                                                                          | Status          | State |
+| ------------------------------------------------------------------------------------------- | --------------- | ----- |
+| [170：执行生命周期全量闭环与跨模块接管（P2）](issues/170-p2-execution-lifecycle-closing.md) | ready-for-agent | open  |
+
+7 张子实现票均设 `Parent: 170`、`Stage: P2`、`Status: ready-for-agent`、`State: open`、`Sync: pending`，按 6 波次无 Schema／Wire Protocol 版本冲突 DAG 组织（Schema `v58 → v62`，Wire Protocol `v14 → v19`）：
+
+| 子票                                                                                                             | 波次   | Blocked by                                                                                                                                                                                | Schema / Wire Protocol 变更 | State |
+| ---------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----- |
+| [171：磁盘满门禁、`statfs` 多卷预检与停止／撤权保活](issues/171-disk-full-gate-and-storage-errors.md)            | Wave 1 | none（与 172 顺序集成 `171→172`）                                                                                                                                                         | 无 / 无                     | open  |
+| [172：派发屏障、Gateway 步边界暂停与写入占用交接](issues/172-pause-boundary-and-write-lease-handover.md)         | Wave 1 | none（接续 171 顺序集成）                                                                                                                                                                 | `v58 → v59` / `v14 → v15`   | open  |
+| [173：原子队列调度、并发上限与 Pi `followUp()` 身份协议](issues/173-run-queue-concurrency-and-followup-turns.md) | Wave 2 | [171](issues/171-disk-full-gate-and-storage-errors.md)、[172](issues/172-pause-boundary-and-write-lease-handover.md)                                                                      | `v59 → v60` / `v15 → v16`   | open  |
+| [174：单作业监督器拓扑、任务级停止、上限与挂起收束](issues/174-task-stop-caps-managed-jobs-and-suspend.md)       | Wave 3 | [171](issues/171-disk-full-gate-and-storage-errors.md)、[173](issues/173-run-queue-concurrency-and-followup-turns.md)                                                                     | `v60 → v61` / `v16 → v17`   | open  |
+| [175：高优控制／心跳失联观测与 macOS 休眠唤醒核对](issues/175-heartbeat-disconnect-and-macos-sleep-wake.md)      | Wave 4 | [172](issues/172-pause-boundary-and-write-lease-handover.md)、[173](issues/173-run-queue-concurrency-and-followup-turns.md)、[174](issues/174-task-stop-caps-managed-jobs-and-suspend.md) | 无 / `v17 → v18`            | open  |
+| [176：崩溃脱离监督器、两段式轮换重连与启动先占锁](issues/176-detached-background-job-crash-reattach.md)          | Wave 5 | [174](issues/174-task-stop-caps-managed-jobs-and-suspend.md)、[175](issues/175-heartbeat-disconnect-and-macos-sleep-wake.md)                                                              | `v61 → v62` / `v18 → v19`   | open  |
+| [177：执行生命周期故障注入与 P2 双行双轨验收](issues/177-execution-lifecycle-fault-and-native-acceptance.md)     | Wave 6 | [171](issues/171-disk-full-gate-and-storage-errors.md)–[176](issues/176-detached-background-job-crash-reattach.md)                                                                        | 无 / 无                     | open  |
+
+未同步：随 101–177 一并同步；尚未批准实施，未修改产品代码、未推送、未写 GitHub。
 
 ## 使用方式
 
