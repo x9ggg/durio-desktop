@@ -177,6 +177,8 @@ pub enum UiEvent {
     TerminalOutput(durio_protocol::terminal::TerminalChunk),
     /// 运行中或手动核对命中核心库损坏，宿主进入停写保护态（票 152）。
     StoreCorruption(durio_protocol::app::CoreStoreCorruption),
+    /// 全局磁盘满门禁状态变化（激活、增卷或复检解封；票 171）。
+    StorageFull(durio_protocol::app::StorageFullSnapshot),
     /// 系统 `git clone` 流式脱敏进度与状态推进事件（票 159）。
     CloneProgress(Box<durio_protocol::clone::CloneProgressEvent>),
 }
@@ -209,6 +211,10 @@ impl UiEvent {
             ),
             UiEvent::StoreCorruption(p) => (
                 durio_protocol::app::EVENT_STORE_CORRUPTION,
+                serde_json::to_value(p),
+            ),
+            UiEvent::StorageFull(p) => (
+                durio_protocol::app::EVENT_STORAGE_FULL,
                 serde_json::to_value(p),
             ),
             UiEvent::CloneProgress(p) => (
@@ -245,6 +251,8 @@ pub struct RunManager {
     completion: Arc<completion::Completion>,
     area: Arc<crate::data_area::AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
+    storage_full: Arc<crate::storage_gate::StorageFullGate>,
+    quarantine: Arc<crate::storage_gate::RevocationQuarantine>,
     blobs: Arc<BlobStore>,
     /// 模型服务的来源（票 70）：每次受理按此刻的来源与最新设置修订选用，不在启动时固定。
     sources: Arc<ModelSources>,
@@ -272,8 +280,10 @@ pub struct RunManager {
     runtime: tokio::runtime::Handle,
     /// 收束未确认、又没有可核对进程组（身份不明）的命令持有的写入归属：一直保持（票 59）。
     unsettled: Mutex<Vec<WriteSlot>>,
+    /// 满盘导致批次结算／未封存释放未能落盘时保留的写入归属，避免静默释放破坏未决批次隔离（票 171）。
+    unsettled_leases: Arc<Mutex<Vec<WriteLease>>>,
     /// 原宿主遗留且身份不足的 writer，按具体对象保留占用；只有可靠的用户裁定能逐项移除。
-    recovered_holds: Mutex<HashMap<crate::store::Holder, Vec<WriteSlot>>>,
+    recovered_holds: Arc<Mutex<HashMap<crate::store::Holder, Vec<WriteSlot>>>>,
     /// 确定性交错：用户裁定事务已提交、内存 lease 尚未释放。仅供崩溃/并发验证。
     #[cfg(test)]
     release_committed: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>>,
@@ -457,6 +467,7 @@ struct HeldBatch(Option<Settle>);
 struct Settle {
     completion: Arc<completion::Completion>,
     lease: WriteLease,
+    unsettled_leases: Arc<Mutex<Vec<WriteLease>>>,
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
     batch_id: String,
@@ -468,13 +479,26 @@ struct Settle {
 impl Settle {
     fn record(self) {
         let recorded =
-            review::record_result(&self.store, &self.blobs, &self.batch_id, &self.secrets);
-        if let Err(e) = recorded {
-            let problem = format!("Change Batch {} 的结果没有记下：{e}", self.batch_id);
-            eprintln!("[durio] {problem}");
-            self.completion.record_problem(problem);
+            review::record_result_typed(&self.store, &self.blobs, &self.batch_id, &self.secrets);
+        match recorded {
+            Ok(()) => drop(self.lease),
+            Err(err) => {
+                let problem = format!(
+                    "Change Batch {} 的结果没有记下：{}",
+                    self.batch_id, err.detail
+                );
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem);
+                let disk_full = err.kind == crate::storage_gate::StorageErrorKind::DiskFull
+                    || CoreStore::lock(&self.store).is_ok_and(|s| s.storage_full().is_active());
+                if disk_full {
+                    // 满盘导致结算未落盘（含前置工具收束因满盘未落盘的级联未决）：保留写入归属占用，绝不静默释放（票 171）。
+                    unpoisoned(&self.unsettled_leases).push(self.lease);
+                } else {
+                    drop(self.lease);
+                }
+            }
         }
-        drop(self.lease);
         (self.notify)(UiEvent::RunChanged(RunChanged {
             run_id: self.run_id,
         }));
@@ -726,10 +750,14 @@ impl RunManager {
     pub async fn start(deps: RunDeps) -> std::io::Result<Arc<Self>> {
         // 必要恢复记录没有可靠提交时，不开放一个没有恢复写入占用的执行管理器。
         let left = recovery::last_records(&deps.store)?;
-        let area = CoreStore::lock(&deps.store)
-            .map_err(std::io::Error::other)?
-            .area()
-            .clone();
+        let (area, storage_full, quarantine) = {
+            let locked = CoreStore::lock(&deps.store).map_err(std::io::Error::other)?;
+            (
+                locked.area().clone(),
+                locked.storage_full(),
+                locked.quarantine(),
+            )
+        };
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
         let relay = Relay::start(RelayDeps {
@@ -750,6 +778,8 @@ impl RunManager {
             completion: Arc::default(),
             area,
             store: deps.store,
+            storage_full,
+            quarantine,
             blobs: deps.blobs,
             sources: deps.model,
             relay,
@@ -767,7 +797,8 @@ impl RunManager {
             notify: Arc::from(deps.notify),
             runtime: tokio::runtime::Handle::current(),
             unsettled: Mutex::default(),
-            recovered_holds: Mutex::default(),
+            unsettled_leases: Arc::default(),
+            recovered_holds: Arc::default(),
             #[cfg(test)]
             release_committed: Default::default(),
             #[cfg(test)]
@@ -906,6 +937,28 @@ impl RunManager {
         .collect()
     }
 
+    /// 单源磁盘空间不足门禁（供队列入队/启动入口 `#173` 及宿主复用；票 171）。
+    #[allow(dead_code)]
+    pub(crate) fn storage_full(&self) -> &Arc<crate::storage_gate::StorageFullGate> {
+        &self.storage_full
+    }
+
+    pub(crate) fn preflight_run_volumes(
+        &self,
+        workspace_root: &std::path::Path,
+    ) -> Result<(), String> {
+        self.storage_full.preflight(&[
+            (
+                self.area.root(),
+                durio_protocol::app::StorageVolumeRole::AppData,
+            ),
+            (
+                workspace_root,
+                durio_protocol::app::StorageVolumeRole::Workspace,
+            ),
+        ])
+    }
+
     pub fn readiness(&self) -> RunReadiness {
         let status = self.gateway.status().borrow().status.clone();
         let model = self.model_now();
@@ -914,6 +967,7 @@ impl RunManager {
             .is_ok_and(|s| s.is_corrupt_halted())
             .then(|| crate::store::STORE_CORRUPT_WRITE_HALT_MSG.to_owned());
         let blocked = corrupt_halt
+            .or_else(|| self.storage_full.blocking_message_if_active())
             .or_else(|| route(&model, &status).err())
             .or_else(|| self.execution_basis().err());
         RunReadiness {
@@ -931,57 +985,156 @@ impl RunManager {
         crate::model_service::select(&self.sources, saved).service
     }
 
-    /// 用户变更模型服务的使用状态（票 70）。状态先记入核心库：中继的最终发送判定在同一把核心库锁内读它，所以
-    /// 之后的发送（含在途 Run 的后续调用与重试）一律不发出。撤权另以 [`SERVICE_REVOKED`] 停止依赖该服务的进行中
-    /// Run。返回变更时仍在进行、依赖该服务的 Run；记不下时不生效。
+    /// 用户变更模型服务的使用状态（票 70、票 171）。正常情况下状态先记入核心库与账本；
+    /// 撤权／删除若因满盘无法耐久写入，仍立即写入本地不可绕过撤权隔离（封住内存读取与中继发送边界）、
+    /// 停止依赖该服务的进行中 Run，并诚实报告耐久写入失败。
     pub fn change_model_service(
         self: &Arc<Self>,
         change: ModelServiceChange,
     ) -> Result<Vec<String>, String> {
+        let current = self
+            .store()?
+            .model_settings()
+            .map_err(|e| format!("读取模型服务设置失败：{e}"))?;
         let ledger = crate::ledger::Ledger::new(&self.area);
-        let changed = self
+        let outcome = self
             .store()?
             .change_model_service_with(change, |service_id, change, at| {
-                let action = match change {
-                    ModelServiceChange::Revoke => {
-                        Some(crate::ledger::ModelServiceLedgerAction::Revoke)
-                    }
-                    ModelServiceChange::Delete => {
-                        Some(crate::ledger::ModelServiceLedgerAction::Delete)
-                    }
-                    ModelServiceChange::Disable | ModelServiceChange::Enable => None,
-                };
+                let action = model_service_ledger_action(change);
                 match action {
-                    Some(action) => ledger.append(&crate::ledger::Entry::ModelServiceRevocation {
-                        at,
-                        service_id,
-                        action,
-                    }),
+                    Some(action) => self.append_ledger_observing(
+                        &ledger,
+                        &crate::ledger::Entry::ModelServiceRevocation {
+                            at,
+                            service_id,
+                            action,
+                        },
+                    ),
                     None => Ok(()),
                 }
-            })
-            .map_err(|e| format!("使用状态没能记下，未生效：{e}"))?
-            .map_err(|unchanged| match unchanged {
-                ServiceUnchanged::NotConfigured => "还没有保存模型服务设置".to_owned(),
-                ServiceUnchanged::Deleted => {
-                    "模型服务已删除，不能再变更；保存新的设置会建立另一个服务".to_owned()
-                }
-            })?;
-        let affected: Vec<String> = unpoisoned(&self.live)
-            .iter()
-            .filter(|(_, run)| run.service_id == Some(changed.service_id))
-            .map(|(id, _)| id.clone())
-            .collect();
-        if change == ModelServiceChange::Revoke {
-            for run_id in &affected {
-                if let Err(e) = self.stop_for(run_id, SERVICE_REVOKED) {
-                    eprintln!("[durio] 撤权停止 Run {run_id}：{e}");
-                }
+            });
+        let changed = match outcome {
+            Ok(Ok(saved)) => saved,
+            Ok(Err(unchanged)) => {
+                return Err(match unchanged {
+                    ServiceUnchanged::NotConfigured => "还没有保存模型服务设置".to_owned(),
+                    ServiceUnchanged::Deleted => {
+                        "模型服务已删除，不能再变更；保存新的设置会建立另一个服务".to_owned()
+                    }
+                });
             }
+            Err(write_err) => {
+                if let (Some(action), Some(saved)) = (model_service_ledger_action(change), current)
+                    && saved.state != durio_protocol::app::ModelServiceState::Deleted
+                {
+                    return Err(self.seal_unpersisted_model_revocation(
+                        saved.service_id,
+                        action,
+                        &write_err,
+                    ));
+                }
+                return Err(format!("使用状态没能记下，未生效：{write_err}"));
+            }
+        };
+        match change {
+            ModelServiceChange::Enable => {
+                self.quarantine
+                    .clear_model_service(changed.service_id, false);
+            }
+            ModelServiceChange::Revoke | ModelServiceChange::Delete => {
+                self.quarantine
+                    .clear_model_service(changed.service_id, true);
+            }
+            ModelServiceChange::Disable => {}
+        }
+        let affected = self.live_runs_for_service(changed.service_id);
+        if change == ModelServiceChange::Revoke {
+            self.stop_runs_for_service_revocation(&affected);
         }
         Ok(affected)
     }
 
+    fn append_ledger_observing(
+        &self,
+        ledger: &crate::ledger::Ledger,
+        entry: &crate::ledger::Entry,
+    ) -> Result<(), String> {
+        ledger.append_typed(entry).map_err(|(kind, detail)| {
+            if kind == crate::storage_gate::StorageErrorKind::DiskFull {
+                self.storage_full.record_disk_full(
+                    durio_protocol::app::StorageFullSource::Enospc,
+                    self.area.root(),
+                    durio_protocol::app::StorageVolumeRole::AppData,
+                    &detail,
+                );
+            }
+            detail
+        })
+    }
+
+    fn live_runs_for_service(&self, service_id: i64) -> Vec<String> {
+        unpoisoned(&self.live)
+            .iter()
+            .filter(|(_, run)| run.service_id == Some(service_id))
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    fn stop_runs_for_service_revocation(self: &Arc<Self>, run_ids: &[String]) {
+        for run_id in run_ids {
+            if let Err(e) = self.stop_for(run_id, SERVICE_REVOKED) {
+                let problem = format!("撤权停止 Run {run_id}：{e}");
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem);
+            }
+        }
+    }
+
+    fn seal_unpersisted_model_revocation(
+        self: &Arc<Self>,
+        service_id: i64,
+        action: crate::ledger::ModelServiceLedgerAction,
+        write_err: &str,
+    ) -> String {
+        let quarantine_note = match self.quarantine.record_model_service(
+            service_id,
+            action,
+            crate::shared::now_millis(),
+        ) {
+            Ok(()) => "（已落盘本地撤权隔离标记供重启复核）".to_owned(),
+            Err(q_err) => {
+                self.storage_full.observe_io_error(
+                    &q_err,
+                    self.area.root(),
+                    durio_protocol::app::StorageVolumeRole::AppData,
+                    "本地撤权隔离标记写入失败",
+                );
+                format!(
+                    "（本地撤权隔离标记也未能落盘，重启前保持内存封禁且退出保留异常标记：{q_err}）"
+                )
+            }
+        };
+        let affected = self.live_runs_for_service(service_id);
+        self.stop_runs_for_service_revocation(&affected);
+        let msg = format!(
+            "模型服务撤权已在内存与发送边界生效并已尝试停止关联 Run{quarantine_note}，但未能耐久写入核心库或账本：{write_err}"
+        );
+        self.completion.record_problem(msg.clone());
+        msg
+    }
+}
+
+fn model_service_ledger_action(
+    change: ModelServiceChange,
+) -> Option<crate::ledger::ModelServiceLedgerAction> {
+    match change {
+        ModelServiceChange::Revoke => Some(crate::ledger::ModelServiceLedgerAction::Revoke),
+        ModelServiceChange::Delete => Some(crate::ledger::ModelServiceLedgerAction::Delete),
+        ModelServiceChange::Disable | ModelServiceChange::Enable => None,
+    }
+}
+
+impl RunManager {
     /// 受理一次输入。返回时 Run 已在核心库登记（Accepted）；派发失败也如实记在该 Run 上。
     /// 同一幂等键、同一内容（Workspace、Task、输入、附件与门控决定）此前已受理时返回原 Run 及其已知状态，
     /// 不再创建、准备或派发；同一幂等键用于另一内容是冲突（票 07）。受理前准备 Turn 的上下文（票 60）：
@@ -1036,6 +1189,7 @@ impl RunManager {
         input: &str,
         receipt: &CommandReceipt<'_>,
     ) -> Result<RunAcceptance, String> {
+        self.storage_full.preflight_app_data()?;
         let admission = self.supervisors.lifecycle.enter()?;
         let workspace_id = submission.workspace_id.as_str();
         let status = self.gateway.status().borrow().status.clone();
@@ -1047,6 +1201,7 @@ impl RunManager {
             },
             target,
         ) = self.admit(&selected, workspace_id, &status)?;
+        self.preflight_run_volumes(std::path::Path::new(&target.root))?;
         let identity = target.identity;
         let relay = &self.relay;
         let (continuation, history) = self.history(submission.task_id.as_deref())?;
@@ -1097,6 +1252,8 @@ impl RunManager {
             gate_decision: submission.gate_decision.as_deref(),
         };
         admission.commit(|| {
+            // 动作点复检：真正登记新 Run 前再次核验应用数据区与目标 Workspace 所在卷（票 171）。
+            self.preflight_run_volumes(std::path::Path::new(&target.root))?;
             let Some(accepted) = self.accept_once(new, &turn, receipt)? else {
                 // 同一键的另一次提交刚刚先受理：按它的回执答复。
                 return self
@@ -1473,73 +1630,162 @@ impl RunManager {
         self.changed(run_id);
     }
 
-    /// 用户撤销一次批准（票 59）：在派发锁内记下撤销并使它不再授权，依赖它的在途命令随即停止，准备中的不再交出。
-    /// 之后的命令按此刻的有效授权核对，需要时重新询问。撤销写不进核心库时不生效。
+    /// 用户撤销一次批准（票 59、票 171）：在派发锁内记下撤销并使它不再授权，依赖它的在途命令随即停止；
+    /// 即使满盘导致核心库或账本写入失败，也立即封住内存授权与派发边界、写入本地不可绕过撤权隔离并停止依赖执行，
+    /// 同时诚实报告耐久写入失败。
     pub fn revoke_approval(&self, approval_id: &str) -> Result<ApprovalAnswer, String> {
         let target = self
             .store()?
             .approval_target(approval_id)
             .map_err(|e| format!("读取审批失败：{e}"))?
             .ok_or("审批不存在")?;
-        let decided = {
+        let outcome = {
             let mut tools = unpoisoned(&self.gate.tools);
             let ledger = crate::ledger::Ledger::new(&self.area);
-            let decided = self
-                .store()?
-                .revoke_approval_with(approval_id, |at| {
-                    ledger.append(&crate::ledger::Entry::ApprovalRevocation {
-                        at,
-                        approval_id: approval_id.to_owned(),
-                    })
-                })
-                .map_err(|e| format!("撤销没能记下，未生效：{e}"))?
-                .ok_or("审批不存在")?;
-            if decided.0 == Decided::Applied {
-                let source = source_key(&AccessSource::Approval {
-                    approval_id: approval_id.to_owned(),
+            let (was_approved, res) = {
+                let mut store = self.store()?;
+                let was_approved = matches!(
+                    store
+                        .approval(approval_id)
+                        .map_err(|e| format!("读取审批状态失败：{e}"))?,
+                    Some(v)
+                        if matches!(v.state, durio_protocol::app::ApprovalState::Approved { .. })
+                );
+                let res = store.revoke_approval_with(approval_id, |at| {
+                    self.append_ledger_observing(
+                        &ledger,
+                        &crate::ledger::Entry::ApprovalRevocation {
+                            at,
+                            approval_id: approval_id.to_owned(),
+                        },
+                    )
                 });
-                // 它所批准的那个操作依赖它：即使还没形成授权（例如暂停时停在批准之后），也不再交出（票 58）。
-                let asked = (target.run_id, target.provider_call_id);
-                if let Some(tool) = tools.get_mut(&asked) {
-                    tool.sources.push(source.clone());
+                (was_approved, res)
+            };
+            match res {
+                Ok(Some(decided)) => {
+                    if decided.0 == Decided::Applied {
+                        self.quarantine.clear_approval(approval_id);
+                        self.seal_approval_revocation(&mut tools, approval_id, &target);
+                    }
+                    Ok(decided)
                 }
-                self.revoke_source(&mut tools, source);
-                self.terminals.revoke_approval(approval_id);
+                Ok(None) => Err("审批不存在".to_owned()),
+                Err(write_err) if was_approved => {
+                    let note = match self
+                        .quarantine
+                        .record_approval(approval_id, crate::shared::now_millis())
+                    {
+                        Ok(()) => "（已落盘本地撤权隔离标记供重启复核）".to_owned(),
+                        Err(q_err) => {
+                            self.storage_full.observe_io_error(
+                                &q_err,
+                                self.area.root(),
+                                durio_protocol::app::StorageVolumeRole::AppData,
+                                "本地撤权隔离标记写入失败",
+                            );
+                            format!("（本地撤权隔离标记也未能落盘，退出将保留异常标记：{q_err}）")
+                        }
+                    };
+                    self.seal_approval_revocation(&mut tools, approval_id, &target);
+                    let msg = format!(
+                        "审批撤销已在内存与派发边界生效并已尝试停止依赖执行{note}，但未能耐久写入核心库或账本：{write_err}"
+                    );
+                    self.completion.record_problem(msg.clone());
+                    Err(msg)
+                }
+                Err(write_err) => Err(format!("撤销没能记下，未生效：{write_err}")),
             }
-            decided
         };
         self.wake_tools();
-        self.changed(&decided.1.run_id);
-        Ok(answer_of(decided))
+        self.changed(&target.run_id);
+        outcome.map(answer_of)
     }
 
-    /// 用户删除一条 Workspace 规则（票 59）：在派发锁内记下删除（规则集版本加一）并使它不再授权，依赖它的在途
-    /// 命令随即停止。返回删除后的规则。没有这条规则或已删除时报错。
+    fn seal_approval_revocation(
+        &self,
+        tools: &mut HashMap<ToolKey, ToolLife>,
+        approval_id: &str,
+        target: &crate::store::ApprovalTarget,
+    ) {
+        let source = source_key(&AccessSource::Approval {
+            approval_id: approval_id.to_owned(),
+        });
+        // 它所批准的那个操作依赖它：即使还没形成授权（例如暂停时停在批准之后），也不再交出（票 58）。
+        let asked = (target.run_id.clone(), target.provider_call_id.clone());
+        if let Some(tool) = tools.get_mut(&asked) {
+            tool.sources.push(source.clone());
+        }
+        self.revoke_source(tools, source);
+        self.terminals.revoke_approval(approval_id);
+    }
+
+    /// 用户删除一条 Workspace 规则（票 59、票 171）：在派发锁内记下删除并使它不再授权，依赖它的在途命令与终端随即停止；
+    /// 即使满盘导致核心库或账本写入失败，也立即写入本地不可绕过撤权隔离、封住内存授权与派发边界并停止依赖执行。
     pub fn remove_workspace_rule(&self, rule_id: i64) -> Result<WorkspaceRules, String> {
-        let workspace_id = {
+        let result = {
             let mut tools = unpoisoned(&self.gate.tools);
             self.terminals.revoke_rule(rule_id, || {
                 let ledger = crate::ledger::Ledger::new(&self.area);
-                let workspace_id = self
-                    .store()?
-                    .remove_workspace_rule_with(rule_id, |workspace_id, at| {
-                        ledger.append(&crate::ledger::Entry::WorkspaceRuleRemoval {
-                            at,
-                            rule_id,
-                            workspace_id: workspace_id.to_owned(),
-                        })
-                    })
-                    .map_err(|e| format!("删除规则没能记下，未生效：{e}"))?
-                    .ok_or("规则不存在或已删除")?;
-                let source = AccessSource::Rule {
+                let (active_ws, res) = {
+                    let mut store = self.store()?;
+                    let active_ws = store
+                        .active_workspace_rule_workspace(rule_id)
+                        .map_err(|e| format!("读取 Workspace 规则失败：{e}"))?;
+                    let res = store.remove_workspace_rule_with(rule_id, |workspace_id, at| {
+                        self.append_ledger_observing(
+                            &ledger,
+                            &crate::ledger::Entry::WorkspaceRuleRemoval {
+                                at,
+                                rule_id,
+                                workspace_id: workspace_id.to_owned(),
+                            },
+                        )
+                    });
+                    (active_ws, res)
+                };
+                let rule_source = source_key(&AccessSource::Rule {
                     rule_id,
                     rule_version: 0,
-                };
-                self.revoke_source(&mut tools, source_key(&source));
-                Ok(workspace_id)
-            })?
+                });
+                match res {
+                    Ok(Some(workspace_id)) => {
+                        self.quarantine.clear_rule(rule_id);
+                        self.revoke_source(&mut tools, rule_source);
+                        Ok(workspace_id)
+                    }
+                    Ok(None) => Err("规则不存在或已删除".to_owned()),
+                    Err(write_err) if active_ws.is_some() => {
+                        let workspace_id = active_ws.expect("刚核对过存在");
+                        let note = match self.quarantine.record_rule(
+                            rule_id,
+                            &workspace_id,
+                            crate::shared::now_millis(),
+                        ) {
+                            Ok(()) => "（已落盘本地撤权隔离标记供重启复核）".to_owned(),
+                            Err(q_err) => {
+                                self.storage_full.observe_io_error(
+                                    &q_err,
+                                    self.area.root(),
+                                    durio_protocol::app::StorageVolumeRole::AppData,
+                                    "本地撤权隔离标记写入失败",
+                                );
+                                format!("（本地撤权隔离标记也未能落盘，退出将保留异常标记：{q_err}）")
+                            }
+                        };
+                        self.revoke_source(&mut tools, rule_source);
+                        let msg = format!(
+                            "规则删除已在内存与派发边界生效并已尝试停止依赖执行{note}，但未能耐久写入核心库或账本：{write_err}"
+                        );
+                        self.completion.record_problem(msg.clone());
+                        Err(msg)
+                    }
+                    Err(write_err) => Err(format!("删除规则没能记下，未生效：{write_err}")),
+                }
+            })
         };
         self.wake_tools();
+        let workspace_id = result?;
         self.workspace_rules(&workspace_id)
     }
 
@@ -2951,6 +3197,8 @@ impl RunManager {
         };
         let mut held = slot.lock().await;
         if held.is_none() {
+            self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
+                .map_err(|why| self.not_started(&key, tool_call_id, redactor, why))?;
             self.checkpoint_room()
                 .await
                 .map_err(|why| self.not_started(&key, tool_call_id, redactor, why))?;
@@ -2988,6 +3236,9 @@ impl RunManager {
             .wait_for_baseline_scan(key, scope)
             .await
             .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
+        // 动作点复检：新建 Change Batch 登记前再核验空间（票 171）。
+        self.preflight_run_volumes(std::path::Path::new(&scope.registered_root().path))
+            .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
         let batch = self
             .store()
             .and_then(|mut s| s.begin_change_batch(run_id).map_err(|e| e.to_string()))
@@ -2996,7 +3247,15 @@ impl RunManager {
         let captured = self
             .capture_baseline(scope, redactor, scan)
             .await
-            .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
+            .map_err(|e| {
+                self.storage_full.observe_io_error(
+                    &e,
+                    self.area.root(),
+                    durio_protocol::app::StorageVolumeRole::AppData,
+                    "写入前基线内容保存失败",
+                );
+                unrecorded(format!("写入前基线内容保存失败：{e}"))
+            })?;
         self.store()
             .and_then(|mut s| {
                 s.record_baseline(&batch, &scope.registered_root().path, &captured)
@@ -3085,6 +3344,7 @@ impl RunManager {
         Settle {
             completion: self.completion.clone(),
             lease,
+            unsettled_leases: self.unsettled_leases.clone(),
             store: self.store.clone(),
             blobs: self.blobs.clone(),
             batch_id,
@@ -3249,7 +3509,7 @@ impl RunManager {
             Ok(outcome)
         })?;
         if dispatched.is_ok() {
-            self.record_process(&ready.tool_call_id, process);
+            self.record_process(&key.0, &ready.tool_call_id, process);
         }
         Ok(dispatched)
     }
@@ -3276,23 +3536,42 @@ impl RunManager {
         ready.check_resources()
     }
 
-    /// 票 72：监督器回报命令进程启动时记下它的身份（组长与启动时刻），重开后据此核对遗留的进程组。
+    /// 票 72／票 171：监督器回报命令进程启动时记下它的身份（组长与启动时刻），重开后据此核对遗留的进程组。
+    /// 写入失败时保留结构化分类（命中满盘即触发全局门禁），记入收束诊断与 Run 缺口，绝不静默吞错。
     fn record_process(
         &self,
+        run_id: &str,
         tool_call_id: &str,
         process: tokio::sync::oneshot::Receiver<crate::supervisor::ExecProcess>,
     ) {
-        let (store, tool_call_id) = (self.store.clone(), tool_call_id.to_owned());
+        let store = self.store.clone();
+        let completion = self.completion.clone();
+        let notify = self.notify.clone();
+        let run_id = run_id.to_owned();
+        let tool_call_id = tool_call_id.to_owned();
         let record = self.runtime.spawn(async move {
             let Ok(process) = process.await else {
                 return;
             };
             let recorded = CoreStore::lock(&store).and_then(|mut s| {
                 s.set_tool_call_process(&tool_call_id, process.leader, process.started_micros)
-                    .map_err(|e| e.to_string())
+                    .map_err(|e| {
+                        s.storage_full().observe_sqlite_error(
+                            None,
+                            &e,
+                            "ToolCall 进程身份写入失败",
+                        );
+                        e.to_string()
+                    })
             });
             if let Err(e) = recorded {
-                eprintln!("[durio] ToolCall {tool_call_id} 的进程身份没能记下：{e}");
+                let problem = format!("ToolCall {tool_call_id} 的进程身份没能记下：{e}");
+                eprintln!("[durio] {problem}");
+                completion.record_problem(problem.clone());
+                if let Ok(mut s) = CoreStore::lock(&store) {
+                    let _ = s.record_trace_gap(&run_id, &problem);
+                }
+                notify(UiEvent::RunChanged(RunChanged { run_id }));
             }
         });
         self.keep_work("工具进程身份记录", record, false);

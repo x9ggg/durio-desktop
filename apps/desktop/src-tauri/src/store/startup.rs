@@ -9,12 +9,16 @@ use std::time::Duration;
 
 use durio_protocol::app::{
     IntegrityCheck, MigrationProgress, PreMigrationSnapshot, PreviousExit, SchemaChange,
-    StoreStartup,
+    StorageStartupIssue, StoreStartup,
 };
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
 
 use crate::data_area::AppDataArea;
+use crate::storage_gate::{
+    StorageErrorKind, classify_io_error, classify_sqlite_error, classify_sqlite_error_on_conn,
+    is_sqlite_io_or_busy,
+};
 
 /// 打开前读到的、需要保护的既有核心库（只读连接）。
 struct Existing {
@@ -24,6 +28,7 @@ struct Existing {
 
 enum ProtectError {
     Corrupt(String),
+    DiskFull(String),
     Snapshot(String),
 }
 
@@ -50,6 +55,11 @@ pub(super) fn open(
             ProtectError::Corrupt(finding) => StoreStartup::Damaged {
                 findings: vec![finding],
             },
+            ProtectError::DiskFull(detail) => StoreStartup::StorageUnavailable {
+                kind: StorageStartupIssue::DiskFull,
+                integrity: integrity.clone(),
+                detail,
+            },
             ProtectError::Snapshot(detail) => StoreStartup::SnapshotFailed {
                 integrity: integrity.clone(),
                 from,
@@ -63,34 +73,51 @@ pub(super) fn open(
 
     let mut conn = match open_writable(&path) {
         Ok(conn) => conn,
-        Err(e) if super::CoreStore::is_corruption_error(&e) => {
-            return Err(StoreStartup::Damaged {
+        Err((kind, e)) => match kind {
+            StorageErrorKind::Corruption => {
+                return Err(StoreStartup::Damaged {
+                    findings: vec![e.to_string()],
+                });
+            }
+            StorageErrorKind::DiskFull => {
+                return Err(StoreStartup::StorageUnavailable {
+                    kind: StorageStartupIssue::DiskFull,
+                    integrity,
+                    detail: format!(
+                        "因磁盘空间不足无法以可写方式打开核心库 {}：{e}",
+                        path.display()
+                    ),
+                });
+            }
+            StorageErrorKind::IoOther => {
+                return Err(StoreStartup::WriteOpenFailed {
+                    integrity,
+                    from,
+                    to: target,
+                    detail: format!("无法以可写方式打开核心库 {}：{e}", path.display()),
+                    snapshot,
+                });
+            }
+        },
+    };
+    if let Err((failed_version, kind, e)) = migrate(&mut conn, from, migrations, progress) {
+        return Err(match kind {
+            StorageErrorKind::Corruption => StoreStartup::Damaged {
                 findings: vec![e.to_string()],
-            });
-        }
-        Err(e) => {
-            return Err(StoreStartup::WriteOpenFailed {
+            },
+            StorageErrorKind::DiskFull => StoreStartup::StorageUnavailable {
+                kind: StorageStartupIssue::DiskFull,
+                integrity,
+                detail: format!("因磁盘空间不足，升到 v{failed_version} 的迁移失败：{e}"),
+            },
+            StorageErrorKind::IoOther => StoreStartup::MigrationFailed {
                 integrity,
                 from,
                 to: target,
-                detail: format!("无法以可写方式打开核心库 {}：{e}", path.display()),
+                failed_version,
+                detail: e.to_string(),
                 snapshot,
-            });
-        }
-    };
-    if let Err((failed_version, e)) = migrate(&mut conn, from, migrations, progress) {
-        if super::CoreStore::is_corruption_error(&e) {
-            return Err(StoreStartup::Damaged {
-                findings: vec![e.to_string()],
-            });
-        }
-        return Err(StoreStartup::MigrationFailed {
-            integrity,
-            from,
-            to: target,
-            failed_version,
-            detail: e.to_string(),
-            snapshot,
+            },
         });
     }
     let schema = schema_change(created, from, target, snapshot);
@@ -142,18 +169,8 @@ fn inspect(
         }
         return Ok((IntegrityCheck::NotRun, None));
     }
-    let conn =
-        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
-            if super::CoreStore::is_corruption_error(&e) {
-                StoreStartup::Damaged {
-                    findings: vec![e.to_string()],
-                }
-            } else {
-                StoreStartup::Unreadable {
-                    detail: format!("无法打开核心库 {}：{e}", path.display()),
-                }
-            }
-        })?;
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|e| classify_open_error(path, &e))?;
     let integrity = match previous {
         PreviousExit::Clean => IntegrityCheck::NotRun,
         PreviousExit::Abnormal { .. } => {
@@ -169,18 +186,8 @@ fn inspect(
             });
         }
     };
-    let classify_read_error = |e: rusqlite::Error| {
-        if super::CoreStore::is_corruption_error(&e) {
-            StoreStartup::Damaged {
-                findings: vec![e.to_string()],
-            }
-        } else {
-            StoreStartup::VersionUnreadable {
-                integrity: integrity.clone(),
-                detail: format!("无法读取或解释核心库版本 {}：{e}", path.display()),
-            }
-        }
-    };
+    let classify_read_error =
+        |e: rusqlite::Error| classify_inspect_read_error(&conn, path, &integrity, &e);
     let version: u32 = conn
         .pragma_query_value(None, "user_version", |r| r.get(0))
         .map_err(classify_read_error)?;
@@ -222,9 +229,13 @@ pub(crate) fn run_quick_check(path: &Path) -> Result<Vec<String>, String> {
     }
 }
 
-/// `PRAGMA quick_check`：只有唯一一行 `ok` 才算通过。
+/// `PRAGMA quick_check`：只有唯一一行 `ok` 才算通过；查询本身遭遇满盘或底层 I/O 错误时
+/// 绝不误报为核心库损坏（票 171、P0-1）。
 fn check_integrity(conn: &Connection) -> Result<(), StoreStartup> {
-    let findings = run_quick_check_on(conn).unwrap_or_else(|e| vec![e.to_string()]);
+    let findings = match run_quick_check_on(conn) {
+        Ok(findings) => findings,
+        Err(err) => return Err(classify_quick_check_error(conn, &err)),
+    };
     if findings == ["ok"] {
         Ok(())
     } else if findings.is_empty() {
@@ -236,6 +247,87 @@ fn check_integrity(conn: &Connection) -> Result<(), StoreStartup> {
     }
 }
 
+fn classify_open_error(path: &Path, err: &rusqlite::Error) -> StoreStartup {
+    match classify_sqlite_error(err) {
+        StorageErrorKind::Corruption => StoreStartup::Damaged {
+            findings: vec![err.to_string()],
+        },
+        StorageErrorKind::DiskFull => StoreStartup::StorageUnavailable {
+            kind: StorageStartupIssue::DiskFull,
+            integrity: IntegrityCheck::NotRun,
+            detail: format!("因磁盘空间不足无法打开核心库 {}：{err}", path.display()),
+        },
+        StorageErrorKind::IoOther if is_sqlite_io_or_busy(err) => {
+            StoreStartup::StorageUnavailable {
+                kind: StorageStartupIssue::IoError,
+                integrity: IntegrityCheck::NotRun,
+                detail: format!("打开核心库 {} 遭遇底层存储 I/O 错误：{err}", path.display()),
+            }
+        }
+        StorageErrorKind::IoOther => StoreStartup::Unreadable {
+            detail: format!("无法打开核心库 {}：{err}", path.display()),
+        },
+    }
+}
+
+fn classify_quick_check_error(conn: &Connection, err: &rusqlite::Error) -> StoreStartup {
+    match classify_sqlite_error_on_conn(conn, err) {
+        StorageErrorKind::Corruption => StoreStartup::Damaged {
+            findings: vec![err.to_string()],
+        },
+        StorageErrorKind::DiskFull => StoreStartup::StorageUnavailable {
+            kind: StorageStartupIssue::DiskFull,
+            integrity: IntegrityCheck::NotRun,
+            detail: format!("核心库完整性核对因磁盘空间不足未完成：{err}"),
+        },
+        StorageErrorKind::IoOther => StoreStartup::StorageUnavailable {
+            kind: StorageStartupIssue::IoError,
+            integrity: IntegrityCheck::NotRun,
+            detail: format!("核心库完整性核对遭遇底层 I/O 错误（非结构损坏）：{err}"),
+        },
+    }
+}
+
+fn classify_inspect_read_error(
+    conn: &Connection,
+    path: &Path,
+    integrity: &IntegrityCheck,
+    err: &rusqlite::Error,
+) -> StoreStartup {
+    match classify_sqlite_error_on_conn(conn, err) {
+        StorageErrorKind::Corruption => StoreStartup::Damaged {
+            findings: vec![err.to_string()],
+        },
+        StorageErrorKind::DiskFull => StoreStartup::StorageUnavailable {
+            kind: StorageStartupIssue::DiskFull,
+            integrity: integrity.clone(),
+            detail: format!("因磁盘空间不足无法读取核心库版本 {}：{err}", path.display()),
+        },
+        StorageErrorKind::IoOther if is_sqlite_io_or_busy(err) => {
+            StoreStartup::StorageUnavailable {
+                kind: StorageStartupIssue::IoError,
+                integrity: integrity.clone(),
+                detail: format!(
+                    "读取核心库版本 {} 遭遇底层存储 I/O 错误：{err}",
+                    path.display()
+                ),
+            }
+        }
+        StorageErrorKind::IoOther => StoreStartup::VersionUnreadable {
+            integrity: integrity.clone(),
+            detail: format!("无法读取或解释核心库版本 {}：{err}", path.display()),
+        },
+    }
+}
+
+fn io_protect_error(err: &std::io::Error, msg: String) -> ProtectError {
+    if classify_io_error(err) == StorageErrorKind::DiskFull {
+        ProtectError::DiskFull(msg)
+    } else {
+        ProtectError::Snapshot(msg)
+    }
+}
+
 /// 把既有库一致地复制成 `backups/core-v<版本>-<uuid>.db`：先写到 `.partial`，落盘并核对后才改名。
 /// 失败时留下的 `.partial` 是失败材料，不会被当作快照。
 fn save_snapshot(
@@ -244,7 +336,7 @@ fn save_snapshot(
     version: u32,
 ) -> Result<PreMigrationSnapshot, ProtectError> {
     std::fs::create_dir_all(dir)
-        .map_err(|e| ProtectError::Snapshot(format!("无法建立 {}：{e}", dir.display())))?;
+        .map_err(|e| io_protect_error(&e, format!("无法建立 {}：{e}", dir.display())))?;
     let path = dir.join(format!("core-v{version}-{}.db", uuid::Uuid::now_v7()));
     let partial = path.with_extension("db.partial");
     let shown = partial.display();
@@ -252,22 +344,26 @@ fn save_snapshot(
         .to_str()
         .ok_or_else(|| ProtectError::Snapshot(format!("快照路径不是有效的 UTF-8：{shown}")))?;
     conn.execute("VACUUM INTO ?1", [target]).map_err(|e| {
-        if super::CoreStore::is_corruption_error(&e) {
-            ProtectError::Corrupt(e.to_string())
-        } else {
-            ProtectError::Snapshot(format!("VACUUM INTO {shown} 失败：{e}"))
+        match classify_sqlite_error_on_conn(conn, &e) {
+            StorageErrorKind::Corruption => ProtectError::Corrupt(e.to_string()),
+            StorageErrorKind::DiskFull => {
+                ProtectError::DiskFull(format!("VACUUM INTO {shown} 因磁盘空间不足失败：{e}"))
+            }
+            StorageErrorKind::IoOther => {
+                ProtectError::Snapshot(format!("VACUUM INTO {shown} 失败：{e}"))
+            }
         }
     })?;
     std::fs::File::open(&partial)
         .and_then(|f| f.sync_all())
-        .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 无法落盘：{e}")))?;
+        .map_err(|e| io_protect_error(&e, format!("快照 {shown} 无法落盘：{e}")))?;
     verify_snapshot(&partial, version)
         .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 核对失败：{e}")))?;
     std::fs::rename(&partial, &path)
         .and_then(|()| std::fs::File::open(dir)?.sync_all())
-        .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 无法完成：{e}")))?;
+        .map_err(|e| io_protect_error(&e, format!("快照 {shown} 无法完成：{e}")))?;
     let bytes = std::fs::read(&path)
-        .map_err(|e| ProtectError::Snapshot(format!("无法读回快照 {}：{e}", path.display())))?;
+        .map_err(|e| io_protect_error(&e, format!("无法读回快照 {}：{e}", path.display())))?;
     Ok(PreMigrationSnapshot {
         path: path.display().to_string(),
         schema_version: version,
@@ -291,11 +387,15 @@ fn verify_snapshot(path: &Path, version: u32) -> Result<(), String> {
     }
 }
 
-fn open_writable(path: &Path) -> rusqlite::Result<Connection> {
-    let conn = Connection::open(path)?;
-    conn.pragma_update(None, "journal_mode", "WAL")?;
-    conn.pragma_update(None, "synchronous", "FULL")?;
-    conn.pragma_update(None, "foreign_keys", true)?;
+fn open_writable(path: &Path) -> Result<Connection, (StorageErrorKind, rusqlite::Error)> {
+    let conn = Connection::open(path).map_err(|e| (classify_sqlite_error(&e), e))?;
+    let map = |e: rusqlite::Error| (classify_sqlite_error_on_conn(&conn, &e), e);
+    conn.pragma_update(None, "journal_mode", "WAL")
+        .map_err(map)?;
+    conn.pragma_update(None, "synchronous", "FULL")
+        .map_err(map)?;
+    conn.pragma_update(None, "foreign_keys", true)
+        .map_err(map)?;
     Ok(conn)
 }
 
@@ -306,22 +406,29 @@ fn migrate(
     from: u32,
     migrations: &[&str],
     progress: &dyn Fn(MigrationProgress),
-) -> Result<(), (u32, rusqlite::Error)> {
+) -> Result<(), (u32, StorageErrorKind, rusqlite::Error)> {
     let target = migrations.len() as u32;
     if from == target {
         return Ok(());
     }
-    let tx = conn.transaction().map_err(|e| (from + 1, e))?;
+    let tx = conn
+        .transaction()
+        .map_err(|e| (from + 1, classify_sqlite_error(&e), e))?;
     for (index, sql) in migrations.iter().enumerate().skip(from as usize) {
         progress(MigrationProgress::Migrating {
             step: index as u32 + 1 - from,
             of: target - from,
         });
-        tx.execute_batch(sql).map_err(|e| (index as u32 + 1, e))?;
+        tx.execute_batch(sql)
+            .map_err(|e| (index as u32 + 1, classify_sqlite_error_on_conn(&tx, &e), e))?;
     }
-    tx.pragma_update(None, "user_version", target)
-        .and_then(|()| tx.commit())
-        .map_err(|e| (target, e))
+    if let Err(e) = tx.pragma_update(None, "user_version", target) {
+        return Err((target, classify_sqlite_error_on_conn(&tx, &e), e));
+    }
+    if let Err(e) = tx.commit() {
+        return Err((target, classify_sqlite_error_on_conn(conn, &e), e));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

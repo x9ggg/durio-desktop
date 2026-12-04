@@ -410,3 +410,40 @@ test('票 152: viewStartup forwards recovery capability flags and trusts host-pa
   };
   assert.equal(detail(cleanExitDamaged, '完整性核对'), '检测到核心库损坏：file is not a database');
 });
+
+test('票 171: storageUnavailable startup blocks cleanly with retry guidance and never claims core store corruption', () => {
+  const diskFull = report(
+    {
+      state: 'storageUnavailable',
+      kind: 'diskFull',
+      integrity: 'notRun',
+      detail: 'database or disk is full (code 13)',
+    },
+    '8888',
+  );
+  const fullView = viewStartup(diskFull);
+  assert.equal(fullView.blocked, true);
+  assert.equal(fullView.storageRetryable, true);
+  assert.equal(fullView.freshStoreReset, false);
+  assert.equal(fullView.snapshotRestore, false);
+  assert.equal(fullView.fullBackupRestore, false);
+  assert.match(fullView.title, /磁盘空间不足/);
+  assert.match(fullView.summary, /未被判定为损坏/);
+  assert.match(detail(diskFull, '完整性核对'), /非核心库损坏.*code 13/);
+
+  const ioErr = report(
+    {
+      state: 'storageUnavailable',
+      kind: 'ioError',
+      integrity: 'passed',
+      detail: 'disk I/O error',
+    },
+    '8889',
+  );
+  const ioView = viewStartup(ioErr);
+  assert.equal(ioView.blocked, true);
+  assert.equal(ioView.storageRetryable, true);
+  assert.match(ioView.title, /存储不可写或读取失败/);
+  assert.match(detail(ioErr, '完整性核对'), /quick_check 通过/);
+  assert.match(detail(ioErr, '核心库版本'), /disk I\/O error/);
+});

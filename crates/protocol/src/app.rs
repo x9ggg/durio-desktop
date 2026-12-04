@@ -1827,6 +1827,13 @@ pub enum StoreStartup {
     },
     /// 完整性核对发现问题；核心库原样保留，不自动重建。
     Damaged { findings: Vec<String> },
+    /// 存储空间耗尽或底层 I/O 不可用导致无法启动（票 171）：绝不误报为损坏，不提供损坏移旁或新建空库，
+    /// 提示用户释放空间或排查存储后重试。
+    StorageUnavailable {
+        kind: StorageStartupIssue,
+        integrity: IntegrityCheck,
+        detail: String,
+    },
     /// 核心库由较新的构建写过：拒绝打开，未写入。
     NewerSchema {
         integrity: IntegrityCheck,
@@ -4600,4 +4607,97 @@ pub struct WorkspaceInstructionsView {
     pub rule_candidate_limit: u32,
     /// 规则目录是否存在超出候选数上限或目录遍历上限的情况（票 156）。
     pub rules_truncated: bool,
+}
+
+// —— 票 171：磁盘满（ENOSPC／SQLITE_FULL）门禁、多卷预检与停止／撤权保活 ——
+
+/// Tauri 事件名：全局磁盘空间不足门禁状态变化，载荷为 [`StorageFullSnapshot`]。
+pub const EVENT_STORAGE_FULL: &str = "storage-full";
+
+/// 启动阶段遭遇的非损坏存储阻止类别（票 171）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum StorageStartupIssue {
+    /// 磁盘空间不足（`SQLITE_FULL`、带 `ENOSPC` 根因的 `SQLITE_IOERR_WRITE` 或文件系统空间耗尽）。
+    DiskFull,
+    /// 非损坏的一般底层 I/O 或临时不可读失败。
+    IoError,
+}
+
+/// 触发全局磁盘满门禁的来源（票 171）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum StorageFullSource {
+    /// 多卷 `statfs` 轻量预检发现可用空间低于安全阈值。
+    Preflight,
+    /// SQLite 核心库返回 `SQLITE_FULL`。
+    SqliteFull,
+    /// 底层写入（Blob／账本／备份／带 `ENOSPC` 根因的 `SQLITE_IOERR_WRITE`）命中 `ENOSPC`。
+    Enospc,
+}
+
+/// 受影响的存储卷角色（票 171）：区分应用数据区卷、工作目录卷与外部备份目标卷。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum StorageVolumeRole {
+    AppData,
+    Workspace,
+    ExternalBackup,
+}
+
+/// 全局磁盘满门禁记录的一条受影响卷事实（票 171）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AffectedStorageVolume {
+    pub volume_id: String,
+    pub mount_point: String,
+    /// 触发检测的实际目标路径。
+    pub path: String,
+    pub role: StorageVolumeRole,
+    #[ts(type = "number")]
+    pub available_bytes: u64,
+    #[ts(type = "number")]
+    pub required_free_bytes: u64,
+}
+
+/// 全局磁盘满门禁激活状态（票 171）：记录受影响卷集合、触发来源、单调代次与触发时刻。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageFullState {
+    /// 单调递增代次，用于前端有序合并事件与快照。
+    #[ts(type = "number")]
+    pub generation: u64,
+    pub source: StorageFullSource,
+    pub volumes: Vec<AffectedStorageVolume>,
+    pub detail: String,
+    /// 最近一次触发时刻（UTC 毫秒）。
+    #[ts(type = "number")]
+    pub triggered_at: i64,
+}
+
+/// 宿主对外同步的全局磁盘满门禁快照（票 171）：`state` 为 `None` 表示当前未激活或复检已解封，
+/// `generation` 在每次激活、增卷或解封时严格单调递增。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageFullSnapshot {
+    #[ts(type = "number")]
+    pub generation: u64,
+    pub state: Option<StorageFullState>,
+}
+
+/// 控制操作（停止／撤权）的三项独立结果事实（票 171、父规格 170 契约 A §1）：
+/// 不把「已发信号／已封内存派发」冒充为「意图已耐久落盘」或「进程收束已确认」。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ControlOutcomeFacts {
+    /// ① 本次进程已封派发／已尝试收束。
+    pub dispatch_sealed_or_stop_attempted: bool,
+    /// ② 控制意图已耐久落盘。
+    pub intent_persisted: bool,
+    /// ③ 相关进程组收束已确认。
+    pub collection_confirmed: bool,
+    /// 持久化未完成时的缺口说明；已落盘时为 None。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub persistence_gap: Option<String>,
 }

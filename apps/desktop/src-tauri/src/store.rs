@@ -21,6 +21,10 @@ use durio_protocol::app::{
 };
 
 use crate::data_area::AppDataArea;
+use crate::storage_gate::{
+    RevocationQuarantine, StorageErrorKind, StorageFullGate, classify_sqlite_error,
+    read_sqlite_disk_full,
+};
 use crate::workspace_files::RegisteredRoot;
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
@@ -58,7 +62,7 @@ mod toolchain;
 mod tools;
 mod turns;
 mod verification;
-pub use approvals::{ApprovalEnd, Decided, NewApproval};
+pub use approvals::{ApprovalEnd, ApprovalTarget, Decided, NewApproval};
 pub use batches::{BaselineEntry, BaselineObject};
 pub(crate) use blobs::blob_reference_columns_on;
 #[cfg(test)]
@@ -1835,11 +1839,12 @@ pub(in crate::store) fn read_corruption_err(conn: &Connection) -> Option<String>
 }
 
 /// 包装 `rusqlite::Statement`：透传所有语句查询／执行方法，同时在语句释放时检查是否因
-/// `SQLITE_CORRUPT` / `SQLITE_NOTADB` 失败并自动触发停写保护（覆盖 `prepare()?.query_map(...)` 读路径）。
+/// `SQLITE_CORRUPT` / `SQLITE_NOTADB` 或 `SQLITE_FULL` / `ENOSPC` 失败并自动触发对应门禁。
 pub(in crate::store) struct CheckedStatement<'a> {
     stmt: Option<rusqlite::Statement<'a>>,
     conn: &'a Connection,
     corruption: &'a StoreCorruptionGate,
+    storage_full: &'a StorageFullGate,
 }
 
 impl<'a> std::ops::Deref for CheckedStatement<'a> {
@@ -1859,26 +1864,45 @@ impl std::ops::DerefMut for CheckedStatement<'_> {
 impl Drop for CheckedStatement<'_> {
     fn drop(&mut self) {
         let before = read_corruption_err(self.conn);
+        let before_full = read_sqlite_disk_full(self.conn);
         drop(self.stmt.take());
         let corruption_msg = before.or_else(|| read_corruption_err(self.conn));
         if let Some(msg) = corruption_msg {
             let _ = self.conn.pragma_update(None, "query_only", true);
             self.corruption
                 .trip(vec![msg], StoreCorruptionSource::Runtime);
+        } else if let Some((source, msg)) = before_full.or_else(|| read_sqlite_disk_full(self.conn))
+        {
+            self.storage_full.record_disk_full(
+                source,
+                self.storage_full.app_data_root(),
+                durio_protocol::app::StorageVolumeRole::AppData,
+                format!("核心库语句执行失败：{msg}"),
+            );
         }
     }
 }
 
 /// 包装 `rusqlite::Connection`：一旦 `StoreCorruptionGate` 置位即拒绝所有新写入（并启用 `PRAGMA query_only = ON`），
-/// 同时在任意 SQLite 操作命中 `SQLITE_CORRUPT` / `SQLITE_NOTADB` 时立即触发运行中损坏停写闸门（票 152）。
+/// 同时在任意 SQLite 操作命中 `SQLITE_CORRUPT` / `SQLITE_NOTADB` 时立即触发损坏停写闸门，
+/// 命中 `SQLITE_FULL` / `ENOSPC` 时立即触发 `StorageFullGate`（绝不误判为损坏）。
 pub(in crate::store) struct CheckedConn {
     inner: Connection,
     corruption: Arc<StoreCorruptionGate>,
+    storage_full: Arc<StorageFullGate>,
 }
 
 impl CheckedConn {
-    fn new(inner: Connection, corruption: Arc<StoreCorruptionGate>) -> Self {
-        Self { inner, corruption }
+    fn new(
+        inner: Connection,
+        corruption: Arc<StoreCorruptionGate>,
+        storage_full: Arc<StorageFullGate>,
+    ) -> Self {
+        Self {
+            inner,
+            corruption,
+            storage_full,
+        }
     }
 
     fn halted_error() -> rusqlite::Error {
@@ -1904,7 +1928,11 @@ impl CheckedConn {
     }
 
     fn observe_error(&self, err: &rusqlite::Error) {
-        if CoreStore::is_corruption_error(err) {
+        if self
+            .storage_full
+            .observe_sqlite_error(Some(&self.inner), err, "核心库操作失败")
+            == StorageErrorKind::Corruption
+        {
             self.enter_read_only_halt();
             self.corruption
                 .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
@@ -1956,20 +1984,25 @@ impl CheckedConn {
             stmt: Some(stmt),
             conn: &self.inner,
             corruption: &self.corruption,
+            storage_full: &self.storage_full,
         })
     }
 
     pub(in crate::store) fn transaction(&mut self) -> rusqlite::Result<CheckedTransaction<'_>> {
         self.ensure_writable()?;
         let corruption = self.corruption.clone();
+        let storage_full = self.storage_full.clone();
         match self.inner.transaction() {
             Ok(tx) => Ok(CheckedTransaction {
                 tx: Some(tx),
                 corruption,
+                storage_full,
                 committed: false,
             }),
             Err(err) => {
-                if CoreStore::is_corruption_error(&err) {
+                if storage_full.observe_sqlite_error(None, &err, "核心库开启事务失败")
+                    == StorageErrorKind::Corruption
+                {
                     corruption.trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
                 }
                 Err(err)
@@ -1987,10 +2020,11 @@ impl std::ops::Deref for CheckedConn {
 }
 
 /// 包装 `rusqlite::Transaction`：保持对 `&rusqlite::Transaction` 与 `&Connection` 的透明解引用，
-/// 同时在语句失败、提交失败或事务因 `SQLITE_CORRUPT`/`SQLITE_NOTADB` 回滚时自动触发停写保护。
+/// 同时在语句失败、提交失败或事务回滚时按统一分类器分别触发 `StoreCorruptionGate` 或 `StorageFullGate`。
 pub(in crate::store) struct CheckedTransaction<'a> {
     tx: Option<rusqlite::Transaction<'a>>,
     corruption: Arc<StoreCorruptionGate>,
+    storage_full: Arc<StorageFullGate>,
     committed: bool,
 }
 
@@ -2001,7 +2035,10 @@ impl<'a> CheckedTransaction<'a> {
 
     fn observe<T>(&self, res: rusqlite::Result<T>) -> rusqlite::Result<T> {
         if let Err(ref err) = res
-            && CoreStore::is_corruption_error(err)
+            && self
+                .storage_full
+                .observe_sqlite_error(Some(self.inner()), err, "核心库事务操作失败")
+                == StorageErrorKind::Corruption
         {
             self.corruption
                 .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
@@ -2039,6 +2076,7 @@ impl<'a> CheckedTransaction<'a> {
             stmt: Some(stmt),
             conn: self.inner(),
             corruption: &self.corruption,
+            storage_full: &self.storage_full,
         })
     }
 
@@ -2047,7 +2085,10 @@ impl<'a> CheckedTransaction<'a> {
         let tx = self.tx.take().expect("事务尚未结束");
         let res = tx.commit();
         if let Err(ref err) = res
-            && CoreStore::is_corruption_error(err)
+            && self
+                .storage_full
+                .observe_sqlite_error(None, err, "核心库提交事务失败")
+                == StorageErrorKind::Corruption
         {
             self.corruption
                 .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
@@ -2072,9 +2113,9 @@ impl Drop for CheckedTransaction<'_> {
         let Some(tx) = self.tx.take() else {
             return;
         };
-        // 在 rusqlite::Transaction 回滚重置错误码之前读取底层连接最近一次 SQLite 错误码；
-        // 捕获辅助函数持 `&Transaction` 写入／查询命中 SQLITE_CORRUPT 或 SQLITE_NOTADB 的情形。
+        // 在 rusqlite::Transaction 回滚重置错误码之前读取底层连接最近一次 SQLite 错误码。
         let corruption_msg = read_corruption_err(&tx);
+        let disk_full = read_sqlite_disk_full(&tx);
         if corruption_msg.is_some() {
             let _ = tx.pragma_update(None, "query_only", true);
         }
@@ -2082,6 +2123,13 @@ impl Drop for CheckedTransaction<'_> {
         if let Some(msg) = corruption_msg {
             self.corruption
                 .trip(vec![msg], StoreCorruptionSource::Runtime);
+        } else if let Some((source, msg)) = disk_full {
+            self.storage_full.record_disk_full(
+                source,
+                self.storage_full.app_data_root(),
+                durio_protocol::app::StorageVolumeRole::AppData,
+                format!("核心库事务回滚：{msg}"),
+            );
         }
     }
 }
@@ -2119,9 +2167,22 @@ impl Drop for CoreStoreGuard<'_> {
         } else {
             None
         };
+        let disk_full = if tripped.is_none() {
+            read_sqlite_disk_full(&guard.conn.inner)
+                .map(|(source, msg)| (guard.storage_full.clone(), source, msg))
+        } else {
+            None
+        };
         drop(guard);
         if let Some((corruption, msg)) = tripped {
             corruption.trip(vec![msg], StoreCorruptionSource::Runtime);
+        } else if let Some((storage_full, source, msg)) = disk_full {
+            storage_full.record_disk_full(
+                source,
+                storage_full.app_data_root(),
+                durio_protocol::app::StorageVolumeRole::AppData,
+                format!("核心库操作失败：{msg}"),
+            );
         }
     }
 }
@@ -2129,17 +2190,16 @@ impl Drop for CoreStoreGuard<'_> {
 pub struct CoreStore {
     conn: CheckedConn,
     corruption: Arc<StoreCorruptionGate>,
+    storage_full: Arc<StorageFullGate>,
+    quarantine: Arc<RevocationQuarantine>,
     /// 核心库连接存在期间，本进程一直持有应用数据区独占权（票 19 Q1）。
     _area: Arc<AppDataArea>,
 }
 
 impl CoreStore {
-    /// 判断一次 SQLite 错误是否属于核心库结构损坏（`SQLITE_CORRUPT` 或 `SQLITE_NOTADB`）（票 152）。
+    /// 判断一次 SQLite 错误是否属于核心库结构损坏（`SQLITE_CORRUPT` 或 `SQLITE_NOTADB`）（票 152／171）。
     pub fn is_corruption_error(err: &rusqlite::Error) -> bool {
-        matches!(
-            err.sqlite_error_code(),
-            Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase)
-        )
+        classify_sqlite_error(err) == StorageErrorKind::Corruption
     }
 
     /// 打开核心库：新数据区建库；旧版本先保存迁移前快照再前向迁移；较新版本拒绝（票 19 Q11／Q13）。
@@ -2172,10 +2232,14 @@ impl CoreStore {
     ) -> Result<(Self, StoreStartup), StoreStartup> {
         let (conn, ready) = startup::open(&area, migrations, progress)?;
         let corruption = Arc::new(StoreCorruptionGate::new(area.clone()));
+        let storage_full = Arc::new(StorageFullGate::new(area.clone()));
+        let quarantine = Arc::new(RevocationQuarantine::load(area.clone()));
         Ok((
             Self {
-                conn: CheckedConn::new(conn, corruption.clone()),
+                conn: CheckedConn::new(conn, corruption.clone(), storage_full.clone()),
                 corruption,
+                storage_full,
+                quarantine,
                 _area: area,
             },
             ready,
@@ -2189,6 +2253,14 @@ impl CoreStore {
 
     pub(crate) fn corruption(&self) -> Arc<StoreCorruptionGate> {
         self.corruption.clone()
+    }
+
+    pub(crate) fn storage_full(&self) -> Arc<StorageFullGate> {
+        self.storage_full.clone()
+    }
+
+    pub(crate) fn quarantine(&self) -> Arc<RevocationQuarantine> {
+        self.quarantine.clone()
     }
 
     pub(crate) fn is_corrupt_halted(&self) -> bool {
@@ -2228,7 +2300,11 @@ impl CoreStore {
 
     /// 关闭底层 `core.db` 文件句柄（替换为内存连接），供核心库移旁替换前释放文件描述符（票 151）。
     pub(crate) fn close_for_replacement(&mut self) -> rusqlite::Result<()> {
-        self.conn = CheckedConn::new(Connection::open_in_memory()?, self.corruption.clone());
+        self.conn = CheckedConn::new(
+            Connection::open_in_memory()?,
+            self.corruption.clone(),
+            self.storage_full.clone(),
+        );
         Ok(())
     }
 

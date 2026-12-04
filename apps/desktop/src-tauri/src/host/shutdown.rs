@@ -89,6 +89,7 @@ impl Host {
         let area = self.area.clone();
         let buffers = self.buffers.clone();
         let corruption = self.corruption.clone();
+        let quarantine = self.quarantine.clone();
         let lifecycle = self.lifecycle.clone();
         let force = commit.as_ref().is_some_and(|commit| commit.force);
         #[cfg(test)]
@@ -111,7 +112,14 @@ impl Host {
                     pass_gate(after).await;
                     collect(gateway, &runs, &terminals, &git_panel, &clone, force).await
                 };
-                persist_exit(&area, &buffers, &corruption, commit.as_ref(), &mut report);
+                persist_exit(
+                    &area,
+                    &buffers,
+                    &corruption,
+                    &quarantine,
+                    commit.as_ref(),
+                    &mut report,
+                );
                 report
             };
             let report = std::panic::AssertUnwindSafe(work)
@@ -226,6 +234,7 @@ fn persist_exit(
     area: &AppDataArea,
     buffers: &Buffers,
     corruption: &crate::store::StoreCorruptionGate,
+    quarantine: &crate::storage_gate::RevocationQuarantine,
     commit: Option<&Commit>,
     report: &mut ShutdownReport,
 ) {
@@ -236,6 +245,11 @@ fn persist_exit(
             report.problems.push(problem);
         }
         return;
+    }
+    if quarantine.has_unpersisted_entries() {
+        report.problems.push(
+            "存在尚未耐久写入核心库或账本的撤权隔离项，保留异常退出标记供下次启动强制复核".into(),
+        );
     }
     if let Some(forced) = commit.filter(|commit| commit.force) {
         // “仍然退出”仍结束，但不能把未成功丢弃的草稿写成已删除。

@@ -15,6 +15,7 @@ export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 export const EVENT_STORE_CORRUPTION = "store-corruption";
+export const EVENT_STORAGE_FULL = "storage-full";
 export const EVENT_CLONE_PROGRESS = "clone-progress";
 
 export type ToolGitEffects = { "state": "notCollected", detail: string, } | { "state": "unchanged", startedAt: number, endedAt: number, } | { "state": "changed", effects: Array<GitEffect>, attributionUncertain: boolean, startedAt: number, endedAt: number, };
@@ -1178,11 +1179,16 @@ export type PreviousExit = { "kind": "clean" } | { "kind": "abnormal", marker: s
 /**
  * 打开核心库的结果。除 `Ready` 外都表示启动被阻止，各变体只带已经实际完成的步骤。
  */
-export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "versionUnreadable", integrity: IntegrityCheck, detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "writeOpenFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, snapshot: PreMigrationSnapshot | null, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
+export type StoreStartup = { "state": "ready", integrity: IntegrityCheck, schema: SchemaChange, } | { "state": "unreadable", detail: string, } | { "state": "versionUnreadable", integrity: IntegrityCheck, detail: string, } | { "state": "damaged", findings: Array<string>, } | { "state": "storageUnavailable", kind: StorageStartupIssue, integrity: IntegrityCheck, detail: string, } | { "state": "newerSchema", integrity: IntegrityCheck, found: number, supported: number, } | { "state": "snapshotFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, } | { "state": "writeOpenFailed", integrity: IntegrityCheck, from: number, to: number, detail: string, snapshot: PreMigrationSnapshot | null, } | { "state": "migrationFailed", integrity: IntegrityCheck, from: number, to: number, 
 /**
  * 失败的那条迁移把库升到的版本。
  */
 failedVersion: number, detail: string, snapshot: PreMigrationSnapshot | null, };
+
+/**
+ * 启动阶段遭遇的非损坏存储阻止类别（票 171）。
+ */
+export type StorageStartupIssue = "diskFull" | "ioError";
 
 /**
  * 打开前的核心库完整性核对（`PRAGMA quick_check`）；上次未正常退出时执行。
@@ -2091,7 +2097,7 @@ export type TerminalOutput = { instanceId: string, chunks: Array<TerminalChunk>,
 /**
  * 输入、尺寸或停止请求的答复：只对当前仍在运行的那个实例生效，否则拒绝并说明原因。
  */
-export type TerminalAnswer = { "kind": "accepted" } | { "kind": "refused", detail: string, };
+export type TerminalAnswer = { "kind": "accepted" } | { "kind": "attemptedUnpersisted", detail: string, outcome: ControlOutcomeFacts, } | { "kind": "refused", detail: string, };
 
 /**
  * 检查方法的种类。
@@ -3482,6 +3488,66 @@ export type FreshStoreCreated = {
  * 被移旁保留的原受损核心库目录路径；若原核心库文件均已不存在则为 `None`。
  */
 replaced: string | null, };
+
+/**
+ * 触发全局磁盘满门禁的来源（票 171）。
+ */
+export type StorageFullSource = "preflight" | "sqliteFull" | "enospc";
+
+/**
+ * 受影响的存储卷角色（票 171）：区分应用数据区卷、工作目录卷与外部备份目标卷。
+ */
+export type StorageVolumeRole = "appData" | "workspace" | "externalBackup";
+
+/**
+ * 全局磁盘满门禁记录的一条受影响卷事实（票 171）。
+ */
+export type AffectedStorageVolume = { volumeId: string, mountPoint: string, 
+/**
+ * 触发检测的实际目标路径。
+ */
+path: string, role: StorageVolumeRole, availableBytes: number, requiredFreeBytes: number, };
+
+/**
+ * 全局磁盘满门禁激活状态（票 171）：记录受影响卷集合、触发来源、单调代次与触发时刻。
+ */
+export type StorageFullState = { 
+/**
+ * 单调递增代次，用于前端有序合并事件与快照。
+ */
+generation: number, source: StorageFullSource, volumes: Array<AffectedStorageVolume>, detail: string, 
+/**
+ * 最近一次触发时刻（UTC 毫秒）。
+ */
+triggeredAt: number, };
+
+/**
+ * 宿主对外同步的全局磁盘满门禁快照（票 171）：`state` 为 `None` 表示当前未激活或复检已解封，
+ * `generation` 在每次激活、增卷或解封时严格单调递增。
+ */
+export type StorageFullSnapshot = { generation: number, state: StorageFullState | null, };
+
+/**
+ * 控制操作（停止／撤权）的三项独立结果事实（票 171、父规格 170 契约 A §1）：
+ * 不把「已发信号／已封内存派发」冒充为「意图已耐久落盘」或「进程收束已确认」。
+ */
+export type ControlOutcomeFacts = { 
+/**
+ * ① 本次进程已封派发／已尝试收束。
+ */
+dispatchSealedOrStopAttempted: boolean, 
+/**
+ * ② 控制意图已耐久落盘。
+ */
+intentPersisted: boolean, 
+/**
+ * ③ 相关进程组收束已确认。
+ */
+collectionConfirmed: boolean, 
+/**
+ * 持久化未完成时的缺口说明；已落盘时为 None。
+ */
+persistenceGap?: string, };
 
 /**
  * 应用顶层全局指令的只读视图（票 155）：跨所有项目生效，随完整备份快照导出，

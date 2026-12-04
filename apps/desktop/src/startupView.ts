@@ -26,6 +26,8 @@ export type StartupView = {
   fullBackupRestore: boolean;
   /** 宿主判定这个启动页提供新建空库（历史不可用）（票 152）。 */
   freshStoreReset: boolean;
+  /** 存储空间不足或底层 I/O 阻止启动（非损坏；票 171），提示释放空间／排查后重试。 */
+  storageRetryable: boolean;
   degraded: boolean;
   title: string;
   summary: string;
@@ -58,6 +60,7 @@ export function viewStartup(report: StartupReport): StartupView {
     snapshotRestore: report.snapshotRestore,
     fullBackupRestore: report.fullBackupRestore,
     freshStoreReset: report.freshStoreReset,
+    storageRetryable: report.store.state === 'storageUnavailable',
     degraded,
     title: degraded ? '降级模式' : store.title,
     summary: degraded ? `${store.summary}；仍可浏览历史与编辑文件。` : store.summary,
@@ -154,6 +157,13 @@ function headline({ dataArea, store }: StartupReport): Pick<StartupView, 'title'
         };
     }
   }
+  if (store.state === 'storageUnavailable') {
+    const title = store.kind === 'diskFull' ? '磁盘空间不足，启动已阻止' : '存储不可写或读取失败，启动已阻止';
+    return {
+      title,
+      summary: `核心库未被判定为损坏，保持打开前的内容在 ${dataArea}/core.db；请释放所在卷的磁盘空间或排查存储访问后重新启动 durio 重试。`,
+    };
+  }
   const kept =
     store.state === 'damaged'
       ? `核心库保留在 ${dataArea}/core.db，不会自动重建`
@@ -175,6 +185,17 @@ function integrityStep({ previousExit, store }: StartupReport): StartupStep {
         state: 'failed',
         detail: `检测到核心库损坏：${store.findings.join('；')}`,
       };
+    case 'storageUnavailable':
+      return store.integrity === 'passed'
+        ? { label, state: 'done', detail: 'quick_check 通过' }
+        : {
+            label,
+            state: 'failed',
+            detail:
+              store.kind === 'diskFull'
+                ? `因磁盘空间不足未能完成检查（非核心库损坏）：${store.detail}`
+                : `因底层存储 I/O 错误未能完成检查（非核心库损坏）：${store.detail}`,
+          };
     default:
       return checked(store.integrity, previousExit);
   }
@@ -193,6 +214,10 @@ function versionStep(store: StoreStartup): StartupStep {
     case 'unreadable':
     case 'versionUnreadable':
       return { label, state: 'failed', detail: store.detail };
+    case 'storageUnavailable':
+      return store.integrity === 'passed'
+        ? { label, state: 'failed', detail: store.detail }
+        : { label, state: 'notReached', detail: NOT_REACHED };
     case 'newerSchema':
       return {
         label,

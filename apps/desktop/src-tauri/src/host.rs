@@ -10,7 +10,8 @@ use durio_protocol::app::{
     CoreStoreCorruption, FreshStoreCreated, FullBackupCreated, FullBackupInspection,
     FullBackupRestoreOutcome, FullBackupRestoreRefusal, GatewayStatusUpdate, ModelServiceChange,
     ModelServiceChanged, SnapshotRestoreOptions, SnapshotRestored, StartupPhase, StartupReport,
-    StoreCorruptionSource, StoreIntegrityReport, StoreStartup, ToolchainStartup,
+    StorageFullSnapshot, StoreCorruptionSource, StoreIntegrityReport, StoreStartup,
+    ToolchainStartup,
 };
 use tokio::sync::watch;
 
@@ -70,7 +71,7 @@ fn offers_snapshot_restore(store: &StoreStartup) -> bool {
 /// 启动页是否提供从完整备份恢复（票 152）；启动报告与恢复命令共用同一判定。
 fn offers_full_backup_restore(store: &StoreStartup) -> bool {
     match store {
-        StoreStartup::Ready { .. } => false,
+        StoreStartup::Ready { .. } | StoreStartup::StorageUnavailable { .. } => false,
         StoreStartup::NewerSchema { .. }
         | StoreStartup::MigrationFailed { .. }
         | StoreStartup::Damaged { .. }
@@ -106,6 +107,16 @@ impl BlockedStartup {
         } else {
             self.area.exit_blocked();
         }
+    }
+
+    /// 磁盘空间不足或底层存储 I/O 受阻时的安全重试重启准备：保持非干净退出标记（不抹除原库或账本），
+    /// 供外层调用 `app.request_restart()` 重新走只读核对与启动流程（票 171）。
+    pub fn prepare_retry_restart(&self) -> Result<(), String> {
+        if !matches!(self.report.store, StoreStartup::StorageUnavailable { .. }) {
+            return Err("当前启动受阻状态无需使用存储重试重启入口".into());
+        }
+        self.area.exit_blocked();
+        Ok(())
     }
 
     fn backup_parts(&self) -> (Arc<AppDataArea>, Arc<ModelSources>, bool) {
@@ -314,6 +325,10 @@ pub struct Host {
     maintenance: tokio::task::AbortHandle,
     /// 核心库运行中损坏停写闸门（票 152、票 19 Q13、D2），与 `CoreStore` 共享单源状态。
     corruption: Arc<crate::store::StoreCorruptionGate>,
+    /// 全局磁盘空间不足门禁（票 171），与 `CoreStore`/`BlobStore`/`RunManager`/`Relay`/`Terminals` 共用单源状态。
+    storage_full: Arc<crate::storage_gate::StorageFullGate>,
+    /// 满盘撤权无法落盘时的本地不可绕过隔离状态（票 171），与 `CoreStore` 共享单源状态。
+    quarantine: Arc<crate::storage_gate::RevocationQuarantine>,
     pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
     /// 本次启动对数据区与核心库做了什么。
     pub startup: StartupReport,
@@ -532,7 +547,12 @@ impl Host {
                 recovered: Arc::new(AtomicBool::new(false)),
             })));
         };
-        let blobs = Arc::new(BlobStore::new(area.clone()));
+        let storage_full = store.storage_full();
+        let quarantine = store.quarantine();
+        let blobs = Arc::new(BlobStore::with_storage_full(
+            area.clone(),
+            storage_full.clone(),
+        ));
         // 上次中断的导出留在私有暂存里的材料（评审修复 P-9）：数据区由本进程独占，上次的宿主已终止。
         crate::trace_export::clear_staging(&area);
         // 票 129：快照恢复后的第一次启动，在受理命令之前按撤销与清除账本重放晚于快照的清除；票 116 的标记随后才清除。
@@ -540,6 +560,10 @@ impl Host {
             crate::snapshot_restore::replay_ledger_after_restore(&area, &mut store, &blobs)?;
         // 票 116：快照恢复后的第一次启动，迁移完成、进入主界面之前停用恢复出的保存规则，恰好一次。
         crate::snapshot_restore::disable_rules_after_restore(&area, &mut store)?;
+        // 票 171：启动时先将上次满盘未落盘的本地撤权隔离条目重放至账本与核心库；若仍因满盘失败则继续保留内存与文件封禁。
+        let _ = quarantine.reconcile_into(&mut store);
+        // 票 171：启动后对应用数据区卷执行一次轻量 statfs 预检，若空间低于阈值即激活全局门禁。
+        let _ = storage_full.preflight_app_data();
         let model = Arc::new(model.with_known_secrets(area.logs().secrets.clone()));
         let corruption = store.corruption();
         let store = Arc::new(Mutex::new(store));
@@ -620,6 +644,7 @@ impl Host {
             files.clone(),
         ));
         let notify_for_corruption = notify.clone();
+        let notify_for_storage_full = notify.clone();
         let notify_for_clone = notify.clone();
         let clone_store = store.clone();
         let runs = RunManager::start(RunDeps {
@@ -704,9 +729,12 @@ impl Host {
         )
         .start();
         corruption.attach_runtime(maintenance.clone(), notify_for_corruption);
+        storage_full.attach_notify(notify_for_storage_full);
         Ok(Launched::Ready(Box::new(Self {
             maintenance,
             corruption,
+            storage_full,
+            quarantine,
             lifecycle,
             startup,
             area,
@@ -945,6 +973,19 @@ impl Host {
         corruption
     }
 
+    /// 读取当前全局磁盘空间不足门禁快照（票 171）。
+    pub fn storage_full_status(&self) -> StorageFullSnapshot {
+        self.storage_full.snapshot()
+    }
+
+    /// 用户点击顶部横幅「重新检测」：核验全部受影响卷是否已恢复可用空间；恢复后才解封，绝不自动重放旧动作（票 171）。
+    pub async fn recheck_storage_full(&self) -> Result<StorageFullSnapshot, String> {
+        let gate = self.storage_full.clone();
+        tokio::task::spawn_blocking(move || gate.recheck())
+            .await
+            .map_err(|e| format!("重新检测磁盘空间任务未完成：{e}"))
+    }
+
     /// 独立只读连接触发 `StoreCorruptionGate` 后同步将主连接切为 `PRAGMA query_only = ON`。
     fn sync_read_only_halt(&self) {
         if let Ok(store) = CoreStore::lock(self.workbench.store()) {
@@ -1037,6 +1078,9 @@ impl Host {
                     .into(),
             );
         }
+        if let Some(blocked) = self.storage_full.blocking_message_if_active() {
+            return Err(blocked);
+        }
         let Ok(guard) = self.full_backup_op.clone().try_lock_owned() else {
             return Err("已有完整备份创建或恢复正在进行，请稍候再试".into());
         };
@@ -1047,6 +1091,7 @@ impl Host {
         let parent = parent_dir.to_path_buf();
         let version = app_version.to_owned();
         let corruption = self.corruption.clone();
+        let storage_full = self.storage_full.clone();
         let result = tokio::task::spawn_blocking(move || {
             let _guard = guard;
             crate::full_backup::create_backup_observed(
@@ -1057,6 +1102,7 @@ impl Host {
                 &version,
                 Some(&sources),
                 Some(corruption),
+                Some(storage_full),
             )
         })
         .await
@@ -3262,6 +3308,22 @@ mod tests {
                     snapshot: None,
                 },
                 (false, true, false),
+            ),
+            (
+                StoreStartup::StorageUnavailable {
+                    kind: durio_protocol::app::StorageStartupIssue::DiskFull,
+                    integrity: IntegrityCheck::NotRun,
+                    detail: "ENOSPC".into(),
+                },
+                (false, false, false),
+            ),
+            (
+                StoreStartup::StorageUnavailable {
+                    kind: durio_protocol::app::StorageStartupIssue::IoError,
+                    integrity: IntegrityCheck::NotRun,
+                    detail: "EIO".into(),
+                },
+                (false, false, false),
             ),
         ];
         for (store, expected) in cases {

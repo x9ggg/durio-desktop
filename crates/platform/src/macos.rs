@@ -9,7 +9,7 @@ use core_foundation::url::{CFURL, CFURLRef};
 
 use crate::{
     AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform,
-    ProcessIdentity, RunningProcess, SystemLocation, Terminal,
+    ProcessIdentity, RunningProcess, SystemLocation, Terminal, VolumeSpace,
 };
 
 #[link(name = "CoreServices", kind = "framework")]
@@ -356,6 +356,51 @@ impl Platform for MacOs {
             output.status,
             stderr.trim()
         )))
+    }
+
+    fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace> {
+        volume_space(path)
+    }
+}
+
+pub(crate) fn volume_space(path: &Path) -> io::Result<VolumeSpace> {
+    let target = existing_ancestor(path)?;
+    let stat = statfs(target)?;
+    Ok(volume_space_from_statfs(&stat))
+}
+
+fn existing_ancestor(path: &Path) -> io::Result<&Path> {
+    if path.as_os_str().is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "查询卷空间的路径为空",
+        ));
+    }
+    let mut current = Some(path);
+    while let Some(candidate) = current {
+        match std::fs::symlink_metadata(candidate) {
+            Ok(_) => return Ok(candidate),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                current = candidate.parent().filter(|p| !p.as_os_str().is_empty());
+            }
+            Err(err) => return Err(err),
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        format!("找不到可用于查询卷空间的上级目录：{}", path.display()),
+    ))
+}
+
+fn volume_space_from_statfs(volume: &libc::statfs) -> VolumeSpace {
+    // SAFETY: fsid_t 是只含 [i32; 2] 的 repr(C) 结构（macOS libc 未公开字段）。
+    let [fsid0, fsid1] = unsafe { std::mem::transmute::<libc::fsid_t, [i32; 2]>(volume.f_fsid) };
+    let block_size = u64::from(volume.f_bsize);
+    VolumeSpace {
+        volume_id: format!("{:08x}:{:08x}", fsid0 as u32, fsid1 as u32),
+        mount_point: c_text(&volume.f_mntonname),
+        available_bytes: volume.f_bavail.saturating_mul(block_size),
+        total_bytes: volume.f_blocks.saturating_mul(block_size),
     }
 }
 
@@ -925,5 +970,43 @@ mod tests {
         let missing = dir.path().join("does-not-exist");
         let err = MacOs.exclude_from_backup(&missing).unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn volume_space_reports_consistent_volume_id_and_falls_back_to_existing_ancestor() {
+        use crate::VolumeSpaceProbe;
+
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir.path().join("a").join("b");
+        std::fs::create_dir_all(&nested).unwrap();
+
+        let root_space = MacOs.volume_space(dir.path()).unwrap();
+        let nested_space = MacOs.volume_space(&nested).unwrap();
+        let missing_child = MacOs
+            .volume_space(&nested.join("not-yet-created").join("file.db"))
+            .unwrap();
+
+        assert_eq!(root_space.volume_id, nested_space.volume_id);
+        assert_eq!(root_space.volume_id, missing_child.volume_id);
+        assert_eq!(root_space.mount_point, missing_child.mount_point);
+        assert!(!root_space.mount_point.is_empty());
+        assert!(root_space.total_bytes > 0);
+        assert!(root_space.available_bytes <= root_space.total_bytes);
+
+        let err = MacOs.volume_space(Path::new("")).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+
+        // Closure probe allows deterministic per-volume overrides in tests.
+        let override_probe = |path: &Path| {
+            Ok(VolumeSpace {
+                volume_id: format!("mock:{}", path.display()),
+                mount_point: "/Volumes/Mock".into(),
+                available_bytes: 128 * 1024 * 1024,
+                total_bytes: 1024 * 1024 * 1024,
+            })
+        };
+        let mocked = override_probe.volume_space(dir.path()).unwrap();
+        assert_eq!(mocked.available_bytes, 128 * 1024 * 1024);
+        assert_eq!(mocked.mount_point, "/Volumes/Mock");
     }
 }

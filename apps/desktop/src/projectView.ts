@@ -253,10 +253,13 @@ export function archivedRunStopResult(label: string, answer: StopAnswer): Archiv
   };
 }
 
-/** 已归档视图停止终端的结果说明：宿主拒绝时如实报错，不伪报成功。 */
+/** 已归档视图停止终端的结果说明：宿主拒绝或未落盘时如实回报，不伪报成功。 */
 export function archivedTerminalStopResult(label: string, answer: TerminalAnswer): ArchivedStopOutcome {
   if (answer.kind === 'refused') {
     return { ok: false, tone: 'err', text: `无法停止终端「${label}」：${answer.detail}` };
+  }
+  if (answer.kind === 'attemptedUnpersisted') {
+    return { ok: true, tone: 'active', text: `已尝试停止终端「${label}」（请求未落盘）：${answer.detail}` };
   }
   return { ok: true, tone: 'ok', text: `已请求停止终端：${label}` };
 }

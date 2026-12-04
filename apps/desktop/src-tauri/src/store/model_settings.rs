@@ -19,7 +19,12 @@ impl CoreStore {
         let tx = self.conn.transaction()?;
         let saved_at = now_millis();
         let service_id = match current_service(&tx)? {
-            Some((id, state)) if state != ModelServiceState::Deleted => id,
+            Some((id, state))
+                if effective_service_state(state, self.quarantine.model_service_state(id))
+                    != ModelServiceState::Deleted =>
+            {
+                id
+            }
             _ => {
                 tx.execute(
                     "INSERT INTO model_service (created_at) VALUES (?1)",
@@ -52,9 +57,16 @@ impl CoreStore {
         })
     }
 
-    /// 最新的设置修订及其服务此刻的使用状态；从未保存为 `None`。
+    /// 最新的设置修订及其服务此刻的使用状态（叠加本地不可绕过撤权隔离态）；从未保存为 `None`。
     pub fn model_settings(&self) -> rusqlite::Result<Option<SavedModelSettings>> {
-        latest(&self.conn)
+        let Some(mut saved) = latest(&self.conn)? else {
+            return Ok(None);
+        };
+        saved.state = effective_service_state(
+            saved.state,
+            self.quarantine.model_service_state(saved.service_id),
+        );
+        Ok(Some(saved))
     }
 
     /// 旧格式命名凭证没有用途字段，只沿该引用最近保存的地址使用。包含已删除服务的设置历史。
@@ -89,6 +101,13 @@ impl CoreStore {
         change: ModelServiceChange,
         before_commit: impl FnOnce(i64, ModelServiceChange, i64) -> Result<(), String>,
     ) -> Result<Result<SavedModelSettings, ServiceUnchanged>, String> {
+        let quarantined = self
+            .model_settings()
+            .map_err(|e| e.to_string())?
+            .map(|s| (s.service_id, s.state));
+        if matches!(quarantined, Some((_, ModelServiceState::Deleted))) {
+            return Ok(Err(ServiceUnchanged::Deleted));
+        }
         let tx = self.conn.transaction().map_err(|e| e.to_string())?;
         let outcome = change_model_service_in_tx(&tx, change).map_err(|e| e.to_string())?;
         let Ok((saved, recorded_at)) = outcome else {
@@ -168,9 +187,26 @@ impl CoreStore {
         Ok(applied)
     }
 
-    /// 服务此刻的使用状态。
+    /// 服务此刻的使用状态（叠加本地不可绕过撤权隔离态）。
     pub fn model_service_state(&self, service_id: i64) -> rusqlite::Result<ModelServiceState> {
-        service_state(&self.conn, service_id)
+        let state = service_state(&self.conn, service_id)?;
+        Ok(effective_service_state(
+            state,
+            self.quarantine.model_service_state(service_id),
+        ))
+    }
+}
+
+fn effective_service_state(
+    db: ModelServiceState,
+    quarantined: Option<ModelServiceState>,
+) -> ModelServiceState {
+    match (db, quarantined) {
+        (ModelServiceState::Deleted, _) | (_, Some(ModelServiceState::Deleted)) => {
+            ModelServiceState::Deleted
+        }
+        (_, Some(ModelServiceState::Revoked)) => ModelServiceState::Revoked,
+        _ => db,
     }
 }
 

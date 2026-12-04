@@ -226,9 +226,20 @@ test('terminal bytes are written as they are; stderr through pipes is marked, no
   );
 });
 
-test('a refused answer becomes the notice; an accepted one clears it', () => {
+test('a refused or attempted-unpersisted answer becomes the notice; an accepted one clears it', () => {
   const refused: TerminalAnswer = { kind: 'refused', detail: '这个实例不是当前仍在运行的实例' };
+  const unpersisted: TerminalAnswer = {
+    kind: 'attemptedUnpersisted',
+    detail: '已尝试停止但请求未落盘：database or disk is full',
+    outcome: {
+      dispatchSealedOrStopAttempted: true,
+      intentPersisted: false,
+      collectionConfirmed: false,
+      persistenceGap: 'database or disk is full',
+    },
+  };
   assert.equal(answerNotice(refused), '这个实例不是当前仍在运行的实例');
+  assert.equal(answerNotice(unpersisted), '已尝试停止但请求未落盘：database or disk is full');
   assert.equal(answerNotice({ kind: 'accepted' }), '');
 });
 

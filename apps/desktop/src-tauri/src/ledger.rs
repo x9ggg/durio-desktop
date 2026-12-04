@@ -74,9 +74,11 @@ impl Ledger {
         }
     }
 
-    /// 追加一条并落盘；第一次写时连同目录一起落盘。之前写到一半中断留下的末尾（最后一个换行之后的字节）先在同一次
-    /// 写入里截去，新条目不与它接成一行（评审修复 P-4）；完整的行原样保留。调用方持核心库的锁，账本没有别的写入者。
-    pub fn append(&self, entry: &Entry) -> Result<(), String> {
+    /// 追加一条并落盘；保留底层 `StorageErrorKind` 分类供调用方识别 `ENOSPC`（票 171）。
+    pub fn append_typed(
+        &self,
+        entry: &Entry,
+    ) -> Result<(), (crate::storage_gate::StorageErrorKind, String)> {
         let created = !self.dir.exists();
         let mut line = serde_json::to_vec(entry).expect("账本条目可以序列化");
         line.push(b'\n');
@@ -100,7 +102,18 @@ impl Ledger {
                 true => File::open(&self.dir)?.sync_all(),
                 false => Ok(()),
             })
-            .map_err(|e| format!("无法写入撤销与清除账本 {}：{e}", self.dir.display()))
+            .map_err(|e| {
+                (
+                    crate::storage_gate::classify_io_error(&e),
+                    format!("无法写入撤销与清除账本 {}：{e}", self.dir.display()),
+                )
+            })
+    }
+
+    /// 追加一条并落盘；第一次写时连同目录一起落盘。之前写到一半中断留下的末尾（最后一个换行之后的字节）先在同一次
+    /// 写入里截去，新条目不与它接成一行（评审修复 P-4）；完整的行原样保留。调用方持核心库的锁，账本没有别的写入者。
+    pub fn append(&self, entry: &Entry) -> Result<(), String> {
+        self.append_typed(entry).map_err(|(_, detail)| detail)
     }
 
     /// 全部条目，按写入顺序。写到一半中断留下的末行（没有换行）不算。

@@ -54,3 +54,21 @@ test('HostGateDialog and CloseDialog are lifted out of collapsible EditorPanel t
   assert.match(appSource, /<CloneDialog\b/);
   assert.match(appSource, /<GlobalBanners\b/);
 });
+
+test('票 171: StorageFullBanner is mounted in row-2 GlobalBanners across all five pages with readable aria-label', () => {
+  const bannersSource = readText('./GlobalBanners.tsx');
+  const layoutSource = readText('./ShellLayout.tsx');
+  const appSource = readText('../App.tsx');
+
+  // ShellFrame renders banners below titleBar and above main children (all 5 pages), never inside TitleBar.
+  assert.match(layoutSource, /\{titleBar\}\s*\{banners\}\s*<div[^>]*>\{children\}<\/div>/);
+  // GlobalBanners renders StorageFullBanner with role="alert" and readable Chinese aria-label.
+  assert.match(bannersSource, /function StorageFullBanner\(/);
+  assert.match(bannersSource, /role="alert"/);
+  assert.match(bannersSource, /aria-label=\{banner\.ariaLabel\}/);
+  assert.match(bannersSource, /invoke<StorageFullSnapshot>\('recheck_storage_full'\)/);
+  // App.tsx wires storageFull state and recheck snapshot updater into GlobalBanners.
+  assert.match(appSource, /EVENT_STORAGE_FULL/);
+  assert.match(appSource, /storage_full_status/);
+  assert.match(appSource, /storageFull=\{storageFull\}/);
+});

@@ -343,9 +343,9 @@ export function droppedNotice(droppedBytes: number): string {
   return droppedBytes > 0 ? `较早的 ${droppedBytes} 字节输出已超出保留上限，未显示` : '';
 }
 
-/** 输入、尺寸或停止的答复：被拒绝时显示宿主给的原因。 */
+/** 输入、尺寸或停止的答复：被拒绝或已尝试停止但请求未落盘时显示宿主给的原因。 */
 export function answerNotice(answer: TerminalAnswer): string {
-  return answer.kind === 'refused' ? answer.detail : '';
+  return answer.kind === 'accepted' ? '' : answer.detail;
 }
 
 export type TerminalsState = {

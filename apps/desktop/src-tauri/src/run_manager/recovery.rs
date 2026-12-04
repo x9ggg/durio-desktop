@@ -52,10 +52,12 @@ impl RunManager {
     }
 
     /// 先可靠提交用户裁定与必要批次结果，再放手本对象的恢复持有；其他对象的 Arc 仍保留同一 lease。
+    /// 磁盘空间不足时先拒绝，保持写入占用不放手（票 171 P0-3）。
     pub fn confirm_process_release(
         &self,
         request: &ConfirmProcessRelease,
     ) -> Result<ProcessRecovery, String> {
+        self.storage_full.preflight_app_data()?;
         let holder = release_holder(&request.target);
         let mut held = unpoisoned(&self.recovered_holds);
         let mut store = self.store()?;
@@ -68,8 +70,15 @@ impl RunManager {
         recovery_held(&held, &holder, &item)?;
         let secrets = self.redactor();
         let confirmed = store.confirm_process_release(request, |root| {
-            crate::baseline::capture_workspace(root, &secrets, &self.blobs, &|_| {})
-                .map_err(|e| format!("批次结果捕获失败，用户确认没有提交，占用保持：{e}"))
+            crate::baseline::capture_workspace(root, &secrets, &self.blobs, &|_| {}).map_err(|e| {
+                self.storage_full.observe_io_error(
+                    &e,
+                    self.area.root(),
+                    durio_protocol::app::StorageVolumeRole::AppData,
+                    "用户确认释放占用时批次结果捕获失败",
+                );
+                format!("批次结果捕获失败，用户确认没有提交，占用保持：{e}")
+            })
         })?;
         drop(store);
         #[cfg(test)]
@@ -128,6 +137,7 @@ impl RunManager {
             self.notify.clone(),
         );
         let completion = self.completion.clone();
+        let unsettled_leases = self.unsettled_leases.clone();
         let filling_task = self.runtime.spawn(async move {
             let lease = lease.await;
             let (store, blobs, secrets, notify) = settle;
@@ -136,6 +146,7 @@ impl RunManager {
             *filling.lock().await = Some(HeldBatch(Some(Settle {
                 completion,
                 lease,
+                unsettled_leases,
                 store,
                 blobs,
                 batch_id: batch.batch_id,
@@ -150,8 +161,8 @@ impl RunManager {
     }
 
     /// 核对一个遗留进程：身份不明时不能核对，所依赖的写入归属一直保持（票 59）；否则按记下的身份收束或等它的组
-    /// 没有运行中的成员，记下收束结果后放手。
-    fn settle_left(&self, left: LeftProcess, holds: Vec<WriteSlot>) {
+    /// 没有运行中的成员，记下收束结果后放手；若收束结果未能落盘（例如满盘），保留写入占用并记录诊断，绝不静默释放（票 171）。
+    pub(super) fn settle_left(&self, left: LeftProcess, holds: Vec<WriteSlot>) {
         let Some((leader, Some(started_micros))) = left.process else {
             if left.run_id.is_some() {
                 unpoisoned(&self.recovered_holds).insert(left.holder, holds);
@@ -159,6 +170,8 @@ impl RunManager {
             return;
         };
         let (store, notify) = (self.store.clone(), self.notify.clone());
+        let completion = self.completion.clone();
+        let recovered_holds = self.recovered_holds.clone();
         let observe = self.runtime.spawn(async move {
             let process = ExecProcess {
                 leader,
@@ -167,14 +180,17 @@ impl RunManager {
             let first = collect_orphan(Some(process)).await;
             let settled = match first {
                 ProcessCollection::Pending { running, detail } => {
-                    record(
+                    if let Err(problem) = record(
                         &store,
                         &left.holder,
                         &ProcessCollection::Pending {
                             running: running.clone(),
                             detail,
                         },
-                    );
+                    ) {
+                        eprintln!("[durio] {problem}");
+                        completion.record_problem(problem);
+                    }
                     notify_left(&*notify, &left);
                     let platform = durio_platform::current();
                     while !durio_platform::running_members(&platform, leader)
@@ -188,8 +204,16 @@ impl RunManager {
                 }
                 collected => collected,
             };
-            record(&store, &left.holder, &settled);
-            drop(holds);
+            if let Err(problem) = record(&store, &left.holder, &settled) {
+                eprintln!("[durio] {problem}");
+                completion.record_problem(problem);
+                // 收束结果未落盘时保留写入归属占用，绝不静默释放（票 171）。
+                if left.run_id.is_some() {
+                    unpoisoned(&recovered_holds).insert(left.holder.clone(), holds);
+                }
+            } else {
+                drop(holds);
+            }
             notify_left(&*notify, &left);
         });
         self.keep_work("遗留进程收束核对", observe, true);
@@ -232,18 +256,27 @@ fn slots_ready(slots: &[WriteSlot]) -> bool {
         .all(|slot| slot.try_lock().is_ok_and(|value| value.is_some()))
 }
 
-/// 记下遗留进程的收束结果（只改写仍未确认的那一项）；写不进去只报告。
-fn record(store: &std::sync::Mutex<CoreStore>, holder: &Holder, collection: &ProcessCollection) {
-    let recorded = CoreStore::lock(store).and_then(|mut s| {
-        match holder {
-            Holder::ToolCall(id) => s.settle_tool_collection(id, collection),
-            Holder::Instance { instance, .. } => s.settle_terminal_collection(instance, collection),
-        }
-        .map_err(|e| e.to_string())
-    });
-    if let Err(e) = recorded {
-        eprintln!("[durio] 重启后核对的收束结果没能记下（{holder:?}）：{e}");
-    }
+/// 记下遗留进程的收束结果（只改写仍未确认的那一项）；保留底层错误分类并触发 `StorageFullGate`（票 171）。
+fn record(
+    store: &std::sync::Mutex<CoreStore>,
+    holder: &Holder,
+    collection: &ProcessCollection,
+) -> Result<(), String> {
+    CoreStore::lock(store)
+        .and_then(|mut s| {
+            match holder {
+                Holder::ToolCall(id) => s.settle_tool_collection(id, collection),
+                Holder::Instance { instance, .. } => {
+                    s.settle_terminal_collection(instance, collection)
+                }
+            }
+            .map_err(|e| {
+                s.storage_full()
+                    .observe_sqlite_error(None, &e, "重启后核对的收束结果写入失败");
+                e.to_string()
+            })
+        })
+        .map_err(|e| format!("重启后核对的收束结果没能记下（{holder:?}）：{e}"))
 }
 
 fn notify_left(notify: &(dyn Fn(UiEvent) + Send + Sync), left: &LeftProcess) {
