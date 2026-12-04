@@ -1,7 +1,7 @@
 //! 从同一核心库快照读取Run及其尚未结束的工具/模型尝试，不切换当前Workspace。
 use durio_protocol::app::{
-    AttemptState, AttemptView, RunDetail, RunPause, RunStatus, RunSummary, ToolCallState,
-    ToolCallView,
+    AttemptState, AttemptView, QueueItemState, QueuedRunView, RunDetail, RunPause, RunStatus,
+    RunSummary, ToolCallState, ToolCallView,
 };
 use durio_protocol::lifecycle::{QuitResource, QuitResourceKind, QuitResourceState};
 use durio_protocol::supervisor::ProcessCollection;
@@ -12,12 +12,18 @@ use crate::store::CoreStore;
 /// 本次捕获的对象与实际实例绑定；展示Job身份不改变停止/核对所用的instance身份。
 pub(super) struct Targets {
     work: Vec<WorkTarget>,
+    queued: Vec<QueuedTarget>,
     pub(super) terminals: Vec<TerminalTarget>,
     pub(super) problems: Vec<String>,
 }
 
 struct WorkTarget {
     run_id: String,
+    resource: QuitResource,
+}
+
+struct QueuedTarget {
+    queue_id: String,
     resource: QuitResource,
 }
 
@@ -31,6 +37,7 @@ impl Targets {
         self.work
             .into_iter()
             .map(|target| target.resource)
+            .chain(self.queued.into_iter().map(|target| target.resource))
             .chain(self.terminals.into_iter().map(|target| target.resource))
             .collect()
     }
@@ -39,6 +46,7 @@ impl Targets {
         self.work
             .iter()
             .map(|target| &target.resource)
+            .chain(self.queued.iter().map(|target| &target.resource))
             .chain(self.terminals.iter().map(|target| &target.resource))
     }
 
@@ -58,6 +66,7 @@ impl Targets {
 pub(super) fn targets(store: &CoreStore) -> Result<Targets, String> {
     let mut targets = Targets {
         work: work_targets(store)?,
+        queued: queued_targets(store)?,
         terminals: Vec::new(),
         problems: Vec::new(),
     };
@@ -138,6 +147,52 @@ fn terminal_status(instance: &TerminalInstanceView) -> Option<Observation> {
     })
 }
 
+fn queued_targets(store: &CoreStore) -> Result<Vec<QueuedTarget>, String> {
+    let items = store
+        .list_active_queue(None)
+        .map_err(|error| format!("无法读取退出排队项：{error}"))?;
+    Ok(items
+        .into_iter()
+        .map(|item| {
+            let queue_id = item.id.clone();
+            QueuedTarget {
+                queue_id,
+                resource: queued_resource(item),
+            }
+        })
+        .collect())
+}
+
+fn queued_resource(item: QueuedRunView) -> QuitResource {
+    let (state, detail) = match item.state {
+        QueueItemState::ReconcileNeeded => (
+            QuitResourceState::Unresolved,
+            item.wait_reason
+                .unwrap_or_else(|| "排队项上次退出前交出状态未知，待核对".into()),
+        ),
+        _ => (
+            QuitResourceState::Queued,
+            item.wait_reason
+                .unwrap_or_else(|| "排队中，确认退出时会直接取消、不会启动".into()),
+        ),
+    };
+    let label = if item.input.trim().is_empty() {
+        "排队中的任务".to_owned()
+    } else {
+        let trimmed = item.input.trim();
+        let preview: String = trimmed.chars().take(48).collect();
+        format!("排队：{preview}")
+    };
+    QuitResource {
+        kind: QuitResourceKind::QueuedRun,
+        id: item.id,
+        label,
+        workspace_root: Some(item.workspace_root),
+        state,
+        detail,
+    }
+}
+
 fn work_targets(store: &CoreStore) -> Result<Vec<WorkTarget>, String> {
     let mut resources = Vec::new();
     for candidate in store
@@ -191,6 +246,38 @@ pub(super) fn refresh_work(store: &CoreStore, targets: &mut Targets) -> Result<(
         let (state, actual) = observe_work(&detail, resource)?;
         resource.state = state;
         resource.detail = actual;
+    }
+    for queued in &mut targets.queued {
+        let resource = &mut queued.resource;
+        let item = store
+            .queue_item(&queued.queue_id)
+            .map_err(|error| format!("无法刷新退出排队项 {}：{error}", queued.queue_id))?;
+        let (state, detail) = match item {
+            None => (QuitResourceState::Ended, "排队项已清理".into()),
+            Some(view) => match view.state {
+                QueueItemState::Cancelled => {
+                    (QuitResourceState::Ended, "排队项已取消，不会启动".into())
+                }
+                QueueItemState::Dispatched => match view.run_id.as_deref() {
+                    Some(run_id) => match store.run_detail(run_id) {
+                        Ok(Some(detail)) => observe_run(&detail.run),
+                        _ => (QuitResourceState::Ended, "关联 Run 已结束".into()),
+                    },
+                    None => (QuitResourceState::Ended, "排队项已结束".into()),
+                },
+                QueueItemState::ReconcileNeeded => (
+                    QuitResourceState::Unresolved,
+                    view.wait_reason
+                        .unwrap_or_else(|| "排队项上次交出状态未知，待核对".into()),
+                ),
+                QueueItemState::Queued | QueueItemState::Claiming | QueueItemState::Starting => (
+                    QuitResourceState::Queued,
+                    view.wait_reason.unwrap_or_else(|| "等待退出取消".into()),
+                ),
+            },
+        };
+        resource.state = state;
+        resource.detail = detail;
     }
     Ok(())
 }

@@ -21,6 +21,7 @@ use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use super::CoreStore;
 use super::runs::{enum_text, parse_enum};
 use super::terminals::workspace_label;
+use super::turns::RUN_TURNS_SQL;
 use super::{ObservedReadOnlyConn, StoreCorruptionGate};
 
 /// 单条 FTS 索引正文的最大字节数（票 19 默认值：64 KiB）。
@@ -298,26 +299,29 @@ pub(super) fn upsert_verification_gap(
     )
 }
 
-/// 追踪内容清理同事务删除：移除该 Run 的文档（`runOutput`／`verificationCheck`）以及已清空的 `turnInput`，
-/// 不误删共享同一 Turn 的未清理兄弟 Run 文档。
+/// 追踪内容清理同事务删除：移除该 Run 的文档（`runOutput`／`verificationCheck`）以及该 Run 关联全部 Turn
+/// （初始 Turn ∪ `run_followup` Turn）已清空的 `turnInput`，不误删共享同一 Turn 的未清理兄弟 Run 文档。
 pub(super) fn delete_for_cleaned_run(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
     tx.execute(
-        "DELETE FROM fts_document
-         WHERE run_id = ?1
-            OR (entity_kind = 'turnInput' AND turn_id = (SELECT turn_id FROM run WHERE id = ?1))",
+        &format!(
+            "DELETE FROM fts_document
+             WHERE run_id = ?1
+                OR (entity_kind = 'turnInput' AND turn_id IN ({RUN_TURNS_SQL}))"
+        ),
         [run_id],
     )?;
     Ok(())
 }
 
-/// 追踪彻底清除同事务删除：移除该 Run 的 FTS 行；若 Turn 不再被其他 Run 共享，同时移除该 Turn 的 `turnInput` 行。
+/// 追踪彻底清除同事务删除：移除该 Run 的 FTS 行；若相关 Turn（初始 + 追问）不再被其他 Run／排队项共享，
+/// 同时移除这些 Turn 的 `turnInput` 行。
 pub(super) fn delete_for_erased_run(
     tx: &Transaction<'_>,
     run_id: &str,
-    unshared_turn_id: Option<&str>,
+    unshared_turn_ids: &[String],
 ) -> rusqlite::Result<()> {
     tx.execute("DELETE FROM fts_document WHERE run_id = ?1", [run_id])?;
-    if let Some(turn_id) = unshared_turn_id {
+    for turn_id in unshared_turn_ids {
         tx.execute(
             "DELETE FROM fts_document WHERE entity_kind = 'turnInput' AND turn_id = ?1",
             [turn_id],

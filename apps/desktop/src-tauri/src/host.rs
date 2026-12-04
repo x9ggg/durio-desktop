@@ -820,7 +820,21 @@ pub(crate) fn append_host_log(area: &AppDataArea, record: serde_json::Value) -> 
 
 impl Host {
     pub(crate) fn request_quit(&self) -> Result<durio_protocol::lifecycle::QuitView, String> {
-        Ok(self.lifecycle.request(self.quit_resources()?))
+        // 票 173：打开退出面板前即冻结队列调度，避免审查期间已有 Run 自然结束时释放槽位并启动排队项。
+        self.runs.freeze_queue_for_quit();
+        match self.quit_resources() {
+            Ok(resources) => {
+                let view = self.lifecycle.request(resources);
+                if view.phase == durio_protocol::lifecycle::QuitPhase::Idle {
+                    self.runs.unfreeze_queue_after_quit();
+                }
+                Ok(view)
+            }
+            Err(err) => {
+                self.runs.unfreeze_queue_after_quit();
+                Err(err)
+            }
+        }
     }
 
     /// 第一次确认先受理原有活动的停止；Gateway 与其余控制面继续呈现真实状态。
@@ -846,8 +860,16 @@ impl Host {
     }
 
     fn request_quit_stops(&self) -> Result<quit::Targets, String> {
+        // 票 173：先冻结队列调度再取消未交出排队项、再停 Run，确保释放槽位绝不启动新排队项。
+        self.runs.freeze_queue_for_quit();
         let mut targets = self.quit_targets()?;
         let mut problems = Vec::new();
+        if let Err(problem) = self
+            .runs
+            .cancel_queued_for_quit("应用正在退出，排队中的 Run 已取消")
+        {
+            problems.push(problem);
+        }
         // 捕获所用Store guard已经释放；沿现有派发锁停止Run，不反向重取Lifecycle。
         for run_id in targets.run_ids() {
             if let Err(problem) = self.runs.stop_run(run_id) {
@@ -928,7 +950,11 @@ impl Host {
         &self,
         id: &str,
     ) -> Result<durio_protocol::lifecycle::QuitView, String> {
-        self.lifecycle.cancel(id)
+        let view = self.lifecycle.cancel(id)?;
+        if view.phase == durio_protocol::lifecycle::QuitPhase::Idle {
+            self.runs.unfreeze_queue_after_quit();
+        }
+        Ok(view)
     }
 
     fn quit_resources(&self) -> Result<Vec<durio_protocol::lifecycle::QuitResource>, String> {

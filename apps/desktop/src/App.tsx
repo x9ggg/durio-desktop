@@ -1019,6 +1019,8 @@ export function Workbench({
             modelSettingsRevision={modelSettingsRevision}
             onModelSettingsChanged={onModelSettingsChanged}
             onGlobalInstructionsChanged={onGlobalInstructionsChanged}
+            maxConcurrentRuns={runHost.executionSettings.maxConcurrentRuns}
+            onChangeMaxConcurrentRuns={(limit) => void runHost.setMaxConcurrentRuns(limit)}
             diagnosticsSlot={
               <>
                 <GatewayPanel />

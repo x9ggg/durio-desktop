@@ -40,6 +40,7 @@ mod erasure;
 mod events;
 mod export;
 mod file_ops;
+mod followups;
 mod fts;
 mod git_effects;
 mod git_panel;
@@ -50,6 +51,7 @@ mod prices;
 mod process_release;
 mod project_erasure;
 mod projects;
+mod queue;
 mod recovery;
 mod replace;
 mod restore;
@@ -78,6 +80,7 @@ pub use erasure::{ERASED_INPUT, Erasing};
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
 pub use export::{ENTITIES, Entity, ExportRow, TraceSnapshot};
+pub use followups::{FollowUpStoreError, NewFollowUp};
 #[cfg(test)]
 pub use fts::search_history_at;
 pub(crate) use fts::search_history_observed;
@@ -94,6 +97,7 @@ pub use projects::{
     RelocateCommitStored, RelocatePreviewStored, RelocateTarget, RemoveWorkspaceStored,
     RunTargetLookup, StoredProjectWorkspace,
 };
+pub use queue::{ClaimedQueueItem, NewQueuedRun};
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
@@ -1631,6 +1635,62 @@ pub(crate) const MIGRATIONS: &[&str] = &["
     ALTER TABLE run_pause ADD COLUMN lease_released_at INTEGER;
     ALTER TABLE run_pause ADD COLUMN lease_hold_reason TEXT;
     ALTER TABLE run_pause ADD COLUMN dispatch_epoch INTEGER NOT NULL DEFAULT 1;
+", "
+    -- 票 173：应用执行并发上限（1–4，默认 2）、持久化原子调度队列（run_queue）与同 Run 串行追加 Turn（run_followup）（Schema v59 → v60）。
+    CREATE TABLE execution_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        max_concurrent_runs INTEGER NOT NULL DEFAULT 2 CHECK (max_concurrent_runs BETWEEN 1 AND 4),
+        updated_at INTEGER NOT NULL
+    ) STRICT;
+    INSERT INTO execution_settings (id, max_concurrent_runs, updated_at) VALUES (1, 2, 0);
+
+    CREATE TABLE run_queue (
+        id TEXT PRIMARY KEY,
+        idempotency_key TEXT NOT NULL UNIQUE,
+        project_id TEXT NOT NULL REFERENCES project(id),
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        workspace_root TEXT NOT NULL,
+        session_id TEXT REFERENCES session(id),
+        task_id TEXT REFERENCES task(id),
+        turn_id TEXT REFERENCES turn(id),
+        position INTEGER NOT NULL CHECK (position > 0),
+        state TEXT NOT NULL CHECK (state IN (
+            'queued', 'claiming', 'starting', 'dispatched', 'cancelled', 'reconcile_needed'
+        )),
+        wait_reason TEXT,
+        run_id TEXT REFERENCES run(id),
+        needs_user_confirm INTEGER NOT NULL DEFAULT 0 CHECK (needs_user_confirm IN (0, 1)),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        cancelled_at INTEGER,
+        CHECK ((state = 'dispatched') = (run_id IS NOT NULL)),
+        CHECK ((state = 'cancelled') = (cancelled_at IS NOT NULL)),
+        CHECK (updated_at >= created_at)
+    ) STRICT;
+    CREATE UNIQUE INDEX run_queue_active_task
+        ON run_queue(task_id)
+        WHERE task_id IS NOT NULL AND state IN ('queued', 'claiming', 'starting');
+    CREATE INDEX run_queue_state_pos ON run_queue(state, position, created_at);
+    CREATE INDEX run_queue_run_id ON run_queue(run_id) WHERE run_id IS NOT NULL;
+    CREATE INDEX run_queue_turn_id ON run_queue(turn_id) WHERE turn_id IS NOT NULL;
+
+    CREATE TABLE run_followup (
+        id TEXT PRIMARY KEY,
+        run_id TEXT NOT NULL REFERENCES run(id),
+        turn_id TEXT NOT NULL UNIQUE REFERENCES turn(id),
+        seq_in_run INTEGER NOT NULL CHECK (seq_in_run > 0),
+        state TEXT NOT NULL CHECK (state IN (
+            'queued', 'accepted_waiting_boundary', 'adopted', 'unconsumed', 'cancelled', 'unsupported'
+        )),
+        adopted_at_event_seq INTEGER CHECK (adopted_at_event_seq IS NULL OR adopted_at_event_seq > 0),
+        reason TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE (run_id, seq_in_run),
+        CHECK ((state = 'adopted') = (adopted_at_event_seq IS NOT NULL)),
+        CHECK (updated_at >= created_at)
+    ) STRICT;
+    CREATE INDEX run_followup_run_seq ON run_followup(run_id, seq_in_run);
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -2451,9 +2511,22 @@ impl CoreStore {
         );
     }
 
-    /// 撤去票 172 的 `run_pause` 派发代次与写入归属列（只用于旧库升级测试夹具）。
+    /// 撤去票 173 的并发设置、原子调度队列表与在途追加表（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_queue_and_followup_for_test(&self) {
+        assert_eq!(self.row_count_for_test("run_followup"), 0);
+        assert_eq!(self.row_count_for_test("run_queue"), 0);
+        self.inject_failure_for_test(
+            "DROP TABLE IF EXISTS run_followup;
+             DROP TABLE IF EXISTS run_queue;
+             DROP TABLE IF EXISTS execution_settings;",
+        );
+    }
+
+    /// 撤去票 172 的 `run_pause` 派发代次与写入归属列（连同其后票 173 的队列与追加表；只用于旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_pause_boundary_columns_for_test(&self) {
+        self.revert_queue_and_followup_for_test();
         self.inject_failure_for_test(
             "ALTER TABLE run_pause DROP COLUMN dispatch_epoch;
              ALTER TABLE run_pause DROP COLUMN lease_hold_reason;

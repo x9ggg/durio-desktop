@@ -26,6 +26,8 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   reconciledAt: 2,
   lastAttemptUnreachable: false,
   contentClearedAt: null,
+  followupCount: 0,
+  pendingFollowupCount: 0,
   pause: null,
   ...over,
 });

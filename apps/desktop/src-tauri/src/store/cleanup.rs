@@ -15,8 +15,10 @@ use durio_protocol::verification::CheckResult;
 
 use super::CoreStore;
 use super::erasure::{Erased, parse, refusal_text, scrub_requirement};
+use super::queue::ACTIVE_QUEUE_STATES_SQL;
 use super::recovery::UNSETTLED_WRITERS;
 use super::runs::{RunScope, insert_blob, run_unfinished, selection_values, selection_where};
+use super::turns::RUN_TURNS_SQL;
 use crate::blob_store::BlobRef;
 
 /// 原内容的位置换上的说明：复制进验证记录的输入摘录与工具输出摘出的问题（评审修复 P-1）。界面另有同一句。
@@ -49,10 +51,10 @@ pub(super) enum Target<'a> {
     },
 }
 
-/// 准备清理的一条 Run 事实。
+/// 准备清理的一条 Run 事实（包含初始 Turn 与全部追问 Turn）。
 struct CleanableRun {
     run_id: String,
-    turn_id: String,
+    turn_ids: Vec<String>,
     accepted_at: i64,
 }
 
@@ -340,7 +342,7 @@ fn classify_cleanup(
             }
             _ => to_clear.push(CleanableRun {
                 run_id,
-                turn_id,
+                turn_ids: vec![turn_id],
                 accepted_at,
             }),
         }
@@ -387,6 +389,37 @@ fn classify_cleanup(
             }
         }
     }
+    if !to_clear.is_empty() {
+        let ids_json = serde_json::to_string(
+            &to_clear
+                .iter()
+                .map(|r| r.run_id.as_str())
+                .collect::<Vec<_>>(),
+        )
+        .expect("Run 身份可以序列化");
+        let mut by_run: HashMap<String, Vec<String>> = HashMap::new();
+        let mut stmt = conn.prepare(
+            "SELECT run_id, turn_id FROM run_followup
+             WHERE run_id IN (SELECT value FROM json_each(?1))
+             ORDER BY seq_in_run ASC",
+        )?;
+        let mut rows = stmt.query([&ids_json])?;
+        while let Some(r) = rows.next()? {
+            by_run
+                .entry(r.get::<_, String>(0)?)
+                .or_default()
+                .push(r.get::<_, String>(1)?);
+        }
+        for run in &mut to_clear {
+            if let Some(extra) = by_run.remove(&run.run_id) {
+                for tid in extra {
+                    if !run.turn_ids.contains(&tid) {
+                        run.turn_ids.push(tid);
+                    }
+                }
+            }
+        }
+    }
     Ok((done, to_clear))
 }
 
@@ -427,9 +460,11 @@ fn collect_attachments(
     }
     let mut found = vec![];
     for run in runs {
-        if let Some(items) = by_turn.get(&run.turn_id) {
-            for item in items {
-                found.push((run.run_id.clone(), item.path.clone(), item.blob.clone()));
+        for turn_id in &run.turn_ids {
+            if let Some(items) = by_turn.get(turn_id) {
+                for item in items {
+                    found.push((run.run_id.clone(), item.path.clone(), item.blob.clone()));
+                }
             }
         }
     }
@@ -447,7 +482,10 @@ fn shared_after_cleanup(
         return Ok(vec![]);
     }
     let cleared_runs: HashSet<&str> = to_clear.iter().map(|r| r.run_id.as_str()).collect();
-    let cleared_turns: HashSet<&str> = to_clear.iter().map(|r| r.turn_id.as_str()).collect();
+    let cleared_turns: HashSet<&str> = to_clear
+        .iter()
+        .flat_map(|r| r.turn_ids.iter().map(String::as_str))
+        .collect();
     let mut cache: HashMap<String, bool> = HashMap::new();
     let mut shared = vec![];
     for (run_id, path, blob) in attachments {
@@ -584,7 +622,17 @@ fn any_uncleaned_turn(
             return Ok(true);
         }
         let held_by_uncleaned: bool = conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1 AND content_cleared_at IS NULL)",
+            &format!(
+                "SELECT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1 AND content_cleared_at IS NULL)
+                     OR EXISTS (
+                         SELECT 1 FROM run_followup f
+                         JOIN run r ON r.id = f.run_id
+                         WHERE f.turn_id = ?1 AND r.content_cleared_at IS NULL
+                     )
+                     OR EXISTS (
+                         SELECT 1 FROM run_queue WHERE turn_id = ?1 AND {ACTIVE_QUEUE_STATES_SQL}
+                     )"
+            ),
             [&turn_id],
             |row| row.get(0),
         )?;
@@ -616,17 +664,22 @@ fn clear(
     empty: &str,
     now: i64,
 ) -> rusqlite::Result<()> {
-    let turn = "(SELECT turn_id FROM run WHERE id = ?1)";
+    let turns = format!("({RUN_TURNS_SQL})");
     // 用户消息的 Blob 有无表示受理时是否记录了上下文（票 60），所以改指空内容，不置空。
+    // 票 173：覆盖该 Run 的初始 Turn 与全部追问 Turn，且绝不误改仍被活跃排队项持有的 Turn。
     tx.execute(
         &format!(
-            "UPDATE turn SET input = '', prompt_blob = iif(prompt_blob IS NULL, NULL, ?2) WHERE id = {turn}"
+            "UPDATE turn SET input = '', prompt_blob = iif(prompt_blob IS NULL, NULL, ?2)
+             WHERE id IN {turns}
+               AND id NOT IN (SELECT turn_id FROM run_queue WHERE {ACTIVE_QUEUE_STATES_SQL})"
         ),
         [run_id, empty],
     )?;
     tx.execute(
         &format!(
-            "UPDATE turn_context SET trigger_path = NULL, snapshot_blob = iif(snapshot_blob IS NULL, NULL, ?2) WHERE turn_id = {turn}"
+            "UPDATE turn_context SET trigger_path = NULL, snapshot_blob = iif(snapshot_blob IS NULL, NULL, ?2)
+             WHERE turn_id IN {turns}
+               AND turn_id NOT IN (SELECT turn_id FROM run_queue WHERE {ACTIVE_QUEUE_STATES_SQL})"
         ),
         [run_id, empty],
     )?;
@@ -667,11 +720,16 @@ fn clear(
 /// 与时间保留；审批资源只清路径、保留 action；Git 效果保留状态与 SHA，只换掉分支名与未采集的说明。
 fn clear_free_text(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
     let calls = "(SELECT id FROM tool_call WHERE run_id = ?1)";
+    let turns = format!("({RUN_TURNS_SQL})");
     for sql in [
         "UPDATE run SET status_detail = iif(status_detail IS NULL, NULL, ?2) WHERE id = ?1"
             .to_owned(),
-        "UPDATE turn_context SET detail = iif(detail IS NULL, NULL, ?2)
-         WHERE turn_id = (SELECT turn_id FROM run WHERE id = ?1)"
+        format!(
+            "UPDATE turn_context SET detail = iif(detail IS NULL, NULL, ?2)
+             WHERE turn_id IN {turns}
+               AND turn_id NOT IN (SELECT turn_id FROM run_queue WHERE {ACTIVE_QUEUE_STATES_SQL})"
+        ),
+        "UPDATE run_followup SET reason = iif(reason IS NULL, NULL, ?2) WHERE run_id = ?1"
             .to_owned(),
         "UPDATE attempt SET error = iif(error IS NULL, NULL, ?2)
          WHERE model_request_id IN (SELECT id FROM model_request WHERE run_id = ?1)"

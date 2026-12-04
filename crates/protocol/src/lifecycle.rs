@@ -20,6 +20,7 @@ pub enum QuitPhase {
 #[serde(rename_all = "camelCase")]
 pub enum QuitResourceKind {
     Run,
+    QueuedRun,
     ToolCall,
     ModelAttempt,
     Terminal,
@@ -33,6 +34,7 @@ pub enum QuitResourceKind {
 #[serde(rename_all = "camelCase")]
 pub enum QuitResourceState {
     Active,
+    Queued,
     Paused,
     Stopping,
     Ended,

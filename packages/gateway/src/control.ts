@@ -25,10 +25,10 @@ export type ControlOutcome =
   /** 宿主发来的帧不符合协议；Gateway 不把它当作连接成功，关闭通道。 */
   | { kind: 'protocolError'; detail: string };
 
-/** 握手后宿主发来的 Run 命令（含暂停／继续步边界控制、宿主对 ToolCall 的回复与对事件的确认）。 */
+/** 握手后宿主发来的 Run 命令（含暂停／继续步边界控制、在途追加、宿主对 ToolCall 的回复与对事件的确认）。 */
 export type RunCommand = Extract<
   HostFrame,
-  { type: 'startRun' | 'abortRun' | 'pauseRun' | 'resumeRun' | 'toolExecFinished' | 'runEventsAcked' }
+  { type: 'startRun' | 'abortRun' | 'pauseRun' | 'resumeRun' | 'followUp' | 'toolExecFinished' | 'runEventsAcked' }
 >;
 /** Gateway 在握手后经控制连接发给宿主的帧：Run 事件（hello 与 readToolOutput 只作连接首帧）。 */
 export type GatewayEvent = Exclude<GatewayFrame, { type: 'hello' | 'readToolOutput' }>;

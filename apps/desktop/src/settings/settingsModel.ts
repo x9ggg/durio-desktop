@@ -3,7 +3,26 @@
 import { SETTINGS_SECTIONS, type SettingsSectionId, type ShellFocusTarget } from '../shell/shellState.ts';
 import { THEME_OPTIONS, type ThemeState } from '../theme/theme.ts';
 import type { IconName } from '../ui/icons.ts';
+import type { SegmentedOption } from '../ui/Segmented.tsx';
 import type { WorkbenchCommandId } from '../workbenchCommandView.ts';
+
+export type ConcurrencyLimitValue = '1' | '2' | '3' | '4';
+
+export const DEFAULT_MAX_CONCURRENT_RUNS = 2;
+
+export const MAX_CONCURRENT_RUNS_OPTIONS: readonly SegmentedOption<ConcurrencyLimitValue>[] = [
+  { value: '1', label: '1' },
+  { value: '2', label: '2（默认）' },
+  { value: '3', label: '3' },
+  { value: '4', label: '4' },
+];
+
+export function clampConcurrencyLimitValue(limit: number): ConcurrencyLimitValue {
+  if (limit <= 1) return '1';
+  if (limit === 2) return '2';
+  if (limit === 3) return '3';
+  return '4';
+}
 
 export type SettingsGroupId = 'general' | 'agent' | 'system';
 

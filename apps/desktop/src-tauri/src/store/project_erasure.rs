@@ -18,6 +18,7 @@ use super::projects::{
     ProjectRecord, compact_label, current_project_id, current_project_in, load_project,
     switch_after_project_removal,
 };
+use super::queue::ACTIVE_QUEUE_STATES_SQL;
 use super::recovery::{ACTIVE_TERMINAL_INSTANCE, UNSETTLED_TOOL_CALL};
 use super::replace::replace_operation_in_flight;
 use super::restore::restoring;
@@ -96,6 +97,8 @@ struct ProjectScopeIds {
     tasks: Vec<String>,
     turns: Vec<String>,
     runs: Vec<String>,
+    queue_items: Vec<String>,
+    followups: Vec<String>,
     calls: Vec<String>,
     batches: Vec<String>,
     checkpoints: Vec<String>,
@@ -227,6 +230,7 @@ pub(super) fn execution_blockers(
 ) -> rusqlite::Result<Vec<ExecutionBlocker>> {
     let mut blockers = Vec::new();
     collect_run_blockers(conn, scope, &mut blockers)?;
+    collect_queue_blockers(conn, scope, &mut blockers)?;
     collect_terminal_blockers(conn, scope, &mut blockers)?;
     collect_tool_call_blockers(conn, scope, &mut blockers)?;
     collect_git_panel_blockers(conn, scope, &mut blockers)?;
@@ -287,6 +291,53 @@ fn collect_run_blockers(
             workspace_root: row.get(2)?,
             label: compact_label(&input, "执行任务"),
             detail: detail.to_owned(),
+        });
+    }
+    Ok(())
+}
+
+fn collect_queue_blockers(
+    conn: &Connection,
+    scope: BlockerScope<'_>,
+    out: &mut Vec<ExecutionBlocker>,
+) -> rusqlite::Result<()> {
+    let (param, where_scope) = match scope {
+        BlockerScope::Workspace(ws) => (Some(ws), "q.workspace_id = ?1"),
+        BlockerScope::Project(pid) => (
+            Some(pid),
+            "(q.project_id = ?1 OR q.workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1))",
+        ),
+        BlockerScope::All => (None, "1 = 1"),
+    };
+    let sql = format!(
+        "SELECT q.id, q.workspace_id, q.workspace_root, coalesce(t.input, ''), q.state, q.wait_reason
+         FROM run_queue q
+         LEFT JOIN turn t ON t.id = q.turn_id
+         WHERE {where_scope} AND q.{ACTIVE_QUEUE_STATES_SQL}
+         ORDER BY q.position ASC, q.created_at ASC"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let mut rows = stmt.query(rusqlite::params_from_iter(param))?;
+    while let Some(row) = rows.next()? {
+        let input: String = row.get(3)?;
+        let state: String = row.get(4)?;
+        let wait_reason: Option<String> = row.get(5)?;
+        let detail = match state.as_str() {
+            "reconcile_needed" => {
+                "上次退出前正在启动该排队项，状态待核对，请先核对或取消".to_owned()
+            }
+            "claiming" | "starting" => "排队中的 Run 正在认领启动，请先等待或取消".to_owned(),
+            _ => wait_reason
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "存在排队中的 Run，请先等待或取消".to_owned()),
+        };
+        out.push(ExecutionBlocker {
+            kind: ExecutionBlockerKind::QueuedRun,
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            workspace_root: row.get(2)?,
+            label: compact_label(&input, "排队中的任务"),
+            detail,
         });
     }
     Ok(())
@@ -624,6 +675,31 @@ fn collect_project_scope_ids(
         params![project_id, ws_json, task_json, turn_json],
     )?;
     let run_json = json_array(&runs);
+    let queue_items = query_ids(
+        conn,
+        "SELECT id FROM run_queue
+         WHERE project_id = ?1
+            OR workspace_id IN (SELECT value FROM json_each(?2))
+            OR session_id IN (SELECT value FROM json_each(?3))
+            OR task_id IN (SELECT value FROM json_each(?4))
+            OR turn_id IN (SELECT value FROM json_each(?5))
+            OR run_id IN (SELECT value FROM json_each(?6))",
+        params![
+            project_id,
+            ws_json,
+            session_json,
+            task_json,
+            turn_json,
+            run_json
+        ],
+    )?;
+    let followups = query_ids(
+        conn,
+        "SELECT id FROM run_followup
+         WHERE run_id IN (SELECT value FROM json_each(?1))
+            OR turn_id IN (SELECT value FROM json_each(?2))",
+        params![run_json, turn_json],
+    )?;
     let calls = query_ids(
         conn,
         "SELECT id FROM tool_call WHERE run_id IN (SELECT value FROM json_each(?1))",
@@ -715,6 +791,8 @@ fn collect_project_scope_ids(
         tasks,
         turns,
         runs,
+        queue_items,
+        followups,
         calls,
         batches,
         checkpoints,
@@ -741,6 +819,8 @@ fn delete_project_leaf_to_root(
     let tasks = json_array(&ids.tasks);
     let turns = json_array(&ids.turns);
     let runs = json_array(&ids.runs);
+    let queue_items = json_array(&ids.queue_items);
+    let followups = json_array(&ids.followups);
     let calls = json_array(&ids.calls);
     let batches = json_array(&ids.batches);
     let checkpoints = json_array(&ids.checkpoints);
@@ -760,9 +840,11 @@ fn delete_project_leaf_to_root(
     // 1. 非外键关联表（幂等回执与进程恢复裁定）
     tx.execute(
         "DELETE FROM command_receipt
-         WHERE (scope = 'startRun' AND operation_id IN (SELECT value FROM json_each(?1)))
-            OR (scope = 'pauseRun' AND operation_id IN (SELECT value FROM json_each(?2)))",
-        params![runs, pauses],
+         WHERE (scope = 'startRun' AND (operation_id IN (SELECT value FROM json_each(?1))
+                                     OR operation_id IN (SELECT value FROM json_each(?3))))
+            OR (scope = 'pauseRun' AND operation_id IN (SELECT value FROM json_each(?2)))
+            OR (scope = 'followUp' AND operation_id IN (SELECT value FROM json_each(?4)))",
+        params![runs, pauses, queue_items, followups],
     )?;
     tx.execute(
         "DELETE FROM process_recovery
@@ -925,6 +1007,14 @@ fn delete_project_leaf_to_root(
         "DELETE FROM run_pause WHERE id IN (SELECT value FROM json_each(?1))",
         [&pauses],
     )?;
+    tx.execute(
+        "DELETE FROM run_followup WHERE id IN (SELECT value FROM json_each(?1))",
+        [&followups],
+    )?;
+    tx.execute(
+        "DELETE FROM run_queue WHERE id IN (SELECT value FROM json_each(?1))",
+        [&queue_items],
+    )?;
 
     // 7. 编辑器草稿、门控决定、保存记录、文件操作、Git 面板、历史缺口与项目标签布局
     tx.execute(
@@ -1016,6 +1106,8 @@ fn count_project_rows(
 ) -> rusqlite::Result<ProjectRowCounts> {
     let ws = json_array(&ids.workspaces);
     let runs = json_array(&ids.runs);
+    let queue_items = json_array(&ids.queue_items);
+    let followups = json_array(&ids.followups);
     let calls = json_array(&ids.calls);
     let batches = json_array(&ids.batches);
     let checkpoints = json_array(&ids.checkpoints);
@@ -1047,6 +1139,8 @@ fn count_project_rows(
     total += ids.tasks.len() as u64;
     total += ids.turns.len() as u64;
     total += ids.runs.len() as u64;
+    total += ids.queue_items.len() as u64;
+    total += ids.followups.len() as u64;
     total += ids.calls.len() as u64;
     total += ids.batches.len() as u64;
     total += ids.checkpoints.len() as u64;
@@ -1248,9 +1342,11 @@ fn count_project_rows(
     total += count_sql(
         conn,
         "SELECT count(*) FROM command_receipt
-         WHERE (scope = 'startRun' AND operation_id IN (SELECT value FROM json_each(?1)))
-            OR (scope = 'pauseRun' AND operation_id IN (SELECT value FROM json_each(?2)))",
-        params![runs, pauses],
+         WHERE (scope = 'startRun' AND (operation_id IN (SELECT value FROM json_each(?1))
+                                     OR operation_id IN (SELECT value FROM json_each(?3))))
+            OR (scope = 'pauseRun' AND operation_id IN (SELECT value FROM json_each(?2)))
+            OR (scope = 'followUp' AND operation_id IN (SELECT value FROM json_each(?4)))",
+        params![runs, pauses, queue_items, followups],
     )?;
 
     Ok(ProjectRowCounts {
@@ -1634,6 +1730,7 @@ fn earliest_project_record(
                  SELECT created_at AS ts FROM project WHERE id = ?1
                  UNION ALL SELECT min(registered_at) FROM workspace WHERE project_id = ?1
                  UNION ALL SELECT min(accepted_at) FROM run WHERE project_id = ?1
+                 UNION ALL SELECT min(created_at) FROM run_queue WHERE project_id = ?1
                  UNION ALL SELECT min(created_at) FROM session WHERE project_id = ?1
                  UNION ALL SELECT min(created_at) FROM terminal_session
                            WHERE workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1)

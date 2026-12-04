@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use durio_protocol::app::{AttachmentRequest, ContextRole, FileVersion, LineRange};
-use durio_protocol::control::InstructionText;
+use durio_protocol::control::{FollowUpAttachment, InstructionText, PreparedRule};
 use serde_json::{Map, Value};
 
 use crate::blob_store::{BlobRef, BlobStore};
@@ -68,6 +68,22 @@ pub struct Prepared {
     pub project_facts: Option<String>,
     /// 本 Run 启动时冻结的 `.durio/rules/*.md` 规则快照、独立 32 KiB 预算与去重状态机（票 156）。
     pub rules: Arc<RunRuleTracker>,
+}
+
+/// 排队项在真正派发（含崩溃重启后确认启动）时按最新 Workspace 状态准备的运行时上下文（票 173）。
+pub struct RuntimeContext {
+    pub instructions: Vec<InstructionText>,
+    pub project_facts: Option<String>,
+    pub rules: Arc<RunRuleTracker>,
+}
+
+/// 运行中追问准备好的附件快照、预留规则与已落盘用户消息 Blob（票 173）。
+pub struct PreparedFollowUp {
+    pub records: Vec<ContextRecord>,
+    pub prompt: BlobRef,
+    pub wire_input: String,
+    pub wire_attachments: Vec<FollowUpAttachment>,
+    pub wire_rules: Vec<PreparedRule>,
 }
 
 /// 同项目内非目标的活动（未软移除）兄弟 Workspace（票 148）。
@@ -234,6 +250,153 @@ pub fn prepare_in_project(
         instructions: injected,
         project_facts,
         rules,
+    })
+}
+
+/// 为已在队列中登记过 `turn`/`turn_context` 的排队项准备派发时刻的运行时说明文件、项目事实与规则追踪器（票 173）。
+pub fn prepare_runtime_context(
+    target: TargetContext<'_>,
+    attachment_paths: &[String],
+    redactor: &Redactor,
+    plan: Option<&str>,
+) -> RuntimeContext {
+    let empty_overrides = BTreeMap::new();
+    let overrides = target.file_overrides.unwrap_or(&empty_overrides);
+    let fallback_secrets = KnownSecrets::default();
+    let known_secrets = target.known_secrets.unwrap_or(&fallback_secrets);
+
+    let resolved_rules = resolve_workspace_rules(
+        target.root,
+        target.instructions_disabled,
+        overrides,
+        known_secrets,
+        Some(redactor),
+    );
+    let rules = Arc::new(resolved_rules.into_tracker(target.workspace_id, target.root));
+    let target_rel_paths: Vec<String> = attachment_paths
+        .iter()
+        .filter_map(|p| rules.target_rel_path(&target.root.join(p).to_string_lossy()))
+        .collect();
+    let startup_rules = rules.match_startup_attachments(&target_rel_paths, known_secrets, redactor);
+
+    let mut instructions = Vec::new();
+    if let Some(global) = global_instruction(target.global_instructions, known_secrets, redactor) {
+        instructions.push(global);
+    }
+    instructions.extend(instruction_files(target, redactor));
+    instructions.extend(sibling_instruction_files(target.siblings));
+    for matched in startup_rules.sent {
+        instructions.push(Pending {
+            role: ContextRole::RuleFile,
+            workspace_id: target.workspace_id.map(str::to_owned),
+            workspace_label: None,
+            path: Some(matched.rel_path),
+            lines: None,
+            version: Some(matched.version),
+            outcome: Outcome::Send {
+                text: matched.content,
+                truncated: matched.truncated,
+            },
+            trigger_path: Some(matched.trigger_path),
+        });
+    }
+    let (_, facts) = project_manifests(target.root, target.workspace_id, plan, redactor);
+    let injected = injected_instructions(&instructions, &[]);
+    let project_facts = facts
+        .as_ref()
+        .and_then(Pending::sent_text)
+        .map(str::to_owned);
+    RuntimeContext {
+        instructions: injected,
+        project_facts,
+        rules,
+    }
+}
+
+/// 为运行中追问（`HostFrame::FollowUp`）准备附件快照（沿用单文件与单 Turn 上限）并在当前 Run 的 `RunRuleTracker`
+/// 上两阶段预留命中的 `.durio/rules/*.md` 规则（票 173）。
+pub fn prepare_followup_in_project(
+    target: TargetContext<'_>,
+    followup_id: &str,
+    input: &str,
+    attachments: &[AttachmentRequest],
+    rules: &RunRuleTracker,
+    redactor: &Redactor,
+    blobs: &BlobStore,
+) -> Result<PreparedFollowUp, String> {
+    let attached = attachments
+        .iter()
+        .map(|request| attachment(target, request, redactor))
+        .collect::<Result<Vec<_>, _>>()?;
+    let total: usize = attached
+        .iter()
+        .filter_map(Pending::sent_text)
+        .map(str::len)
+        .sum();
+    if total > TURN_LIMIT {
+        return Err(format!(
+            "附件合计 {total} 字节，超过一个 Turn 的上限 {TURN_LIMIT} 字节"
+        ));
+    }
+
+    let fallback_secrets = KnownSecrets::default();
+    let known_secrets = target.known_secrets.unwrap_or(&fallback_secrets);
+    let target_attachment_paths = target_workspace_attachment_paths(target, attachments, rules);
+    let reservation_id = format!("followup:{followup_id}");
+    let wire_rules = rules.reserve_for_followup(
+        &reservation_id,
+        &target_attachment_paths,
+        known_secrets,
+        redactor,
+    );
+
+    let mut wire_attachments = Vec::new();
+    let mut records = Vec::with_capacity(attached.len());
+    for pending in attached {
+        let path = pending.path.clone().unwrap_or_default();
+        let content = pending.sent_text().unwrap_or_default().to_owned();
+        let workspace_id = pending.workspace_id.clone();
+        let workspace_label = pending.workspace_label.clone();
+        let start_line = pending.lines.as_ref().map(|r| r.start);
+        let end_line = pending.lines.as_ref().map(|r| r.end);
+        let record = pending.save(blobs)?;
+        if let ContextOutcome::Sent { ref snapshot, .. } = record.outcome {
+            wire_attachments.push(FollowUpAttachment {
+                path,
+                content,
+                sha256: snapshot.id().to_owned(),
+                workspace_id,
+                workspace_label,
+                start_line,
+                end_line,
+            });
+        }
+        records.push(record);
+    }
+
+    let mut prompt_parts = Vec::new();
+    for rule in &wire_rules {
+        prompt_parts.push(format!(
+            "<durio-rule path=\"{}\" trigger=\"{}\">\n{}\n</durio-rule>",
+            rule.path, rule.trigger_path, rule.content
+        ));
+    }
+    for att in &wire_attachments {
+        prompt_parts.push(format!(
+            "<durio-attachment path=\"{}\" sha256=\"{}\">\n{}\n</durio-attachment>",
+            att.path, att.sha256, att.content
+        ));
+    }
+    prompt_parts.push(input.to_owned());
+    let full_prompt = prompt_parts.join("\n\n");
+    let prompt = save(blobs, &redactor.redact(&full_prompt))?;
+
+    Ok(PreparedFollowUp {
+        records,
+        prompt,
+        wire_input: input.to_owned(),
+        wire_attachments,
+        wire_rules,
     })
 }
 

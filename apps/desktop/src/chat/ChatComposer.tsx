@@ -2,7 +2,17 @@
 // 集成目标工作目录选择、说明文件开关、下一步附件芯片、只读当前模型服务芯片（直达设置）、自然语言输入框与未保存门禁 SendGate。
 import { invoke } from '@tauri-apps/api/core';
 import { useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
-import type { RunAcceptance, RunReadiness, RunSummary, TurnSubmission, WorkspaceView } from '@durio/protocol';
+import type {
+  FollowUpAcceptance,
+  FollowUpSubmission,
+  QueuedRunView,
+  RunAcceptance,
+  RunFollowUpView,
+  RunReadiness,
+  RunSummary,
+  TurnSubmission,
+  WorkspaceView,
+} from '@durio/protocol';
 import { SendGate, type Buffers } from '../RunsPanel.tsx';
 import {
   acceptanceOutcome,
@@ -23,7 +33,7 @@ import {
   type InstructionsToggleView,
   type NextTurn,
 } from '../turnContextView.ts';
-import { Button, Icon, SelectChip } from '../ui/index.ts';
+import { Button, Icon, Notice, SelectChip } from '../ui/index.ts';
 import { projectComposerModelChip } from './chatStreamModel.ts';
 import { ErrorLine } from './ChatTurnControls.tsx';
 
@@ -43,19 +53,56 @@ export type ChatComposerProps = {
   buffers: Buffers;
   next: NextTurn;
   task: ComposerTaskBinding;
+  activeRun?: RunSummary;
   onAccepted: (run: RunSummary) => void;
+  onQueued?: (item: QueuedRunView) => void;
+  onFollowUpAccepted?: (followup: RunFollowUpView) => void;
   onRefused: () => void;
   onOpenModelSettings: () => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
 };
 
+type WorkspaceChoiceState = {
+  reason: string;
+  runId: string;
+  requestedWorkspaceId: string;
+  gateDecision?: string;
+};
+
 async function submitRun(
   submissionPayload: TurnSubmission,
-): Promise<{ run?: RunSummary; runId?: string; taskId?: string; error?: string }> {
+): Promise<{ run?: RunSummary; queueItem?: QueuedRunView; runId?: string; taskId?: string; error?: string }> {
   try {
     const reply = await invoke<RunAcceptance>('start_run', { submission: submissionPayload });
     const outcome = acceptanceOutcome(reply);
-    return reply.kind === 'accepted' ? { ...outcome, run: reply.run } : outcome;
+    if (reply.kind === 'accepted') return { ...outcome, run: reply.run };
+    if (reply.kind === 'queued') return { ...outcome, queueItem: reply.queueItem };
+    return outcome;
+  } catch (err) {
+    return { error: String(err) };
+  }
+}
+
+async function submitFollowUp(
+  payload: FollowUpSubmission,
+): Promise<{ followup?: RunFollowUpView; requiresChoice?: WorkspaceChoiceState; error?: string }> {
+  try {
+    const reply = await invoke<FollowUpAcceptance>('submit_followup', { submission: payload });
+    if (reply.kind === 'accepted') return { followup: reply.followup };
+    if (reply.kind === 'requiresChoice') {
+      return {
+        requiresChoice: {
+          reason: reply.reason,
+          runId: payload.runId,
+          requestedWorkspaceId: reply.requestedWorkspaceId,
+          gateDecision: payload.gateDecision ?? undefined,
+        },
+      };
+    }
+    if (reply.kind === 'erased') {
+      return { error: `这次追问的幂等键对应的记录 ${reply.followupId} 已彻底清除，未再提交` };
+    }
+    return { error: `这次追问的幂等键已用于另一内容（${reply.followupId}），未受理` };
   } catch (err) {
     return { error: String(err) };
   }
@@ -169,6 +216,7 @@ function ComposerWorkspaceBar({
 
 function ComposerActionBar({
   task,
+  isFollowUp,
   modelChip,
   hasDraft,
   sendEnabled,
@@ -177,6 +225,7 @@ function ComposerActionBar({
   onClear,
 }: {
   task: ComposerTaskBinding;
+  isFollowUp: boolean;
   modelChip: ReturnType<typeof projectComposerModelChip>;
   hasDraft: boolean;
   sendEnabled: boolean;
@@ -208,10 +257,140 @@ function ComposerActionBar({
         </Button>
       )}
       <Button type="submit" size="sm" variant="primary" icon="arrow-up" disabled={!sendEnabled}>
-        发送
+        {isFollowUp ? '追加指示' : '发送'}
       </Button>
     </div>
   );
+}
+
+function WorkspaceChoiceBanner({
+  choice,
+  onQueueNext,
+  onStopAndStart,
+  onDismiss,
+}: {
+  choice: WorkspaceChoiceState | undefined;
+  onQueueNext: () => void;
+  onStopAndStart: () => void;
+  onDismiss: () => void;
+}) {
+  if (!choice) return null;
+  return (
+    <Notice
+      tone="warn"
+      title="工作目录已变化，无法静默改绑当前进行中的 Run"
+      className="mb-1.5"
+      actions={
+        <div className="flex flex-wrap gap-1.5">
+          <Button size="sm" variant="primary" onClick={onQueueNext}>
+            排作下一条 Run
+          </Button>
+          <Button size="sm" variant="danger" onClick={onStopAndStart}>
+            先停再启新 Run
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onDismiss}>
+            取消
+          </Button>
+        </div>
+      }
+    >
+      {choice.reason}
+    </Notice>
+  );
+}
+
+function useComposerSubmission(props: ChatComposerProps, targetId: string | undefined) {
+  const { next, task, activeRun, onAccepted, onQueued, onFollowUpAccepted, onRefused } = props;
+  const [error, setError] = useState<string>();
+  const [queuedNotice, setQueuedNotice] = useState<string>();
+  const [workspaceChoice, setWorkspaceChoice] = useState<WorkspaceChoiceState>();
+  const pending = useRef<Submission>(undefined);
+
+  const sendAsNewRun = async (workspaceId: string | undefined, taskId: string | null, decision: string | undefined) => {
+    const content = { workspaceId, input: next.input, taskId, attachments: next.attachments };
+    const attempt = submission(pending.current, content, () => crypto.randomUUID());
+    pending.current = attempt;
+    const result = await submitRun(turnSubmission(workspaceId, attempt, decision));
+    setError(result.error);
+    if (result.run) {
+      pending.current = undefined;
+      setQueuedNotice(undefined);
+      setWorkspaceChoice(undefined);
+      next.clear();
+      onAccepted(result.run);
+    } else if (result.queueItem) {
+      pending.current = undefined;
+      setWorkspaceChoice(undefined);
+      setQueuedNotice(result.queueItem.waitReason ?? '已加入执行队列，将在空闲时自动启动');
+      next.clear();
+      onQueued?.(result.queueItem);
+    } else {
+      onRefused();
+    }
+  };
+
+  const sendAsFollowUp = async (run: RunSummary, decision: string | undefined) => {
+    const workspaceId = targetId ?? run.workspaceId;
+    const content = { workspaceId, input: next.input, taskId: run.taskId, attachments: next.attachments };
+    const attempt = submission(pending.current, content, () => crypto.randomUUID());
+    pending.current = attempt;
+    const result = await submitFollowUp({
+      runId: run.id,
+      workspaceId,
+      input: next.input,
+      attachments: next.attachments,
+      gateDecision: decision ?? null,
+      idempotencyKey: attempt.key,
+    });
+    setError(result.error);
+    if (result.followup) {
+      pending.current = undefined;
+      setWorkspaceChoice(undefined);
+      next.clear();
+      onFollowUpAccepted?.(result.followup);
+    } else if (result.requiresChoice) {
+      pending.current = undefined;
+      setWorkspaceChoice(result.requiresChoice);
+    } else {
+      onRefused();
+    }
+  };
+
+  const send = async (decision: string | undefined) => {
+    setQueuedNotice(undefined);
+    if (activeRun) {
+      await sendAsFollowUp(activeRun, decision);
+      return;
+    }
+    await sendAsNewRun(targetId, task.id, decision);
+  };
+
+  const resolveChoiceQueueNext = async () => {
+    if (!workspaceChoice) return;
+    await sendAsNewRun(workspaceChoice.requestedWorkspaceId, null, workspaceChoice.gateDecision);
+  };
+
+  const resolveChoiceStopAndStart = async () => {
+    if (!workspaceChoice) return;
+    try {
+      await invoke('stop_run', { runId: workspaceChoice.runId, idempotencyKey: crypto.randomUUID() });
+    } catch (e) {
+      setError(String(e));
+      return;
+    }
+    await sendAsNewRun(workspaceChoice.requestedWorkspaceId, null, workspaceChoice.gateDecision);
+  };
+
+  return {
+    error,
+    queuedNotice,
+    setQueuedNotice,
+    workspaceChoice,
+    setWorkspaceChoice,
+    send,
+    resolveChoiceQueueNext,
+    resolveChoiceStopAndStart,
+  };
 }
 
 export function ChatComposer(props: ChatComposerProps) {
@@ -225,35 +404,20 @@ export function ChatComposer(props: ChatComposerProps) {
     buffers,
     next,
     task,
+    activeRun,
     onOpenModelSettings,
     textareaRef,
   } = props;
   const { input, edit: setInput } = next;
-  const [error, setError] = useState<string>();
   const [selectionProblem, setSelectionProblem] = useState<string>();
-  const pending = useRef<Submission>(undefined);
   const target = composerTarget(workspace);
   const modelChip = projectComposerModelChip(readiness);
   const sendEnabled = canSend(input, readiness, workspace);
-
-  const send = async (decision: string | undefined) => {
-    const content = { workspaceId: target.id, input, taskId: task.id, attachments: next.attachments };
-    const attempt = submission(pending.current, content, () => crypto.randomUUID());
-    pending.current = attempt;
-    const result = await submitRun(turnSubmission(target.id, attempt, decision));
-    setError(result.error);
-    if (result.run) {
-      pending.current = undefined;
-      next.clear();
-      props.onAccepted(result.run);
-    } else {
-      props.onRefused();
-    }
-  };
+  const sub = useComposerSubmission(props, target.id);
 
   const triggerSend = () => {
     if (!sendEnabled) return;
-    void buffers.editor.send(send, undefined, {
+    void buffers.editor.send(sub.send, undefined, {
       targetWorkspaceId: target.id,
       attachments: next.attachments,
     });
@@ -296,13 +460,25 @@ export function ChatComposer(props: ChatComposerProps) {
         ref={textareaRef}
         rows={2}
         value={input}
-        aria-label="对 Pi 说一句话"
+        aria-label={activeRun ? '向进行中的 Run 追加指示' : '对 Pi 说一句话'}
         placeholder="对 Pi 说一句话"
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
       />
+      <WorkspaceChoiceBanner
+        choice={sub.workspaceChoice}
+        onQueueNext={() => void sub.resolveChoiceQueueNext()}
+        onStopAndStart={() => void sub.resolveChoiceStopAndStart()}
+        onDismiss={() => sub.setWorkspaceChoice(undefined)}
+      />
+      {sub.queuedNotice && (
+        <Notice tone="info" className="mb-1.5" onClose={() => sub.setQueuedNotice(undefined)}>
+          {sub.queuedNotice}
+        </Notice>
+      )}
       <ComposerActionBar
         task={task}
+        isFollowUp={Boolean(activeRun)}
         modelChip={modelChip}
         hasDraft={input.length > 0 || next.attachments.length > 0}
         sendEnabled={sendEnabled}
@@ -310,7 +486,7 @@ export function ChatComposer(props: ChatComposerProps) {
         onOpenModelSettings={onOpenModelSettings}
         onClear={next.clear}
       />
-      <ErrorLine error={selectionProblem ?? error} />
+      <ErrorLine error={selectionProblem ?? sub.error} />
     </form>
   );
 }

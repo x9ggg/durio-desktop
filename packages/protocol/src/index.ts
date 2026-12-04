@@ -1,11 +1,12 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
 export const EVENT_GATEWAY_STATUS = "gateway-status";
 export const EVENT_RUN_CHANGED = "run-changed";
+export const EVENT_QUEUE_CHANGED = "queue-changed";
 export const EVENT_RUN_OUTPUT = "run-output";
 export const EVENT_FILE_WATCH = "file-watch";
 export const EVENT_BUFFER_GATE = "buffer-gate";
@@ -207,7 +208,7 @@ access: Array<RequestedAccess>,
 /**
  * 模型给出的用途说明，只作展示，不构成授权。
  */
-purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, } | { "type": "ruleInjectionSettled", callId: string, delivered: boolean, } | { "type": "pausedAtBoundary", pauseId: string, epoch: number, };
+purpose: string, } | { "type": "fileOpRequested", callId: string, modelCallId: string, tool: FileTool, step: number, last: boolean, op: FileOp, } | { "type": "serviceRequested", callId: string, modelCallId: string, request: ServiceRequest, } | { "type": "toolExecCancelled", callId: string, } | { "type": "toolOutputUnreadable", callId: string, detail: string, } | { "type": "ruleInjectionSettled", callId: string, delivered: boolean, } | { "type": "pausedAtBoundary", pauseId: string, epoch: number, } | { "type": "followUpQueued", followupId: string, turnId: string, } | { "type": "followUpAdopted", followupId: string, turnId: string, } | { "type": "followUpUnconsumed", followupId: string, turnId: string, reason: string, } | { "type": "followUpUnsupported", followupId: string, turnId: string, reason: string, };
 
 /**
  * Provider 的文件工具（票 61）：read／write／edit／ls 是 Pi 自己的工具（文件动作经宿主），grep／find 是宿主工具。
@@ -294,7 +295,7 @@ model: RunModel,
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
-toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "pauseRun", runId: string, pauseId: string, epoch: number, } | { "type": "resumeRun", runId: string, pauseId: string, nextEpoch: number, replanNote?: string, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "pauseRun", runId: string, pauseId: string, epoch: number, } | { "type": "resumeRun", runId: string, pauseId: string, nextEpoch: number, replanNote?: string, } | { "type": "followUp", runId: string, followupId: string, turnId: string, input: string, attachments: Array<FollowUpAttachment>, rules: Array<PreparedRule>, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
 
 /**
  * 宿主为一个 Run 准备的上下文（票 60、票 22「说明文件」）。全部内容由宿主读取并已记录；Gateway 只把它交给
@@ -393,6 +394,16 @@ export type RuleInjection = {
  * 待作为独立 `<durio-rule>` 块附在最终 `AgentToolResult` 之后的规则列表（预算耗尽仅待记 `NotLoaded` 时可为空）。
  */
 rules: Array<InjectedRule>, };
+
+/**
+ * 随 [`HostFrame::FollowUp`] 下发的单个附件或选区快照（由宿主 `turn_context` 准备并脱敏，票 173）。
+ */
+export type FollowUpAttachment = { path: string, content: string, sha256: string, workspaceId?: string, workspaceLabel?: string, startLine?: number, endLine?: number, };
+
+/**
+ * 随 [`HostFrame::FollowUp`] 下发、由宿主 `RunRuleTracker` 预留的命中规则（票 173）。
+ */
+export type PreparedRule = { path: string, triggerPath: string, content: string, };
 
 /**
  * 宿主执行一次 shell ToolCall 或文件工具步骤的结果。
@@ -665,7 +676,7 @@ export type RelocateWorkspaceRefusal = { "kind": "notOpened", reason: NotOpenedR
 /**
  * 阻塞 Workspace 移除或项目彻底清除的活跃执行资源类别（票 149、Q6 裁定）。
  */
-export type ExecutionBlockerKind = "run" | "pausedRun" | "terminal" | "backgroundJob" | "gitOperation" | "unsettledProcess" | "restoringBatch";
+export type ExecutionBlockerKind = "run" | "pausedRun" | "queuedRun" | "terminal" | "backgroundJob" | "gitOperation" | "unsettledProcess" | "restoringBatch";
 
 /**
  * 阻塞 Workspace 移除或项目彻底清除的一条活跃执行资源（票 149、Q6 裁定）。
@@ -1437,7 +1448,55 @@ export type AttachmentRequest = { "kind": "gitConflicts" } | { "kind": "file", p
  * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容
  * 重试；宿主在核心库提交事务之后才返回受理。
  */
-export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "conflict", runId: string, } | { "kind": "erased", runId: string, };
+export type RunAcceptance = { "kind": "accepted", run: RunSummary, replayed: boolean, } | { "kind": "queued", queueItem: QueuedRunView, replayed: boolean, } | { "kind": "conflict", runId: string, } | { "kind": "erased", runId: string, };
+
+/**
+ * 应用级执行并发设置（票 173）：全局持久化于核心库，随完整备份保留，不受项目清除影响。
+ */
+export type ExecutionSettings = { 
+/**
+ * 同时推进的 Run 上限（1–4，默认 2）。
+ */
+maxConcurrentRuns: number, };
+
+/**
+ * 持久化 Run 队列条目的原子认领状态（票 173）。
+ */
+export type QueueItemState = "queued" | "claiming" | "starting" | "dispatched" | "cancelled" | "reconcileNeeded";
+
+/**
+ * 排队项在 FIFO 队列中的手动调序方向（票 173）。
+ */
+export type QueueReorderDirection = "up" | "down";
+
+/**
+ * 从核心库读回的一条 Run 队列记录（票 173）。
+ */
+export type QueuedRunView = { id: string, projectId: string, workspaceId: string, workspaceRoot: string, workspaceLabel: string, sessionId: string | null, taskId: string | null, turnId: string | null, input: string, position: number, state: QueueItemState, waitReason: string | null, runId: string | null, 
+/**
+ * 崩溃重启后保留的未交出排队项：不自动启动，等待用户明确确认启动或取消（票 173）。
+ */
+needsUserConfirm: boolean, createdAt: number, updatedAt: number, cancelledAt: number | null, };
+
+/**
+ * 进行中 Run 的追加指示状态（票 173、票 20 三态 meta）。
+ */
+export type FollowUpState = "queued" | "acceptedWaitingBoundary" | "adopted" | "unconsumed" | "cancelled" | "unsupported";
+
+/**
+ * 属于某个 Run 的一条独立追加 Turn 及其生效状态（票 173）。
+ */
+export type RunFollowUpView = { id: string, runId: string, turnId: string, seqInRun: number, input: string, state: FollowUpState, adoptedAtEventSeq: number | null, reason: string | null, createdAt: number, updatedAt: number, turn: TurnView, };
+
+/**
+ * UI 向进行中 Run 提交的一条同目标追加指示（票 173）。
+ */
+export type FollowUpSubmission = { runId: string, workspaceId: string, input: string, attachments: Array<AttachmentRequest>, gateDecision: string | null, idempotencyKey: string, };
+
+/**
+ * 宿主对在途追加提交的答复（票 173）。
+ */
+export type FollowUpAcceptance = { "kind": "accepted", followup: RunFollowUpView, replayed: boolean, } | { "kind": "requiresChoice", reason: string, runWorkspaceId: string, requestedWorkspaceId: string, } | { "kind": "conflict", followupId: string, } | { "kind": "erased", followupId: string, };
 
 /**
  * 从核心库读回的 Run。
@@ -1501,7 +1560,15 @@ lastAttemptUnreachable: boolean,
  * 做过追踪内容清理的时刻（票 129）：对话、请求、流事件、回复、工具参数与结果、附件都已删除，只留骨架、用量
  * 与费用。界面在原内容处显示「内容已清理」。没有清理过为 None。
  */
-contentClearedAt: number | null, };
+contentClearedAt: number | null, 
+/**
+ * 本 Run 关联的追加 Turn 总数（票 173）。
+ */
+followupCount: number, 
+/**
+ * 本 Run 尚未进入模型上下文（排队中／等待安全边界）的追加 Turn 数（票 173）。
+ */
+pendingFollowupCount: number, };
 
 /**
  * Run 列表的一页（票 132）：新的在前；`next` 是读下一页时交回的位置，没有更早的 Run 时为 None。
@@ -1700,7 +1767,11 @@ approvals: Array<ApprovalView>,
 /**
  * 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
  */
-controls: Array<RunControlView>, };
+controls: Array<RunControlView>, 
+/**
+ * 本 Run 的在途追加 Turn（票 173），按 `seq_in_run` 顺序。
+ */
+followups: Array<RunFollowUpView>, };
 
 export type RecoveryTarget = { "kind": "toolCall", toolCallId: string, } | { "kind": "instance", sessionId: string, instanceId: string, };
 
@@ -1721,9 +1792,9 @@ export type ConfirmProcessRelease = { recoveryId: string, runId: string, target:
 
 export type QuitPhase = "idle" | "review" | "stopping" | "pending" | "ready" | "committing" | "exiting";
 
-export type QuitResourceKind = "run" | "toolCall" | "modelAttempt" | "terminal" | "backgroundJob" | "gateway" | "supervisor" | "recording";
+export type QuitResourceKind = "run" | "queuedRun" | "toolCall" | "modelAttempt" | "terminal" | "backgroundJob" | "gateway" | "supervisor" | "recording";
 
-export type QuitResourceState = "active" | "paused" | "stopping" | "ended" | "unresolved";
+export type QuitResourceState = "active" | "queued" | "paused" | "stopping" | "ended" | "unresolved";
 
 export type QuitResource = { kind: QuitResourceKind, id: string, label: string, workspaceRoot: string | null, state: QuitResourceState, detail: string, };
 

@@ -28,6 +28,8 @@ function makeRun(over: Partial<RunSummary> = {}): RunSummary {
     lastAttemptUnreachable: false,
     pause: null,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
     ...over,
   };
 }
@@ -91,6 +93,7 @@ test('reconcileTraceDetail rejects details from excluded workspaces or mismatche
     turn: { id: 'u1', gateChoice: null, context: null },
     approvals: [],
     controls: [],
+    followups: [],
   } as RunDetail;
 
   assert.equal(reconcileTraceDetail(detailW1, 'r-w1', null), detailW1);

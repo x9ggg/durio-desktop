@@ -126,6 +126,8 @@ const run = (over: Partial<RunSummary>): RunSummary => ({
   reconciledAt: null,
   lastAttemptUnreachable: false,
   contentClearedAt: null,
+  followupCount: 0,
+  pendingFollowupCount: 0,
   ...over,
 });
 
@@ -346,6 +348,8 @@ const projectRun = (over: Partial<RunSummary> = {}): RunSummary => ({
   reconciledAt: null,
   lastAttemptUnreachable: false,
   contentClearedAt: null,
+  followupCount: 0,
+  pendingFollowupCount: 0,
   pause: null,
   ...over,
 });

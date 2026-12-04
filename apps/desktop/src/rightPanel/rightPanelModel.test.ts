@@ -85,6 +85,8 @@ function makeRun(overrides: Partial<RunSummary> = {}): RunSummary {
     reconciledAt: null,
     lastAttemptUnreachable: false,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
     acceptedAt: 1000,
     endedAt: 2000,
     modelRequestCount: 2,
@@ -212,6 +214,7 @@ function makeDetail(overrides: Partial<RunDetail> = {}): RunDetail {
     },
     approvals: [],
     controls: [],
+    followups: [],
     ...overrides,
   };
 }

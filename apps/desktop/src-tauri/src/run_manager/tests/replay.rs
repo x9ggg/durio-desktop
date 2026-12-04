@@ -599,7 +599,7 @@ fn an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missi
     assert_eq!(stream.acked(), None, "an event held back is not acked");
     assert_eq!(
         stream.receive(1, started()),
-        (vec![started(), started()], None)
+        (vec![(1, started()), (2, started())], None)
     );
     assert_eq!(stream.acked(), Some(2));
 
@@ -610,7 +610,7 @@ fn an_event_stream_acks_only_its_contiguous_prefix_and_lists_what_is_still_missi
     assert_eq!(stream.skip_missing(4), None, "not waiting for 4");
     assert_eq!(
         stream.skip_missing(3),
-        Some((3, vec![started(), started()], Some(6)))
+        Some((3, vec![(4, started()), (5, started())], Some(6)))
     );
     assert_eq!(
         stream.acked(),

@@ -8,6 +8,7 @@ import {
   canCancelQuit,
   followQuit,
   idleQuitState,
+  partitionQuitResources,
   quitResourceStateLabel,
   type QuitBuffers,
   type QuitClientState,
@@ -103,6 +104,7 @@ function QuitDialog({
   }, [shown]);
   const phase = state.view.phase;
   const cancelable = canCancelQuit(state.view);
+  const { activeResources, queuedResources } = partitionQuitResources(state.view.resources);
   return (
     <dialog
       ref={dialog}
@@ -117,29 +119,53 @@ function QuitDialog({
         {TITLE[phase]}
       </h2>
       <p className="mt-2 text-sm">
-        确认退出后会停止各 Workspace 的运行中及已暂停 Run、终端和 Background Job。请逐项处理未保存的内容。
+        确认退出后会先冻结队列调度、取消尚未启动的排队任务，再停止各 Workspace 的运行中及已暂停 Run、终端和 Background
+        Job。请逐项处理未保存的内容。
       </p>
       <QuitFiles state={editorState} client={client} disabled={state.busy} />
-      <ul className="mt-3 flex flex-col gap-2 text-sm">
-        {state.view.resources.map((resource) => (
-          <li key={`${resource.kind}:${resource.id}`} className="rounded-md bg-subtle p-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="break-all font-medium text-primary">{resource.label}</p>
-              <span
-                className={
-                  resource.state === 'paused'
-                    ? 'rounded border border-line px-1.5 py-0.5 text-[11px] font-medium text-active'
-                    : 'rounded border border-line px-1.5 py-0.5 text-[11px] text-muted'
-                }
-              >
-                {quitResourceStateLabel(resource.state)}
-              </span>
-            </div>
-            <p className="break-all text-xs text-muted">{resource.workspaceRoot}</p>
-            <p className="break-words">{resource.detail}</p>
-          </li>
-        ))}
-      </ul>
+      {activeResources.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2 text-sm">
+          {activeResources.map((resource) => (
+            <li key={`${resource.kind}:${resource.id}`} className="rounded-md bg-subtle p-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="break-all font-medium text-primary">{resource.label}</p>
+                <span
+                  className={
+                    resource.state === 'paused'
+                      ? 'rounded border border-line px-1.5 py-0.5 text-[11px] font-medium text-active'
+                      : 'rounded border border-line px-1.5 py-0.5 text-[11px] text-muted'
+                  }
+                >
+                  {quitResourceStateLabel(resource.state)}
+                </span>
+              </div>
+              <p className="break-all text-xs text-muted">{resource.workspaceRoot}</p>
+              <p className="break-words">{resource.detail}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {queuedResources.length > 0 && (
+        <section aria-label="排队中的 Run" className="mt-3 rounded-md border border-line p-2.5">
+          <h3 className="text-xs font-medium text-primary">
+            排队中的任务（{queuedResources.length} 项 · 退出时直接取消，不会启动）
+          </h3>
+          <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+            {queuedResources.map((resource) => (
+              <li key={`${resource.kind}:${resource.id}`} className="rounded bg-subtle p-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="break-all font-medium text-primary">{resource.label}</p>
+                  <span className="rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">
+                    {quitResourceStateLabel(resource.state)}
+                  </span>
+                </div>
+                <p className="break-all text-xs text-muted">{resource.workspaceRoot}</p>
+                <p className="break-words text-xs text-muted">{resource.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <PendingNote phase={phase} />
       <div role="alert" className="mt-3 text-sm text-err">
         <p>{problem}</p>

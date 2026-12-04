@@ -23,7 +23,7 @@ pub mod terminal;
 pub mod verification;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 15;
+pub const PROTOCOL_VERSION: u32 = 16;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -52,6 +52,10 @@ pub fn typescript() -> String {
             format!("{:?}", app::EVENT_GATEWAY_STATUS),
         ),
         ("EVENT_RUN_CHANGED", format!("{:?}", app::EVENT_RUN_CHANGED)),
+        (
+            "EVENT_QUEUE_CHANGED",
+            format!("{:?}", app::EVENT_QUEUE_CHANGED),
+        ),
         ("EVENT_RUN_OUTPUT", format!("{:?}", app::EVENT_RUN_OUTPUT)),
         ("EVENT_FILE_WATCH", format!("{:?}", app::EVENT_FILE_WATCH)),
         ("EVENT_BUFFER_GATE", format!("{:?}", app::EVENT_BUFFER_GATE)),
@@ -146,6 +150,8 @@ pub fn typescript() -> String {
         decl::<control::ModelLimits>(&cfg),
         decl::<control::InjectedRule>(&cfg),
         decl::<control::RuleInjection>(&cfg),
+        decl::<control::FollowUpAttachment>(&cfg),
+        decl::<control::PreparedRule>(&cfg),
         decl::<control::ToolExecResult>(&cfg),
         decl::<control::ToolOutputRef>(&cfg),
         decl::<control::ToolOutputHeader>(&cfg),
@@ -285,6 +291,14 @@ pub fn typescript() -> String {
         decl::<app::TurnSubmission>(&cfg),
         decl::<app::AttachmentRequest>(&cfg),
         decl::<app::RunAcceptance>(&cfg),
+        decl::<app::ExecutionSettings>(&cfg),
+        decl::<app::QueueItemState>(&cfg),
+        decl::<app::QueueReorderDirection>(&cfg),
+        decl::<app::QueuedRunView>(&cfg),
+        decl::<app::FollowUpState>(&cfg),
+        decl::<app::RunFollowUpView>(&cfg),
+        decl::<app::FollowUpSubmission>(&cfg),
+        decl::<app::FollowUpAcceptance>(&cfg),
         decl::<app::RunSummary>(&cfg),
         decl::<app::RunPage>(&cfg),
         decl::<app::TraceExport>(&cfg),

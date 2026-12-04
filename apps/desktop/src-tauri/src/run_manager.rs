@@ -40,12 +40,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::{
-    AccessSource, ApprovalAnswer, ApprovalDecision, ApprovalState, AttemptRecords, ContextState,
-    DirectoryState, EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis, GatewayStatus,
-    GatewayStatusUpdate, GrantedAccess, IsolationCheck, ModelParameters, ModelServiceChange,
-    ModelViewRecord, ParameterSource, ProviderBinding, RunAcceptance, RunChanged, RunDetail,
-    RunFailureStage, RunOutputUpdate, RunPage, RunReadiness, RunSelection, RunStatus, RunSummary,
-    StopAnswer, ToolCallRecords, ToolCandidate, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
+    AccessSource, ApprovalAnswer, ApprovalDecision, ApprovalState, AttemptRecords, DirectoryState,
+    EVENT_RUN_CHANGED, EVENT_RUN_OUTPUT, ExecutionBasis, GatewayStatus, GatewayStatusUpdate,
+    GrantedAccess, IsolationCheck, ModelParameters, ModelServiceChange, ModelViewRecord,
+    ParameterSource, ProviderBinding, RunAcceptance, RunChanged, RunDetail, RunFailureStage,
+    RunOutputUpdate, RunPage, RunReadiness, RunSelection, RunStatus, RunSummary, StopAnswer,
+    ToolCallRecords, ToolCandidate, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
 };
 use durio_protocol::control::{
     AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
@@ -183,6 +183,8 @@ pub enum UiEvent {
     StorageFull(durio_protocol::app::StorageFullSnapshot),
     /// 系统 `git clone` 流式脱敏进度与状态推进事件（票 159）。
     CloneProgress(Box<durio_protocol::clone::CloneProgressEvent>),
+    /// 持久化 Run 队列或并发上限配置发生变化（票 173）。
+    QueueChanged,
 }
 
 impl UiEvent {
@@ -222,6 +224,10 @@ impl UiEvent {
             UiEvent::CloneProgress(p) => (
                 durio_protocol::clone::EVENT_CLONE_PROGRESS,
                 serde_json::to_value(p),
+            ),
+            UiEvent::QueueChanged => (
+                durio_protocol::app::EVENT_QUEUE_CHANGED,
+                Ok(serde_json::Value::Null),
             ),
         };
         (name, payload.expect("协议载荷可序列化"))
@@ -265,6 +271,10 @@ pub struct RunManager {
     live: Mutex<HashMap<String, LiveRun>>,
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
+    /// 统一并发调度器与持久化 Run 队列协调锁（票 173；锁序位于 `lifecycle` 之下、`gate`/`live`/`store` 之上）。
+    queue: Mutex<queue::QueueSchedulerState>,
+    /// 队列调度器唤醒信号（由 `drive` 单事件循环消费，零孤儿后台任务）。
+    queue_wakeup: watch::Sender<u64>,
     supervisors: Arc<SupervisorHub>,
     toolchain: Arc<Toolchain>,
     /// Workspace 写入归属（票 53）。
@@ -326,7 +336,16 @@ pub struct RunManager {
     drive_exit: Arc<crate::test_support::ExitTaskState>,
     #[cfg(test)]
     answer_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+    /// 测试接缝：排队项刚通过 `claiming` CAS、尚未进入 `starting` 前触发（取消/启动竞态确定性验证；票 173）。
+    #[cfg(test)]
+    pub(super) queue_claim_seam: QueueSeam,
+    /// 测试接缝：排队项刚进入 `starting` CAS、尚未 `dispatch_starting_queue_item` 前触发（票 173）。
+    #[cfg(test)]
+    pub(super) queue_starting_seam: QueueSeam,
 }
+
+#[cfg(test)]
+type QueueSeam = std::sync::OnceLock<Box<dyn Fn(&str) + Send + Sync>>;
 
 #[cfg(test)]
 type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
@@ -382,6 +401,8 @@ struct LiveRun {
     resume_reservation: Option<ReservationHandle>,
     /// 暂停到达边界时捕获的 Workspace 与已批准资源磁盘指纹（票 172），供恢复后重验磁盘变化。
     pause_snapshot: Option<pause::PauseDiskSnapshot>,
+    /// 恢复流程已认领并发槽位但 `commit_resume` 尚未移除暂停记录期间为真，防止超发并发槽位（票 173）。
+    resuming_slot_claimed: bool,
 }
 
 /// 一个执行中 Run 的 Gateway 事件流在宿主侧的位置（票 07、票 19 Q9）：下一个应生效的序号、先到的后续事件，
@@ -391,6 +412,9 @@ struct EventStream {
     held: std::collections::BTreeMap<u64, RunEvent>,
     acks_stopped: bool,
 }
+
+type SequencedEvent = (u64, RunEvent);
+type SkippedEvents = (u64, Vec<SequencedEvent>, Option<u64>);
 
 impl EventStream {
     fn new() -> Self {
@@ -404,7 +428,7 @@ impl EventStream {
     /// 收到序号 `seq` 的事件（已记入核心库）：返回此刻按序可以生效的事件，以及仍要等待的缺失序号
     /// （每个先到的事件都为它计时一次；先到期的那次生效，其余到期时已不在等它）。
     /// 早于下一个应生效序号的事件（落在已记为缺口的范围内）迟到，不生效。
-    fn receive(&mut self, seq: u64, event: RunEvent) -> (Vec<RunEvent>, Option<u64>) {
+    fn receive(&mut self, seq: u64, event: RunEvent) -> (Vec<SequencedEvent>, Option<u64>) {
         if seq < self.next {
             return (Vec::new(), None);
         }
@@ -415,7 +439,7 @@ impl EventStream {
 
     /// 放弃等待 `missing`：跳到已到的下一个事件。返回跳过的最后一个序号、随之可以生效的事件与接着要等的序号；
     /// 已补齐或已不在等它时为 None。
-    fn skip_missing(&mut self, missing: u64) -> Option<(u64, Vec<RunEvent>, Option<u64>)> {
+    fn skip_missing(&mut self, missing: u64) -> Option<SkippedEvents> {
         if self.next != missing {
             return None;
         }
@@ -426,10 +450,10 @@ impl EventStream {
         Some((first - 1, ready, self.waiting_for()))
     }
 
-    fn release(&mut self) -> Vec<RunEvent> {
+    fn release(&mut self) -> Vec<SequencedEvent> {
         let mut ready = Vec::new();
         while let Some(event) = self.held.remove(&self.next) {
-            ready.push(event);
+            ready.push((self.next, event));
             self.next += 1;
         }
         ready
@@ -851,6 +875,8 @@ impl RunManager {
             gateway: deps.gateway,
             live: Mutex::new(HashMap::new()),
             gate,
+            queue: Mutex::default(),
+            queue_wakeup: watch::channel(0).0,
             supervisors: deps.supervisors,
             toolchain: deps.toolchain,
             writes: WriteCoordinator::new(),
@@ -888,6 +914,10 @@ impl RunManager {
             drive_exit: Arc::default(),
             #[cfg(test)]
             answer_exit: Mutex::new(None),
+            #[cfg(test)]
+            queue_claim_seam: Default::default(),
+            #[cfg(test)]
+            queue_starting_seam: Default::default(),
         });
         manager.recover(left);
         let drive = tokio::spawn(manager.clone().drive(
@@ -1238,14 +1268,8 @@ impl RunManager {
             .map_err(|e| format!("读取提交记录失败：{e}"))?;
         Ok(match found {
             None => None,
-            // 原 Run 已彻底清除（票 130）：告知，不重新派发。
-            Some(Receipted::Same(run_id)) => Some(match self.run_detail(&run_id)? {
-                Some(detail) => RunAcceptance::Accepted {
-                    run: detail.run,
-                    replayed: true,
-                },
-                None => RunAcceptance::Erased { run_id },
-            }),
+            // 原 Run 或排队项（含已彻底清除场景，票 130／票 173）：告知，不重新派发。
+            Some(Receipted::Same(op_id)) => Some(self.receipted_or_queued(op_id)?),
             Some(Receipted::Conflict(run_id)) => Some(RunAcceptance::Conflict { run_id }),
         })
     }
@@ -1303,10 +1327,11 @@ impl RunManager {
                 rules_version: None,
             }),
         };
+        let redacted_input = self.redactor().redact(input);
         let new = NewRun {
             run_id: &run_id,
             workspace_id,
-            input: &self.redactor().redact(input),
+            input: &redacted_input,
             binding: &binding,
         };
         let turn = TurnInput {
@@ -1318,9 +1343,39 @@ impl RunManager {
             context: &prepared.records,
             gate_decision: submission.gate_decision.as_deref(),
         };
+        let scope = WriteScope::new(&target.root, identity);
         admission.commit(|| {
-            // 动作点复检：真正登记新 Run 前再次核验应用数据区与目标 Workspace 所在卷（票 171）。
+            // 动作点复检：真正登记新 Run 或入队前再次核验应用数据区与目标 Workspace 所在卷（票 171、票 173）。
             self.preflight_run_volumes(std::path::Path::new(&target.root))?;
+            let qs = unpoisoned(&self.queue);
+            match self.decide_start_schedule(&qs, &scope)? {
+                queue::StartSchedule::Queue { wait_reason } => {
+                    let queue_id = uuid::Uuid::now_v7().to_string();
+                    let new_queued = crate::store::NewQueuedRun {
+                        queue_id: &queue_id,
+                        workspace_id,
+                        input: &redacted_input,
+                        wait_reason: &wait_reason,
+                    };
+                    let Some(queued) = self.enqueue_once(new_queued, &turn, receipt)? else {
+                        return self
+                            .receipted(receipt)?
+                            .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
+                    };
+                    if let (Some(task_id), Some(turn_id)) =
+                        (queued.task_id.as_deref(), queued.turn_id.as_deref())
+                    {
+                        verification::save(&self.store, task_id, turn_id, &plan);
+                    }
+                    drop(qs);
+                    self.emit_queue_changed();
+                    return Ok(RunAcceptance::Queued {
+                        queue_item: queued,
+                        replayed: false,
+                    });
+                }
+                queue::StartSchedule::DispatchNow => {}
+            }
             let Some(accepted) = self.accept_once(new, &turn, receipt)? else {
                 // 同一键的另一次提交刚刚先受理：按它的回执答复。
                 return self
@@ -1337,7 +1392,7 @@ impl RunManager {
                     redactor: self.redactor().with(&token).with(&tool_output_token),
                     workspace_id: workspace_id.to_owned(),
                     workspace_root: accepted.workspace_root.clone(),
-                    write_scope: WriteScope::new(&accepted.workspace_root, identity),
+                    write_scope: scope,
                     write: WriteSlot::default(),
                     supervisor: SupervisorSlot::default(),
                     tool_output_token: tool_output_token.clone(),
@@ -1348,8 +1403,10 @@ impl RunManager {
                     dispatch_epoch: 1,
                     resume_reservation: None,
                     pause_snapshot: None,
+                    resuming_slot_claimed: false,
                 },
             );
+            drop(qs);
             let frame = HostFrame::StartRun {
                 run_id: run_id.clone(),
                 provider: PI_SDK_PROVIDER.into(),
@@ -1627,7 +1684,12 @@ impl RunManager {
             Some(None) => Ok(StopAnswer::Repeated {
                 run: self.summary(run_id)?,
             }),
-            Some(Some(recorded)) => self.after_stop(run_id, reason, recorded),
+            Some(Some(recorded)) => {
+                self.clear_resume_queue_state(run_id);
+                let answer = self.after_stop(run_id, reason, recorded);
+                self.wake_queue_scheduler();
+                answer
+            }
         }
     }
 
@@ -2115,23 +2177,9 @@ impl RunManager {
 
     /// Run 的 Turn 上下文中第 `ordinal` 项实际交给模型的内容（票 60）；快照缺失时为 None。
     /// 只交出与记录的内容标识一致的字节：损坏如实报告，不当作缺失，也不以其他字节冒充。
+    #[cfg(test)]
     pub fn context_content(&self, run_id: &str, ordinal: i64) -> Result<Option<String>, String> {
-        let detail = self.run_detail(run_id)?.ok_or("Run 不存在")?;
-        let item = detail
-            .turn
-            .context
-            .unwrap_or_default()
-            .into_iter()
-            .find(|item| item.ordinal == ordinal)
-            .ok_or("没有这项上下文记录")?;
-        let ContextState::Sent { snapshot, .. } = item.state else {
-            return Err("这项上下文没有交给模型的内容".into());
-        };
-        match self.blobs.get_verified(&snapshot) {
-            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(format!("上下文快照读取失败（Blob {snapshot}）：{e}")),
-        }
+        self.context_content_for_turn(run_id, None, ordinal)
     }
 
     /// Attempt 的请求与响应原始记录，从 Blob 库读取；Blob 缺失时对应项为 None（内容缺失）。
@@ -2228,6 +2276,8 @@ impl RunManager {
         mut relay_events: mpsc::UnboundedReceiver<RelayEvent>,
         mut status: watch::Receiver<GatewayStatusUpdate>,
     ) {
+        let mut writes_changed = self.writes.subscribe_changes();
+        let mut queue_wakeup = self.queue_wakeup.subscribe();
         loop {
             tokio::select! {
                 Some(frame) = frames.recv() => self.on_frame(frame),
@@ -2236,6 +2286,12 @@ impl RunManager {
                     #[cfg(test)]
                     let _ = self.relay_events_held.subscribe().wait_for(|held| !held).await;
                     self.on_relay_event(event);
+                }
+                Ok(()) = writes_changed.changed() => {
+                    self.schedule_queued_runs();
+                }
+                Ok(()) = queue_wakeup.changed() => {
+                    self.schedule_queued_runs();
                 }
                 changed = status.changed() => {
                     if changed.is_err() {
@@ -2251,6 +2307,9 @@ impl RunManager {
                         }
                     }
                     self.on_gateway_status(&current);
+                    if matches!(current, GatewayStatus::Connected { .. }) {
+                        self.schedule_queued_runs();
+                    }
                 }
             }
         }
@@ -2293,19 +2352,31 @@ impl RunManager {
     /// 按序号生效：补齐的连续事件依次生效；先到的后续事件等缺失的序号，等不到即记为缺口
     /// （[`Self::give_up_waiting`]）。Run 已结束或序号已记为缺口时迟到的事件只记录、不生效。
     fn sequence(self: &Arc<Self>, run_id: &str, seq: u64, event: RunEvent) {
-        let (ready, waiting) = {
+        let (ready, waiting, candidate_acked) = {
             let mut live = unpoisoned(&self.live);
             let Some(run) = live.get_mut(run_id) else {
                 return;
             };
-            run.events.receive(seq, event)
+            let (ready, waiting) = run.events.receive(seq, event);
+            let acked = run.events.acked();
+            (ready, waiting, acked)
         };
         if let Some(missing) = waiting {
             self.wait_for_missing(run_id, missing);
         }
-        let acked = self.acked(run_id);
-        for event in ready {
-            self.apply(run_id, event);
+        // 票 173：先完成全部就绪事件的 apply（含 FollowUpAdopted 核心库落盘），若期间触发
+        // event_fault -> stop_acks 则禁止发送 ACK；若正常 Finished 使 run 离开 self.live，
+        // 仍在 end_run 之前读取是否允许 ACK，确保最终事件序号按约定确认。
+        let mut acked = candidate_acked;
+        for (event_seq, event) in ready {
+            let is_finished = matches!(event, RunEvent::Finished { .. });
+            if is_finished {
+                acked = self.acked(run_id);
+            }
+            self.apply_with_seq(run_id, event_seq, event);
+            if !is_finished {
+                acked = self.acked(run_id);
+            }
         }
         self.send_ack(run_id, acked);
     }
@@ -2347,8 +2418,8 @@ impl RunManager {
         if let Some(next) = waiting {
             self.wait_for_missing(run_id, next);
         }
-        for event in ready {
-            self.apply(run_id, event);
+        for (event_seq, event) in ready {
+            self.apply_with_seq(run_id, event_seq, event);
         }
     }
 
@@ -2398,8 +2469,13 @@ impl RunManager {
         )
     }
 
-    /// 按序生效的一条事件。
+    #[cfg(test)]
     fn apply(self: &Arc<Self>, run_id: &str, event: RunEvent) {
+        self.apply_with_seq(run_id, 0, event);
+    }
+
+    /// 按序生效的一条事件。
+    fn apply_with_seq(self: &Arc<Self>, run_id: &str, event_seq: u64, event: RunEvent) {
         match event {
             RunEvent::Started if self.is_live(run_id) => {
                 self.write(run_id, |store| store.mark_run_running(run_id));
@@ -2420,6 +2496,29 @@ impl RunManager {
             }
             RunEvent::PausedAtBoundary { pause_id, epoch } => {
                 self.on_paused_at_boundary(run_id, &pause_id, epoch);
+            }
+            RunEvent::FollowUpQueued { followup_id, .. } => {
+                self.on_followup_queued(run_id, &followup_id);
+            }
+            RunEvent::FollowUpAdopted {
+                followup_id,
+                turn_id,
+            } => {
+                self.on_followup_adopted(run_id, &followup_id, &turn_id, event_seq);
+            }
+            RunEvent::FollowUpUnconsumed {
+                followup_id,
+                reason,
+                ..
+            } => {
+                self.on_followup_unconsumed(run_id, &followup_id, &reason);
+            }
+            RunEvent::FollowUpUnsupported {
+                followup_id,
+                reason,
+                ..
+            } => {
+                self.on_followup_unsupported(run_id, &followup_id, &reason);
             }
             RunEvent::Finished { outcome } if self.is_live(run_id) => {
                 let (status, output) = status_of(outcome, self.relay.take_reply(run_id));
@@ -2606,11 +2705,20 @@ impl RunManager {
             ended.iter().map(|(run_id, _)| run_id.clone()).collect()
         });
         for (run_id, run) in ended {
+            self.clear_resume_queue_state(&run_id);
+            self.finalize_pending_followups(
+                &run_id,
+                &RunStatus::Failed {
+                    stage: RunFailureStage::Gateway,
+                    detail: detail.clone(),
+                },
+            );
             self.release(&run_id, Some(run), GATEWAY_LOST);
         }
         for run_id in failed {
             self.changed(&run_id);
         }
+        self.wake_queue_scheduler();
     }
 
     /// 事件流随 Gateway 断开而结束时仍缺的序号写成显式缺口（尽量写入，不按快照补造）。
@@ -2646,7 +2754,8 @@ impl RunManager {
         self.changed(run_id);
     }
 
-    /// 结束 Run：先移出执行中的 Run（之后不会再有命令入队），再记录结束状态（输出脱敏），最后收束。
+    /// 结束 Run：先移出执行中的 Run（之后不会再有命令入队），收束未消费追问、资源、开放批次与写入归属，
+    /// 最后落盘终态，保证观测到 Run 终态的调用方不会再撞上残留的同目录 `WriteLease` 或未收束追问。
     fn end_run(&self, run_id: &str, status: &RunStatus, output: Option<&str>) {
         let run = self.gate.locked(|| unpoisoned(&self.live).remove(run_id));
         // 本 Run 的开发服务器在 Run 记为终态之前开始收束（票 65）；收束确认之前它们持有本 Run 的写入归属。
@@ -2657,10 +2766,13 @@ impl RunManager {
         );
         let status = redact_status(status, &redactor);
         let output = output.map(|text| redactor.redact(text));
+        self.finalize_pending_followups(run_id, &status);
+        self.clear_resume_queue_state(run_id);
+        self.release(run_id, run, RUN_ENDED);
         self.write(run_id, |store| {
             store.finish_run(run_id, &status, output.as_deref())
         });
-        self.release(run_id, run, RUN_ENDED);
+        self.wake_queue_scheduler();
     }
 
     /// 已移出的 Run：关闭中继端点，收束在途读取；在途命令按 `why` 先协作、宽限期满再强制终止，执行监督器在它们
@@ -4637,8 +4749,10 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
 
 mod completion;
 mod files;
+mod followup;
 mod git_effects;
 mod pause;
+mod queue;
 mod recovery;
 mod services;
 use pause::Parked;

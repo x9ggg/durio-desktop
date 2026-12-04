@@ -7,12 +7,16 @@ import type { SendEvent } from './control.ts';
 export const ACK_LIMITS = { events: 1000, ms: 5000 };
 
 export type RunStream = {
-  /** 以下一个序号发出一条事件。 */
-  emit: (event: RunEvent) => void;
+  /** 以下一个序号发出一条事件，并返回本次分配的单调序号。 */
+  emit: (event: RunEvent) => number;
   /** 宿主确认已持久化到 `seq`（累计）。 */
   acked: (seq: number) => void;
   /** 未确认的事件超出上限或触发写背压；进入滞后状态时通知一次 `onLag`，恢复后再次滞后才再通知。 */
   lagging: () => boolean;
+  /** 等待宿主确认已持久化至少到 `targetSeq`（例如 `FollowUpAdopted` 落库后再允许下一次 Relay POST）；中止或流关闭时返回 false。 */
+  waitForAck: (targetSeq: number, signal?: AbortSignal) => Promise<boolean>;
+  /** 关闭事件流并唤醒全部尚未完成的 `waitForAck` 等待者（返回 false）。 */
+  close: () => void;
 };
 
 export function runStream(
@@ -23,8 +27,12 @@ export function runStream(
   now = Date.now,
 ): RunStream {
   let seq = 0;
+  let lastAckedSeq = 0;
+  let closed = false;
   /** 未确认的事件：序号与发出时间，按序号递增。 */
   let unacked: { seq: number; at: number }[] = [];
+  /** 等待特定 seq 被宿主确认的挂起承诺。 */
+  let ackWaiters: Array<{ seq: number; resolve: (acked: boolean) => void }> = [];
   /** 底层写缓冲触发背压时的事件序号；直到写入恢复顺畅或宿主确认到该序号后才清除。 */
   let backpressuredSeq: number | undefined;
   /** 当前是否已就本轮滞后通知过 `onLag`，避免后续每条增量重复触发。 */
@@ -49,6 +57,16 @@ export function runStream(
     return late;
   };
 
+  const settleAckWaiters = (upTo: number) => {
+    if (ackWaiters.length === 0) return;
+    const remaining: typeof ackWaiters = [];
+    for (const waiter of ackWaiters) {
+      if (waiter.seq <= upTo) waiter.resolve(true);
+      else remaining.push(waiter);
+    }
+    ackWaiters = remaining;
+  };
+
   return {
     emit: (event) => {
       seq += 1;
@@ -60,14 +78,43 @@ export function runStream(
         backpressuredSeq = undefined;
       }
       lagging();
+      return seq;
     },
     acked: (upTo) => {
+      if (upTo > lastAckedSeq) lastAckedSeq = upTo;
       unacked = unacked.filter((e) => e.seq > upTo);
       if (backpressuredSeq !== undefined && upTo >= backpressuredSeq) {
         backpressuredSeq = undefined;
       }
+      settleAckWaiters(lastAckedSeq);
       if (!isLate()) lagNotified = false;
     },
     lagging,
+    waitForAck: (targetSeq, signal) => {
+      if (lastAckedSeq >= targetSeq) return Promise.resolve(true);
+      if (closed || signal?.aborted) return Promise.resolve(false);
+      return new Promise<boolean>((resolve) => {
+        const onAbort = () => {
+          ackWaiters = ackWaiters.filter((w) => w !== waiter);
+          resolve(false);
+        };
+        const waiter = {
+          seq: targetSeq,
+          resolve: (ok: boolean) => {
+            signal?.removeEventListener('abort', onAbort);
+            resolve(ok);
+          },
+        };
+        signal?.addEventListener('abort', onAbort, { once: true });
+        ackWaiters.push(waiter);
+      });
+    },
+    close: () => {
+      if (closed) return;
+      closed = true;
+      const pending = ackWaiters;
+      ackWaiters = [];
+      for (const waiter of pending) waiter.resolve(false);
+    },
   };
 }

@@ -42,6 +42,8 @@ function makeRun(over: Partial<RunSummary> = {}): RunSummary {
     reconciledAt: null,
     lastAttemptUnreachable: false,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
     ...over,
   };
 }

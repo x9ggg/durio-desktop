@@ -654,6 +654,8 @@ test('Fix 4: archived history inspector queries projectId (retaining soft-remove
     reconciledAt: null,
     lastAttemptUnreachable: false,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
   };
   const removedRun: RunSummary = {
     ...activeRun,

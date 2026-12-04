@@ -578,17 +578,20 @@ async fn orphans_whose_leader_is_gone_are_left_alone_and_hold_the_workspace_unti
     let run = fx.finished(&first.id).await.run;
     let orphan_survived = alive(orphan);
 
-    let second = fx.start("durio-fake:shell-ok");
-    let waiting = fx.tool_registered(&second.id).await;
-    tokio::time::sleep(Duration::from_millis(800)).await;
+    let queued = fx.start_queued_in(&fx.workspace_id, "durio-fake:shell-ok");
+    tokio::time::sleep(Duration::from_millis(600)).await;
     let ran_while_held = fx.workspace.join("durio-ran.log").exists();
     let still_waiting = fx
-        .tool_ended_within(&second.id, &waiting.id)
-        .await
-        .is_none();
+        .store
+        .lock()
+        .unwrap()
+        .queue_item(&queued.id)
+        .unwrap()
+        .is_some_and(|item| item.state == durio_protocol::app::QueueItemState::Queued);
     signal(orphan, "-KILL");
     fx.unsettled(&first.id, 0).await;
-    let done = fx.finished(&second.id).await;
+    let second_run_id = fx.wait_queue_dispatched(&queued.id).await;
+    let done = fx.finished(&second_run_id).await;
     let settled = fx
         .manager
         .run_detail(&first.id)
@@ -632,17 +635,6 @@ async fn orphans_whose_leader_is_gone_are_left_alone_and_hold_the_workspace_unti
         }
     );
     fx.shutdown().await;
-}
-
-impl Fx {
-    /// 短时间内 ToolCall 是否离开 running（没有离开时为 None）。
-    async fn tool_ended_within(&self, run_id: &str, tool_id: &str) -> Option<ToolCallView> {
-        let detail = self.manager.run_detail(run_id).unwrap().unwrap();
-        detail
-            .tool_calls
-            .into_iter()
-            .find(|t| t.id == tool_id && t.state != ToolCallState::Running)
-    }
 }
 
 // ---- 与暂停（票 58）交叉：已暂停的 Run 被停止或撤销 ----

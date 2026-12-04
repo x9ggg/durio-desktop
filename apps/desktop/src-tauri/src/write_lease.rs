@@ -300,6 +300,18 @@ impl WriteCoordinator {
         ReserveOutcome::Queued { handle, wait }
     }
 
+    /// 订阅写入归属变化通知（释放、取消预约等），供统一队列调度器在无轮询情况下立即唤醒（票 173）。
+    pub fn subscribe_changes(&self) -> watch::Receiver<()> {
+        self.changed.subscribe()
+    }
+
+    /// 当前是否存在与 `scope` 重叠的持有中或等待中的受管写入归属（票 173 队列调度互斥核对）。
+    pub fn has_overlapping_hold(&self, scope: &WriteScope) -> bool {
+        let queue = unpoisoned(&self.queue);
+        queue.held.values().any(|other| scope.overlaps(other))
+            || queue.waiting.values().any(|other| scope.overlaps(other))
+    }
+
     /// 用户磁盘操作在阻塞线程取得。与其他用户操作并行，仅等待已申请的重叠基线扫描。
     pub(crate) fn publish(self: &Arc<Self>, scope: WriteScope) -> DiskPhaseLease {
         let mut queue = unpoisoned(&self.queue);

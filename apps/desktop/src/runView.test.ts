@@ -6,6 +6,7 @@ import type {
   BaselineView,
   ChangeBatchView,
   ProviderBinding,
+  QueuedRunView,
   ReportedUsage,
   RunDetail,
   RunReadiness,
@@ -20,14 +21,17 @@ import {
   bindingFacts,
   canSend,
   composerTarget,
+  countsTowardConcurrencyCap,
   credentialVersionLine,
   describeChangeBatch,
   earliestRestorableLine,
   describeRun,
   describeToolCall,
+  followUpStateMeta,
   latestOnly,
   prettyBody,
   isolationLine,
+  queueItemStatusLine,
   readinessLine,
   recordsText,
   requestSources,
@@ -66,6 +70,8 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   reconciledAt: null,
   lastAttemptUnreachable: false,
   contentClearedAt: null,
+  followupCount: 0,
+  pendingFollowupCount: 0,
   pause: null,
   ...over,
 });
@@ -287,6 +293,104 @@ test('the host’s reply to a submission: the received run, the original run of 
   const erased = acceptanceOutcome({ kind: 'erased', runId: 'r5' });
   assert.equal(erased.runId, undefined, '票 130: nothing is dispatched again');
   assert.equal(erased.error, '这次提交的幂等键对应的原 Run r5 已彻底清除，未再执行');
+
+  const queuedItem: QueuedRunView = {
+    id: 'q1',
+    projectId: 'p1',
+    workspaceId: 'w1',
+    workspaceRoot: '/ws',
+    workspaceLabel: 'ws',
+    sessionId: 's1',
+    taskId: 't9',
+    turnId: 'turn-q',
+    input: 'queued task',
+    position: 1,
+    state: 'queued',
+    waitReason: '已达并发上限（当前 2/2）',
+    runId: null,
+    needsUserConfirm: false,
+    createdAt: 100,
+    updatedAt: 100,
+    cancelledAt: null,
+  };
+  assert.deepEqual(acceptanceOutcome({ kind: 'queued', queueItem: queuedItem, replayed: false }), {
+    queueItem: queuedItem,
+    taskId: 't9',
+  });
+});
+
+test('票 173: followUpStateMeta exposes exact 3-state meta, queueItemStatusLine, and paused slot recycling', () => {
+  assert.deepEqual(followUpStateMeta('queued'), { label: '排队中', tone: 'active', canResend: false });
+  assert.deepEqual(followUpStateMeta('acceptedWaitingBoundary'), {
+    label: '已接受 · 等安全边界再生效',
+    tone: 'active',
+    canResend: false,
+  });
+  assert.deepEqual(followUpStateMeta('adopted'), { label: '已加入执行', tone: 'ok', canResend: false });
+  assert.equal(followUpStateMeta('unconsumed').canResend, true);
+  assert.equal(followUpStateMeta('unsupported').canResend, true);
+  assert.equal(followUpStateMeta('cancelled').canResend, false);
+
+  const baseQueue: QueuedRunView = {
+    id: 'q1',
+    projectId: 'p1',
+    workspaceId: 'w1',
+    workspaceRoot: '/ws',
+    workspaceLabel: 'ws',
+    sessionId: null,
+    taskId: null,
+    turnId: null,
+    input: 'hi',
+    position: 1,
+    state: 'queued',
+    waitReason: '同目录已有写入占用',
+    runId: null,
+    needsUserConfirm: false,
+    createdAt: 1,
+    updatedAt: 1,
+    cancelledAt: null,
+  };
+  assert.equal(queueItemStatusLine(baseQueue), '同目录已有写入占用');
+  assert.match(queueItemStatusLine({ ...baseQueue, waitReason: null, needsUserConfirm: true }), /确认启动/);
+  assert.match(queueItemStatusLine({ ...baseQueue, waitReason: null, state: 'reconcileNeeded' }), /核对/);
+
+  assert.equal(countsTowardConcurrencyCap(run({ status: { state: 'running' } })), true);
+  assert.equal(countsTowardConcurrencyCap(run({ status: { state: 'completed' } })), false);
+  // 确认已暂停并释放 WriteLease 且未恢复的 Run 不占并发槽位；暂停中或恢复中的仍占槽位。
+  assert.equal(
+    countsTowardConcurrencyCap(
+      run({
+        status: { state: 'running' },
+        pause: {
+          state: 'paused',
+          pauseId: 'p1',
+          requestedAt: 1,
+          pausedAt: 2,
+          leaseReleasedAt: 3,
+          leaseHoldReason: null,
+          resuming: false,
+        },
+      }),
+    ),
+    false,
+  );
+  assert.equal(
+    countsTowardConcurrencyCap(
+      run({
+        status: { state: 'running' },
+        pause: {
+          state: 'paused',
+          pauseId: 'p1',
+          requestedAt: 1,
+          pausedAt: 2,
+          leaseReleasedAt: 3,
+          leaseHoldReason: null,
+          resuming: true,
+        },
+      }),
+    ),
+    true,
+  );
 });
 
 test('request bodies are shown as formatted JSON when they are JSON', () => {

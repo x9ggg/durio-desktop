@@ -393,6 +393,61 @@ impl Fx {
         }
     }
 
+    /// 以新的幂等键在指定 Workspace 提交一次输入并断言进入 Run 队列（票 173）。
+    fn start_queued_in(
+        &self,
+        workspace_id: &str,
+        input: &str,
+    ) -> durio_protocol::app::QueuedRunView {
+        match self
+            .manager
+            .start_run(&new_turn(workspace_id, input, &key()))
+        {
+            Ok(RunAcceptance::Queued {
+                queue_item,
+                replayed: false,
+            }) => queue_item,
+            other => panic!("expected queued submission: {other:?}"),
+        }
+    }
+
+    /// 等待持久化排队项被调度器派发为正式 Run 并返回 `run_id`（票 173）。
+    async fn wait_queue_dispatched(&self, queue_id: &str) -> String {
+        for _ in 0..400 {
+            if let Some(item) = self.store.lock().unwrap().queue_item(queue_id).unwrap()
+                && item.state == durio_protocol::app::QueueItemState::Dispatched
+                && let Some(run_id) = item.run_id
+            {
+                return run_id;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!(
+            "queue item {queue_id} was not dispatched in time: {:?}",
+            self.store.lock().unwrap().queue_item(queue_id)
+        );
+    }
+
+    /// 等待指定目录上的后台批次结算释放 `WriteLease`（票 173：顺序测试启动下一 Run 前避免命中 5ms 结算窗口）。
+    async fn wait_workspace_idle(&self, workspace_id: &str) {
+        let Some((root, identity)) = self
+            .store
+            .lock()
+            .unwrap()
+            .workspace_root(workspace_id)
+            .unwrap()
+        else {
+            return;
+        };
+        let scope = WriteScope::new(root, identity);
+        for _ in 0..400 {
+            if !self.manager.writes().has_overlapping_hold(&scope) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+    }
+
     /// 先保存这次输入的用户消息（票 60：受理前必须落盘）与交给模型的项目事实（这里只有票 67 的计划摘要），之后
     /// Blob 库变得不可写时，只有中继的记录写不进去。
     fn keep_prompt(&self, input: &str) {
@@ -712,6 +767,8 @@ async fn a_relay_token_that_does_not_match_never_reaches_the_upstream() {
 #[tokio::test]
 async fn upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_success() {
     let fx = fx().await;
+    // 票 173 默认并发上限为 2；此用例并发触发 3 条独立故障场景，先调至 3。
+    fx.manager.set_max_concurrent_runs(3).unwrap();
 
     let http = fx.start("durio-fake:http-error");
     let cut = fx.start("durio-fake:stream-cut");
@@ -3299,16 +3356,24 @@ async fn workspace_boundary_baseline_does_not_capture_a_replacement_after_run_ad
     use sha2::{Digest, Sha256};
 
     let fx = fx().await;
+    let foreign = b"unique contents outside the registered workspace";
+    let replacement = tempfile::tempdir().unwrap();
+    let displaced = tempfile::tempdir().unwrap();
+    std::fs::write(replacement.path().join("outside.txt"), foreign).unwrap();
+    // 先在目录空闲时受理 Run（停在 model-held，尚未取得写入归属），再取得外部 WriteLease 并在工具等待写入归属期间替换目录。
+    let run = fx.start("durio-fake:model-held");
+    for _ in 0..400 {
+        if !fx.upstream.captured().await.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let lease = fx
         .manager
         .writes()
         .acquire(WriteScope::new(&fx.workspace, None))
         .await;
-    let foreign = b"unique contents outside the registered workspace";
-    let replacement = tempfile::tempdir().unwrap();
-    let displaced = tempfile::tempdir().unwrap();
-    std::fs::write(replacement.path().join("outside.txt"), foreign).unwrap();
-    let run = fx.start("durio-fake:shell-ok");
+    fx.upstream.release().await;
     fx.tool_registered(&run.id).await;
     std::fs::rename(&fx.workspace, displaced.path().join("original")).unwrap();
     std::os::unix::fs::symlink(replacement.path(), &fx.workspace).unwrap();
@@ -3424,20 +3489,18 @@ async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_
 
     let first = fx.start("durio-fake:shell-gated");
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
-    let second = fx
-        .manager
-        .start_run(&new_turn(&nested_id, "durio-fake:shell-ok", &key()))
-        .unwrap();
-    let RunAcceptance::Accepted { run: second, .. } = second else {
-        panic!("accepted: {second:?}");
-    };
-    let waiting = fx.tool_registered(&second.id).await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    let queued = fx.start_queued_in(&nested_id, "durio-fake:shell-ok");
+    tokio::time::sleep(Duration::from_millis(300)).await;
 
-    let queued = fx.manager.run_detail(&second.id).unwrap().unwrap();
-    assert_eq!(queued.change_batches, [], "no batch before write ownership");
-    assert_eq!(queued.tool_calls[0].state, ToolCallState::Running);
-    assert_eq!(waiting.supervisor_pid, None);
+    let still = fx
+        .store
+        .lock()
+        .unwrap()
+        .queue_item(&queued.id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(still.state, durio_protocol::app::QueueItemState::Queued);
+    assert_eq!(still.run_id, None, "no Run or batch before write ownership");
     assert!(
         !nested.join("durio-ran.log").exists(),
         "the nested Run's command waits while the parent's Run writes"
@@ -3445,7 +3508,8 @@ async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_
 
     std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
     let first = fx.finished(&first.id).await;
-    let second = fx.finished(&second.id).await;
+    let second_run_id = fx.wait_queue_dispatched(&queued.id).await;
+    let second = fx.finished(&second_run_id).await;
 
     assert_eq!(second.run.status, RunStatus::Completed, "{second:?}");
     assert_eq!(
@@ -3685,9 +3749,18 @@ async fn when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_bat
 #[tokio::test]
 async fn a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs() {
     let fx = fx().await;
+    // 先在目录空闲时受理 second（停在 model-held），再让 first 抢先持有 WriteLease，最后放行 second
+    // 使 second 的 shell 工具排在 WriteCoordinator 队列上，精确覆盖工具级排队取消路径。
+    let second = fx.start("durio-fake:model-held");
+    for _ in 0..400 {
+        if !fx.upstream.captured().await.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let first = fx.start("durio-fake:shell-gated");
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
-    let second = fx.start("durio-fake:shell-ok");
+    fx.upstream.release().await;
     let waiting = fx.tool_registered(&second.id).await;
 
     fx.manager
@@ -4036,17 +4109,11 @@ async fn a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_own
 
     let first = fx.start("durio-fake:shell-gated");
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
-    let second = fx
-        .manager
-        .start_run(&new_turn(&nested_id, "durio-fake:shell-ok", &key()))
-        .unwrap();
-    let RunAcceptance::Accepted { run: second, .. } = second else {
-        panic!("accepted: {second:?}");
-    };
-    fx.tool_registered(&second.id).await;
+    let queued = fx.start_queued_in(&nested_id, "durio-fake:shell-ok");
     std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
     fx.finished(&first.id).await;
-    let second = fx.finished(&second.id).await;
+    let second_run_id = fx.wait_queue_dispatched(&queued.id).await;
+    let second = fx.finished(&second_run_id).await;
 
     let [earlier] = &fx.settled(&fx.workspace_id).await[..] else {
         panic!("one batch in the parent Workspace");
@@ -4073,10 +4140,12 @@ mod controls;
 mod erasure;
 mod existing_project;
 mod files;
+mod followup;
 mod history;
 mod jobs;
 mod model_policy;
 mod pause;
+mod queue;
 mod quit;
 mod recovery;
 mod replay;

@@ -312,6 +312,9 @@ async fn a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_comple
 #[tokio::test]
 async fn a_server_is_kept_once_and_only_while_its_run_still_runs() {
     let fx = fx().await;
+    // 先登记无关目录，再登记本 Run 的 Workspace（使其保持为当前 Workspace 供终端列表查询）。
+    let other_dir = tempfile::tempdir().unwrap();
+    let other_asking = Asking::elsewhere(&fx, other_dir.path());
     let asking = Asking::new(&fx);
     let (first, second) = (free_port(), free_port());
     asking.rule_for(first);
@@ -358,8 +361,9 @@ async fn a_server_is_kept_once_and_only_while_its_run_still_runs() {
     assert_eq!(fx.store.lock().unwrap().background_jobs_for_test().len(), 1);
 
     // Agent 的 dev_server 不再能停止或查看已接管的作业（它不再归属该 Run）。
-    let run2 = asking.live_run().await;
-    let stop = asking
+    // 因已接管的作业仍持有原目录写入归属，在新目录启动另一个 Run 验证跨 Run / 作业隔离。
+    let run2 = other_asking.live_run().await;
+    let stop = other_asking
         .ask(
             &run2,
             ServiceRequest::Stop {

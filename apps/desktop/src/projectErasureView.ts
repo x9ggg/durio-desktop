@@ -25,6 +25,7 @@ export const HONEST_NOT_SECURE_ERASE_NOTE = '本次操作为普通文件系统�
 export const BLOCKER_KIND_LABEL: Record<ExecutionBlockerKind, string> = {
   run: '进行中的 Run',
   pausedRun: '已暂停的 Run',
+  queuedRun: '排队中的 Run',
   terminal: '运行中的终端',
   backgroundJob: '运行中的后台作业',
   gitOperation: '在途 Git 面板操作',

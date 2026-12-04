@@ -11,11 +11,13 @@ import type {
   ChangeBatchState,
   ChangeBatchView,
   ExclusionRule,
+  FollowUpState,
   GapReason,
   ModelParameters,
   ModelRequestView,
   ModelSource,
   ProviderBinding,
+  QueuedRunView,
   ReportedUsage,
   RunDetail,
   RunFailureStage,
@@ -193,11 +195,64 @@ export function turnSubmission(
   };
 }
 
-/** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */
-export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; taskId?: string; error?: string } {
+/** 宿主对提交的答复 → 受理的 Run（或排队项）与它推进的 Task（重复提交返回原项），或同键异内容的冲突原因。 */
+export function acceptanceOutcome(reply: RunAcceptance): {
+  runId?: string;
+  taskId?: string;
+  queueItem?: QueuedRunView;
+  error?: string;
+} {
   if (reply.kind === 'accepted') return { runId: reply.run.id, taskId: reply.run.taskId };
+  if (reply.kind === 'queued') {
+    return { queueItem: reply.queueItem, taskId: reply.queueItem.taskId ?? undefined };
+  }
   if (reply.kind === 'erased') return { error: `这次提交的幂等键对应的原 Run ${reply.runId} 已彻底清除，未再执行` };
   return { error: `这次提交的幂等键已用于另一内容（Run ${reply.runId}），未受理` };
+}
+
+/** 票 173 / 票 20：运行中追问的 3 态主语义 + 终态说明（单源定义，供对话流与 RunBar 共用）。 */
+export function followUpStateMeta(state: FollowUpState): {
+  label: string;
+  tone: Tone;
+  canResend: boolean;
+} {
+  switch (state) {
+    case 'queued':
+      return { label: '排队中', tone: 'active', canResend: false };
+    case 'acceptedWaitingBoundary':
+      return { label: '已接受 · 等安全边界再生效', tone: 'active', canResend: false };
+    case 'adopted':
+      return { label: '已加入执行', tone: 'ok', canResend: false };
+    case 'unconsumed':
+      return { label: '未消费（可重发为新 Run）', tone: 'err', canResend: true };
+    case 'unsupported':
+      return { label: '当前 Provider 不支持运行中追问', tone: 'err', canResend: true };
+    case 'cancelled':
+      return { label: '已取消', tone: 'err', canResend: false };
+  }
+}
+
+/** 票 173：排队 Run 的可读等待原因与重启待核对状态。 */
+export function queueItemStatusLine(item: QueuedRunView): string {
+  if (item.state === 'reconcileNeeded') {
+    return item.waitReason || '上次退出前处于启动交接态，需核对后再决定是否取消';
+  }
+  if (item.needsUserConfirm) {
+    return item.waitReason || '上次重启前尚未提交执行，请确认启动或取消';
+  }
+  if (item.state === 'claiming' || item.state === 'starting') {
+    return '正在认领并启动…';
+  }
+  return item.waitReason || '排队等待执行';
+}
+
+/** 票 173：该 Run 此刻是否占用并发上限槽位（已确认暂停并释放 WriteLease 且未恢复的不占槽）。 */
+export function countsTowardConcurrencyCap(run: RunSummary): boolean {
+  if (run.status.state !== 'accepted' && run.status.state !== 'running') return false;
+  if (run.pause?.state === 'paused' && run.pause.leaseReleasedAt !== null && !run.pause.resuming) {
+    return false;
+  }
+  return true;
 }
 
 export function prettyBody(text: string): string {

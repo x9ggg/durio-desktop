@@ -17,7 +17,7 @@ import { revealFocused } from '../gitOperationLogView.ts';
 import type { EraseProjectProjection } from '../projectErasureView.ts';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
 import { Facts, type Buffers } from '../RunsPanel.tsx';
-import { newSessionDraftStatus, ToolRecordsList, type RunHost, type SessionSummary } from '../runs/index.ts';
+import { isLiveRun, newSessionDraftStatus, ToolRecordsList, type RunHost, type SessionSummary } from '../runs/index.ts';
 import { describeToolCall, DOT } from '../runView.ts';
 import { composerTask, type NextTurn } from '../turnContextView.ts';
 import { Button, Icon, Mark, Notice, SelectChip, StatusDot, TONE_TO_DOT, Tag } from '../ui/index.ts';
@@ -301,6 +301,7 @@ function ChatTurnBlock({
   onOpenChangesTab,
   onOpenTrace,
   onContinueRebuild,
+  onResendFollowUp,
   blockingAnchorRef,
 }: {
   turn: ChatTurnItem;
@@ -311,6 +312,7 @@ function ChatTurnBlock({
   onOpenChangesTab: (batchId?: string) => void;
   onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
+  onResendFollowUp?: (input: string) => void;
   blockingAnchorRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const cleared = turn.run.contentClearedAt !== null;
@@ -342,6 +344,37 @@ function ChatTurnBlock({
         )}
         {/* 严格纯文本 React 文本节点 + whitespace-pre-wrap（绝不做 Markdown 解析，保持原样字面量复制语义）。 */}
         {turn.assistantText && <div className="du-msg du-msg-ai whitespace-pre-wrap">{turn.assistantText}</div>}
+        {turn.followups.length > 0 && (
+          <section className="flex flex-col gap-2" aria-label="运行中追问">
+            {turn.followups.map((item) => (
+              <div
+                key={item.followup.id}
+                data-followup-id={item.followup.id}
+                data-followup-state={item.followup.state}
+                className="du-msg du-msg-user"
+              >
+                <div className="du-msg-col">
+                  <div className="du-bubble whitespace-pre-wrap">{item.text}</div>
+                  <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-muted">
+                    <span className={`size-2 shrink-0 rounded-full ${DOT[item.tone]}`} />
+                    <span>追问 #{item.followup.seqInRun}</span>
+                    <Tag tone="outline">{item.label}</Tag>
+                    {item.reason && <span className="text-err">{item.reason}</span>}
+                    {item.canResend && !item.cleared && onResendFollowUp && (
+                      <button
+                        type="button"
+                        onClick={() => onResendFollowUp(item.text)}
+                        className="text-brand underline hover:text-primary"
+                      >
+                        作为新 Run 重发
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
         {turn.approvals.length > 0 && (
           <div ref={hasBlocking ? blockingAnchorRef : undefined} className="flex flex-col gap-2">
             {turn.approvals.map((approval) => (
@@ -479,8 +512,17 @@ function useChatStreamModel(runHost: RunHost, verificationView?: VerificationVie
         projectRuns: runHost.projectRuns,
         targetWorkspaceId: runHost.targetWorkspace?.workspace.id,
         activeDetail: runHost.activeDetail,
+        queuedRuns: runHost.queuedRuns,
+        maxConcurrentRuns: runHost.executionSettings.maxConcurrentRuns,
       }),
-    [turns, runHost.projectRuns, runHost.targetWorkspace?.workspace.id, runHost.activeDetail],
+    [
+      turns,
+      runHost.projectRuns,
+      runHost.targetWorkspace?.workspace.id,
+      runHost.activeDetail,
+      runHost.queuedRuns,
+      runHost.executionSettings.maxConcurrentRuns,
+    ],
   );
   const verificationStrip = useMemo(
     () => projectVerificationStrip(verificationView ?? null, runHost.selectedTaskId),
@@ -532,9 +574,26 @@ function ChatComposerDock({
   onFocusBlocking: () => void;
   onSelectBarRun: () => void;
 }) {
+  const activeRun =
+    !runHost.isNewSession && runHost.selectedTaskId
+      ? (runHost.taskRuns.find((r) => isLiveRun(r)) ??
+        (runHost.activeDetail &&
+        runHost.activeDetail.run.taskId === runHost.selectedTaskId &&
+        isLiveRun(runHost.activeDetail.run)
+          ? runHost.activeDetail.run
+          : undefined))
+      : undefined;
+
   return (
     <>
-      <FloatingRunBar model={runBar} onFocusBlocking={onFocusBlocking} onSelectRun={onSelectBarRun} />
+      <FloatingRunBar
+        model={runBar}
+        onFocusBlocking={onFocusBlocking}
+        onSelectRun={onSelectBarRun}
+        onReorderQueued={(id, dir) => void runHost.reorderQueuedRun(id, dir)}
+        onCancelQueued={(id) => void runHost.cancelQueuedRun(id)}
+        onConfirmQueued={(id) => void runHost.confirmQueuedRun(id)}
+      />
       <ChatComposer
         readiness={runHost.readiness}
         workspace={runHost.targetWorkspace}
@@ -549,7 +608,10 @@ function ChatComposerDock({
           line: composerTask(runHost.taskRuns, runHost.selectedTaskId),
           reset: runHost.resetTask,
         }}
+        activeRun={activeRun}
         onAccepted={runHost.recordAcceptedRun}
+        onQueued={() => runHost.refreshQueue()}
+        onFollowUpAccepted={() => runHost.refresh()}
         onRefused={onRefused}
         onOpenModelSettings={onOpenModelSettings}
         textareaRef={textareaRef}
@@ -570,6 +632,7 @@ function ActiveChatStream({
   onOpenVerificationTab,
   onOpenTrace,
   onContinueRebuild,
+  onResendFollowUp,
 }: {
   turns: ChatTurnItem[];
   runHost: RunHost;
@@ -582,6 +645,7 @@ function ActiveChatStream({
   onOpenVerificationTab: () => void;
   onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
+  onResendFollowUp: (input: string) => void;
 }) {
   const dockRef = useRef<HTMLDivElement>(null);
   const dockHeight = useDockHeight(dockRef);
@@ -603,6 +667,7 @@ function ActiveChatStream({
               onOpenChangesTab={onOpenChangesTab}
               onOpenTrace={onOpenTrace}
               onContinueRebuild={onContinueRebuild}
+              onResendFollowUp={onResendFollowUp}
               blockingAnchorRef={blockingAnchorRef}
             />
           ))}
@@ -662,8 +727,12 @@ export function ChatStreamView(props: ChatStreamViewProps) {
   const showWelcome = runHost.isNewSession || turns.length === 0;
 
   const focusComposer = () => focusElement(composerTextareaRef.current, 'nearest');
+  const resendFollowUp = (text: string) => {
+    next.edit(text);
+    focusComposer();
+  };
   const selectBarRun = () => {
-    if (runBar.visible) runHost.selectRun(runBar.run);
+    if (runBar.visible && runBar.run) runHost.selectRun(runBar.run);
   };
   const focusBlocking = () => {
     selectBarRun();
@@ -730,6 +799,7 @@ export function ChatStreamView(props: ChatStreamViewProps) {
       onOpenVerificationTab={onOpenVerificationTab}
       onOpenTrace={onOpenTrace}
       onContinueRebuild={focusComposer}
+      onResendFollowUp={resendFollowUp}
     />
   );
 }
