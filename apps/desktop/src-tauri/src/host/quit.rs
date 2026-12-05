@@ -139,6 +139,11 @@ fn terminal_status(instance: &TerminalInstanceView) -> Option<Observation> {
             QuitResourceState::Stopping,
             "已请求停止，等待实际结局".into(),
         )
+    } else if instance.suspended_at.is_some() {
+        (
+            QuitResourceState::Active,
+            "进程组已挂起，确认退出后会请求停止并收束".into(),
+        )
     } else {
         (
             QuitResourceState::Active,
@@ -834,13 +839,21 @@ mod tests {
                 },
             )
             .unwrap();
+        let ws_id = fx.workspace_id.clone();
         fx.store
             .hand_over_instance(&NewJob {
                 id: "job-1",
+                grant_id: "grant-job-1",
                 instance_id: "inst-job",
-                source_run_id: "ended-000",
+                source_run_id: Some("ended-000"),
+                workspace_id: &ws_id,
+                command_json: r#"{"kind":"shell","script":"node worker.js"}"#,
+                cwd: "/w",
                 grant: &grant,
                 access: &[],
+                write_scope_json: "{}",
+                read_only_verified: false,
+                grant_expires_at: None,
             })
             .unwrap();
 

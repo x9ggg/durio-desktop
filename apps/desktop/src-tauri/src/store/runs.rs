@@ -26,6 +26,14 @@ pub struct QuitWorkRun {
     pub attempts: Vec<(i64, AttemptView)>,
 }
 
+/// 属于某 Task 但仍处于收束未决状态（`collection.state = 'pending'` 且未解除登记）的非后台作业进程（票 174）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskUnsettledProcess {
+    pub id: String,
+    pub label: String,
+    pub detail: String,
+}
+
 /// 「Run 未结束」的唯一 SQL 谓词（票 137）。
 /// `run` 表的 CHECK 约束 `((status IN ('completed', 'failed', 'aborted')) = (ended_at IS NOT NULL))`
 /// 保证 `status IN ('accepted', 'running')` 与 `ended_at IS NULL` 在所有合法记录中严格等价。
@@ -550,6 +558,94 @@ impl CoreStore {
             ))?
             .query_map([task_id], summary_row)?
             .collect()
+    }
+
+    /// 检查 Task 是否存在（票 174：`stop_task` 入口校验）。
+    pub fn task_exists(&self, task_id: &str) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM task WHERE id = ?1)",
+            [task_id],
+            |r| r.get(0),
+        )
+    }
+
+    /// 列出给定 Task 集合下所有尚未结束的 Run（`accepted` / `running`，含已暂停的 Run），返回 `(run_id, input)`。
+    pub fn task_unfinished_run_ids(
+        &self,
+        task_ids: &[String],
+    ) -> rusqlite::Result<Vec<(String, String)>> {
+        if task_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids_json = serde_json::to_string(task_ids).expect("task ids serialize");
+        let unfinished = run_unfinished("r");
+        self.conn
+            .prepare(&format!(
+                "SELECT r.id, coalesce(t.input, '')
+                 FROM run r
+                 JOIN turn t ON t.id = r.turn_id
+                 WHERE r.task_id IN (SELECT value FROM json_each(?1)) AND {unfinished}
+                 ORDER BY r.rowid DESC"
+            ))?
+            .query_map([ids_json], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
+    }
+
+    /// 列出给定 Task 集合下已结束 Run 中仍处于 `pending` 未决态且未解除登记的非后台作业进程
+    /// （`tool_call` 与非 `background_job` 的 `terminal_instance`，票 174）。
+    pub fn task_unsettled_non_job_processes(
+        &self,
+        task_ids: &[String],
+    ) -> rusqlite::Result<Vec<TaskUnsettledProcess>> {
+        if task_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids_json = serde_json::to_string(task_ids).expect("task ids serialize");
+        let mut out: Vec<TaskUnsettledProcess> = self
+            .conn
+            .prepare(
+                "SELECT c.id, c.command, coalesce(json_extract(c.collection, '$.detail'), '进程组收束未确认')
+                 FROM tool_call c
+                 JOIN run r ON r.id = c.run_id
+                 WHERE r.task_id IN (SELECT value FROM json_each(?1))
+                   AND r.ended_at IS NOT NULL
+                   AND json_extract(c.collection, '$.state') = 'pending'
+                   AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)
+                 ORDER BY c.rowid DESC",
+            )?
+            .query_map([&ids_json], |r| {
+                Ok(TaskUnsettledProcess {
+                    id: r.get(0)?,
+                    label: r.get(1)?,
+                    detail: r.get(2)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        let instances: Vec<TaskUnsettledProcess> = self
+            .conn
+            .prepare(
+                "SELECT i.id, s.command, coalesce(json_extract(i.collection, '$.detail'), '进程组收束未确认')
+                 FROM terminal_instance i
+                 JOIN terminal_session s ON s.id = i.session_id
+                 JOIN run r ON r.id = i.run_id
+                 LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+                 WHERE r.task_id IN (SELECT value FROM json_each(?1))
+                   AND bji.job_id IS NULL
+                   AND i.ended_at IS NOT NULL
+                   AND json_extract(i.collection, '$.state') = 'pending'
+                   AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'instance' AND x.holder_id = i.id)
+                 ORDER BY i.rowid DESC",
+            )?
+            .query_map([&ids_json], |r| {
+                Ok(TaskUnsettledProcess {
+                    id: r.get(0)?,
+                    label: r.get(1)?,
+                    detail: r.get(2)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        out.extend(instances);
+        Ok(out)
     }
 
     pub fn run_detail(&self, run_id: &str) -> rusqlite::Result<Option<RunDetail>> {

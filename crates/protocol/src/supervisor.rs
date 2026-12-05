@@ -64,6 +64,10 @@ pub enum SupervisorFrame {
         exit: Option<ExecExit>,
         collection: ProcessCollection,
     },
+    /// 进程组已收到挂起信号（`SIGSTOP`；票 174）：仅反映对已核实进程组发信号成功的观察事实，不承诺冻结脱离进程组的后代。
+    Suspended { exec_id: u64 },
+    /// 进程组已收到继续信号（`SIGCONT`；票 174）：仅反映对已核实进程组发信号成功的观察事实。
+    Resumed { exec_id: u64 },
 }
 
 /// 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
@@ -116,9 +120,21 @@ pub enum SupervisorCommand {
         grant: ExecutionGrant,
     },
     /// 停止该命令：先请整个进程组协作退出，`grace_ms` 毫秒后仍有运行中的成员再强制终止；尚未启动的不再启动。
+    /// 若进程组此刻处于挂起态：`force_if_suspended == true`（写入保护进程）直接 `SIGKILL` 且绝不发 `SIGCONT`；
+    /// `false`（非写入保护进程）在同控制代次下发 `SIGTERM + SIGCONT` 协作收束，宽限期满升 `SIGKILL`（票 174）。
     Stop {
         exec_id: u64,
         grace_ms: u64,
+        #[serde(default)]
+        force_if_suspended: bool,
+    },
+    /// 挂起已声明且核实身份的进程组（`SIGSTOP`；票 174），保留资源占用。
+    Suspend {
+        exec_id: u64,
+    },
+    /// 继续已挂起的进程组（`SIGCONT`；票 174）。
+    Resume {
+        exec_id: u64,
     },
     /// 交互进程（票 64）：与 Exec 同一授权、Seatbelt 边界与进程组收束，但输入输出持续交换。`terminal` 有尺寸时
     /// 在一个新的伪终端里运行（标准输入输出都是它，输出为一条终端字节流）；没有时标准输入、stdout、stderr

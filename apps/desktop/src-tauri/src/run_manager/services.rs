@@ -232,6 +232,11 @@ impl RunManager {
             |why: String| self.not_started(key, &prepared.tool_call_id, &prepared.redactor, why);
         Terminals::port_free(port).await.map_err(refuse)?;
         let instance_id = &prepared.spawn_as;
+        // 票 174：拉起专属单实例监督器前原子预约受管终端上限槽位，失败或取消时由 RAII Drop 自动归还。
+        let reservation = self
+            .terminals
+            .reserve_terminal_slot(instance_id)
+            .map_err(refuse)?;
         loop {
             let ready = self.ready_tool(key, prepared).await?;
             let launched = self.dispatch_ready_with(key, &ready, |_| {
@@ -240,7 +245,10 @@ impl RunManager {
                     .launch_for_run(instance_id, service, ready.supervisor.clone())
             });
             match launched {
-                Ok(Ok(_session)) => break,
+                Ok(Ok(_session)) => {
+                    reservation.commit();
+                    break;
+                }
                 Ok(Err(why)) | Err(Undispatched::Halted(why)) => return Err(refuse(why)),
                 Err(Undispatched::Paused) => {
                     self.until_resumed(key).await.map_err(refuse)?;

@@ -12,6 +12,19 @@ pub struct StopPlan {
     pub kill_wait: Duration,
 }
 
+/// 挂起态进程组的停止收束双策略（票 174 硬化 #4）：
+/// POSIX 上被 `SIGSTOP` 冻结的进程不会响应 `SIGTERM`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SuspendedStopPolicy {
+    /// 未挂起或常规收束：先 `SIGTERM` 宽限期，再 `SIGKILL`。
+    #[default]
+    Normal,
+    /// 可安全协作退出的非写保护挂起进程：同一核身代次下先发 `SIGTERM` 再仅为收束附发 `SIGCONT`，宽限到期升 `SIGKILL`。
+    CooperativeResume,
+    /// 必须阻止 writer 再写盘的挂起写入进程：同一核身代次下直接发 `SIGKILL` 强制收束（绝不发 `SIGCONT`），如实标 `forced: true`。
+    ForceKill,
+}
+
 /// 组号（组长 pid）为什么还属于要收束的那个组。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leader {
@@ -62,9 +75,46 @@ pub async fn stop_group(
     leader: Leader,
     plan: StopPlan,
 ) -> GroupStop {
-    match stop_within(platform, group, leader, plan).await {
+    stop_group_with_policy(platform, group, leader, plan, SuspendedStopPolicy::Normal).await
+}
+
+/// 按给定挂起收束策略收束进程组（票 174）。
+pub async fn stop_group_with_policy(
+    platform: &impl Platform,
+    group: u32,
+    leader: Leader,
+    plan: StopPlan,
+    policy: SuspendedStopPolicy,
+) -> GroupStop {
+    match stop_within(platform, group, leader, plan, policy).await {
         Ok(stopped) | Err(stopped) => stopped,
     }
+}
+
+/// 仅对经 `(pid, started_micros)` 或未退出自有子进程核实的已声明进程组发信号（票 174 `SIGSTOP`/`SIGCONT`）。
+/// 组长身份不符或已退出时返回 `Ok(false)` 且绝不发信号。
+pub fn signal_verified_group(
+    platform: &impl Platform,
+    group: u32,
+    leader: Leader,
+    sig: GroupSignal,
+) -> io::Result<bool> {
+    match leader {
+        Leader::Recorded(recorded) => {
+            let Some(now) = platform.running_process(recorded.pid)? else {
+                return Ok(false);
+            };
+            if now.identity != recorded || now.group != group {
+                return Ok(false);
+            }
+        }
+        Leader::Owned => {
+            if platform.child_exited(group)? || platform.running_process(group)?.is_none() {
+                return Ok(false);
+            }
+        }
+    }
+    platform.signal_process_group(group, sig)
 }
 
 /// 收束一个会话（票 64）：交互 shell 的作业控制把作业放进各自的进程组，组长的进程组收束之后它们仍可能在运行。
@@ -72,7 +122,17 @@ pub async fn stop_group(
 /// 进程或 `kill_wait` 到期。只向此刻仍列在该会话里的进程发信号；成员无法查看时无法确认。再次 `setsid` 脱离会话的
 /// 进程不在范围内。
 pub async fn stop_session(platform: &impl Platform, session: u32, plan: StopPlan) -> GroupStop {
-    match session_within(platform, session, plan).await {
+    stop_session_with_policy(platform, session, plan, SuspendedStopPolicy::Normal).await
+}
+
+/// 按给定挂起收束策略收束会话（票 174）。
+pub async fn stop_session_with_policy(
+    platform: &impl Platform,
+    session: u32,
+    plan: StopPlan,
+    policy: SuspendedStopPolicy,
+) -> GroupStop {
+    match session_within(platform, session, plan, policy).await {
         Ok(stopped) | Err(stopped) => stopped,
     }
 }
@@ -81,10 +141,11 @@ async fn session_within(
     platform: &impl Platform,
     session: u32,
     plan: StopPlan,
+    policy: SuspendedStopPolicy,
 ) -> Result<GroupStop, GroupStop> {
     let running = || session_running(platform, session);
     let send = |signal| signal_session(platform, session, signal);
-    stopped_within(&running, &send, plan).await
+    stopped_within(&running, &send, plan, policy).await
 }
 
 fn session_running(platform: &impl Platform, session: u32) -> Result<Vec<u32>, GroupStop> {
@@ -111,10 +172,11 @@ async fn stop_within(
     group: u32,
     leader: Leader,
     plan: StopPlan,
+    policy: SuspendedStopPolicy,
 ) -> Result<GroupStop, GroupStop> {
     let running = || running_or_unconfirmed(platform, group);
     let send = |what| signal(platform, group, leader, what);
-    stopped_within(&running, &send, plan).await
+    stopped_within(&running, &send, plan, policy).await
 }
 
 /// 收束一个范围（进程组或会话）：`running` 列出此刻运行中的成员，`send` 向它们发信号。
@@ -122,24 +184,43 @@ async fn stopped_within(
     running: &impl Fn() -> Result<Vec<u32>, GroupStop>,
     send: &impl Fn(GroupSignal) -> Result<(), GroupStop>,
     plan: StopPlan,
+    policy: SuspendedStopPolicy,
 ) -> Result<GroupStop, GroupStop> {
-    if running()?.is_empty() || cooperated(running, send, plan.grace).await? {
+    if running()?.is_empty() {
         return Ok(GroupStop::Collected { forced: false });
     }
-    forced(running, send, plan.kill_wait).await
+    match policy {
+        SuspendedStopPolicy::ForceKill => forced(running, send, plan.kill_wait).await,
+        SuspendedStopPolicy::Normal => {
+            if cooperated(running, send, plan.grace, false).await? {
+                return Ok(GroupStop::Collected { forced: false });
+            }
+            forced(running, send, plan.kill_wait).await
+        }
+        SuspendedStopPolicy::CooperativeResume => {
+            if cooperated(running, send, plan.grace, true).await? {
+                return Ok(GroupStop::Collected { forced: false });
+            }
+            forced(running, send, plan.kill_wait).await
+        }
+    }
 }
 
 /// 请成员协作退出，宽限期内已没有运行中的成员即为 true。没有宽限期时不请求（例如命令已自行结束、残留的成员
-/// 不再等待），直接强制终止。
+/// 不再等待），直接强制终止。`resume_for_collection` 为 true 时在同一次核身代次下先发 `SIGTERM` 再仅为收束附发 `SIGCONT`。
 async fn cooperated(
     running: &impl Fn() -> Result<Vec<u32>, GroupStop>,
     send: &impl Fn(GroupSignal) -> Result<(), GroupStop>,
     grace: Duration,
+    resume_for_collection: bool,
 ) -> Result<bool, GroupStop> {
     if grace.is_zero() {
         return Ok(false);
     }
     send(GroupSignal::Terminate)?;
+    if resume_for_collection {
+        send(GroupSignal::Resume)?;
+    }
     let grace_ends = tokio::time::Instant::now() + grace;
     while tokio::time::Instant::now() < grace_ends {
         wait_to_poll(GRACE_POLL, grace_ends).await;
@@ -1221,7 +1302,9 @@ mod tests {
                 Ok(())
             };
             let started = tokio::time::Instant::now();
-            let stopped = cooperated(&running, &send, BRIEF.grace).await.unwrap_err();
+            let stopped = cooperated(&running, &send, BRIEF.grace, false)
+                .await
+                .unwrap_err();
 
             assert!(
                 matches!(
@@ -1237,5 +1320,90 @@ mod tests {
             assert_eq!(started.elapsed(), GRACE_POLL);
             assert_eq!(*signals.borrow(), vec![GroupSignal::Terminate]);
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn suspended_cooperative_resume_sends_term_then_resume_and_escalates_to_kill() {
+        let mut platform = Stubborn::running();
+        platform.exit_on = Some(GroupSignal::Kill);
+        let started = tokio::time::Instant::now();
+
+        let stopped = stop_group_with_policy(
+            &platform,
+            42,
+            Leader::Owned,
+            BRIEF,
+            SuspendedStopPolicy::CooperativeResume,
+        )
+        .await;
+
+        assert_eq!(stopped, GroupStop::Collected { forced: true });
+        assert_eq!(started.elapsed(), BRIEF.grace + KILL_POLL);
+        assert_eq!(
+            *platform.signals.borrow(),
+            vec![
+                GroupSignal::Terminate,
+                GroupSignal::Resume,
+                GroupSignal::Kill
+            ],
+            "CooperativeResume must send SIGTERM before SIGCONT and escalate to SIGKILL after grace"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn suspended_force_kill_sends_only_kill_with_zero_resume_and_zero_grace() {
+        let mut platform = Stubborn::running();
+        platform.exit_on = Some(GroupSignal::Kill);
+        let started = tokio::time::Instant::now();
+
+        let stopped = stop_group_with_policy(
+            &platform,
+            42,
+            Leader::Owned,
+            BRIEF,
+            SuspendedStopPolicy::ForceKill,
+        )
+        .await;
+
+        assert_eq!(stopped, GroupStop::Collected { forced: true });
+        assert_eq!(started.elapsed(), KILL_POLL);
+        assert_eq!(
+            *platform.signals.borrow(),
+            vec![GroupSignal::Kill],
+            "ForceKill must send ONLY SIGKILL (no SIGTERM, no SIGCONT)"
+        );
+    }
+
+    #[test]
+    fn owned_leader_signal_requires_child_alive_and_process_present() {
+        let mut exited_zombie = Stubborn::running();
+        exited_zombie.recorded_leader = Some(ProcessIdentity {
+            pid: 42,
+            started_micros: 1,
+        });
+        exited_zombie.leader_exit = Ok(true);
+        assert!(
+            !signal_verified_group(&exited_zombie, 42, Leader::Owned, GroupSignal::Suspend)
+                .unwrap()
+        );
+        assert!(exited_zombie.signals.borrow().is_empty());
+
+        let mut missing_process = Stubborn::running();
+        missing_process.recorded_leader = None;
+        missing_process.leader_exit = Ok(false);
+        assert!(
+            !signal_verified_group(&missing_process, 42, Leader::Owned, GroupSignal::Suspend)
+                .unwrap()
+        );
+        assert!(missing_process.signals.borrow().is_empty());
+
+        let mut alive = Stubborn::running();
+        alive.recorded_leader = Some(ProcessIdentity {
+            pid: 42,
+            started_micros: 1,
+        });
+        alive.leader_exit = Ok(false);
+        assert!(signal_verified_group(&alive, 42, Leader::Owned, GroupSignal::Suspend).unwrap());
+        assert_eq!(*alive.signals.borrow(), vec![GroupSignal::Suspend]);
     }
 }

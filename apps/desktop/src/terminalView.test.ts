@@ -40,6 +40,7 @@ const instance = (over: Partial<TerminalInstanceView> = {}): TerminalInstanceVie
   state: { state: 'running' },
   startedAt: 0,
   leader: 4242,
+  suspendedAt: null,
   stopRequestedAt: null,
   stopReason: null,
   endedAt: null,
@@ -69,7 +70,16 @@ test('a user-confirmed lost job releases only its Workspace write hold and keeps
   const view = ended(
     { state: 'lost', detail: '原结局未知' },
     {
-      owner: { kind: 'job', jobId: 'j1', sourceRunId: 'r1', handedOverAt: 2, access: [] },
+      owner: {
+        kind: 'job',
+        jobId: 'j1',
+        sourceRunId: 'r1',
+        handedOverAt: 2,
+        access: [],
+        readOnlyVerified: false,
+        grantExpiresAt: null,
+        currentInstance: true,
+      },
       collection: { state: 'pending', running: [], detail: '身份不明' },
       userRelease: { confirmedAt: 20, note: '人工已确认停止', applies: true },
     },
@@ -145,6 +155,10 @@ test('input and stop go only to a running instance; a restart waits until the ol
     restart: true,
     browser: false,
     keep: false,
+    promote: true,
+    suspend: true,
+    resume: false,
+    restartJob: false,
   });
   assert.deepEqual(terminalControls(terminal({ stopRequestedAt: 3, stopReason: 'x' })), {
     input: true,
@@ -152,6 +166,10 @@ test('input and stop go only to a running instance; a restart waits until the ol
     restart: false,
     browser: false,
     keep: false,
+    promote: false,
+    suspend: false,
+    resume: false,
+    restartJob: false,
   });
   assert.deepEqual(terminalControls(ended({ state: 'exited', exit: { kind: 'code', code: 0 } })), {
     input: false,
@@ -159,6 +177,10 @@ test('input and stop go only to a running instance; a restart waits until the ol
     restart: true,
     browser: false,
     keep: false,
+    promote: false,
+    suspend: false,
+    resume: false,
+    restartJob: false,
   });
   const unsettled = ended(
     { state: 'exited', exit: { kind: 'code', code: 0 } },
@@ -170,6 +192,10 @@ test('input and stop go only to a running instance; a restart waits until the ol
     restart: false,
     browser: false,
     keep: false,
+    promote: false,
+    suspend: false,
+    resume: false,
+    restartJob: false,
   });
   assert.deepEqual(terminalControls(ended({ state: 'lost', detail: 'x' }, { collection: null })), {
     input: false,
@@ -177,6 +203,10 @@ test('input and stop go only to a running instance; a restart waits until the ol
     restart: false,
     browser: false,
     keep: false,
+    promote: false,
+    suspend: false,
+    resume: false,
+    restartJob: false,
   });
 });
 
@@ -581,6 +611,9 @@ const job = (over: Partial<TerminalInstanceView> = {}) =>
         { path: 'localhost:5173', action: 'listen', source: { kind: 'job', jobId: 'job-3' } },
         { path: '/data', action: 'read', source: { kind: 'rule', ruleId: 4, ruleVersion: 2 } },
       ],
+      readOnlyVerified: false,
+      grantExpiresAt: null,
+      currentInstance: true,
     },
     ...over,
   });
@@ -949,4 +982,116 @@ test('票 147: terminals group by Workspace, mark removed Workspaces without res
   assert.equal(states.at(-1)?.otherProjectIds?.has('s-other'), true);
   await panel.stop('i-other');
   assert.ok(d.calls.includes('stop i-other'));
+});
+
+test('票 174: suspended process group, user-promoted read-only job, and explicit job restart controls', async () => {
+  const suspended = terminal({ suspendedAt: 1234 });
+  const susStatus = terminalStatus(suspended);
+  assert.equal(susStatus.label, '进程组已挂起');
+  assert.match(susStatus.detail, /保留既有资源与写锁/);
+  assert.match(susStatus.detail, /与 Agent 暂停不同/);
+  const susControls = terminalControls(suspended);
+  assert.equal(susControls.suspend, false);
+  assert.equal(susControls.resume, true);
+  assert.equal(susControls.stop, true);
+
+  const userRoJob = terminal({
+    owner: {
+      kind: 'job',
+      jobId: 'job-ro',
+      sourceRunId: null,
+      handedOverAt: 55,
+      access: [],
+      readOnlyVerified: true,
+      grantExpiresAt: 99999,
+      currentInstance: true,
+    },
+  });
+  assert.match(jobStatus(userRoJob)?.detail ?? '', /由用户受管终端转为独立后台作业/);
+  assert.match(jobStatus(userRoJob)?.detail ?? '', /已核实只读（不占 Workspace 写入归属）/);
+  assert.equal(terminalControls(userRoJob).restartJob, false, 'running job cannot restart until settled');
+
+  const settledJob = ended({ state: 'exited', exit: { kind: 'code', code: 0 } }, { owner: userRoJob.instance.owner });
+  assert.equal(terminalControls(settledJob).restartJob, true, 'settled current job can restart by job grant');
+  assert.equal(terminalControls(settledJob).restart, false, 'plain user restart remains disabled for job');
+
+  const historicalJob = ended(
+    { state: 'exited', exit: { kind: 'code', code: 0 } },
+    {
+      owner: {
+        kind: 'job',
+        jobId: 'job-ro',
+        sourceRunId: null,
+        handedOverAt: 55,
+        access: [],
+        readOnlyVerified: true,
+        grantExpiresAt: null,
+        currentInstance: false,
+      },
+    },
+  );
+  assert.equal(terminalControls(historicalJob).restartJob, false, 'historical old job instance cannot restart');
+  assert.match(jobStatus(historicalJob)?.detail ?? '', /历史旧实例/);
+
+  const removedWorkspaceJob = { ...settledJob, workspaceRemoved: true };
+  assert.equal(terminalControls(removedWorkspaceJob).restartJob, false, 'removed workspace blocks job restart');
+
+  const releasedJob = ended(
+    { state: 'exited', exit: { kind: 'code', code: 0 } },
+    {
+      owner: userRoJob.instance.owner,
+      userRelease: {
+        applies: true,
+        confirmedAt: 99,
+        note: '用户已释放',
+      },
+    },
+  );
+  assert.equal(terminalControls(releasedJob).restartJob, false, 'user-released job cannot restart');
+
+  const startFailedJob = ended(
+    { state: 'startFailed', detail: 'exec failed' },
+    { owner: userRoJob.instance.owner, collection: null },
+  );
+  assert.equal(terminalControls(startFailedJob).restartJob, true, 'startFailed current job can restart cleanly');
+
+  const panelCalls: string[] = [];
+  const d = deps({
+    promote: async (id) => {
+      panelCalls.push(`promote ${id}`);
+      return userRoJob;
+    },
+    suspend: async (id) => {
+      panelCalls.push(`suspend ${id}`);
+      return { kind: 'accepted' };
+    },
+    resume: async (id) => {
+      panelCalls.push(`resume ${id}`);
+      return { kind: 'accepted' };
+    },
+    restartJob: async (jobId) => {
+      panelCalls.push(`restartJob ${jobId}`);
+      return userRoJob;
+    },
+  });
+  const panel = followTerminals(
+    d,
+    () => {},
+    (e) => assert.fail(String(e)),
+  );
+  await panel.promote('i1');
+  await panel.suspend('i1');
+  await panel.resume('i1');
+  await panel.restartJob('job-ro', undefined);
+  assert.deepEqual(panelCalls, ['promote i1', 'suspend i1', 'resume i1', 'restartJob job-ro']);
+
+  // Verify UI contract buttons & accessible Chinese labels in TerminalPanel and ChatTurnControls.
+  const termPanelSrc = readFileSync(new URL('./TerminalPanel.tsx', import.meta.url), 'utf8');
+  assert.match(termPanelSrc, /aria-label="转为后台作业"/);
+  assert.match(termPanelSrc, /挂起进程组/);
+  assert.match(termPanelSrc, /继续进程组/);
+  assert.match(termPanelSrc, /aria-label="按作业授权重启"/);
+  const turnControlsSrc = readFileSync(new URL('./chat/ChatTurnControls.tsx', import.meta.url), 'utf8');
+  assert.match(turnControlsSrc, /aria-label="停止当前任务"/);
+  assert.match(turnControlsSrc, /aria-label="停止任务及全部关联后台资源"/);
 });

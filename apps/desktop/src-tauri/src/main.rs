@@ -79,9 +79,9 @@ use durio_protocol::app::{
     SaveGlobalInstructionsOutcome, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
     SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored, StartupProgress,
     StartupReport, StopAnswer, StorageFullSnapshot, StorageUsage, StoreIntegrityReport,
-    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport,
-    TurnSubmission, WatchState, Workspace, WorkspaceInstructionsView, WorkspaceRules,
-    WorkspaceView,
+    TaskStopReport, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView,
+    TraceErasure, TraceExport, TurnSubmission, WatchState, Workspace, WorkspaceInstructionsView,
+    WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::clone::{
     CancelCloneOutcome, CloneGitReadiness, CloneOperationView, ClonePlacement, CloneRequest,
@@ -1495,6 +1495,16 @@ fn stop_run(host: State<'_, Host>, run_id: String) -> Result<StopAnswer, String>
     host.runs.stop_run(&run_id)
 }
 
+/// 票 174：任务级停止，逐项停止该 Task 的活跃／暂停 Run 并取消排队项，按需连带停止关联后台作业。
+#[tauri::command]
+fn stop_task(
+    host: State<'_, Host>,
+    task_id: String,
+    include_background_jobs: bool,
+) -> Result<TaskStopReport, String> {
+    host.runs.stop_task(&task_id, include_background_jobs)
+}
+
 #[tauri::command]
 fn revoke_approval(host: State<'_, Host>, approval_id: String) -> Result<ApprovalAnswer, String> {
     host.runs.revoke_approval(&approval_id)
@@ -1553,6 +1563,39 @@ fn resize_terminal(host: State<'_, Host>, instance_id: String, size: TermSize) -
 #[tauri::command]
 fn stop_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
     host.terminals.stop(&instance_id)
+}
+
+/// 挂起当前仍在运行终端／后台作业的已声明进程组（`SIGSTOP`，保持既有资源与写锁，票 174）。
+#[tauri::command]
+fn suspend_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
+    host.terminals.suspend(&instance_id)
+}
+
+/// 继续已挂起终端／后台作业的进程组（`SIGCONT`，票 174）。
+#[tauri::command]
+fn resume_terminal(host: State<'_, Host>, instance_id: String) -> TerminalAnswer {
+    host.terminals.resume(&instance_id)
+}
+
+/// 把用户受管长命令终端原地提升为独立后台作业（`source_run_id = NULL`，票 174）。
+#[tauri::command]
+fn promote_terminal_to_job(
+    host: State<'_, Host>,
+    instance_id: String,
+    grant_expires_at: Option<i64>,
+) -> Result<TerminalView, String> {
+    host.terminals
+        .promote_to_job(&instance_id, grant_expires_at)
+}
+
+/// 按持久化独立作业授权显式重启已收束的后台作业（新建专属监督器与实例，保留历史旧实例，票 174）。
+#[tauri::command]
+async fn restart_background_job(
+    host: State<'_, Host>,
+    job_id: String,
+    size: Option<TermSize>,
+) -> Result<TerminalView, String> {
+    host.terminals.restart_background_job(&job_id, size).await
 }
 
 /// 把 Run 的开发服务器保留为 Background Job（票 66）：只在来源 Run 仍在执行时成立。
@@ -2173,6 +2216,7 @@ fn main() {
             resume_run,
             workspace_rules,
             stop_run,
+            stop_task,
             revoke_approval,
             remove_workspace_rule,
             enable_workspace_rule,
@@ -2181,6 +2225,10 @@ fn main() {
             terminal_input,
             resize_terminal,
             stop_terminal,
+            suspend_terminal,
+            resume_terminal,
+            promote_terminal_to_job,
+            restart_background_job,
             open_service,
             keep_service,
             list_terminals,

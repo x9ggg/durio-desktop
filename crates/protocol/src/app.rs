@@ -2712,6 +2712,54 @@ pub enum StopAnswer {
     Ended { run: RunSummary },
 }
 
+/// 任务级停止中单个条目的资源类别（票 174）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TaskStopItemKind {
+    Run,
+    QueuedRun,
+    UnsettledProcess,
+    BackgroundJob,
+}
+
+/// 任务级停止逐项报告中的单条结果（票 174；遵循「结果如实列出被跳过的对象」）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskStopItem {
+    pub kind: TaskStopItemKind,
+    pub id: String,
+    pub label: String,
+    pub reason: String,
+}
+
+/// 与该 Task 关联的独立后台作业摘要（票 174：`include_background_jobs == false` 时单列清单）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AssociatedBackgroundJob {
+    pub job_id: String,
+    pub instance_id: String,
+    pub session_id: String,
+    pub command: String,
+    pub workspace_label: String,
+    pub state: String,
+    pub read_only_verified: bool,
+}
+
+/// `stop_task(task_id, include_background_jobs)` 的结构化逐项报告（票 174）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskStopReport {
+    pub task_id: String,
+    pub include_background_jobs: bool,
+    pub stopped: Vec<TaskStopItem>,
+    pub stopping: Vec<TaskStopItem>,
+    pub cancelled_queued: Vec<TaskStopItem>,
+    pub pending_unsettled: Vec<TaskStopItem>,
+    pub skipped: Vec<TaskStopItem>,
+    pub failed: Vec<TaskStopItem>,
+    pub associated_background_jobs: Vec<AssociatedBackgroundJob>,
+}
+
 /// Run 的暂停（票 58、票 10「暂停、停止与控制范围」、票 172）。暂停只是不再开启新步骤：到达安全边界并结算批次后释放
 /// 裸 `WriteLease`（有未收束进程、活跃服务／作业或结算失败时保留并注明原因），不表示 Run 已结束或资源已停止。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

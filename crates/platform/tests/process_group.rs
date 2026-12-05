@@ -381,3 +381,252 @@ async fn a_recorded_leader_that_is_not_the_same_process_any_more_is_never_signal
     assert_eq!(same, GroupStop::Collected { forced: false });
     child.wait().await.unwrap();
 }
+
+async fn wait_for_file(path: &std::path::Path) {
+    for _ in 0..200 {
+        if path.exists() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("marker file never appeared: {}", path.display());
+}
+
+#[tokio::test]
+async fn suspended_non_writer_stops_cooperatively_via_term_and_cont_without_forced_kill() {
+    use durio_platform::{SuspendedStopPolicy, signal_verified_group, stop_group_with_policy};
+
+    let dir = tempfile::tempdir().unwrap();
+    let ready = dir.path().join("ready");
+    let handled = dir.path().join("handled");
+    let script = format!(
+        "trap 'printf term-handled > \"{}\"; exit 0' TERM; printf ok > \"{}\"; while :; do sleep 0.05; done",
+        handled.display(),
+        ready.display()
+    );
+    let (mut child, pid) = spawn_group(&script);
+    let platform = durio_platform::current();
+    wait_for_file(&ready).await;
+    let actual = platform.running_process(pid).unwrap().unwrap().identity;
+
+    assert!(
+        signal_verified_group(
+            &platform,
+            pid,
+            Leader::Recorded(actual),
+            GroupSignal::Suspend
+        )
+        .unwrap()
+    );
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    assert!(
+        platform.running_process(pid).unwrap().is_some(),
+        "SIGSTOP'd process is still observed as alive on macOS"
+    );
+
+    let stopped = stop_group_with_policy(
+        &platform,
+        pid,
+        Leader::Recorded(actual),
+        QUICK,
+        SuspendedStopPolicy::CooperativeResume,
+    )
+    .await;
+    let status = child.wait().await.unwrap();
+
+    assert_eq!(
+        stopped,
+        GroupStop::Collected { forced: false },
+        "suspended non-writer must stop cooperatively via SIGTERM + SIGCONT without escalating to SIGKILL"
+    );
+    assert!(status.success(), "TERM trap should exit 0: {status:?}");
+    assert_eq!(
+        std::fs::read_to_string(&handled).unwrap_or_default(),
+        "term-handled"
+    );
+}
+
+#[tokio::test]
+async fn suspended_writer_stops_immediately_with_forced_kill_and_zero_extra_writes() {
+    use durio_platform::{SuspendedStopPolicy, signal_verified_group, stop_group_with_policy};
+
+    let dir = tempfile::tempdir().unwrap();
+    let ready = dir.path().join("ready");
+    let log = dir.path().join("writes.log");
+    let leaked = dir.path().join("leaked");
+    let script = format!(
+        "trap 'printf leaked > \"{}\"; exit 0' TERM; printf ok > \"{}\"; while :; do printf x >> \"{}\"; sleep 0.02; done",
+        leaked.display(),
+        ready.display(),
+        log.display()
+    );
+    let (mut child, pid) = spawn_group(&script);
+    let platform = durio_platform::current();
+    wait_for_file(&ready).await;
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    let actual = platform.running_process(pid).unwrap().unwrap().identity;
+
+    assert!(
+        signal_verified_group(
+            &platform,
+            pid,
+            Leader::Recorded(actual),
+            GroupSignal::Suspend
+        )
+        .unwrap()
+    );
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let before = std::fs::read(&log).unwrap_or_default();
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    assert_eq!(
+        std::fs::read(&log).unwrap_or_default(),
+        before,
+        "process must not write while suspended"
+    );
+
+    let started = tokio::time::Instant::now();
+    let stopped = stop_group_with_policy(
+        &platform,
+        pid,
+        Leader::Recorded(actual),
+        QUICK,
+        SuspendedStopPolicy::ForceKill,
+    )
+    .await;
+    let elapsed = started.elapsed();
+    let status = child.wait().await.unwrap();
+
+    assert_eq!(
+        stopped,
+        GroupStop::Collected { forced: true },
+        "suspended writer must be collected via direct SIGKILL with forced: true"
+    );
+    assert!(
+        elapsed < QUICK.grace,
+        "ForceKill must skip cooperative grace ({elapsed:?} >= {:?})",
+        QUICK.grace
+    );
+    assert_eq!(
+        platform.exit_cause(status),
+        durio_platform::ExitCause::Signal(9)
+    );
+    assert!(
+        !leaked.exists(),
+        "ForceKill must never send SIGCONT or let TERM handler run"
+    );
+    assert_eq!(
+        std::fs::read(&log).unwrap_or_default(),
+        before,
+        "suspended writer must perform zero extra disk writes on stop"
+    );
+}
+
+#[tokio::test]
+async fn signal_verified_group_refuses_wrong_identity_and_suspends_resumes_real_group() {
+    use durio_platform::signal_verified_group;
+
+    let dir = tempfile::tempdir().unwrap();
+    let ready = dir.path().join("ready");
+    let log = dir.path().join("ticks.log");
+    let script = format!(
+        "printf ok > \"{}\"; while :; do printf t >> \"{}\"; sleep 0.02; done",
+        ready.display(),
+        log.display()
+    );
+    let (mut child, pid) = spawn_group(&script);
+    let platform = durio_platform::current();
+    wait_for_file(&ready).await;
+    let actual = platform.running_process(pid).unwrap().unwrap().identity;
+    let wrong = ProcessIdentity {
+        started_micros: actual.started_micros + 1,
+        ..actual
+    };
+
+    assert!(
+        !signal_verified_group(
+            &platform,
+            pid,
+            Leader::Recorded(wrong),
+            GroupSignal::Suspend
+        )
+        .unwrap(),
+        "wrong identity must never be signalled"
+    );
+    assert!(
+        signal_verified_group(
+            &platform,
+            pid,
+            Leader::Recorded(actual),
+            GroupSignal::Suspend
+        )
+        .unwrap()
+    );
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let paused_len = std::fs::read(&log).unwrap_or_default().len();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        std::fs::read(&log).unwrap_or_default().len(),
+        paused_len,
+        "suspended group stopped ticking"
+    );
+
+    assert!(
+        signal_verified_group(
+            &platform,
+            pid,
+            Leader::Recorded(actual),
+            GroupSignal::Resume
+        )
+        .unwrap()
+    );
+    let mut grew = false;
+    for _ in 0..50 {
+        if std::fs::read(&log).unwrap_or_default().len() > paused_len {
+            grew = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(grew, "resumed group continued writing");
+
+    let stopped = stop_group(&platform, pid, Leader::Owned, QUICK).await;
+    assert!(matches!(stopped, GroupStop::Collected { .. }));
+    child.wait().await.unwrap();
+}
+
+#[tokio::test]
+async fn child_exited_and_wait_child_exited_ignore_sigstop_until_real_exit() {
+    let (mut child, pid) = spawn_group("sleep 30");
+    let platform = durio_platform::current();
+    let waiter =
+        tokio::task::spawn_blocking(move || durio_platform::current().wait_child_exited(pid));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+
+    assert!(
+        platform
+            .signal_process_group(pid, GroupSignal::Suspend)
+            .unwrap()
+    );
+    tokio::time::sleep(Duration::from_millis(120)).await;
+    assert!(
+        !platform.child_exited(pid).unwrap(),
+        "SIGSTOP must NEVER be misclassified as child_exited"
+    );
+    assert!(
+        !waiter.is_finished(),
+        "wait_child_exited must NOT wake up on SIGSTOP"
+    );
+
+    assert!(
+        platform
+            .signal_process_group(pid, GroupSignal::Kill)
+            .unwrap()
+    );
+    tokio::time::timeout(Duration::from_secs(2), waiter)
+        .await
+        .expect("wait_child_exited finishes once process actually exits")
+        .unwrap()
+        .unwrap();
+    assert!(platform.child_exited(pid).unwrap());
+    child.wait().await.unwrap();
+}

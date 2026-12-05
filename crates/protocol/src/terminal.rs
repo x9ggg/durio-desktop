@@ -44,6 +44,11 @@ pub struct StartTerminal {
     /// 开发服务器（票 65）：用户为它指定的 loopback 端口。宿主只给每个实例这一个端口的本机监听例外（入站，至
     /// 该实例结束），并核对就绪；端口已被其他进程占用时不启动。普通终端为 None。
     pub service_port: Option<std::num::NonZeroU16>,
+    /// 以只读 Workspace 边界启动（票 174 P0-7）：为 `Some(true)` 时将目标 Workspace 根置于 `grant.read_only`
+    /// 而非 `grant.read_write`，且不附加可写 Workspace 规则；默认为可写（`None` / `Some(false)`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub read_only: Option<bool>,
 }
 
 /// 一个 Terminal Session 与它最近的进程实例。
@@ -110,6 +115,10 @@ pub struct TerminalInstanceView {
     pub started_at: i64,
     /// 进程组的组长（命令进程启动后才有）。
     pub leader: Option<u32>,
+    /// 进程组处于挂起态时的挂起时刻（毫秒；未挂起或已结束时为 None，票 174）。
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub suspended_at: Option<i64>,
     #[ts(type = "number | null")]
     pub stop_requested_at: Option<i64>,
     /// 宿主为何要求停止（用户停止、重启、授权撤销）。
@@ -146,8 +155,8 @@ pub enum InstanceOwner {
     },
     Job {
         job_id: String,
-        /// 接管自哪个 Run（Agent 经 `dev_server` 启动它的那个）。
-        source_run_id: String,
+        /// 接管自哪个 Run（Agent 经 `dev_server` 启动）；由用户受管终端转为后台作业时为 None（票 174）。
+        source_run_id: Option<String>,
         #[ts(type = "number")]
         handed_over_at: i64,
         /// 作业自己的授权中默认范围之外的部分及来源：来源 Run 的批准改由作业授权（[`AccessSource::Job`]），
@@ -155,7 +164,22 @@ pub enum InstanceOwner {
         ///
         /// [`AccessSource::Job`]: crate::app::AccessSource::Job
         access: Vec<GrantedAccess>,
+        /// 仅当启动 Seatbelt profile 可证明对目标 Workspace 只读（且与共享 Git 元数据不重叠）时为 true；
+        /// 历史记录或无法证明者一律为 false（按可写处理；票 174 P0-7）。
+        #[serde(default)]
+        read_only_verified: bool,
+        /// 独立作业授权到期时刻（毫秒）；无期限时为 None（票 174／176）。
+        #[serde(default)]
+        #[ts(type = "number | null")]
+        grant_expires_at: Option<i64>,
+        /// 是否为该作业当前的活跃指针实例；按授权重启后的历史旧实例为 false（票 174 1:N）。
+        #[serde(default = "default_true")]
+        current_instance: bool,
     },
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
+import { PROTOCOL_VERSION } from '../../packages/protocol/src/index.ts';
 import { buildGateway } from './gatewayBundle.ts';
 import { startFakeModel } from '../fake-upstream/fake-model.mjs';
 
@@ -43,7 +44,7 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
           const frame = JSON.parse(line);
           if (frame.type === 'hello') {
             accept(frame);
-            send({ type: 'welcome', protocolVersion: 16, gatewayInstanceId: 'bundled-gateway' });
+            send({ type: 'welcome', protocolVersion: PROTOCOL_VERSION, gatewayInstanceId: 'bundled-gateway' });
             send({
               type: 'startRun',
               runId: 'synthetic-bundle-run',
@@ -95,7 +96,7 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
     ]);
     assert.deepEqual(frame, {
       type: 'hello',
-      protocolVersion: 16,
+      protocolVersion: PROTOCOL_VERSION,
       gatewayInstanceId: 'bundled-gateway',
       token: 'synthetic-token',
       nodeVersion: process.version,

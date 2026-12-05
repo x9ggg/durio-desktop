@@ -312,6 +312,42 @@ impl WriteCoordinator {
             || queue.waiting.values().any(|other| scope.overlaps(other))
     }
 
+    /// 原子非阻塞获取单个写入归属（票 174）：仅当 `held` 与 `waiting` 均无重叠范围时立即取得，绝不插队也不阻塞。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn try_acquire_immediate(self: &Arc<Self>, scope: WriteScope) -> Option<WriteLease> {
+        self.try_acquire_all_immediate(vec![scope])
+            .and_then(|mut leases| leases.pop())
+    }
+
+    /// 原子非阻塞获取一组写入归属（票 174：可写后台作业同时覆盖 Workspace 根、额外写路径与共享 Git 根）。
+    /// 任一范围与当前 `held` 或 `waiting` 重叠时整体拒绝、不留下任何部分占用。
+    pub fn try_acquire_all_immediate(
+        self: &Arc<Self>,
+        scopes: Vec<WriteScope>,
+    ) -> Option<Vec<WriteLease>> {
+        if scopes.is_empty() {
+            return Some(Vec::new());
+        }
+        let mut queue = unpoisoned(&self.queue);
+        let conflicted = scopes.iter().any(|scope| {
+            queue.held.values().any(|other| scope.overlaps(other))
+                || queue.waiting.values().any(|other| scope.overlaps(other))
+        });
+        if conflicted {
+            return None;
+        }
+        let mut leases = Vec::with_capacity(scopes.len());
+        for scope in scopes {
+            let id = queue.next_id();
+            queue.held.insert(id, scope);
+            leases.push(WriteLease {
+                coordinator: self.clone(),
+                id,
+            });
+        }
+        Some(leases)
+    }
+
     /// 用户磁盘操作在阻塞线程取得。与其他用户操作并行，仅等待已申请的重叠基线扫描。
     pub(crate) fn publish(self: &Arc<Self>, scope: WriteScope) -> DiskPhaseLease {
         let mut queue = unpoisoned(&self.queue);

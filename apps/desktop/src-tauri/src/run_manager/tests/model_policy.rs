@@ -207,6 +207,7 @@ async fn a_revision_saved_while_a_run_is_in_flight_is_used_by_later_runs_and_not
 
     assert_eq!(fx.upstream.release().await, 1);
     let held = fx.finished(&first.id).await;
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let later = fx.start("say hello");
     let fresh = fx.finished(&later.id).await;
 

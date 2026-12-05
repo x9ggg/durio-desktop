@@ -618,11 +618,13 @@ impl Host {
             toolchain.clone(),
         ));
         let prices = Arc::new(Prices::new(store.clone()));
+        let writes = crate::write_lease::WriteCoordinator::new();
         let terminals = Terminals::new(TerminalDeps {
             store: store.clone(),
             supervisors: supervisors.clone(),
             toolchain: toolchain.clone(),
             workbench: workbench.clone(),
+            writes: writes.clone(),
             notify: notify.clone(),
             open_url: Arc::new(|url| {
                 durio_platform::current().open_externally(std::path::Path::new(url), false)
@@ -652,6 +654,7 @@ impl Host {
             blobs: blobs.clone(),
             supervisors: supervisors.clone(),
             toolchain: toolchain.clone(),
+            writes: writes.clone(),
             buffers: buffers.clone(),
             terminals: terminals.clone(),
             model,
@@ -666,7 +669,6 @@ impl Host {
             Ok(runs) => runs,
             Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
-        let writes = runs.writes();
         let project = Arc::new(ProjectFiles::new(
             workbench.clone(),
             writes.clone(),

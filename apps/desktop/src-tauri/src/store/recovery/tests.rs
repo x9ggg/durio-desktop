@@ -236,13 +236,21 @@ fn instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_j
     terminal(&mut fx, "s-user", "i-user", None);
     terminal(&mut fx, "s-run", "i-run", Some("r1"));
     terminal(&mut fx, "s-job", "i-job", Some("r0"));
+    let ws_id = fx.workspace_id.clone();
     fx.store
         .hand_over_instance(&NewJob {
             id: "j1",
+            grant_id: "grant-j1",
             instance_id: "i-job",
-            source_run_id: "r0",
+            source_run_id: Some("r0"),
+            workspace_id: &ws_id,
+            command_json: r#"{"kind":"shell","script":"sleep 10"}"#,
+            cwd: "/w",
             grant: &grant(),
             access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
         })
         .unwrap();
     fx.store
@@ -333,13 +341,21 @@ fn batches_without_a_result_whose_writers_were_left_running_are_released_and_kep
         .finish_run("r0", &RunStatus::Completed, Some("done"))
         .unwrap();
     terminal(&mut fx, "s-job", "i-job", Some("r0"));
+    let ws_id = fx.workspace_id.clone();
     fx.store
         .hand_over_instance(&NewJob {
             id: "j1",
+            grant_id: "grant-j1",
             instance_id: "i-job",
-            source_run_id: "r0",
+            source_run_id: Some("r0"),
+            workspace_id: &ws_id,
+            command_json: r#"{"kind":"shell","script":"sleep 10"}"#,
+            cwd: "/w",
             grant: &grant(),
             access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
         })
         .unwrap();
     // r1：执行中，一个打开的批次与一个仍在捕获基线的批次。

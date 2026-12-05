@@ -1467,11 +1467,12 @@ fn active_terminals_in(
     project_id: &str,
 ) -> rusqlite::Result<Vec<ProjectActiveResource>> {
     let sql = format!(
-        "SELECT i.id, s.workspace_id, w.root_path, s.command, i.ended_at IS NOT NULL, j.id
+        "SELECT i.id, s.workspace_id, w.root_path, s.command, i.ended_at IS NOT NULL, j.id, i.suspended_at IS NOT NULL
          FROM terminal_instance i
          JOIN terminal_session s ON s.id = i.session_id
          JOIN workspace w ON w.id = s.workspace_id
-         LEFT JOIN background_job j ON j.instance_id = i.id
+         LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+         LEFT JOIN background_job j ON j.id = bji.job_id
          WHERE w.project_id = ?1 AND ({ACTIVE_TERMINAL_INSTANCE})
          ORDER BY s.created_at ASC, s.rowid ASC, i.seq ASC"
     );
@@ -1481,26 +1482,43 @@ fn active_terminals_in(
             let command: String = row.get(3)?;
             let ended: bool = row.get(4)?;
             let job_id: Option<String> = row.get(5)?;
-            let (kind, id, label, detail) = match job_id {
-                Some(job_id) => (
+            let suspended: bool = row.get(6)?;
+            let (kind, id, label, detail) = match (job_id, ended, suspended) {
+                (Some(job_id), true, _) => (
                     ProjectActiveResourceKind::BackgroundJob,
                     job_id,
                     format!("后台作业：{}", compact_label(&command, "后台作业")),
-                    if ended {
-                        "后台作业进程收束尚未确认，归档不会停止该作业"
-                    } else {
-                        "后台作业运行中，归档不会停止该作业"
-                    },
+                    "后台作业进程收束尚未确认，归档不会停止该作业",
                 ),
-                None => (
+                (Some(job_id), false, true) => (
+                    ProjectActiveResourceKind::BackgroundJob,
+                    job_id,
+                    format!("后台作业：{}", compact_label(&command, "后台作业")),
+                    "后台作业进程组已挂起，归档不会停止该作业",
+                ),
+                (Some(job_id), false, false) => (
+                    ProjectActiveResourceKind::BackgroundJob,
+                    job_id,
+                    format!("后台作业：{}", compact_label(&command, "后台作业")),
+                    "后台作业运行中，归档不会停止该作业",
+                ),
+                (None, true, _) => (
                     ProjectActiveResourceKind::Terminal,
                     instance_id,
                     format!("终端：{}", compact_label(&command, "终端")),
-                    if ended {
-                        "终端进程收束尚未确认，归档不会停止该终端"
-                    } else {
-                        "终端运行中，归档不会停止该终端"
-                    },
+                    "终端进程收束尚未确认，归档不会停止该终端",
+                ),
+                (None, false, true) => (
+                    ProjectActiveResourceKind::Terminal,
+                    instance_id,
+                    format!("终端：{}", compact_label(&command, "终端")),
+                    "终端进程组已挂起，归档不会停止该终端",
+                ),
+                (None, false, false) => (
+                    ProjectActiveResourceKind::Terminal,
+                    instance_id,
+                    format!("终端：{}", compact_label(&command, "终端")),
+                    "终端运行中，归档不会停止该终端",
                 ),
             };
             Ok(ProjectActiveResource {

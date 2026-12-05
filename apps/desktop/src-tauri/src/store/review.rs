@@ -291,7 +291,8 @@ impl CoreStore {
             .collect()
     }
 
-    /// 与窗口重叠、由 Agent 启动（或接管为作业）的进程实例所在 Workspace 的 ID 与根目录。
+    /// 与窗口重叠、由 Agent 启动（或接管为可写作业）的进程实例所在 Workspace 的 ID 与根目录。
+    /// 经启动 Seatbelt profile 核验对目标 Workspace 只读的作业（`read_only_verified = 1`）不扩大 Agent Write Reach（票 174）。
     fn agent_servers(
         &self,
         (opened, until): (i64, i64),
@@ -301,8 +302,10 @@ impl CoreStore {
                 "SELECT s.workspace_id, w.root_path FROM terminal_instance i
                  JOIN terminal_session s ON s.id = i.session_id
                  JOIN workspace w ON w.id = s.workspace_id
-                 LEFT JOIN background_job j ON j.instance_id = i.id
+                 LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+                 LEFT JOIN background_job j ON j.id = bji.job_id
                  WHERE (i.run_id IS NOT NULL OR j.id IS NOT NULL)
+                   AND coalesce(j.read_only_verified, 0) = 0
                    AND i.started_at <= ?2 AND (i.ended_at IS NULL OR i.ended_at >= ?1)",
             )?
             .query_map(params![opened, until], |r| Ok((r.get(0)?, r.get(1)?)))?

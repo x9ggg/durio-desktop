@@ -46,12 +46,14 @@ pub(super) const ACTIVE_TERMINAL_INSTANCE: &str = active_terminal_instance_sql!(
 pub(super) const UNSETTLED_TOOL_CALL: &str = unsettled_tool_call_sql!();
 
 /// 仍可写入或收束未决的写入者；结局、进程收束与批次快照是独立事实。
+/// 经启动 Seatbelt profile 核验对目标 Workspace 只读的后台作业（`read_only_verified = 1`）不占用写入归属（票 174）。
 pub(super) const UNSETTLED_WRITERS: &str = concat!(
     "SELECT run_id FROM tool_call c WHERE ",
     unsettled_tool_call_sql!(),
     " UNION SELECT coalesce(j.source_run_id, i.run_id) FROM terminal_instance i
-       LEFT JOIN background_job j ON j.instance_id = i.id
-       WHERE ",
+       LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+       LEFT JOIN background_job j ON j.id = bji.job_id
+       WHERE coalesce(j.read_only_verified, 0) = 0 AND ",
     active_terminal_instance_sql!()
 );
 
@@ -256,6 +258,7 @@ fn end_instances(
 ) -> rusqlite::Result<Vec<LeftProcess>> {
     tx.execute(
         "UPDATE terminal_instance SET ended_at = ?1, end_state = 'lost', detail = ?2,
+             suspended_at = NULL,
              collection = CASE WHEN process_leader IS NULL OR process_started IS NULL THEN ?4 ELSE ?3 END
          WHERE ended_at IS NULL",
         params![now, detail, checking(), unidentified()],
@@ -264,7 +267,9 @@ fn end_instances(
         tx,
         "SELECT i.id, i.session_id, coalesce(j.source_run_id, i.run_id), i.process_leader,
                 i.process_started
-         FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+         FROM terminal_instance i
+         LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+         LEFT JOIN background_job j ON j.id = bji.job_id
          WHERE json_extract(i.collection, '$.state') = 'pending'
            AND NOT EXISTS (SELECT 1 FROM recovery_process_release p WHERE p.kind = 'instance' AND p.holder_id = i.id)
          ORDER BY i.rowid",

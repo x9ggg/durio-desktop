@@ -20,6 +20,7 @@ async fn a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_t
         command: r#"trap 'printf "DURIO_TERMINAL_STOP_SEEN\n"; exit 7' TERM; echo $$ > terminal-ready.pid; end=$((SECONDS+12)); while [ ! -e terminal-go ] && [ "$SECONDS" -lt "$end" ]; do sleep 0.02; done; [ -e terminal-go ] || exit 91; printf 'DURIO_TERMINAL_GO\n'; exit 0"#.into(),
         mode: TerminalMode::Pipes,
         service_port: None,
+        read_only: None,
     }).await.unwrap();
     let instance = terminal.instance.instance_id;
     fx.owned.push(identity(

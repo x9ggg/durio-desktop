@@ -23,7 +23,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use durio_platform::{
-    ExitCause, GroupStop, Leader, Platform, StopPlan, confirm_owned_group, stop_group,
+    ExitCause, GroupSignal, GroupStop, Leader, Platform, ProcessIdentity, StopPlan,
+    SuspendedStopPolicy, confirm_owned_group, signal_verified_group, stop_group_with_policy,
 };
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
@@ -41,15 +42,29 @@ const KILL_WAIT: Duration = Duration::from_secs(2);
 /// 收束未能确认时，再等输出管道关闭的上限：仍有成员持有写端时只回报已读到的输出。
 const OUTPUT_DRAIN: Duration = Duration::from_millis(200);
 
-/// 已收到的命令，按 `exec_id`：收到 Exec 即登记，命令进程组启动后记下交付停止请求的通道。
+/// 交付给正在执行的命令任务的停止请求：宽限期与挂起态收束策略（票 174）。
+pub(crate) struct StopRequest {
+    grace: Duration,
+    policy: SuspendedStopPolicy,
+}
+
+/// 已收到的命令，按 `exec_id`：收到 Exec／Spawn 即登记，单一状态机序列化 Suspend／Resume／Stop。
 #[derive(Clone, Default)]
 struct Running(Arc<Mutex<HashMap<u64, Slot>>>);
 
 enum Slot {
     /// 已收到、尚未启动；`killed`：启动前已收到停止，不再启动。
     Accepted { killed: bool },
-    /// 已启动；停止请求（宽限期）交给执行它的任务，只交一次。
-    Started(Option<oneshot::Sender<Duration>>),
+    /// 已启动且尚未进入停止阶段；挂起、继续与停止走同一临界区和代次。
+    Live {
+        leader: u32,
+        started_micros: Option<u64>,
+        suspended: bool,
+        control_gen: u64,
+        stop: oneshot::Sender<StopRequest>,
+    },
+    /// 已进入停止阶段：拒绝全部迟到的 Suspend／Resume。
+    Stopping,
 }
 
 impl Running {
@@ -62,44 +77,116 @@ impl Running {
             .insert(exec_id, Slot::Accepted { killed: false });
     }
 
-    /// 启动已收到的命令；启动前已收到停止时不启动。判定与登记在同一临界区内，停止不会落空。
-    /// 返回子进程与交付停止请求的接收端。
+    /// 启动已收到的命令；启动前已收到停止时不启动。判定、身份读取与登记在同一临界区内，停止与挂起不会落空。
+    /// 返回子进程、组长 pid、启动微秒与交付停止请求的接收端。
     fn start(
         &self,
         exec_id: u64,
         spawn: impl FnOnce() -> Result<tokio::process::Child, String>,
-    ) -> Result<(tokio::process::Child, oneshot::Receiver<Duration>), String> {
+    ) -> Result<
+        (
+            tokio::process::Child,
+            u32,
+            Option<u64>,
+            oneshot::Receiver<StopRequest>,
+        ),
+        String,
+    > {
         let mut running = self.lock();
         if let Some(Slot::Accepted { killed: true }) = running.get(&exec_id) {
             return Err("启动前已收到终止请求，命令未启动".into());
         }
         let child = spawn()?;
+        let leader = child.id().expect("刚拉起的子进程有 pid");
+        let started_micros = durio_platform::current()
+            .running_process(leader)
+            .ok()
+            .flatten()
+            .map(|p| p.identity.started_micros);
         let (stop, stopped) = oneshot::channel();
-        running.insert(exec_id, Slot::Started(Some(stop)));
-        Ok((child, stopped))
+        running.insert(
+            exec_id,
+            Slot::Live {
+                leader,
+                started_micros,
+                suspended: false,
+                control_gen: 1,
+                stop,
+            },
+        );
+        Ok((child, leader, started_micros, stopped))
     }
 
-    fn stop(&self, exec_id: u64, grace: Duration) {
-        if let Some(slot) = self.lock().get_mut(&exec_id) {
-            stop(slot, grace);
+    /// 对已核实 `(pid, started_micros)` 且未进入停止阶段的进程组执行挂起或继续。
+    fn transition_suspend(&self, exec_id: u64, target_suspended: bool) -> bool {
+        let platform = durio_platform::current();
+        let mut running = self.lock();
+        let Some(Slot::Live {
+            leader,
+            started_micros: Some(started_micros),
+            suspended,
+            control_gen,
+            ..
+        }) = running.get_mut(&exec_id)
+        else {
+            return false;
+        };
+        if *suspended == target_suspended {
+            return false;
+        }
+        let sig = if target_suspended {
+            GroupSignal::Suspend
+        } else {
+            GroupSignal::Resume
+        };
+        let identity = ProcessIdentity {
+            pid: *leader,
+            started_micros: *started_micros,
+        };
+        if signal_verified_group(&platform, *leader, Leader::Recorded(identity), sig)
+            .is_ok_and(|sent| sent)
+        {
+            *suspended = target_suspended;
+            *control_gen = control_gen.saturating_add(1);
+            true
+        } else {
+            false
         }
     }
 
-    /// 控制通道结束：全部强制终止。
+    fn stop(&self, exec_id: u64, grace: Duration, force_if_suspended: bool) {
+        if let Some(slot) = self.lock().get_mut(&exec_id) {
+            stop_slot(slot, grace, force_if_suspended);
+        }
+    }
+
+    /// 控制通道结束：全部强制终止（即使处于挂起态也立即 SIGKILL）。
     fn stop_all(&self) {
         self.lock()
             .values_mut()
-            .for_each(|slot| stop(slot, Duration::ZERO));
+            .for_each(|slot| stop_slot(slot, Duration::ZERO, true));
     }
 }
 
-/// 已启动的命令把停止请求交给执行它的任务；尚未启动的不再启动。
-fn stop(slot: &mut Slot, grace: Duration) {
+/// 已启动的命令原位切入 `Stopping` 并把停止请求与挂起收束策略交给执行任务；尚未启动的不再启动。
+fn stop_slot(slot: &mut Slot, grace: Duration, force_if_suspended: bool) {
     match slot {
         Slot::Accepted { killed } => *killed = true,
-        Slot::Started(stop) => {
-            if let Some(stop) = stop.take() {
-                let _ = stop.send(grace);
+        Slot::Stopping => {}
+        Slot::Live { .. } => {
+            let previous = std::mem::replace(slot, Slot::Stopping);
+            if let Slot::Live {
+                suspended, stop, ..
+            } = previous
+            {
+                let policy = if !suspended {
+                    SuspendedStopPolicy::Normal
+                } else if force_if_suspended {
+                    SuspendedStopPolicy::ForceKill
+                } else {
+                    SuspendedStopPolicy::CooperativeResume
+                };
+                let _ = stop.send(StopRequest { grace, policy });
             }
         }
     }
@@ -190,8 +277,22 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
                 };
                 commands.spawn(exec.run(running.clone(), frames.clone()));
             }
-            Ok(SupervisorCommand::Stop { exec_id, grace_ms }) => {
-                running.stop(exec_id, Duration::from_millis(grace_ms));
+            Ok(SupervisorCommand::Stop {
+                exec_id,
+                grace_ms,
+                force_if_suspended,
+            }) => {
+                running.stop(exec_id, Duration::from_millis(grace_ms), force_if_suspended);
+            }
+            Ok(SupervisorCommand::Suspend { exec_id }) => {
+                if running.transition_suspend(exec_id, true) {
+                    let _ = frames.send(SupervisorFrame::Suspended { exec_id });
+                }
+            }
+            Ok(SupervisorCommand::Resume { exec_id }) => {
+                if running.transition_suspend(exec_id, false) {
+                    let _ = frames.send(SupervisorFrame::Resumed { exec_id });
+                }
             }
             Ok(
                 command @ (SupervisorCommand::Spawn { .. }
@@ -270,15 +371,14 @@ async fn execute(
     });
     // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
     drop(command);
-    let (mut child, stopped) = spawned?;
-    let leader = child.id().expect("刚拉起的子进程有 pid");
-    report_start(exec_id, leader, frames);
+    let (mut child, leader, started_micros, stopped) = spawned?;
+    report_start(exec_id, leader, started_micros, frames);
     let read = tokio::task::spawn_blocking(move || {
         let mut bytes = Vec::new();
         let _ = output.read_to_end(&mut bytes);
         bytes
     });
-    let (collection, _, _) = collect(leader, stopped).await;
+    let (collection, _, _, _) = collect(leader, stopped).await;
     // 组长已退出才回收（此前一直未回收，组号不会被复用）。
     let status = match platform.child_exited(leader) {
         Ok(true) => Some(child.wait().await),
@@ -310,12 +410,12 @@ async fn drained(read: tokio::task::JoinHandle<Vec<u8>>, collection: &GroupStop)
 }
 
 /// 回报命令进程已启动：组长与它的启动时刻（读不到时为 None）。
-fn report_start(exec_id: u64, leader: u32, frames: &mpsc::UnboundedSender<SupervisorFrame>) {
-    let started_micros = durio_platform::current()
-        .running_process(leader)
-        .ok()
-        .flatten()
-        .map(|p| p.identity.started_micros);
+fn report_start(
+    exec_id: u64,
+    leader: u32,
+    started_micros: Option<u64>,
+    frames: &mpsc::UnboundedSender<SupervisorFrame>,
+) {
     let _ = frames.send(SupervisorFrame::Started {
         exec_id,
         leader,
@@ -337,28 +437,35 @@ fn exit_of(
 }
 
 /// 等组长退出或收到停止请求，然后收束整个进程组；组长只观察、不回收。
-/// 停止：先协作、宽限期满再强制。自行结束：组里残留的成员强制终止（没有后台作业）。
-/// 同时返回所用的宽限期（交互进程收束会话时沿用）与是否因停止请求而收束。
-async fn collect(leader: u32, stopped: oneshot::Receiver<Duration>) -> (GroupStop, StopPlan, bool) {
+/// 停止：先协作、宽限期满再强制（挂起态按策略决定协作唤醒或直接强制）。自行结束：组里残留的成员强制终止。
+/// 同时返回所用的宽限期、挂起策略（交互进程收束会话时沿用）与是否因停止请求而收束。
+async fn collect(
+    leader: u32,
+    stopped: oneshot::Receiver<StopRequest>,
+) -> (GroupStop, StopPlan, SuspendedStopPolicy, bool) {
     let platform = durio_platform::current();
     let mut exit = tokio::task::spawn_blocking(move || {
         let _ = durio_platform::current().wait_child_exited(leader);
     });
-    let (grace, requested) = tokio::select! {
-        _ = &mut exit => (Duration::ZERO, false),
-        grace = stopped => (grace.as_ref().map_or(Duration::ZERO, |g| *g), grace.is_ok()),
+    let (grace, policy, requested) = tokio::select! {
+        _ = &mut exit => (Duration::ZERO, SuspendedStopPolicy::Normal, false),
+        req = stopped => match req {
+            Ok(req) => (req.grace, req.policy, true),
+            Err(_) => (Duration::ZERO, SuspendedStopPolicy::ForceKill, false),
+        },
     };
     let plan = StopPlan {
         grace,
         kill_wait: KILL_WAIT,
     };
-    let collection = stop_group(&platform, leader, Leader::Owned, plan).await;
+    let collection = stop_group_with_policy(&platform, leader, Leader::Owned, plan, policy).await;
     // 组的收束与组长的实际退出是两件事实。退出窗口里组探测可能仍未确认，独立限时等 waitid；组长仍未回收，
     // 此时只读重核不会遇到 PID／组号复用。拿到组长退出本身不把残留提升为已收束。
     wait_for_exit(&mut exit).await;
     (
         confirm_owned_group(&platform, leader, collection),
         plan,
+        policy,
         requested,
     )
 }

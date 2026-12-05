@@ -680,9 +680,10 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
     let id = run.run_id.as_str();
     let calls = "(SELECT id FROM tool_call WHERE run_id = ?1)";
     let batches = "(SELECT id FROM change_batch WHERE run_id = ?1)";
-    let instances =
-        "(SELECT i.id FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
-                      WHERE coalesce(j.source_run_id, i.run_id) = ?1)";
+    let instances = "(SELECT i.id FROM terminal_instance i
+          LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+          LEFT JOIN background_job j ON j.id = bji.job_id
+          WHERE coalesce(j.source_run_id, i.run_id) = ?1)";
     let shared_task: bool = tx.query_row(
         &format!(
             "SELECT EXISTS (SELECT 1 FROM run WHERE task_id = ?1 AND id <> ?2)
@@ -714,23 +715,65 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
          WHERE approval_id IN (SELECT id FROM approval WHERE run_id = ?1)",
         params![id, now],
     )?;
-    // 它启动的开发服务器与接管出的后台作业（已确认收束，裁定第 2 条）。
-    let sessions: Vec<String> = tx
+    // 它启动的开发服务器与接管出的后台作业及其历次重启实例（已确认收束，裁定第 2 条、票 174 1:N）。
+    let instance_ids: Vec<String> = tx
         .prepare(&format!(
-            "SELECT DISTINCT session_id FROM terminal_instance WHERE id IN {instances}"
+            "SELECT id FROM terminal_instance WHERE id IN {instances}"
         ))?
         .query_map([id], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
-    for sql in [
-        format!(
-            "DELETE FROM process_recovery WHERE kind = 'instance' AND holder_id IN {instances}"
-        ),
-        format!("DELETE FROM process_recovery WHERE kind = 'toolCall' AND holder_id IN {calls}"),
-        "DELETE FROM background_job WHERE source_run_id = ?1".to_owned(),
-        "DELETE FROM terminal_instance WHERE run_id = ?1".to_owned(),
-    ] {
-        tx.execute(&sql, [id])?;
-    }
+    let instance_ids_json = serde_json::to_string(&instance_ids).expect("instance_ids 可序列化");
+    let job_ids: Vec<String> = tx
+        .prepare(
+            "SELECT DISTINCT id FROM background_job
+             WHERE source_run_id = ?1
+                OR current_instance_id IN (SELECT value FROM json_each(?2))",
+        )?
+        .query_map(params![id, &instance_ids_json], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let job_ids_json = serde_json::to_string(&job_ids).expect("job_ids 可序列化");
+    let grant_ids: Vec<String> = tx
+        .prepare(
+            "SELECT DISTINCT grant_id FROM background_job
+             WHERE id IN (SELECT value FROM json_each(?1))",
+        )?
+        .query_map([&job_ids_json], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let grant_ids_json = serde_json::to_string(&grant_ids).expect("grant_ids 可序列化");
+    let sessions: Vec<String> = tx
+        .prepare(
+            "SELECT DISTINCT session_id FROM terminal_instance
+             WHERE id IN (SELECT value FROM json_each(?1))",
+        )?
+        .query_map([&instance_ids_json], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    tx.execute(
+        "DELETE FROM process_recovery
+         WHERE kind = 'instance' AND holder_id IN (SELECT value FROM json_each(?1))",
+        [&instance_ids_json],
+    )?;
+    tx.execute(
+        &format!("DELETE FROM process_recovery WHERE kind = 'toolCall' AND holder_id IN {calls}"),
+        [id],
+    )?;
+    tx.execute(
+        "DELETE FROM background_job_instance
+         WHERE job_id IN (SELECT value FROM json_each(?1))
+            OR instance_id IN (SELECT value FROM json_each(?2))",
+        params![&job_ids_json, &instance_ids_json],
+    )?;
+    tx.execute(
+        "DELETE FROM background_job WHERE id IN (SELECT value FROM json_each(?1))",
+        [&job_ids_json],
+    )?;
+    tx.execute(
+        "DELETE FROM background_job_grant WHERE id IN (SELECT value FROM json_each(?1))",
+        [&grant_ids_json],
+    )?;
+    tx.execute(
+        "DELETE FROM terminal_instance WHERE id IN (SELECT value FROM json_each(?1))",
+        [&instance_ids_json],
+    )?;
     for session in sessions {
         tx.execute(
             "DELETE FROM terminal_session WHERE id = ?1

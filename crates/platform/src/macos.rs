@@ -150,10 +150,7 @@ impl Platform for MacOs {
     }
 
     fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> io::Result<bool> {
-        let signal = match signal {
-            GroupSignal::Terminate => libc::SIGTERM,
-            GroupSignal::Kill => libc::SIGKILL,
-        };
+        let signal = posix_signal(signal);
         match killpg(leader, signal)? {
             Some(errno) => signal_error(errno),
             None => Ok(true),
@@ -224,10 +221,7 @@ impl Platform for MacOs {
 
     fn signal_process(&self, pid: u32, signal: GroupSignal) -> io::Result<bool> {
         let pid = libc::pid_t::try_from(pid).map_err(|_| io::ErrorKind::InvalidInput)?;
-        let signal = match signal {
-            GroupSignal::Terminate => libc::SIGTERM,
-            GroupSignal::Kill => libc::SIGKILL,
-        };
+        let signal = posix_signal(signal);
         // SAFETY: kill 只发信号。
         if unsafe { libc::kill(pid, signal) } == 0 {
             return Ok(true);
@@ -237,13 +231,19 @@ impl Platform for MacOs {
 
     fn child_exited(&self, pid: u32) -> io::Result<bool> {
         let info = wait_unreaped(pid, libc::WNOHANG)?;
-        // 没有已退出的子进程时 si_pid 保持为 0。
-        // SAFETY: waitid 成功时 si_pid 已写入（或保持清零）。
-        Ok(unsafe { info.si_pid() } != 0)
+        Ok(is_exited_siginfo(&info))
     }
 
     fn wait_child_exited(&self, pid: u32) -> io::Result<()> {
-        retry_interrupted(|| wait_unreaped(pid, 0).map(|_| ()))
+        if self.child_exited(pid)? {
+            return Ok(());
+        }
+        wait_proc_exit_kqueue(pid)?;
+        // NOTE_EXIT 触发后子进程可能仍在完成退出收尾；确认 waitid 见到真实退出再返回，保证调用方立即观测到 child_exited == true。
+        while !self.child_exited(pid)? {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        Ok(())
     }
 
     fn user_home(&self) -> io::Result<PathBuf> {
@@ -790,6 +790,65 @@ const SYSTEM_DIRS: [&str; 10] = [
     "/usr/local",
 ];
 
+/// 仅在 `waitid` 报告真实退出（`CLD_EXITED`／`CLD_KILLED`／`CLD_DUMPED`）时为 true；
+/// macOS XNU 上 `waitid(WEXITED | WNOWAIT)` 在子进程收到 `SIGSTOP` 时也会返回 `CLD_STOPPED`，绝不误判为已退出（票 174）。
+fn is_exited_siginfo(info: &libc::siginfo_t) -> bool {
+    // SAFETY: waitid 成功时 si_pid 已写入（或保持清零）。
+    let pid = unsafe { info.si_pid() };
+    pid != 0
+        && matches!(
+            info.si_code,
+            libc::CLD_EXITED | libc::CLD_KILLED | libc::CLD_DUMPED
+        )
+}
+
+/// 经 macOS `kqueue(EVFILT_PROC, NOTE_EXIT)` 阻塞等待 `pid` 真正退出，不回收僵尸且对 `SIGSTOP`／`SIGCONT` 完全免疫（票 174）。
+fn wait_proc_exit_kqueue(pid: u32) -> io::Result<()> {
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    // SAFETY: kqueue() 无前置条件，返回新文件描述符或 -1。
+    let raw = unsafe { libc::kqueue() };
+    if raw < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: raw 是刚创建的合法 kqueue fd，由 OwnedFd 独占并在函数返回时关闭。
+    let kq = unsafe { OwnedFd::from_raw_fd(raw) };
+    let change = libc::kevent {
+        ident: pid as usize,
+        filter: libc::EVFILT_PROC,
+        flags: libc::EV_ADD | libc::EV_ONESHOT,
+        fflags: libc::NOTE_EXIT,
+        data: 0,
+        udata: std::ptr::null_mut(),
+    };
+    let mut out: libc::kevent = unsafe { std::mem::zeroed() };
+    let mut events = 0;
+    let registered = retry_interrupted(|| {
+        // SAFETY: kq 有效，`change` 与 `out` 是栈上合法结构体。
+        let rc = unsafe { libc::kevent(kq.as_raw_fd(), &change, 1, &mut out, 1, std::ptr::null()) };
+        if rc < 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            events = rc;
+            Ok(())
+        }
+    });
+    match registered {
+        Ok(()) if events > 0 => {
+            if (out.flags & libc::EV_ERROR) != 0 {
+                let err = io::Error::from_raw_os_error(out.data as i32);
+                if err.raw_os_error() == Some(libc::ESRCH) {
+                    return Ok(());
+                }
+                return Err(err);
+            }
+            Ok(())
+        }
+        Ok(()) => Ok(()),
+        Err(e) if e.raw_os_error() == Some(libc::ESRCH) => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
 /// waitid(P_PID) 只观察、不回收（WNOWAIT）子进程的退出；`flags` 可加 WNOHANG。
 fn wait_unreaped(pid: u32, flags: libc::c_int) -> io::Result<libc::siginfo_t> {
     let id = libc::id_t::try_from(pid).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
@@ -825,6 +884,15 @@ fn signal_error(error: io::Error) -> io::Result<bool> {
 }
 
 /// 成功返回 `Ok(None)`，系统调用失败返回 `Ok(Some(errno))`；pid 越界返回 `Err`。
+fn posix_signal(signal: GroupSignal) -> libc::c_int {
+    match signal {
+        GroupSignal::Terminate => libc::SIGTERM,
+        GroupSignal::Kill => libc::SIGKILL,
+        GroupSignal::Suspend => libc::SIGSTOP,
+        GroupSignal::Resume => libc::SIGCONT,
+    }
+}
+
 fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {
     let pgid =
         libc::pid_t::try_from(leader).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;

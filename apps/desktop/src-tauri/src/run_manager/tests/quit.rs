@@ -406,11 +406,13 @@ async fn minimal_manager() -> (
         store.clone(),
         crate::workspace::ProtectedDirs::new(&home, area.root()),
     ));
+    let writes = WriteCoordinator::new();
     let terminals = crate::terminal::Terminals::new(crate::terminal::TerminalDeps {
         store: store.clone(),
         supervisors: supervisors.clone(),
         toolchain: toolchain.clone(),
         workbench,
+        writes: writes.clone(),
         notify: Arc::new(|_| {}),
         open_url: Arc::new(|_| Ok(())),
     });
@@ -424,6 +426,7 @@ async fn minimal_manager() -> (
         blobs: blobs.clone(),
         supervisors,
         toolchain,
+        writes,
         buffers,
         terminals,
         model: Arc::new(crate::model_service::ModelSources::unconfigured()),
