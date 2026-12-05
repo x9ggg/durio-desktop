@@ -1508,3 +1508,153 @@ async fn ping_reports_active_execs_and_preempts_heavy_output_flood() {
     .await;
     assert!(host.hang_up().await.success());
 }
+
+#[tokio::test]
+async fn stop_first_racing_with_in_flight_suspend_rejects_suspend_and_collects_cleanly() {
+    let mut host = connected().await;
+    let ready = host.work.join("stop-race.ready");
+    let script = format!("echo ok > {}; sleep 30", ready.display());
+    host.send(host.spawn(23, &script, None)).await;
+    let _leader = host.leader_of_next_start().await;
+    wait_for_file(&ready).await;
+
+    // 同一批发送 Stop → 迟到 Suspend，验证状态机进入 Stopping 后拒绝 Suspend 并正常收束。
+    let mut race_batch = Vec::new();
+    for command in [
+        SupervisorCommand::Stop {
+            exec_id: 23,
+            grace_ms: 1000,
+            force_if_suspended: false,
+        },
+        SupervisorCommand::Suspend { exec_id: 23 },
+    ] {
+        race_batch.extend(serde_json::to_vec(&command).unwrap());
+        race_batch.push(b'\n');
+    }
+    host.write.write_all(&race_batch).await.unwrap();
+
+    let mut saw_suspended = false;
+    let (exit, collection) = loop {
+        match host.next_frame().await {
+            SupervisorFrame::Suspended { .. } => saw_suspended = true,
+            SupervisorFrame::Output { .. } => {}
+            SupervisorFrame::Exited {
+                exit, collection, ..
+            } => break (exit, collection),
+            other => panic!("unexpected frame during stop-before-suspend race: {other:?}"),
+        }
+    };
+    assert!(
+        !saw_suspended,
+        "Suspend racing after Stop must never emit Suspended"
+    );
+    assert!(
+        matches!(collection, ProcessCollection::Collected { .. }),
+        "process must collect cleanly: {collection:?}"
+    );
+    assert!(exit.is_some());
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn pong_never_omits_exec_id_before_finished_or_exited_is_written_on_wire() {
+    let mut host = connected().await;
+
+    // 1. 一次性 Exec（含大量输出后以退出码 17 结束）期间高频并发 Ping：
+    //    在收到 Finished { exec_id: 41 } 之前，任何 Pong 绝不得省略 41！
+    host.send(host.exec(41, "yes 'payload-line-0123456789' | head -n 4000; exit 17"))
+        .await;
+    let mut saw_started = false;
+    while !saw_started {
+        match host.next_frame().await {
+            SupervisorFrame::Started { exec_id: 41, .. } => saw_started = true,
+            other => panic!("expected Started(41), got {other:?}"),
+        }
+    }
+    let mut seq = 1u64;
+    let mut saw_finished = false;
+    let mut finished_exit = None;
+    for _ in 0..200 {
+        host.send(SupervisorCommand::Ping {
+            seq,
+            sent_monotonic_ms: seq * 10,
+            connection_epoch: 1,
+        })
+        .await;
+        seq += 1;
+        loop {
+            match host.next_frame().await {
+                SupervisorFrame::Pong { active_execs, .. } => {
+                    if !saw_finished {
+                        assert!(
+                            active_execs.contains(&41),
+                            "Pong omitted exec 41 before Finished was written on wire: {active_execs:?}"
+                        );
+                    }
+                    break;
+                }
+                SupervisorFrame::Finished {
+                    exec_id: 41, exit, ..
+                } => {
+                    saw_finished = true;
+                    finished_exit = exit;
+                }
+                SupervisorFrame::Output { .. } => {}
+                other => panic!("unexpected frame: {other:?}"),
+            }
+        }
+        if saw_finished {
+            break;
+        }
+    }
+    assert!(saw_finished, "must receive real Finished(41)");
+    assert_eq!(finished_exit, Some(ExecExit::Code { code: 17 }));
+
+    // 2. 交互式 Spawn（含输出后以退出码 23 结束）同理：收到 Exited(42) 前 Pong 绝不省略 42。
+    host.send(host.spawn(
+        42,
+        "yes 'spawn-flood-0123456789' | head -n 2000; exit 23",
+        None,
+    ))
+    .await;
+    let _ = host.leader_of_next_start().await;
+    let mut saw_exited = false;
+    let mut exited_code = None;
+    for _ in 0..200 {
+        host.send(SupervisorCommand::Ping {
+            seq,
+            sent_monotonic_ms: seq * 10,
+            connection_epoch: 1,
+        })
+        .await;
+        seq += 1;
+        loop {
+            match host.next_frame().await {
+                SupervisorFrame::Pong { active_execs, .. } => {
+                    if !saw_exited {
+                        assert!(
+                            active_execs.contains(&42),
+                            "Pong omitted exec 42 before Exited was written on wire: {active_execs:?}"
+                        );
+                    }
+                    break;
+                }
+                SupervisorFrame::Exited {
+                    exec_id: 42, exit, ..
+                } => {
+                    saw_exited = true;
+                    exited_code = exit;
+                }
+                SupervisorFrame::Output { .. } => {}
+                other => panic!("unexpected frame: {other:?}"),
+            }
+        }
+        if saw_exited {
+            break;
+        }
+    }
+    assert!(saw_exited, "must receive real Exited(42)");
+    assert_eq!(exited_code, Some(ExecExit::Code { code: 23 }));
+
+    assert!(host.hang_up().await.success());
+}

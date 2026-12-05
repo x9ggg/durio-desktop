@@ -98,10 +98,14 @@ mod git_environment;
 mod launch;
 mod reattach;
 
-pub(crate) use reattach::{DetachReadyInfo, ReattachOutcome, ReattachRequest, ReattachUnverified};
+pub(crate) use reattach::{
+    DetachReadyInfo, ExitedReattachAck, ReattachOutcome, ReattachRequest, ReattachUnverified,
+};
 
 /// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
 pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
+/// 监督器 `Pong` 到达时若发现有未报活跃的已启动命令，允许短促等待读任务排空已在途的 `Finished`/`Exited` 帧（票 175）。
+const SUPERVISOR_PONG_DRAIN_GRACE: Duration = Duration::from_millis(100);
 /// 监督器连接并完成握手的时限。
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_HELLO_BYTES: u64 = 64 * 1024;
@@ -462,11 +466,14 @@ impl SupervisorHub {
             probing.push((control, epoch));
         }
         let deadline = tokio::time::Instant::now() + window;
-        let mut gate_rx = self.execution_gate.subscribe();
-        for (control, epoch) in probing {
-            let outcome =
+        let futures = probing.into_iter().map(|(control, epoch)| {
+            let mut gate_rx = self.execution_gate.subscribe();
+            async move {
                 await_supervisor_wake_pong(&control, epoch, power_epoch, deadline, &mut gate_rx)
-                    .await;
+                    .await
+            }
+        });
+        for outcome in futures_util::future::join_all(futures).await {
             match outcome {
                 WakeSupervisorOutcome::Reconciled { lost_execs } => {
                     report.reconciled += 1;
@@ -1046,6 +1053,7 @@ struct SupervisorChannelState {
     ping_seq: u64,
     awaiting_pong: Option<(u64, u64)>,
     missed: u32,
+    reconciling_disconnect_epoch: Option<u64>,
     closed: bool,
     /// 测试用模拟崩溃：关闭控制通道时不向已脱离监督器发送收束信号（仅 `#[cfg(test)]` 使用）。
     #[cfg(test)]
@@ -1064,6 +1072,7 @@ impl Default for SupervisorChannelState {
             ping_seq: 0,
             awaiting_pong: None,
             missed: 0,
+            reconciling_disconnect_epoch: None,
             closed: false,
             #[cfg(test)]
             simulate_crash_detach: false,
@@ -1111,6 +1120,7 @@ impl SupervisorControl {
         let mut st = unpoisoned(&self.state);
         st.connection_epoch = st.connection_epoch.saturating_add(1);
         st.missed = 0;
+        st.reconciling_disconnect_epoch = None;
         let epoch = st.connection_epoch;
         st.health = SupervisorHealth::Rechecking {
             connection_epoch: epoch,
@@ -1142,6 +1152,7 @@ impl SupervisorControl {
         }
         st.connection_epoch = st.connection_epoch.saturating_add(1);
         st.disconnect_epoch = st.disconnect_epoch.saturating_add(1);
+        st.reconciling_disconnect_epoch = None;
         st.health = SupervisorHealth::ObservingDisconnected {
             connection_epoch: st.connection_epoch,
             missed_heartbeats: st.missed,
@@ -1162,12 +1173,23 @@ impl SupervisorControl {
         unpoisoned(&self.state).closed
     }
 
+    fn has_vanished_started_exec(&self, epoch: u64, active_execs: &[u64]) -> bool {
+        let st = unpoisoned(&self.state);
+        if st.connection_epoch != epoch || st.closed {
+            return false;
+        }
+        st.started.keys().any(|id| !active_execs.contains(id))
+    }
+
     /// 按收到的匹配代次 `Pong.active_execs` 核对宿主已记录的 `started` 进程；
     /// 找出在监督器侧已消失却未收到 `Finished`/`Exited` 的条目，返回其 `(exec_id, ExecProcess)` 供孤儿核对。
     fn reconcile_active_execs(&self, epoch: u64, active_execs: &[u64]) -> Vec<ReconciledLostExec> {
         let mut st = unpoisoned(&self.state);
         if st.connection_epoch != epoch || st.closed {
             return Vec::new();
+        }
+        if st.reconciling_disconnect_epoch == Some(epoch) {
+            st.reconciling_disconnect_epoch = None;
         }
         let active_set: std::collections::HashSet<u64> = active_execs.iter().copied().collect();
         let mut missing = Vec::new();
@@ -1270,6 +1292,12 @@ async fn finish_supervisor_wake_reconcile(
     if !control.verify_os_identity() {
         control.close_for("唤醒核对确认执行监督器身份变化");
         return WakeSupervisorOutcome::DeadOrReused;
+    }
+    let drain_deadline = tokio::time::Instant::now() + SUPERVISOR_PONG_DRAIN_GRACE;
+    while control.has_vanished_started_exec(epoch, active_execs)
+        && tokio::time::Instant::now() < drain_deadline
+    {
+        tokio::time::sleep(Duration::from_millis(10)).await;
     }
     let missing = control.reconcile_active_execs(epoch, active_execs);
     let lost_execs = missing.len();
@@ -2043,10 +2071,11 @@ fn prepare_normal_op(
     }
 }
 
-/// 监督器独立读任务：永远不被写阻塞拖死；收到匹配当前 `connection_epoch` 的 `Pong` 时核对状态并通知唤醒核对。
+/// 监督器独立读任务：永远不被写阻塞或孤儿核对拖死；收到匹配当前 `connection_epoch` 的 `Pong` 时同步通知唤醒／失联核对。
 async fn run_supervisor_reader(
     reader: BufReader<OwnedReadHalf>,
     control: Arc<SupervisorControl>,
+    reconcile_tx: mpsc::UnboundedSender<(u64, Vec<u64>)>,
 ) -> String {
     let mut lines = reader.lines();
     loop {
@@ -2062,7 +2091,7 @@ async fn run_supervisor_reader(
             ..
         } = frame
         {
-            handle_supervisor_pong(&control, connection_epoch, active_execs).await;
+            handle_supervisor_pong(&control, connection_epoch, active_execs, &reconcile_tx);
             continue;
         }
         let delivered = {
@@ -2078,10 +2107,11 @@ async fn run_supervisor_reader(
     }
 }
 
-async fn handle_supervisor_pong(
+fn handle_supervisor_pong(
     control: &Arc<SupervisorControl>,
     connection_epoch: u64,
     active_execs: Vec<u64>,
+    reconcile_tx: &mpsc::UnboundedSender<(u64, Vec<u64>)>,
 ) {
     let should_reconcile_disconnect = {
         let mut st = unpoisoned(&control.state);
@@ -2090,13 +2120,20 @@ async fn handle_supervisor_pong(
         }
         st.missed = 0;
         st.awaiting_pong = None;
-        matches!(st.health, SupervisorHealth::ObservingDisconnected { .. })
+        if matches!(st.health, SupervisorHealth::ObservingDisconnected { .. })
+            && st.reconciling_disconnect_epoch != Some(connection_epoch)
+        {
+            st.reconciling_disconnect_epoch = Some(connection_epoch);
+            true
+        } else {
+            false
+        }
     };
     control
         .pong_tx
         .send_replace(Some((connection_epoch, active_execs.clone())));
     if should_reconcile_disconnect {
-        let _ = finish_supervisor_wake_reconcile(control, connection_epoch, &active_execs).await;
+        let _ = reconcile_tx.send((connection_epoch, active_execs));
     }
 }
 
@@ -2119,7 +2156,9 @@ async fn run_channel(
         heartbeat,
     } = channel;
     let (cancel_tx, cancel_rx) = watch::channel(false);
-    let mut reader = tokio::spawn(run_supervisor_reader(reader, control.clone()));
+    let (reconcile_tx, mut reconcile_rx) = mpsc::unbounded_channel::<(u64, Vec<u64>)>();
+    let mut reconcile_tasks = tokio::task::JoinSet::new();
+    let mut reader = tokio::spawn(run_supervisor_reader(reader, control.clone(), reconcile_tx));
     let mut writer = tokio::spawn(run_supervisor_writer(
         write_half,
         high_ops,
@@ -2158,11 +2197,19 @@ async fn run_channel(
                 let normal_rx = writer.await.ok().map(|(rx, _)| rx);
                 break (why.unwrap_or_else(|_| RUN_ENDED.to_owned()), normal_rx);
             }
+            Some((epoch, active_execs)) = reconcile_rx.recv() => {
+                let control = control.clone();
+                reconcile_tasks.spawn(async move {
+                    let _ = finish_supervisor_wake_reconcile(&control, epoch, &active_execs).await;
+                });
+            }
+            Some(_) = reconcile_tasks.join_next(), if !reconcile_tasks.is_empty() => {}
             _ = ticker.tick() => {
                 tick_supervisor_heartbeat(&control, heartbeat.max_missed);
             }
         }
     };
+    reconcile_tasks.abort_all();
 
     let simulate_crash = {
         let mut st = unpoisoned(&control.state);
@@ -2238,6 +2285,7 @@ fn tick_supervisor_heartbeat(control: &SupervisorControl, max_missed: u32) {
         {
             st.connection_epoch = st.connection_epoch.saturating_add(1);
             st.disconnect_epoch = st.disconnect_epoch.saturating_add(1);
+            st.reconciling_disconnect_epoch = None;
             st.health = SupervisorHealth::ObservingDisconnected {
                 connection_epoch: st.connection_epoch,
                 missed_heartbeats: st.missed,
@@ -3177,6 +3225,98 @@ mod tests {
         drop(doomed);
         hub.close();
         let _ = hub.wait_completion().await;
+    }
+
+    /// 票 175 B1 宿主侧防御：即使对端先送达省略 `exec_id` 的 `Pong`、紧随其后 25ms 再送达真实 `Exited`，
+    /// 宿主读任务绝不阻塞在孤儿核对上，经短促排空宽限后必须交付真实 `Finished { exit: Code(19) }` 而非 `Lost`。
+    #[tokio::test]
+    async fn host_pong_reconcile_drains_in_flight_exited_without_blocking_reader_or_marking_lost() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let (host_side, peer_side) = UnixStream::pair().unwrap();
+        let (peer_r, mut peer_w) = peer_side.into_split();
+        let mut peer_lines = BufReader::new(peer_r).lines();
+
+        let my_pid = std::process::id();
+        let my_identity = durio_platform::current()
+            .running_process(my_pid)
+            .unwrap()
+            .unwrap()
+            .identity;
+        let gate = Arc::new(ExecutionGate::new());
+        let (host_r, host_w) = host_side.into_split();
+        let (supervisor, mut events, _weak, task) = Supervisor::serve_reattached(
+            BufReader::new(host_r),
+            host_w,
+            SupervisorProcess::Reattached(my_identity),
+            my_identity,
+            77,
+            ExecProcess {
+                leader: my_pid,
+                started_micros: Some(my_identity.started_micros),
+            },
+            gate,
+            SupervisorHeartbeatConfig {
+                interval: Duration::from_secs(60),
+                max_missed: 3,
+            },
+        );
+        let control = supervisor.control.clone();
+        control.enter_observing_disconnected("模拟失联观测态".into());
+        let epoch = unpoisoned(&control.state).connection_epoch;
+
+        // 消费控制通道上的 Ping 帧，先回一个省略 exec_id 77 的 Pong，25ms 后再发真实 Exited(19)。
+        let peer_task = tokio::spawn(async move {
+            let line = tokio::time::timeout(Duration::from_secs(3), peer_lines.next_line())
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap();
+            let cmd: SupervisorCommand = serde_json::from_str(&line).unwrap();
+            let seq = match cmd {
+                SupervisorCommand::Ping { seq, .. } => seq,
+                other => panic!("expected Ping, got {other:?}"),
+            };
+            let pong = SupervisorFrame::Pong {
+                seq,
+                connection_epoch: epoch,
+                active_execs: vec![],
+            };
+            let mut raw = serde_json::to_vec(&pong).unwrap();
+            raw.push(b'\n');
+            peer_w.write_all(&raw).await.unwrap();
+
+            tokio::time::sleep(Duration::from_millis(25)).await;
+            let exited = SupervisorFrame::Exited {
+                exec_id: 77,
+                exit: Some(ExecExit::Code { code: 19 }),
+                collection: ProcessCollection::Collected { forced: false },
+            };
+            let mut raw2 = serde_json::to_vec(&exited).unwrap();
+            raw2.push(b'\n');
+            peer_w.write_all(&raw2).await.unwrap();
+            // Keep socket alive briefly until host observes Exited.
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        });
+
+        let ev = tokio::time::timeout(Duration::from_secs(3), events.recv())
+            .await
+            .expect("must receive Exited before timeout")
+            .expect("stream open");
+        assert!(
+            matches!(
+                ev,
+                Interactive::Ended(ExecOutcome::Finished {
+                    exit: Some(ExecExit::Code { code: 19 }),
+                    collection: ProcessCollection::Collected { forced: false },
+                    ..
+                })
+            ),
+            "in-flight Exited right behind Pong must NOT be misclassified as Lost: {ev:?}"
+        );
+        peer_task.await.unwrap();
+        supervisor.simulate_host_crash_detach_for_test();
+        supervisor.close();
+        let _ = task.await;
     }
 
     /// 本机实测（票 55 交接自票 54）：按与产品相同的发现与核对取得本机 Homebrew 工具链的执行依据（只读、不登记到

@@ -116,6 +116,8 @@ pub struct LeftDetachedJob {
     pub boot_id: Option<String>,
     pub process: Option<(u32, Option<u64>)>,
     pub suspended_at: Option<i64>,
+    pub stop_requested_at: Option<i64>,
+    pub stop_reason: Option<String>,
     pub service_port: Option<u16>,
     pub service_address: Option<String>,
 }
@@ -402,7 +404,8 @@ fn armed_detached_jobs(tx: &Transaction<'_>) -> rusqlite::Result<Vec<LeftDetache
                 j.pending_token_sha256, j.token_generation, j.pending_tx_id,
                 j.supervisor_pid, j.supervisor_started_micros, j.boot_id,
                 i.process_leader, i.process_started, i.suspended_at,
-                s.service_port, i.service_address
+                s.service_port, i.service_address,
+                i.stop_requested_at, i.stop_reason
          FROM background_job j
          JOIN background_job_grant g ON g.id = j.grant_id
          JOIN terminal_instance i ON i.id = j.current_instance_id
@@ -420,6 +423,7 @@ fn left_detached_job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LeftDetach
         left_job_grant_cols(row)?;
     let detach = left_job_detach_cols(row)?;
     let (process, suspended_at, service_port, service_address) = left_job_runtime_cols(row)?;
+    let (stop_requested_at, stop_reason) = left_job_stop_cols(row)?;
     Ok(LeftDetachedJob {
         job_id,
         grant_id,
@@ -442,6 +446,8 @@ fn left_detached_job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LeftDetach
         boot_id: detach.boot_id,
         process,
         suspended_at,
+        stop_requested_at,
+        stop_reason,
         service_port,
         service_address,
     })
@@ -489,7 +495,7 @@ fn left_job_detach_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<LeftJobDeta
     let sup_pid: Option<i64> = row.get(16)?;
     let sup_started: Option<i64> = row.get(17)?;
     Ok(LeftJobDetachCols {
-        stage: parse_detach_stage(&stage),
+        stage: parse_detach_stage(10, &stage)?,
         socket: row.get(11)?,
         current_sha: row.get(12)?,
         pending_sha: row.get(13)?,
@@ -508,6 +514,10 @@ fn left_job_runtime_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<LeftJobRun
         row.get(22)?,
         row.get(23)?,
     ))
+}
+
+fn left_job_stop_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<(Option<i64>, Option<String>)> {
+    Ok((row.get(24)?, row.get(25)?))
 }
 
 /// 清理 `staged`、`quit_disarmed` 或已结束实例上遗留的运行期脱离记录，返回需要清盘的 `(job_id, detached_socket)`。

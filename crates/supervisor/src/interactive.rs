@@ -114,8 +114,10 @@ impl Spawn {
             },
             Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
         };
-        running.lock().remove(&exec_id);
-        hub.send_normal(frame);
+        running.mark_finishing(exec_id);
+        if !hub.send_normal(frame) {
+            running.finish_sent(exec_id);
+        }
     }
 
     async fn execute(

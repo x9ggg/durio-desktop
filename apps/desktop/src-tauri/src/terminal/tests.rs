@@ -350,6 +350,7 @@ async fn finite_session_members_keep_collection_pending_until_the_last_job_exits
         })
         .unwrap();
     let follow = Follow {
+        runtime: tokio::runtime::Handle::current(),
         area: fx.terminals.area.clone(),
         store: fx.store.clone(),
         detach_meta: Arc::default(),
@@ -359,7 +360,10 @@ async fn finite_session_members_keep_collection_pending_until_the_last_job_exits
         session_id: session.clone(),
         instance_id: instance_id.into(),
         run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
+        write_scopes: Arc::new(Mutex::new(vec![crate::write_lease::WriteScope::new(
+            &fx.workspace,
+            None,
+        )])),
         is_background_job: Arc::new(AtomicBool::new(false)),
         read_only_verified: Arc::new(AtomicBool::new(false)),
         started: Arc::new(AtomicBool::new(true)),
@@ -968,6 +972,7 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         })
         .unwrap();
     let follow = Follow {
+        runtime: tokio::runtime::Handle::current(),
         area: fx.terminals.area.clone(),
         store: fx.store.clone(),
         detach_meta: Arc::default(),
@@ -977,7 +982,10 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         session_id: session.clone(),
         instance_id: instance_id.into(),
         run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
+        write_scopes: Arc::new(Mutex::new(vec![crate::write_lease::WriteScope::new(
+            &fx.workspace,
+            None,
+        )])),
         is_background_job: Arc::new(AtomicBool::new(false)),
         read_only_verified: Arc::new(AtomicBool::new(false)),
         started: Arc::new(AtomicBool::new(true)),
@@ -1135,6 +1143,7 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         })
         .unwrap();
     let follow = Follow {
+        runtime: tokio::runtime::Handle::current(),
         area: fx.terminals.area.clone(),
         store: fx.store.clone(),
         detach_meta: Arc::default(),
@@ -1144,7 +1153,10 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         session_id: session.clone(),
         instance_id: instance_id.into(),
         run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
+        write_scopes: Arc::new(Mutex::new(vec![crate::write_lease::WriteScope::new(
+            &fx.workspace,
+            None,
+        )])),
         is_background_job: Arc::new(AtomicBool::new(false)),
         read_only_verified: Arc::new(AtomicBool::new(false)),
         started: Arc::new(AtomicBool::new(true)),
@@ -1216,6 +1228,7 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         })
         .unwrap();
     let follow = Follow {
+        runtime: tokio::runtime::Handle::current(),
         area: fx.terminals.area.clone(),
         store: fx.store.clone(),
         detach_meta: Arc::default(),
@@ -1225,7 +1238,10 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         session_id: session.clone(),
         instance_id: "synthetic-never-started".into(),
         run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
+        write_scopes: Arc::new(Mutex::new(vec![crate::write_lease::WriteScope::new(
+            &fx.workspace,
+            None,
+        )])),
         is_background_job: Arc::new(AtomicBool::new(false)),
         read_only_verified: Arc::new(AtomicBool::new(false)),
         started: Arc::new(AtomicBool::new(true)),
@@ -1811,6 +1827,7 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
         .unwrap();
     let held = Arc::new(());
     let follow = Follow {
+        runtime: tokio::runtime::Handle::current(),
         area: fx.terminals.area.clone(),
         store: fx.store.clone(),
         detach_meta: Arc::default(),
@@ -1820,7 +1837,10 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
         session_id: session.clone(),
         instance_id: instance_id.into(),
         run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
+        write_scopes: Arc::new(Mutex::new(vec![crate::write_lease::WriteScope::new(
+            &fx.workspace,
+            None,
+        )])),
         is_background_job: Arc::new(AtomicBool::new(false)),
         read_only_verified: Arc::new(AtomicBool::new(false)),
         started: Arc::new(AtomicBool::new(true)),

@@ -23,8 +23,8 @@ use super::{Commands, Running, next_command, write_frame};
 pub(crate) const DETACH_BUFFER_LIMIT_BYTES: usize = 4 * 1024 * 1024;
 /// 重连握手读取 `Reattach` 帧的超时上限。
 const REATTACH_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
-/// 已退出或 `stop_only` 回报完 `Reattached` 后等待宿主确认或关闭连接的宽限。
-const FINAL_REPORT_GRACE: Duration = Duration::from_secs(2);
+/// 已退出或 `stop_only` 回报完 `Reattached` 后等待宿主落盘后确认（`CommitTokenRotation`）的宽限。
+const FINAL_REPORT_GRACE: Duration = Duration::from_secs(5);
 /// `stop_only` 重连停止运行中子进程时的宽限。
 const STOP_ONLY_GRACE: Duration = Duration::from_secs(2);
 
@@ -187,8 +187,9 @@ impl FrameHub {
         }
     }
 
-    pub(crate) fn send_normal(&self, frame: SupervisorFrame) {
+    pub(crate) fn send_normal(&self, frame: SupervisorFrame) -> bool {
         let mut notify_exit = false;
+        let sent;
         {
             let mut state = self.lock();
             match &frame {
@@ -244,6 +245,7 @@ impl FrameHub {
             } else {
                 Some(frame)
             };
+            sent = unsent.is_none();
             if let Some(SupervisorFrame::Output { stream, data, .. }) = unsent {
                 state.ring.push(stream, data);
             }
@@ -251,6 +253,7 @@ impl FrameHub {
         if notify_exit {
             self.exit_notify.notify_waiters();
         }
+        sent
     }
 
     pub(crate) fn mark_exit_written(&self) {
@@ -261,12 +264,55 @@ impl FrameHub {
         self.lock().exit_written
     }
 
-    pub(crate) fn rebuffer_unsent(&self, mut rx: mpsc::UnboundedReceiver<SupervisorFrame>) {
+    /// 连接断开或写出失败时原子切回离线态，将失败帧与通道中未发出的 `Output` 按原始顺序回填至环形缓冲，
+    /// 保留已累计的 `dropped_bytes` 且不丢弃在途输出（票 176）。
+    pub(crate) fn detach_and_rebuffer(
+        &self,
+        failed_frame: Option<SupervisorFrame>,
+        mut rx: mpsc::UnboundedReceiver<SupervisorFrame>,
+    ) {
         let mut state = self.lock();
+        state.attached_high = None;
+        state.attached_normal = None;
+        let (later_chunks, later_dropped) = state.ring.take();
+        if let Some(SupervisorFrame::Output { stream, data, .. }) = failed_frame {
+            state.ring.push(stream, data);
+        }
         while let Ok(frame) = rx.try_recv() {
             if let SupervisorFrame::Output { stream, data, .. } = frame {
                 state.ring.push(stream, data);
             }
+        }
+        state.ring.dropped_bytes = state.ring.dropped_bytes.saturating_add(later_dropped);
+        for chunk in later_chunks {
+            state.ring.push(chunk.stream, chunk.data);
+        }
+    }
+
+    /// `Reattached` 写出失败或宿主未完成落盘确认即断开时，原子恢复快照中的 `buffered_output` 与 `dropped_bytes`，
+    /// 排在 `normal_rx` 与后续离线缓冲之前，保证二次重连零丢输出、零丢失截断计数（票 176）。
+    pub(crate) fn restore_and_rebuffer(
+        &self,
+        buffered_output: Vec<BufferedChunk>,
+        dropped_bytes: u64,
+        mut normal_rx: mpsc::UnboundedReceiver<SupervisorFrame>,
+    ) {
+        let mut state = self.lock();
+        state.attached_high = None;
+        state.attached_normal = None;
+        let (later_chunks, later_dropped) = state.ring.take();
+        state.ring.dropped_bytes = dropped_bytes;
+        for chunk in buffered_output {
+            state.ring.push(chunk.stream, chunk.data);
+        }
+        while let Ok(frame) = normal_rx.try_recv() {
+            if let SupervisorFrame::Output { stream, data, .. } = frame {
+                state.ring.push(stream, data);
+            }
+        }
+        state.ring.dropped_bytes = state.ring.dropped_bytes.saturating_add(later_dropped);
+        for chunk in later_chunks {
+            state.ring.push(chunk.stream, chunk.data);
         }
     }
 
@@ -680,6 +726,8 @@ pub(crate) async fn handle_detached_connection(
     };
 
     let alive = snapshot.alive;
+    let req_job_id = req.job_id.clone();
+    let req_tx_id = req.tx_id.clone();
     let frame = SupervisorFrame::Reattached {
         job_id: req.job_id,
         exec_id: snapshot.exec_id,
@@ -694,8 +742,14 @@ pub(crate) async fn handle_detached_connection(
         tx_id: req.tx_id,
     };
     if write_frame(&mut write, &frame).await.is_err() {
-        hub.detach();
-        hub.rebuffer_unsent(normal_rx);
+        if let SupervisorFrame::Reattached {
+            buffered_output,
+            dropped_bytes,
+            ..
+        } = frame
+        {
+            hub.restore_and_rebuffer(buffered_output, dropped_bytes, normal_rx);
+        }
         return DetachedAcceptOutcome::Rejected;
     }
 
@@ -708,17 +762,32 @@ pub(crate) async fn handle_detached_connection(
         };
     }
 
-    // 已退出或 stop_only：短暂等待宿主确认或关闭连接，随后清理脱离 socket 并退出监督器。
-    if let Ok(Ok(SupervisorCommand::CommitTokenRotation {
-        job_id: commit_job,
-        tx_id: commit_tx,
-    })) = tokio::time::timeout(FINAL_REPORT_GRACE, next_command(&mut lines)).await
-        && let Some(ack) = detach.commit_rotation(&commit_job, commit_tx)
-    {
-        let _ = write_frame(&mut write, &ack).await;
+    // 已退出或 stop_only：必须等待宿主将退出事实与离线输出成功写入 core.db 后发来匹配的
+    // CommitTokenRotation 才清理脱离 socket 并退出；若宿主在写库前断开／失败／超时，
+    // 恢复快照缓冲并继续留在脱离监听循环等待重试，避免永久丢失退出码与离线输出（票 176）。
+    match tokio::time::timeout(FINAL_REPORT_GRACE, next_command(&mut lines)).await {
+        Ok(Ok(SupervisorCommand::CommitTokenRotation {
+            job_id: commit_job,
+            tx_id: commit_tx,
+        })) if commit_job == req_job_id && commit_tx == req_tx_id => {
+            if let Some(ack) = detach.commit_rotation(&commit_job, commit_tx) {
+                let _ = write_frame(&mut write, &ack).await;
+            }
+            detach.disarm_and_cleanup();
+            DetachedAcceptOutcome::FinishedAndExit
+        }
+        _ => {
+            if let SupervisorFrame::Reattached {
+                buffered_output,
+                dropped_bytes,
+                ..
+            } = frame
+            {
+                hub.restore_and_rebuffer(buffered_output, dropped_bytes, normal_rx);
+            }
+            DetachedAcceptOutcome::Rejected
+        }
     }
-    detach.disarm_and_cleanup();
-    DetachedAcceptOutcome::FinishedAndExit
 }
 
 struct AuthenticatedReattach {
@@ -945,5 +1014,70 @@ mod tests {
         );
         assert!(!state.check_and_mark_expired_at(10_001));
         state.disarm_and_cleanup();
+    }
+
+    #[test]
+    fn frame_hub_restore_and_detach_rebuffer_preserve_order_and_dropped_bytes() {
+        let (high_tx, _high_rx) = mpsc::unbounded_channel();
+        let (normal_tx, normal_rx) = mpsc::unbounded_channel();
+        let hub = FrameHub::new(high_tx, normal_tx);
+        hub.send_normal(SupervisorFrame::Started {
+            exec_id: 1,
+            leader: 42,
+            started_micros: Some(100),
+        });
+        hub.send_normal(SupervisorFrame::Output {
+            exec_id: 1,
+            stream: OutputStream::Stdout,
+            data: b"queued-1-".to_vec(),
+        });
+        hub.send_normal(SupervisorFrame::Output {
+            exec_id: 1,
+            stream: OutputStream::Stdout,
+            data: b"queued-2".to_vec(),
+        });
+        // Simulate write failure on failed_frame with queued Output still in normal_rx.
+        hub.detach_and_rebuffer(
+            Some(SupervisorFrame::Output {
+                exec_id: 1,
+                stream: OutputStream::Stdout,
+                data: b"failed-0-".to_vec(),
+            }),
+            normal_rx,
+        );
+        // More offline output arrives while detached.
+        hub.send_normal(SupervisorFrame::Output {
+            exec_id: 1,
+            stream: OutputStream::Stdout,
+            data: b"-offline-3".to_vec(),
+        });
+        // Take snapshot, then simulate write_frame failure with new normal_rx frames & prior dropped_bytes.
+        let (h2, _h2r) = mpsc::unbounded_channel();
+        let (n2, n2r) = mpsc::unbounded_channel();
+        let snap = hub.snapshot_and_maybe_attach(h2, n2, true).unwrap();
+        let snap_text: String = snap
+            .buffered_output
+            .iter()
+            .map(|c| String::from_utf8_lossy(&c.data).into_owned())
+            .collect();
+        assert_eq!(snap_text, "failed-0-queued-1-queued-2-offline-3");
+        // Live output emitted into n2 before write_frame failed.
+        hub.send_normal(SupervisorFrame::Output {
+            exec_id: 1,
+            stream: OutputStream::Stdout,
+            data: b"-live-4".to_vec(),
+        });
+        hub.restore_and_rebuffer(snap.buffered_output, 123, n2r);
+
+        let (h3, _h3r) = mpsc::unbounded_channel();
+        let (n3, _n3r) = mpsc::unbounded_channel();
+        let snap2 = hub.snapshot_and_maybe_attach(h3, n3, true).unwrap();
+        let snap2_text: String = snap2
+            .buffered_output
+            .iter()
+            .map(|c| String::from_utf8_lossy(&c.data).into_owned())
+            .collect();
+        assert_eq!(snap2_text, "failed-0-queued-1-queued-2-offline-3-live-4");
+        assert_eq!(snap2.dropped_bytes, 123);
     }
 }

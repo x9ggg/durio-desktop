@@ -178,10 +178,12 @@ async fn accepting_the_batch_of_a_durio_conflict_resolution_leaves_the_earlier_e
         "durio-probe.sh",
         "printf 'export const a = 4;\\n' > src/a.js\necho DURIO_PROBE_DONE\n",
     );
-    let resolving = fx.next_turn(
-        &first.task_id,
-        "Resolve the merge conflict in src/a.js durio-fake:shell-probe",
-    );
+    let resolving = fx
+        .next_turn(
+            &first.task_id,
+            "Resolve the merge conflict in src/a.js durio-fake:shell-probe",
+        )
+        .await;
     let detail = fx.finished(&resolving.id).await;
     assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
     let batches = fx.settled(&fx.workspace_id).await;

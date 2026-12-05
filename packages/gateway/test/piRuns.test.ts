@@ -1921,3 +1921,76 @@ test('ping returns synchronous pong with sorted runEventHighWater and powerState
     await host.close();
   }
 });
+
+test('PiRuns accepts runEventsAcked before PowerState::Awake without false ACK abort', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+  const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+  dirs.push(workspaceRoot, providerStateDir);
+  let monoMs = 5_000;
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({
+    host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+    ackLimits: { events: 1000, ms: 5000 },
+    monoNow: () => monoMs,
+  });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+  };
+  try {
+    runs.handle(
+      {
+        type: 'startRun',
+        runId: 'run-ack-before-awake',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'durio-fake:text-held',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      send,
+    );
+
+    for (let i = 0; i < 100 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    const maxEmittedSeq = frames
+      .filter(
+        (f): f is Extract<GatewayFrame, { type: 'runEvent' }> =>
+          f.type === 'runEvent' && f.runId === 'run-ack-before-awake',
+      )
+      .reduce((acc, f) => Math.max(acc, f.seq), 0);
+    assert.ok(maxEmittedSeq >= 2, 'run-ack-before-awake must have emitted started + first output');
+
+    // Enter sleep and advance monotonic clock well past 5s ACK limit.
+    monoMs += 500;
+    runs.handle({ type: 'powerState', state: 'sleeping', powerEpoch: 1 }, send);
+    monoMs += 60_000;
+
+    // Reverse order: runEventsAcked arrives BEFORE PowerState::Awake.
+    runs.handle({ type: 'runEventsAcked', runId: 'run-ack-before-awake', seq: maxEmittedSeq }, send);
+    monoMs += 500;
+    runs.handle({ type: 'powerState', state: 'awake', powerEpoch: 2 }, send);
+
+    await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+    await runs.idle();
+
+    const finished = eventsOf(frames).find((e) => e.type === 'finished');
+    assert.deepEqual(finished, {
+      type: 'finished',
+      outcome: { kind: 'completed', text: 'SYNTHETIC_PURE_TEXT_HELD' },
+    });
+  } finally {
+    await fake.close();
+    await host.close();
+  }
+});

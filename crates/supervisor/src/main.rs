@@ -38,7 +38,7 @@ use durio_supervisor::{collection_of, seatbelt};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, watch};
 
 /// 强制终止后等组里没有运行中成员的上限；到期仍有即回报未能确认收束。
 const KILL_WAIT: Duration = Duration::from_secs(2);
@@ -78,6 +78,9 @@ enum Slot {
     },
     /// 已进入停止阶段：拒绝全部迟到的 Suspend／Resume。
     Stopping,
+    /// 子进程与进程组已收束，终态帧（Finished／Exited／StartFailed）已入队等待写任务真正写往控制通道；
+    /// 在写任务写出终态帧前仍计入 `active_exec_ids()`，防止高优 `Pong` 超车终态帧误报 `ExecOutcome::Lost`（票 175）。
+    Finishing,
 }
 
 impl Running {
@@ -185,6 +188,19 @@ impl Running {
             .for_each(|slot| stop_slot(slot, grace, force_if_suspended));
     }
 
+    /// 标记命令已收束且终态帧正准备写出：保留在 `active_exec_ids()` 中直至 `spawn_writer` 真正写出该帧。
+    fn mark_finishing(&self, exec_id: u64) {
+        self.lock().insert(exec_id, Slot::Finishing);
+    }
+
+    /// 终态帧已写出控制通道（或当前已离线无需经写任务写出）：移出活跃追踪表。
+    fn finish_sent(&self, exec_id: u64) {
+        let mut running = self.lock();
+        if matches!(running.get(&exec_id), Some(Slot::Finishing)) {
+            running.remove(&exec_id);
+        }
+    }
+
     /// 返回当前仍在追踪的活跃 `exec_id`（升序），供 [`SupervisorFrame::Pong`] 回报宿主核对（票 175）。
     fn active_exec_ids(&self) -> Vec<u64> {
         let mut ids: Vec<u64> = self.lock().keys().copied().collect();
@@ -197,7 +213,7 @@ impl Running {
 fn stop_slot(slot: &mut Slot, grace: Duration, force_if_suspended: bool) {
     match slot {
         Slot::Accepted { killed } => *killed = true,
-        Slot::Stopping => {}
+        Slot::Stopping | Slot::Finishing => {}
         Slot::Live { .. } => {
             let previous = std::mem::replace(slot, Slot::Stopping);
             if let Slot::Live {
@@ -288,7 +304,15 @@ async fn serve(lines: Commands, write: OwnedWriteHalf) -> String {
     let mut last_reason = String::new();
 
     while let Some((mut lines, write, high_outgoing, outgoing)) = current.take() {
-        let writer = spawn_writer(write, high_outgoing, outgoing, hub.clone());
+        let (writer_cancel_tx, writer_cancel_rx) = watch::channel(false);
+        let writer = spawn_writer(
+            write,
+            high_outgoing,
+            outgoing,
+            running.clone(),
+            hub.clone(),
+            writer_cancel_rx,
+        );
         let ended = serve_connected(
             &mut lines,
             &running,
@@ -300,7 +324,8 @@ async fn serve(lines: Commands, write: OwnedWriteHalf) -> String {
         )
         .await;
         hub.detach();
-        writer.abort();
+        writer_cancel_tx.send_replace(true);
+        let _ = writer.await;
         last_reason = ended;
 
         if !detach.is_armed() || hub.is_exit_written() {
@@ -324,26 +349,66 @@ fn spawn_writer(
     mut write: OwnedWriteHalf,
     mut high_outgoing: mpsc::UnboundedReceiver<SupervisorFrame>,
     mut outgoing: mpsc::UnboundedReceiver<SupervisorFrame>,
+    running: Running,
     hub: FrameHub,
+    mut cancel: watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         loop {
+            if *cancel.borrow() {
+                hub.detach_and_rebuffer(None, outgoing);
+                return;
+            }
             let frame = tokio::select! {
                 biased;
+                changed = cancel.changed() => {
+                    if changed.is_err() || *cancel.borrow() {
+                        hub.detach_and_rebuffer(None, outgoing);
+                        return;
+                    }
+                    continue;
+                }
                 Some(frame) = high_outgoing.recv() => frame,
                 Some(frame) = outgoing.recv() => frame,
-                else => return,
+                else => {
+                    hub.detach_and_rebuffer(None, outgoing);
+                    return;
+                }
+            };
+            let finished_exec_id = match &frame {
+                SupervisorFrame::Finished { exec_id, .. }
+                | SupervisorFrame::Exited { exec_id, .. }
+                | SupervisorFrame::StartFailed { exec_id, .. } => Some(*exec_id),
+                _ => None,
             };
             let is_terminal = matches!(
                 frame,
                 SupervisorFrame::Exited { .. } | SupervisorFrame::StartFailed { .. }
             );
-            if write_frame(&mut write, &frame).await.is_err() {
-                hub.detach();
-                return;
-            }
-            if is_terminal {
-                hub.mark_exit_written();
+            let write_result = tokio::select! {
+                biased;
+                res = write_frame(&mut write, &frame) => Some(res),
+                changed = cancel.changed() => {
+                    if changed.is_err() || *cancel.borrow() {
+                        None
+                    } else {
+                        Some(write_frame(&mut write, &frame).await)
+                    }
+                }
+            };
+            match write_result {
+                Some(Ok(())) => {
+                    if let Some(exec_id) = finished_exec_id {
+                        running.finish_sent(exec_id);
+                    }
+                    if is_terminal {
+                        hub.mark_exit_written();
+                    }
+                }
+                Some(Err(_)) | None => {
+                    hub.detach_and_rebuffer(Some(frame), outgoing);
+                    return;
+                }
             }
         }
     })
@@ -543,8 +608,10 @@ impl Exec {
             },
             Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
         };
-        running.lock().remove(&exec_id);
-        hub.send_normal(frame);
+        running.mark_finishing(exec_id);
+        if !hub.send_normal(frame) {
+            running.finish_sent(exec_id);
+        }
     }
 }
 

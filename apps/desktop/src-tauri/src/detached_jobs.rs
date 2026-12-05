@@ -55,6 +55,9 @@ pub struct LiveDetachedJobEntry {
 pub struct MatchedReattachToken {
     pub token: String,
     pub matched_pending: bool,
+    /// 命中的明文是否来自 `.next.token`：只要来自 `.next.token`（含 DB 已推进 current 但 rename 未完成），
+    /// 写入新 `.next.token` 前必须先原子镜像到 `.token`，避免抹掉磁盘上唯一有效令牌。
+    pub from_next_file: bool,
 }
 
 /// 铸造 256-bit 随机十六进制重连令牌（不落库，只写 `jobs/<16-hex>.token`）。
@@ -265,6 +268,7 @@ pub fn match_reattach_token(
         return Ok(MatchedReattachToken {
             token: tok.clone(),
             matched_pending: false,
+            from_next_file: false,
         });
     }
     // 二次崩溃发生在 core.db 刚推进 reattach_token_sha256 = next_sha 但 rename(.next.token -> .token) 尚未完成前：
@@ -277,6 +281,7 @@ pub fn match_reattach_token(
         return Ok(MatchedReattachToken {
             token: tok.clone(),
             matched_pending: false,
+            from_next_file: true,
         });
     }
     if let Some(pending) = pending_sha256 {
@@ -286,6 +291,7 @@ pub fn match_reattach_token(
             return Ok(MatchedReattachToken {
                 token: tok.clone(),
                 matched_pending: true,
+                from_next_file: true,
             });
         }
         if let Some(tok) = cur.as_ref()
@@ -294,6 +300,7 @@ pub fn match_reattach_token(
             return Ok(MatchedReattachToken {
                 token: tok.clone(),
                 matched_pending: true,
+                from_next_file: false,
             });
         }
     }
@@ -410,11 +417,33 @@ fn collect_stray_socket_blockers(
     seen_sockets: &std::collections::HashSet<String>,
     blockers: &mut Vec<ExecutionBlocker>,
 ) {
-    // 兜底核查：即使 live-registry.json 被删除，若 jobs/ 下仍有可连接的活 socket，也按保守策略拦截。
-    let Ok(entries) = std::fs::read_dir(area.jobs_dir()) else {
-        return;
+    // 兜底核查：即使 live-registry.json 被删除，若 jobs/ 下仍有可连接的活 socket，
+    // 或 jobs/ 不可读（PermissionDenied / EIO 等非 NotFound 错误），均按 fail-closed 拦截。
+    let entries = match std::fs::read_dir(area.jobs_dir()) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+        Err(e) => {
+            blockers.push(fail_closed_blocker(
+                "detached-jobs-dir-unreadable",
+                format!(
+                    "无法读取 jobs/ 目录 {}，按保守策略阻止破坏性恢复：{e}",
+                    area.jobs_dir().display()
+                ),
+            ));
+            return;
+        }
     };
-    for entry in entries.flatten() {
+    for entry_res in entries {
+        let entry = match entry_res {
+            Ok(entry) => entry,
+            Err(e) => {
+                blockers.push(fail_closed_blocker(
+                    "detached-jobs-dir-entry-unreadable",
+                    format!("读取 jobs/ 目录项失败，按保守策略阻止破坏性恢复：{e}"),
+                ));
+                continue;
+            }
+        };
         let p = entry.path();
         let Some(name) = p.file_name().and_then(|n| n.to_str()) else {
             continue;
@@ -426,13 +455,28 @@ fn collect_stray_socket_blockers(
         if seen_sockets.contains(&rel) {
             continue;
         }
-        if std::fs::symlink_metadata(&p).is_ok_and(|m| m.file_type().is_socket())
-            && std::os::unix::net::UnixStream::connect(&p).is_ok()
-        {
-            blockers.push(fail_closed_blocker(
+        match std::fs::symlink_metadata(&p) {
+            Ok(meta) if meta.file_type().is_socket() => {
+                match std::os::unix::net::UnixStream::connect(&p) {
+                    Ok(_) => blockers.push(fail_closed_blocker(
+                        &rel,
+                        format!("检测到仍在监听的脱离后台作业通道 {rel}，必须先停止或重连后再恢复"),
+                    )),
+                    Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                        blockers.push(fail_closed_blocker(
+                            &rel,
+                            format!("无权探测脱离后台作业通道 {rel}，按保守策略阻止恢复：{e}"),
+                        ));
+                    }
+                    Err(_) => {}
+                }
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => blockers.push(fail_closed_blocker(
                 &rel,
-                format!("检测到仍在监听的脱离后台作业通道 {rel}，必须先停止或重连后再恢复"),
-            ));
+                format!("无法核验脱离通道文件 {rel} 元数据，按保守策略阻止恢复：{e}"),
+            )),
         }
     }
 }
@@ -573,12 +617,14 @@ mod tests {
         let m1 = match_reattach_token(&area, &rel, &sha1, None).unwrap();
         assert_eq!(m1.token, t1);
         assert!(!m1.matched_pending);
+        assert!(!m1.from_next_file);
 
         // Crash after DB promoted reattach_token_sha256 = sha2 before rename(.next.token -> .token):
         write_private_atomic(&next_path, t2.as_bytes()).unwrap();
         let m2 = match_reattach_token(&area, &rel, &sha2, None).unwrap();
         assert_eq!(m2.token, t2);
         assert!(!m2.matched_pending);
+        assert!(m2.from_next_file);
 
         // Promote next -> current, then tamper mode to 0o644 -> must fail closed!
         promote_next_token(&area, &rel).unwrap();
@@ -693,5 +739,36 @@ mod tests {
         .unwrap();
         remove_live_registry_entry(&area, "job-x").unwrap();
         assert!(!live_registry_path(&area).exists());
+    }
+
+    #[test]
+    fn stray_socket_scan_fails_closed_when_jobs_dir_is_unreadable() {
+        let dir = tempfile::tempdir().unwrap();
+        let area = AppDataArea::acquire(dir.path()).unwrap();
+        let platform = current();
+        area.prepare_jobs_dir(&platform).unwrap();
+        let jobs_dir = area.jobs_dir();
+
+        struct RestorePerm(PathBuf);
+        impl Drop for RestorePerm {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o700));
+            }
+        }
+        let _restore = RestorePerm(jobs_dir.clone());
+        std::fs::set_permissions(&jobs_dir, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+        let blockers = live_detached_job_blockers(&area, &platform).unwrap();
+        assert!(
+            !blockers.is_empty(),
+            "unreadable jobs/ directory must fail closed with a blocker instead of returning empty"
+        );
+        assert!(
+            blockers
+                .iter()
+                .any(|b| b.id == "detached-jobs-dir-unreadable"
+                    || b.id == "detached-registry-corrupt"),
+            "unexpected blockers: {blockers:?}"
+        );
     }
 }

@@ -462,8 +462,9 @@ echo 'TAP version 13'; echo 'not ok 1 - adds'; echo '  at src/a.js:1:1'; echo '1
 echo '# pass 0'; echo '# fail 1'; exit 1\n";
 
 impl Fx {
-    /// 同一 Task 的下一个 Turn。
-    fn next_turn(&self, task_id: &str, input: &str) -> RunSummary {
+    /// 同一 Task 的下一个 Turn（先等上一轮异步收束释放 Workspace 写锁）。
+    async fn next_turn(&self, task_id: &str, input: &str) -> RunSummary {
+        self.wait_workspace_idle(&self.workspace_id).await;
         let submission = TurnSubmission {
             task_id: Some(task_id.to_owned()),
             ..new_turn(&self.workspace_id, input, &key())
@@ -582,7 +583,9 @@ async fn a_user_save_between_runs_makes_the_evidence_stale_while_a_document_chan
 
     // 用户在两次 Run 之间保存了 src/a.js；第二个 Run 只回复，没有改动。
     fx.put("src/a.js", "export const a = 2;\n");
-    let second = fx.next_turn(&first.task_id, "Thanks durio-fake:reply-only");
+    let second = fx
+        .next_turn(&first.task_id, "Thanks durio-fake:reply-only")
+        .await;
     fx.finished(&second.id).await;
     let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
     assert_eq!(view.run_id, second.id);
@@ -806,7 +809,9 @@ async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_t
         "{test:?}"
     );
 
-    let second = fx.next_turn(&first.task_id, "Try again durio-fake:repair-again");
+    let second = fx
+        .next_turn(&first.task_id, "Try again durio-fake:repair-again")
+        .await;
     let detail = fx.finished(&second.id).await;
     assert_eq!(
         detail.run.output.as_deref(),
@@ -839,7 +844,9 @@ async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_t
     );
     assert_eq!(repair.stop, None);
 
-    let third = fx.next_turn(&first.task_id, "Go on durio-fake:repair-resume");
+    let third = fx
+        .next_turn(&first.task_id, "Go on durio-fake:repair-resume")
+        .await;
     let detail = fx.finished(&third.id).await;
     assert_eq!(
         detail.run.output.as_deref(),

@@ -51,6 +51,33 @@ pub struct ReattachRequest {
     pub stop_only: bool,
 }
 
+/// `!alive || stop_only` 重连后的延迟确认句柄：宿主须在 `finalize_job_reattach_exited` 成功提交 `core.db`
+/// 之后调用 [`Self::confirm`] 发送 `CommitTokenRotation`，监督器才允许清理 `.sock` 并退出；
+/// 若写库失败或崩溃而直接丢弃此句柄，监督器将保留退出事实与离线输出等待下次重试（票 176）。
+pub struct ExitedReattachAck {
+    reader: BufReader<tokio::net::unix::OwnedReadHalf>,
+    write_half: tokio::net::unix::OwnedWriteHalf,
+    job_id: String,
+    tx_id: String,
+}
+
+impl ExitedReattachAck {
+    pub(crate) async fn confirm(mut self) {
+        let cmd = SupervisorCommand::CommitTokenRotation {
+            job_id: self.job_id,
+            tx_id: self.tx_id,
+        };
+        if send(&mut self.write_half, &cmd).await.is_ok() {
+            let _ = read_frame(
+                &mut self.reader,
+                Duration::from_secs(2),
+                "等待脱离监督器退出确认",
+            )
+            .await;
+        }
+    }
+}
+
 /// 脱离重连经 OS 身份验真与令牌认证后的结局。
 pub enum ReattachOutcome {
     /// 作业主进程仍存活且已原子接管控制通道（后续实时帧经 `events` 送达，不丢不重）。
@@ -74,6 +101,7 @@ pub enum ReattachOutcome {
         buffered_output: Vec<BufferedChunk>,
         dropped_bytes: u64,
         legacy_protocol: bool,
+        ack: ExitedReattachAck,
     },
 }
 
@@ -181,6 +209,12 @@ impl SupervisorHub {
                         buffered_output,
                         dropped_bytes,
                         legacy_protocol,
+                        ack: ExitedReattachAck {
+                            reader,
+                            write_half,
+                            job_id,
+                            tx_id,
+                        },
                     });
                 }
                 let identity = ProcessIdentity {

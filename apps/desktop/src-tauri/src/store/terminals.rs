@@ -850,12 +850,17 @@ pub(crate) fn strip_detached_runtime_fields_on_conn(
     )
 }
 
-pub(crate) fn parse_detach_stage(raw: &str) -> DetachStage {
+pub(crate) fn parse_detach_stage(col: usize, raw: &str) -> rusqlite::Result<DetachStage> {
     match raw {
-        "staged" => DetachStage::Staged,
-        "armed" => DetachStage::Armed,
-        "quit_disarmed" => DetachStage::QuitDisarmed,
-        _ => DetachStage::None,
+        "none" => Ok(DetachStage::None),
+        "staged" => Ok(DetachStage::Staged),
+        "armed" => Ok(DetachStage::Armed),
+        "quit_disarmed" => Ok(DetachStage::QuitDisarmed),
+        other => Err(rusqlite::Error::FromSqlConversionFailure(
+            col,
+            rusqlite::types::Type::Text,
+            format!("未知的 detach_stage 值：{other}").into(),
+        )),
     }
 }
 
@@ -1086,12 +1091,11 @@ fn owner(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceOwner> {
 fn job_detach_view_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<(DetachStage, Option<i64>)> {
     let stage: Option<String> = row.get(33)?;
     let reattached_at: Option<i64> = row.get(34)?;
-    Ok((
-        stage
-            .as_deref()
-            .map_or(DetachStage::None, parse_detach_stage),
-        reattached_at,
-    ))
+    let detach_stage = match stage.as_deref() {
+        Some(raw) => parse_detach_stage(33, raw)?,
+        None => DetachStage::None,
+    };
+    Ok((detach_stage, reattached_at))
 }
 
 fn job_meta_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<(bool, Option<i64>, bool)> {
@@ -1165,7 +1169,7 @@ fn job_detach_record_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobDetach
     let sup_pid: Option<i64> = row.get(25)?;
     let sup_started: Option<i64> = row.get(26)?;
     Ok(JobDetachRecordCols {
-        stage: parse_detach_stage(&stage),
+        stage: parse_detach_stage(19, &stage)?,
         socket: row.get(20)?,
         token_sha256: row.get(21)?,
         pending_token_sha256: row.get(22)?,
@@ -1287,6 +1291,33 @@ fn exit(code: Option<i32>, signal: Option<i32>) -> Option<ExecExit> {
         (Some(code), _) => Some(ExecExit::Code { code }),
         (None, Some(signal)) => Some(ExecExit::Signal { signal }),
         (None, None) => None,
+    }
+}
+
+#[cfg(test)]
+mod detach_stage_tests {
+    use super::*;
+
+    #[test]
+    fn parse_detach_stage_accepts_known_values_and_rejects_unknown_strings() {
+        assert_eq!(parse_detach_stage(0, "none").unwrap(), DetachStage::None);
+        assert_eq!(
+            parse_detach_stage(0, "staged").unwrap(),
+            DetachStage::Staged
+        );
+        assert_eq!(parse_detach_stage(0, "armed").unwrap(), DetachStage::Armed);
+        assert_eq!(
+            parse_detach_stage(0, "quit_disarmed").unwrap(),
+            DetachStage::QuitDisarmed
+        );
+        let err = parse_detach_stage(19, "unknown_stage").unwrap_err();
+        assert!(
+            matches!(
+                err,
+                rusqlite::Error::FromSqlConversionFailure(19, rusqlite::types::Type::Text, _)
+            ),
+            "unknown detach_stage must fail closed with FromSqlConversionFailure, got {err:?}"
+        );
     }
 }
 

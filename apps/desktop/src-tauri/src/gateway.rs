@@ -1158,10 +1158,20 @@ struct ChannelCancelGuard {
     cancel: watch::Sender<bool>,
     reader: tokio::task::AbortHandle,
     writer: tokio::task::AbortHandle,
+    armed: bool,
+}
+
+impl ChannelCancelGuard {
+    fn disarm(&mut self) {
+        self.armed = false;
+    }
 }
 
 impl Drop for ChannelCancelGuard {
     fn drop(&mut self) {
+        if !self.armed {
+            return;
+        }
         self.cancel.send_replace(true);
         self.reader.abort();
         self.writer.abort();
@@ -1474,10 +1484,11 @@ async fn serve_channel(
         channel.dropped_stale.clone(),
         writer_cancel_rx,
     ));
-    let guard = ChannelCancelGuard {
+    let mut guard = ChannelCancelGuard {
         cancel: writer_cancel_tx.clone(),
         reader: reader.abort_handle(),
         writer: writer.abort_handle(),
+        armed: true,
     };
 
     let initial_snap = options.execution_gate.snapshot();
@@ -1531,7 +1542,7 @@ async fn serve_channel(
             }
         }
     };
-    std::mem::forget(guard);
+    guard.disarm();
     reason
 }
 
