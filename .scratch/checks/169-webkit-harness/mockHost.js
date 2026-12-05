@@ -140,6 +140,8 @@ function buildPrimarySessionRuns() {
       reconciledAt: null,
       lastAttemptUnreachable: false,
       contentClearedAt: null,
+      followupCount: 0,
+      pendingFollowupCount: 0,
     });
   }
   return runs;
@@ -190,6 +192,8 @@ function buildExtraSessionRuns() {
       reconciledAt: null,
       lastAttemptUnreachable: false,
       contentClearedAt: null,
+      followupCount: 0,
+      pendingFollowupCount: 0,
     };
   });
 }
@@ -389,6 +393,7 @@ function buildRunDetail(run) {
           },
         ]
       : [],
+    followups: [],
   };
 }
 
@@ -464,6 +469,7 @@ const TERMINALS = [
       state: { state: 'running' },
       startedAt: NOW - 120_000,
       leader: 55101,
+      suspendedAt: null,
       stopRequestedAt: null,
       stopReason: null,
       endedAt: null,
@@ -492,6 +498,7 @@ const TERMINALS = [
       state: { state: 'exited', exit: { kind: 'code', code: 0 } },
       startedAt: NOW - 300_000,
       leader: 55002,
+      suspendedAt: null,
       stopRequestedAt: null,
       stopReason: null,
       endedAt: NOW - 240_000,
@@ -651,14 +658,41 @@ export function installMockTauriHost() {
   let currentEol = 'lf';
   let callbackId = 0;
   let dynamicTerminalSeq = TERMINALS.length;
+  let storageFullGeneration = 0;
+  let storageFullState = null;
+  let recheckStillFull = false;
+  let gatewayRevision = 1;
+  const defaultGatewayStatus = () => ({
+    state: 'connected',
+    gatewayInstanceId: 'gw-synth-1',
+    pid: 4201,
+    protocolVersion: 19,
+    nodeVersion: 'v24.19.2',
+    capabilities: {
+      agentProviders: [
+        { id: 'pi', sdkPackage: '@mariozechner/pi-coding-agent', sdkVersion: '0.1.0', adapterVersion: '1' },
+      ],
+    },
+  });
+  let gatewayStatus = defaultGatewayStatus();
+  let queuedRuns = [];
+  let executionOccupancy = { active: 1, max: 2 };
+  const followupsByRun = new Map();
+  let taskStopReportByInclude = null;
+  let quitRevision = 1;
+  let quitView = { revision: 1, id: null, phase: 'idle', resources: [], problems: [] };
+  const droppedBytesByInstance = new Map();
+  const instanceRecoveries = new Map();
   const callbacks = new Map();
   const listeners = new Map();
   const hostCalls = [];
-  const terminals = TERMINALS.map((t) => ({
-    ...t,
-    instance: { ...t.instance },
-    service: t.service ? { ...t.service } : null,
-  }));
+  const cloneTerminals = () =>
+    TERMINALS.map((t) => ({
+      ...t,
+      instance: { ...t.instance, owner: { ...t.instance.owner } },
+      service: t.service ? { ...t.service } : null,
+    }));
+  let terminals = cloneTerminals();
   const terminalChunks = new Map();
 
   function encodeBase64Utf8(text) {
@@ -692,6 +726,91 @@ export function installMockTauriHost() {
     chunks.push(chunk);
     window.__EMIT_TAURI_EVENT__('terminal-output', chunk);
     return chunk;
+  };
+
+  window.__LIFECYCLE_MOCK__ = {
+    setStorageFull(nextState, stillFullOnRecheck = false) {
+      storageFullGeneration += 1;
+      storageFullState = nextState ? { ...nextState, generation: storageFullGeneration } : null;
+      recheckStillFull = stillFullOnRecheck;
+      window.__EMIT_TAURI_EVENT__('storage-full', {
+        generation: storageFullGeneration,
+        state: storageFullState,
+      });
+    },
+    setRecheckStillFull(stillFull) {
+      recheckStillFull = Boolean(stillFull);
+    },
+    setGatewayStatus(nextStatus) {
+      gatewayRevision += 1;
+      gatewayStatus = nextStatus ?? defaultGatewayStatus();
+      window.__EMIT_TAURI_EVENT__('gateway-status', {
+        revision: gatewayRevision,
+        status: gatewayStatus,
+      });
+    },
+    setQueuedRuns(items) {
+      queuedRuns = items.map((item, idx) => ({ ...item, position: item.position ?? idx + 1 }));
+      window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+    },
+    setOccupancy(next) {
+      executionOccupancy = { ...next };
+      window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+    },
+    setRunFollowUps(runId, items) {
+      const copy = items.map((f) => ({ ...f }));
+      followupsByRun.set(runId, copy);
+      const run = ALL_PROJECT_1_RUNS.find((r) => r.id === runId);
+      if (run) {
+        run.followupCount = copy.length;
+        run.pendingFollowupCount = copy.filter(
+          (f) => f.state === 'queued' || f.state === 'acceptedWaitingBoundary',
+        ).length;
+      }
+      window.__EMIT_TAURI_EVENT__('run-changed', { runId });
+    },
+    setTaskStopReport(reportByInclude) {
+      taskStopReportByInclude = reportByInclude;
+    },
+    setLifecycleTerminals(extraTerminals, droppedMap = {}, recoveriesMap = {}) {
+      terminals = [...cloneTerminals(), ...extraTerminals.map((t) => structuredClone(t))];
+      droppedBytesByInstance.clear();
+      for (const [k, v] of Object.entries(droppedMap)) droppedBytesByInstance.set(k, v);
+      instanceRecoveries.clear();
+      for (const [k, v] of Object.entries(recoveriesMap)) instanceRecoveries.set(k, structuredClone(v));
+      window.__EMIT_TAURI_EVENT__('terminal-changed', { revision: Date.now() });
+    },
+    setQuitView(nextView) {
+      quitRevision += 1;
+      quitView = { ...nextView, revision: quitRevision };
+      window.__EMIT_TAURI_EVENT__('quit-changed', quitView);
+    },
+    resetAll() {
+      storageFullGeneration += 1;
+      storageFullState = null;
+      recheckStillFull = false;
+      window.__EMIT_TAURI_EVENT__('storage-full', { generation: storageFullGeneration, state: null });
+      gatewayRevision += 1;
+      gatewayStatus = defaultGatewayStatus();
+      window.__EMIT_TAURI_EVENT__('gateway-status', { revision: gatewayRevision, status: gatewayStatus });
+      queuedRuns = [];
+      executionOccupancy = { active: 1, max: 2 };
+      window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+      followupsByRun.clear();
+      for (const r of ALL_PROJECT_1_RUNS) {
+        r.followupCount = 0;
+        r.pendingFollowupCount = 0;
+      }
+      window.__EMIT_TAURI_EVENT__('run-changed', { runId: LAST_RUN.id });
+      taskStopReportByInclude = null;
+      terminals = cloneTerminals();
+      droppedBytesByInstance.clear();
+      instanceRecoveries.clear();
+      window.__EMIT_TAURI_EVENT__('terminal-changed', { revision: Date.now() });
+      quitRevision += 1;
+      quitView = { revision: quitRevision, id: null, phase: 'idle', resources: [], problems: [] };
+      window.__EMIT_TAURI_EVENT__('quit-changed', quitView);
+    },
   };
 
   function getProject(id) {
@@ -750,13 +869,13 @@ export function installMockTauriHost() {
             report: {
               dataArea: '/Users/demo/Library/Application Support/durio',
               previousExit: { kind: 'clean' },
-              store: { state: 'ready', integrity: 'passed', schema: { kind: 'current', version: 58 } },
+              store: { state: 'ready', integrity: 'passed', schema: { kind: 'current', version: 62 } },
               snapshotRestore: false,
               fullBackupRestore: false,
               freshStoreReset: false,
               ledgerReplay: null,
               isolation: { state: 'passed' },
-              gateway: { state: 'connected', attempts: 1, protocolVersion: 14, nodeVersion: 'v24.19.2' },
+              gateway: { state: 'connected', attempts: 1, protocolVersion: 19, nodeVersion: 'v24.19.2' },
               toolchain: {
                 state: 'checked',
                 view: {
@@ -771,17 +890,25 @@ export function installMockTauriHost() {
         case 'store_corruption_status':
           return null;
 
+        case 'storage_full_status':
+          return { generation: storageFullGeneration, state: storageFullState };
+
+        case 'recheck_storage_full': {
+          storageFullGeneration += 1;
+          if (!recheckStillFull) {
+            storageFullState = null;
+          } else if (storageFullState) {
+            storageFullState = { ...storageFullState, generation: storageFullGeneration };
+          }
+          const snapshot = { generation: storageFullGeneration, state: storageFullState };
+          window.__EMIT_TAURI_EVENT__('storage-full', snapshot);
+          return snapshot;
+        }
+
         case 'gateway_status':
           return {
-            revision: 1,
-            status: {
-              state: 'connected',
-              gatewayInstanceId: 'gw-synth-1',
-              pid: 4201,
-              protocolVersion: 14,
-              nodeVersion: 'v24.19.2',
-              capabilities: { agentProviders: ['pi'] },
-            },
+            revision: gatewayRevision,
+            status: gatewayStatus,
           };
 
         case 'list_projects':
@@ -839,7 +966,143 @@ export function installMockTauriHost() {
 
         case 'run_detail': {
           const run = ALL_PROJECT_1_RUNS.find((r) => r.id === args.runId) ?? LAST_RUN;
-          return buildRunDetail(run);
+          const detail = buildRunDetail(run);
+          if (followupsByRun.has(run.id)) {
+            detail.followups = followupsByRun.get(run.id);
+          }
+          return detail;
+        }
+
+        case 'list_queued_runs':
+          return queuedRuns.filter((q) => q.state !== 'cancelled' && q.state !== 'dispatched');
+
+        case 'execution_occupancy':
+          return executionOccupancy;
+
+        case 'reorder_queued_run': {
+          const idx = queuedRuns.findIndex((q) => q.id === args.queueId);
+          if (idx >= 0) {
+            const targetIdx = args.direction === 'up' ? idx - 1 : idx + 1;
+            if (targetIdx >= 0 && targetIdx < queuedRuns.length) {
+              const [moved] = queuedRuns.splice(idx, 1);
+              queuedRuns.splice(targetIdx, 0, moved);
+              queuedRuns.forEach((q, i) => {
+                q.position = i + 1;
+              });
+            }
+            window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+            return queuedRuns.find((q) => q.id === args.queueId) ?? queuedRuns[0];
+          }
+          return null;
+        }
+
+        case 'cancel_queued_run': {
+          const item = queuedRuns.find((q) => q.id === args.queueId);
+          if (item) {
+            item.state = 'cancelled';
+            item.cancelledAt = Date.now();
+            window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+            return item;
+          }
+          return null;
+        }
+
+        case 'confirm_queued_run': {
+          const item = queuedRuns.find((q) => q.id === args.queueId);
+          if (item) {
+            item.needsUserConfirm = false;
+            item.waitReason = '已确认启动，排队等待空闲并发槽位';
+            window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+            return item;
+          }
+          return null;
+        }
+
+        case 'set_max_concurrent_runs': {
+          const limit = Math.max(1, Math.min(4, Number(args.maxConcurrentRuns) || 2));
+          executionOccupancy = { ...executionOccupancy, max: limit };
+          window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+          return { maxConcurrentRuns: limit };
+        }
+
+        case 'start_run': {
+          const sub = args.submission ?? {};
+          const item = {
+            id: `q-dyn-${Date.now()}`,
+            projectId: currentProjectId,
+            workspaceId: sub.workspaceId || WS_1_ID,
+            workspaceRoot: WS_1.workspace.rootPath,
+            workspaceLabel: 'durio-core',
+            sessionId: null,
+            taskId: sub.taskId ?? null,
+            turnId: null,
+            input: sub.input ?? '',
+            position: queuedRuns.length + 1,
+            state: 'queued',
+            waitReason: '已排作下一条 Run，等待当前执行槽位释放',
+            runId: null,
+            needsUserConfirm: false,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            cancelledAt: null,
+          };
+          queuedRuns.push(item);
+          window.__EMIT_TAURI_EVENT__('queue-changed', { revision: Date.now() });
+          return { kind: 'queued', queueItem: item };
+        }
+
+        case 'submit_followup': {
+          const sub = args.submission ?? {};
+          const list = followupsByRun.get(sub.runId) ?? [];
+          const created = {
+            id: `fu-dyn-${list.length + 1}`,
+            runId: sub.runId,
+            turnId: `turn-fu-${list.length + 1}`,
+            seqInRun: list.length + 1,
+            input: sub.input ?? '',
+            state: 'queued',
+            adoptedAtEventSeq: null,
+            reason: null,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            turn: { id: `turn-fu-${list.length + 1}`, gateChoice: null, context: [] },
+          };
+          followupsByRun.set(sub.runId, [...list, created]);
+          window.__EMIT_TAURI_EVENT__('run-changed', { runId: sub.runId });
+          return { kind: 'accepted', followup: created, replayed: false };
+        }
+
+        case 'stop_run': {
+          const run = ALL_PROJECT_1_RUNS.find((r) => r.id === args.runId) ?? LAST_RUN;
+          return { kind: 'stopping', run };
+        }
+
+        case 'pause_run': {
+          const run = ALL_PROJECT_1_RUNS.find((r) => r.id === args.runId) ?? LAST_RUN;
+          return { outcome: { kind: 'applied' }, run };
+        }
+
+        case 'resume_run': {
+          const run = ALL_PROJECT_1_RUNS.find((r) => r.id === args.runId) ?? LAST_RUN;
+          return { outcome: { kind: 'applied' }, run };
+        }
+
+        case 'stop_task': {
+          const include = Boolean(args.includeBackgroundJobs);
+          if (taskStopReportByInclude) {
+            return include ? taskStopReportByInclude.include : taskStopReportByInclude.taskOnly;
+          }
+          return {
+            taskId: args.taskId ?? 'task-s1',
+            includeBackgroundJobs: include,
+            stopped: [],
+            stopping: [{ kind: 'run', id: LAST_RUN.id, label: '第 6 轮', reason: '已发送停止请求' }],
+            cancelledQueued: [],
+            pendingUnsettled: [],
+            skipped: [],
+            failed: [],
+            associatedBackgroundJobs: [],
+          };
         }
 
         case 'run_readiness':
@@ -905,6 +1168,42 @@ export function installMockTauriHost() {
               release: null,
             },
           ];
+
+        case 'instance_process_recovery':
+          return instanceRecoveries.get(args.instanceId) ?? null;
+
+        case 'confirm_process_release': {
+          const req = args.request ?? {};
+          const instId = req.target?.kind === 'instance' ? req.target.instanceId : null;
+          if (instId && instanceRecoveries.has(instId)) {
+            const current = instanceRecoveries.get(instId);
+            const updated = {
+              ...current,
+              canConfirm: false,
+              release: { confirmedAt: Date.now(), note: req.note ?? '', applies: true },
+            };
+            instanceRecoveries.set(instId, updated);
+            const term = terminals.find((t) => t.instance.instanceId === instId);
+            if (term) {
+              term.instance.userRelease = updated.release;
+            }
+            window.__EMIT_TAURI_EVENT__('terminal-changed', { instanceId: instId });
+            return updated;
+          }
+          return {
+            id: req.recoveryId ?? 'proc-rec-1',
+            runId: req.runId ?? LAST_RUN.id,
+            target: req.target ?? { kind: 'toolCall', toolCallId: `tc-${LAST_RUN.id}-1` },
+            command: 'pnpm --filter @durio/desktop test --watch=false',
+            workspaceRoot: WS_1.workspace.rootPath,
+            processLeader: 58321,
+            processStarted: NOW - 45_000,
+            collection: { state: 'pending', running: [58321], detail: '进程组 58321 仍有活跃成员' },
+            recordedAt: NOW - 30_000,
+            canConfirm: false,
+            release: { confirmedAt: Date.now(), note: req.note ?? '', applies: true },
+          };
+        }
 
         case 'workspace_rules':
           return {
@@ -1089,6 +1388,7 @@ export function installMockTauriHost() {
               state: { state: 'running' },
               startedAt: now,
               leader: 55200 + dynamicTerminalSeq,
+              suspendedAt: null,
               stopRequestedAt: null,
               stopReason: null,
               endedAt: null,
@@ -1104,13 +1404,103 @@ export function installMockTauriHost() {
           return created;
         }
 
+        case 'promote_terminal_to_job': {
+          const term = terminals.find((t) => t.instance.instanceId === args.instanceId);
+          if (!term) throw new Error(`Unknown terminal instance: ${args.instanceId}`);
+          term.instance.owner = {
+            kind: 'job',
+            jobId: `job-promoted-${term.sessionId}`,
+            sourceRunId: null,
+            handedOverAt: Date.now(),
+            access: [],
+            readOnlyVerified: false,
+            grantExpiresAt: args.grantExpiresAt ?? null,
+            currentInstance: true,
+            detachStage: 'armed',
+            reattachedAt: null,
+          };
+          window.__EMIT_TAURI_EVENT__('terminal-changed', { instanceId: args.instanceId });
+          return term;
+        }
+
+        case 'suspend_terminal': {
+          const term = terminals.find((t) => t.instance.instanceId === args.instanceId);
+          if (!term) return { kind: 'refused', detail: '找不到指定终端实例' };
+          term.instance.suspendedAt = Date.now();
+          window.__EMIT_TAURI_EVENT__('terminal-changed', { instanceId: args.instanceId });
+          return { kind: 'accepted' };
+        }
+
+        case 'resume_terminal': {
+          const term = terminals.find((t) => t.instance.instanceId === args.instanceId);
+          if (!term) return { kind: 'refused', detail: '找不到指定终端实例' };
+          term.instance.suspendedAt = null;
+          window.__EMIT_TAURI_EVENT__('terminal-changed', { instanceId: args.instanceId });
+          return { kind: 'accepted' };
+        }
+
+        case 'restart_background_job': {
+          const term = terminals.find(
+            (t) => t.instance.owner.kind === 'job' && t.instance.owner.jobId === args.jobId,
+          );
+          if (!term) throw new Error(`Unknown background job: ${args.jobId}`);
+          const nextSeq = term.instance.seq + 1;
+          const nextInstId = `${term.sessionId}-inst-${nextSeq}`;
+          term.instance = {
+            ...term.instance,
+            instanceId: nextInstId,
+            seq: nextSeq,
+            state: { state: 'running' },
+            startedAt: Date.now(),
+            leader: 56000 + nextSeq,
+            suspendedAt: null,
+            stopRequestedAt: null,
+            stopReason: null,
+            endedAt: null,
+            collection: null,
+            userRelease: undefined,
+            owner: {
+              ...term.instance.owner,
+              currentInstance: true,
+              detachStage: 'armed',
+              reattachedAt: null,
+            },
+          };
+          window.__EMIT_TAURI_EVENT__('terminal-changed', { instanceId: nextInstId });
+          return term;
+        }
+
+        case 'stop_terminal': {
+          const term = terminals.find((t) => t.instance.instanceId === args.instanceId);
+          if (!term) return { kind: 'refused', detail: '找不到指定终端实例' };
+          term.instance.stopReason = '用户停止';
+          term.instance.stopRequestedAt = Date.now();
+          window.__EMIT_TAURI_EVENT__('terminal-changed', { instanceId: args.instanceId });
+          return { kind: 'accepted' };
+        }
+
+        case 'restart_terminal': {
+          const term = terminals.find((t) => t.sessionId === args.sessionId) ?? terminals[0];
+          window.__EMIT_TAURI_EVENT__('terminal-changed', { sessionId: term.sessionId });
+          return term;
+        }
+
+        case 'open_service':
+          return { kind: 'accepted' };
+
+        case 'keep_service': {
+          const term = terminals.find((t) => t.instance.instanceId === args.instanceId) ?? terminals[0];
+          return term;
+        }
+
         case 'terminal_output': {
           const instanceId = args.instanceId ?? 'term-inst-1';
+          const droppedBytes = droppedBytesByInstance.get(instanceId) ?? 0;
           if (terminalChunks.has(instanceId)) {
             return {
               instanceId,
               chunks: [...terminalChunks.get(instanceId)],
-              droppedBytes: 0,
+              droppedBytes,
             };
           }
           return {
@@ -1123,7 +1513,7 @@ export function installMockTauriHost() {
                 data: btoa(TERMINAL_LINES),
               },
             ],
-            droppedBytes: 0,
+            droppedBytes,
           };
         }
 
@@ -1310,7 +1700,30 @@ export function installMockTauriHost() {
           };
 
         case 'quit_view':
-          return { revision: 1, id: null, phase: 'idle', resources: [], problems: [] };
+          return quitView;
+
+        case 'confirm_quit':
+          quitRevision += 1;
+          quitView = { ...quitView, revision: quitRevision, phase: 'stopping' };
+          window.__EMIT_TAURI_EVENT__('quit-changed', quitView);
+          return quitView;
+
+        case 'cancel_quit':
+          quitRevision += 1;
+          quitView = { revision: quitRevision, id: null, phase: 'idle', resources: [], problems: [] };
+          window.__EMIT_TAURI_EVENT__('quit-changed', quitView);
+          return quitView;
+
+        case 'finish_quit':
+        case 'force_quit':
+          quitRevision += 1;
+          quitView = { revision: quitRevision, id: null, phase: 'idle', resources: [], problems: [] };
+          window.__EMIT_TAURI_EVENT__('quit-changed', quitView);
+          return quitView;
+
+        case 'retry_blocked_startup':
+        case 'restart_for_recovery':
+          return null;
 
         case 'clone_git_readiness':
           return { state: 'ready', gitPath: '/usr/bin/git' };

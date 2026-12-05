@@ -662,7 +662,10 @@ function TerminalScreen({
       {terminal.instance.owner.kind === 'job' &&
         terminal.instance.endedAt !== null &&
         terminal.instance.collection?.state === 'pending' && (
-          <div className="shrink-0 border-b border-line bg-subtle px-3 py-2">
+          <div
+            data-testid="instance-recovery-scroll"
+            className="min-h-0 max-h-[75%] shrink overflow-y-auto border-b border-line bg-subtle px-3 py-2"
+          >
             <InstanceRecoveryPanel
               instanceId={terminal.instance.instanceId}
               revision={terminal.instance.userRelease?.confirmedAt ?? 0}

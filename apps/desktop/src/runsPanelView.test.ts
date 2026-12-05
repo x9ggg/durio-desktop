@@ -468,8 +468,8 @@ test('票 165 TraceView / TraceDetailPane / FloatingRunBar / useRunHost / UsageC
   );
   assert.match(
     floatingRunBar,
-    /<RunControls\b[^>]*\bkey=\{detail\.run\.id\}/,
-    'FloatingRunBar RunControls must be keyed by detail.run.id',
+    /<RunControls\b[^>]*\bkey=\{`controls:\$\{detail\.run\.id\}`\}/,
+    'FloatingRunBar RunControls must be keyed by controls:${detail.run.id} so it never collides with sibling StopButton',
   );
   assert.match(
     traceDetail,
