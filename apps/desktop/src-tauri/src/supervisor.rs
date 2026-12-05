@@ -109,6 +109,8 @@ pub enum ExecOutcome {
 pub enum Interactive {
     Started(ExecProcess),
     Output { stream: OutputStream, data: Vec<u8> },
+    Suspended,
+    Resumed,
     Ended(ExecOutcome),
 }
 
@@ -430,6 +432,18 @@ impl SupervisorHub {
         workspace_root: &str,
         basis: &ExecutionBasis,
     ) -> Result<Authorized, String> {
+        self.authorize_with_mode(run_id, workspace_root, basis, false)
+    }
+
+    /// 构造命令的环境与有效授权；`workspace_read_only == true` 时将 Workspace 根置于 `read_only`
+    /// 而非 `read_write`（仅保留替代 home、本实例独立临时目录与工具链必需可写路径，票 174）。
+    pub fn authorize_with_mode(
+        &self,
+        run_id: &str,
+        workspace_root: &str,
+        basis: &ExecutionBasis,
+        workspace_read_only: bool,
+    ) -> Result<Authorized, String> {
         let exec_area = &self.launch.exec_area;
         let home = substitute_home(exec_area);
         let tmp = run_tmp(exec_area, run_id);
@@ -456,13 +470,21 @@ impl SupervisorHub {
             ("GIT_CONFIG_GLOBAL".to_owned(), text(&git_config)),
             ("GIT_CONFIG_NOSYSTEM".to_owned(), "1".to_owned()),
         ]);
+        let workspace_real = real(Path::new(workspace_root));
+        let mut read_write: Vec<String> = [&home, &tmp]
+            .into_iter()
+            .map(|path| real(path))
+            .chain(basis.writable.iter().cloned())
+            .collect();
+        let mut read_only = basis.read_only.clone();
+        if workspace_read_only {
+            read_only.insert(0, workspace_real);
+        } else {
+            read_write.insert(0, workspace_real);
+        }
         let grant = ExecutionGrant {
-            read_write: [Path::new(workspace_root), &home, &tmp]
-                .map(real)
-                .into_iter()
-                .chain(basis.writable.iter().cloned())
-                .collect(),
-            read_only: basis.read_only.clone(),
+            read_write,
+            read_only,
             home: real(&self.home),
             denied: self.denied(),
             mach_services: basis.mach_services.clone(),
@@ -771,9 +793,21 @@ async fn forward<W: AsyncWriteExt + Unpin>(
     waiting: &mut Waiting,
 ) -> std::io::Result<()> {
     let (exec_id, command, cwd, authorized, reply, started) = match op {
-        Op::Stop { exec_id, grace } => {
+        Op::Stop {
+            exec_id,
+            grace,
+            force_if_suspended,
+        } => {
             let grace_ms = grace.as_millis() as u64;
-            return send(write, &SupervisorCommand::Stop { exec_id, grace_ms }).await;
+            return send(
+                write,
+                &SupervisorCommand::Stop {
+                    exec_id,
+                    grace_ms,
+                    force_if_suspended,
+                },
+            )
+            .await;
         }
         Op::Control(command) => return send(write, &command).await,
         Op::Spawn(spawn) => return forward_spawn(spawn, write, &mut waiting.streams).await,
@@ -877,6 +911,7 @@ enum Op {
     Stop {
         exec_id: u64,
         grace: Duration,
+        force_if_suspended: bool,
     },
 }
 
@@ -1048,9 +1083,34 @@ impl Supervisor {
             .send(Op::Control(SupervisorCommand::Resize { exec_id, size }));
     }
 
+    /// 挂起该交互进程的进程组（`SIGSTOP`，经 `(pid, started_micros)` 核实，票 174）。
+    pub fn suspend(&self, exec_id: u64) {
+        let _ = self
+            .ops
+            .send(Op::Control(SupervisorCommand::Suspend { exec_id }));
+    }
+
+    /// 继续已挂起交互进程的进程组（`SIGCONT`，经 `(pid, started_micros)` 核实，票 174）。
+    pub fn resume(&self, exec_id: u64) {
+        let _ = self
+            .ops
+            .send(Op::Control(SupervisorCommand::Resume { exec_id }));
+    }
+
     /// 停止该命令：先请其进程组协作退出，`grace` 期满仍有运行中的成员再强制终止；尚未启动的不再启动。
     pub fn stop(&self, exec_id: u64, grace: Duration) {
-        let _ = self.ops.send(Op::Stop { exec_id, grace });
+        self.stop_with_policy(exec_id, grace, false);
+    }
+
+    /// 停止该命令并指定挂起态双策略（票 174）：
+    /// - `force_if_suspended == false`：挂起非写保护进程发 `SIGTERM + SIGCONT` 协作收束、宽限满升级 `SIGKILL`；
+    /// - `force_if_suspended == true`：挂起写入进程直接核身 `SIGKILL`（绝不发 `SIGCONT` 放任继续写盘）。
+    pub fn stop_with_policy(&self, exec_id: u64, grace: Duration, force_if_suspended: bool) {
+        let _ = self.ops.send(Op::Stop {
+            exec_id,
+            grace,
+            force_if_suspended,
+        });
     }
 
     /// 关闭控制通道：监督器终止仍在运行的命令后退出，宿主随后收束其进程组。
@@ -1199,6 +1259,8 @@ fn deliver(
             stream,
             data,
         } => waiting.event(exec_id, Interactive::Output { stream, data }),
+        SupervisorFrame::Suspended { exec_id } => waiting.event(exec_id, Interactive::Suspended),
+        SupervisorFrame::Resumed { exec_id } => waiting.event(exec_id, Interactive::Resumed),
         SupervisorFrame::Hello { .. } => return Err("执行监督器发来不合协议的帧".to_owned()),
         result => {
             let (exec_id, outcome) = outcome_of(result, started);

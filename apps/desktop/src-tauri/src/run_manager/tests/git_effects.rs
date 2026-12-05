@@ -155,6 +155,7 @@ async fn git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_wind
             command: "/Library/Developer/CommandLineTools/usr/bin/git branch concurrent".into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();
@@ -209,6 +210,7 @@ async fn git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_wind
             command: "echo $$ > active-terminal.pid; read -r -t 60 line".into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();
@@ -240,6 +242,7 @@ async fn git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_wind
             command: "echo $$ > active-terminal.pid; read -r -t 60 line".into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();

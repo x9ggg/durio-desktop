@@ -447,11 +447,13 @@ async fn settle_left_write_failure_retains_recovered_holds_and_records_completio
         fx.store.clone(),
         crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
     ));
+    let writes2 = crate::write_lease::WriteCoordinator::new();
     let terminals2 = crate::terminal::Terminals::new(crate::terminal::TerminalDeps {
         store: fx.store.clone(),
         supervisors: supervisors2.clone(),
         toolchain: toolchain2.clone(),
         workbench: workbench2,
+        writes: writes2.clone(),
         notify: Arc::new(|_| {}),
         open_url: Arc::new(|_| Ok(())),
     });
@@ -465,6 +467,7 @@ async fn settle_left_write_failure_retains_recovered_holds_and_records_completio
         blobs: blobs2,
         supervisors: supervisors2,
         toolchain: toolchain2,
+        writes: writes2,
         buffers: buffers2,
         terminals: terminals2,
         model: Arc::new(crate::model_service::ModelSources::unconfigured()),

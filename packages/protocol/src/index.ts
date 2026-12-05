@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -1717,6 +1717,26 @@ export type RunStopRequest = { requestedAt: number, reason: string, };
 export type StopAnswer = { "kind": "stopping", run: RunSummary, } | { "kind": "repeated", run: RunSummary, } | { "kind": "ended", run: RunSummary, };
 
 /**
+ * 任务级停止中单个条目的资源类别（票 174）。
+ */
+export type TaskStopItemKind = "run" | "queuedRun" | "unsettledProcess" | "backgroundJob";
+
+/**
+ * 任务级停止逐项报告中的单条结果（票 174；遵循「结果如实列出被跳过的对象」）。
+ */
+export type TaskStopItem = { kind: TaskStopItemKind, id: string, label: string, reason: string, };
+
+/**
+ * 与该 Task 关联的独立后台作业摘要（票 174：`include_background_jobs == false` 时单列清单）。
+ */
+export type AssociatedBackgroundJob = { jobId: string, instanceId: string, sessionId: string, command: string, workspaceLabel: string, state: string, readOnlyVerified: boolean, };
+
+/**
+ * `stop_task(task_id, include_background_jobs)` 的结构化逐项报告（票 174）。
+ */
+export type TaskStopReport = { taskId: string, includeBackgroundJobs: boolean, stopped: Array<TaskStopItem>, stopping: Array<TaskStopItem>, cancelledQueued: Array<TaskStopItem>, pendingUnsettled: Array<TaskStopItem>, skipped: Array<TaskStopItem>, failed: Array<TaskStopItem>, associatedBackgroundJobs: Array<AssociatedBackgroundJob>, };
+
+/**
  * Run 的暂停（票 58、票 10「暂停、停止与控制范围」、票 172）。暂停只是不再开启新步骤：到达安全边界并结算批次后释放
  * 裸 `WriteLease`（有未收束进程、活跃服务／作业或结算失败时保留并注明原因），不表示 Run 已结束或资源已停止。
  */
@@ -2085,7 +2105,12 @@ workspaceId: string, command: string, mode: TerminalMode,
  * 开发服务器（票 65）：用户为它指定的 loopback 端口。宿主只给每个实例这一个端口的本机监听例外（入站，至
  * 该实例结束），并核对就绪；端口已被其他进程占用时不启动。普通终端为 None。
  */
-servicePort: number | null, };
+servicePort: number | null, 
+/**
+ * 以只读 Workspace 边界启动（票 174 P0-7）：为 `Some(true)` 时将目标 Workspace 根置于 `grant.read_only`
+ * 而非 `grant.read_write`，且不附加可写 Workspace 规则；默认为可写（`None` / `Some(false)`）。
+ */
+readOnly?: boolean, };
 
 /**
  * 一个 Terminal Session 与它最近的进程实例。
@@ -2134,7 +2159,11 @@ seq: number, state: TerminalState, startedAt: number,
 /**
  * 进程组的组长（命令进程启动后才有）。
  */
-leader: number | null, stopRequestedAt: number | null, 
+leader: number | null, 
+/**
+ * 进程组处于挂起态时的挂起时刻（毫秒；未挂起或已结束时为 None，票 174）。
+ */
+suspendedAt: number | null, stopRequestedAt: number | null, 
 /**
  * 宿主为何要求停止（用户停止、重启、授权撤销）。
  */
@@ -2167,16 +2196,29 @@ owner: InstanceOwner, };
  */
 export type InstanceOwner = { "kind": "user" } | { "kind": "run", runId: string, } | { "kind": "job", jobId: string, 
 /**
- * 接管自哪个 Run（Agent 经 `dev_server` 启动它的那个）。
+ * 接管自哪个 Run（Agent 经 `dev_server` 启动）；由用户受管终端转为后台作业时为 None（票 174）。
  */
-sourceRunId: string, handedOverAt: number, 
+sourceRunId: string | null, handedOverAt: number, 
 /**
  * 作业自己的授权中默认范围之外的部分及来源：来源 Run 的批准改由作业授权（[`AccessSource::Job`]），
  * 重验通过的 Workspace 规则仍依赖该规则。它与启动时的边界相同（Seatbelt profile 随进程固定）。
  *
  * [`AccessSource::Job`]: crate::app::AccessSource::Job
  */
-access: Array<GrantedAccess>, };
+access: Array<GrantedAccess>, 
+/**
+ * 仅当启动 Seatbelt profile 可证明对目标 Workspace 只读（且与共享 Git 元数据不重叠）时为 true；
+ * 历史记录或无法证明者一律为 false（按可写处理；票 174 P0-7）。
+ */
+readOnlyVerified: boolean, 
+/**
+ * 独立作业授权到期时刻（毫秒）；无期限时为 None（票 174／176）。
+ */
+grantExpiresAt: number | null, 
+/**
+ * 是否为该作业当前的活跃指针实例；按授权重启后的历史旧实例为 false（票 174 1:N）。
+ */
+currentInstance: boolean, };
 
 export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
 

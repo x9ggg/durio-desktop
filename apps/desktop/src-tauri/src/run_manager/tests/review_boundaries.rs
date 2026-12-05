@@ -57,6 +57,7 @@ async fn start_pipes(fx: &Fx, workspace_id: &str, command: String) -> TerminalVi
             command,
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap()

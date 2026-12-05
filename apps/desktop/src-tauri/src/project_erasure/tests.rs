@@ -61,6 +61,8 @@ const PROJECT_TABLES: &[&str] = &[
     "approval",
     "attempt",
     "background_job",
+    "background_job_grant",
+    "background_job_instance",
     "buffer_decision",
     "buffer_draft",
     "change_acceptance",
@@ -365,10 +367,17 @@ fn active_execution_blockers_refuse_workspace_removal_and_project_erasure_withou
         let mut s = store.lock().unwrap();
         s.hand_over_instance(&NewJob {
             id: "job-1",
+            grant_id: "grant-job-1",
             instance_id: "ti-1",
-            source_run_id: "run-active",
+            source_run_id: Some("run-active"),
+            workspace_id: &ws.id,
+            command_json: r#"{"kind":"shell","script":"sleep 60"}"#,
+            cwd: ws.root_path.as_str(),
             grant: &grant,
             access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
         })
         .unwrap();
     }
@@ -977,8 +986,12 @@ async fn full_entity_project_erasure_zero_residuals_preserves_shared_blob_other_
                VALUES ('ts-a', '{ws_a1}', 'echo hi', 0, 10009);
              INSERT INTO terminal_instance (id, session_id, seq, execution_grant, access_sources, started_at, ended_at, end_state, exit_code, collection, run_id)
                VALUES ('ti-a', 'ts-a', 1, '{{}}', '[]', 10009, 10010, 'exited', 0, '{{\"state\":\"collected\",\"forced\":false}}', 'run-a');
-             INSERT INTO background_job (id, instance_id, source_run_id, execution_grant, access_sources, handed_over_at)
-               VALUES ('job-a', 'ti-a', 'run-a', '{{}}', '[]', 10009);
+             INSERT INTO background_job_grant (id, workspace_id, execution_grant, access_sources, write_scope_json, read_only_verified, grant_expires_at, created_at)
+               VALUES ('grant-job-a', '{ws_a1}', '{{}}', '[]', '{{}}', 0, NULL, 10009);
+             INSERT INTO background_job (id, current_instance_id, source_run_id, workspace_id, grant_id, command_json, cwd, execution_grant, access_sources, write_scope_json, read_only_verified, grant_expires_at, handed_over_at)
+               VALUES ('job-a', 'ti-a', 'run-a', '{ws_a1}', 'grant-job-a', '{{}}', '{root_a1}', '{{}}', '[]', '{{}}', 0, NULL, 10009);
+             INSERT INTO background_job_instance (job_id, instance_id, seq, attached_at)
+               VALUES ('job-a', 'ti-a', 1, 10009);
              INSERT INTO process_recovery (id, kind, holder_id, binding, recorded_at)
                VALUES ('pr-a-call', 'toolCall', 'call-a', '{{}}', 10010),
                       ('pr-a-inst', 'instance', 'ti-a', '{{}}', 10010);

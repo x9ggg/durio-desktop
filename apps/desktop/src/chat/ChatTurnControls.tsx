@@ -8,6 +8,7 @@ import type {
   RunControlView,
   RunSummary,
   StopAnswer,
+  TaskStopReport,
   ToolCallView,
 } from '@durio/protocol';
 import { answerLine, canRevoke, decision, describeApproval, revokeLine, TEXT, type ToneText } from '../approvalView.ts';
@@ -22,6 +23,7 @@ import {
 import { Facts } from '../RunsPanel.tsx';
 import { followClearableContent, type ClearableContentState } from '../runsPanelView.ts';
 import { DOT, stopAnswerLine } from '../runView.ts';
+import { summarizeTaskStopReport, taskStopKindLabel } from '../taskStopView.ts';
 import { Button } from '../ui/index.ts';
 
 export function ErrorLine({ error }: { error?: string }) {
@@ -202,6 +204,103 @@ export function RunControls({
       </div>
       <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
       <ControlHistoryList controls={controls} />
+    </div>
+  );
+}
+
+/** 票 174：任务级停止与「停止任务及全部关联后台资源」，展示逐项结构化报告与关联后台作业清单。 */
+export function TaskStopControls({ taskId }: { taskId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<TaskStopReport>();
+  const [error, setError] = useState<string>();
+  const activeTaskRef = useRef<string | null>(taskId);
+
+  useEffect(() => {
+    activeTaskRef.current = taskId;
+    setBusy(false);
+    setReport(undefined);
+    setError(undefined);
+    return () => {
+      activeTaskRef.current = null;
+    };
+  }, [taskId]);
+
+  const stopTask = (includeBackgroundJobs: boolean) => {
+    const targetTaskId = taskId;
+    setBusy(true);
+    setError(undefined);
+    void invoke<TaskStopReport>('stop_task', { taskId: targetTaskId, includeBackgroundJobs }).then(
+      (next) => {
+        if (activeTaskRef.current !== targetTaskId) return;
+        setBusy(false);
+        setReport(next);
+      },
+      (err: unknown) => {
+        if (activeTaskRef.current !== targetTaskId) return;
+        setBusy(false);
+        setError(String(err));
+      },
+    );
+  };
+
+  const summary = report ? summarizeTaskStopReport(report) : undefined;
+
+  return (
+    <div className="rounded-lg border border-line bg-subtle p-3 text-xs">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="danger"
+          icon="stop"
+          aria-label="停止当前任务"
+          disabled={busy}
+          onClick={() => stopTask(false)}
+        >
+          停止任务
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          icon="stop"
+          aria-label="停止任务及全部关联后台资源"
+          disabled={busy}
+          onClick={() => stopTask(true)}
+        >
+          停止任务及全部关联后台资源
+        </Button>
+      </div>
+      <ErrorLine error={error} />
+      {summary && (
+        <div className="mt-2 flex flex-col gap-1.5">
+          <p className={`font-medium ${TEXT[summary.tone]}`}>{summary.headline}</p>
+          {summary.sections.map((section) => (
+            <div key={section.key} className="rounded border border-line bg-raised px-2 py-1.5">
+              <p className={`font-medium ${TEXT[section.tone]}`}>
+                {section.title}（{section.items.length}）
+              </p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-[11px] text-muted">
+                {section.items.map((item) => (
+                  <li key={`${section.key}:${item.kind}:${item.id}`}>
+                    [{taskStopKindLabel(item.kind)}] {item.label}：{item.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {summary.associatedJobs.length > 0 && (
+            <div className="rounded border border-line bg-raised px-2 py-1.5">
+              <p className="font-medium text-primary">关联后台作业清单（{summary.associatedJobs.length}）</p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-[11px] text-muted">
+                {summary.associatedJobs.map((job) => (
+                  <li key={job.jobId}>
+                    {job.command} · {job.workspaceLabel} · {job.stateLabel} · {job.accessBadge}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

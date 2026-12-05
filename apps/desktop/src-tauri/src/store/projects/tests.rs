@@ -610,10 +610,17 @@ fn archive_project_checks_all_active_resource_kinds_preserves_running_work_and_s
     store
         .hand_over_instance(&NewJob {
             id: "job-1",
+            grant_id: "grant-job-1",
             instance_id: "i-job",
-            source_run_id: "r-done",
+            source_run_id: Some("r-done"),
+            workspace_id: &wa.id,
+            command_json: r#"{"kind":"shell","script":"node worker.js"}"#,
+            cwd: wa.root_path.as_str(),
             grant: &grant,
             access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
         })
         .unwrap();
     store

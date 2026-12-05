@@ -109,6 +109,7 @@ async fn a_recorded_terminal_exit_does_not_allow_host_shutdown_to_skip_its_actua
             command: r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then printf 'FROM_INPUT\n'; exit 7; else printf 'EXPIRED\n'; exit 91; fi"#.into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         }).await.unwrap();
         let id = &started.instance.instance_id;
         fx.owned.push(identity(fx.host.terminals.supervisor_pid_for_test(id).unwrap()));

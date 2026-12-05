@@ -349,6 +349,21 @@ impl CoreStore {
             .collect())
     }
 
+    /// 核对某项批准此刻是否仍然有效（已批准、未撤销且不在本地满盘撤权隔离列表中，票 174）。
+    pub fn is_approval_active(&self, approval_id: &str) -> rusqlite::Result<bool> {
+        if self.quarantine.is_approval_revoked(approval_id) {
+            return Ok(false);
+        }
+        self.conn.query_row(
+            "SELECT EXISTS (
+                SELECT 1 FROM approval
+                WHERE id = ?1 AND state = 'approved' AND revoked_at IS NULL
+             )",
+            [approval_id],
+            |r| r.get(0),
+        )
+    }
+
     /// 票 172：返回某 Run 尚未失效的审批（pending 或有效 approved），连同关联的 `provider_call_id` 与资源列表，
     /// 供暂停恢复后核对磁盘变化并使受影响旧批准失效。
     pub fn run_approvals_for_revalidation(

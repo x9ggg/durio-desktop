@@ -555,10 +555,17 @@ fn left_instance(data: &std::path::Path, root: &std::path::Path, owner: &str, ex
         store
             .hand_over_instance(&NewJob {
                 id: "j",
+                grant_id: "grant-j",
                 instance_id: "i",
-                source_run_id: "r",
+                source_run_id: Some("r"),
+                workspace_id: &workspace.id,
+                command_json: r#"{"kind":"shell","script":"synthetic; never executed"}"#,
+                cwd: workspace.root_path.as_str(),
                 grant: &grant,
                 access: &[],
+                write_scope_json: "{}",
+                read_only_verified: false,
+                grant_expires_at: None,
             })
             .unwrap();
     }
@@ -651,7 +658,7 @@ fn check_restarted_instances(owner: &str, existing_result: bool) {
                         ..
                     },
                     "job",
-                ) => job_id == "j" && source_run_id == "r",
+                ) => job_id == "j" && source_run_id.as_deref() == Some("r"),
                 _ => false,
             });
             if exited {

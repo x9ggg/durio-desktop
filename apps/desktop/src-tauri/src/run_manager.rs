@@ -248,6 +248,8 @@ pub struct RunDeps {
     pub supervisors: Arc<SupervisorHub>,
     /// 项目工具链（票 54）：每条命令执行前核对，给出构造环境与授权的依据。
     pub toolchain: Arc<Toolchain>,
+    /// 受管写入归属协调者（票 09、票 174）：与 `Terminals` 共享同一实例，保障可写后台作业与 Run／Restore 原子互斥。
+    pub writes: Arc<WriteCoordinator>,
     /// 未保存缓冲（票 51）：受管写入覆盖文件前的门控。
     pub buffers: Arc<crate::buffers::Buffers>,
     /// 终端实例（票 64）：Agent 经 `dev_server` 启动的服务实例也是其中之一，归属该 Run（票 65）。
@@ -887,7 +889,7 @@ impl RunManager {
             queue_wakeup: watch::channel(0).0,
             supervisors: deps.supervisors,
             toolchain: deps.toolchain,
-            writes: WriteCoordinator::new(),
+            writes: deps.writes,
             buffers: deps.buffers,
             busy: Default::default(),
             terminals: deps.terminals,
@@ -3218,7 +3220,7 @@ impl RunManager {
             access,
             approved,
         } = self
-            .effective(run_id, scope, &toolchain.basis)
+            .effective(run_id, &prepared.spawn_as, scope, &toolchain.basis)
             .map_err(|e| self.refuse_for_gap(run_id, &e))?;
         // 记下这份授权依赖的来源：此后的撤销在派发锁内据此拦下它（[`Self::halted`]）。
         if let Some(tool) = unpoisoned(&self.gate.tools).get_mut(key) {
@@ -3259,17 +3261,19 @@ impl RunManager {
         })
     }
 
-    /// 本 Run 此刻的有效授权（票 08、票 57）：默认范围（Workspace、执行侧数据区、登记的工具链）＋本 Run 批准过且
-    /// 仍是同一对象的资源（临时，只在本 Run）＋该 Workspace 重验通过的规则。读核心库失败时为原因。
+    /// 本 Run 此刻的有效授权（票 08、票 57、票 174）：默认范围（Workspace、执行侧数据区、登记的工具链）＋本 Run
+    /// 批准过且仍是同一对象的资源（临时，只在本 Run）＋该 Workspace 重验通过的规则。`tmp_identity` 为监督器身份
+    /// （Run 工具为 `run_id`，独立单实例 `dev_server` 为新实例 `instance_id`，确保来源 Run 临时目录清理不伤及已接管作业）。
     fn effective(
         &self,
         run_id: &str,
+        tmp_identity: &str,
         scope: &RunScope,
         basis: &ExecutionBasis,
     ) -> Result<Effective, String> {
         let mut authorized =
             self.supervisors
-                .authorize(run_id, &scope.workspace_root.path, basis)?;
+                .authorize(tmp_identity, &scope.workspace_root.path, basis)?;
         let (approved, (rule_version, rules)) = {
             let store = self.store()?;
             let read = || -> rusqlite::Result<_> {
@@ -3321,7 +3325,7 @@ impl RunManager {
             .execution_basis()
             .map_err(|why| refuse(format!("{why}，命令未执行")))?;
         let Effective { authorized, .. } = self
-            .effective(&request.run_id, scope, &basis)
+            .effective(&request.run_id, &request.run_id, scope, &basis)
             .map_err(|e| self.not_started_for_gap(&key, tool_call_id, redactor, &e))?;
         let root = std::path::Path::new(&scope.workspace_root.path);
         let declared = self
@@ -3486,6 +3490,7 @@ impl RunManager {
     }
 
     /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
+    #[cfg(test)]
     pub fn writes(&self) -> Arc<WriteCoordinator> {
         self.writes.clone()
     }
@@ -4817,6 +4822,7 @@ mod pause;
 mod queue;
 mod recovery;
 mod services;
+mod task_stop;
 use pause::Parked;
 
 #[cfg(test)]

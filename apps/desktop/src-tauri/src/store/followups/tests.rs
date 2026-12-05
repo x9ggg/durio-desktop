@@ -105,7 +105,7 @@ fn nonempty_v59_migrates_to_v60_cleanly_and_enforces_concurrency_cap_bounds() {
     };
     assert_eq!(from, 59);
     assert_eq!(to, SCHEMA_VERSION);
-    assert_eq!(SCHEMA_VERSION, 60);
+    assert!(to >= 60);
     assert_eq!(fk_violations(&fx.area.core_db()), 0);
 
     // 旧 Run 数据 100% 保真。

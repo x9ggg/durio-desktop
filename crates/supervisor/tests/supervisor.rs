@@ -183,8 +183,12 @@ impl Host {
     ) -> String {
         self.send(self.exec(exec_id, command)).await;
         let text = wait_for_file(&self.work.join(ready)).await;
-        self.send(SupervisorCommand::Stop { exec_id, grace_ms })
-            .await;
+        self.send(SupervisorCommand::Stop {
+            exec_id,
+            grace_ms,
+            force_if_suspended: false,
+        })
+        .await;
         text
     }
 
@@ -300,6 +304,7 @@ async fn a_kill_that_arrives_with_its_exec_stops_the_command_before_it_starts() 
         SupervisorCommand::Stop {
             exec_id: 1,
             grace_ms: 2000,
+            force_if_suspended: false,
         },
     ] {
         batch.extend(serde_json::to_vec(&command).unwrap());
@@ -418,6 +423,7 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_whi
     host.send(SupervisorCommand::Stop {
         exec_id: 10,
         grace_ms: 1500,
+        force_if_suspended: false,
     })
     .await;
     tokio::time::sleep(Duration::from_millis(500)).await;
@@ -1105,6 +1111,7 @@ async fn a_stop_ends_an_interactive_process_and_its_whole_group() {
     host.send(SupervisorCommand::Stop {
         exec_id: 7,
         grace_ms: 200,
+        force_if_suspended: false,
     })
     .await;
     let (exit, collection) = host.exited(&mut out).await;
@@ -1225,6 +1232,7 @@ async fn a_stop_also_ends_jobs_an_interactive_shell_put_in_their_own_process_gro
     host.send(SupervisorCommand::Stop {
         exec_id: 14,
         grace_ms: 200,
+        force_if_suspended: false,
     })
     .await;
     let mut out = Streamed::default();
@@ -1254,4 +1262,174 @@ fn process_group_of(pid: &str) -> String {
         .output()
         .unwrap();
     String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}
+
+#[tokio::test]
+async fn suspend_and_resume_control_an_interactive_process_group_and_emit_acks() {
+    let mut host = connected().await;
+    let ready = host.work.join("ready.txt");
+    let ticks = host.work.join("ticks.log");
+    let script = format!(
+        "echo ok > {}; while :; do printf x >> {}; sleep 0.02; done",
+        ready.display(),
+        ticks.display()
+    );
+    host.send(host.spawn(20, &script, None)).await;
+    let _leader = host.leader_of_next_start().await;
+    wait_for_file(&ready).await;
+
+    host.send(SupervisorCommand::Suspend { exec_id: 20 }).await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Suspended { exec_id: 20 } => break,
+            SupervisorFrame::Output { .. } => {}
+            other => panic!("expected Suspended, got {other:?}"),
+        }
+    }
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let paused_len = std::fs::read(&ticks).unwrap_or_default().len();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        std::fs::read(&ticks).unwrap_or_default().len(),
+        paused_len,
+        "process stopped writing while suspended"
+    );
+
+    host.send(SupervisorCommand::Resume { exec_id: 20 }).await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Resumed { exec_id: 20 } => break,
+            SupervisorFrame::Output { .. } => {}
+            other => panic!("expected Resumed, got {other:?}"),
+        }
+    }
+    let mut grew = false;
+    for _ in 0..50 {
+        if std::fs::read(&ticks).unwrap_or_default().len() > paused_len {
+            grew = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(grew, "process resumed writing after SIGCONT");
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 20,
+        grace_ms: 500,
+        force_if_suspended: false,
+    })
+    .await;
+    let mut out = Streamed::default();
+    let (_, collection) = host.exited(&mut out).await;
+    assert!(matches!(collection, ProcessCollection::Collected { .. }));
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn stopping_a_suspended_non_writer_uses_term_plus_cont_cooperatively() {
+    let mut host = connected().await;
+    let ready = host.work.join("ready.txt");
+    let handled = host.work.join("handled.txt");
+    let script = format!(
+        "trap 'echo term-ok > {}; exit 0' TERM; echo ok > {}; while :; do sleep 0.05; done",
+        handled.display(),
+        ready.display()
+    );
+    host.send(host.spawn(21, &script, None)).await;
+    let _leader = host.leader_of_next_start().await;
+    wait_for_file(&ready).await;
+
+    host.send(SupervisorCommand::Suspend { exec_id: 21 }).await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Suspended { exec_id: 21 } => break,
+            SupervisorFrame::Output { .. } => {}
+            other => panic!("expected Suspended, got {other:?}"),
+        }
+    }
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 21,
+        grace_ms: 2000,
+        force_if_suspended: false,
+    })
+    .await;
+    let mut out = Streamed::default();
+    let (exit, collection) = host.exited(&mut out).await;
+
+    assert_eq!(collection, ProcessCollection::Collected { forced: false });
+    assert_eq!(exit, Some(ExecExit::Code { code: 0 }));
+    assert_eq!(
+        std::fs::read_to_string(&handled).unwrap_or_default().trim(),
+        "term-ok"
+    );
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn stopping_a_suspended_writer_forces_sigkill_with_zero_extra_writes_and_rejects_late_resume()
+{
+    let mut host = connected().await;
+    let ready = host.work.join("ready.txt");
+    let log = host.work.join("writes.log");
+    let leaked = host.work.join("leaked.txt");
+    let script = format!(
+        "trap 'echo leaked > {}; exit 0' TERM; echo ok > {}; while :; do printf w >> {}; sleep 0.02; done",
+        leaked.display(),
+        ready.display(),
+        log.display()
+    );
+    host.send(host.spawn(22, &script, None)).await;
+    let _leader = host.leader_of_next_start().await;
+    wait_for_file(&ready).await;
+    tokio::time::sleep(Duration::from_millis(60)).await;
+
+    // 同一批发送 Suspend → Stop(force_if_suspended: true) → 迟到 Resume，验证单状态机严格序列化与零额外写盘。
+    host.send(SupervisorCommand::Suspend { exec_id: 22 }).await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Suspended { exec_id: 22 } => break,
+            SupervisorFrame::Output { .. } => {}
+            other => panic!("expected Suspended, got {other:?}"),
+        }
+    }
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    let snapshot = std::fs::read(&log).unwrap_or_default();
+
+    let mut race_batch = Vec::new();
+    for command in [
+        SupervisorCommand::Stop {
+            exec_id: 22,
+            grace_ms: 2000,
+            force_if_suspended: true,
+        },
+        SupervisorCommand::Resume { exec_id: 22 },
+    ] {
+        race_batch.extend(serde_json::to_vec(&command).unwrap());
+        race_batch.push(b'\n');
+    }
+    host.write.write_all(&race_batch).await.unwrap();
+
+    let mut saw_resumed = false;
+    let (exit, collection) = loop {
+        match host.next_frame().await {
+            SupervisorFrame::Resumed { .. } => saw_resumed = true,
+            SupervisorFrame::Output { .. } => {}
+            SupervisorFrame::Exited {
+                exit, collection, ..
+            } => break (exit, collection),
+            other => panic!("unexpected frame: {other:?}"),
+        }
+    };
+
+    assert!(!saw_resumed, "late Resume after Stop must be rejected");
+    assert_eq!(collection, ProcessCollection::Collected { forced: true });
+    assert_eq!(exit, Some(ExecExit::Signal { signal: 9 }));
+    assert!(!leaked.exists(), "SIGCONT must never be sent to writer");
+    assert_eq!(
+        std::fs::read(&log).unwrap_or_default(),
+        snapshot,
+        "suspended writer must produce zero extra disk writes on forced stop"
+    );
+    assert!(host.hang_up().await.success());
 }

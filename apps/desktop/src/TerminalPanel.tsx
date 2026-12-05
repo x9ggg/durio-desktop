@@ -104,6 +104,11 @@ export function TerminalPanel({
           stop: (instanceId) => invoke<TerminalAnswer>('stop_terminal', { instanceId }),
           openService: (instanceId) => invoke<TerminalAnswer>('open_service', { instanceId }),
           keep: (instanceId) => invoke<TerminalView>('keep_service', { instanceId }),
+          promote: (instanceId) =>
+            invoke<TerminalView>('promote_terminal_to_job', { instanceId, grantExpiresAt: null }),
+          suspend: (instanceId) => invoke<TerminalAnswer>('suspend_terminal', { instanceId }),
+          resume: (instanceId) => invoke<TerminalAnswer>('resume_terminal', { instanceId }),
+          restartJob: (jobId, nextSize) => invoke<TerminalView>('restart_background_job', { jobId, size: nextSize }),
         },
         (next) => {
           setState(next);
@@ -188,8 +193,8 @@ export function TerminalPanel({
                 (targetWorkspaceId !== undefined && targetWorkspaceId !== workspace?.workspace.id)
               }
               onTargetWorkspace={setSelectedTarget}
-              onSubmit={(wsId, command, mode, port) => {
-                void panel.submit(wsId, command, mode, port);
+              onSubmit={(wsId, command, mode, port, readOnly) => {
+                void panel.submit(wsId, command, mode, port, readOnly);
                 setShowStartForm(false);
               }}
             />
@@ -214,6 +219,14 @@ export function TerminalPanel({
             onRestart={() => void panel.restart(activeTerminal.sessionId, size)}
             onBrowser={() => void panel.openService(activeTerminal.instance.instanceId)}
             onKeep={() => void panel.keep(activeTerminal.instance.instanceId)}
+            onPromote={() => void panel.promote(activeTerminal.instance.instanceId)}
+            onSuspend={() => void panel.suspend(activeTerminal.instance.instanceId)}
+            onResume={() => void panel.resume(activeTerminal.instance.instanceId)}
+            onRestartJob={() => {
+              if (activeTerminal.instance.owner.kind === 'job') {
+                void panel.restartJob(activeTerminal.instance.owner.jobId, size);
+              }
+            }}
             onCollapse={onCollapse}
           />
         ) : (
@@ -259,6 +272,14 @@ function TerminalGroupView({
             onRestart={() => void panel.restart(terminal.sessionId, size)}
             onBrowser={() => void panel.openService(terminal.instance.instanceId)}
             onKeep={() => void panel.keep(terminal.instance.instanceId)}
+            onPromote={() => void panel.promote(terminal.instance.instanceId)}
+            onSuspend={() => void panel.suspend(terminal.instance.instanceId)}
+            onResume={() => void panel.resume(terminal.instance.instanceId)}
+            onRestartJob={() => {
+              if (terminal.instance.owner.kind === 'job') {
+                void panel.restartJob(terminal.instance.owner.jobId, size);
+              }
+            }}
           />
         ))}
       </ul>
@@ -281,14 +302,21 @@ function StartForm({
   targetWorkspaceId: string | undefined;
   showTargetSelector: boolean;
   onTargetWorkspace: (workspaceId: string) => void;
-  onSubmit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string) => void;
+  onSubmit: (
+    workspaceId: string | undefined,
+    command: string,
+    mode: TerminalMode,
+    port: string,
+    readOnly: boolean,
+  ) => void;
 }) {
   const [command, setCommand] = useState('');
   const [pty, setPty] = useState(true);
   const [port, setPort] = useState('');
+  const [readOnly, setReadOnly] = useState(false);
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    onSubmit(targetWorkspaceId, command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port);
+    onSubmit(targetWorkspaceId, command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port, readOnly);
     setCommand('');
   };
   return (
@@ -328,6 +356,15 @@ function StartForm({
         <input type="checkbox" checked={pty} onChange={(e) => setPty(e.target.checked)} />
         伪终端
       </label>
+      <label className="flex items-center gap-1 text-muted">
+        <input
+          type="checkbox"
+          aria-label="以工作目录只读模式运行"
+          checked={readOnly}
+          onChange={(e) => setReadOnly(e.target.checked)}
+        />
+        工作目录只读
+      </label>
       <select
         aria-label="终端尺寸"
         value={sizeText(size)}
@@ -353,6 +390,10 @@ function TerminalRow({
   onRestart,
   onBrowser,
   onKeep,
+  onPromote,
+  onSuspend,
+  onResume,
+  onRestartJob,
 }: {
   terminal: TerminalView;
   open: boolean;
@@ -361,6 +402,10 @@ function TerminalRow({
   onRestart: () => void;
   onBrowser: () => void;
   onKeep: () => void;
+  onPromote: () => void;
+  onSuspend: () => void;
+  onResume: () => void;
+  onRestartJob: () => void;
 }) {
   const status = terminalStatus(terminal);
   const service = serviceStatus(terminal);
@@ -396,6 +441,14 @@ function TerminalRow({
         </Button>
         <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
         <KeepButton shown={controls.keep} onClick={onKeep} />
+        <PromoteButton shown={controls.promote} onClick={onPromote} />
+        <SuspendResumeButton
+          canSuspend={controls.suspend}
+          canResume={controls.resume}
+          onSuspend={onSuspend}
+          onResume={onResume}
+        />
+        <RestartJobButton shown={controls.restartJob} onClick={onRestartJob} />
       </div>
     </li>
   );
@@ -428,8 +481,62 @@ function JobLine({ status }: { status: JobStatus | undefined }) {
 function KeepButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
   if (!shown) return null;
   return (
-    <Button size="sm" onClick={onClick}>
+    <Button size="sm" aria-label="保留为后台作业" onClick={onClick}>
       保留为后台作业
+    </Button>
+  );
+}
+
+/** 用户受管终端运行时可将当前实例原地提升为独立后台作业（票 174）。 */
+function PromoteButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
+  if (!shown) return null;
+  return (
+    <Button size="sm" aria-label="转为后台作业" onClick={onClick}>
+      转为后台作业
+    </Button>
+  );
+}
+
+/** 进程组挂起（SIGSTOP）／继续（SIGCONT）：保留既有资源与写锁，明确区别于 Agent 暂停（票 174）。 */
+function SuspendResumeButton({
+  canSuspend,
+  canResume,
+  onSuspend,
+  onResume,
+}: {
+  canSuspend: boolean;
+  canResume: boolean;
+  onSuspend: () => void;
+  onResume: () => void;
+}) {
+  if (canSuspend) {
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label="挂起进程组（保留既有资源与写锁，区别于 Agent 暂停）"
+        onClick={onSuspend}
+      >
+        挂起进程组
+      </Button>
+    );
+  }
+  if (canResume) {
+    return (
+      <Button size="sm" variant="primary" aria-label="继续进程组" onClick={onResume}>
+        继续进程组
+      </Button>
+    );
+  }
+  return null;
+}
+
+/** 已收束的独立后台作业按持久化作业授权显式重启（票 174）。 */
+function RestartJobButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
+  if (!shown) return null;
+  return (
+    <Button size="sm" aria-label="按作业授权重启" onClick={onClick}>
+      按作业授权重启
     </Button>
   );
 }
@@ -457,6 +564,10 @@ function OpenScreen(props: {
   onRestart: () => void;
   onBrowser: () => void;
   onKeep: () => void;
+  onPromote: () => void;
+  onSuspend: () => void;
+  onResume: () => void;
+  onRestartJob: () => void;
   onCollapse?: () => void;
 }) {
   return <TerminalScreen key={props.terminal.instance.instanceId} {...props} />;
@@ -473,6 +584,10 @@ function TerminalScreen({
   onRestart,
   onBrowser,
   onKeep,
+  onPromote,
+  onSuspend,
+  onResume,
+  onRestartJob,
   onCollapse,
 }: {
   terminal: TerminalView;
@@ -484,6 +599,10 @@ function TerminalScreen({
   onRestart: () => void;
   onBrowser: () => void;
   onKeep: () => void;
+  onPromote: () => void;
+  onSuspend: () => void;
+  onResume: () => void;
+  onRestartJob: () => void;
   onCollapse?: () => void;
 }) {
   const [dropped, setDropped] = useState(0);
@@ -523,6 +642,14 @@ function TerminalScreen({
           </Button>
           <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
           <KeepButton shown={controls.keep} onClick={onKeep} />
+          <PromoteButton shown={controls.promote} onClick={onPromote} />
+          <SuspendResumeButton
+            canSuspend={controls.suspend}
+            canResume={controls.resume}
+            onSuspend={onSuspend}
+            onResume={onResume}
+          />
+          <RestartJobButton shown={controls.restartJob} onClick={onRestartJob} />
           {onCollapse && <IconButton icon="x" size="sm" label="收起终端抽屉" onClick={onCollapse} />}
         </div>
       </div>

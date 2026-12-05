@@ -92,6 +92,7 @@ async fn a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_n
             command: command.into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();
@@ -106,6 +107,7 @@ async fn a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_n
             command: command.into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();
@@ -245,6 +247,7 @@ async fn confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps
             command: command.into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();
@@ -259,6 +262,7 @@ async fn confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps
             command: command.into(),
             mode: TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();
@@ -285,7 +289,7 @@ async fn confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps
     let fresh = host.terminals.start(&StartTerminal {
         workspace_id: second_ws,
         command: r#"printf 'FRESH_READY\n'; if read -r -t 10 line && [ "$line" = go ]; then exit 0; else exit 91; fi"#.into(),
-        mode: TerminalMode::Pipes, service_port: None,
+        mode: TerminalMode::Pipes, service_port: None, read_only: None,
     }).await;
     let fresh_id = fresh
         .as_ref()
@@ -433,7 +437,7 @@ async fn an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_k
     let request = StartTerminal {
         workspace_id: project_ws,
         command: r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then exit 7; else exit 91; fi"#.into(),
-        mode: TerminalMode::Pipes, service_port: None,
+        mode: TerminalMode::Pipes, service_port: None, read_only: None,
     };
     let original = host.terminals.start(&request).await.unwrap();
     let old = original.instance.instance_id;

@@ -16,7 +16,9 @@ mod keychain;
 mod macos;
 
 pub use group::{
-    GroupStop, Leader, StopPlan, confirm_owned_group, running_members, stop_group, stop_session,
+    GroupStop, Leader, StopPlan, SuspendedStopPolicy, confirm_owned_group, running_members,
+    signal_verified_group, stop_group, stop_group_with_policy, stop_session,
+    stop_session_with_policy,
 };
 
 pub trait Platform {
@@ -233,6 +235,10 @@ pub enum GroupSignal {
     Terminate,
     /// 强制终止。
     Kill,
+    /// 挂起已声明且核实身份的进程组（POSIX SIGSTOP；保留资源与写入归属）。
+    Suspend,
+    /// 继续已挂起的进程组（POSIX SIGCONT）。
+    Resume,
 }
 
 /// ② 一个进程实例：pid 会被复用，与启动时刻（微秒）一起才识别同一个进程。

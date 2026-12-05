@@ -277,11 +277,13 @@ async fn fx_built(
         crate::workspace::ProtectedDirs::new(&home, area.root()),
     ));
     let terminal_sink = events.clone();
+    let writes = WriteCoordinator::new();
     let terminals = crate::terminal::Terminals::new(crate::terminal::TerminalDeps {
         store: store.clone(),
         supervisors: supervisors.clone(),
         toolchain: toolchain.clone(),
         workbench: workbench.clone(),
+        writes: writes.clone(),
         notify: Arc::new(move |event| terminal_sink.lock().unwrap().push(event)),
         open_url: Arc::new(|_| Ok(())),
     });
@@ -294,6 +296,7 @@ async fn fx_built(
         blobs: blobs.clone(),
         supervisors: supervisors.clone(),
         toolchain: toolchain.clone(),
+        writes,
         buffers: buffers.clone(),
         terminals: terminals.clone(),
         model,
@@ -4155,6 +4158,7 @@ mod review_boundaries;
 mod rules;
 mod services;
 mod stop;
+mod task_stop;
 mod trace_export;
 mod turns;
 mod verification;

@@ -828,7 +828,7 @@ async fn collect(
     let mut output = Vec::new();
     while let Some(event) = events.recv().await {
         match event {
-            Interactive::Started(_) => {}
+            Interactive::Started(_) | Interactive::Suspended | Interactive::Resumed => {}
             Interactive::Output { stream, data } => output.push(GitPanelOutput { stream, data }),
             Interactive::Ended(outcome) => return (execution(outcome), output),
         }

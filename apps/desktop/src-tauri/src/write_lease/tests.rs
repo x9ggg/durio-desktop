@@ -242,3 +242,51 @@ fn cancellable_reservations_handle_uncontended_before_grant_and_same_tick_cancel
         "same-tick cancelled reservation must leave the lock free for queued waiters"
     );
 }
+
+#[test]
+fn try_acquire_immediate_and_all_reject_overlapping_held_or_waiting_atomically() {
+    let writes = WriteCoordinator::new();
+    let held_a = writes
+        .try_acquire_immediate(scope("/w/a"))
+        .expect("free scope must acquire immediately");
+    assert!(
+        writes.try_acquire_immediate(scope("/w/a/sub")).is_none(),
+        "overlapping held scope must be refused"
+    );
+    // Disjoint scope succeeds immediately.
+    let held_b = writes
+        .try_acquire_immediate(scope("/w/b"))
+        .expect("disjoint scope must acquire immediately");
+    // Multi-scope acquisition is all-or-nothing: /w/c is free, /w/b is held -> neither acquired.
+    assert!(
+        writes
+            .try_acquire_all_immediate(vec![scope("/w/c"), scope("/w/b")])
+            .is_none(),
+        "partial overlap must reject entire multi-scope acquisition"
+    );
+    assert!(
+        !writes.has_overlapping_hold(&scope("/w/c")),
+        "refused multi-scope acquisition must not leak partial holds"
+    );
+    // Queue a waiter on /w/a, poll once so it enters queue.waiting, then drop held_a without re-polling: waiter still blocks immediate acquire (no cutting in line).
+    let mut waiter = ask(&writes, scope("/w/a"));
+    assert!(
+        poll(&mut waiter).is_none(),
+        "waiter must enter queue.waiting while held_a is active"
+    );
+    drop(held_a);
+    assert!(
+        writes.try_acquire_immediate(scope("/w/a")).is_none(),
+        "waiting FIFO requester must block immediate acquire"
+    );
+    drop(waiter);
+    drop(held_b);
+    let both = writes
+        .try_acquire_all_immediate(vec![scope("/w/b"), scope("/w/c")])
+        .expect("free multi-scope must succeed atomically");
+    assert!(writes.has_overlapping_hold(&scope("/w/b")));
+    assert!(writes.has_overlapping_hold(&scope("/w/c")));
+    drop(both);
+    assert!(!writes.has_overlapping_hold(&scope("/w/b")));
+    assert!(!writes.has_overlapping_hold(&scope("/w/c")));
+}

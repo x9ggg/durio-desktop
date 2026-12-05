@@ -34,10 +34,32 @@ pub(crate) fn prepare(
     workspace_id: &str,
     instance_id: &str,
 ) -> Result<Prepared, String> {
+    prepare_with_mode(
+        store,
+        supervisors,
+        toolchain,
+        workspace_id,
+        instance_id,
+        false,
+    )
+}
+
+pub(crate) fn prepare_with_mode(
+    store: &Arc<Mutex<CoreStore>>,
+    supervisors: &SupervisorHub,
+    toolchain: &Toolchain,
+    workspace_id: &str,
+    instance_id: &str,
+    workspace_read_only: bool,
+) -> Result<Prepared, String> {
     let root = registered_root(store, workspace_id)?;
     let basis = basis(toolchain)?;
-    let mut authorized = supervisors.authorize(instance_id, &root, &basis)?;
-    let access = rules(store, workspace_id, &authorized.grant.denied)?;
+    let mut authorized =
+        supervisors.authorize_with_mode(instance_id, &root, &basis, workspace_read_only)?;
+    let mut access = rules(store, workspace_id, &authorized.grant.denied)?;
+    if workspace_read_only {
+        access.retain(|extra| extra.action != durio_protocol::control::AccessAction::Write);
+    }
     for extra in &access {
         approvals::extend(&mut authorized.grant, &extra.path, extra.action);
     }

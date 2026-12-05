@@ -1,7 +1,7 @@
 // 右侧面板 Tab 3：当前选中 Run 的过程摘要（步骤、工具调用与 Git 效果、暂停/控制历史、遗留进程恢复与权限规则）。
 import { useEffect, useState } from 'react';
 import type { RunSummary } from '@durio/protocol';
-import { ErrorLine, RunControls } from '../chat/ChatTurnControls.tsx';
+import { ErrorLine, RunControls, TaskStopControls } from '../chat/ChatTurnControls.tsx';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
 import { Facts } from '../RunsPanel.tsx';
 import type { RunHost } from '../runs/index.ts';
@@ -269,6 +269,11 @@ export function ProcessTab({ runHost, onOpenTrace, onDetailExpandChange }: Proce
       <section aria-label="暂停与控制历史" className="flex flex-col gap-1.5">
         <h3 className="text-xs font-semibold text-primary">暂停与控制历史</h3>
         <RunControls key={view.run.id} run={view.run} controls={detail.controls} />
+      </section>
+
+      <section aria-label="任务级停止" className="flex flex-col gap-1.5">
+        <h3 className="text-xs font-semibold text-primary">任务级停止</h3>
+        <TaskStopControls key={view.run.taskId} taskId={view.run.taskId} />
       </section>
 
       <ProcessToolStepsSection toolSteps={view.toolSteps} expandedSteps={expandedSteps} onToggleStep={toggleStep} />

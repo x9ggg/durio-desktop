@@ -35,7 +35,7 @@ use tokio::sync::{mpsc, watch};
 
 use crate::buffers::Notify;
 use crate::run_manager::UiEvent;
-use crate::shared::unpoisoned;
+use crate::shared::{now_millis, unpoisoned};
 use crate::store::{CoreStore, NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
 use crate::supervisor::{
     Authorized, ExecOutcome, Interactive, KILL_WAIT, STOP_GRACE, Supervisor, SupervisorHub,
@@ -43,12 +43,20 @@ use crate::supervisor::{
 use crate::toolchain::Toolchain;
 use crate::workspace::Workbench;
 use crate::workspace_execution::{self, Prepared};
+use crate::write_lease::WriteCoordinator;
+pub use capacity::CapReservation;
+#[cfg(test)]
+pub use capacity::{MAX_ACTIVE_BACKGROUND_JOBS, MAX_ACTIVE_TERMINALS};
 use service::{Check, Checks};
 
 /// 宿主为何要求停止一个实例。
 pub const USER_STOP: &str = "用户请求停止";
 pub const RESTART: &str = "用户重启";
 pub const REVOKED: &str = "授权已撤销";
+/// 独立作业授权到期自动收束原因（票 174）。
+pub const EXPIRED: &str = "独立作业授权已到期";
+/// 任务级停止关联作业原因（票 174）。
+pub const TASK_STOP: &str = "任务级停止";
 /// Agent 经 `dev_server` 停止本 Run 的服务实例（票 65）。
 pub const AGENT_STOP: &str = "Agent 请求停止";
 /// 应用退出时仍在运行的实例为何结局未知（其执行监督器随之关闭）。
@@ -74,6 +82,8 @@ pub struct TerminalDeps {
     pub toolchain: Arc<Toolchain>,
     /// 当前 Workspace：终端在它的根目录运行。
     pub workbench: Arc<Workbench>,
+    /// 与 RunManager 共享的受管写入归属协调者（票 174：可写后台作业原子互斥）。
+    pub writes: Arc<WriteCoordinator>,
     pub notify: Notify,
     /// 宿主在外部浏览器打开开发服务器的地址（票 65）。
     pub open_url: OpenUrl,
@@ -83,22 +93,24 @@ pub type OpenUrl = Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 
 type LiveTable = Arc<Mutex<HashMap<String, Live>>>;
 type Outputs = Arc<Mutex<HashMap<String, Output>>>;
-/// 实例收束之前一直持有的东西（Run 的开发服务器持有该 Run 的写入归属，票 65）。
+/// 实例收束之前一直持有的东西（Run 的开发服务器与可写独立后台作业持有写入归属，票 65、票 174）。
 pub type Hold = Box<dyn std::any::Any + Send + Sync>;
 
-/// 收束未确认或持久化失败时继续保留的写入归属记录，保留原归属与范围供暂停释锁核验（票 172）。
+/// 收束未确认或持久化失败时继续保留的写入归属记录，保留原归属与范围供暂停释锁核验（票 172、票 174）。
 struct KeptHold {
     run_id: Option<String>,
     workspace_scope: crate::write_lease::WriteScope,
     is_background_job: bool,
+    read_only_verified: bool,
     _hold: Hold,
 }
 
-/// 正在异步核对进程组收束的实例元数据（供暂停释锁核验；票 172）。
+/// 正在异步核对进程组收束的实例元数据（供暂停释锁核验；票 172、票 174）。
 struct SettlingMeta {
     run_id: Option<String>,
     workspace_scope: crate::write_lease::WriteScope,
     is_background_job: bool,
+    read_only_verified: bool,
 }
 
 type Kept = Arc<Mutex<Vec<KeptHold>>>;
@@ -110,6 +122,8 @@ pub struct Terminals {
     supervisors: Arc<SupervisorHub>,
     pub(crate) toolchain: Arc<Toolchain>,
     workbench: Arc<Workbench>,
+    writes: Arc<WriteCoordinator>,
+    capacity: Arc<capacity::CapacityGate>,
     notify: Notify,
     open_url: OpenUrl,
     /// 仍在运行的实例，按实例身份。
@@ -159,11 +173,19 @@ struct Live {
     exec_id: u64,
     pty: bool,
     run_id: Option<String>,
+    job_id: Option<String>,
     workspace_scope: crate::write_lease::WriteScope,
     is_background_job: Arc<AtomicBool>,
+    read_only_verified: Arc<AtomicBool>,
+    /// 是否持有受管写保护（Run `dev_server` 或可写 `BackgroundJob`）：挂起态停止须直发 `SIGKILL` 阻止继续写盘。
+    write_protected: Arc<AtomicBool>,
+    /// 监督器是否已回报组长身份（`Started` 之前拒绝挂起／继续）。
+    started: Arc<AtomicBool>,
+    /// 与 `Follow` 共享的写入归属占用槽（用户受管终端提升为可写作业时在 `live` 锁内原子挂入）。
+    hold: Arc<Mutex<Option<Hold>>>,
     rules: Vec<i64>,
     approvals: Vec<String>,
-    /// 收束已启动，即使停止请求无法持久化也不再接受新的交互或接管。
+    /// 收束已启动，即使停止请求无法持久化也不再接受新的交互、挂起、继续或接管。
     stopping: Option<String>,
     ended: watch::Receiver<bool>,
 }
@@ -290,10 +312,21 @@ pub struct RunService {
     pub hold: Hold,
 }
 
-/// 实例由谁启动：用户，或某个 Run（持有它的写入归属）。
+/// 实例由谁启动：用户、某个 Run（持有它的写入归属），或按独立授权重启的 Background Job（票 174）。
 enum Starter {
-    User,
-    Run { run_id: String, hold: Hold },
+    User {
+        read_only_verified: bool,
+    },
+    Run {
+        run_id: String,
+        hold: Hold,
+    },
+    Job {
+        job_id: String,
+        hold: Option<Hold>,
+        read_only_verified: bool,
+        keep_approval_id: Option<String>,
+    },
 }
 
 impl Terminals {
@@ -308,6 +341,8 @@ impl Terminals {
             supervisors: deps.supervisors,
             toolchain: deps.toolchain,
             workbench: deps.workbench,
+            writes: deps.writes,
+            capacity: Arc::default(),
             notify: deps.notify,
             open_url: deps.open_url,
             live: Arc::default(),
@@ -329,7 +364,18 @@ impl Terminals {
         })
     }
 
-    /// 在指定 Workspace 根目录启动一个新的终端会话（票 147）。宿主核对存在、未移除且目录可用；不能启动时返回原因，不留下记录。
+    /// 供 Run `dev_server` 在拉起专属单实例监督器之前原子预约受管终端上限槽位（票 174）。
+    pub fn reserve_terminal_slot(&self, instance_id: &str) -> Result<CapReservation, String> {
+        self.capacity.reserve_terminal(&self.store, instance_id)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn capacity_counts_for_test(&self) -> Result<(usize, usize), String> {
+        self.capacity.counts(&self.store)
+    }
+
+    /// 在指定 Workspace 根目录启动一个新的终端会话（票 147、票 174）。宿主核对存在、未移除、目录可用且未超上限；
+    /// 不能启动时返回原因，不留下记录。
     pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
         let admission = self.supervisors.lifecycle.enter()?;
         let workspace_id = request.workspace_id.trim();
@@ -348,12 +394,13 @@ impl Terminals {
             command: &request.command,
             size,
             service_port,
+            workspace_read_only: request.read_only.unwrap_or(false),
         };
         self.begin(&admission, launch, workspace_id, None).await
     }
 
     /// 重启会话：停止仍在运行的实例并等它收束，再以同一命令启动新实例（`size` 为伪终端的尺寸）。
-    /// 旧实例收束未确认时不启动；Run 的 Agent 启动的实例不在这里重启。
+    /// 旧实例收束未确认时不启动；Run 的 Agent 启动的实例与独立后台作业不在这里重启（后台作业走 `restart_background_job`）。
     pub async fn restart(
         &self,
         session_id: &str,
@@ -363,6 +410,8 @@ impl Terminals {
         let previous = self.record(session_id)?;
         user_owned(&previous.view.instance.owner)?;
         self.verify_active_workspace(&previous.view.workspace_id)?;
+        let workspace_read_only =
+            self.is_grant_read_only(&previous.view.workspace_id, &previous.grant);
         let previous_id = &previous.view.instance.instance_id;
         self.settled(previous_id).await?;
         let launch = Launch {
@@ -370,6 +419,7 @@ impl Terminals {
             command: &previous.view.command,
             size: previous.view.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
             service_port: previous.service.map(|s| s.port),
+            workspace_read_only,
         };
         self.begin(
             &admission,
@@ -408,6 +458,8 @@ impl Terminals {
         {
             return Err(service::occupied(port));
         }
+        // 票 174：在异步拉起专属监督器前原子预约受管终端名额（四态计入，失败或取消自动退还）。
+        let reservation = self.capacity.reserve_terminal(&self.store, &instance_id)?;
         // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
         let supervisor = self
             .supervisors
@@ -421,18 +473,22 @@ impl Terminals {
             // 与删规则共用实例表的锁：取授权、登记与 Spawn 在同一侧，不能漏掉尚未进入实例表的命令。
             let mut live = unpoisoned(&self.live);
             self.verify_active_workspace(workspace_id)?;
-            let mut prepared = self.prepare(workspace_id, &instance_id)?;
+            let mut prepared =
+                self.prepare_with_mode(workspace_id, &instance_id, launch.workspace_read_only)?;
             prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
+            let read_only_verified =
+                self.is_grant_read_only(workspace_id, &prepared.authorized.grant);
             let instance = new_instance(&instance_id, launch.session_id, &prepared, None);
             let session_id = launch.session_id;
             self.record_user_terminal(&launch, &instance, workspace_id, previous)?;
+            reservation.commit();
             self.launch(
                 &mut live,
                 &instance_id,
                 launch,
                 prepared,
                 Arc::new(supervisor),
-                Starter::User,
+                Starter::User { read_only_verified },
             );
             drop(live);
             self.view(session_id)
@@ -507,6 +563,7 @@ impl Terminals {
             command: &service.command,
             size: None,
             service_port: Some(service.port),
+            workspace_read_only: false,
         };
         let starter = Starter::Run {
             run_id: service.run_id,
@@ -574,7 +631,11 @@ impl Terminals {
             .map_err(|_| not_owned(instance_id))?;
         match &view.instance.owner {
             InstanceOwner::Run { run_id: owner } if owner == run_id => Ok(Some(view)),
-            InstanceOwner::Job { source_run_id, .. } if source_run_id == run_id => Ok(None),
+            InstanceOwner::Job {
+                source_run_id,
+                current_instance: true,
+                ..
+            } if source_run_id.as_deref() == Some(run_id) => Ok(None),
             _ => Err(not_owned(instance_id)),
         }
     }
@@ -622,9 +683,17 @@ impl Terminals {
         source: impl FnOnce(&str) -> Result<(), String>,
         granted_by: Option<&str>,
     ) -> Result<TerminalView, String> {
-        let run_id = match self.instance_view(instance_id)?.instance.owner {
+        let view = self.instance_view_or_reject_bash(instance_id)?;
+        let run_id = match view.instance.owner {
             InstanceOwner::Run { run_id } => run_id,
-            InstanceOwner::Job { .. } => return self.instance_view(instance_id),
+            InstanceOwner::Job {
+                current_instance: true,
+                ..
+            } => return Ok(view),
+            InstanceOwner::Job {
+                current_instance: false,
+                ..
+            } => return Err("这是后台作业的历史旧实例，不能再次接管".into()),
             InstanceOwner::User => {
                 return Err("这是用户在工作台启动的终端，不归属任何 Run，不需要接管".into());
             }
@@ -635,7 +704,8 @@ impl Terminals {
         self.instance_view(instance_id)
     }
 
-    /// 在实例表的锁内接管（与停止互斥）：实例仍在运行且没有停止请求时写下作业，再改归作业。返回会话身份。
+    /// 在实例表的锁内接管（与停止互斥）：核对独立作业上限、运行中授权等价性与只读证明后写下持久化作业与独立授权，
+    /// 再改归作业。返回会话身份。
     fn claim(
         &self,
         instance_id: &str,
@@ -649,31 +719,402 @@ impl Terminals {
         if let Some(reason) = &entry.stopping {
             return Err(format!("这个开发服务器已请求停止（{reason}），不能接管"));
         }
+        let job_id = uuid::Uuid::now_v7().to_string();
+        let grant_id = format!("grant-{job_id}");
+        // 运行中终端原地接管为作业仅新增 1 个作业名额，不重复计终端名额（锁序：live -> capacity -> store）。
+        let reservation = self.capacity.reserve_job_only(&self.store, &job_id)?;
         let mut store = self.store()?;
         let record = store
             .terminal_instance(instance_id)
             .map_err(|e| format!("读取终端记录失败：{e}"))?
             .ok_or_else(|| format!("实例 {instance_id} 不存在"))?;
-        let job_id = uuid::Uuid::now_v7().to_string();
+        let (root, identity) = store
+            .workspace_root(&record.view.workspace_id)
+            .map_err(|e| format!("读取 Workspace 登记失败：{e}"))?
+            .ok_or("目标 Workspace 已移除，不能接管为后台作业")?;
+        job_grant::verify_handover_eligibility(
+            &store,
+            &self.supervisors,
+            &record.view.workspace_id,
+            &root,
+            &record.grant,
+            &record.view.instance.access,
+            Some(run_id),
+        )?;
+        let read_only_verified =
+            job_grant::verify_read_only_against_workspace(&record.grant, &root, identity);
         let access = job_access(&record.view.instance.access, &job_id);
+        let scope = job_grant::build_write_scope(
+            &record.view.workspace_id,
+            &root,
+            identity,
+            &access,
+            granted_by,
+        );
+        let write_scope_json =
+            serde_json::to_string(&scope).expect("PersistedWriteScope serializes");
+        let command_json = job_grant::command_spec_json(
+            &record.view.command,
+            record.view.pty,
+            record.service.as_ref().map(|s| s.port),
+        );
         let job = NewJob {
             id: &job_id,
+            grant_id: &grant_id,
             instance_id,
-            source_run_id: run_id,
+            source_run_id: Some(run_id),
+            workspace_id: &record.view.workspace_id,
+            command_json: &command_json,
+            cwd: &root,
             grant: &record.grant,
             access: &access,
+            write_scope_json: &write_scope_json,
+            read_only_verified,
+            grant_expires_at: None,
         };
         store.hand_over_instance(&job).map_err(|e| {
             format!("接管记录没能写下，服务仍归属 Run {run_id}、随该 Run 收束：{e}")
         })?;
+        drop(store);
+        reservation.commit();
         entry.run_id = None;
+        entry.job_id = Some(job_id);
         entry.is_background_job.store(true, Ordering::SeqCst);
+        entry
+            .read_only_verified
+            .store(read_only_verified, Ordering::SeqCst);
+        entry
+            .write_protected
+            .store(!read_only_verified, Ordering::SeqCst);
         entry.approvals = granted_by.map(str::to_owned).into_iter().collect();
         Ok(entry.session_id.clone())
     }
 
-    /// 票 172 暂停释锁核验：若该 Run 仍有未交接的运行中／收束未决服务，或同重叠 `WriteScope` 上存在活跃可写
-    /// `BackgroundJob`，返回保留写入归属的原因；均不存在时为 None。
+    /// 将用户受管长命令终端原地提升为独立后台作业（`source_run_id = NULL`，票 174 P0-6／P0-7）：
+    /// - 拒绝普通 Run 一次性 `bash` 命令、归属 Run 的服务（须走 `keep_service`）、旧历史实例与非运行中实例；
+    /// - 仅新增 1 个独立后台作业名额（不重复计终端名额）；
+    /// - 不可证明只读（`read_only_verified == false`）时原子非阻塞获取 `WriteCoordinator` 写入归属，若存在重叠持有者或等待者直接拒绝。
+    pub fn promote_to_job(
+        self: &Arc<Self>,
+        instance_id: &str,
+        grant_expires_at: Option<i64>,
+    ) -> Result<TerminalView, String> {
+        self.supervisors.lifecycle.decide(|| {
+            if let Some(expires_at) = grant_expires_at
+                && expires_at <= now_millis()
+            {
+                return Err("独立作业授权过期时间必须晚于当前时刻".into());
+            }
+            let view = self.instance_view_or_reject_bash(instance_id)?;
+            match view.instance.owner {
+                InstanceOwner::Job {
+                    current_instance: true,
+                    ..
+                } => return Ok(view),
+                InstanceOwner::Job {
+                    current_instance: false,
+                    ..
+                } => return Err("这是后台作业的历史旧实例，不能再次转为后台作业".into()),
+                InstanceOwner::Run { .. } => {
+                    return Err(
+                        "这是归属 Run 的开发服务器，请使用「保留为后台作业」完成接管".into(),
+                    );
+                }
+                InstanceOwner::User => {}
+            }
+            let (session_id, ended) = self.promote_user_live(instance_id, grant_expires_at)?;
+            if let Some(expires_at) = grant_expires_at {
+                self.watch_grant_expiry(instance_id.to_owned(), expires_at, ended);
+            }
+            (self.notify)(UiEvent::TerminalChanged(TerminalChanged { session_id }));
+            self.instance_view(instance_id)
+        })?
+    }
+
+    fn promote_user_live(
+        &self,
+        instance_id: &str,
+        grant_expires_at: Option<i64>,
+    ) -> Result<(String, watch::Receiver<bool>), String> {
+        let mut live = unpoisoned(&self.live);
+        let entry = live
+            .get_mut(instance_id)
+            .ok_or("这个终端实例已不在运行，不能转为后台作业")?;
+        if let Some(reason) = &entry.stopping {
+            return Err(format!(
+                "这个终端实例已请求停止（{reason}），不能转为后台作业"
+            ));
+        }
+        let job_id = uuid::Uuid::now_v7().to_string();
+        let reservation = self.capacity.reserve_job_only(&self.store, &job_id)?;
+        let record = self.instance_record(instance_id)?;
+        self.verify_active_workspace(&record.view.workspace_id)?;
+        let (read_only_verified, acquired_hold) =
+            self.persist_user_promotion(&record, &job_id, instance_id, grant_expires_at)?;
+        reservation.commit();
+        if let Some(hold) = acquired_hold {
+            *unpoisoned(&entry.hold) = Some(hold);
+        }
+        entry.job_id = Some(job_id);
+        entry.is_background_job.store(true, Ordering::SeqCst);
+        entry
+            .read_only_verified
+            .store(read_only_verified, Ordering::SeqCst);
+        entry
+            .write_protected
+            .store(!read_only_verified, Ordering::SeqCst);
+        Ok((entry.session_id.clone(), entry.ended.clone()))
+    }
+
+    fn persist_user_promotion(
+        &self,
+        record: &TerminalRecord,
+        job_id: &str,
+        instance_id: &str,
+        grant_expires_at: Option<i64>,
+    ) -> Result<(bool, Option<Hold>), String> {
+        let grant_id = format!("grant-{job_id}");
+        let mut store = self.store()?;
+        let (root, identity) = store
+            .workspace_root(&record.view.workspace_id)
+            .map_err(|e| format!("读取 Workspace 登记失败：{e}"))?
+            .ok_or("目标 Workspace 不存在或已移除，不能转为后台作业")?;
+        job_grant::verify_handover_eligibility(
+            &store,
+            &self.supervisors,
+            &record.view.workspace_id,
+            &root,
+            &record.grant,
+            &record.view.instance.access,
+            None,
+        )?;
+        let read_only_verified =
+            job_grant::verify_read_only_against_workspace(&record.grant, &root, identity);
+        let access = job_access(&record.view.instance.access, job_id);
+        let scope =
+            job_grant::build_write_scope(&record.view.workspace_id, &root, identity, &access, None);
+        let acquired_hold = self.acquire_job_write_hold(
+            read_only_verified,
+            job_grant::write_scopes_for(&scope),
+            "目标 Workspace 或关联写入范围当前被其他受管写入者占用或排队中，禁止将可写终端直接转为后台作业",
+        )?;
+        let write_scope_json =
+            serde_json::to_string(&scope).expect("PersistedWriteScope serializes");
+        let command_json = job_grant::command_spec_json(
+            &record.view.command,
+            record.view.pty,
+            record.service.as_ref().map(|s| s.port),
+        );
+        let job = NewJob {
+            id: job_id,
+            grant_id: &grant_id,
+            instance_id,
+            source_run_id: None,
+            workspace_id: &record.view.workspace_id,
+            command_json: &command_json,
+            cwd: &root,
+            grant: &record.grant,
+            access: &access,
+            write_scope_json: &write_scope_json,
+            read_only_verified,
+            grant_expires_at,
+        };
+        store
+            .hand_over_instance(&job)
+            .map_err(|e| format!("独立后台作业记录没能写下，未转为后台作业：{e}"))?;
+        Ok((read_only_verified, acquired_hold))
+    }
+
+    fn acquire_job_write_hold(
+        &self,
+        read_only_verified: bool,
+        scopes: Vec<crate::write_lease::WriteScope>,
+        conflict_msg: &str,
+    ) -> Result<Option<Hold>, String> {
+        if read_only_verified {
+            return Ok(None);
+        }
+        let leases = self
+            .writes
+            .try_acquire_all_immediate(scopes)
+            .ok_or_else(|| conflict_msg.to_owned())?;
+        Ok(Some(Box::new(leases)))
+    }
+
+    /// 按持久化独立作业授权显式重启已收束的后台作业（票 174 P0-7）：
+    /// - 拒绝旧实例仍在运行／挂起／收束未决／经异常恢复手工解除的作业；
+    /// - 重验目录身份、规则、保留批准、过期时间与工具链，不创建 Agent Run；
+    /// - 在新建专属单实例监督器内启动新 `terminal_instance`，保留全部历史旧实例记录。
+    pub async fn restart_background_job(
+        self: &Arc<Self>,
+        job_id: &str,
+        size: Option<TermSize>,
+    ) -> Result<TerminalView, String> {
+        let admission = self.supervisors.lifecycle.enter()?;
+        let job = self
+            .store()?
+            .background_job_record(job_id)
+            .map_err(|e| format!("读取后台作业记录失败：{e}"))?
+            .ok_or_else(|| format!("后台作业 {job_id} 不存在"))?;
+        self.ensure_job_previous_settled(&job.current_instance_id)?;
+        job_grant::preflight_restart(&job, &self.store)?;
+        if let Some(port) = job.service_port
+            && service::port_taken(port).await
+        {
+            return Err(service::occupied(port));
+        }
+        let new_instance_id = uuid::Uuid::now_v7().to_string();
+        let reservation =
+            self.capacity
+                .reserve_terminal_and_job(&self.store, &new_instance_id, job_id)?;
+        let supervisor = self
+            .supervisors
+            .spawn_admitted(&new_instance_id, &admission)
+            .await?;
+        let (session_id, ended) = admission.commit(|| {
+            self.commit_job_restart(&job, &new_instance_id, size, reservation, supervisor)
+        })?;
+        if let Some(expires_at) = job.grant_expires_at {
+            self.watch_grant_expiry(new_instance_id.clone(), expires_at, ended);
+        }
+        (self.notify)(UiEvent::TerminalChanged(TerminalChanged { session_id }));
+        self.instance_view(&new_instance_id)
+    }
+
+    fn commit_job_restart(
+        &self,
+        job: &crate::store::StoredBackgroundJob,
+        new_instance_id: &str,
+        size: Option<TermSize>,
+        reservation: CapReservation,
+        supervisor: Supervisor,
+    ) -> Result<(String, watch::Receiver<bool>), String> {
+        let mut live = unpoisoned(&self.live);
+        self.verify_active_workspace(&job.workspace_id)?;
+        self.ensure_job_previous_settled_unlocked(&live, &job.current_instance_id)?;
+        let plan = job_grant::build_restart_plan(
+            job,
+            &self.store,
+            &self.supervisors,
+            &self.toolchain,
+            new_instance_id,
+        )?;
+        let hold = self.acquire_job_write_hold(
+            job.read_only_verified,
+            plan.write_scopes,
+            "目标 Workspace 或关联写入范围当前被其他受管写入者占用或排队中，无法重启可写后台作业",
+        )?;
+        let new_inst = new_instance(new_instance_id, &job.session_id, &plan.prepared, None);
+        let replaced = self
+            .store()?
+            .restart_background_job_instance(&job.job_id, &job.current_instance_id, &new_inst)
+            .map_err(|e| format!("后台作业重启记录没能写下，未启动：{e}"))?;
+        if !replaced {
+            return Err("该后台作业已被另一次并发重启替换，未启动新实例".into());
+        }
+        reservation.commit();
+        let launch = Launch {
+            session_id: &job.session_id,
+            command: &job.command,
+            size: job.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
+            service_port: job.service_port,
+            workspace_read_only: job.read_only_verified,
+        };
+        self.launch(
+            &mut live,
+            new_instance_id,
+            launch,
+            plan.prepared,
+            Arc::new(supervisor),
+            Starter::Job {
+                job_id: job.job_id.clone(),
+                hold,
+                read_only_verified: job.read_only_verified,
+                keep_approval_id: plan.keep_approval_id,
+            },
+        );
+        let ended = live
+            .get(new_instance_id)
+            .expect("刚登记的重启作业实例在运行表中")
+            .ended
+            .clone();
+        Ok((job.session_id.clone(), ended))
+    }
+
+    fn ensure_job_previous_settled(&self, previous_instance_id: &str) -> Result<(), String> {
+        let live = unpoisoned(&self.live);
+        self.ensure_job_previous_settled_unlocked(&live, previous_instance_id)
+    }
+
+    fn ensure_job_previous_settled_unlocked(
+        &self,
+        live: &HashMap<String, Live>,
+        previous_instance_id: &str,
+    ) -> Result<(), String> {
+        if live.contains_key(previous_instance_id) {
+            return Err("后台作业当前实例仍在运行或已挂起，请先停止并确认收束后再重启".into());
+        }
+        let instance = self.instance_record(previous_instance_id)?.view.instance;
+        if instance.user_release.as_ref().is_some_and(|r| r.applies) {
+            return Err("后台作业旧实例经由异常恢复手工解除占用，不能直接按旧授权重启".into());
+        }
+        match (instance.ended_at, &instance.collection, &instance.state) {
+            (None, ..) => Err("后台作业当前实例尚未结束，不能重启".into()),
+            (Some(_), Some(ProcessCollection::Collected { .. }), _) => Ok(()),
+            (Some(_), None, TerminalState::StartFailed { .. }) => Ok(()),
+            _ => Err("后台作业旧实例的进程组收束未确认，不能重启".into()),
+        }
+    }
+
+    fn watch_grant_expiry(
+        self: &Arc<Self>,
+        instance_id: String,
+        expires_at: i64,
+        mut ended: watch::Receiver<bool>,
+    ) {
+        let weak = Arc::downgrade(self);
+        let delay_ms = (expires_at - now_millis()).max(0) as u64;
+        let tracked_id = instance_id.clone();
+        let task = tokio::spawn(async move {
+            tokio::select! {
+                _ = ended.wait_for(|done| *done) => {}
+                () = tokio::time::sleep(Duration::from_millis(delay_ms)) => {
+                    if let Some(terminals) = weak.upgrade() {
+                        let _ = terminals.stop_for_task(&instance_id, EXPIRED);
+                    }
+                }
+            }
+        });
+        unpoisoned(&self.completion).keep(TerminalTask {
+            label: "独立作业到期监控",
+            instance_id: tracked_id,
+            handle: task,
+            #[cfg(test)]
+            probe: None,
+        });
+    }
+
+    fn instance_view_or_reject_bash(&self, instance_id: &str) -> Result<TerminalView, String> {
+        match self.instance_view(instance_id) {
+            Ok(view) => Ok(view),
+            Err(err) => {
+                if self
+                    .store()
+                    .ok()
+                    .and_then(|s| s.is_tool_call_id(instance_id).ok())
+                    .unwrap_or(false)
+                {
+                    return Err(format!(
+                        "命令 {instance_id} 是普通 Run 一次性工具调用（非专属单实例监督器运行），不支持原地转为独立后台作业"
+                    ));
+                }
+                Err(err)
+            }
+        }
+    }
+
+    /// 票 172／174 暂停释锁核验：若该 Run 仍有未交接的运行中／收束未决服务，或同重叠 `WriteScope` 上存在活跃可写
+    /// `BackgroundJob`（已核实只读的作业除外），返回保留写入归属的原因；均不存在时为 None。
     pub(crate) fn pause_write_hold_reason(
         &self,
         run_id: &str,
@@ -689,6 +1130,7 @@ impl Terminals {
             }
             if live.values().any(|entry| {
                 entry.is_background_job.load(Ordering::SeqCst)
+                    && !entry.read_only_verified.load(Ordering::SeqCst)
                     && entry.workspace_scope.overlaps(scope)
             }) {
                 return Some("同工作目录仍有活跃可写 Background Job".into());
@@ -702,10 +1144,11 @@ impl Terminals {
             {
                 return Some("本 Run 仍有收束核对中的开发服务器".into());
             }
-            if settling
-                .values()
-                .any(|entry| entry.is_background_job && entry.workspace_scope.overlaps(scope))
-            {
+            if settling.values().any(|entry| {
+                entry.is_background_job
+                    && !entry.read_only_verified
+                    && entry.workspace_scope.overlaps(scope)
+            }) {
                 return Some("同工作目录仍有收束核对中的可写 Background Job".into());
             }
         }
@@ -716,10 +1159,11 @@ impl Terminals {
         {
             return Some("本 Run 仍有收束未决的开发服务器".into());
         }
-        if kept
-            .iter()
-            .any(|entry| entry.is_background_job && entry.workspace_scope.overlaps(scope))
-        {
+        if kept.iter().any(|entry| {
+            entry.is_background_job
+                && !entry.read_only_verified
+                && entry.workspace_scope.overlaps(scope)
+        }) {
             return Some("同工作目录仍有收束未决的可写 Background Job".into());
         }
         None
@@ -777,10 +1221,39 @@ impl Terminals {
         })
     }
 
-    /// 用户停止实例：先尝试记下停止请求，再请监督器先协作、宽限期满再强制终止进程组；
-    /// 即使满盘／核心库写入失败，也记录缺口并照常发出停止信号，绝不静默拒绝（票 171 P0-3）。
+    /// 挂起当前仍在运行实例的已声明进程组（`SIGSTOP`，经 `(pid, started_micros)` 核实，票 174）。
+    /// 挂起期间始终保留既有资源与 `WriteLease`（不承诺冻结已脱离进程组的后代）；旧实例或停止中实例一律拒绝。
+    pub fn suspend(&self, instance_id: &str) -> TerminalAnswer {
+        self.with_live(instance_id, |live| {
+            if !live.started.load(Ordering::SeqCst) {
+                return Err("进程尚未报告组长身份，暂不能挂起进程组".into());
+            }
+            live.supervisor.suspend(live.exec_id);
+            Ok(())
+        })
+    }
+
+    /// 继续已挂起实例的进程组（`SIGCONT`，经 `(pid, started_micros)` 核实，票 174）。
+    /// 旧实例、已结束或正在停止的实例一律拒绝。
+    pub fn resume(&self, instance_id: &str) -> TerminalAnswer {
+        self.with_live(instance_id, |live| {
+            if !live.started.load(Ordering::SeqCst) {
+                return Err("进程尚未报告组长身份，暂不能继续进程组".into());
+            }
+            live.supervisor.resume(live.exec_id);
+            Ok(())
+        })
+    }
+
+    /// 用户停止实例：先尝试记下停止请求，再请监督器按挂起态双策略收束进程组；
+    /// 即使满盘／核心库写入失败，也记录缺口并照常发出停止信号，绝不静默拒绝（票 171 P0-3、票 174）。
     pub fn stop(&self, instance_id: &str) -> TerminalAnswer {
-        match self.stop_live_outcome(instance_id, USER_STOP, Unrecorded::StopAndReportGap) {
+        self.stop_for_task(instance_id, USER_STOP)
+    }
+
+    /// 以指定原因停止仍在运行的实例（供用户停止、`stop_task` 与独立作业授权到期复用）。
+    pub fn stop_for_task(&self, instance_id: &str, reason: &str) -> TerminalAnswer {
+        match self.stop_live_outcome(instance_id, reason, Unrecorded::StopAndReportGap) {
             Ok(Some(StopLiveOutcome {
                 persistence_gap: None,
                 ..
@@ -979,16 +1452,35 @@ impl Terminals {
         crate::test_support::ExitTaskState::arm_next(&self.next_watch_exit)
     }
 
-    /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。指定 Workspace 不可用或
-    /// 工具链与登记不一致时为原因；隔离自检由拉起执行监督器时核对。
+    #[cfg(test)]
     fn prepare(&self, workspace_id: &str, instance_id: &str) -> Result<Prepared, String> {
-        workspace_execution::prepare(
+        self.prepare_with_mode(workspace_id, instance_id, false)
+    }
+
+    fn prepare_with_mode(
+        &self,
+        workspace_id: &str,
+        instance_id: &str,
+        workspace_read_only: bool,
+    ) -> Result<Prepared, String> {
+        workspace_execution::prepare_with_mode(
             &self.store,
             &self.supervisors,
             &self.toolchain,
             workspace_id,
             instance_id,
+            workspace_read_only,
         )
+    }
+
+    fn is_grant_read_only(&self, workspace_id: &str, grant: &ExecutionGrant) -> bool {
+        let Ok(store) = self.store() else {
+            return false;
+        };
+        let Ok(Some((root, identity))) = store.workspace_root(workspace_id) else {
+            return false;
+        };
+        job_grant::verify_read_only_against_workspace(grant, &root, identity)
     }
 
     /// 核对指定 Workspace 存在、未移除（`removed_at IS NULL`）且目录此刻可用（`Available`；票 147）。
@@ -1023,7 +1515,7 @@ impl Terminals {
         );
         let (ended_tx, ended) = watch::channel(false);
         let rules = workspace_execution::rule_ids(&prepared.access);
-        let approvals = prepared
+        let mut approvals: Vec<String> = prepared
             .access
             .iter()
             .filter_map(|a| match &a.source {
@@ -1031,17 +1523,44 @@ impl Terminals {
                 AccessSource::Rule { .. } | AccessSource::Job { .. } => None,
             })
             .collect();
-        let (run_id, hold) = match starter {
-            Starter::User => (None, None),
-            Starter::Run { run_id, hold } => (Some(run_id), Some(hold)),
-        };
+        let (run_id, job_id, hold, is_job_initial, ro_initial, write_protected_initial) =
+            match starter {
+                Starter::User { read_only_verified } => {
+                    (None, None, None, false, read_only_verified, false)
+                }
+                Starter::Run { run_id, hold } => {
+                    (Some(run_id), None, Some(hold), false, false, true)
+                }
+                Starter::Job {
+                    job_id,
+                    hold,
+                    read_only_verified,
+                    keep_approval_id,
+                } => {
+                    if let Some(apr) = keep_approval_id {
+                        approvals.push(apr);
+                    }
+                    (
+                        None,
+                        Some(job_id),
+                        hold,
+                        true,
+                        read_only_verified,
+                        !read_only_verified,
+                    )
+                }
+            };
         let identity = self
             .store()
             .ok()
             .and_then(|s| s.workspace_root(&prepared.workspace_id).ok().flatten())
             .and_then(|(_, identity)| identity);
         let workspace_scope = crate::write_lease::WriteScope::new(&prepared.root, identity);
-        let is_background_job = Arc::new(AtomicBool::new(false));
+        let is_background_job = Arc::new(AtomicBool::new(is_job_initial));
+        let read_only_verified = Arc::new(AtomicBool::new(ro_initial));
+        let write_protected = Arc::new(AtomicBool::new(write_protected_initial));
+        let started = Arc::new(AtomicBool::new(false));
+        let shared_hold = Arc::new(Mutex::new(hold));
         let instance_id = instance_id.to_owned();
         unpoisoned(&self.outputs).insert(instance_id.clone(), Output::default());
         let live = Live {
@@ -1050,8 +1569,13 @@ impl Terminals {
             exec_id,
             pty: launch.size.is_some(),
             run_id: run_id.clone(),
+            job_id,
             workspace_scope: workspace_scope.clone(),
             is_background_job: is_background_job.clone(),
+            read_only_verified: read_only_verified.clone(),
+            write_protected: write_protected.clone(),
+            started: started.clone(),
+            hold: shared_hold.clone(),
             rules,
             approvals,
             stopping: None,
@@ -1067,10 +1591,12 @@ impl Terminals {
             run_id,
             workspace_scope,
             is_background_job,
+            read_only_verified,
+            started,
             service: launch
                 .service_port
                 .map(|port| (port, self.checks.clone(), ended.clone())),
-            hold: Mutex::new(hold),
+            hold: shared_hold,
             kept: self.kept.clone(),
             settling: self.settling.clone(),
             completion: self.completion.clone(),
@@ -1232,7 +1758,10 @@ impl Terminals {
             }
         };
         target.stopping.get_or_insert_with(|| reason.to_owned());
-        target.supervisor.stop(target.exec_id, STOP_GRACE);
+        let force_if_suspended = target.write_protected.load(Ordering::SeqCst);
+        target
+            .supervisor
+            .stop_with_policy(target.exec_id, STOP_GRACE, force_if_suspended);
         Ok(StopReceipt {
             session_id: target.session_id.clone(),
             ended: target.ended.clone(),
@@ -1275,11 +1804,22 @@ impl Terminals {
         });
         drop(checks);
         let workspace_removed = view.workspace_removed;
+        let workspace_read_only = matches!(
+            view.instance.owner,
+            InstanceOwner::Job {
+                read_only_verified: true,
+                ..
+            }
+        ) || self.is_grant_read_only(&view.workspace_id, &grant);
         let instance = &mut view.instance;
         instance.restart_pending = !workspace_removed
             && instance.ended_at.is_none()
             && self
-                .prepare(&view.workspace_id, grant_identity(instance))
+                .prepare_with_mode(
+                    &view.workspace_id,
+                    grant_identity(instance),
+                    workspace_read_only,
+                )
                 .is_ok_and(|now| widened(&grant, &now.authorized.grant));
         view
     }
@@ -1315,6 +1855,8 @@ struct Launch<'a> {
     size: Option<TermSize>,
     /// 开发服务器的端口；普通终端为 None。
     service_port: Option<u16>,
+    /// 是否以 Workspace 只读模式构造启动 Seatbelt 授权（票 174）。
+    workspace_read_only: bool,
 }
 
 fn not_running() -> TerminalAnswer {
@@ -1338,31 +1880,22 @@ fn new_instance<'a>(
     }
 }
 
-/// Run 的实例不在工作台重启：那等于从 Run 接管它（票 66）。
 fn user_owned(owner: &InstanceOwner) -> Result<(), String> {
     match owner {
         InstanceOwner::User => Ok(()),
         InstanceOwner::Run { run_id } => Err(format!(
             "这个开发服务器由 Run {run_id} 的 Agent 启动、归属该 Run，不在工作台重启（保留或接管见票 66）"
         )),
-        InstanceOwner::Job {
-            job_id,
-            source_run_id,
-            ..
-        } => Err(format!(
-            "这个开发服务器是后台作业 {job_id}（接管自 Run {source_run_id}），不在工作台重启"
+        InstanceOwner::Job { job_id, .. } => Err(format!(
+            "这是独立后台作业 {job_id}，请使用「按作业授权重启」而非普通终端重启"
         )),
     }
 }
 
-/// 实例授权里的执行侧临时目录按谁的身份形成：用户的实例按它自己；Run 启动的（含已接管为作业的）沿用该 Run 的授权，
-/// 临时目录是该 Run 的。此刻的授权按同一身份形成才可比较。
+/// 实例授权里的执行侧临时目录按本实例专属监督器身份形成（票 174 P0-6）：
+/// 无论用户终端、Run `dev_server` 还是独立后台作业，临时目录均为 `tmp/<instance_id>`，不随来源 Run 清理。
 fn grant_identity(instance: &TerminalInstanceView) -> &str {
-    match &instance.owner {
-        InstanceOwner::User => &instance.instance_id,
-        InstanceOwner::Run { run_id } => run_id,
-        InstanceOwner::Job { source_run_id, .. } => source_run_id,
-    }
+    &instance.instance_id
 }
 
 /// 作业自己的授权中默认范围之外的部分：来源 Run 的批准改由作业授权，重验通过的规则仍依赖该规则。
@@ -1431,10 +1964,12 @@ struct Follow {
     run_id: Option<String>,
     workspace_scope: crate::write_lease::WriteScope,
     is_background_job: Arc<AtomicBool>,
+    read_only_verified: Arc<AtomicBool>,
+    started: Arc<AtomicBool>,
     /// 开发服务器：端口、就绪核对结论表与实例结束的信号。
     service: Option<(u16, Checks, watch::Receiver<bool>)>,
-    /// 收束确认之前一直持有的东西（Run 的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
-    hold: Mutex<Option<Hold>>,
+    /// 收束确认之前一直持有的东西（Run 或可写后台作业的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
+    hold: Arc<Mutex<Option<Hold>>>,
     kept: Kept,
     settling: SettlingTable,
     completion: Arc<Mutex<Completion>>,
@@ -1448,6 +1983,7 @@ impl Follow {
         while let Some(event) = events.recv().await {
             match event {
                 Interactive::Started(process) => {
+                    self.started.store(true, Ordering::SeqCst);
                     self.write(|s| {
                         s.set_terminal_process(
                             &self.instance_id,
@@ -1464,6 +2000,21 @@ impl Follow {
                         .or_default()
                         .push(&self.instance_id, stream, &data);
                     (self.notify)(UiEvent::TerminalOutput(chunk));
+                }
+                Interactive::Suspended => {
+                    // 挂起期间始终保留 `self.hold` 与全部资源占用（票 174）。
+                    self.write(|s| {
+                        s.set_terminal_suspended(&self.instance_id, true)
+                            .map(|_| ())
+                    });
+                    self.changed();
+                }
+                Interactive::Resumed => {
+                    self.write(|s| {
+                        s.set_terminal_suspended(&self.instance_id, false)
+                            .map(|_| ())
+                    });
+                    self.changed();
                 }
                 Interactive::Ended(outcome) => return outcome,
             }
@@ -1522,10 +2073,18 @@ impl Follow {
             self.write(|s| s.end_terminal_instance(&self.instance_id, &end, collection.as_ref()));
         let hold = unpoisoned(&self.hold).take();
         let is_job = self.is_background_job.load(Ordering::SeqCst);
+        let read_only_verified = self.read_only_verified.load(Ordering::SeqCst);
         let run_id = if is_job { None } else { self.run_id.clone() };
         match (&collection, process) {
             (Some(ProcessCollection::Pending { running, .. }), Some(process)) => {
-                self.settle(process.leader, !running.is_empty(), hold, run_id, is_job);
+                self.settle(
+                    process.leader,
+                    !running.is_empty(),
+                    hold,
+                    run_id,
+                    is_job,
+                    read_only_verified,
+                );
             }
             (Some(ProcessCollection::Pending { .. }), None) => {
                 if let Some(hold) = hold {
@@ -1533,6 +2092,7 @@ impl Follow {
                         run_id,
                         workspace_scope: self.workspace_scope.clone(),
                         is_background_job: is_job,
+                        read_only_verified,
                         _hold: hold,
                     });
                 }
@@ -1544,6 +2104,7 @@ impl Follow {
                         run_id,
                         workspace_scope: self.workspace_scope.clone(),
                         is_background_job: is_job,
+                        read_only_verified,
                         _hold: hold,
                     });
                 }
@@ -1561,6 +2122,7 @@ impl Follow {
         hold: Option<Hold>,
         run_id: Option<String>,
         is_background_job: bool,
+        read_only_verified: bool,
     ) {
         let (store, notify) = (self.store.clone(), self.notify.clone());
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
@@ -1574,6 +2136,7 @@ impl Follow {
                 run_id: run_id.clone(),
                 workspace_scope: workspace_scope.clone(),
                 is_background_job,
+                read_only_verified,
             },
         );
         let task = tokio::spawn(async move {
@@ -1599,6 +2162,7 @@ impl Follow {
                         run_id,
                         workspace_scope,
                         is_background_job,
+                        read_only_verified,
                         _hold: hold,
                     });
                 }
@@ -1640,6 +2204,8 @@ impl Follow {
     }
 }
 
+mod capacity;
+mod job_grant;
 mod service;
 #[cfg(test)]
 mod tests;

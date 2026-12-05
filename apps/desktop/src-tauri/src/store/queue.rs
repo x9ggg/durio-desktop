@@ -161,6 +161,25 @@ impl CoreStore {
         }
     }
 
+    /// 列出给定 Task 集合的所有未结束排队项（`queued | claiming | starting | reconcile_needed`），
+    /// 供 `stop_task` 精准清理该 Task 及其派生子任务的排队项，不影响同 Project 其他 Task 或 Session Fork（票 174）。
+    pub fn active_queue_items_for_tasks(
+        &self,
+        task_ids: &[String],
+    ) -> rusqlite::Result<Vec<QueuedRunView>> {
+        if task_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids_json = serde_json::to_string(task_ids).expect("task ids serialize");
+        self.conn
+            .prepare(&format!(
+                "{QUEUE_SELECT} WHERE q.task_id IN (SELECT value FROM json_each(?1)) AND q.{ACTIVE_QUEUE_STATES_SQL}
+                 ORDER BY q.position ASC, q.created_at ASC, q.rowid ASC"
+            ))?
+            .query_map([ids_json], queue_row)?
+            .collect()
+    }
+
     /// 列出全部可自动调度的 `queued` 项（`needs_user_confirm = 0`），按 `position ASC`。
     pub fn schedulable_queued_items(&self) -> rusqlite::Result<Vec<QueuedRunView>> {
         self.conn

@@ -105,6 +105,8 @@ struct ProjectScopeIds {
     plans: Vec<String>,
     term_sessions: Vec<String>,
     term_instances: Vec<String>,
+    background_jobs: Vec<String>,
+    background_job_grants: Vec<String>,
     decisions: Vec<String>,
     pauses: Vec<String>,
     approvals: Vec<String>,
@@ -351,20 +353,21 @@ fn collect_terminal_blockers(
     let (param, where_scope) = match scope {
         BlockerScope::Workspace(ws) => (
             Some(ws),
-            "(s.workspace_id = ?1 OR coalesce(j.source_run_id, i.run_id) IN (SELECT id FROM run WHERE workspace_id = ?1))",
+            "(s.workspace_id = ?1 OR j.workspace_id = ?1 OR coalesce(j.source_run_id, i.run_id) IN (SELECT id FROM run WHERE workspace_id = ?1))",
         ),
         BlockerScope::Project(pid) => (
             Some(pid),
-            "(w.project_id = ?1 OR coalesce(j.source_run_id, i.run_id) IN (SELECT id FROM run WHERE project_id = ?1))",
+            "(w.project_id = ?1 OR j.workspace_id IN (SELECT id FROM workspace WHERE project_id = ?1) OR coalesce(j.source_run_id, i.run_id) IN (SELECT id FROM run WHERE project_id = ?1))",
         ),
         BlockerScope::All => (None, "1 = 1"),
     };
     let sql = format!(
-        "SELECT i.id, s.workspace_id, w.root_path, s.command, i.ended_at IS NOT NULL, j.id
+        "SELECT i.id, s.workspace_id, w.root_path, s.command, i.ended_at IS NOT NULL, j.id, i.suspended_at IS NOT NULL
          FROM terminal_instance i
          JOIN terminal_session s ON s.id = i.session_id
          JOIN workspace w ON w.id = s.workspace_id
-         LEFT JOIN background_job j ON j.instance_id = i.id
+         LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+         LEFT JOIN background_job j ON j.id = bji.job_id
          WHERE {where_scope} AND ({ACTIVE_TERMINAL_INSTANCE})
          ORDER BY s.created_at ASC, s.rowid ASC, i.seq ASC"
     );
@@ -375,26 +378,39 @@ fn collect_terminal_blockers(
         let command: String = row.get(3)?;
         let ended: bool = row.get(4)?;
         let job_id: Option<String> = row.get(5)?;
-        let (kind, id, label, detail) = match (job_id, ended) {
-            (Some(job_id), true) => (
+        let suspended: bool = row.get(6)?;
+        let (kind, id, label, detail) = match (job_id, ended, suspended) {
+            (Some(job_id), true, _) => (
                 ExecutionBlockerKind::UnsettledProcess,
                 job_id,
                 format!("后台作业：{}", compact_label(&command, "后台作业")),
                 "后台作业进程是否已停止尚未确认，请先处理进程恢复",
             ),
-            (Some(job_id), false) => (
+            (Some(job_id), false, true) => (
+                ExecutionBlockerKind::BackgroundJob,
+                job_id,
+                format!("后台作业：{}", compact_label(&command, "后台作业")),
+                "后台作业进程组已挂起，请先停止该作业",
+            ),
+            (Some(job_id), false, false) => (
                 ExecutionBlockerKind::BackgroundJob,
                 job_id,
                 format!("后台作业：{}", compact_label(&command, "后台作业")),
                 "后台作业仍在运行，请先停止该作业",
             ),
-            (None, true) => (
+            (None, true, _) => (
                 ExecutionBlockerKind::UnsettledProcess,
                 instance_id,
                 format!("终端：{}", compact_label(&command, "终端")),
                 "终端进程是否已停止尚未确认，请先处理进程恢复",
             ),
-            (None, false) => (
+            (None, false, true) => (
+                ExecutionBlockerKind::Terminal,
+                instance_id,
+                format!("终端：{}", compact_label(&command, "终端")),
+                "终端进程组已挂起，请先停止该终端",
+            ),
+            (None, false, false) => (
                 ExecutionBlockerKind::Terminal,
                 instance_id,
                 format!("终端：{}", compact_label(&command, "终端")),
@@ -736,12 +752,37 @@ fn collect_project_scope_ids(
         [&ws_json],
     )?;
     let term_session_json = json_array(&term_sessions);
-    let term_instances = query_ids(
+    let initial_term_instances = query_ids(
         conn,
         "SELECT id FROM terminal_instance
          WHERE session_id IN (SELECT value FROM json_each(?1))
             OR run_id IN (SELECT value FROM json_each(?2))",
         params![term_session_json, run_json],
+    )?;
+    let initial_term_json = json_array(&initial_term_instances);
+    let background_jobs = query_ids(
+        conn,
+        "SELECT id FROM background_job
+         WHERE workspace_id IN (SELECT value FROM json_each(?1))
+            OR source_run_id IN (SELECT value FROM json_each(?2))
+            OR current_instance_id IN (SELECT value FROM json_each(?3))
+            OR id IN (SELECT job_id FROM background_job_instance WHERE instance_id IN (SELECT value FROM json_each(?3)))",
+        params![ws_json, run_json, initial_term_json],
+    )?;
+    let bg_job_json = json_array(&background_jobs);
+    let term_instances = query_ids(
+        conn,
+        "SELECT id FROM terminal_instance
+         WHERE id IN (SELECT value FROM json_each(?1))
+            OR id IN (SELECT instance_id FROM background_job_instance WHERE job_id IN (SELECT value FROM json_each(?2)))",
+        params![initial_term_json, bg_job_json],
+    )?;
+    let background_job_grants = query_ids(
+        conn,
+        "SELECT id FROM background_job_grant
+         WHERE workspace_id IN (SELECT value FROM json_each(?1))
+            OR id IN (SELECT grant_id FROM background_job WHERE id IN (SELECT value FROM json_each(?2)))",
+        params![ws_json, bg_job_json],
     )?;
     let decisions = query_ids(
         conn,
@@ -799,6 +840,8 @@ fn collect_project_scope_ids(
         plans,
         term_sessions,
         term_instances,
+        background_jobs,
+        background_job_grants,
         decisions,
         pauses,
         approvals,
@@ -827,6 +870,8 @@ fn delete_project_leaf_to_root(
     let plans = json_array(&ids.plans);
     let term_sessions = json_array(&ids.term_sessions);
     let term_instances = json_array(&ids.term_instances);
+    let background_jobs = json_array(&ids.background_jobs);
+    let background_job_grants = json_array(&ids.background_job_grants);
     let decisions = json_array(&ids.decisions);
     let pauses = json_array(&ids.pauses);
     let approvals = json_array(&ids.approvals);
@@ -853,12 +898,20 @@ fn delete_project_leaf_to_root(
         params![calls, term_instances],
     )?;
 
-    // 2. 终端与后台作业子树
+    // 2. 终端与后台作业子树（无环叶到根：background_job_instance → background_job → background_job_grant → terminal_instance → terminal_session）
     tx.execute(
-        "DELETE FROM background_job
-         WHERE instance_id IN (SELECT value FROM json_each(?1))
-            OR source_run_id IN (SELECT value FROM json_each(?2))",
-        params![term_instances, runs],
+        "DELETE FROM background_job_instance
+         WHERE job_id IN (SELECT value FROM json_each(?1))
+            OR instance_id IN (SELECT value FROM json_each(?2))",
+        params![background_jobs, term_instances],
+    )?;
+    tx.execute(
+        "DELETE FROM background_job WHERE id IN (SELECT value FROM json_each(?1))",
+        [&background_jobs],
+    )?;
+    tx.execute(
+        "DELETE FROM background_job_grant WHERE id IN (SELECT value FROM json_each(?1))",
+        [&background_job_grants],
     )?;
     tx.execute(
         "DELETE FROM terminal_instance WHERE id IN (SELECT value FROM json_each(?1))",
@@ -1246,12 +1299,15 @@ fn count_project_rows(
          WHERE operation_id IN (SELECT value FROM json_each(?1))",
         [&replace_operations],
     )?;
+    let background_jobs = json_array(&ids.background_jobs);
+    total += ids.background_jobs.len() as u64;
+    total += ids.background_job_grants.len() as u64;
     total += count_sql(
         conn,
-        "SELECT count(*) FROM background_job
-         WHERE instance_id IN (SELECT value FROM json_each(?1))
-            OR source_run_id IN (SELECT value FROM json_each(?2))",
-        params![term_instances, runs],
+        "SELECT count(*) FROM background_job_instance
+         WHERE job_id IN (SELECT value FROM json_each(?1))
+            OR instance_id IN (SELECT value FROM json_each(?2))",
+        params![background_jobs, term_instances],
     )?;
     total += count_sql(
         conn,

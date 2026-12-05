@@ -259,7 +259,8 @@ pub(super) fn process_ctes() -> String {
              UNION
              SELECT coalesce(j.source_run_id, i.run_id)
              FROM terminal_instance i
-             LEFT JOIN background_job j ON j.instance_id = i.id
+             LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+             LEFT JOIN background_job j ON j.id = bji.job_id
              WHERE i.ended_at IS NULL AND coalesce(j.source_run_id, i.run_id) IS NOT NULL
          ),
          unsettled(run_id) AS (

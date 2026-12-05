@@ -23,6 +23,7 @@ use crate::workspace::{ProtectedDirs, Workbench};
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
 
 mod git_environment;
+mod managed_jobs;
 mod quit;
 mod review_boundaries;
 
@@ -39,6 +40,7 @@ struct Fx {
     workspace_id: String,
     store: Arc<Mutex<CoreStore>>,
     hub: Arc<SupervisorHub>,
+    writes: Arc<crate::write_lease::WriteCoordinator>,
     terminals: Arc<Terminals>,
     events: Arc<Mutex<Vec<UiEvent>>>,
     /// 宿主要求在外部浏览器打开的地址（测试不真的打开浏览器）。
@@ -94,11 +96,13 @@ async fn fx_in_home(
     let seen = events.clone();
     let opened: Arc<Mutex<Vec<String>>> = Arc::default();
     let browser = opened.clone();
+    let writes = crate::write_lease::WriteCoordinator::new();
     let terminals = Terminals::new(TerminalDeps {
         store: store.clone(),
         supervisors: hub.clone(),
         toolchain,
         workbench,
+        writes: writes.clone(),
         notify: Arc::new(move |event| seen.lock().unwrap().push(event)),
         open_url: Arc::new(move |url| {
             browser.lock().unwrap().push(url.to_owned());
@@ -116,6 +120,7 @@ async fn fx_in_home(
         workspace_id,
         store,
         hub,
+        writes,
         terminals,
         events,
         opened,
@@ -353,8 +358,10 @@ async fn finite_session_members_keep_collection_pending_until_the_last_job_exits
         run_id: None,
         workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
         is_background_job: Arc::new(AtomicBool::new(false)),
+        read_only_verified: Arc::new(AtomicBool::new(false)),
+        started: Arc::new(AtomicBool::new(true)),
         service: None,
-        hold: Mutex::default(),
+        hold: Arc::default(),
         kept: Arc::default(),
         settling: Arc::default(),
         watch_exit: None,
@@ -404,6 +411,7 @@ fn pty(command: &str) -> StartTerminal {
         command: command.into(),
         mode: TerminalMode::Pty { size: SIZE },
         service_port: None,
+        read_only: None,
     }
 }
 
@@ -413,6 +421,7 @@ fn pipes(command: &str) -> StartTerminal {
         command: command.into(),
         mode: TerminalMode::Pipes,
         service_port: None,
+        read_only: None,
     }
 }
 
@@ -422,6 +431,7 @@ fn pipes_in(workspace_id: &str, command: &str) -> StartTerminal {
         command: command.into(),
         mode: TerminalMode::Pipes,
         service_port: None,
+        read_only: None,
     }
 }
 
@@ -963,8 +973,10 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         run_id: None,
         workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
         is_background_job: Arc::new(AtomicBool::new(false)),
+        read_only_verified: Arc::new(AtomicBool::new(false)),
+        started: Arc::new(AtomicBool::new(true)),
         service: None,
-        hold: Mutex::default(),
+        hold: Arc::default(),
         kept: Arc::default(),
         settling: Arc::default(),
         watch_exit: None,
@@ -1125,8 +1137,10 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         run_id: None,
         workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
         is_background_job: Arc::new(AtomicBool::new(false)),
+        read_only_verified: Arc::new(AtomicBool::new(false)),
+        started: Arc::new(AtomicBool::new(true)),
         service: None,
-        hold: Mutex::default(),
+        hold: Arc::default(),
         kept: Arc::default(),
         settling: Arc::default(),
         watch_exit: None,
@@ -1201,8 +1215,10 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         run_id: None,
         workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
         is_background_job: Arc::new(AtomicBool::new(false)),
+        read_only_verified: Arc::new(AtomicBool::new(false)),
+        started: Arc::new(AtomicBool::new(true)),
         service: None,
-        hold: Mutex::default(),
+        hold: Arc::default(),
         kept: Arc::default(),
         settling: Arc::default(),
         watch_exit: None,
@@ -1544,6 +1560,7 @@ fn the_service_state_follows_the_instances_real_end_before_any_check() {
         state: s,
         started_at: 0,
         leader: None,
+        suspended_at: None,
         stop_requested_at: None,
         stop_reason: None,
         ended_at: None,
@@ -1790,8 +1807,10 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
         run_id: None,
         workspace_scope: crate::write_lease::WriteScope::new(&fx.workspace, None),
         is_background_job: Arc::new(AtomicBool::new(false)),
+        read_only_verified: Arc::new(AtomicBool::new(false)),
+        started: Arc::new(AtomicBool::new(true)),
         service: None,
-        hold: Mutex::new(Some(Box::new(held.clone()))),
+        hold: Arc::new(Mutex::new(Some(Box::new(held.clone())))),
         kept: Arc::default(),
         settling: Arc::default(),
         watch_exit: None,
@@ -1844,7 +1863,7 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
     let released = Arc::new(());
     let at_once = Follow {
         instance_id: "synthetic-run-instance-2".into(),
-        hold: Mutex::new(Some(Box::new(released.clone()))),
+        hold: Arc::new(Mutex::new(Some(Box::new(released.clone())))),
         ..follow
     };
     at_once.end(ExecOutcome::StartFailed("never started".into()));

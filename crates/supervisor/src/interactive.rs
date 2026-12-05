@@ -137,18 +137,18 @@ impl Spawn {
         });
         // 本进程不再持有从设备与管道的子进程一端：进程及其子进程都结束后，读端才会结束。
         drop(command);
-        let (mut child, stopped) = spawned?;
-        let leader = child.id().expect("刚拉起的子进程有 pid");
-        report_start(exec_id, leader, frames);
+        let (mut child, leader, started_micros, stopped) = spawned?;
+        report_start(exec_id, leader, started_micros, frames);
         let readers: Vec<_> = outputs
             .into_iter()
             .map(|(stream, reader)| relay(exec_id, stream, reader, frames.clone()))
             .collect();
         let feeding = tokio::spawn(feed(controls, input, controller));
-        let (group, plan, requested) = collect(leader, stopped).await;
+        let (group, plan, policy, requested) = collect(leader, stopped).await;
         // 组长在 setsid 时开了新会话（会话号即组长 pid）：作业控制放进别的进程组的作业也在其中。组长尚未回收，
         // 会话号不会被复用。
-        let session = durio_platform::stop_session(&platform, leader, plan).await;
+        let session =
+            durio_platform::stop_session_with_policy(&platform, leader, plan, policy).await;
         let collection = durio_supervisor::combined(group, session);
         feeding.abort();
         let status = match platform.child_exited(leader) {

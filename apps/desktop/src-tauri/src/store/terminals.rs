@@ -52,13 +52,60 @@ pub struct NewInstance<'a> {
     pub run_id: Option<&'a str>,
 }
 
-/// 要登记的一次接管（票 66）：作业自己的授权等于实例启动时的实际边界。
+/// 要登记的一次接管或独立后台作业提升（票 66、票 174）：
+/// 同步写入持久化独立作业授权表 `background_job_grant`、`background_job` 与 1:N 映射表 `background_job_instance`。
 pub struct NewJob<'a> {
     pub id: &'a str,
+    pub grant_id: &'a str,
     pub instance_id: &'a str,
-    pub source_run_id: &'a str,
+    pub source_run_id: Option<&'a str>,
+    pub workspace_id: &'a str,
+    pub command_json: &'a str,
+    pub cwd: &'a str,
     pub grant: &'a ExecutionGrant,
     pub access: &'a [GrantedAccess],
+    pub write_scope_json: &'a str,
+    pub read_only_verified: bool,
+    pub grant_expires_at: Option<i64>,
+}
+
+/// 持久化独立后台作业及其独立授权事实源（供按授权重启、过期核验与恢复使用；票 174）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredBackgroundJob {
+    pub job_id: String,
+    pub grant_id: String,
+    pub current_instance_id: String,
+    pub session_id: String,
+    pub source_run_id: Option<String>,
+    pub workspace_id: String,
+    pub command: String,
+    pub pty: bool,
+    pub service_port: Option<u16>,
+    pub command_json: String,
+    pub cwd: String,
+    pub grant: ExecutionGrant,
+    pub access: Vec<GrantedAccess>,
+    pub write_scope_json: String,
+    pub read_only_verified: bool,
+    pub grant_expires_at: Option<i64>,
+    pub handed_over_at: i64,
+    pub revoked_at: Option<i64>,
+    pub revoke_reason: Option<String>,
+}
+
+/// 关联某 Task 的活跃／挂起／未决后台作业记录（供 `stop_task` 逐项报告；票 174）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskJobRecord {
+    pub job_id: String,
+    pub instance_id: String,
+    pub session_id: String,
+    pub command: String,
+    pub workspace_label: String,
+    pub ended_at: Option<i64>,
+    pub suspended_at: Option<i64>,
+    pub stop_requested_at: Option<i64>,
+    pub read_only_verified: bool,
+    pub collection: Option<ProcessCollection>,
 }
 
 /// 实例的实际结局。
@@ -91,11 +138,13 @@ const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_a
         i.stop_requested_at, i.stop_reason, i.ended_at, i.end_state, i.exit_code, i.signal,
         i.detail, i.collection, s.service_port, i.service_address, i.run_id,
         j.id, j.source_run_id, j.handed_over_at, j.access_sources, p.fact,
-        w.root_path, w.removed_at
+        w.root_path, w.removed_at,
+        i.suspended_at, j.read_only_verified, j.grant_expires_at, j.current_instance_id
     FROM terminal_session s
         JOIN workspace w ON w.id = s.workspace_id
         JOIN terminal_instance i ON i.session_id = s.id
-        LEFT JOIN background_job j ON j.instance_id = i.id
+        LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+        LEFT JOIN background_job j ON j.id = bji.job_id
         LEFT JOIN recovery_process_release_fact p ON p.kind = 'instance' AND p.holder_id = i.id
     WHERE i.seq = (SELECT MAX(seq) FROM terminal_instance WHERE session_id = s.id)";
 
@@ -162,22 +211,203 @@ impl CoreStore {
         Ok(())
     }
 
-    /// 登记一次接管：之后该实例读作这个作业的（票 66）。
+    /// 登记一次接管或独立作业提升（票 66、票 174）：同事务写入 `background_job_grant`、`background_job`
+    /// 与 1:N 历史映射 `background_job_instance`。
     pub fn hand_over_instance(&mut self, job: &NewJob<'_>) -> rusqlite::Result<()> {
-        self.conn.execute(
+        let now = now_millis();
+        let grant_json = json(job.grant);
+        let access_json = json(job.access);
+        let ro = i64::from(job.read_only_verified);
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "INSERT INTO background_job_grant
+                 (id, workspace_id, execution_grant, access_sources, write_scope_json,
+                  read_only_verified, grant_expires_at, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                job.grant_id,
+                job.workspace_id,
+                &grant_json,
+                &access_json,
+                job.write_scope_json,
+                ro,
+                job.grant_expires_at,
+                now
+            ],
+        )?;
+        tx.execute(
             "INSERT INTO background_job
-                 (id, instance_id, source_run_id, execution_grant, access_sources, handed_over_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                 (id, current_instance_id, source_run_id, workspace_id, grant_id,
+                  command_json, cwd, execution_grant, access_sources, write_scope_json,
+                  read_only_verified, grant_expires_at, handed_over_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 job.id,
                 job.instance_id,
                 job.source_run_id,
-                json(job.grant),
-                json(job.access),
-                now_millis()
+                job.workspace_id,
+                job.grant_id,
+                job.command_json,
+                job.cwd,
+                &grant_json,
+                &access_json,
+                job.write_scope_json,
+                ro,
+                job.grant_expires_at,
+                now
             ],
         )?;
-        Ok(())
+        tx.execute(
+            "INSERT INTO background_job_instance (job_id, instance_id, seq, attached_at)
+             VALUES (?1, ?2, 1, ?3)",
+            params![job.id, job.instance_id, now],
+        )?;
+        tx.commit()
+    }
+
+    /// 按独立作业授权重启后台作业（票 174）：同事务追加新 `terminal_instance`、登记 `background_job_instance`
+    /// 下一个序号并推进 `background_job.current_instance_id`；保留全部历史旧实例且旧实例已被替换时拒绝。
+    pub fn restart_background_job_instance(
+        &mut self,
+        job_id: &str,
+        previous_instance_id: &str,
+        new_instance: &NewInstance<'_>,
+    ) -> rusqlite::Result<bool> {
+        let tx = self.conn.transaction()?;
+        let current: Option<String> = tx
+            .query_row(
+                "SELECT current_instance_id FROM background_job WHERE id = ?1",
+                [job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if current.as_deref() != Some(previous_instance_id) {
+            return Ok(false);
+        }
+        if !insert_instance(&tx, new_instance, Some(previous_instance_id))? {
+            return Ok(false);
+        }
+        let now = now_millis();
+        tx.execute(
+            "INSERT INTO background_job_instance (job_id, instance_id, seq, attached_at)
+             SELECT ?1, ?2, COALESCE(MAX(seq), 0) + 1, ?3
+             FROM background_job_instance WHERE job_id = ?1",
+            params![job_id, new_instance.id, now],
+        )?;
+        let updated = tx.execute(
+            "UPDATE background_job SET current_instance_id = ?2
+             WHERE id = ?1 AND current_instance_id = ?3",
+            params![job_id, new_instance.id, previous_instance_id],
+        )?;
+        if updated != 1 {
+            return Ok(false);
+        }
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// 读取持久化后台作业及其独立授权记录（票 174）。
+    pub fn background_job_record(
+        &self,
+        job_id: &str,
+    ) -> rusqlite::Result<Option<StoredBackgroundJob>> {
+        self.conn
+            .query_row(
+                "SELECT j.id, j.grant_id, j.current_instance_id, i.session_id, j.source_run_id,
+                        j.workspace_id, s.command, s.pty, s.service_port, j.command_json, j.cwd,
+                        g.execution_grant, g.access_sources, g.write_scope_json,
+                        g.read_only_verified, g.grant_expires_at, j.handed_over_at,
+                        g.revoked_at, g.revoke_reason
+                 FROM background_job j
+                 JOIN background_job_grant g ON g.id = j.grant_id
+                 JOIN terminal_instance i ON i.id = j.current_instance_id
+                 JOIN terminal_session s ON s.id = i.session_id
+                 WHERE j.id = ?1",
+                [job_id],
+                stored_background_job_row,
+            )
+            .optional()
+    }
+
+    /// 列出某个后台作业关联的历次实例 ID（按 `seq` 升序，含历史旧实例与当前实例；票 174）。
+    #[cfg(test)]
+    pub fn job_instance_ids(&self, job_id: &str) -> rusqlite::Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT instance_id FROM background_job_instance WHERE job_id = ?1 ORDER BY seq ASC",
+        )?;
+        stmt.query_map([job_id], |r| r.get(0))?.collect()
+    }
+
+    /// 记录或清除运行中终端实例的进程组挂起时间（票 174）；已结束的实例不改写。
+    pub fn set_terminal_suspended(
+        &mut self,
+        instance_id: &str,
+        suspended: bool,
+    ) -> rusqlite::Result<bool> {
+        let at = suspended.then(now_millis);
+        let changed = self.conn.execute(
+            "UPDATE terminal_instance SET suspended_at = ?2
+             WHERE id = ?1 AND ended_at IS NULL",
+            params![instance_id, at],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// 列出全部仍占终端名额（运行、挂起或收束未决且未经人工解除）的实例 ID（票 174 四态上限）。
+    pub fn active_terminal_instance_ids(&self) -> rusqlite::Result<Vec<String>> {
+        let sql =
+            format!("SELECT i.id FROM terminal_instance i WHERE ({ACTIVE_TERMINAL_INSTANCE})");
+        let mut stmt = self.conn.prepare(&sql)?;
+        stmt.query_map([], |r| r.get(0))?.collect()
+    }
+
+    /// 列出全部仍占后台作业名额（其任一实例处于运行、挂起或收束未决且未经人工解除）的作业 ID（票 174 四态上限）。
+    pub fn active_background_job_ids(&self) -> rusqlite::Result<Vec<String>> {
+        let sql = format!(
+            "SELECT DISTINCT bji.job_id
+             FROM background_job_instance bji
+             JOIN terminal_instance i ON i.id = bji.instance_id
+             WHERE ({ACTIVE_TERMINAL_INSTANCE})"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        stmt.query_map([], |r| r.get(0))?.collect()
+    }
+
+    /// 查询与指定 `task_ids` 关联的全部活跃／挂起／未决独立后台作业（供 `stop_task` 逐项报告；票 174）。
+    pub fn task_associated_background_jobs(
+        &self,
+        task_ids: &[String],
+    ) -> rusqlite::Result<Vec<TaskJobRecord>> {
+        if task_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids_json = serde_json::to_string(task_ids).expect("task_ids 可序列化");
+        let sql = format!(
+            "SELECT j.id, i.id, i.session_id, s.command, w.root_path,
+                    i.ended_at, i.suspended_at, i.stop_requested_at,
+                    j.read_only_verified, i.collection
+             FROM background_job j
+             JOIN background_job_instance bji ON bji.job_id = j.id
+             JOIN terminal_instance i ON i.id = bji.instance_id
+             JOIN terminal_session s ON s.id = i.session_id
+             JOIN workspace w ON w.id = s.workspace_id
+             WHERE j.source_run_id IN (
+                 SELECT id FROM run WHERE task_id IN (SELECT value FROM json_each(?1))
+             )
+               AND ({ACTIVE_TERMINAL_INSTANCE})
+             ORDER BY j.handed_over_at ASC, bji.seq ASC"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        stmt.query_map([&ids_json], task_job_row)?.collect()
+    }
+
+    /// 检查给定 ID 是否属于普通 Run 一次性命令的 `tool_call`（用于明确拒绝原地转为后台作业；票 174）。
+    pub fn is_tool_call_id(&self, id: &str) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM tool_call WHERE id = ?1 OR provider_call_id = ?1)",
+            [id],
+            |r| r.get(0),
+        )
     }
 
     /// 记下宿主的停止请求；已有停止请求或已结束时不改写，返回 false。
@@ -215,7 +445,7 @@ impl CoreStore {
         };
         self.conn.execute(
             "UPDATE terminal_instance SET ended_at = ?2, end_state = ?3, exit_code = ?4,
-                 signal = ?5, detail = ?6, collection = ?7
+                 signal = ?5, detail = ?6, collection = ?7, suspended_at = NULL
              WHERE id = ?1 AND ended_at IS NULL",
             params![
                 instance_id,
@@ -333,12 +563,14 @@ impl CoreStore {
             .unwrap()
     }
 
-    /// 测试用：全部 Background Job 的（作业、实例、作业自己的授权）。
+    /// 测试用：全部 Background Job 的（作业、当前实例、作业自己的授权）。
     #[cfg(test)]
     pub fn background_jobs_for_test(&self) -> Vec<(String, String, ExecutionGrant)> {
         let mut statement = self
             .conn
-            .prepare("SELECT id, instance_id, execution_grant FROM background_job ORDER BY id")
+            .prepare(
+                "SELECT id, current_instance_id, execution_grant FROM background_job ORDER BY id",
+            )
             .unwrap();
         statement
             .query_map([], |r| {
@@ -428,12 +660,14 @@ fn service(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<StoredService>> {
 
 fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
     let ended = ended(row)?;
+    let (instance_id, seq, started_at, leader, suspended_at) = instance_identity_cols(row)?;
     Ok(TerminalInstanceView {
-        instance_id: row.get(5)?,
-        seq: row.get(6)?,
+        instance_id,
+        seq,
         state: ended.state,
-        started_at: row.get(9)?,
-        leader: row.get(10)?,
+        started_at,
+        leader,
+        suspended_at,
         stop_requested_at: ended.stop_requested_at,
         stop_reason: ended.stop_reason,
         ended_at: ended.ended_at,
@@ -443,6 +677,18 @@ fn instance(row: &rusqlite::Row<'_>) -> rusqlite::Result<TerminalInstanceView> {
         restart_pending: false,
         owner: owner(row)?,
     })
+}
+
+type InstanceIdentityCols = (String, i64, i64, Option<u32>, Option<i64>);
+
+fn instance_identity_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceIdentityCols> {
+    Ok((
+        row.get(5)?,
+        row.get(6)?,
+        row.get(9)?,
+        row.get(10)?,
+        row.get(29)?,
+    ))
 }
 
 fn instance_access(row: &rusqlite::Row<'_>) -> rusqlite::Result<Vec<GrantedAccess>> {
@@ -457,7 +703,7 @@ fn instance_release(
         .transpose()
 }
 
-/// 接管为作业的实例归属该作业（票 66）；否则是启动它的 Run，或用户。
+/// 接管为作业的实例归属该作业（票 66、票 174）；否则是启动它的 Run，或用户。
 fn owner(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceOwner> {
     let Some(job_id) = row.get::<_, Option<String>>(22)? else {
         return Ok(row
@@ -465,11 +711,117 @@ fn owner(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceOwner> {
             .map_or(InstanceOwner::User, |run_id| InstanceOwner::Run { run_id }));
     };
     let access: String = row.get(25)?;
+    let (read_only_verified, grant_expires_at, current_instance) = job_meta_cols(row)?;
     Ok(InstanceOwner::Job {
         job_id,
         source_run_id: row.get(23)?,
         handed_over_at: row.get(24)?,
         access: parsed(25, &access)?,
+        read_only_verified,
+        grant_expires_at,
+        current_instance,
+    })
+}
+
+fn job_meta_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<(bool, Option<i64>, bool)> {
+    let ro: i64 = row.get::<_, Option<i64>>(30)?.unwrap_or(0);
+    let expires: Option<i64> = row.get(31)?;
+    let current_id: Option<String> = row.get(32)?;
+    let instance_id: String = row.get(5)?;
+    Ok((
+        ro != 0,
+        expires,
+        current_id.as_deref() == Some(instance_id.as_str()),
+    ))
+}
+
+fn stored_background_job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredBackgroundJob> {
+    let (job_id, grant_id, current_instance_id, session_id, source_run_id, workspace_id) =
+        job_ids_cols(row)?;
+    let (command, pty, service_port, command_json, cwd) = job_cmd_cols(row)?;
+    let (grant, access, write_scope_json, read_only_verified, grant_expires_at) =
+        job_grant_cols(row)?;
+    Ok(StoredBackgroundJob {
+        job_id,
+        grant_id,
+        current_instance_id,
+        session_id,
+        source_run_id,
+        workspace_id,
+        command,
+        pty,
+        service_port,
+        command_json,
+        cwd,
+        grant,
+        access,
+        write_scope_json,
+        read_only_verified,
+        grant_expires_at,
+        handed_over_at: row.get(16)?,
+        revoked_at: row.get(17)?,
+        revoke_reason: row.get(18)?,
+    })
+}
+
+type JobIdsCols = (String, String, String, String, Option<String>, String);
+fn job_ids_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobIdsCols> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+        row.get(5)?,
+    ))
+}
+
+type JobCmdCols = (String, bool, Option<u16>, String, String);
+fn job_cmd_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobCmdCols> {
+    Ok((
+        row.get(6)?,
+        row.get(7)?,
+        row.get(8)?,
+        row.get(9)?,
+        row.get(10)?,
+    ))
+}
+
+type JobGrantCols = (
+    ExecutionGrant,
+    Vec<GrantedAccess>,
+    String,
+    bool,
+    Option<i64>,
+);
+fn job_grant_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobGrantCols> {
+    let grant_raw: String = row.get(11)?;
+    let access_raw: String = row.get(12)?;
+    let ro: i64 = row.get(14)?;
+    Ok((
+        parsed(11, &grant_raw)?,
+        parsed(12, &access_raw)?,
+        row.get(13)?,
+        ro != 0,
+        row.get(15)?,
+    ))
+}
+
+fn task_job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<TaskJobRecord> {
+    let root_path: String = row.get(4)?;
+    let ro: i64 = row.get(8)?;
+    let collection: Option<String> = row.get(9)?;
+    Ok(TaskJobRecord {
+        job_id: row.get(0)?,
+        instance_id: row.get(1)?,
+        session_id: row.get(2)?,
+        command: row.get(3)?,
+        workspace_label: workspace_label(&root_path),
+        ended_at: row.get(5)?,
+        suspended_at: row.get(6)?,
+        stop_requested_at: row.get(7)?,
+        read_only_verified: ro != 0,
+        collection: collection.map(|c| parsed(9, &c)).transpose()?,
     })
 }
 

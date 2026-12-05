@@ -363,10 +363,17 @@ fn project_terminals_lists_all_workspaces_including_removed_and_active_across_pr
     fx.store
         .hand_over_instance(&NewJob {
             id: "job-b",
+            grant_id: "grant-job-b",
             instance_id: "i-b",
-            source_run_id: "r-job",
+            source_run_id: Some("r-job"),
+            workspace_id: &ws_b,
+            command_json: r#"{"kind":"shell","script":"pnpm dev"}"#,
+            cwd: dir_b.to_str().unwrap(),
             grant: &g_b,
             access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
         })
         .unwrap();
     fx.store.inject_failure_for_test(&format!(
@@ -437,4 +444,195 @@ fn project_terminals_lists_all_workspaces_including_removed_and_active_across_pr
         vec!["s-b".to_owned(), "s-other".to_owned()],
         "active terminals across all projects remain visible while exited collected ones are excluded"
     );
+}
+
+#[test]
+fn non_empty_v60_database_migrates_to_v61_preserving_jobs_as_writable_with_clean_fks() {
+    use crate::store::runs::tests::accept;
+    use durio_protocol::app::RunStatus;
+
+    let mut old = fx();
+    accept(&mut old, "r-v60");
+    old.store
+        .finish_run("r-v60", &RunStatus::Completed, Some("ok"))
+        .unwrap();
+    old.store.revert_managed_jobs_v61_for_test();
+    let ws_id = old.workspace_id.clone();
+    let g = grant("/w-v60");
+    let g_json = serde_json::to_string(&g).unwrap();
+    let previous = crate::store::SCHEMA_VERSION - 1;
+    old.store.inject_failure_for_test(&format!(
+        "INSERT INTO terminal_session (id, workspace_id, command, pty, service_port, created_at)
+           VALUES ('s-v60', '{ws_id}', 'pnpm dev', 0, 5173, 1000);
+         INSERT INTO terminal_instance (id, session_id, seq, execution_grant, access_sources, started_at, run_id)
+           VALUES ('i-v60', 's-v60', 1, '{g_json}', '[]', 1001, 'r-v60');
+         INSERT INTO background_job (id, instance_id, source_run_id, execution_grant, access_sources, handed_over_at)
+           VALUES ('job-v60', 'i-v60', 'r-v60', '{g_json}', '[]', 1002);
+         PRAGMA user_version = {previous};"
+    ));
+
+    let Fx {
+        _data: data,
+        _project,
+        store,
+        blobs,
+        ..
+    } = old;
+    drop((store, blobs));
+
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::reacquire(data.path()).unwrap());
+    let (migrated, _) = CoreStore::open(area).unwrap();
+
+    assert!(
+        migrated.foreign_key_violations_for_test().is_empty(),
+        "v60→v61 migration must leave zero FK violations"
+    );
+    let job = migrated
+        .background_job_record("job-v60")
+        .unwrap()
+        .expect("v60 job must survive migration");
+    assert_eq!(job.current_instance_id, "i-v60");
+    assert_eq!(job.source_run_id.as_deref(), Some("r-v60"));
+    assert_eq!(job.workspace_id, ws_id);
+    assert!(
+        !job.read_only_verified,
+        "historical v60 background_job must default to read_only_verified = false (writable)"
+    );
+    assert_eq!(job.grant_expires_at, None);
+    assert_eq!(
+        migrated.job_instance_ids("job-v60").unwrap(),
+        vec!["i-v60".to_owned()]
+    );
+    let record = migrated.terminal("s-v60").unwrap().unwrap();
+    assert_eq!(record.view.instance.suspended_at, None);
+    assert!(matches!(
+        record.view.instance.owner,
+        InstanceOwner::Job {
+            ref job_id,
+            ref source_run_id,
+            read_only_verified: false,
+            current_instance: true,
+            ..
+        } if job_id == "job-v60" && source_run_id.as_deref() == Some("r-v60")
+    ));
+}
+
+#[test]
+fn job_restart_preserves_1n_instance_history_and_run_erasure_cleans_all_instances() {
+    use crate::store::Erasing;
+    use crate::store::runs::tests::accept;
+    use durio_protocol::app::RunStatus;
+    use std::collections::HashMap;
+
+    let mut fx = fx();
+    accept(&mut fx, "r-src");
+    fx.store
+        .finish_run("r-src", &RunStatus::Completed, Some("done"))
+        .unwrap();
+    let ws_id = fx.workspace_id.clone();
+    let g = grant("/w-restart");
+    fx.store
+        .begin_terminal(
+            &NewSession {
+                id: "s-job",
+                workspace_id: &ws_id,
+                command: "node dev.js",
+                pty: false,
+                service_port: Some(4173),
+            },
+            &NewInstance {
+                id: "i-1",
+                session_id: "s-job",
+                grant: &g,
+                access: &[],
+                run_id: Some("r-src"),
+            },
+        )
+        .unwrap();
+    fx.store
+        .hand_over_instance(&NewJob {
+            id: "job-1",
+            grant_id: "grant-job-1",
+            instance_id: "i-1",
+            source_run_id: Some("r-src"),
+            workspace_id: &ws_id,
+            command_json: r#"{"kind":"shell","script":"node dev.js"}"#,
+            cwd: "/w-restart",
+            grant: &g,
+            access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
+        })
+        .unwrap();
+    fx.store
+        .end_terminal_instance(
+            "i-1",
+            &TerminalEnd::Exited(Some(ExecExit::Code { code: 0 })),
+            Some(&ProcessCollection::Collected { forced: false }),
+        )
+        .unwrap();
+
+    // Restart job with new instance i-2 (run_id = None, never creates Agent Run).
+    fx.store
+        .restart_background_job_instance(
+            "job-1",
+            "i-1",
+            &NewInstance {
+                id: "i-2",
+                session_id: "s-job",
+                grant: &g,
+                access: &[],
+                run_id: None,
+            },
+        )
+        .unwrap();
+
+    assert_eq!(
+        fx.store.job_instance_ids("job-1").unwrap(),
+        vec!["i-1".to_owned(), "i-2".to_owned()]
+    );
+    let old = fx.store.terminal_instance("i-1").unwrap().unwrap();
+    assert!(matches!(
+        old.view.instance.owner,
+        InstanceOwner::Job {
+            current_instance: false,
+            ..
+        }
+    ));
+    let current = fx.store.terminal("s-job").unwrap().unwrap();
+    assert_eq!(current.view.instance.instance_id, "i-2");
+    assert!(matches!(
+        current.view.instance.owner,
+        InstanceOwner::Job {
+            current_instance: true,
+            ..
+        }
+    ));
+
+    // Finish i-2 and erase source run r-src: both i-1 and i-2 + job-1 + grant-job-1 must be deleted cleanly.
+    fx.store
+        .end_terminal_instance(
+            "i-2",
+            &TerminalEnd::Exited(Some(ExecExit::Code { code: 0 })),
+            Some(&ProcessCollection::Collected { forced: false }),
+        )
+        .unwrap();
+    let erased = fx
+        .store
+        .erase_runs(
+            &["r-src".to_owned()],
+            &HashMap::new(),
+            9_999_999,
+            Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(erased.done.erased, vec!["r-src".to_owned()]);
+    assert_eq!(fx.store.row_count_for_test("background_job_instance"), 0);
+    assert_eq!(fx.store.row_count_for_test("background_job"), 0);
+    assert_eq!(fx.store.row_count_for_test("background_job_grant"), 0);
+    assert_eq!(fx.store.row_count_for_test("terminal_instance"), 0);
+    assert_eq!(fx.store.row_count_for_test("terminal_session"), 0);
+    assert!(fx.store.foreign_key_violations_for_test().is_empty());
 }

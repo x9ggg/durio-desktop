@@ -35,9 +35,16 @@ function stateText(instance: TerminalInstanceView): [Tone, string, string] {
     case 'starting':
       return ['active', '启动中', '已交给执行监督器，命令进程尚未启动'];
     case 'running':
-      return instance.stopReason === null
-        ? ['active', '运行中', `组长 ${instance.leader}`]
-        : ['active', '正在停止', `组长 ${instance.leader} · 已请求停止（${instance.stopReason}），等待实际退出`];
+      if (instance.stopReason !== null) {
+        return ['active', '正在停止', `组长 ${instance.leader} · 已请求停止（${instance.stopReason}），等待实际退出`];
+      }
+      return instance.suspendedAt !== null
+        ? [
+            'active',
+            '进程组已挂起',
+            `组长 ${instance.leader} · 进程组已挂起（保留既有资源与写锁，不承诺冻结脱离组后代；与 Agent 暂停不同）`,
+          ]
+        : ['active', '运行中', `组长 ${instance.leader}`];
     case 'exited':
       return exitText(state.exit);
     case 'startFailed':
@@ -121,11 +128,24 @@ export function jobStatus(view: TerminalView): JobStatus | undefined {
   const port = view.service ? `端口 ${view.service.port}、` : '';
   const held =
     userReleaseLine(view.instance.userRelease) ??
-    (collected ? '已收束，占用已释放' : `占用：${port}Workspace 写入归属（进程组收束确认后释放）`);
+    (collected
+      ? '已收束，占用已释放'
+      : owner.readOnlyVerified
+        ? `${port ? `占用：${port.replace(/、$/, '')} · ` : ''}已核实只读（不占 Workspace 写入归属）`
+        : `占用：${port}Workspace 写入归属（进程组收束确认后释放）`);
   const grant = owner.access.map((a) => `${JOB_ACTION[a.action]} ${a.path}（${sourceText(a.source)}）`).join('；');
+  const origin =
+    owner.sourceRunId !== null ? `接管自 Run ${owner.sourceRunId}，不随它结束` : '由用户受管终端转为独立后台作业';
+  const parts = [origin, `独立授权：${grant || '默认范围'}`, held];
+  if (owner.grantExpiresAt !== null) {
+    parts.push(`授权到期时间戳 ${owner.grantExpiresAt}`);
+  }
+  if (!owner.currentInstance) {
+    parts.push('历史旧实例（禁止输入与控制）');
+  }
   return {
     label: `后台作业 ${owner.jobId}`,
-    detail: [`接管自 Run ${owner.sourceRunId}，不随它结束`, `独立授权：${grant || '默认范围'}`, held].join(' · '),
+    detail: parts.join(' · '),
   };
 }
 
@@ -142,37 +162,63 @@ export function startRequest(
   command: string,
   mode: TerminalMode,
   port: string,
+  readOnly = false,
 ): StartTerminal | string {
   const target = workspaceId?.trim() ?? '';
   if (target === '') return '没有可用的目标 Workspace，无法启动终端';
   const text = port.trim();
-  if (text === '') return { workspaceId: target, command, mode, servicePort: null };
+  if (text === '') {
+    return readOnly
+      ? { workspaceId: target, command, mode, servicePort: null, readOnly: true }
+      : { workspaceId: target, command, mode, servicePort: null };
+  }
   const value = Number(text);
   if (!Number.isInteger(value) || value < 1 || value > 65535) return '端口须是 1–65535 的整数';
-  return { workspaceId: target, command, mode, servicePort: value };
+  return readOnly
+    ? { workspaceId: target, command, mode, servicePort: value, readOnly: true }
+    : { workspaceId: target, command, mode, servicePort: value };
 }
 
 /**
  * 可用操作：输入只对仍在运行的实例；停止只发一次（即使所属 Workspace 已移除或已切换 Project，运行中实例仍可停止）；
  * 重启要等旧实例的进程组确认收束且所属 Workspace 未移除（运行中的由宿主先停止）；
- * Run 的 Agent 启动的实例与后台作业不在这里重启（前者等于从 Run 接管，后者按作业自己的授权，票 66）；打开浏览器只对
- * 仍在运行、已就绪的开发服务器。
+ * Run 的 Agent 启动的实例与后台作业不在这里重启（前者等于从 Run 接管，后者走「按作业授权重启」，票 66、票 174）；
+ * 挂起／继续仅对已报告组长、未请求停止的当前运行中进程组开放；打开浏览器只对仍在运行、已就绪的开发服务器。
  */
+function canRestartUser(workspaceRemoved: boolean, instance: TerminalInstanceView): boolean {
+  if (workspaceRemoved || instance.owner.kind !== 'user') return false;
+  if (instance.endedAt === null) return instance.stopReason === null;
+  return instance.collection?.state === 'collected';
+}
+
+function canRestartJob(workspaceRemoved: boolean, instance: TerminalInstanceView): boolean {
+  if (workspaceRemoved || instance.endedAt === null) return false;
+  if (instance.owner.kind !== 'job' || !instance.owner.currentInstance) return false;
+  if (instance.userRelease?.applies) return false;
+  return instance.collection?.state === 'collected' || instance.state.state === 'startFailed';
+}
+
 export function terminalControls(view: TerminalView) {
   const instance = view.instance;
   const live = instance.endedAt === null;
   const stopping = instance.stopReason !== null;
+  const runningWithLeader = live && !stopping && instance.state.state === 'running' && instance.leader !== null;
   return {
     input: live,
     stop: live && !stopping,
-    restart:
-      !view.workspaceRemoved &&
-      instance.owner.kind === 'user' &&
-      (live ? !stopping : instance.collection?.state === 'collected'),
+    restart: canRestartUser(view.workspaceRemoved, instance),
     /** 开发服务器仍在运行且就绪时，由宿主在外部浏览器打开它的实际地址。 */
     browser: live && view.service?.state.state === 'ready',
     /** Run 的服务仍在运行、尚未在收束时，可保留为 Background Job（票 66；来源 Run 是否仍在执行由宿主核对）。 */
     keep: live && !stopping && instance.owner.kind === 'run',
+    /** 用户受管终端仍在运行且所属 Workspace 未移除时，可原地转为独立后台作业（票 174）。 */
+    promote: !view.workspaceRemoved && live && !stopping && instance.owner.kind === 'user',
+    /** 运行中且已报告组长的进程组可挂起（SIGSTOP，保资源与写锁，与 Agent 暂停不同，票 174）。 */
+    suspend: runningWithLeader && instance.suspendedAt === null,
+    /** 已挂起且未停止的进程组可继续（SIGCONT，票 174）。 */
+    resume: runningWithLeader && instance.suspendedAt !== null,
+    /** 独立后台作业的当前实例已确认收束且未手工解除时，可按持久化作业授权显式重启（票 174）。 */
+    restartJob: canRestartJob(view.workspaceRemoved, instance),
   };
 }
 
@@ -364,6 +410,14 @@ export type TerminalDeps = {
   stop: (instanceId: string) => Promise<TerminalAnswer>;
   openService: (instanceId: string) => Promise<TerminalAnswer>;
   keep: (instanceId: string) => Promise<TerminalView>;
+  /** 可选：将用户受管终端原地转为独立后台作业（票 174）。 */
+  promote?: (instanceId: string) => Promise<TerminalView>;
+  /** 可选：挂起进程组（SIGSTOP，票 174）。 */
+  suspend?: (instanceId: string) => Promise<TerminalAnswer>;
+  /** 可选：继续已挂起进程组（SIGCONT，票 174）。 */
+  resume?: (instanceId: string) => Promise<TerminalAnswer>;
+  /** 可选：按独立作业授权重启已收束后台作业（票 174）。 */
+  restartJob?: (jobId: string, size: TermSize | undefined) => Promise<TerminalView>;
 };
 
 /** 终端面板的控制器：列表从宿主读回；打开／关闭视图只改显示。 */
@@ -405,8 +459,8 @@ export function followTerminals(
     refresh: () => guarded(refresh),
     start,
     /** 运行表单：目标 Workspace 缺失或端口不合法时只显示说明，不交给宿主。 */
-    submit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string) => {
-      const request = startRequest(workspaceId, command, mode, port);
+    submit: (workspaceId: string | undefined, command: string, mode: TerminalMode, port: string, readOnly = false) => {
+      const request = startRequest(workspaceId, command, mode, port, readOnly);
       return typeof request === 'string' ? Promise.resolve(set({ notice: request })) : start(request);
     },
     restart: (sessionId: string, size: TermSize | undefined) =>
@@ -427,6 +481,36 @@ export function followTerminals(
       guarded(async () => {
         await deps.keep(instanceId);
         set({ notice: '' });
+        await refresh();
+      }),
+    /** 用户受管终端原地转为独立后台作业（票 174）。 */
+    promote: (instanceId: string) =>
+      guarded(async () => {
+        if (!deps.promote) return;
+        await deps.promote(instanceId);
+        set({ notice: '' });
+        await refresh();
+      }),
+    /** 挂起进程组（SIGSTOP，票 174）。 */
+    suspend: (instanceId: string) =>
+      guarded(async () => {
+        if (!deps.suspend) return;
+        set({ notice: answerNotice(await deps.suspend(instanceId)) });
+        await refresh();
+      }),
+    /** 继续已挂起进程组（SIGCONT，票 174）。 */
+    resume: (instanceId: string) =>
+      guarded(async () => {
+        if (!deps.resume) return;
+        set({ notice: answerNotice(await deps.resume(instanceId)) });
+        await refresh();
+      }),
+    /** 按作业授权重启已收束后台作业（票 174）。 */
+    restartJob: (jobId: string, size: TermSize | undefined) =>
+      guarded(async () => {
+        if (!deps.restartJob) return;
+        const restarted = await deps.restartJob(jobId, size);
+        set({ open: restarted.sessionId, notice: '' });
         await refresh();
       }),
     open: (sessionId: string) => set({ open: sessionId }),

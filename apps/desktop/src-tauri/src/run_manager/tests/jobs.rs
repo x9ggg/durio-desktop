@@ -142,7 +142,11 @@ fn job_of(view: &TerminalView) -> (String, String, Vec<GrantedAccess>) {
             source_run_id,
             access,
             ..
-        } => (job_id.clone(), source_run_id.clone(), access.clone()),
+        } => (
+            job_id.clone(),
+            source_run_id.clone().unwrap_or_default(),
+            access.clone(),
+        ),
         other => panic!("not a background job: {other:?}"),
     }
 }
@@ -336,6 +340,7 @@ async fn a_server_is_kept_once_and_only_while_its_run_still_runs() {
             command: "exec /bin/sleep 30".into(),
             mode: durio_protocol::terminal::TerminalMode::Pipes,
             service_port: None,
+            read_only: None,
         })
         .await
         .unwrap();

@@ -164,7 +164,14 @@ impl RunManager {
         &self,
         queue_id: &str,
     ) -> Result<(QueuedRunView, Option<String>), String> {
-        const REASON: &str = "用户已取消排队中的 Run";
+        self.cancel_queued_under_lock_with_reason(queue_id, "用户已取消排队中的 Run")
+    }
+
+    pub(super) fn cancel_queued_under_lock_with_reason(
+        &self,
+        queue_id: &str,
+        reason: &str,
+    ) -> Result<(QueuedRunView, Option<String>), String> {
         let mut qs = unpoisoned(&self.queue);
         let current = self
             .store()?
@@ -175,12 +182,12 @@ impl RunManager {
             QueueItemState::Queued | QueueItemState::ReconcileNeeded => {
                 let (updated, _) = self
                     .store()?
-                    .cancel_queued_run(queue_id, REASON)
+                    .cancel_queued_run(queue_id, reason)
                     .map_err(|e| format!("取消排队项失败：{e}"))?
                     .ok_or_else(|| "排队项不存在".to_owned())?;
                 Ok((updated, None))
             }
-            QueueItemState::Claiming => self.cancel_claiming_under_lock(&mut qs, queue_id, REASON),
+            QueueItemState::Claiming => self.cancel_claiming_under_lock(&mut qs, queue_id, reason),
             QueueItemState::Starting => {
                 if qs.claiming_scopes.contains_key(queue_id) {
                     qs.stop_after_dispatch.insert(queue_id.to_owned());
@@ -188,7 +195,7 @@ impl RunManager {
                 } else {
                     let (updated, cancelled) = self
                         .store()?
-                        .cancel_unlaunched_queued_run(queue_id, REASON)
+                        .cancel_unlaunched_queued_run(queue_id, reason)
                         .map_err(|e| format!("取消未启动排队项失败：{e}"))?
                         .ok_or_else(|| "排队项不存在".to_owned())?;
                     let run_id = (!cancelled).then(|| updated.run_id.clone()).flatten();
