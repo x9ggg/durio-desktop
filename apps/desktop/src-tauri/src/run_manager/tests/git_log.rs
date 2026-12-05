@@ -86,6 +86,7 @@ async fn run_commits_carry_durio_marks_back_to_their_tool_calls_and_the_log_merg
     let fx = fx_with_real_git().await;
     let before_git = shell_probe(&fx, "printf 'not yet a repository\\n' > early.txt").await;
     fx.finished(&before_git).await;
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let git = repository(&fx);
     std::fs::write(fx.workspace.join("durio-git.sh"), r#"set -e
 git=/Library/Developer/CommandLineTools/usr/bin/git
@@ -202,6 +203,7 @@ printf 'GIT_STEP_DONE\n'
 }
 
 async fn shell_probe(fx: &Fx, script: &str) -> String {
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     std::fs::write(
         fx.workspace.join("durio-probe.sh"),
         format!("{script}\nprintf 'DURIO_PROBE_DONE\\n'\n"),

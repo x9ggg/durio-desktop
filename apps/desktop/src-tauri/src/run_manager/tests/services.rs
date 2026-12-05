@@ -194,6 +194,7 @@ async fn a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_p
         RunStatus::Completed
     );
     fx.run_service(&fx.workspace_id, &first.id, collected).await;
+    fx.wait_workspace_idle(&fx.workspace_id).await;
 
     let second = fx.start(&input);
     let detail = fx.finished(&second.id).await;

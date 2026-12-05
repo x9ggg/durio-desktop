@@ -73,6 +73,7 @@ impl Fx {
 
     /// 接受这个 Run 每个批次的全部改动：不再待审阅。批次结果在 Run 结束之后才记下，先等它。
     async fn accept_all(&self, detail: &RunDetail) {
+        self.wait_workspace_idle(&detail.run.workspace_id).await;
         let review = crate::review::Review::new(self.store.clone(), self.panel_parts.2.clone());
         for batch in &detail.change_batches {
             let mut files = vec![];

@@ -44,6 +44,7 @@ async fn saved_external_rule(fx: &Fx) -> (Outside, i64) {
     let outside = fx.outside();
     let (run, _) = fx.approved_in(&outside, OUTSIDE_WRITE, true).await;
     fx.finished(&run.id).await;
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let saved = fx.manager.workspace_rules(&outside.workspace_id).unwrap();
     assert_eq!(saved.rules.len(), 1);
     (outside, saved.rules[0].id)

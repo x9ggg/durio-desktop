@@ -3637,6 +3637,7 @@ async fn a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_befo
     let fx = fx().await;
     let first = fx.start("durio-fake:shell-ok");
     let first = fx.finished(&first.id).await;
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let [kept] = &first.change_batches[..] else {
         panic!("{first:?}");
     };
@@ -3692,6 +3693,7 @@ async fn a_full_checkpoint_store_with_nothing_safe_to_clear_stops_the_write_befo
     );
 
     // Pi 文件工具的写入走另一条登记批次的路径，同样被拦下。
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let files = fx.start("durio-fake:files-project");
     let files = fx.finished(&files.id).await;
     assert!(!fx.workspace.join("app/greet.js").exists(), "{files:?}");

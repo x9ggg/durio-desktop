@@ -638,6 +638,7 @@ async fn a_temporary_approval_covers_the_rest_of_its_run_and_no_other_run() {
         }]
     );
 
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let next = fx.start_in(&outside, OUTSIDE_WRITE);
     let again = fx.approval_requested(&next.id, 1).await;
     assert_ne!(again.id, asked.id, "a new Run asks again");
@@ -673,6 +674,7 @@ async fn a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirecte
         (outside_path.as_str(), AccessAction::Write, PURPOSE, &None)
     );
 
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let second = fx.start_in(&outside, OUTSIDE_WRITE);
     let detail = fx.finished(&second.id).await;
     assert_eq!(
@@ -695,6 +697,7 @@ async fn a_saved_rule_lets_later_runs_proceed_after_revalidation_and_a_redirecte
     assert_eq!(outside.written().as_deref(), Some("wrote\nwrote\n"));
 
     // 原路径换成指向别处的链接：规则不再生效，按实际资源重新询问。
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let elsewhere = fx.workspace.join("durio-elsewhere");
     std::fs::create_dir(&elsewhere).unwrap();
     std::fs::rename(&outside.dir, fx.workspace.join("durio-moved")).unwrap();
@@ -745,6 +748,7 @@ async fn a_rule_disabled_after_a_snapshot_restore_asks_again_until_it_is_re_enab
         .unwrap()
         .disable_rules_after_snapshot_restore()
         .unwrap();
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let second = fx.start_in(&outside, OUTSIDE_WRITE);
     let again = fx.approval_requested(&second.id, 1).await;
     assert_eq!(again.rule_version, 2, "disabling advanced the rule set");
@@ -758,6 +762,7 @@ async fn a_rule_disabled_after_a_snapshot_restore_asks_again_until_it_is_re_enab
         (3, None),
         "re-enabling advances it again"
     );
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let third = fx.start_in(&outside, OUTSIDE_WRITE);
     let detail = fx.finished(&third.id).await;
     assert_eq!(detail.approvals, [], "the re-enabled rule applies again");

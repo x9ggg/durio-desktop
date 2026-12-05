@@ -448,6 +448,7 @@ async fn ticket_09_g5_dual_scenarios_ordered_followups_and_single_input_spanning
     assert_eq!(detail_a.change_batches[0].state, ChangeBatchState::Released);
 
     // ── G5 场景 (2)：单次输入跨越两个真实打开的 ChangeBatch（均独立可审阅与可恢复）──
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let reqs_before_b = fx.upstream.captured().await.len();
     let run_g5_b = fx.start("durio-fake:two-file-writes");
     fx.batch_open(&run_g5_b.id).await;
