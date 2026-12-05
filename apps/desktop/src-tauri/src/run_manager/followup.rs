@@ -67,6 +67,9 @@ impl RunManager {
             return Ok(earlier);
         }
         self.storage_full.preflight_app_data()?;
+        if let Some(reason) = self.execution_gate.blocking_reason() {
+            return Err(reason);
+        }
         let _admission = self.supervisors.lifecycle.enter()?;
         let (run_workspace_id, run_rules) = self.live_followup_target(&submission.run_id)?;
         if submission.workspace_id != run_workspace_id {

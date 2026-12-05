@@ -68,6 +68,12 @@ pub enum SupervisorFrame {
     Suspended { exec_id: u64 },
     /// 进程组已收到继续信号（`SIGCONT`；票 174）：仅反映对已核实进程组发信号成功的观察事实。
     Resumed { exec_id: u64 },
+    /// 对宿主 [`SupervisorCommand::Ping`] 的高优心跳应答（票 175）：附当前仍在追踪的活跃 `exec_id` 列表。
+    Pong {
+        seq: u64,
+        connection_epoch: u64,
+        active_execs: Vec<u64>,
+    },
 }
 
 /// 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
@@ -157,6 +163,12 @@ pub enum SupervisorCommand {
     Resize {
         exec_id: u64,
         size: TermSize,
+    },
+    /// 宿主高优单向心跳探针（票 175）：监督器须经高优通道立即回发 [`SupervisorFrame::Pong`]。
+    Ping {
+        seq: u64,
+        sent_monotonic_ms: u64,
+        connection_epoch: u64,
     },
 }
 

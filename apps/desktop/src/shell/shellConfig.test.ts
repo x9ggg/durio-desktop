@@ -72,3 +72,17 @@ test('票 171: StorageFullBanner is mounted in row-2 GlobalBanners across all fi
   assert.match(appSource, /storage_full_status/);
   assert.match(appSource, /storageFull=\{storageFull\}/);
 });
+
+test('票 175: gateway observation status is subscribed at root ReadyShell and surfaced in GlobalBanners, FloatingRunBar, and ChatStreamView', () => {
+  const bannersSource = readText('./GlobalBanners.tsx');
+  const runBarSource = readText('../chat/FloatingRunBar.tsx');
+  const chatSource = readText('../chat/ChatStreamView.tsx');
+  const appSource = readText('../App.tsx');
+
+  // Root ReadyShell subscribes once to EVENT_GATEWAY_STATUS and threads gatewayStatus to GlobalBanners & ChatStreamView.
+  assert.match(appSource, /gatewayStatus=\{gatewayStatus\}/);
+  assert.match(bannersSource, /function GatewayObservationBannerView\(/);
+  assert.match(bannersSource, /describeGatewayObservation\(gatewayStatus\)/);
+  assert.match(runBarSource, /model\.observation\.badge/);
+  assert.match(chatSource, /describeGatewayObservation\(gatewayStatus\)/);
+});

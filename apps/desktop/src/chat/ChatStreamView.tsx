@@ -4,6 +4,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  GatewayStatus,
   ModelRequestView,
   ProjectView,
   RunAcceptance,
@@ -15,6 +16,7 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import { restartNote } from '../approvalView.ts';
+import { describeGatewayObservation, type GatewayObservationBanner } from '../gatewayView.ts';
 import { revealFocused } from '../gitOperationLogView.ts';
 import type { EraseProjectProjection } from '../projectErasureView.ts';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
@@ -51,6 +53,7 @@ export type ChatStreamViewProps = {
   buffers: Buffers;
   next: NextTurn;
   runHost: RunHost;
+  gatewayStatus?: GatewayStatus | null;
   verificationView?: VerificationView | null;
   onRefused: () => void;
   onOpenFolder: () => void;
@@ -495,7 +498,11 @@ function WelcomeEmptyView({
   );
 }
 
-function useChatStreamModel(runHost: RunHost, verificationView?: VerificationView | null) {
+function useChatStreamModel(
+  runHost: RunHost,
+  verificationView?: VerificationView | null,
+  gatewayStatus?: GatewayStatus | null,
+) {
   const turns = useMemo(
     () =>
       projectChatTurns({
@@ -532,6 +539,7 @@ function useChatStreamModel(runHost: RunHost, verificationView?: VerificationVie
         activeDetail: runHost.activeDetail,
         queuedRuns: runHost.queuedRuns,
         occupancy: runHost.executionOccupancy,
+        gatewayStatus,
       }),
     [
       turns,
@@ -540,6 +548,7 @@ function useChatStreamModel(runHost: RunHost, verificationView?: VerificationVie
       runHost.activeDetail,
       runHost.queuedRuns,
       runHost.executionOccupancy,
+      gatewayStatus,
     ],
   );
   const verificationStrip = useMemo(
@@ -552,18 +561,31 @@ function useChatStreamModel(runHost: RunHost, verificationView?: VerificationVie
 function StreamFeedbackHeader({
   erasureBanner,
   onDismissErasureBanner,
+  observation,
   noticeText,
   noticeClassName,
   error,
 }: {
   erasureBanner?: EraseProjectProjection;
   onDismissErasureBanner?: () => void;
+  observation?: GatewayObservationBanner | null;
   noticeText?: string;
   noticeClassName?: string;
   error?: string;
 }) {
   return (
     <>
+      {observation && (
+        <Notice
+          tone={observation.tone}
+          aria-label={observation.ariaLabel}
+          title={`${observation.badge} · ${observation.title}`}
+          className="mb-3"
+        >
+          <p>{observation.summary}</p>
+          <p className="mt-0.5 text-muted">{observation.detail}</p>
+        </Notice>
+      )}
       <ErasureNotice banner={erasureBanner} onDismiss={onDismissErasureBanner} />
       {noticeText && <p className={`text-xs break-all ${noticeClassName ?? 'text-muted'}`}>{noticeText}</p>}
       <ErrorLine error={error} />
@@ -737,6 +759,7 @@ export function ChatStreamView(props: ChatStreamViewProps) {
     buffers,
     next,
     runHost,
+    gatewayStatus,
     verificationView,
     onRefused,
     onOpenFolder,
@@ -750,7 +773,8 @@ export function ChatStreamView(props: ChatStreamViewProps) {
 
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const blockingAnchorRef = useRef<HTMLDivElement>(null);
-  const { turns, runBar, verificationStrip } = useChatStreamModel(runHost, verificationView);
+  const { turns, runBar, verificationStrip } = useChatStreamModel(runHost, verificationView, gatewayStatus);
+  const observation = useMemo(() => describeGatewayObservation(gatewayStatus), [gatewayStatus]);
   const draftNotice = runHost.isNewSession ? newSessionDraftStatus(next) : null;
   const showWelcome = runHost.isNewSession || turns.length === 0;
 
@@ -823,6 +847,7 @@ export function ChatStreamView(props: ChatStreamViewProps) {
     <StreamFeedbackHeader
       erasureBanner={erasureBanner}
       onDismissErasureBanner={onDismissErasureBanner}
+      observation={observation}
       noticeText={noticeText}
       noticeClassName={noticeClassName}
       error={resolveStreamError(projectsError, runHost, showWelcome)}

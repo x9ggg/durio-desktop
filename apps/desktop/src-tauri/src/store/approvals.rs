@@ -141,8 +141,17 @@ impl CoreStore {
             return Ok(None);
         };
         let decided = if before.state == ApprovalState::Pending {
-            record_decision(&tx, &before, decision)?;
-            Decided::Applied
+            let now = now_millis();
+            if now >= before.expires_at {
+                tx.execute(
+                    "UPDATE approval SET state = 'expired', ended_at = ?2 WHERE id = ?1 AND state = 'pending'",
+                    params![approval_id, now],
+                )?;
+                Decided::Refused
+            } else {
+                record_decision(&tx, &before, decision)?;
+                Decided::Applied
+            }
         } else {
             repeated_or_refused(&before.state, decision)
         };
@@ -307,6 +316,43 @@ impl CoreStore {
         }
         tx.commit()?;
         Ok(workspace_id)
+    }
+
+    /// 测试辅助：改写指定审批的墙钟 `expires_at`（用于复现跨休眠墙钟到期场景，票 175）。
+    #[cfg(test)]
+    pub fn set_approval_expires_at_for_test(
+        &mut self,
+        approval_id: &str,
+        expires_at: i64,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE approval SET expires_at = ?1 WHERE id = ?2",
+            params![expires_at, approval_id],
+        )?;
+        Ok(())
+    }
+
+    /// 唤醒或墙钟巡检：按绝对墙钟时刻将已到期仍待批的审批转为 `expired`，返回受影响的 Run（票 175）。
+    pub fn expire_due_approvals(&mut self) -> rusqlite::Result<Vec<String>> {
+        let now = now_millis();
+        let tx = self.conn.transaction()?;
+        let runs = tx
+            .prepare(
+                "SELECT DISTINCT run_id FROM approval
+                 WHERE state = 'pending' AND expires_at <= ?1
+                 ORDER BY run_id",
+            )?
+            .query_map([now], |r| r.get(0))?
+            .collect::<rusqlite::Result<Vec<String>>>()?;
+        if !runs.is_empty() {
+            tx.execute(
+                "UPDATE approval SET state = 'expired', ended_at = ?1
+                 WHERE state = 'pending' AND expires_at <= ?1",
+                [now],
+            )?;
+        }
+        tx.commit()?;
+        Ok(runs)
     }
 
     /// 宿主启动时：仍待批的审批一律过时。返回受影响的 Run。

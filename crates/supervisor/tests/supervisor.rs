@@ -1433,3 +1433,78 @@ async fn stopping_a_suspended_writer_forces_sigkill_with_zero_extra_writes_and_r
     );
     assert!(host.hang_up().await.success());
 }
+
+#[tokio::test]
+async fn ping_reports_active_execs_and_preempts_heavy_output_flood() {
+    let mut host = connected().await;
+    // Empty idle Ping returns empty active_execs.
+    host.send(SupervisorCommand::Ping {
+        seq: 1,
+        sent_monotonic_ms: 10,
+        connection_epoch: 1,
+    })
+    .await;
+    assert_eq!(
+        host.next_frame().await,
+        SupervisorFrame::Pong {
+            seq: 1,
+            connection_epoch: 1,
+            active_execs: vec![],
+        }
+    );
+
+    // Spawn two noisy/long interactive execs so stdout floods the normal outgoing queue.
+    host.send(host.spawn(
+        30,
+        "yes 'flood-line-0123456789abcdef' | head -n 5000; sleep 30",
+        None,
+    ))
+    .await;
+    host.send(host.spawn(12, "sleep 30", None)).await;
+    let mut started_count = 0;
+    while started_count < 2 {
+        match host.next_frame().await {
+            SupervisorFrame::Started { .. } => started_count += 1,
+            SupervisorFrame::Output { .. } => {}
+            other => panic!("unexpected frame while starting: {other:?}"),
+        }
+    }
+
+    // Send Ping while Output flood is underway; Pong must arrive promptly (never starved) with sorted active_execs [12, 30].
+    host.send(SupervisorCommand::Ping {
+        seq: 2,
+        sent_monotonic_ms: 50,
+        connection_epoch: 4,
+    })
+    .await;
+    let pong = tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            match host.next_frame().await {
+                SupervisorFrame::Pong {
+                    seq,
+                    connection_epoch,
+                    active_execs,
+                } => return (seq, connection_epoch, active_execs),
+                SupervisorFrame::Output { .. } => {}
+                other => panic!("unexpected frame waiting for Pong: {other:?}"),
+            }
+        }
+    })
+    .await
+    .expect("Pong must not be starved by Output flood");
+    assert_eq!(pong, (2, 4, vec![12, 30]));
+
+    host.send(SupervisorCommand::Stop {
+        exec_id: 30,
+        grace_ms: 500,
+        force_if_suspended: true,
+    })
+    .await;
+    host.send(SupervisorCommand::Stop {
+        exec_id: 12,
+        grace_ms: 500,
+        force_if_suspended: true,
+    })
+    .await;
+    assert!(host.hang_up().await.success());
+}

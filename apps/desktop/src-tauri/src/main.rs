@@ -7,6 +7,7 @@ mod clone;
 mod data_area;
 mod diagnostics;
 mod editor;
+mod execution_gate;
 mod file_tools;
 mod file_watch;
 mod full_backup;
@@ -23,6 +24,8 @@ mod maintenance;
 mod model_service;
 mod model_settings;
 mod native_menu;
+#[cfg(target_os = "macos")]
+mod native_power;
 #[cfg(target_os = "macos")]
 mod native_quit;
 mod prices;
@@ -1975,6 +1978,8 @@ impl Register for AppHandle {
         host.runs.own_gateway_status_forwarder(forwarder);
         register_quit_observer(self, host.lifecycle.clone());
         self.manage(*host);
+        #[cfg(target_os = "macos")]
+        install_native_power_observer(self);
     }
 
     fn blocked(&self, blocked: BlockedStartup) {
@@ -1991,6 +1996,23 @@ fn register_quit_observer(app: &AppHandle, lifecycle: Arc<lifecycle::Lifecycle>)
     let handle = app.clone();
     lifecycle.observe(Box::new(move |view| publish_quit(&handle, view)));
     app.manage(lifecycle);
+}
+
+#[cfg(target_os = "macos")]
+fn install_native_power_observer(app: &AppHandle) {
+    let dispatch_app = app.clone();
+    if let Err(error) = app.run_on_main_thread(move || {
+        let target = dispatch_app.clone();
+        if let Err(err) = native_power::install(Arc::new(move |event| {
+            if let Some(host) = target.try_state::<Host>() {
+                host.handle_power_event(event);
+            }
+        })) {
+            eprintln!("[durio] 注册 macOS 休眠／唤醒通知失败：{err}");
+        }
+    }) {
+        eprintln!("[durio] 无法在主线程注册 macOS 休眠／唤醒通知：{error}");
+    }
 }
 
 fn emit_ui(app: &AppHandle, event: UiEvent) {
@@ -2059,6 +2081,13 @@ fn defer_native_exit(app: &AppHandle, prevent_exit: impl FnOnce()) {
 }
 
 fn close_exiting_runtime(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        native_power::begin_shutdown();
+        if let Err(err) = native_power::uninstall() {
+            eprintln!("[durio] 注销 macOS 休眠／唤醒通知失败：{err}");
+        }
+    }
     let shutdown = async {
         if let Some(host) = app.try_state::<Host>() {
             host.shutdown().await;

@@ -162,6 +162,9 @@ test('after the handshake run commands reach the handler and its events reach th
     );
     sendRaw(socket, JSON.stringify({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }));
     sendRaw(socket, JSON.stringify({ type: 'runEventsAcked', runId: 'run-1', seq: 1 }));
+    sendRaw(socket, JSON.stringify({ type: 'ping', seq: 7, sentMonotonicMs: 1234, connectionEpoch: 2 }));
+    sendRaw(socket, JSON.stringify({ type: 'powerState', state: 'sleeping', powerEpoch: 1 }));
+    sendRaw(socket, JSON.stringify({ type: 'powerState', state: 'awake', powerEpoch: 2 }));
     setTimeout(() => socket.end(), 200);
   });
   const commands: HostFrame[] = [];
@@ -194,6 +197,9 @@ test('after the handshake run commands reach the handler and its events reach th
     },
     { type: 'abortRun', runId: 'run-1', reason: 'trace gap' },
     { type: 'runEventsAcked', runId: 'run-1', seq: 1 },
+    { type: 'ping', seq: 7, sentMonotonicMs: 1234, connectionEpoch: 2 },
+    { type: 'powerState', state: 'sleeping', powerEpoch: 1 },
+    { type: 'powerState', state: 'awake', powerEpoch: 2 },
   ]);
   assert.deepEqual(received, [{ type: 'runEvent', runId: 'run-1', seq: 1, event: { type: 'started' } }]);
 });
@@ -250,6 +256,12 @@ test('run commands missing fields are protocol errors', async () => {
     { type: 'runEventsAcked', runId: 'run-1', seq: -1 },
     { type: 'runEventsAcked', runId: 'run-1', seq: 1.5 },
     { type: 'runEventsAcked', seq: 1 },
+    { type: 'ping', seq: -1, sentMonotonicMs: 10, connectionEpoch: 1 },
+    { type: 'ping', seq: 1, sentMonotonicMs: 1.5, connectionEpoch: 1 },
+    { type: 'ping', seq: 1, sentMonotonicMs: 10 },
+    { type: 'powerState', state: 'hibernating', powerEpoch: 1 },
+    { type: 'powerState', state: 'sleeping', powerEpoch: -1 },
+    { type: 'powerState', state: 'awake', powerEpoch: 1.2 },
   ]) {
     const config = await fakeHost((_, socket) => {
       sendRaw(socket, JSON.stringify(welcome));
@@ -354,6 +366,24 @@ test('a tool result from the host is accepted only with its run, call and a comp
     {
       ok: false,
       error: 'handshake 阶段不应收到 resumeRun',
+    },
+  );
+  assert.deepEqual(
+    parseHostFrame(
+      JSON.stringify({ type: 'ping', seq: 1, sentMonotonicMs: 0, connectionEpoch: 1 }),
+      'gateway-1',
+      'handshake',
+    ),
+    {
+      ok: false,
+      error: 'handshake 阶段不应收到 ping',
+    },
+  );
+  assert.deepEqual(
+    parseHostFrame(JSON.stringify({ type: 'powerState', state: 'sleeping', powerEpoch: 1 }), 'gateway-1', 'handshake'),
+    {
+      ok: false,
+      error: 'handshake 阶段不应收到 powerState',
     },
   );
   assert.deepEqual(

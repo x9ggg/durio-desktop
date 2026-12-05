@@ -520,3 +520,81 @@ fn an_approved_listen_exception_can_be_saved_as_a_rule_for_that_port() {
         [(id, vec![port])]
     );
 }
+
+/// 票 175：休眠后墙钟已超过 `expires_at` 但尚未被定时器扫掉的待批审批，绝不可再被 `decide_approval` 批准；
+/// 必须当场转 `expired` 并返回 `Decided::Refused`，且不写入规则或授予资源。
+#[test]
+fn decide_approval_refuses_wall_clock_expired_pending_approval_and_marks_expired() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let tool = call(&mut fx, "r1", 1);
+    let outside = resource("outside", AccessAction::Write);
+    let past_deadline = now_millis() - 5_000;
+    let id = fx
+        .store
+        .request_approval(&NewApproval {
+            run_id: "r1",
+            tool_call_id: &tool,
+            resources: std::slice::from_ref(&outside),
+            purpose: "expired across sleep",
+            expires_at: past_deadline,
+        })
+        .unwrap();
+
+    let (decided, after) = fx
+        .store
+        .decide_approval(&id, &approve(true))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        decided,
+        Decided::Refused,
+        "expired pending approval must be refused by wall clock"
+    );
+    assert!(
+        matches!(after.state, ApprovalState::Expired { .. }),
+        "expired pending approval must transition to Expired, got: {:?}",
+        after.state
+    );
+    assert!(fx.store.approved_resources("r1").unwrap().is_empty());
+    assert_eq!(fx.store.workspace_rules(&fx.workspace_id).unwrap().0, 0);
+}
+
+#[test]
+fn expire_due_approvals_only_transitions_due_pending_rows() {
+    let mut fx = fx();
+    accept(&mut fx, "r1");
+    let (t1, t2) = (call(&mut fx, "r1", 1), call(&mut fx, "r1", 2));
+    let outside = [resource("outside", AccessAction::Read)];
+    let expired_id = fx
+        .store
+        .request_approval(&NewApproval {
+            run_id: "r1",
+            tool_call_id: &t1,
+            resources: &outside,
+            purpose: "past",
+            expires_at: now_millis() - 1_000,
+        })
+        .unwrap();
+    let active_id = fx
+        .store
+        .request_approval(&NewApproval {
+            run_id: "r1",
+            tool_call_id: &t2,
+            resources: &outside,
+            purpose: "future",
+            expires_at: now_millis() + 60_000,
+        })
+        .unwrap();
+
+    let affected = fx.store.expire_due_approvals().unwrap();
+    assert_eq!(affected, vec!["r1".to_owned()]);
+    assert!(matches!(
+        fx.store.approval(&expired_id).unwrap().unwrap().state,
+        ApprovalState::Expired { .. }
+    ));
+    assert_eq!(
+        fx.store.approval(&active_id).unwrap().unwrap().state,
+        ApprovalState::Pending
+    );
+}

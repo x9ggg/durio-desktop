@@ -34,6 +34,7 @@ import {
   type PriorTurn,
   type RunContext,
   type RunEvent,
+  type RunEventWater,
   type RunOutcome,
   type ToolExecResult,
 } from '@durio/protocol';
@@ -50,7 +51,7 @@ import {
   type ToolOutputs,
   type ToolWaiters,
 } from './hostCall.ts';
-import { ACK_LIMITS, runStream, type RunStream } from './runEvents.ts';
+import { ACK_LIMITS, createSleepAwareClock, runStream, type RunStream, type SleepAwareClock } from './runEvents.ts';
 import { readToolOutput } from './toolOutput.ts';
 
 export const PI_SDK_PACKAGE = '@earendil-works/pi-coding-agent';
@@ -773,10 +774,12 @@ type ActiveRun = {
   followUp: (command: FollowUp) => void;
 };
 
-/** 进行中的 Run 共享的状态：每个 Run 的活动句柄与等待宿主回复的 ToolCall。 */
+/** 进行中的 Run 共享的状态：每个 Run 的活动句柄、休眠感知时钟与等待宿主回复的 ToolCall。 */
 type PiRunsState = {
   host: HostAddress;
   ackLimits: typeof ACK_LIMITS;
+  powerClock: SleepAwareClock;
+  lastPowerEpoch: number;
   runs: Map<string, ActiveRun>;
   waiters: ToolWaiters;
   createSessionImpl: typeof createAgentSession;
@@ -798,7 +801,7 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
     events?.close();
     void session?.abort().catch(() => {});
   };
-  events = runStream(runId, send, abort, state.ackLimits);
+  events = runStream(runId, send, abort, state.ackLimits, state.powerClock.now);
   pauseCtrl = createPauseController((event) => {
     events.emit(event);
   });
@@ -904,25 +907,48 @@ export function createPiRuns({
   ackLimits = ACK_LIMITS,
   waiters = new Map(),
   createSessionImpl = createAgentSession,
+  monoNow = () => performance.now(),
 }: {
   home?: string;
   host: HostAddress;
   ackLimits?: typeof ACK_LIMITS;
   waiters?: ToolWaiters;
   createSessionImpl?: typeof createAgentSession;
+  monoNow?: () => number;
 }) {
   const state: PiRunsState = {
     host,
     ackLimits,
+    powerClock: createSleepAwareClock(monoNow),
+    lastPowerEpoch: 0,
     runs: new Map(),
     waiters,
     createSessionImpl,
   };
   const pending = new Set<Promise<void>>();
 
+  const highWaterSnapshot = (): RunEventWater[] =>
+    [...state.runs.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([runId, active]) => ({ runId, highWaterSeq: active.stream.highWater() }));
+
   return {
     handle(command: RunCommand, send: SendEvent) {
       switch (command.type) {
+        case 'ping':
+          send({
+            type: 'pong',
+            seq: command.seq,
+            connectionEpoch: command.connectionEpoch,
+            runEventHighWater: highWaterSnapshot(),
+          });
+          return;
+        case 'powerState':
+          if (command.powerEpoch <= state.lastPowerEpoch) return;
+          state.lastPowerEpoch = command.powerEpoch;
+          if (command.state === 'sleeping') state.powerClock.onSleep();
+          else state.powerClock.onWake();
+          return;
         case 'abortRun':
           return state.runs.get(command.runId)?.abort();
         case 'pauseRun':

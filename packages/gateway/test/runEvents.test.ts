@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { GatewayFrame } from '@durio/protocol';
-import { runStream } from '../src/runEvents.ts';
+import { ACK_LIMITS, createSleepAwareClock, runStream } from '../src/runEvents.ts';
 
 function stream(limits = { events: 1000, ms: 5000 }) {
   const sent: GatewayFrame[] = [];
@@ -107,4 +107,90 @@ test('an unacknowledged event older than the limit makes the stream lag', () => 
   acknowledged.events.acked(1);
   acknowledged.advance(60_000);
   assert.equal(acknowledged.events.lagging(), false, 'only unacknowledged events age');
+});
+
+test('default runStream clock is monotonic and ignores Date.now wall-clock jumps across sleep', () => {
+  const realDateNow = Date.now;
+  let fakeWallMs = 1_700_000_000_000;
+  Date.now = () => fakeWallMs;
+  try {
+    let lags = 0;
+    const events = runStream(
+      'run-monotonic',
+      () => true,
+      () => lags++,
+      { events: 1000, ms: 5000 },
+    );
+    events.emit({ type: 'started' });
+    // Simulate a 60s wall-clock jump (NTP/sleep) without monotonic time advancing past 5s.
+    fakeWallMs += 60_000;
+    assert.equal(events.lagging(), false, 'wall-clock jump must not trigger 5s ACK timeout');
+    assert.equal(lags, 0);
+  } finally {
+    Date.now = realDateNow;
+  }
+});
+
+test('sleep-aware clock freezes 5s ACK timer while sleeping >5s while keeping real awake lag, >1000 count, and write backpressure independently enforced', () => {
+  let monoMs = 1_000;
+  const clock = createSleepAwareClock(() => monoMs);
+  let lags = 0;
+  let writable = true;
+  const events = runStream(
+    'run-sleep',
+    () => writable,
+    () => lags++,
+    ACK_LIMITS,
+    clock.now,
+  );
+
+  // Emit an unacked event, stay awake 2s, then sleep 60s (>> 5s), then wake and stay awake 2.5s (total awake 4.5s <= 5s).
+  assert.equal(events.highWater(), 0);
+  assert.equal(events.emit({ type: 'started' }), 1);
+  assert.equal(events.highWater(), 1);
+  monoMs += 2_000;
+  clock.onSleep();
+  assert.equal(clock.isSleeping(), true);
+  // Idempotent duplicate onSleep must not shift sleepStartedAt.
+  monoMs += 30_000;
+  clock.onSleep();
+  monoMs += 30_000;
+  assert.equal(events.lagging(), false, 'sleeping >5s must not trigger false ACK timeout');
+  assert.equal(lags, 0);
+
+  // Wake up: elapsed awake time resumes from 2_000ms (not 62_000ms).
+  clock.onWake();
+  assert.equal(clock.isSleeping(), false);
+  // Idempotent duplicate onWake is a no-op.
+  clock.onWake();
+  monoMs += 2_500;
+  assert.equal(events.lagging(), false, '4.5s total awake time is still within 5s ACK limit');
+  assert.equal(lags, 0);
+
+  // Real non-sleep lag past 5s total awake time MUST trigger lag.
+  monoMs += 600;
+  assert.equal(events.lagging(), true, '5.1s awake lag must still abort run');
+  assert.equal(lags, 1);
+
+  // Ack clears lag; now prove count > 1000 triggers even WHILE sleeping!
+  events.acked(1);
+  assert.equal(events.lagging(), false);
+  clock.onSleep();
+  for (let i = 0; i < ACK_LIMITS.events; i++) {
+    events.emit({ type: 'output', delta: 'x' });
+  }
+  assert.equal(events.lagging(), false, 'exactly 1000 unacked events stays within count bound');
+  assert.equal(lags, 1);
+  events.emit({ type: 'output', delta: 'overflow' });
+  assert.equal(events.lagging(), true, 'unacked > 1000 MUST trigger lag even while sleeping');
+  assert.equal(lags, 2);
+  assert.equal(events.highWater(), 1 + ACK_LIMITS.events + 1);
+
+  // Catch up ACKs while sleeping, then prove write backpressure STILL triggers while sleeping!
+  events.acked(events.highWater());
+  assert.equal(events.lagging(), false);
+  writable = false;
+  events.emit({ type: 'output', delta: 'bp' });
+  assert.equal(events.lagging(), true, 'write backpressure MUST trigger lag even while sleeping');
+  assert.equal(lags, 3);
 });

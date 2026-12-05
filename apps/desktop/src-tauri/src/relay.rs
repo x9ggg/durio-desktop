@@ -84,6 +84,7 @@ const HOP_HEADERS: [&str; 10] = [
 
 pub struct RelayDeps {
     pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
+    pub(crate) execution_gate: Arc<crate::execution_gate::ExecutionGate>,
     pub store: Arc<Mutex<CoreStore>>,
     pub blobs: Arc<BlobStore>,
     /// 凭证按 Run 冻结的引用从这里读取（票 70）。
@@ -280,6 +281,8 @@ pub(crate) struct Shared {
     storage_full: Arc<crate::storage_gate::StorageFullGate>,
     /// 仍开放的 Run：token 与它冻结的上游。
     grants: Mutex<HashMap<String, Grant>>,
+    /// 端点或暂停冻结变化信号：唤醒因休眠／唤醒核对停驻的请求（票 175）。
+    grants_changed: tokio::sync::watch::Sender<u64>,
     /// 中继代替上游答复 Provider 的最近一次原因（票 81）：Provider 报告模型阶段失败时 Run 状态用它，不拆答复原文。
     /// 留存上界（票 84，已接受的取舍）：没有走到 `Finished` 就结束、且最后一次模型调用由中继自己答复的 Run，
     /// 每个留一条短原因，不另行清理，进程退出时释放。
@@ -309,6 +312,8 @@ enum Unsent {
     Closed,
     /// 最终发送判定时派发代次已冻结或过期（暂停边界后或旧代次重试，票 172）：不是记录缺口。
     EpochFrozen(&'static str),
+    /// 最终发送判定时处于休眠或唤醒核对窗（内部可取消等待，绝不向 Provider 返回 403/503 误杀在途 Run；票 175）。
+    PowerGated,
     /// 最终发送判定时服务已停用、撤权或删除（票 70）：不是记录缺口。
     Refused(&'static str),
     /// 冻结的凭证引用读不到当前有效材料。
@@ -336,6 +341,7 @@ impl Relay {
             deps,
             storage_full,
             grants: Mutex::new(HashMap::new()),
+            grants_changed: tokio::sync::watch::channel(0).0,
             replies: Mutex::default(),
             client: upstream_client(),
             pumps: Mutex::default(),
@@ -379,6 +385,7 @@ impl Relay {
         {
             grant.pausing_epoch = Some(epoch);
         }
+        self.wake_parked();
     }
 
     /// 暂停已到达安全边界后彻底冻结 `epoch`：任何该代次或旧代次的新模型发送与重试均被拦截（票 172）。
@@ -389,6 +396,7 @@ impl Relay {
             grant.pausing_epoch = Some(epoch);
             grant.frozen_epoch = Some(epoch);
         }
+        self.wake_parked();
     }
 
     /// 恢复生效后推进 `dispatch_epoch` 并解冻新代次的发送资格（票 172）。
@@ -400,11 +408,20 @@ impl Relay {
             grant.pausing_epoch = None;
             grant.frozen_epoch = None;
         }
+        self.wake_parked();
     }
 
     /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
     pub fn close_run(&self, run_id: &str) {
         self.shared.grants().remove(run_id);
+        self.wake_parked();
+    }
+
+    /// 唤醒正在休眠／核对窗内等待的在途模型请求重新核验端点与授权（票 175）。
+    pub fn wake_parked(&self) {
+        self.shared
+            .grants_changed
+            .send_modify(|n| *n = n.wrapping_add(1));
     }
 
     /// 该 Run 最近一次模型调用若由中继自己答复（没有转发上游的答复），取出它的原因与状态码。
@@ -421,6 +438,7 @@ impl Relay {
     /// 先关闭所有派生者，实际连接任务已结束后才移交交换任务；交换结束后不再派生响应任务。
     pub(crate) async fn close(&self, force: bool) -> Vec<String> {
         self.shared.grants().clear();
+        self.wake_parked();
         self.closing.send_replace(true);
         let accept = unpoisoned(&self.accept).take();
         let mut problems = Vec::new();
@@ -567,6 +585,12 @@ struct AdmittedRequest {
     token: String,
     upstream: Upstream,
     admission: crate::lifecycle::Admission,
+    disconnect_epoch: u64,
+}
+
+enum RetryStop {
+    PowerGated,
+    Stop,
 }
 
 impl Shared {
@@ -601,11 +625,12 @@ impl Shared {
                 );
             }
         };
-        // 原请求在第一次异步读取前取得身份；退出后取消只开放新请求，不替旧请求换 ticket。
+        // 原请求在第一次异步读取前取得身份与当前断联代次；失联代次变更后旧代次缓冲请求一律拒发（票 175）。
         let admission = match self.deps.lifecycle.enter() {
             Ok(admission) => admission,
             Err(_) => return self.unsent(&run_id, Unsent::Refused("应用正在退出")),
         };
+        let disconnect_epoch = self.deps.execution_gate.snapshot().disconnect_epoch;
         let (parts, body) = req.into_parts();
         let body = match Limited::new(body, MAX_REQUEST_BYTES).collect().await {
             Ok(collected) => collected.to_bytes(),
@@ -621,6 +646,7 @@ impl Shared {
             token,
             upstream,
             admission,
+            disconnect_epoch,
         };
         let outgoing = Outgoing {
             method: parts.method,
@@ -640,11 +666,27 @@ impl Shared {
     ) -> Response<Body> {
         #[cfg(test)]
         self.seam(SendSeam::BeforeDecision, &run_id);
-        let (model_request_id, epoch, attempt) =
+        let (model_request_id, epoch, attempt) = loop {
+            if self.deps.execution_gate.snapshot().is_power_gated()
+                && let Err(unsent) = self
+                    .wait_for_power_gate(&run_id, &permit.admission, permit.disconnect_epoch)
+                    .await
+            {
+                return self.unsent(&run_id, unsent);
+            }
             match self.first_attempt(&run_id, &permit, &outgoing) {
-                Ok(admitted) => admitted,
+                Ok(admitted) => break admitted,
+                Err(Unsent::PowerGated) => {
+                    if let Err(unsent) = self
+                        .wait_for_power_gate(&run_id, &permit.admission, permit.disconnect_epoch)
+                        .await
+                    {
+                        return self.unsent(&run_id, unsent);
+                    }
+                }
                 Err(unsent) => return self.unsent(&run_id, unsent),
-            };
+            }
+        };
         #[cfg(test)]
         self.seam(SendSeam::AfterDecision, &run_id);
         let call = Call {
@@ -653,12 +695,64 @@ impl Shared {
             token: permit.token,
             model_request_id,
             epoch,
+            disconnect_epoch: permit.disconnect_epoch,
             upstream: permit.upstream,
             started: std::time::Instant::now(),
             #[cfg(test)]
             exit_probe: unpoisoned(&self.exchange_exit).take(),
         };
         self.start_exchange(call, attempt, outgoing).await
+    }
+
+    /// 休眠或唤醒核对期间可取消地停驻请求，绝不返回 403/503 误杀在途健康 Run；
+    /// 等待期间若 Run 被停止／关闭／冻结、进入失联观测态或应用退出则立刻返回对应 `Unsent`。
+    async fn wait_for_power_gate(
+        &self,
+        run_id: &str,
+        admission: &crate::lifecycle::Admission,
+        entry_disconnect_epoch: u64,
+    ) -> Result<(), Unsent> {
+        let mut gate_rx = self.deps.execution_gate.subscribe();
+        let mut grants_rx = self.grants_changed.subscribe();
+        loop {
+            if admission.decide(|| ()).is_err() {
+                return Err(Unsent::Refused("应用正在退出"));
+            }
+            {
+                let open = self.grants();
+                let Some(grant) = open.get(run_id) else {
+                    return Err(Unsent::Closed);
+                };
+                if grant.frozen_epoch.is_some() {
+                    return Err(Unsent::EpochFrozen(
+                        "Run 已在安全边界暂停，冻结代次拒绝新模型请求",
+                    ));
+                }
+            }
+            let snap = gate_rx.borrow_and_update().clone();
+            if entry_disconnect_epoch != snap.disconnect_epoch || snap.is_observing_disconnected() {
+                return Err(Unsent::EpochFrozen(
+                    "连接处于或经历失联观测态，旧代次模型请求被拒绝",
+                ));
+            }
+            if !snap.is_power_gated() {
+                return Ok(());
+            }
+            let _ = grants_rx.borrow_and_update();
+            tokio::select! {
+                _ = admission.invalidated() => return Err(Unsent::Refused("应用正在退出")),
+                changed = gate_rx.changed() => {
+                    if changed.is_err() {
+                        return Err(Unsent::Closed);
+                    }
+                }
+                changed = grants_rx.changed() => {
+                    if changed.is_err() {
+                        return Err(Unsent::Closed);
+                    }
+                }
+            }
+        }
     }
 
     fn first_attempt(
@@ -753,6 +847,11 @@ impl Shared {
                 StatusCode::CONFLICT,
                 &format!("durio relay: {reason}，请求未发送"),
             ),
+            Unsent::PowerGated => self.reply(
+                run_id,
+                StatusCode::CONFLICT,
+                "durio relay: 系统休眠或唤醒核对中，请求未发送",
+            ),
             Unsent::Refused(reason) => self.reply(
                 run_id,
                 StatusCode::FORBIDDEN,
@@ -792,20 +891,46 @@ impl Shared {
         outgoing: Outgoing,
     ) -> Response<Body> {
         let mut retries = 0;
-        let response = loop {
+        let response = 'attempts: loop {
             let (response, connected) = self.clone().forward(attempt, &outgoing).await;
             let Some(wait) = (!connected)
                 .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
                 .flatten()
             else {
-                break response;
+                break 'attempts response;
             };
             tokio::time::sleep(wait).await;
             #[cfg(test)]
             self.seam(SendSeam::BeforeRetry, &call.run_id);
-            match self.retry(&call, &outgoing) {
-                Some(next) => attempt = next,
-                None => break response,
+            loop {
+                if self.deps.execution_gate.snapshot().is_power_gated()
+                    && self
+                        .wait_for_power_gate(&call.run_id, &call.admission, call.disconnect_epoch)
+                        .await
+                        .is_err()
+                {
+                    break 'attempts response;
+                }
+                match self.retry(&call, &outgoing) {
+                    Ok(next) => {
+                        attempt = next;
+                        break;
+                    }
+                    Err(RetryStop::PowerGated) => {
+                        if self
+                            .wait_for_power_gate(
+                                &call.run_id,
+                                &call.admission,
+                                call.disconnect_epoch,
+                            )
+                            .await
+                            .is_err()
+                        {
+                            break 'attempts response;
+                        }
+                    }
+                    Err(RetryStop::Stop) => break 'attempts response,
+                }
             }
             retries += 1;
         };
@@ -816,13 +941,15 @@ impl Shared {
         response
     }
 
-    /// 同一 ModelRequest 的下一个 Attempt：重读凭证，再经最终发送判定登记。不能发出时为 None。
-    fn retry(&self, call: &Call, request: &Outgoing) -> Option<Attempt> {
+    /// 同一 ModelRequest 的下一个 Attempt：重读凭证，再经最终发送判定登记。不能发出时返回中止或休眠门控。
+    fn retry(&self, call: &Call, request: &Outgoing) -> Result<Attempt, RetryStop> {
         let run_id = &call.run_id;
-        let prepared = self.credential(&call.upstream).ok()?;
+        let prepared = self
+            .credential(&call.upstream)
+            .map_err(|_| RetryStop::Stop)?;
         #[cfg(test)]
         self.seam(SendSeam::AfterRetryCredentialRead, run_id);
-        prepared
+        let decided = prepared
             .with_current(|credential| {
                 self.storage_full
                     .preflight_app_data()
@@ -836,6 +963,7 @@ impl Shared {
                     &call.upstream,
                     &credential,
                     Some(call.epoch),
+                    call.disconnect_epoch,
                     |store| store.retry_attempt(&call.model_request_id, &record.path, &blob),
                 )?;
                 Ok(Attempt {
@@ -846,9 +974,15 @@ impl Shared {
                     credential,
                 })
             })
-            .ok()?
-            .map_err(|unsent| self.unsent(run_id, unsent))
-            .ok()
+            .map_err(|_| RetryStop::Stop)?;
+        match decided {
+            Ok(attempt) => Ok(attempt),
+            Err(Unsent::PowerGated) => Err(RetryStop::PowerGated),
+            Err(unsent) => {
+                let _ = self.unsent(run_id, unsent);
+                Err(RetryStop::Stop)
+            }
+        }
     }
 
     #[cfg(test)]
@@ -904,6 +1038,7 @@ impl Shared {
             &permit.upstream,
             credential,
             None,
+            permit.disconnect_epoch,
             |store| store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried),
         )
     }
@@ -926,9 +1061,40 @@ impl Shared {
         })
     }
 
+    fn check_grant_and_gate(
+        &self,
+        grant: &Grant,
+        retry_epoch: Option<u64>,
+        entry_disconnect_epoch: u64,
+    ) -> Result<u64, Unsent> {
+        if let Some(expected_epoch) = retry_epoch {
+            if grant.dispatch_epoch != expected_epoch
+                || grant.pausing_epoch.is_some()
+                || grant.frozen_epoch.is_some()
+            {
+                return Err(Unsent::EpochFrozen("Run 派发代次已冻结或变更，禁止重试"));
+            }
+        } else if grant.frozen_epoch.is_some() {
+            return Err(Unsent::EpochFrozen(
+                "Run 已在安全边界暂停，冻结代次拒绝新模型请求",
+            ));
+        }
+        let snap = self.deps.execution_gate.snapshot();
+        if entry_disconnect_epoch != snap.disconnect_epoch || snap.is_observing_disconnected() {
+            return Err(Unsent::EpochFrozen(
+                "连接处于或经历失联观测态，旧代次模型请求被拒绝",
+            ));
+        }
+        if snap.is_power_gated() {
+            return Err(Unsent::PowerGated);
+        }
+        Ok(grant.dispatch_epoch)
+    }
+
     /// 最终发送判定：在端点表的锁内核对端点仍开放，在同一把核心库锁内核对服务的使用状态、登记 Attempt 并标记为发送
     /// 中。停止（关端点）与停用、撤权或删除（记入核心库）先生效的，这次不发送；之后才生效的，这次已判定发出，照常
     /// 收尾并如实记录（票 59、票 70）。首次发送与重试共用这一判定。
+    #[allow(clippy::too_many_arguments)]
     fn decide(
         &self,
         admission: &crate::lifecycle::Admission,
@@ -936,6 +1102,7 @@ impl Shared {
         upstream: &Upstream,
         credential: &ObservedCredential,
         retry_epoch: Option<u64>,
+        entry_disconnect_epoch: u64,
         register: impl FnOnce(&mut CoreStore) -> Result<AttemptIds, BeginError>,
     ) -> Result<(AttemptIds, u64), Unsent> {
         admission
@@ -944,19 +1111,8 @@ impl Shared {
                 let Some(grant) = open.get(run_id) else {
                     return Err(Unsent::Closed);
                 };
-                if let Some(expected_epoch) = retry_epoch {
-                    if grant.dispatch_epoch != expected_epoch
-                        || grant.pausing_epoch.is_some()
-                        || grant.frozen_epoch.is_some()
-                    {
-                        return Err(Unsent::EpochFrozen("Run 派发代次已冻结或变更，禁止重试"));
-                    }
-                } else if grant.frozen_epoch.is_some() {
-                    return Err(Unsent::EpochFrozen(
-                        "Run 已在安全边界暂停，冻结代次拒绝新模型请求",
-                    ));
-                }
-                let epoch = grant.dispatch_epoch;
+                let epoch =
+                    self.check_grant_and_gate(grant, retry_epoch, entry_disconnect_epoch)?;
                 self.storage_full
                     .preflight_app_data()
                     .map_err(Unsent::DiskFull)?;
@@ -1163,6 +1319,7 @@ impl Shared {
     fn trace_gap(&self, run_id: &str, detail: String) {
         (self.deps.halt)(run_id, &detail);
         self.grants().remove(run_id);
+        self.grants_changed.send_modify(|n| *n = n.wrapping_add(1));
         eprintln!("[durio] Run {run_id} Trace 缺口：{detail}");
         match self.store() {
             Ok(mut store) => {
@@ -1248,6 +1405,7 @@ struct Call {
     token: String,
     model_request_id: String,
     epoch: u64,
+    disconnect_epoch: u64,
     upstream: Upstream,
     started: std::time::Instant,
     #[cfg(test)]

@@ -78,6 +78,24 @@ impl Lifecycle {
             && state.view.id.is_none()
     }
 
+    /// 是否已进入停止、退出或恢复封锁阶段（电源事件与唤醒核对须让位退出；票 175）。
+    pub fn is_exiting(&self) -> bool {
+        let state = unpoisoned(&self.state);
+        state.sealed
+            || matches!(
+                state.view.phase,
+                QuitPhase::Stopping
+                    | QuitPhase::Pending
+                    | QuitPhase::Ready
+                    | QuitPhase::Committing
+                    | QuitPhase::Exiting
+            )
+    }
+
+    pub fn subscribe_epochs(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.epochs.subscribe()
+    }
+
     /// 运行中损坏停写后准备重启进入启动恢复门禁：永久封锁后续新受理与既有退出确认并推进 epoch（票 152）。
     pub fn seal_for_recovery(&self) {
         let mut state = unpoisoned(&self.state);

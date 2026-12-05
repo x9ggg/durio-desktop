@@ -461,7 +461,13 @@ impl RunManager {
     }
 
     fn drain_pending_resumes(self: &Arc<Self>) {
+        if !self.execution_gate.can_dispatch() {
+            return;
+        }
         loop {
+            if !self.execution_gate.can_dispatch() {
+                return;
+            }
             let next = {
                 let mut qs = unpoisoned(&self.queue);
                 if qs.frozen_for_quit || qs.pending_resumes.is_empty() {
@@ -506,6 +512,9 @@ impl RunManager {
         if self.storage_full.preflight_app_data().is_err() {
             return;
         }
+        if !self.execution_gate.can_dispatch() {
+            return;
+        }
         let status = self.gateway.status().borrow().status.clone();
         if !matches!(status, durio_protocol::app::GatewayStatus::Connected { .. }) {
             return;
@@ -514,7 +523,10 @@ impl RunManager {
         // 同时让后续无关目录 B 的排队项继续被调度（票 173）。
         let mut skipped: HashSet<String> = HashSet::new();
         loop {
-            if !self.supervisors.lifecycle.is_idle_accepting() || self.storage_full.is_active() {
+            if !self.supervisors.lifecycle.is_idle_accepting()
+                || self.storage_full.is_active()
+                || !self.execution_gate.can_dispatch()
+            {
                 return;
             }
             let Some((claimed, scope)) = self.claim_next_schedulable_item(&skipped) else {

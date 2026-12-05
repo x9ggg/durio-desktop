@@ -4,6 +4,7 @@ import type {
   ApprovalView,
   ChangeBatchView,
   ExecutionOccupancy,
+  GatewayStatus,
   ModelRequestView,
   QueuedRunView,
   RunDetail,
@@ -14,6 +15,7 @@ import type {
   VerificationView,
 } from '@durio/protocol';
 import { CLEARED } from '../contentCleanupView.ts';
+import { describeGatewayObservation, type GatewayObservationBanner } from '../gatewayView.ts';
 import { pauseLine } from '../pauseView.ts';
 import { workspaceDirName } from '../projectView.ts';
 import { reconciledNote } from '../recoveryView.ts';
@@ -99,6 +101,8 @@ export type FloatingRunBarModel =
       queuedRuns: QueuedRunView[];
       pendingFollowupCount: number;
       occupancy?: ExecutionOccupancy;
+      /** 失联观测态／唤醒核对中／系统休眠中标签，与 Run 自身的已暂停／已停止严格分列。 */
+      observation?: GatewayObservationBanner | null;
     };
 
 export type VerificationStripModel = {
@@ -370,9 +374,12 @@ export function projectFloatingRunBar(input: {
   queuedRuns?: readonly QueuedRunView[];
   /** 应用全局权威并发占用（单源来自宿主 `execution_occupancy`）。 */
   occupancy?: ExecutionOccupancy;
+  /** 宿主最新观测到的 Gateway 连接／休眠核对状态（票 175）。 */
+  gatewayStatus?: GatewayStatus | null;
 }): FloatingRunBarModel {
   const queuedRuns = [...(input.queuedRuns ?? [])];
   const occupancy = input.occupancy;
+  const observation = describeGatewayObservation(input.gatewayStatus);
   const run = pickRunBarCandidate(input.sessionTurns, input.projectRuns, input.targetWorkspaceId, input.activeDetail);
   if (!run) {
     if (queuedRuns.length === 0) return { visible: false };
@@ -390,6 +397,7 @@ export function projectFloatingRunBar(input: {
       queuedRuns,
       pendingFollowupCount: 0,
       occupancy,
+      observation,
     };
   }
   const hasPendingApproval = hasPendingApprovalInDetail(input.activeDetail, run.id);
@@ -407,6 +415,7 @@ export function projectFloatingRunBar(input: {
     queuedRuns,
     pendingFollowupCount: run.pendingFollowupCount ?? 0,
     occupancy,
+    observation,
   };
 }
 

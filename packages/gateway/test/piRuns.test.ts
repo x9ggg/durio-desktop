@@ -1830,3 +1830,94 @@ test('followUp vs pause handles stale pauseRun and both post-finishTurn race ord
     await host.close();
   }
 });
+
+test('ping returns synchronous pong with sorted runEventHighWater and powerState ignores stale epochs while freezing ACK clock during sleep', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+  const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+  dirs.push(workspaceRoot, providerStateDir);
+  let monoMs = 5_000;
+  const frames: GatewayFrame[] = [];
+  const runs = createPiRuns({
+    host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+    ackLimits: { events: 1000, ms: 5000 },
+    monoNow: () => monoMs,
+  });
+  const send = (frame: GatewayFrame) => {
+    frames.push(frame);
+  };
+
+  try {
+    // Empty idle ping returns empty runEventHighWater.
+    runs.handle({ type: 'ping', seq: 1, sentMonotonicMs: 100, connectionEpoch: 1 }, send);
+    assert.deepEqual(frames.at(-1), {
+      type: 'pong',
+      seq: 1,
+      connectionEpoch: 1,
+      runEventHighWater: [],
+    });
+
+    // Start a held run WITHOUT ACKing its `started` event yet.
+    runs.handle(
+      {
+        type: 'startRun',
+        runId: 'run-hb',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'durio-fake:text-held',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      send,
+    );
+
+    for (let i = 0; i < 100 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    const maxEmittedSeq = frames
+      .filter((f): f is Extract<GatewayFrame, { type: 'runEvent' }> => f.type === 'runEvent' && f.runId === 'run-hb')
+      .reduce((acc, f) => Math.max(acc, f.seq), 0);
+    assert.ok(maxEmittedSeq >= 2, 'run-hb must have emitted started + first output chunk');
+
+    // Ping reports exact high-water seq of the live run.
+    runs.handle({ type: 'ping', seq: 2, sentMonotonicMs: 200, connectionEpoch: 3 }, send);
+    assert.deepEqual(frames.at(-1), {
+      type: 'pong',
+      seq: 2,
+      connectionEpoch: 3,
+      runEventHighWater: [{ runId: 'run-hb', highWaterSeq: maxEmittedSeq }],
+    });
+
+    // Sleep for 60s (> 5s ACK limit), then ignore stale awake (epoch 1 <= 2), then wake with epoch 3.
+    monoMs += 1_000;
+    runs.handle({ type: 'powerState', state: 'sleeping', powerEpoch: 2 }, send);
+    monoMs += 60_000;
+    // Stale powerEpoch <= 2 must be ignored (clock stays frozen!).
+    runs.handle({ type: 'powerState', state: 'awake', powerEpoch: 1 }, send);
+    runs.handle({ type: 'powerState', state: 'awake', powerEpoch: 2 }, send);
+    monoMs += 10_000;
+    runs.handle({ type: 'powerState', state: 'awake', powerEpoch: 3 }, send);
+    // Acknowledge now and release upstream: run must complete without false 5s ACK abort!
+    runs.handle({ type: 'runEventsAcked', runId: 'run-hb', seq: maxEmittedSeq }, send);
+    await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+    await runs.idle();
+
+    const finished = eventsOf(frames).find((e) => e.type === 'finished');
+    assert.deepEqual(finished, {
+      type: 'finished',
+      outcome: { kind: 'completed', text: 'SYNTHETIC_PURE_TEXT_HELD' },
+    });
+  } finally {
+    await fake.close();
+    await host.close();
+  }
+});

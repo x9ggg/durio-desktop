@@ -10,11 +10,13 @@ use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use durio_platform::{
-    ExitCause, GroupStop, Leader, Platform, StopPlan, confirm_owned_group, stop_group,
+    ExitCause, GroupStop, Leader, Platform, ProcessIdentity, StopPlan, confirm_owned_group,
+    stop_group,
 };
 use durio_protocol::app::{GatewayFailure, GatewayStartup, GatewayStatus, GatewayStatusUpdate};
 use durio_protocol::control::{
@@ -23,6 +25,7 @@ use durio_protocol::control::{
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::process::{Child, ChildStderr, ChildStdout};
 use tokio::sync::{mpsc, oneshot, watch};
@@ -30,8 +33,36 @@ use tokio::task::JoinHandle;
 
 use crate::data_area::AppDataArea;
 use crate::diagnostics::RollingLog;
+use crate::execution_gate::{
+    EpochSnapshot, ExecutionGate, HEARTBEAT_INTERVAL, HEARTBEAT_MAX_MISSED, PowerPhase,
+};
 use crate::redact::Redactor;
-use crate::shared::now_millis;
+use crate::shared::{now_millis, unpoisoned};
+
+/// 普通数据／派发帧通道容量（票 175：有界背压，避免无界内存堆积并防止饿死高优控制帧）。
+const NORMAL_OUTGOING_CAPACITY: usize = 1024;
+
+/// Gateway 心跳、观测门禁与宿主核对策略配置（票 175）；默认采用单源常量，测试可注入短心跳周期。
+#[derive(Clone)]
+pub struct GatewayOptions {
+    pub execution_gate: Arc<ExecutionGate>,
+    pub heartbeat_interval: Duration,
+    pub heartbeat_max_missed: u32,
+    /// `true`（`RunManager` 接管帧流时）：失联观测态或唤醒核对态须经宿主核对 `run_event_high_water` 后调用
+    /// [`GatewayLink::confirm_reconciled`] 才恢复 `Connected`；`false`（独立 `Gateway` 测例）收到当前代次 `Pong` 即恢复。
+    pub require_host_reconcile: bool,
+}
+
+impl Default for GatewayOptions {
+    fn default() -> Self {
+        Self {
+            execution_gate: Arc::new(ExecutionGate::new()),
+            heartbeat_interval: HEARTBEAT_INTERVAL,
+            heartbeat_max_missed: HEARTBEAT_MAX_MISSED,
+            require_host_reconcile: false,
+        }
+    }
+}
 
 const STARTUP_RETRY_DELAYS: &[Duration] = &[
     Duration::from_secs(1),
@@ -148,7 +179,7 @@ fn bundle_contents(executable: &Path) -> Option<&Path> {
 pub struct Gateway {
     status: watch::Receiver<GatewayStatusUpdate>,
     startup: watch::Receiver<Option<GatewayStartup>>,
-    outgoing: mpsc::UnboundedSender<HostFrame>,
+    link: GatewayLink,
     frames: std::sync::Mutex<Option<mpsc::UnboundedReceiver<GatewayFrame>>>,
     tool_reads: std::sync::Mutex<Option<mpsc::UnboundedReceiver<ToolOutputRead>>>,
     shutdown: oneshot::Sender<()>,
@@ -189,48 +220,271 @@ impl GatewayShutdown {
     }
 }
 
-/// 向已连接的 Gateway 发帧的句柄。
+/// 普通通道出站帧：携带入队时的代次，写出前由 writer 核对是否过时（票 175）。
+struct NormalOutbound {
+    frame: HostFrame,
+    enforce_epoch: bool,
+    disconnect_epoch: u64,
+    power_epoch: u64,
+}
+
+/// 活控制连接对应的 Gateway 实例元信息（用于观测态与 `Connected` 之间无损切换）。
+#[derive(Clone)]
+struct LiveGatewayInfo {
+    gateway_instance_id: String,
+    pid: u32,
+    protocol_version: u32,
+    node_version: String,
+    capabilities: Capabilities,
+}
+
+impl LiveGatewayInfo {
+    fn from_connected(status: &GatewayStatus) -> Option<Self> {
+        let GatewayStatus::Connected {
+            gateway_instance_id,
+            pid,
+            protocol_version,
+            node_version,
+            capabilities,
+        } = status
+        else {
+            return None;
+        };
+        Some(Self {
+            gateway_instance_id: gateway_instance_id.clone(),
+            pid: *pid,
+            protocol_version: *protocol_version,
+            node_version: node_version.clone(),
+            capabilities: capabilities.clone(),
+        })
+    }
+
+    fn status_for(&self, snap: &EpochSnapshot, missed_heartbeats: u32) -> GatewayStatus {
+        match snap.power_phase {
+            PowerPhase::Sleeping => GatewayStatus::Sleeping {
+                gateway_instance_id: self.gateway_instance_id.clone(),
+                pid: self.pid,
+                protocol_version: self.protocol_version,
+                node_version: self.node_version.clone(),
+                capabilities: self.capabilities.clone(),
+                power_epoch: snap.power_epoch,
+            },
+            PowerPhase::Rechecking => GatewayStatus::Rechecking {
+                gateway_instance_id: self.gateway_instance_id.clone(),
+                pid: self.pid,
+                protocol_version: self.protocol_version,
+                node_version: self.node_version.clone(),
+                capabilities: self.capabilities.clone(),
+                power_epoch: snap.power_epoch,
+                connection_epoch: snap.connection_epoch,
+                detail: snap
+                    .detail
+                    .clone()
+                    .unwrap_or_else(|| "唤醒核对中，正在核验连接、进程与授权".into()),
+            },
+            PowerPhase::Awake if !snap.gateway_healthy => GatewayStatus::ObservingDisconnected {
+                gateway_instance_id: self.gateway_instance_id.clone(),
+                pid: self.pid,
+                protocol_version: self.protocol_version,
+                node_version: self.node_version.clone(),
+                capabilities: self.capabilities.clone(),
+                connection_epoch: snap.connection_epoch,
+                missed_heartbeats,
+                detail: snap
+                    .detail
+                    .clone()
+                    .unwrap_or_else(|| "Gateway 连续心跳未应答，进入失联观测态".into()),
+            },
+            PowerPhase::Awake => GatewayStatus::Connected {
+                gateway_instance_id: self.gateway_instance_id.clone(),
+                pid: self.pid,
+                protocol_version: self.protocol_version,
+                node_version: self.node_version.clone(),
+                capabilities: self.capabilities.clone(),
+            },
+        }
+    }
+}
+
+/// 判断状态是否对应仍开启的活控制 socket（非 EOF／退出／失败）。
+pub fn is_live_socket(status: &GatewayStatus) -> bool {
+    matches!(
+        status,
+        GatewayStatus::Connected { .. }
+            | GatewayStatus::ObservingDisconnected { .. }
+            | GatewayStatus::Sleeping { .. }
+            | GatewayStatus::Rechecking { .. }
+    )
+}
+
+fn is_high_priority_frame(frame: &HostFrame) -> bool {
+    matches!(
+        frame,
+        HostFrame::Ping { .. }
+            | HostFrame::PowerState { .. }
+            | HostFrame::PauseRun { .. }
+            | HostFrame::AbortRun { .. }
+    )
+}
+
+fn is_dispatch_frame(frame: &HostFrame) -> bool {
+    matches!(
+        frame,
+        HostFrame::StartRun { .. } | HostFrame::ResumeRun { .. } | HostFrame::FollowUp { .. }
+    )
+}
+
+/// 向已连接的 Gateway 发帧的句柄（高优控制／心跳通道与有界普通通道分离，票 175）。
 #[derive(Clone)]
 pub struct GatewayLink {
-    outgoing: mpsc::UnboundedSender<HostFrame>,
+    high_outgoing: mpsc::UnboundedSender<HostFrame>,
+    normal_outgoing: mpsc::Sender<NormalOutbound>,
     status: watch::Receiver<GatewayStatusUpdate>,
+    execution_gate: Arc<ExecutionGate>,
+    reconcile_acks: mpsc::UnboundedSender<u64>,
+    probe_pings: mpsc::UnboundedSender<u64>,
+    live_identity: Arc<Mutex<Option<ProcessIdentity>>>,
+    #[cfg_attr(not(test), allow(dead_code))]
+    dropped_stale: Arc<AtomicU64>,
 }
 
 impl GatewayLink {
-    /// 只在宿主观测到已连接时发送；否则返回原因。
+    /// 按优先级路由发帧：
+    /// - 高优控制／心跳帧（`Ping`/`PowerState`/`PauseRun`/`AbortRun`）只要 socket 存活即放行并优先写出；
+    /// - 新派发帧（`StartRun`/`ResumeRun`/`FollowUp`）要求连接健康且处于 `Awake`，并携带代次供 writer 二次核对；
+    /// - 事件确认与工具回复（`RunEventsAcked`/`ToolExecFinished`）在活 socket 上经普通通道发送。
     pub fn send(&self, frame: HostFrame) -> Result<(), String> {
-        if !matches!(self.status.borrow().status, GatewayStatus::Connected { .. }) {
+        let current = self.status.borrow().status.clone();
+        if !is_live_socket(&current) {
             return Err("Gateway 未连接".into());
         }
-        self.outgoing
-            .send(frame)
-            .map_err(|_| "Gateway 控制通道已关闭".into())
+        if is_high_priority_frame(&frame) {
+            return self
+                .high_outgoing
+                .send(frame)
+                .map_err(|_| "Gateway 控制通道已关闭".into());
+        }
+        let enforce_epoch = is_dispatch_frame(&frame);
+        let snap = self.execution_gate.snapshot();
+        if enforce_epoch
+            && (!snap.can_dispatch() || !matches!(current, GatewayStatus::Connected { .. }))
+        {
+            return Err(snap
+                .blocking_reason()
+                .unwrap_or_else(|| "Gateway 当前处于失联观测或休眠核对态，暂停派发".into()));
+        }
+        self.normal_outgoing
+            .try_send(NormalOutbound {
+                frame,
+                enforce_epoch,
+                disconnect_epoch: snap.disconnect_epoch,
+                power_epoch: snap.power_epoch,
+            })
+            .map_err(|err| match err {
+                mpsc::error::TrySendError::Full(_) => {
+                    "Gateway 普通通道写背压已满，请稍后重试".into()
+                }
+                mpsc::error::TrySendError::Closed(_) => "Gateway 控制通道已关闭".into(),
+            })
     }
 
     pub fn status(&self) -> watch::Receiver<GatewayStatusUpdate> {
         self.status.clone()
     }
+
+    pub fn execution_gate(&self) -> &Arc<ExecutionGate> {
+        &self.execution_gate
+    }
+
+    /// 宿主核对 `run_event_high_water` 通过后，按匹配 `connection_epoch` 解除失联观测态。
+    pub fn confirm_reconciled(&self, connection_epoch: u64) {
+        let _ = self.execution_gate.on_gateway_reconciled(connection_epoch);
+        let _ = self.reconcile_acks.send(connection_epoch);
+    }
+
+    /// 请求立即在当前 `connection_epoch` 下向 Gateway 发送一次高优 `Ping`（用于唤醒核对）。
+    pub fn request_probe_ping(&self, connection_epoch: u64) {
+        let _ = self.probe_pings.send(connection_epoch);
+    }
+
+    /// 当前活 Gateway 进程的 OS 身份 `(pid, started_micros)`；未连接时为 None。
+    pub fn live_process_identity(&self) -> Option<ProcessIdentity> {
+        *unpoisoned(&self.live_identity)
+    }
+
+    /// 因旧代次被 writer 拦截丢弃的派发帧计数（供自动化测试核对）。
+    #[cfg(test)]
+    pub fn dropped_stale_count(&self) -> u64 {
+        self.dropped_stale.load(Ordering::SeqCst)
+    }
+
+    /// 测试接缝：绕过入口拦截直接把携带指定代次的派发帧排入普通发送队列，验证 writer 侧旧代次拒发。
+    #[cfg(test)]
+    pub fn enqueue_stale_dispatch_for_test(
+        &self,
+        frame: HostFrame,
+        disconnect_epoch: u64,
+        power_epoch: u64,
+    ) -> Result<(), String> {
+        self.normal_outgoing
+            .try_send(NormalOutbound {
+                frame,
+                enforce_epoch: true,
+                disconnect_epoch,
+                power_epoch,
+            })
+            .map_err(|e| format!("无法排入测试派发帧：{e}"))
+    }
 }
 
 impl Gateway {
-    /// 在当前 Tokio 运行时上拉起 Gateway 并开始监督。
+    /// 在当前 Tokio 运行时上拉起 Gateway 并开始监督（默认单源心跳常量）。
+    #[cfg(test)]
     pub fn start(launch: GatewayLaunch) -> Self {
+        Self::start_with_options(launch, GatewayOptions::default())
+    }
+
+    /// 使用指定的执行门禁、心跳周期与核对策略拉起 Gateway（票 175）。
+    pub fn start_with_options(launch: GatewayLaunch, options: GatewayOptions) -> Self {
         let (status_tx, status) = watch::channel(GatewayStatusUpdate {
             revision: 0,
             status: GatewayStatus::Starting,
         });
         let (shutdown, shutdown_rx) = oneshot::channel();
         let (startup_tx, startup) = watch::channel(None);
-        let (outgoing, outgoing_rx) = mpsc::unbounded_channel();
+        let (high_tx, high_rx) = mpsc::unbounded_channel();
+        let (normal_tx, normal_rx) = mpsc::channel(NORMAL_OUTGOING_CAPACITY);
         let (frames_tx, frames) = mpsc::unbounded_channel();
         let (reads_tx, tool_reads) = mpsc::unbounded_channel();
+        let (reconcile_tx, reconcile_rx) = mpsc::unbounded_channel();
+        let (probe_tx, probe_rx) = mpsc::unbounded_channel();
+        let live_identity = Arc::new(Mutex::new(None));
+        let dropped_stale = Arc::new(AtomicU64::new(0));
+        let link = GatewayLink {
+            high_outgoing: high_tx,
+            normal_outgoing: normal_tx,
+            status: status.clone(),
+            execution_gate: options.execution_gate.clone(),
+            reconcile_acks: reconcile_tx,
+            probe_pings: probe_tx,
+            live_identity: live_identity.clone(),
+            dropped_stale: dropped_stale.clone(),
+        };
         let channel = Channel {
-            outgoing: outgoing_rx,
+            outbound: Some(OutboundReceivers {
+                high: high_rx,
+                normal: normal_rx,
+            }),
             frames: frames_tx,
             tool_reads: reads_tx,
+            reconcile_acks: reconcile_rx,
+            probe_pings: probe_rx,
+            live_identity,
+            dropped_stale,
         };
         let task = tokio::spawn(supervise(
             launch,
+            options,
             status_tx,
             startup_tx,
             shutdown_rx,
@@ -239,7 +493,7 @@ impl Gateway {
         Self {
             status,
             startup,
-            outgoing,
+            link,
             frames: std::sync::Mutex::new(Some(frames)),
             tool_reads: std::sync::Mutex::new(Some(tool_reads)),
             shutdown,
@@ -267,10 +521,7 @@ impl Gateway {
     }
 
     pub fn link(&self) -> GatewayLink {
-        GatewayLink {
-            outgoing: self.outgoing.clone(),
-            status: self.status.clone(),
-        }
+        self.link.clone()
     }
 
     /// Gateway 发给宿主的帧（握手之后）；只能取一次。
@@ -294,11 +545,38 @@ impl Gateway {
     }
 }
 
-/// 握手后控制通道的两个方向，以及同一 socket 上的读取请求。
+struct OutboundReceivers {
+    high: mpsc::UnboundedReceiver<HostFrame>,
+    normal: mpsc::Receiver<NormalOutbound>,
+}
+
+impl OutboundReceivers {
+    fn drain(&mut self) {
+        while self.high.try_recv().is_ok() {}
+        while self.normal.try_recv().is_ok() {}
+    }
+}
+
+/// 握手后控制通道的两个方向，以及同一 socket 上的读取请求与核对信号。
 struct Channel {
-    outgoing: mpsc::UnboundedReceiver<HostFrame>,
+    outbound: Option<OutboundReceivers>,
     frames: mpsc::UnboundedSender<GatewayFrame>,
     tool_reads: mpsc::UnboundedSender<ToolOutputRead>,
+    reconcile_acks: mpsc::UnboundedReceiver<u64>,
+    probe_pings: mpsc::UnboundedReceiver<u64>,
+    live_identity: Arc<Mutex<Option<ProcessIdentity>>>,
+    #[cfg_attr(not(test), allow(dead_code))]
+    dropped_stale: Arc<AtomicU64>,
+}
+
+impl Channel {
+    fn drain_stale(&mut self) {
+        if let Some(outbound) = self.outbound.as_mut() {
+            outbound.drain();
+        }
+        while self.reconcile_acks.try_recv().is_ok() {}
+        while self.probe_pings.try_recv().is_ok() {}
+    }
 }
 
 /// Gateway 打开的一次工具输出读取（协议版本与实例身份已核对），连同该连接。宿主核对归属后以
@@ -313,6 +591,7 @@ pub struct ToolOutputRead {
 
 async fn supervise(
     launch: GatewayLaunch,
+    options: GatewayOptions,
     status: watch::Sender<GatewayStatusUpdate>,
     startup_report: watch::Sender<Option<GatewayStartup>>,
     mut shutdown: oneshot::Receiver<()>,
@@ -342,6 +621,7 @@ async fn supervise(
         let outcome_index = report.outcomes.len();
         let ended = launch_once(
             &launch,
+            &options,
             &|next| startup.publish(next, &publish),
             &mut shutdown,
             &mut channel,
@@ -370,8 +650,8 @@ async fn supervise(
             () = tokio::time::sleep(delay) => {}
             _ = &mut shutdown => return stopped(report),
         }
-        // 发给上一个实例而没写出去的帧不交给新实例：新实例不认识它们（原执行已随上一个实例结束）。
-        while channel.outgoing.try_recv().is_ok() {}
+        // 发给上一个实例而没写出去的高低优帧与探针均清空，不交给新实例（原执行已随上一个实例结束）。
+        channel.drain_stale();
         publish(GatewayStatus::Starting);
     }
 }
@@ -505,13 +785,13 @@ fn prepare(
 /// 写不进去之后，把连接里余下的帧读完交给宿主：读到结尾、不合协议的帧或 [`EXIT_AFTER_CLOSE`] 内没有新内容为止。
 async fn read_rest<R: tokio::io::AsyncBufRead + Unpin>(
     lines: &mut tokio::io::Lines<R>,
-    channel: &Channel,
+    frames: &mpsc::UnboundedSender<GatewayFrame>,
 ) {
     while let Ok(Ok(Some(line))) = tokio::time::timeout(EXIT_AFTER_CLOSE, lines.next_line()).await {
         match serde_json::from_str::<GatewayFrame>(&line) {
             Ok(GatewayFrame::Hello { .. } | GatewayFrame::ReadToolOutput { .. }) | Err(_) => return,
             Ok(frame) => {
-                let _ = channel.frames.send(frame);
+                let _ = frames.send(frame);
             }
         }
     }
@@ -533,6 +813,7 @@ enum Ended {
 /// 一次拉起：建 socket、拉起、握手、服务控制通道，直到断开、失败或收束要求；返回前收束本次的进程组。
 async fn launch_once(
     launch: &GatewayLaunch,
+    options: &GatewayOptions,
     publish: &impl Fn(GatewayStatus),
     shutdown: &mut oneshot::Receiver<()>,
     channel: &mut Channel,
@@ -550,32 +831,48 @@ async fn launch_once(
         Ok(prepared) => prepared,
         Err(failure) => return failed(failure),
     };
+    let identity = platform
+        .running_process(pid)
+        .ok()
+        .flatten()
+        .map(|p| p.identity);
     let instance_id = peer.instance_id.clone();
     let reader_instance = peer.instance_id.clone();
     let mut collected = None;
 
     let handshake =
         tokio::time::timeout(launch.handshake_timeout, handshake(&socket.listener, peer));
-    let (connection, mut ended) = tokio::select! {
+    let (connection, live_info, mut ended) = tokio::select! {
         result = handshake => {
             let (next, connection) = handshake_outcome(result, launch.handshake_timeout, instance_id, pid);
+            let live_info = LiveGatewayInfo::from_connected(&next);
             let ended = match &next {
                 GatewayStatus::Failed { failure } => Ended::Failed(failure.clone()),
                 _ => Ended::Shutdown,
             };
-            publish(next);
-            (connection, ended)
+            if live_info.is_some() {
+                *unpoisoned(&channel.live_identity) = identity;
+                let snap = options.execution_gate.on_gateway_connected();
+                let initial = live_info
+                    .as_ref()
+                    .map(|info| info.status_for(&snap, 0))
+                    .unwrap_or(next);
+                publish(initial);
+            } else {
+                publish(next);
+            }
+            (connection, live_info, ended)
         }
         exit = observe_child_exit(&platform, pid) => {
             let (collection, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
             collected = Some(collection);
             let exit = describe_exit(&platform, exit);
-            (None, failed(GatewayFailure::ExitedBeforeHandshake { exit }))
+            (None, None, failed(GatewayFailure::ExitedBeforeHandshake { exit }))
         }
-        _ = &mut *shutdown => (None, Ended::Shutdown),
+        _ = &mut *shutdown => (None, None, Ended::Shutdown),
     };
 
-    if let Some(connection) = connection {
+    if let (Some(connection), Some(live_info)) = (connection, live_info) {
         let reads = serve_tool_reads(
             &socket.listener,
             &reader_instance,
@@ -588,10 +885,11 @@ async fn launch_once(
             Ended::Disconnected(detail)
         };
         let closed = tokio::select! {
-            detail = serve_channel(connection, channel) => Some(detail),
+            detail = serve_channel(connection, live_info, options, publish, channel) => Some(detail),
             _ = &mut *shutdown => None,
             () = reads => None,
         };
+        *unpoisoned(&channel.live_identity) = None;
         ended = match closed {
             // 通道关闭往往是进程退出的结果：稍等它的退出状态，原因写成实际的退出。
             Some(detail) => {
@@ -613,6 +911,7 @@ async fn launch_once(
             None => Ended::Shutdown,
         };
     }
+    *unpoisoned(&channel.live_identity) = None;
     // 控制连接已结束（或从未建立）：不再接受任何连接，移除 socket 文件。
     drop(socket);
 
@@ -854,37 +1153,381 @@ fn describe_serde_error(error: &serde_json::Error, expected: &str) -> String {
     format!("{kind}，第 {} 列", error.column())
 }
 
-/// 握手后的控制通道：把宿主的帧写给 Gateway，把 Gateway 的帧交给宿主。返回通道结束的原因。
-/// Gateway 发来不合协议的帧（包括再次发 Hello）时关闭通道。
-async fn serve_channel(connection: Connection, channel: &mut Channel) -> String {
-    let (read, mut write) = tokio::io::split(connection);
-    let mut lines = BufReader::new(read).lines();
+/// 在 `serve_channel` 因退出被 drop 时确保读写子任务立即取消，不泄漏后台任务。
+struct ChannelCancelGuard {
+    cancel: watch::Sender<bool>,
+    reader: tokio::task::AbortHandle,
+    writer: tokio::task::AbortHandle,
+}
+
+impl Drop for ChannelCancelGuard {
+    fn drop(&mut self) {
+        self.cancel.send_replace(true);
+        self.reader.abort();
+        self.writer.abort();
+    }
+}
+
+/// Gateway 独立写任务：高优控制帧 > 合并单槽 Ping > 有界普通帧（写前按代次拦截旧派发，票 175）。
+async fn run_gateway_writer(
+    mut write: OwnedWriteHalf,
+    mut outbound: OutboundReceivers,
+    mut ping_rx: watch::Receiver<Option<HostFrame>>,
+    gate: Arc<ExecutionGate>,
+    dropped_stale: Arc<AtomicU64>,
+    mut cancel: watch::Receiver<bool>,
+) -> (OutboundReceivers, Option<String>) {
+    loop {
+        let Some(frame) = next_writer_frame(
+            &mut outbound,
+            &mut ping_rx,
+            &gate,
+            &dropped_stale,
+            &mut cancel,
+        )
+        .await
+        else {
+            return (outbound, None);
+        };
+        let line = frame_line(&frame);
+        let written = tokio::select! {
+            biased;
+            _ = cancel.wait_for(|c| *c) => return (outbound, None),
+            res = write.write_all(&line) => res,
+        };
+        if let Err(e) = written {
+            return (outbound, Some(format!("向 Gateway 写入失败：{e}")));
+        }
+    }
+}
+
+async fn next_writer_frame(
+    outbound: &mut OutboundReceivers,
+    ping_rx: &mut watch::Receiver<Option<HostFrame>>,
+    gate: &ExecutionGate,
+    dropped_stale: &AtomicU64,
+    cancel: &mut watch::Receiver<bool>,
+) -> Option<HostFrame> {
     loop {
         tokio::select! {
-            line = lines.next_line() => {
-                let line = match line {
-                    Ok(Some(line)) => line,
-                    Ok(None) => return "控制通道已关闭".into(),
-                    Err(e) => return format!("控制通道读取失败：{e}"),
-                };
-                match serde_json::from_str::<GatewayFrame>(&line) {
-                    Ok(GatewayFrame::Hello { .. }) => return "Gateway 发来不合协议的帧：握手后再次发送 Hello".into(),
-                    Ok(GatewayFrame::ReadToolOutput { .. }) => return "Gateway 发来不合协议的帧：读取请求只能作为读取连接的首帧".into(),
-                    Ok(frame) => { let _ = channel.frames.send(frame); }
-                    Err(e) => return format!("Gateway 发来不合协议的帧：{}", describe_serde_error(&e, "Gateway 帧")),
+            biased;
+            _ = cancel.wait_for(|c| *c) => return None,
+            Some(frame) = outbound.high.recv() => return Some(frame),
+            Ok(()) = ping_rx.changed() => {
+                let Some(frame) = ping_rx.borrow_and_update().clone() else { continue };
+                if let HostFrame::Ping { connection_epoch, .. } = &frame
+                    && *connection_epoch < gate.snapshot().connection_epoch
+                {
+                    continue;
                 }
+                return Some(frame);
             }
-            Some(frame) = channel.outgoing.recv() => {
-                let mut line = serde_json::to_vec(&frame).expect("协议帧可序列化");
-                line.push(b'\n');
-                if let Err(e) = write.write_all(&line).await {
-                    // Gateway 关闭了连接：它在关闭前写出、还在 socket 里的帧照样交给宿主（票 72）。
-                    read_rest(&mut lines, channel).await;
-                    return format!("向 Gateway 写入失败：{e}");
+            Some(normal) = outbound.normal.recv() => {
+                if normal.enforce_epoch && is_stale_normal_dispatch(&normal, &gate.snapshot()) {
+                    dropped_stale.fetch_add(1, Ordering::SeqCst);
+                    continue;
+                }
+                return Some(normal.frame);
+            }
+            else => return None,
+        }
+    }
+}
+
+fn is_stale_normal_dispatch(normal: &NormalOutbound, snap: &EpochSnapshot) -> bool {
+    !snap.can_dispatch()
+        || normal.disconnect_epoch != snap.disconnect_epoch
+        || normal.power_epoch != snap.power_epoch
+}
+
+/// Gateway 独立读任务：永远不被写阻塞拖死；writer 失败触发取消时仍会 `read_rest` 排空对端关闭前写出的帧。
+async fn run_gateway_reader(
+    leftover: Vec<u8>,
+    read: OwnedReadHalf,
+    frames: mpsc::UnboundedSender<GatewayFrame>,
+    pongs: mpsc::UnboundedSender<(u64, u64)>,
+    forward_pong: bool,
+    mut drain_on_write_error: watch::Receiver<bool>,
+) -> String {
+    let chained = std::io::Cursor::new(leftover).chain(read);
+    let mut lines = BufReader::new(chained).lines();
+    let mut drained = false;
+    let reason = loop {
+        tokio::select! {
+            biased;
+            Ok(_) = drain_on_write_error.wait_for(|v| *v) => {
+                drained = true;
+                break "写入失败后已排空余下帧".into();
+            }
+            line = lines.next_line() => {
+                match decode_gateway_line(line) {
+                    Ok(GatewayFrame::Pong { seq, connection_epoch, run_event_high_water }) => {
+                        if forward_pong {
+                            let _ = frames.send(GatewayFrame::Pong {
+                                seq,
+                                connection_epoch,
+                                run_event_high_water,
+                            });
+                        }
+                        let _ = pongs.send((seq, connection_epoch));
+                    }
+                    Ok(frame) => {
+                        let _ = frames.send(frame);
+                    }
+                    Err(reason) => break reason,
                 }
             }
         }
+    };
+    if drained {
+        read_rest(&mut lines, &frames).await;
     }
+    reason
+}
+
+fn decode_gateway_line(line: std::io::Result<Option<String>>) -> Result<GatewayFrame, String> {
+    let line = match line {
+        Ok(Some(line)) => line,
+        Ok(None) => return Err("控制通道已关闭".into()),
+        Err(e) => return Err(format!("控制通道读取失败：{e}")),
+    };
+    match serde_json::from_str::<GatewayFrame>(&line) {
+        Ok(GatewayFrame::Hello { .. }) => {
+            Err("Gateway 发来不合协议的帧：握手后再次发送 Hello".into())
+        }
+        Ok(GatewayFrame::ReadToolOutput { .. }) => {
+            Err("Gateway 发来不合协议的帧：读取请求只能作为读取连接的首帧".into())
+        }
+        Ok(frame) => Ok(frame),
+        Err(e) => Err(format!(
+            "Gateway 发来不合协议的帧：{}",
+            describe_serde_error(&e, "Gateway 帧")
+        )),
+    }
+}
+
+struct HeartbeatState {
+    ping_seq: u64,
+    awaiting_pong: Option<(u64, u64)>,
+    missed: u32,
+    observing_disconnected: bool,
+    last_published: GatewayStatus,
+}
+
+impl HeartbeatState {
+    fn new(initial: GatewayStatus) -> Self {
+        Self {
+            ping_seq: 0,
+            awaiting_pong: None,
+            missed: 0,
+            observing_disconnected: matches!(initial, GatewayStatus::ObservingDisconnected { .. }),
+            last_published: initial,
+        }
+    }
+
+    fn send_ping(
+        &mut self,
+        gate: &ExecutionGate,
+        connection_epoch: u64,
+        ping_tx: &watch::Sender<Option<HostFrame>>,
+    ) {
+        self.ping_seq = self.ping_seq.saturating_add(1);
+        let seq = self.ping_seq;
+        self.awaiting_pong = Some((seq, connection_epoch));
+        ping_tx.send_replace(Some(HostFrame::Ping {
+            seq,
+            sent_monotonic_ms: gate.monotonic_ms(),
+            connection_epoch,
+        }));
+    }
+
+    fn sync_status(
+        &mut self,
+        live: &LiveGatewayInfo,
+        snap: &EpochSnapshot,
+        publish: &impl Fn(GatewayStatus),
+    ) {
+        let next = live.status_for(snap, self.missed);
+        if next != self.last_published {
+            self.last_published = next.clone();
+            publish(next);
+        }
+    }
+
+    fn on_tick(
+        &mut self,
+        live: &LiveGatewayInfo,
+        options: &GatewayOptions,
+        ping_tx: &watch::Sender<Option<HostFrame>>,
+        publish: &impl Fn(GatewayStatus),
+    ) {
+        let snap = options.execution_gate.snapshot();
+        if snap.power_phase != PowerPhase::Awake {
+            return;
+        }
+        if self.awaiting_pong.is_some() {
+            self.missed = self.missed.saturating_add(1);
+            if self.missed >= options.heartbeat_max_missed && !self.observing_disconnected {
+                self.observing_disconnected = true;
+                let detail = format!("Gateway 连续 {} 次心跳未应答，进入失联观测态", self.missed);
+                let next_snap = options.execution_gate.on_gateway_heartbeat_missed(detail);
+                self.sync_status(live, &next_snap, publish);
+            }
+        }
+        let current_epoch = options.execution_gate.snapshot().connection_epoch;
+        self.send_ping(&options.execution_gate, current_epoch, ping_tx);
+    }
+
+    fn on_pong(
+        &mut self,
+        connection_epoch: u64,
+        live: &LiveGatewayInfo,
+        options: &GatewayOptions,
+        publish: &impl Fn(GatewayStatus),
+    ) {
+        let snap = options.execution_gate.snapshot();
+        if connection_epoch != snap.connection_epoch {
+            return;
+        }
+        self.missed = 0;
+        self.awaiting_pong = None;
+        if self.observing_disconnected
+            && !options.require_host_reconcile
+            && let Some(next_snap) = options
+                .execution_gate
+                .on_gateway_reconciled(connection_epoch)
+        {
+            self.observing_disconnected = false;
+            self.sync_status(live, &next_snap, publish);
+        }
+    }
+
+    fn on_gate_change(
+        &mut self,
+        snap: &EpochSnapshot,
+        live: &LiveGatewayInfo,
+        gate: &ExecutionGate,
+        ping_tx: &watch::Sender<Option<HostFrame>>,
+        publish: &impl Fn(GatewayStatus),
+    ) {
+        match snap.power_phase {
+            PowerPhase::Sleeping => {
+                self.missed = 0;
+                self.awaiting_pong = None;
+            }
+            PowerPhase::Rechecking => {
+                self.missed = 0;
+                self.send_ping(gate, snap.connection_epoch, ping_tx);
+            }
+            PowerPhase::Awake => {
+                self.observing_disconnected = !snap.gateway_healthy;
+                if snap.gateway_healthy {
+                    self.missed = 0;
+                    self.awaiting_pong = None;
+                } else {
+                    self.send_ping(gate, snap.connection_epoch, ping_tx);
+                }
+            }
+        }
+        self.sync_status(live, snap, publish);
+    }
+}
+
+/// 握手后的控制通道（票 175）：拆分独立读任务、高优优先写任务与单向心跳观测器。
+/// 仅在真实 EOF、写错误或协议错误时退出；连续心跳超时转 `ObservingDisconnected` 观测态而不关连接。
+async fn serve_channel(
+    connection: Connection,
+    live: LiveGatewayInfo,
+    options: &GatewayOptions,
+    publish: &impl Fn(GatewayStatus),
+    channel: &mut Channel,
+) -> String {
+    let leftover = connection.buffer().to_vec();
+    let (read_half, write_half) = connection.into_inner().into_split();
+    let outbound = channel
+        .outbound
+        .take()
+        .expect("出站接收端仅在活跃控制通道期间借出");
+    let (ping_tx, ping_rx) = watch::channel(None);
+    let (pongs_tx, mut pongs_rx) = mpsc::unbounded_channel::<(u64, u64)>();
+    let (writer_cancel_tx, writer_cancel_rx) = watch::channel(false);
+    let (reader_drain_tx, reader_drain_rx) = watch::channel(false);
+
+    let mut reader = tokio::spawn(run_gateway_reader(
+        leftover,
+        read_half,
+        channel.frames.clone(),
+        pongs_tx,
+        options.require_host_reconcile,
+        reader_drain_rx,
+    ));
+    let mut writer = tokio::spawn(run_gateway_writer(
+        write_half,
+        outbound,
+        ping_rx,
+        options.execution_gate.clone(),
+        channel.dropped_stale.clone(),
+        writer_cancel_rx,
+    ));
+    let guard = ChannelCancelGuard {
+        cancel: writer_cancel_tx.clone(),
+        reader: reader.abort_handle(),
+        writer: writer.abort_handle(),
+    };
+
+    let initial_snap = options.execution_gate.snapshot();
+    let mut hb = HeartbeatState::new(live.status_for(&initial_snap, 0));
+    let mut gate_rx = options.execution_gate.subscribe();
+    let first_tick = tokio::time::Instant::now() + options.heartbeat_interval;
+    let mut ticker = tokio::time::interval_at(first_tick, options.heartbeat_interval);
+    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+    let reason = loop {
+        tokio::select! {
+            reader_res = &mut reader => {
+                writer_cancel_tx.send_replace(true);
+                if let Ok((returned, _)) = writer.await {
+                    channel.outbound = Some(returned);
+                }
+                break reader_res.unwrap_or_else(|e| format!("Gateway 读取任务异常结束：{e}"));
+            }
+            writer_res = &mut writer => {
+                reader_drain_tx.send_replace(true);
+                let _ = reader.await;
+                break match writer_res {
+                    Ok((returned, err)) => {
+                        channel.outbound = Some(returned);
+                        err.unwrap_or_else(|| "Gateway 写通道已关闭".into())
+                    }
+                    Err(e) => format!("Gateway 写入任务异常结束：{e}"),
+                };
+            }
+            Some((_, epoch)) = pongs_rx.recv() => {
+                hb.on_pong(epoch, &live, options, publish);
+            }
+            Some(epoch) = channel.reconcile_acks.recv() => {
+                let snap = options.execution_gate.snapshot();
+                if snap.connection_epoch == epoch && snap.gateway_healthy {
+                    hb.observing_disconnected = false;
+                    hb.missed = 0;
+                    hb.awaiting_pong = None;
+                    hb.sync_status(&live, &snap, publish);
+                }
+            }
+            Some(epoch) = channel.probe_pings.recv() => {
+                hb.send_ping(&options.execution_gate, epoch, &ping_tx);
+            }
+            Ok(()) = gate_rx.changed() => {
+                let snap = gate_rx.borrow_and_update().clone();
+                hb.on_gate_change(&snap, &live, &options.execution_gate, &ping_tx, publish);
+            }
+            _ = ticker.tick() => {
+                hb.on_tick(&live, options, &ping_tx, publish);
+            }
+        }
+    };
+    std::mem::forget(guard);
+    reason
 }
 
 /// 读取连接首帧的等待上限。
@@ -3326,13 +3969,8 @@ mod tests {
         );
         let mut lines = BufReader::new(input.as_bytes()).lines();
         let (frames_tx, mut frames) = mpsc::unbounded_channel();
-        let channel = Channel {
-            outgoing: mpsc::unbounded_channel().1,
-            frames: frames_tx,
-            tool_reads: mpsc::unbounded_channel().0,
-        };
 
-        read_rest(&mut lines, &channel).await;
+        read_rest(&mut lines, &frames_tx).await;
 
         let mut seqs = Vec::new();
         while let Ok(GatewayFrame::RunEvent { seq, .. }) = frames.try_recv() {
@@ -3387,6 +4025,221 @@ mod tests {
         assert!(
             !fx.area.root().join("providers").exists(),
             "empty legacy providers/ removed"
+        );
+        gateway.shutdown().await;
+    }
+
+    struct SigContGuard(u32);
+    impl Drop for SigContGuard {
+        fn drop(&mut self) {
+            unsafe {
+                libc::kill(self.0 as libc::pid_t, libc::SIGCONT);
+            }
+        }
+    }
+
+    /// 票 175：向真实 Gateway 发送 `SIGSTOP` 冻结进程：
+    /// 1. 连续 3 次心跳未应答进入 `ObservingDisconnected`（不走 EOF 崩溃/重启，进程 PID 不变）；
+    /// 2. 失联期间阻断新派发，且预堆积的旧代次派发帧在 `SIGCONT` 恢复后被 writer 拦截丢弃不误执行；
+    /// 3. `SIGCONT` 后经匹配 `connection_epoch` 的 `Pong` 恢复 `Connected`。
+    #[tokio::test]
+    async fn sigstop_gateway_enters_observing_disconnected_drops_stale_dispatch_and_recovers_on_sigcont()
+     {
+        let fx = fixture();
+        let seen_dispatches = fx.area.root().join("seen-dispatches.log");
+        let script = format!(
+            r#"
+const fs = require('node:fs');
+const s = hello({{}});
+let buf = '';
+s.on('data', chunk => {{
+  buf += chunk.toString('utf8');
+  for (;;) {{
+    const nl = buf.indexOf('\n');
+    if (nl < 0) break;
+    const line = buf.slice(0, nl);
+    buf = buf.slice(nl + 1);
+    if (!line) continue;
+    const msg = JSON.parse(line);
+    if (msg.type === 'ping') {{
+      s.write(JSON.stringify({{ type: 'pong', seq: msg.seq, connectionEpoch: msg.connectionEpoch, runEventHighWater: [] }}) + '\n');
+    }} else if (msg.type === 'startRun' || msg.type === 'followUp') {{
+      fs.appendFileSync({:?}, msg.type + ':' + msg.runId + '\n');
+    }}
+  }}
+}});
+setInterval(() => {{}}, 1000);
+"#,
+            seen_dispatches.to_str().unwrap()
+        );
+        let gate = Arc::new(ExecutionGate::new());
+        let gateway = Gateway::start_with_options(
+            fx.fake(&script),
+            GatewayOptions {
+                execution_gate: gate.clone(),
+                heartbeat_interval: Duration::from_millis(120),
+                heartbeat_max_missed: 3,
+                require_host_reconcile: false,
+            },
+        );
+        let mut status = gateway.status();
+        let GatewayStatus::Connected { pid, .. } = next_status(&mut status, starting).await else {
+            panic!("expected connected fake gateway");
+        };
+        let link = gateway.link();
+        let pre_disconnect_epoch = gate.snapshot().disconnect_epoch;
+        let pre_power_epoch = gate.snapshot().power_epoch;
+
+        // 1. SIGSTOP 冻结 Gateway 进程，等待 3 次心跳超时进入 ObservingDisconnected 观测态。
+        let guard = SigContGuard(pid);
+        assert_eq!(unsafe { libc::kill(pid as libc::pid_t, libc::SIGSTOP) }, 0);
+        let observing = status_where(&mut status, |s| {
+            matches!(s, GatewayStatus::ObservingDisconnected { .. })
+        })
+        .await;
+        let GatewayStatus::ObservingDisconnected {
+            pid: obs_pid,
+            missed_heartbeats,
+            ..
+        } = observing
+        else {
+            unreachable!();
+        };
+        assert_eq!(
+            obs_pid, pid,
+            "observation disconnect must keep same Gateway process"
+        );
+        assert!(missed_heartbeats >= 3);
+        assert!(!gate.can_dispatch());
+
+        // 2. 失联期间普通新派发被入口拦截，且绕过入口排入旧代次缓冲帧也必须被 writer 拒发。
+        let stale_frame = HostFrame::FollowUp {
+            run_id: "r-stale".into(),
+            followup_id: "fu-stale".into(),
+            turn_id: "t-stale".into(),
+            input: "must not execute after sigcont".into(),
+            attachments: Vec::new(),
+            rules: Vec::new(),
+        };
+        assert!(
+            link.send(stale_frame.clone()).is_err(),
+            "new dispatch must be blocked while ObservingDisconnected"
+        );
+        assert!(
+            link.enqueue_stale_dispatch_for_test(
+                stale_frame,
+                pre_disconnect_epoch,
+                pre_power_epoch
+            )
+            .is_ok()
+        );
+
+        // 3. SIGCONT 恢复进程：匹配代次 Pong 恢复 Connected，旧代次缓冲派发被拦截计数 >= 1 且从未送达 Gateway。
+        drop(guard);
+        let recovered = status_where(&mut status, |s| {
+            matches!(s, GatewayStatus::Connected { .. })
+        })
+        .await;
+        let GatewayStatus::Connected { pid: rec_pid, .. } = recovered else {
+            unreachable!();
+        };
+        assert_eq!(rec_pid, pid);
+        assert!(gate.can_dispatch());
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        assert!(
+            link.dropped_stale_count() >= 1,
+            "stale pre-disconnect dispatch must be dropped by writer"
+        );
+        assert!(
+            !seen_dispatches.exists(),
+            "stale dispatch must never reach Gateway after SIGCONT"
+        );
+        gateway.shutdown().await;
+    }
+
+    /// 票 175：普通通道大量 `RunEventsAcked` 洪泛下，高优 `AbortRun` 与 `Ping` 抢占优先写出、不被饿死。
+    #[tokio::test]
+    async fn high_priority_abort_and_ping_preempt_normal_lane_flood() {
+        let fx = fixture();
+        let order_log = fx.area.root().join("frame-order.log");
+        let script = format!(
+            r#"
+const fs = require('node:fs');
+const s = hello({{}});
+let buf = '';
+s.on('data', chunk => {{
+  buf += chunk.toString('utf8');
+  for (;;) {{
+    const nl = buf.indexOf('\n');
+    if (nl < 0) break;
+    const line = buf.slice(0, nl);
+    buf = buf.slice(nl + 1);
+    if (!line) continue;
+    const msg = JSON.parse(line);
+    if (msg.type === 'ping') {{
+      fs.appendFileSync({:?}, 'ping\n');
+      s.write(JSON.stringify({{ type: 'pong', seq: msg.seq, connectionEpoch: msg.connectionEpoch, runEventHighWater: [] }}) + '\n');
+    }} else if (msg.type === 'abortRun') {{
+      fs.appendFileSync({:?}, 'abortRun\n');
+    }} else if (msg.type === 'runEventsAcked') {{
+      fs.appendFileSync({:?}, 'ack:' + msg.seq + '\n');
+    }}
+  }}
+}});
+setInterval(() => {{}}, 1000);
+"#,
+            order_log.to_str().unwrap(),
+            order_log.to_str().unwrap(),
+            order_log.to_str().unwrap()
+        );
+        let gate = Arc::new(ExecutionGate::new());
+        let gateway = Gateway::start_with_options(
+            fx.fake(&script),
+            GatewayOptions {
+                execution_gate: gate.clone(),
+                heartbeat_interval: Duration::from_secs(30),
+                heartbeat_max_missed: 3,
+                require_host_reconcile: false,
+            },
+        );
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Connected { .. }
+        ));
+        let link = gateway.link();
+        for seq in 1..=200 {
+            let _ = link.send(HostFrame::RunEventsAcked {
+                run_id: "flood".into(),
+                seq,
+            });
+        }
+        link.send(HostFrame::AbortRun {
+            run_id: "flood".into(),
+            reason: "priority stop".into(),
+        })
+        .unwrap();
+        link.request_probe_ping(gate.snapshot().connection_epoch);
+
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        let content = loop {
+            let text = std::fs::read_to_string(&order_log).unwrap_or_default();
+            if text.contains("abortRun\n") && text.contains("ping\n") {
+                break text;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "high-priority abortRun/ping starved under normal flood: {text}"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        };
+        let lines: Vec<&str> = content.lines().collect();
+        let abort_pos = lines.iter().position(|&l| l == "abortRun").unwrap();
+        let ping_pos = lines.iter().position(|&l| l == "ping").unwrap();
+        assert!(
+            abort_pos < 200 && ping_pos < 200,
+            "high-priority frames must preempt queued normal frames: abort@{abort_pos}, ping@{ping_pos}, total={}",
+            lines.len()
         );
         gateway.shutdown().await;
     }

@@ -36,6 +36,42 @@ pub enum GatewayStatus {
         node_version: String,
         capabilities: Capabilities,
     },
+    /// 失联观测态（票 175）：连续 3 次心跳未应答或唤醒核对超时，控制连接仍保留、未判定进程崩溃或结束活 Run；
+    /// 已递增 `connection_epoch` 并封锁新步骤、排队出队、中继新发送与工具派发，完整保留写入占用与并发名额。
+    ObservingDisconnected {
+        gateway_instance_id: String,
+        pid: u32,
+        protocol_version: u32,
+        node_version: String,
+        capabilities: Capabilities,
+        #[ts(type = "number")]
+        connection_epoch: u64,
+        missed_heartbeats: u32,
+        detail: String,
+    },
+    /// 系统休眠中（票 175）：已收到休眠通知并下发 `PowerState::Sleeping`，暂停派发与心跳计分，保留既有 Run 与意图。
+    Sleeping {
+        gateway_instance_id: String,
+        pid: u32,
+        protocol_version: u32,
+        node_version: String,
+        capabilities: Capabilities,
+        #[ts(type = "number")]
+        power_epoch: u64,
+    },
+    /// 唤醒核对中（票 175）：系统唤醒后的 5s 核对窗，拒收旧代次帧，核对心跳、进程身份、事件连续性与墙钟授权期限。
+    Rechecking {
+        gateway_instance_id: String,
+        pid: u32,
+        protocol_version: u32,
+        node_version: String,
+        capabilities: Capabilities,
+        #[ts(type = "number")]
+        power_epoch: u64,
+        #[ts(type = "number")]
+        connection_epoch: u64,
+        detail: String,
+    },
     /// 本次拉起未能建立连接。
     Failed { failure: GatewayFailure },
     /// 曾连接，之后控制通道关闭或进程退出。
