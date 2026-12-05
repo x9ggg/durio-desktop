@@ -18,6 +18,7 @@ use durio_protocol::supervisor::{
 use durio_supervisor::{collection_of, seatbelt};
 use tokio::sync::mpsc;
 
+use super::detach::FrameHub;
 use super::{OUTPUT_DRAIN, Running, collect, exit_of, report_start};
 
 /// 一次读出的上限：也是一帧输出的上限。
@@ -37,7 +38,7 @@ impl Interactives {
         &mut self,
         command: SupervisorCommand,
         running: &Running,
-        frames: &mpsc::UnboundedSender<SupervisorFrame>,
+        hub: &FrameHub,
         commands: &mut tokio::task::JoinSet<()>,
     ) {
         let (exec_id, control) = match command {
@@ -61,7 +62,7 @@ impl Interactives {
                     grant,
                     terminal,
                 };
-                commands.spawn(spawn.run(running.clone(), frames.clone(), controls));
+                commands.spawn(spawn.run(running.clone(), hub.clone(), controls));
                 return;
             }
             SupervisorCommand::Input {
@@ -101,11 +102,11 @@ impl Spawn {
     pub async fn run(
         self,
         running: Running,
-        frames: mpsc::UnboundedSender<SupervisorFrame>,
+        hub: FrameHub,
         controls: mpsc::UnboundedReceiver<Control>,
     ) {
         let exec_id = self.exec_id;
-        let frame = match self.execute(&running, &frames, controls).await {
+        let frame = match self.execute(&running, &hub, controls).await {
             Ok((exit, collection)) => SupervisorFrame::Exited {
                 exec_id,
                 exit,
@@ -114,13 +115,13 @@ impl Spawn {
             Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
         };
         running.lock().remove(&exec_id);
-        let _ = frames.send(frame);
+        hub.send_normal(frame);
     }
 
     async fn execute(
         self,
         running: &Running,
-        frames: &mpsc::UnboundedSender<SupervisorFrame>,
+        hub: &FrameHub,
         controls: mpsc::UnboundedReceiver<Control>,
     ) -> Result<(Option<ExecExit>, ProcessCollection), String> {
         let platform = durio_platform::current();
@@ -138,10 +139,10 @@ impl Spawn {
         // 本进程不再持有从设备与管道的子进程一端：进程及其子进程都结束后，读端才会结束。
         drop(command);
         let (mut child, leader, started_micros, stopped) = spawned?;
-        report_start(exec_id, leader, started_micros, frames);
+        report_start(exec_id, leader, started_micros, hub);
         let readers: Vec<_> = outputs
             .into_iter()
-            .map(|(stream, reader)| relay(exec_id, stream, reader, frames.clone()))
+            .map(|(stream, reader)| relay(exec_id, stream, reader, hub.clone()))
             .collect();
         let feeding = tokio::spawn(feed(controls, input, controller));
         let (group, plan, policy, requested) = collect(leader, stopped).await;
@@ -279,13 +280,13 @@ fn relay(
     exec_id: u64,
     stream: OutputStream,
     mut reader: File,
-    frames: mpsc::UnboundedSender<SupervisorFrame>,
+    hub: FrameHub,
 ) -> tokio::task::JoinHandle<()> {
     tokio::task::spawn_blocking(move || {
         let mut buffer = vec![0; CHUNK];
         while let Ok(n @ 1..) = reader.read(&mut buffer) {
             let data = buffer[..n].to_vec();
-            let _ = frames.send(SupervisorFrame::Output {
+            hub.send_normal(SupervisorFrame::Output {
                 exec_id,
                 stream,
                 data,

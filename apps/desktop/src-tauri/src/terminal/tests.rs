@@ -350,7 +350,10 @@ async fn finite_session_members_keep_collection_pending_until_the_last_job_exits
         })
         .unwrap();
     let follow = Follow {
+        area: fx.terminals.area.clone(),
         store: fx.store.clone(),
+        detach_meta: Arc::default(),
+        supervisor: None,
         outputs: Arc::default(),
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
@@ -965,7 +968,10 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         })
         .unwrap();
     let follow = Follow {
+        area: fx.terminals.area.clone(),
         store: fx.store.clone(),
+        detach_meta: Arc::default(),
+        supervisor: None,
         outputs: Arc::default(),
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
@@ -1129,7 +1135,10 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         })
         .unwrap();
     let follow = Follow {
+        area: fx.terminals.area.clone(),
         store: fx.store.clone(),
+        detach_meta: Arc::default(),
+        supervisor: None,
         outputs: Arc::default(),
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
@@ -1207,7 +1216,10 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         })
         .unwrap();
     let follow = Follow {
+        area: fx.terminals.area.clone(),
         store: fx.store.clone(),
+        detach_meta: Arc::default(),
+        supervisor: None,
         outputs: Arc::default(),
         notify: Arc::new(|_| {}),
         session_id: session.clone(),
@@ -1799,7 +1811,10 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
         .unwrap();
     let held = Arc::new(());
     let follow = Follow {
+        area: fx.terminals.area.clone(),
         store: fx.store.clone(),
+        detach_meta: Arc::default(),
+        supervisor: None,
         outputs: Arc::default(),
         notify: Arc::new(|_| {}),
         session_id: session.clone(),

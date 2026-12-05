@@ -74,6 +74,46 @@ pub enum SupervisorFrame {
         connection_epoch: u64,
         active_execs: Vec<u64>,
     },
+    /// 脱离监督器在 `jobs/<16-hex>.sock` 接受同 UID 连接后发出的首帧协议宣告，供宿主识别版本及旧协议兼容只停止通道（票 176）。
+    DetachHello {
+        job_id: String,
+        protocol_version: u32,
+    },
+    /// 单作业监督器已绑定脱离 socket 并写入凭证摘要，宿主据此将 `detach_stage` 从 `staged` 推进至 `armed`（票 176）。
+    DetachReady {
+        job_id: String,
+        supervisor_pid: u32,
+        supervisor_started_micros: Option<u64>,
+        protocol_version: u32,
+    },
+    /// 单作业监督器无法进入崩溃脱离态（如 `sun_path` 超限或目标路径冲突；票 176）。
+    DetachFailed { job_id: String, detail: String },
+    /// 宿主经已验真脱离监督器完成认证后返回的权威运行态、离线缓冲输出与自然退出／收束事实（票 176）。
+    Reattached {
+        job_id: String,
+        exec_id: u64,
+        leader: u32,
+        started_micros: Option<u64>,
+        alive: bool,
+        suspended: bool,
+        exit: Option<ExecExit>,
+        collection: Option<ProcessCollection>,
+        buffered_output: Vec<BufferedChunk>,
+        dropped_bytes: u64,
+        tx_id: String,
+    },
+    /// 脱离重连凭证或事务校验失败（票 176）。
+    ReattachRejected { job_id: String, detail: String },
+    /// 监督器已退役旧重连 token 摘要并确认本次轮换事务完成（票 176）。
+    TokenRotationCommitted { job_id: String, tx_id: String },
+}
+
+/// 宿主离线期间由单作业脱离监督器在有界环形缓冲中保留的一段输出（票 176）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BufferedChunk {
+    pub stream: OutputStream,
+    pub data: Vec<u8>,
 }
 
 /// 交互进程输出的来源（票 64、票 10）：没有伪终端时 stdout 与 stderr 分开；有伪终端时只有一条终端字节流，
@@ -169,6 +209,32 @@ pub enum SupervisorCommand {
         seq: u64,
         sent_monotonic_ms: u64,
         connection_epoch: u64,
+    },
+    /// 为专属单作业监督器启用崩溃脱离存续（票 176）：绑定 `listen_socket`（0600），记录凭证摘要与离线到期墙钟上限。
+    EnableDetachOnCrash {
+        job_id: String,
+        listen_socket: String,
+        token_sha256: String,
+        generation: u64,
+        grant_expires_at_ms: Option<u64>,
+    },
+    /// 主动退出前先撤销崩溃脱离存续（票 176）：移除脱离监听并恢复控制通道 EOF 停止语义。
+    DisableDetachOnCrash {
+        job_id: String,
+    },
+    /// 宿主重启后向已验真脱离监督器发起两段式重连与 token 轮换提交（票 176）；`stop_only` 为真时执行受控停止并回报收束。
+    Reattach {
+        job_id: String,
+        token: String,
+        next_token_sha256: String,
+        next_generation: u64,
+        tx_id: String,
+        stop_only: bool,
+    },
+    /// 宿主已持久化新 token 后通知监督器退役旧 token 摘要（票 176）。
+    CommitTokenRotation {
+        job_id: String,
+        tx_id: String,
     },
 }
 

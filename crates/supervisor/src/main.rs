@@ -14,13 +14,16 @@
 //! 交互进程（票 64，[`interactive`]）：同一授权、边界与收束，输入、尺寸与输出持续交换；只有它能用监督器为它开的
 //! 伪终端。不做后台作业或进程树崩溃恢复：一次性命令的 profile 不授予伪终端，`setsid` 脱离进程组的进程不在收束范围内。
 
+mod detach;
 mod interactive;
 
 use std::collections::HashMap;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
+
+use detach::{DetachState, DetachedAcceptOutcome, FrameHub, handle_detached_connection};
 
 use durio_platform::{
     ExitCause, GroupSignal, GroupStop, Leader, Platform, ProcessIdentity, StopPlan,
@@ -41,6 +44,16 @@ use tokio::sync::{mpsc, oneshot};
 const KILL_WAIT: Duration = Duration::from_secs(2);
 /// 收束未能确认时，再等输出管道关闭的上限：仍有成员持有写端时只回报已读到的输出。
 const OUTPUT_DRAIN: Duration = Duration::from_millis(200);
+/// 离线到期墙钟核查周期：独立于单调时钟，休眠唤醒后首个周期立即触发到期收束（票 176）。
+const EXPIRY_POLL_INTERVAL: Duration = Duration::from_millis(200);
+/// 离线到期自动停止宽限。
+const EXPIRY_STOP_GRACE: Duration = Duration::from_millis(500);
+
+/// 写往 stderr 的无 panic 日志：宿主崩溃（SIGKILL）关闭 stderr 管道后 `EPIPE` 不得引发监督器 panic（票 176）。
+fn log_line(message: impl std::fmt::Display) {
+    let mut stderr = std::io::stderr();
+    let _ = writeln!(stderr, "{message}");
+}
 
 /// 交付给正在执行的命令任务的停止请求：宽限期与挂起态收束策略（票 174）。
 pub(crate) struct StopRequest {
@@ -162,9 +175,14 @@ impl Running {
 
     /// 控制通道结束：全部强制终止（即使处于挂起态也立即 SIGKILL）。
     fn stop_all(&self) {
+        self.stop_all_with(Duration::ZERO, true);
+    }
+
+    /// 按指定宽限与挂起策略停止全部运行中的命令（离线到期自动停止使用；票 176）。
+    fn stop_all_with(&self, grace: Duration, force_if_suspended: bool) {
         self.lock()
             .values_mut()
-            .for_each(|slot| stop_slot(slot, Duration::ZERO, true));
+            .for_each(|slot| stop_slot(slot, grace, force_if_suspended));
     }
 
     /// 返回当前仍在追踪的活跃 `exec_id`（升序），供 [`SupervisorFrame::Pong`] 回报宿主核对（票 175）。
@@ -207,18 +225,20 @@ async fn main() -> ExitCode {
         var(ENV_SUPERVISOR_TOKEN),
         var(ENV_SUPERVISOR_RUN),
     ) else {
-        eprintln!("[supervisor] 缺少控制通道环境变量");
+        log_line("[supervisor] 缺少控制通道环境变量");
         return ExitCode::from(2);
     };
     let (lines, write) = match connect(&socket, token, &run_id).await {
         Ok(channel) => channel,
         Err(detail) => {
-            eprintln!("[supervisor] Run {run_id}：{detail}");
+            log_line(format!("[supervisor] Run {run_id}：{detail}"));
             return ExitCode::from(3);
         }
     };
     let ended = serve(lines, write).await;
-    eprintln!("[supervisor] Run {run_id} 控制通道结束（{ended}），已终止仍在运行的命令");
+    log_line(format!(
+        "[supervisor] Run {run_id} 控制通道结束（{ended}），已终止仍在运行的命令"
+    ));
     ExitCode::SUCCESS
 }
 
@@ -251,13 +271,62 @@ async fn connect(
     }
 }
 
-/// 握手后的命令循环；返回控制通道结束的原因。返回前终止所有仍在运行的命令。
-async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
+/// 握手后的命令循环；支持未启用脱离时 EOF 立即停止，以及已 `armed` 单作业监督器在宿主崩溃后保持存活、
+/// 缓冲输出、执行墙钟到期自动停止并等待宿主经两段式验证重连（票 176）。
+async fn serve(lines: Commands, write: OwnedWriteHalf) -> String {
     let running = Running::default();
-    // 票 175：高优心跳／挂起应答与普通输出分离，防止大量 PTY/stdout 输出饿死 Pong。
-    let (high_frames, mut high_outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
-    let (frames, mut outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
-    let writer = tokio::spawn(async move {
+    let (high_frames, high_outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
+    let (frames, outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
+    let hub = FrameHub::new(high_frames, frames);
+    let mut commands = tokio::task::JoinSet::new();
+    let mut interactive = interactive::Interactives::default();
+    let mut detach = DetachState::default();
+    let mut expiry_tick = tokio::time::interval(EXPIRY_POLL_INTERVAL);
+    expiry_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+    let mut current = Some((lines, write, high_outgoing, outgoing));
+    let mut last_reason = String::new();
+
+    while let Some((mut lines, write, high_outgoing, outgoing)) = current.take() {
+        let writer = spawn_writer(write, high_outgoing, outgoing, hub.clone());
+        let ended = serve_connected(
+            &mut lines,
+            &running,
+            &hub,
+            &mut interactive,
+            &mut commands,
+            &mut detach,
+            &mut expiry_tick,
+        )
+        .await;
+        hub.detach();
+        writer.abort();
+        last_reason = ended;
+
+        if !detach.is_armed() || hub.is_exit_written() {
+            detach.disarm_and_cleanup();
+            break;
+        }
+
+        // 已 armed 且子进程未向宿主回报退出：进入崩溃脱离态，继续监测离线墙钟到期并等待宿主重连。
+        current =
+            wait_for_reattach(&mut detach, &running, &hub, &mut commands, &mut expiry_tick).await;
+    }
+
+    detach.disarm_and_cleanup();
+    running.stop_all();
+    // 等每条命令收束完自己的进程组再返回：任务若随运行时一起丢弃，组里漏网的成员就无人收束。
+    commands.join_all().await;
+    last_reason
+}
+
+fn spawn_writer(
+    mut write: OwnedWriteHalf,
+    mut high_outgoing: mpsc::UnboundedReceiver<SupervisorFrame>,
+    mut outgoing: mpsc::UnboundedReceiver<SupervisorFrame>,
+    hub: FrameHub,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
         loop {
             let frame = tokio::select! {
                 biased;
@@ -265,76 +334,187 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
                 Some(frame) = outgoing.recv() => frame,
                 else => return,
             };
+            let is_terminal = matches!(
+                frame,
+                SupervisorFrame::Exited { .. } | SupervisorFrame::StartFailed { .. }
+            );
             if write_frame(&mut write, &frame).await.is_err() {
+                hub.detach();
                 return;
             }
+            if is_terminal {
+                hub.mark_exit_written();
+            }
         }
-    });
-    let mut commands = tokio::task::JoinSet::new();
-    let mut interactive = interactive::Interactives::default();
-    let ended = loop {
-        match next_command(&mut lines).await {
-            Ok(SupervisorCommand::Ping {
+    })
+}
+
+async fn serve_connected(
+    lines: &mut Commands,
+    running: &Running,
+    hub: &FrameHub,
+    interactive: &mut interactive::Interactives,
+    commands: &mut tokio::task::JoinSet<()>,
+    detach: &mut DetachState,
+    expiry_tick: &mut tokio::time::Interval,
+) -> String {
+    loop {
+        tokio::select! {
+            cmd = next_command(lines) => match cmd {
+                Ok(command) => {
+                    if let Some(reason) = dispatch_command(
+                        command,
+                        running,
+                        hub,
+                        interactive,
+                        commands,
+                        detach,
+                    ) {
+                        return reason;
+                    }
+                }
+                Err(detail) => return detail,
+            },
+            _ = expiry_tick.tick(), if detach.is_armed() => {
+                if detach.check_and_mark_expired() {
+                    running.stop_all_with(EXPIRY_STOP_GRACE, true);
+                }
+            }
+        }
+    }
+}
+
+fn dispatch_command(
+    command: SupervisorCommand,
+    running: &Running,
+    hub: &FrameHub,
+    interactive: &mut interactive::Interactives,
+    commands: &mut tokio::task::JoinSet<()>,
+    detach: &mut DetachState,
+) -> Option<String> {
+    match command {
+        SupervisorCommand::Ping {
+            seq,
+            connection_epoch,
+            ..
+        } => {
+            let active_execs = running.active_exec_ids();
+            hub.send_high(SupervisorFrame::Pong {
                 seq,
                 connection_epoch,
-                ..
-            }) => {
-                let active_execs = running.active_exec_ids();
-                let _ = high_frames.send(SupervisorFrame::Pong {
-                    seq,
-                    connection_epoch,
-                    active_execs,
-                });
-            }
-            Ok(SupervisorCommand::Exec {
+                active_execs,
+            });
+        }
+        SupervisorCommand::Exec {
+            exec_id,
+            command,
+            cwd,
+            env,
+            grant,
+        } => {
+            // 收到即登记：紧随其后的 Kill 在命令启动前也能生效。
+            running.accept(exec_id);
+            let exec = Exec {
                 exec_id,
                 command,
                 cwd,
                 env,
                 grant,
-            }) => {
-                // 收到即登记：紧随其后的 Kill 在命令启动前也能生效。
-                running.accept(exec_id);
-                let exec = Exec {
-                    exec_id,
-                    command,
-                    cwd,
-                    env,
-                    grant,
-                };
-                commands.spawn(exec.run(running.clone(), frames.clone()));
-            }
-            Ok(SupervisorCommand::Stop {
-                exec_id,
-                grace_ms,
-                force_if_suspended,
-            }) => {
-                running.stop(exec_id, Duration::from_millis(grace_ms), force_if_suspended);
-            }
-            Ok(SupervisorCommand::Suspend { exec_id }) => {
-                if running.transition_suspend(exec_id, true) {
-                    let _ = high_frames.send(SupervisorFrame::Suspended { exec_id });
-                }
-            }
-            Ok(SupervisorCommand::Resume { exec_id }) => {
-                if running.transition_suspend(exec_id, false) {
-                    let _ = high_frames.send(SupervisorFrame::Resumed { exec_id });
-                }
-            }
-            Ok(
-                command @ (SupervisorCommand::Spawn { .. }
-                | SupervisorCommand::Input { .. }
-                | SupervisorCommand::Resize { .. }),
-            ) => interactive.handle(command, &running, &frames, &mut commands),
-            Ok(_) => break "握手后收到了握手命令".to_owned(),
-            Err(detail) => break detail,
+            };
+            commands.spawn(exec.run(running.clone(), hub.clone()));
         }
-    };
-    running.stop_all();
-    // 等每条命令收束完自己的进程组再返回：任务若随运行时一起丢弃，组里漏网的成员就无人收束。
-    commands.join_all().await;
-    writer.abort();
-    ended
+        SupervisorCommand::Stop {
+            exec_id,
+            grace_ms,
+            force_if_suspended,
+        } => {
+            running.stop(exec_id, Duration::from_millis(grace_ms), force_if_suspended);
+        }
+        SupervisorCommand::Suspend { exec_id } => {
+            if running.transition_suspend(exec_id, true) {
+                hub.send_high(SupervisorFrame::Suspended { exec_id });
+            }
+        }
+        SupervisorCommand::Resume { exec_id } => {
+            if running.transition_suspend(exec_id, false) {
+                hub.send_high(SupervisorFrame::Resumed { exec_id });
+            }
+        }
+        SupervisorCommand::EnableDetachOnCrash {
+            job_id,
+            listen_socket,
+            token_sha256,
+            generation,
+            grant_expires_at_ms,
+        } => {
+            let reply = detach.enable(
+                job_id,
+                listen_socket,
+                token_sha256,
+                generation,
+                grant_expires_at_ms,
+            );
+            hub.send_high(reply);
+        }
+        SupervisorCommand::DisableDetachOnCrash { job_id } => {
+            detach.disable(&job_id);
+        }
+        SupervisorCommand::CommitTokenRotation { job_id, tx_id } => {
+            if let Some(reply) = detach.commit_rotation(&job_id, tx_id) {
+                hub.send_high(reply);
+            }
+        }
+        command @ (SupervisorCommand::Spawn { .. }
+        | SupervisorCommand::Input { .. }
+        | SupervisorCommand::Resize { .. }) => {
+            interactive.handle(command, running, hub, commands);
+        }
+        _ => return Some("握手后收到了握手或未预期命令".to_owned()),
+    }
+    None
+}
+
+type ReattachedChannel = (
+    Commands,
+    OwnedWriteHalf,
+    mpsc::UnboundedReceiver<SupervisorFrame>,
+    mpsc::UnboundedReceiver<SupervisorFrame>,
+);
+
+async fn wait_for_reattach(
+    detach: &mut DetachState,
+    running: &Running,
+    hub: &FrameHub,
+    commands: &mut tokio::task::JoinSet<()>,
+    expiry_tick: &mut tokio::time::Interval,
+) -> Option<ReattachedChannel> {
+    loop {
+        if detach.check_and_mark_expired() {
+            running.stop_all_with(EXPIRY_STOP_GRACE, true);
+        }
+        tokio::select! {
+            accepted = detach.accept() => {
+                let Ok(stream) = accepted else {
+                    return None;
+                };
+                match handle_detached_connection(stream, detach, running, hub, commands).await {
+                    DetachedAcceptOutcome::Rejected => {}
+                    DetachedAcceptOutcome::Reattached {
+                        lines,
+                        write,
+                        high_outgoing,
+                        outgoing,
+                    } => return Some((lines, write, high_outgoing, outgoing)),
+                    DetachedAcceptOutcome::FinishedAndExit => return None,
+                }
+            }
+            _ = expiry_tick.tick() => {
+                if detach.check_and_mark_expired() {
+                    running.stop_all_with(EXPIRY_STOP_GRACE, true);
+                }
+            }
+        }
+    }
 }
 
 /// 宿主要求执行的一条命令。
@@ -348,9 +528,9 @@ struct Exec {
 
 impl Exec {
     /// 执行并回报结果帧。
-    async fn run(self, running: Running, frames: mpsc::UnboundedSender<SupervisorFrame>) {
+    async fn run(self, running: Running, hub: FrameHub) {
         let exec_id = self.exec_id;
-        let frame = match execute(self, &running, &frames).await {
+        let frame = match execute(self, &running, &hub).await {
             Ok(Executed {
                 exit,
                 output,
@@ -364,7 +544,7 @@ impl Exec {
             Err(detail) => SupervisorFrame::StartFailed { exec_id, detail },
         };
         running.lock().remove(&exec_id);
-        let _ = frames.send(frame);
+        hub.send_normal(frame);
     }
 }
 
@@ -380,11 +560,7 @@ struct Executed {
 }
 
 /// 在授权编译成的 Seatbelt profile 内执行一条命令直到结束并收束其进程组。命令未能启动（含进不了边界）时返回原因。
-async fn execute(
-    exec: Exec,
-    running: &Running,
-    frames: &mpsc::UnboundedSender<SupervisorFrame>,
-) -> Result<Executed, String> {
+async fn execute(exec: Exec, running: &Running, hub: &FrameHub) -> Result<Executed, String> {
     let platform = durio_platform::current();
     let exec_id = exec.exec_id;
     let Sandboxed {
@@ -399,7 +575,7 @@ async fn execute(
     // 本进程不再持有管道写端：命令及其子进程都结束后，读端才会读到 EOF。
     drop(command);
     let (mut child, leader, started_micros, stopped) = spawned?;
-    report_start(exec_id, leader, started_micros, frames);
+    report_start(exec_id, leader, started_micros, hub);
     let read = tokio::task::spawn_blocking(move || {
         let mut bytes = Vec::new();
         let _ = output.read_to_end(&mut bytes);
@@ -437,13 +613,8 @@ async fn drained(read: tokio::task::JoinHandle<Vec<u8>>, collection: &GroupStop)
 }
 
 /// 回报命令进程已启动：组长与它的启动时刻（读不到时为 None）。
-fn report_start(
-    exec_id: u64,
-    leader: u32,
-    started_micros: Option<u64>,
-    frames: &mpsc::UnboundedSender<SupervisorFrame>,
-) {
-    let _ = frames.send(SupervisorFrame::Started {
+fn report_start(exec_id: u64, leader: u32, started_micros: Option<u64>, hub: &FrameHub) {
+    hub.send_normal(SupervisorFrame::Started {
         exec_id,
         leader,
         started_micros,

@@ -41,7 +41,7 @@ const FORMAT_VERSION: u32 = 1;
 const MANIFEST_FILE: &str = "manifest.json";
 const CORE_DB_FILE: &str = "core.db";
 
-const EXCLUDED_ITEMS: [&str; 8] = [
+const EXCLUDED_ITEMS: [&str; 9] = [
     "登录钥匙串凭证（仅保留设置中的命名引用）",
     "providers.noindex/（Provider 私有状态，可丢弃）",
     "index.noindex/（可重建索引目录）",
@@ -50,6 +50,7 @@ const EXCLUDED_ITEMS: [&str; 8] = [
     "backups/（迁移前快照）",
     "replaced/（历史恢复移旁目录）",
     "logs/（应用运行日志）",
+    "jobs/（独立后台作业运行期脱离 socket、重连令牌与活作业登记）",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -324,6 +325,9 @@ fn build_backup_in_staging(
                 format!("生成核心库一致快照失败（VACUUM INTO）：{e}")
             })?;
     }
+    // 票 176：导出前剥离快照中的后台作业运行期脱离字段，不留 WAL 伴随文件，再计算最终 SHA-256。
+    strip_detached_runtime_in_standalone_db(&staged_db)
+        .map_err(|e| format!("剥离备份快照中的后台作业运行期脱离字段失败：{e}"))?;
     File::open(&staged_db)
         .and_then(|f| f.sync_all())
         .map_err(|e| {
@@ -565,6 +569,11 @@ pub(crate) fn prepare_restore(
         let _ = std::fs::remove_file(&partial);
         return Err("复制出的核心库暂存文件校验和不符，恢复已中止且原核心库未改动".into());
     }
+    // 票 176：在 SHA-256 校验通过后剥离外部备份可能携带的运行期脱离字段（绝不在 core.db.partial 旁产生 WAL 伴随文件）。
+    if let Err(e) = strip_detached_runtime_in_standalone_db(&partial) {
+        let _ = std::fs::remove_file(&partial);
+        return Err(format!("剥离恢复核心库中的后台作业运行期脱离字段失败：{e}"));
+    }
 
     let mut restored_blobs = 0u64;
     let mut kept_blobs = 0u64;
@@ -650,6 +659,10 @@ pub(crate) fn commit_prepared_restore(
     }
 
     let replaced = replaced?;
+    // 票 176：已通过全局活作业拦截确认无活作业，清理旧数据区残留的过期 jobs/ 文件。
+    if let Err(problem) = crate::detached_jobs::clear_all_jobs_dir(area) {
+        eprintln!("[durio] {problem}");
+    }
     Ok(FullBackupRestoreOutcome::Restored {
         backup: prepared.backup_dir,
         replaced: replaced.display().to_string(),
@@ -658,6 +671,31 @@ pub(crate) fn commit_prepared_restore(
         missing_blobs: prepared.missing_blobs,
         credentials: prepared.credentials,
     })
+}
+
+/// 在独立核心库副本（备份暂存或 `core.db.partial`）上剥离 `background_job` 运行期脱离字段；
+/// 显式使用 rollback journal 模式并同步落盘，确保绝不在文件旁留下 `-wal`/`-shm`/`-journal`。
+fn strip_detached_runtime_in_standalone_db(db_path: &Path) -> Result<(), String> {
+    let conn = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_WRITE)
+        .map_err(|e| format!("无法打开独立核心库 {}：{e}", db_path.display()))?;
+    conn.execute_batch("PRAGMA journal_mode = DELETE; PRAGMA synchronous = FULL;")
+        .map_err(|e| format!("配置独立核心库日志模式失败：{e}"))?;
+    let has_column: bool = conn
+        .query_row(
+            "SELECT EXISTS (SELECT 1 FROM pragma_table_info('background_job') WHERE name = 'detach_stage')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|e| format!("核查 background_job 列失败：{e}"))?;
+    if has_column {
+        crate::store::strip_detached_runtime_fields_on_conn(&conn)
+            .map_err(|e| format!("清空运行期脱离字段失败：{e}"))?;
+    }
+    drop(conn);
+    File::open(db_path)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| format!("同步独立核心库 {} 失败：{e}", db_path.display()))?;
+    Ok(())
 }
 
 fn validate_backup(

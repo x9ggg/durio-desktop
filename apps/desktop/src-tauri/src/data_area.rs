@@ -24,6 +24,7 @@ const LEGACY_PROVIDERS_DIR: &str = "providers";
 const GATEWAY_HOME_DIR: &str = "gateway-home";
 const INDEX_DIR: &str = "index.noindex";
 const COPIES_DIR: &str = "copies";
+pub(crate) const JOBS_DIR: &str = "jobs";
 
 /// 清理升级前遗留的旧 `providers/gateway-home` 目录的结果（票 145）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -314,6 +315,27 @@ impl AppDataArea {
         self.root.join(COPIES_DIR)
     }
 
+    /// 脱离后台作业运行时目录（`<app_data_dir>/jobs/`；票 176）：仅存放短路径控制 socket、轮换 token 与活作业注册表，
+    /// 限制 0o700 并排除 Time Machine 与完整备份。
+    pub fn jobs_dir(&self) -> PathBuf {
+        self.root.join(JOBS_DIR)
+    }
+
+    /// 创建并准备 `jobs/` 私有运行时目录（0o700 + Time Machine 排除，拒绝符号链接；票 176）。
+    pub fn prepare_jobs_dir(&self, platform: &impl Platform) -> std::io::Result<PathBuf> {
+        let dir = self.jobs_dir();
+        if let Ok(meta) = std::fs::symlink_metadata(&dir)
+            && (meta.file_type().is_symlink() || !meta.is_dir())
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("jobs/ 路径不是真实目录，拒绝使用：{}", dir.display()),
+            ));
+        }
+        prepare_excluded_dir(platform, &dir)?;
+        Ok(dir)
+    }
+
     /// 列出指定 Workspace 在应用数据区内已存在的派生目录路径（不跟随任何符号链接）：
     /// - `providers.noindex/<adapter>/<workspace-id>/`（跳过 `gateway-home`）
     /// - `index.noindex/<workspace-id>/`（若存在）
@@ -396,7 +418,7 @@ fn collect_if_present(path: &Path, found: &mut Vec<PathBuf>, warnings: &mut Vec<
     }
 }
 
-fn remove_entry_no_follow(path: &Path) -> std::io::Result<bool> {
+pub(crate) fn remove_entry_no_follow(path: &Path) -> std::io::Result<bool> {
     let meta = match std::fs::symlink_metadata(path) {
         Ok(meta) => meta,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -415,7 +437,7 @@ fn prepare_excluded_dir(platform: &impl Platform, dir: &Path) -> std::io::Result
     platform.exclude_from_backup(dir)
 }
 
-fn validate_dir_segment(label: &str, value: &str) -> std::io::Result<()> {
+pub(crate) fn validate_dir_segment(label: &str, value: &str) -> std::io::Result<()> {
     if value.is_empty()
         || value == "."
         || value == ".."

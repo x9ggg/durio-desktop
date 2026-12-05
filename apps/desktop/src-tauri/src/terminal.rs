@@ -25,7 +25,9 @@ use std::time::Duration;
 use base64::Engine;
 use durio_platform::Platform;
 use durio_protocol::app::{AccessSource, FileRefusal, GrantedAccess};
-use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
+use durio_protocol::supervisor::{
+    BufferedChunk, ExecutionGrant, OutputStream, ProcessCollection, TermSize,
+};
 use durio_protocol::terminal::{
     InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
     TerminalChunk, TerminalInstanceView, TerminalMode, TerminalOutput, TerminalState, TerminalView,
@@ -34,6 +36,8 @@ use futures_util::FutureExt;
 use tokio::sync::{mpsc, watch};
 
 use crate::buffers::Notify;
+use crate::data_area::AppDataArea;
+use crate::detached_jobs::{self, LiveDetachedJobEntry};
 use crate::run_manager::UiEvent;
 use crate::shared::{now_millis, unpoisoned};
 use crate::store::{CoreStore, NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};
@@ -115,8 +119,19 @@ struct SettlingMeta {
 
 type Kept = Arc<Mutex<Vec<KeptHold>>>;
 type SettlingTable = Arc<Mutex<HashMap<String, SettlingMeta>>>;
+/// 正在或已完成崩溃脱离武装的作业关联 `(job_id, detached_socket_rel)`，由 `Live` 与 `Follow` 共享以便收束时零残留清理（票 176）。
+type SharedDetachMeta = Arc<Mutex<Option<(String, String)>>>;
+
+/// 两段式脱离武装阶段通知（供测试与启动确定性等待 `staged -> armed` 完成）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DetachArmState {
+    Staged,
+    Armed,
+    Failed(String),
+}
 
 pub struct Terminals {
+    area: Arc<AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
     quarantine: Arc<crate::storage_gate::RevocationQuarantine>,
     supervisors: Arc<SupervisorHub>,
@@ -136,6 +151,8 @@ pub struct Terminals {
     kept: Kept,
     /// 正在轮询核对进程组收束的实例（尚未释放其 `Hold`）。
     settling: SettlingTable,
+    /// 按 `job_id` 追踪两段式 `staged -> armed` 状态通知（票 176）。
+    detach_armed: Arc<Mutex<HashMap<String, watch::Sender<DetachArmState>>>>,
     completion: Arc<Mutex<Completion>>,
     #[cfg(test)]
     next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
@@ -183,6 +200,8 @@ struct Live {
     started: Arc<AtomicBool>,
     /// 与 `Follow` 共享的写入归属占用槽（用户受管终端提升为可写作业时在 `live` 锁内原子挂入）。
     hold: Arc<Mutex<Option<Hold>>>,
+    /// 与 `Follow` 共享的崩溃脱离元数据 `(job_id, detached_socket_rel)`（票 176）。
+    detach_meta: SharedDetachMeta,
     rules: Vec<i64>,
     approvals: Vec<String>,
     /// 独立后台作业的绝对墙钟授权过期时刻（票 174／175：休眠不冻结授权期限）。
@@ -335,10 +354,12 @@ enum Starter {
 impl Terminals {
     /// 上次运行时仍未记下结局的实例由宿主启动时的核对记为丢失（票 72，[`crate::store::CoreStore::reconcile_last_run`]）。
     pub fn new(deps: TerminalDeps) -> Arc<Self> {
-        let quarantine = CoreStore::lock(&deps.store)
-            .expect("初始化 Terminals 时核心库锁可用")
-            .quarantine();
+        let (area, quarantine) = {
+            let locked = CoreStore::lock(&deps.store).expect("初始化 Terminals 时核心库锁可用");
+            (locked.area().clone(), locked.quarantine())
+        };
         Arc::new(Self {
+            area,
             store: deps.store,
             quarantine,
             supervisors: deps.supervisors,
@@ -353,6 +374,7 @@ impl Terminals {
             checks: Arc::default(),
             kept: Arc::default(),
             settling: Arc::default(),
+            detach_armed: Arc::default(),
             completion: Arc::default(),
             #[cfg(test)]
             next_follow_exit: Mutex::new(None),
@@ -463,10 +485,10 @@ impl Terminals {
         }
         // 票 174：在异步拉起专属监督器前原子预约受管终端名额（四态计入，失败或取消自动退还）。
         let reservation = self.capacity.reserve_terminal(&self.store, &instance_id)?;
-        // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
+        // 先拉起执行监督器（可转为后台作业的受管终端使用可脱离模式，未 armed 时 EOF 仍立即收束；票 176）。
         let supervisor = self
             .supervisors
-            .spawn_admitted(&instance_id, admission)
+            .spawn_detachable_admitted(&instance_id, admission)
             .await?;
         #[cfg(test)]
         if let Some(reached) = self.before_user_dispatch.get() {
@@ -781,7 +803,7 @@ impl Terminals {
         drop(store);
         reservation.commit();
         entry.run_id = None;
-        entry.job_id = Some(job_id);
+        entry.job_id = Some(job_id.clone());
         entry.grant_expires_at = None;
         entry.is_background_job.store(true, Ordering::SeqCst);
         entry
@@ -791,7 +813,21 @@ impl Terminals {
             .write_protected
             .store(!read_only_verified, Ordering::SeqCst);
         entry.approvals = granted_by.map(str::to_owned).into_iter().collect();
-        Ok(entry.session_id.clone())
+        let arm_ctx = DetachArmContext {
+            job_id,
+            instance_id: instance_id.to_owned(),
+            session_id: entry.session_id.clone(),
+            workspace_id: record.view.workspace_id.clone(),
+            workspace_root: root,
+            command: record.view.command.clone(),
+            grant_expires_at: None,
+            supervisor: entry.supervisor.clone(),
+            detach_meta: entry.detach_meta.clone(),
+        };
+        let session_id = entry.session_id.clone();
+        drop(live);
+        self.begin_arm_job_detach(arm_ctx);
+        Ok(session_id)
     }
 
     /// 将用户受管长命令终端原地提升为独立后台作业（`source_run_id = NULL`，票 174 P0-6／P0-7）：
@@ -853,13 +889,13 @@ impl Terminals {
         let reservation = self.capacity.reserve_job_only(&self.store, &job_id)?;
         let record = self.instance_record(instance_id)?;
         self.verify_active_workspace(&record.view.workspace_id)?;
-        let (read_only_verified, acquired_hold) =
+        let (read_only_verified, acquired_hold, workspace_root) =
             self.persist_user_promotion(&record, &job_id, instance_id, grant_expires_at)?;
         reservation.commit();
         if let Some(hold) = acquired_hold {
             *unpoisoned(&entry.hold) = Some(hold);
         }
-        entry.job_id = Some(job_id);
+        entry.job_id = Some(job_id.clone());
         entry.grant_expires_at = grant_expires_at;
         entry.is_background_job.store(true, Ordering::SeqCst);
         entry
@@ -868,7 +904,22 @@ impl Terminals {
         entry
             .write_protected
             .store(!read_only_verified, Ordering::SeqCst);
-        Ok((entry.session_id.clone(), entry.ended.clone()))
+        let arm_ctx = DetachArmContext {
+            job_id,
+            instance_id: instance_id.to_owned(),
+            session_id: entry.session_id.clone(),
+            workspace_id: record.view.workspace_id.clone(),
+            workspace_root,
+            command: record.view.command.clone(),
+            grant_expires_at,
+            supervisor: entry.supervisor.clone(),
+            detach_meta: entry.detach_meta.clone(),
+        };
+        let session_id = entry.session_id.clone();
+        let ended = entry.ended.clone();
+        drop(live);
+        self.begin_arm_job_detach(arm_ctx);
+        Ok((session_id, ended))
     }
 
     fn persist_user_promotion(
@@ -877,7 +928,7 @@ impl Terminals {
         job_id: &str,
         instance_id: &str,
         grant_expires_at: Option<i64>,
-    ) -> Result<(bool, Option<Hold>), String> {
+    ) -> Result<(bool, Option<Hold>, String), String> {
         let grant_id = format!("grant-{job_id}");
         let mut store = self.store()?;
         let (root, identity) = store
@@ -927,7 +978,7 @@ impl Terminals {
         store
             .hand_over_instance(&job)
             .map_err(|e| format!("独立后台作业记录没能写下，未转为后台作业：{e}"))?;
-        Ok((read_only_verified, acquired_hold))
+        Ok((read_only_verified, acquired_hold, root))
     }
 
     fn acquire_job_write_hold(
@@ -974,7 +1025,7 @@ impl Terminals {
                 .reserve_terminal_and_job(&self.store, &new_instance_id, job_id)?;
         let supervisor = self
             .supervisors
-            .spawn_admitted(&new_instance_id, &admission)
+            .spawn_detachable_admitted(&new_instance_id, &admission)
             .await?;
         let (session_id, ended) = admission.commit(|| {
             self.commit_job_restart(&job, &new_instance_id, size, reservation, supervisor)
@@ -1025,12 +1076,14 @@ impl Terminals {
             service_port: job.service_port,
             workspace_read_only: job.read_only_verified,
         };
+        let supervisor = Arc::new(supervisor);
+        let workspace_root = plan.prepared.root.clone();
         self.launch(
             &mut live,
             new_instance_id,
             launch,
             plan.prepared,
-            Arc::new(supervisor),
+            supervisor.clone(),
             Starter::Job {
                 job_id: job.job_id.clone(),
                 hold,
@@ -1039,11 +1092,24 @@ impl Terminals {
                 grant_expires_at: job.grant_expires_at,
             },
         );
-        let ended = live
-            .get(new_instance_id)
-            .expect("刚登记的重启作业实例在运行表中")
-            .ended
-            .clone();
+        let (ended, detach_meta) = {
+            let entry = live
+                .get(new_instance_id)
+                .expect("刚登记的重启作业实例在运行表中");
+            (entry.ended.clone(), entry.detach_meta.clone())
+        };
+        drop(live);
+        self.begin_arm_job_detach(DetachArmContext {
+            job_id: job.job_id.clone(),
+            instance_id: new_instance_id.to_owned(),
+            session_id: job.session_id.clone(),
+            workspace_id: job.workspace_id.clone(),
+            workspace_root,
+            command: job.command.clone(),
+            grant_expires_at: job.grant_expires_at,
+            supervisor,
+            detach_meta,
+        });
         Ok((job.session_id.clone(), ended))
     }
 
@@ -1061,7 +1127,15 @@ impl Terminals {
             return Err("后台作业当前实例仍在运行或已挂起，请先停止并确认收束后再重启".into());
         }
         let instance = self.instance_record(previous_instance_id)?.view.instance;
-        if instance.user_release.as_ref().is_some_and(|r| r.applies) {
+        let released = instance.user_release.as_ref().is_some_and(|r| r.applies);
+        if released {
+            // 票 176：崩溃后因 PID 复用或校验失败标记 lost + Pending 且已经过逐实例人工释放的后台作业，
+            // 允许按持久化独立作业授权显式重启（生成全新实例，历史旧实例保持不变）；其他非 lost 人工释放沿用票 174 拒绝语义。
+            if matches!(instance.state, TerminalState::Lost { .. })
+                && matches!(instance.collection, Some(ProcessCollection::Pending { .. }))
+            {
+                return Ok(());
+            }
             return Err("后台作业旧实例经由异常恢复手工解除占用，不能直接按旧授权重启".into());
         }
         match (instance.ended_at, &instance.collection, &instance.state) {
@@ -1302,22 +1376,50 @@ impl Terminals {
         }
     }
 
-    /// 首次确认退出只停止这个已捕获的实例；控制 Hub 保留，取消之后仍能接受新的实例。
-    /// 即使满盘／写库失败也照常发出停止信号，并返回写库失败原因供退出流程记入缺口（票 171 P0-3）。
+    /// 首次确认退出只停止这个已捕获的实例；若其为已脱离后台作业，先持久化 `quit_disarmed` 并在高优通道
+    /// 严格早于 `Stop` 发送 `DisableDetachOnCrash`（票 176）。即使满盘／写库失败也照常撤防并发出停止信号（票 171 P0-3）。
     pub(crate) fn request_quit_stop(&self, instance_id: &str) -> Result<(), String> {
-        match self.stop_live_outcome(
+        let disarm_gap = self.disarm_live_job_for_quit(instance_id);
+        let stop_res = self.stop_live_outcome(
             instance_id,
             "用户确认退出，请求停止实例",
             Unrecorded::StopAndReportGap,
-        )? {
-            Some(StopLiveOutcome {
-                persistence_gap: Some(gap),
-                ..
-            }) => Err(format!(
+        )?;
+        match (disarm_gap, stop_res) {
+            (
+                _,
+                Some(StopLiveOutcome {
+                    persistence_gap: Some(gap),
+                    ..
+                }),
+            ) => Err(format!(
                 "已尝试停止实例 {instance_id}，但退出停止请求未能写入核心库：{gap}"
+            )),
+            (Some(gap), _) => Err(format!(
+                "已发送脱离撤防与停止信号给实例 {instance_id}，但 quit_disarmed 未能写入核心库：{gap}"
             )),
             _ => Ok(()),
         }
+    }
+
+    /// 供 `request_quit_stop` 与正常关机 `close()` 共用：持久化 `quit_disarmed` 并在高优 FIFO 队列排入 `DisableDetachOnCrash`。
+    fn disarm_live_job_for_quit(&self, instance_id: &str) -> Option<String> {
+        let live = unpoisoned(&self.live);
+        let target = live.get(instance_id)?;
+        let job_id = target.job_id.as_deref()?;
+        let gap = self
+            .store()
+            .and_then(|mut s| {
+                s.disarm_job_detach_for_quit(job_id, instance_id)
+                    .map(|_| ())
+                    .map_err(|e| {
+                        s.observe_sqlite_error(&e, "后台作业退出撤防状态写入失败");
+                        e.to_string()
+                    })
+            })
+            .err();
+        target.supervisor.disable_detach_on_crash(job_id.to_owned());
+        gap
     }
 
     /// 在外部浏览器打开开发服务器实例的实际地址：只对仍在运行、此刻核对为就绪的实例。
@@ -1422,6 +1524,16 @@ impl Terminals {
     /// 打断——监督器随句柄被强制结束，来不及收束的交互会话成为孤儿（票 65 诊断）。最多等一次停止的宽限与余量。
     pub async fn close(&self) -> Vec<String> {
         let deadline = tokio::time::Instant::now() + STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
+        // 票 176：正常退出／关机先对全部活后台作业落盘 `quit_disarmed` 并发送 `DisableDetachOnCrash` + `Stop`，
+        // 等其自然收束并清理 `jobs/` 文件后再关闭其余通道，确保干净退出零残留。
+        let job_waits = self.disarm_and_stop_all_jobs_for_clean_close();
+        for mut ended in job_waits {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+            let _ = tokio::time::timeout(remaining, ended.wait_for(|done| *done)).await;
+        }
         self.close_live();
         loop {
             let (problems, pending) = {
@@ -1433,6 +1545,25 @@ impl Terminals {
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
+    }
+
+    fn disarm_and_stop_all_jobs_for_clean_close(&self) -> Vec<watch::Receiver<bool>> {
+        let job_instances: Vec<String> = {
+            let live = unpoisoned(&self.live);
+            live.iter()
+                .filter(|(_, entry)| entry.job_id.is_some())
+                .map(|(id, _)| id.clone())
+                .collect()
+        };
+        let mut waits = Vec::new();
+        for instance_id in job_instances {
+            let _ = self.disarm_live_job_for_quit(&instance_id);
+            if let Ok(Some(ended)) = self.stop_live(&instance_id, APP_QUIT, Unrecorded::StopAnyway)
+            {
+                waits.push(ended);
+            }
+        }
+        waits
     }
 
     fn close_live(&self) {
@@ -1597,11 +1728,12 @@ impl Terminals {
         let write_protected = Arc::new(AtomicBool::new(write_protected_initial));
         let started = Arc::new(AtomicBool::new(false));
         let shared_hold = Arc::new(Mutex::new(hold));
+        let detach_meta: SharedDetachMeta = Arc::new(Mutex::new(None));
         let instance_id = instance_id.to_owned();
         unpoisoned(&self.outputs).insert(instance_id.clone(), Output::default());
         let live = Live {
             session_id: launch.session_id.to_owned(),
-            supervisor,
+            supervisor: supervisor.clone(),
             exec_id,
             pty: launch.size.is_some(),
             run_id: run_id.clone(),
@@ -1612,6 +1744,7 @@ impl Terminals {
             write_protected: write_protected.clone(),
             started: started.clone(),
             hold: shared_hold.clone(),
+            detach_meta: detach_meta.clone(),
             rules,
             approvals,
             grant_expires_at,
@@ -1620,6 +1753,7 @@ impl Terminals {
         };
         table.insert(instance_id.clone(), live);
         let follow = Follow {
+            area: self.area.clone(),
             store: self.store.clone(),
             outputs: self.outputs.clone(),
             notify: self.notify.clone(),
@@ -1634,6 +1768,8 @@ impl Terminals {
                 .service_port
                 .map(|port| (port, self.checks.clone(), ended.clone())),
             hold: shared_hold,
+            detach_meta,
+            supervisor: Some(supervisor),
             kept: self.kept.clone(),
             settling: self.settling.clone(),
             completion: self.completion.clone(),
@@ -1641,6 +1777,247 @@ impl Terminals {
             watch_exit: unpoisoned(&self.next_watch_exit).take(),
         };
         self.spawn_follow(follow, events, ended_tx);
+    }
+
+    /// 票 176：启动重连成功后把已验真的存活脱离后台作业挂回 `Terminals`，回放离线缓冲与截断字节并接续实时流。
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn attach_reconnected_job(
+        self: &Arc<Self>,
+        job: &crate::store::StoredBackgroundJob,
+        supervisor: Arc<Supervisor>,
+        events: mpsc::UnboundedReceiver<Interactive>,
+        exec_id: u64,
+        leader: u32,
+        detached_socket: String,
+        hold: Option<Hold>,
+        buffered_output: Vec<BufferedChunk>,
+        dropped_bytes: u64,
+        keep_approval_id: Option<String>,
+    ) {
+        self.seed_output_buffer(&job.current_instance_id, buffered_output, dropped_bytes);
+        let (ended_tx, ended) = watch::channel(false);
+        let rules = workspace_execution::rule_ids(&job.access);
+        let mut approvals: Vec<String> = job
+            .access
+            .iter()
+            .filter_map(|a| match &a.source {
+                AccessSource::Approval { approval_id } => Some(approval_id.clone()),
+                AccessSource::Rule { .. } | AccessSource::Job { .. } => None,
+            })
+            .collect();
+        if let Some(apr) = keep_approval_id {
+            approvals.push(apr);
+        }
+        let identity = self
+            .store()
+            .ok()
+            .and_then(|s| s.workspace_root(&job.workspace_id).ok().flatten())
+            .and_then(|(_, identity)| identity);
+        let workspace_scope = crate::write_lease::WriteScope::new(&job.cwd, identity);
+        let is_background_job = Arc::new(AtomicBool::new(true));
+        let read_only_verified = Arc::new(AtomicBool::new(job.read_only_verified));
+        let write_protected = Arc::new(AtomicBool::new(!job.read_only_verified));
+        let started = Arc::new(AtomicBool::new(true));
+        let shared_hold = Arc::new(Mutex::new(hold));
+        let detach_meta: SharedDetachMeta =
+            Arc::new(Mutex::new(Some((job.job_id.clone(), detached_socket))));
+        let instance_id = job.current_instance_id.clone();
+
+        {
+            let mut table = unpoisoned(&self.live);
+            table.insert(
+                instance_id.clone(),
+                Live {
+                    session_id: job.session_id.clone(),
+                    supervisor: supervisor.clone(),
+                    exec_id,
+                    pty: job.pty,
+                    run_id: None,
+                    job_id: Some(job.job_id.clone()),
+                    workspace_scope: workspace_scope.clone(),
+                    is_background_job: is_background_job.clone(),
+                    read_only_verified: read_only_verified.clone(),
+                    write_protected: write_protected.clone(),
+                    started: started.clone(),
+                    hold: shared_hold.clone(),
+                    detach_meta: detach_meta.clone(),
+                    rules,
+                    approvals,
+                    grant_expires_at: job.grant_expires_at,
+                    stopping: None,
+                    ended: ended.clone(),
+                },
+            );
+        }
+
+        let follow = Follow {
+            area: self.area.clone(),
+            store: self.store.clone(),
+            outputs: self.outputs.clone(),
+            notify: self.notify.clone(),
+            session_id: job.session_id.clone(),
+            instance_id: instance_id.clone(),
+            run_id: None,
+            workspace_scope,
+            is_background_job,
+            read_only_verified,
+            started,
+            service: job
+                .service_port
+                .map(|port| (port, self.checks.clone(), ended.clone())),
+            hold: shared_hold,
+            detach_meta,
+            supervisor: Some(supervisor),
+            kept: self.kept.clone(),
+            settling: self.settling.clone(),
+            completion: self.completion.clone(),
+            #[cfg(test)]
+            watch_exit: unpoisoned(&self.next_watch_exit).take(),
+        };
+        follow.watch_service(leader);
+        self.spawn_follow(follow, events, ended_tx);
+        if let Some(expires_at) = job.grant_expires_at {
+            self.watch_grant_expiry(instance_id, expires_at, ended);
+        }
+        (self.notify)(UiEvent::TerminalChanged(TerminalChanged {
+            session_id: job.session_id.clone(),
+        }));
+    }
+
+    /// 票 176：为宕机期间已自然退出或经 `stop_only` 结束的脱离作业回填离线缓冲与截断字节，供界面回看。
+    pub(crate) fn seed_output_buffer(
+        &self,
+        instance_id: &str,
+        buffered_output: Vec<BufferedChunk>,
+        dropped_bytes: u64,
+    ) {
+        let mut out = Output {
+            dropped: dropped_bytes,
+            ..Default::default()
+        };
+        for chunk in buffered_output {
+            let _ = out.push(instance_id, chunk.stream, &chunk.data);
+        }
+        unpoisoned(&self.outputs).insert(instance_id.to_owned(), out);
+    }
+
+    /// 票 176 两段式崩溃脱离武装：`staged`（写 0600 token 与 DB）-> `EnableDetachOnCrash` -> `DetachReady` 后推进 `armed` 并写 `live-registry.json`。
+    fn begin_arm_job_detach(&self, ctx: DetachArmContext) {
+        let (arm_tx, _) = watch::channel(DetachArmState::Staged);
+        unpoisoned(&self.detach_armed).insert(ctx.job_id.clone(), arm_tx.clone());
+        match self.stage_job_detach_sync(&ctx) {
+            Ok(staged) => {
+                let area = self.area.clone();
+                let store = self.store.clone();
+                let notify = self.notify.clone();
+                let instance_id = ctx.instance_id.clone();
+                let task = async move {
+                    complete_arm_job_detach(
+                        area,
+                        store,
+                        notify,
+                        ctx,
+                        staged.rel,
+                        staged.boot_id,
+                        staged.ready_rx,
+                        arm_tx,
+                    )
+                    .await;
+                };
+                if let Ok(rt) = tokio::runtime::Handle::try_current() {
+                    let handle = rt.spawn(task);
+                    unpoisoned(&self.completion).keep(TerminalTask {
+                        label: "后台作业崩溃脱离武装",
+                        instance_id,
+                        handle,
+                        #[cfg(test)]
+                        probe: None,
+                    });
+                }
+            }
+            Err(detail) => {
+                eprintln!(
+                    "[durio] 后台作业 {} 未启用崩溃脱离保护（保持 detach_stage=none）：{detail}",
+                    ctx.job_id
+                );
+                let _ = arm_tx.send(DetachArmState::Failed(detail));
+            }
+        }
+    }
+
+    fn stage_job_detach_sync(&self, ctx: &DetachArmContext) -> Result<StagedDetach, String> {
+        let platform = durio_platform::current();
+        self.area
+            .prepare_jobs_dir(&platform)
+            .map_err(|e| format!("无法准备 jobs/ 目录：{e}"))?;
+        let rel = detached_jobs::mint_detached_socket_rel();
+        let abs_sock = detached_jobs::resolve_detached_socket_path(&self.area, &rel)?;
+        let token = detached_jobs::mint_reattach_token();
+        let token_sha = detached_jobs::sha256_hex(token.as_bytes());
+        let token_path = detached_jobs::token_path_for_socket(&self.area, &rel)?;
+        let boot_id = platform
+            .boot_id()
+            .map_err(|e| format!("无法读取开机标识：{e}"))?;
+        detached_jobs::write_private_atomic(&token_path, token.as_bytes())?;
+        let staged = self
+            .store()?
+            .stage_job_detach(&ctx.job_id, &ctx.instance_id, &rel, &token_sha, 1, &boot_id)
+            .map_err(|e| format!("落盘 staged 脱离状态失败：{e}"))?;
+        if !staged {
+            detached_jobs::cleanup_job_files(&self.area, &rel);
+            return Err("后台作业已进入退出撤防或实例已替换，拒绝武装脱离".into());
+        }
+        *unpoisoned(&ctx.detach_meta) = Some((ctx.job_id.clone(), rel.clone()));
+        let expires_ms = ctx.grant_expires_at.map(|v| v.max(0) as u64);
+        let ready_rx = ctx.supervisor.enable_detach_on_crash(
+            ctx.job_id.clone(),
+            abs_sock.display().to_string(),
+            token_sha,
+            1,
+            expires_ms,
+        );
+        Ok(StagedDetach {
+            rel,
+            boot_id,
+            ready_rx,
+        })
+    }
+
+    /// 测试辅助：等待指定后台作业完成两段式 `staged -> armed` 武装（票 176）。
+    #[cfg(test)]
+    pub(crate) async fn wait_detach_armed_for_test(&self, job_id: &str) -> Result<(), String> {
+        let mut rx = {
+            let map = unpoisoned(&self.detach_armed);
+            map.get(job_id)
+                .map(watch::Sender::subscribe)
+                .ok_or_else(|| format!("找不到后台作业 {job_id} 的脱离武装追踪器"))?
+        };
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            match rx.borrow().clone() {
+                DetachArmState::Armed => return Ok(()),
+                DetachArmState::Failed(err) => return Err(err),
+                DetachArmState::Staged => {}
+            }
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if remaining.is_zero() {
+                return Err(format!("等待后台作业 {job_id} 脱离武装超时"));
+            }
+            if tokio::time::timeout(remaining, rx.changed()).await.is_err() {
+                return Err(format!("等待后台作业 {job_id} 脱离武装超时"));
+            }
+        }
+    }
+
+    /// 测试辅助：模拟宿主突然崩溃断连而不向已武装的脱离监督器发信号（票 176）。
+    #[cfg(test)]
+    pub(crate) fn simulate_crash_detach_all_jobs_for_test(&self) {
+        let live = unpoisoned(&self.live);
+        for entry in live.values() {
+            if entry.job_id.is_some() {
+                entry.supervisor.simulate_host_crash_detach_for_test();
+            }
+        }
     }
 
     fn spawn_follow(
@@ -1993,6 +2370,7 @@ fn session_empty(platform: &impl Platform, session: u32) -> bool {
 
 /// 跟随一个实例的事件：记下组长、保留并推送输出、记下结局与收束结果。
 struct Follow {
+    area: Arc<AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
     outputs: Outputs,
     notify: Notify,
@@ -2007,6 +2385,9 @@ struct Follow {
     service: Option<(u16, Checks, watch::Receiver<bool>)>,
     /// 收束确认之前一直持有的东西（Run 或可写后台作业的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
     hold: Arc<Mutex<Option<Hold>>>,
+    /// 与 `Live` 共享的崩溃脱离元数据，收束后清理 `.sock`/`.token`/`live-registry.json`（票 176）。
+    detach_meta: SharedDetachMeta,
+    supervisor: Option<Arc<Supervisor>>,
     kept: Kept,
     settling: SettlingTable,
     completion: Arc<Mutex<Completion>>,
@@ -2146,8 +2527,23 @@ impl Follow {
                     });
                 }
             }
-            _ => drop(hold),
+            _ => {
+                self.cleanup_detached_after_settled();
+                drop(hold);
+            }
         }
+    }
+
+    fn cleanup_detached_after_settled(&self) {
+        let Some((job_id, rel)) = unpoisoned(&self.detach_meta).take() else {
+            return;
+        };
+        if let Some(supervisor) = &self.supervisor {
+            supervisor.disable_detach_on_crash(job_id.clone());
+        }
+        detached_jobs::cleanup_job_files(&self.area, &rel);
+        let _ = detached_jobs::remove_live_registry_entry(&self.area, &job_id);
+        let _ = self.write(|s| s.clear_job_detach_runtime(&job_id, Some(&self.instance_id)));
     }
 
     /// 收束未确认：按间隔核对进程组，直到组里已没有运行中的成员才记为已收束（身份不明时保持未确认）。
@@ -2163,6 +2559,9 @@ impl Follow {
     ) {
         let (store, notify) = (self.store.clone(), self.notify.clone());
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
+        let area = self.area.clone();
+        let detach_meta = self.detach_meta.clone();
+        let supervisor = self.supervisor.clone();
         let completion = self.completion.clone();
         let kept = self.kept.clone();
         let settling = self.settling.clone();
@@ -2204,6 +2603,16 @@ impl Follow {
                     });
                 }
             } else {
+                if let Some((job_id, rel)) = unpoisoned(&detach_meta).take() {
+                    if let Some(supervisor) = &supervisor {
+                        supervisor.disable_detach_on_crash(job_id.clone());
+                    }
+                    detached_jobs::cleanup_job_files(&area, &rel);
+                    let _ = detached_jobs::remove_live_registry_entry(&area, &job_id);
+                    if let Ok(mut s) = CoreStore::lock(&store) {
+                        let _ = s.clear_job_detach_runtime(&job_id, Some(&instance_id));
+                    }
+                }
                 drop(hold);
             }
             unpoisoned(&settling).remove(&instance_id);
@@ -2241,8 +2650,133 @@ impl Follow {
     }
 }
 
+type DetachReadyRx =
+    tokio::sync::oneshot::Receiver<Result<crate::supervisor::DetachReadyInfo, String>>;
+
+struct StagedDetach {
+    rel: String,
+    boot_id: String,
+    ready_rx: DetachReadyRx,
+}
+
+struct DetachArmContext {
+    job_id: String,
+    instance_id: String,
+    session_id: String,
+    workspace_id: String,
+    workspace_root: String,
+    command: String,
+    grant_expires_at: Option<i64>,
+    supervisor: Arc<Supervisor>,
+    detach_meta: SharedDetachMeta,
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn complete_arm_job_detach(
+    area: Arc<AppDataArea>,
+    store: Arc<Mutex<CoreStore>>,
+    notify: Notify,
+    ctx: DetachArmContext,
+    rel: String,
+    boot_id: String,
+    ready_rx: tokio::sync::oneshot::Receiver<Result<crate::supervisor::DetachReadyInfo, String>>,
+    arm_tx: watch::Sender<DetachArmState>,
+) {
+    let reply = match tokio::time::timeout(Duration::from_secs(5), ready_rx).await {
+        Ok(Ok(Ok(info))) => Ok(info),
+        Ok(Ok(Err(detail))) => Err(detail),
+        Ok(Err(_)) => Err("监督器在确认脱离就绪前已关闭".into()),
+        Err(_) => Err("等待监督器 DetachReady 超时".into()),
+    };
+    let info = match reply {
+        Ok(info) => info,
+        Err(detail) => {
+            rollback_staged_detach(&area, &store, &ctx, &rel);
+            let _ = arm_tx.send(DetachArmState::Failed(detail));
+            return;
+        }
+    };
+    let Some(started_micros) = info
+        .supervisor_started_micros
+        .or_else(|| ctx.supervisor.identity().map(|id| id.started_micros))
+    else {
+        ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
+        rollback_staged_detach(&area, &store, &ctx, &rel);
+        let _ = arm_tx.send(DetachArmState::Failed(
+            "无法取得脱离监督器启动微秒，拒绝武装脱离".into(),
+        ));
+        return;
+    };
+    let armed = CoreStore::lock(&store).and_then(|mut s| {
+        s.arm_job_detach(
+            &ctx.job_id,
+            &ctx.instance_id,
+            1,
+            info.supervisor_pid,
+            started_micros,
+        )
+        .map_err(|e| e.to_string())
+    });
+    match armed {
+        Ok(true) => {
+            let platform = durio_platform::current();
+            if let Err(err) = detached_jobs::upsert_live_registry_entry(
+                &area,
+                &platform,
+                LiveDetachedJobEntry {
+                    job_id: ctx.job_id.clone(),
+                    instance_id: ctx.instance_id.clone(),
+                    session_id: ctx.session_id.clone(),
+                    workspace_id: ctx.workspace_id.clone(),
+                    workspace_root: ctx.workspace_root.clone(),
+                    command: ctx.command.clone(),
+                    detached_socket: rel.clone(),
+                    supervisor_pid: info.supervisor_pid,
+                    supervisor_started_micros: started_micros,
+                    boot_id,
+                    armed_at: now_millis(),
+                },
+            ) {
+                eprintln!("[durio] 写入 jobs/live-registry.json 失败：{err}");
+            }
+            let _ = arm_tx.send(DetachArmState::Armed);
+            notify(UiEvent::TerminalChanged(TerminalChanged {
+                session_id: ctx.session_id,
+            }));
+        }
+        Ok(false) => {
+            // 与退出撤防（quit_disarmed）或实例结束竞态：立即撤防并清理。
+            ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
+            detached_jobs::cleanup_job_files(&area, &rel);
+            let _ = detached_jobs::remove_live_registry_entry(&area, &ctx.job_id);
+            let _ = arm_tx.send(DetachArmState::Failed(
+                "作业已进入退出撤防或已替换，已撤回脱离武装".into(),
+            ));
+        }
+        Err(detail) => {
+            ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
+            rollback_staged_detach(&area, &store, &ctx, &rel);
+            let _ = arm_tx.send(DetachArmState::Failed(detail));
+        }
+    }
+}
+
+fn rollback_staged_detach(
+    area: &AppDataArea,
+    store: &Arc<Mutex<CoreStore>>,
+    ctx: &DetachArmContext,
+    rel: &str,
+) {
+    unpoisoned(&ctx.detach_meta).take();
+    detached_jobs::cleanup_job_files(area, rel);
+    let _ = detached_jobs::remove_live_registry_entry(area, &ctx.job_id);
+    if let Ok(mut s) = CoreStore::lock(store) {
+        let _ = s.clear_job_detach_runtime(&ctx.job_id, Some(&ctx.instance_id));
+    }
+}
+
 mod capacity;
-mod job_grant;
+pub(crate) mod job_grant;
 mod service;
 #[cfg(test)]
 mod tests;

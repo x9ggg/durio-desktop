@@ -1791,3 +1791,405 @@ fn full_backup_preflight_checks_external_backup_volume_separately_and_blocks_wit
         durio_protocol::app::StorageVolumeRole::ExternalBackup
     );
 }
+
+#[test]
+fn full_backup_excludes_jobs_dir_and_strips_detached_runtime_fields_without_wal_sidecars() {
+    use durio_protocol::supervisor::ExecutionGrant;
+    use durio_protocol::terminal::DetachStage;
+
+    let data = tempfile::tempdir().unwrap();
+    let ws = tempfile::tempdir().unwrap();
+    let out_dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+    let blobs = BlobStore::new(area.clone());
+    let protected = ProtectedDirs::new(home.path(), area.root());
+    let sources = ModelSources::unconfigured();
+
+    let reg = store
+        .register_workspace(ws.path().to_str().unwrap())
+        .unwrap();
+    let grant = ExecutionGrant {
+        read_write: vec![reg.root_path.clone()],
+        read_only: vec![],
+        home: home.path().display().to_string(),
+        denied: vec![],
+        mach_services: vec![],
+        listen: vec![],
+    };
+    store
+        .begin_terminal(
+            &crate::store::NewSession {
+                id: "s-det-bkp",
+                workspace_id: &reg.id,
+                command: "sleep 60",
+                pty: false,
+                service_port: None,
+            },
+            &crate::store::NewInstance {
+                id: "i-det-bkp",
+                session_id: "s-det-bkp",
+                grant: &grant,
+                access: &[],
+                run_id: None,
+            },
+        )
+        .unwrap();
+    store
+        .hand_over_instance(&crate::store::NewJob {
+            id: "job-det-bkp",
+            grant_id: "grant-det-bkp",
+            instance_id: "i-det-bkp",
+            source_run_id: None,
+            workspace_id: &reg.id,
+            command_json: r#"{"kind":"shell","script":"sleep 60"}"#,
+            cwd: &reg.root_path,
+            grant: &grant,
+            access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
+        })
+        .unwrap();
+    assert!(
+        store
+            .stage_job_detach(
+                "job-det-bkp",
+                "i-det-bkp",
+                "jobs/0123456789abcdef.sock",
+                &"a".repeat(64),
+                1,
+                "boot-test-1",
+            )
+            .unwrap()
+    );
+    assert!(
+        store
+            .arm_job_detach("job-det-bkp", "i-det-bkp", 1, 55555, 88888)
+            .unwrap()
+    );
+    assert!(
+        store
+            .prepare_job_token_rotation("job-det-bkp", "i-det-bkp", &"b".repeat(64), "tx-pending")
+            .unwrap()
+    );
+    assert!(
+        store
+            .finalize_job_reattach_live(
+                "job-det-bkp",
+                "i-det-bkp",
+                &"b".repeat(64),
+                2,
+                Some(55556),
+                Some(88889),
+                false,
+            )
+            .unwrap()
+    );
+
+    // 在 jobs/ 放置私有 token 与 live-registry.json，验证完整备份绝对排除 jobs/。
+    let platform = durio_platform::current();
+    area.prepare_jobs_dir(&platform).unwrap();
+    let tok_file = area.jobs_dir().join("0123456789abcdef.token");
+    crate::detached_jobs::write_private_atomic(&tok_file, b"SECRET_DETACH_TOKEN_CANARY").unwrap();
+
+    let created = create_backup(&area, &blobs, &protected, out_dir.path(), "0.1.0").unwrap();
+    let backup_dir = PathBuf::from(&created.directory);
+    assert!(
+        !backup_dir.join("jobs").exists(),
+        "jobs/ directory must never enter full backup"
+    );
+    assert!(
+        created.excluded.iter().any(|item| item.contains("jobs/")),
+        "backup excluded manifest must document jobs/: {:?}",
+        created.excluded
+    );
+    for (path, bytes) in all_file_bytes(&backup_dir) {
+        assert!(
+            !contains(&bytes, "SECRET_DETACH_TOKEN_CANARY"),
+            "detached token leaked into {}",
+            path.display()
+        );
+    }
+
+    // 导出快照中的 background_job 运行期字段必须已被清空。
+    let exported_conn = rusqlite::Connection::open_with_flags(
+        backup_dir.join("core.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let exported_stage: (String, Option<String>, Option<i64>, Option<i64>) = exported_conn
+        .query_row(
+            "SELECT detach_stage, detached_socket, supervisor_pid, reattached_at FROM background_job WHERE id = 'job-det-bkp'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(exported_stage, ("none".into(), None, None, None));
+    drop(exported_conn);
+
+    // 额外构造一份仍带运行期脱离字段的外部备份（有效 manifest SHA-256），验证导入恢复后剥离且不生成 WAL 伴随文件。
+    let dirty_backup = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        backup_dir.join("core.db"),
+        dirty_backup.path().join("core.db"),
+    )
+    .unwrap();
+    {
+        let rw = rusqlite::Connection::open(dirty_backup.path().join("core.db")).unwrap();
+        rw.execute(
+            "UPDATE background_job
+             SET detach_stage = 'armed',
+                 detached_socket = 'jobs/fedcba9876543210.sock',
+                 reattach_token_sha256 = ?1,
+                 pending_token_sha256 = ?2,
+                 token_generation = 9,
+                 pending_tx_id = 'tx-dirty',
+                 supervisor_pid = 4242,
+                 supervisor_started_micros = 7777,
+                 boot_id = 'boot-old',
+                 reattached_at = 123456
+             WHERE id = 'job-det-bkp'",
+            rusqlite::params!["c".repeat(64), "d".repeat(64)],
+        )
+        .unwrap();
+    }
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(backup_dir.join("manifest.json")).unwrap()).unwrap();
+    let dirty_db_path = dirty_backup.path().join("core.db");
+    manifest["coreDb"]["sha256"] = serde_json::json!(sha256(&dirty_db_path));
+    manifest["coreDb"]["bytes"] =
+        serde_json::json!(std::fs::metadata(&dirty_db_path).unwrap().len());
+    std::fs::write(
+        dirty_backup.path().join("manifest.json"),
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    drop(store);
+    let prepared =
+        super::prepare_restore(&area, &blobs, dirty_backup.path(), SCHEMA_VERSION, &sources)
+            .unwrap()
+            .unwrap_or_else(|e| panic!("prepare_restore failed: {e:?}"));
+    // 绝不在 core.db.partial 旁产生 -wal / -shm / -journal 伴随文件！
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let sidecar = PathBuf::from(format!("{}{suffix}", prepared.partial.display()));
+        assert!(
+            !sidecar.exists(),
+            "prepare_restore must not leave SQLite sidecar {}",
+            sidecar.display()
+        );
+    }
+    let outcome = super::commit_prepared_restore(&area, prepared, false).unwrap();
+    assert!(matches!(outcome, FullBackupRestoreOutcome::Restored { .. }));
+
+    let (restored, _) = CoreStore::open(area.clone()).unwrap();
+    let job = restored
+        .background_job_record("job-det-bkp")
+        .unwrap()
+        .unwrap();
+    assert_eq!(job.detach_stage, DetachStage::None);
+    assert_eq!(job.detached_socket, None);
+    assert_eq!(job.reattach_token_sha256, None);
+    assert_eq!(job.pending_token_sha256, None);
+    assert_eq!(job.token_generation, 0);
+    assert_eq!(job.pending_tx_id, None);
+    assert_eq!(job.supervisor_pid, None);
+    assert_eq!(job.supervisor_started_micros, None);
+    assert_eq!(job.boot_id, None);
+    assert_eq!(job.reattached_at, None);
+}
+
+#[test]
+fn snapshot_restore_rules_pending_hook_strips_detached_runtime_fields() {
+    use durio_protocol::supervisor::ExecutionGrant;
+    use durio_protocol::terminal::DetachStage;
+
+    let data = tempfile::tempdir().unwrap();
+    let ws = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+    let reg = store
+        .register_workspace(ws.path().to_str().unwrap())
+        .unwrap();
+    let grant = ExecutionGrant {
+        read_write: vec![reg.root_path.clone()],
+        read_only: vec![],
+        home: home.path().display().to_string(),
+        denied: vec![],
+        mach_services: vec![],
+        listen: vec![],
+    };
+    store
+        .begin_terminal(
+            &crate::store::NewSession {
+                id: "s-snap",
+                workspace_id: &reg.id,
+                command: "sleep 60",
+                pty: false,
+                service_port: None,
+            },
+            &crate::store::NewInstance {
+                id: "i-snap",
+                session_id: "s-snap",
+                grant: &grant,
+                access: &[],
+                run_id: None,
+            },
+        )
+        .unwrap();
+    store
+        .hand_over_instance(&crate::store::NewJob {
+            id: "job-snap",
+            grant_id: "grant-snap",
+            instance_id: "i-snap",
+            source_run_id: None,
+            workspace_id: &reg.id,
+            command_json: r#"{"kind":"shell","script":"sleep 60"}"#,
+            cwd: &reg.root_path,
+            grant: &grant,
+            access: &[],
+            write_scope_json: "{}",
+            read_only_verified: false,
+            grant_expires_at: None,
+        })
+        .unwrap();
+    store
+        .stage_job_detach(
+            "job-snap",
+            "i-snap",
+            "jobs/1122334455667788.sock",
+            &"e".repeat(64),
+            1,
+            "boot-snap",
+        )
+        .unwrap();
+    store
+        .arm_job_detach("job-snap", "i-snap", 1, 7777, 9999)
+        .unwrap();
+    drop(store);
+
+    // 放一份带运行期脱离字段的迁移前快照，通过 snapshot_restore 恢复后经 disable_rules_after_restore 启动钩子清理。
+    std::fs::create_dir_all(area.backups_dir()).unwrap();
+    let snap_name = format!("core-v{SCHEMA_VERSION}-{}.db", uuid::Uuid::now_v7());
+    std::fs::copy(area.core_db(), area.backups_dir().join(&snap_name)).unwrap();
+
+    crate::snapshot_restore::restore(&area, &snap_name, SCHEMA_VERSION).unwrap();
+    let (mut reopened, _) = CoreStore::open(area.clone()).unwrap();
+    disable_rules_after_restore(&area, &mut reopened).unwrap();
+
+    let job = reopened.background_job_record("job-snap").unwrap().unwrap();
+    assert_eq!(job.detach_stage, DetachStage::None);
+    assert_eq!(job.detached_socket, None);
+    assert_eq!(job.reattach_token_sha256, None);
+    assert_eq!(job.supervisor_pid, None);
+    assert_eq!(job.boot_id, None);
+}
+
+#[tokio::test]
+async fn blocked_startup_refuses_restore_snapshot_and_fresh_store_when_live_registry_has_live_job()
+{
+    use durio_platform::Platform;
+
+    let data = tempfile::tempdir().unwrap();
+    let ws = tempfile::tempdir().unwrap();
+    let out_dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let credentials = Arc::new(FakeCredentials::default());
+
+    let (backup_dir, snap_name) = {
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+        let blobs = BlobStore::new(area.clone());
+        let protected = ProtectedDirs::new(home.path(), area.root());
+        let reg = store
+            .register_workspace(ws.path().to_str().unwrap())
+            .unwrap();
+        seed_finished_run_with_blobs(
+            &mut store,
+            &blobs,
+            &reg.id,
+            &reg.root_path,
+            "run-blk-det",
+            "recover me",
+            "blk-det",
+        );
+        let created = create_backup(&area, &blobs, &protected, out_dir.path(), "0.1.0").unwrap();
+        drop(store);
+        std::fs::create_dir_all(area.backups_dir()).unwrap();
+        let snap_name = format!("core-v{SCHEMA_VERSION}-{}.db", uuid::Uuid::now_v7());
+        std::fs::copy(area.core_db(), area.backups_dir().join(&snap_name)).unwrap();
+        area.exit_cleanly().unwrap();
+        (PathBuf::from(created.directory), snap_name)
+    };
+
+    // 写入指向真实存活进程（当前测试进程）的 jobs/live-registry.json，并破坏 core.db 进入 BlockedStartup。
+    {
+        let area = AppDataArea::reacquire(data.path()).unwrap();
+        let platform = durio_platform::current();
+        let me = std::process::id();
+        let started = platform
+            .running_process(me)
+            .unwrap()
+            .unwrap()
+            .identity
+            .started_micros;
+        let boot = platform.boot_id().unwrap();
+        crate::detached_jobs::upsert_live_registry_entry(
+            &area,
+            &platform,
+            crate::detached_jobs::LiveDetachedJobEntry {
+                job_id: "job-live-blocked".into(),
+                instance_id: "inst-live-blocked".into(),
+                session_id: "sess-live-blocked".into(),
+                workspace_id: "ws-live-blocked".into(),
+                workspace_root: ws.path().display().to_string(),
+                command: "pnpm dev".into(),
+                detached_socket: "jobs/aabbccddeeff0011.sock".into(),
+                supervisor_pid: me,
+                supervisor_started_micros: started,
+                boot_id: boot,
+                armed_at: 1000,
+            },
+        )
+        .unwrap();
+    }
+    std::fs::write(data.path().join("exit.marker"), "99999").unwrap();
+    std::fs::write(data.path().join("core.db"), b"CORRUPT_DB_WITH_LIVE_JOB").unwrap();
+
+    let Launched::Blocked(blocked) = start_test_host(data.path(), credentials.clone()).await else {
+        panic!("damaged store must enter BlockedStartup");
+    };
+
+    // 1. BlockedStartup::restore_from_full_backup 必须因活脱离作业拒绝且零改动。
+    let full_outcome = blocked.restore_from_full_backup(&backup_dir).await.unwrap();
+    assert!(
+        matches!(
+            full_outcome,
+            FullBackupRestoreOutcome::Refused {
+                reason: FullBackupRestoreRefusal::ActiveExecutions { ref blockers }
+            } if blockers.iter().any(|b| b.id == "job-live-blocked")
+        ),
+        "BlockedStartup full backup restore must refuse while live detached job exists: {full_outcome:?}"
+    );
+
+    // 2. BlockedStartup::restore_snapshot 必须因活脱离作业拒绝且零改动。
+    let snap_err = blocked
+        .restore_snapshot(&snap_name)
+        .expect_err("BlockedStartup snapshot restore must refuse while live detached job exists");
+    assert!(snap_err.contains("脱离后台作业"), "{snap_err}");
+
+    // 3. BlockedStartup::create_fresh_store 必须因活脱离作业拒绝且不移旁 core.db。
+    let fresh_err = blocked
+        .create_fresh_store()
+        .await
+        .expect_err("BlockedStartup create_fresh_store must refuse while live detached job exists");
+    assert!(fresh_err.contains("脱离后台作业"), "{fresh_err}");
+    assert_eq!(
+        std::fs::read(data.path().join("core.db")).unwrap(),
+        b"CORRUPT_DB_WITH_LIVE_JOB",
+        "refused create_fresh_store must leave core.db untouched"
+    );
+}

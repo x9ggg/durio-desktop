@@ -6,6 +6,7 @@ pub(super) async fn start(
     hub: &SupervisorHub,
     run_id: &str,
     admission: crate::lifecycle::Admission,
+    detachable: bool,
 ) -> Result<Supervisor, String> {
     let owner = LaunchOwner {
         area: hub.area.clone(),
@@ -17,6 +18,7 @@ pub(super) async fn start(
         execution_gate: hub.execution_gate.clone(),
         heartbeat: hub.heartbeat_config(),
         live_supervisors: hub.live_supervisors.clone(),
+        detachable,
         #[cfg(test)]
         test_processes: hub.test_processes.clone(),
     };
@@ -43,6 +45,7 @@ struct LaunchOwner {
     execution_gate: Arc<crate::execution_gate::ExecutionGate>,
     heartbeat: SupervisorHeartbeatConfig,
     live_supervisors: LiveSupervisors,
+    detachable: bool,
     #[cfg(test)]
     test_processes: TestProcesses,
 }
@@ -123,7 +126,7 @@ impl LaunchOwner {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true);
+            .kill_on_drop(!self.detachable);
         platform.own_process_group(&mut command);
         admission.commit(|| {
             if reply.is_closed() || *self.closing.borrow() {
@@ -193,10 +196,10 @@ impl LaunchOwner {
             Ok(connection) => {
                 let (supervisor, handle, task) = Supervisor::serve(
                     connection,
-                    child,
+                    SupervisorProcess::Owned(child),
                     pid,
                     identity,
-                    run_tmp(&self.launch.exec_area, run_id),
+                    Some(run_tmp(&self.launch.exec_area, run_id)),
                     self.execution_gate.clone(),
                     self.heartbeat,
                 );

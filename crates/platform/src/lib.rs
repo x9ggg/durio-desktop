@@ -137,6 +137,57 @@ pub trait Platform {
     fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace> {
         volume_space(path)
     }
+
+    /// ② 读取已连接 Unix domain socket 对端的进程号与有效用户／组 ID（macOS `LOCAL_PEERPID` + `getpeereid`；票 176）。
+    fn unix_peer_identity(&self, fd: std::os::fd::BorrowedFd<'_>) -> io::Result<UnixPeer> {
+        unix_peer_identity(fd)
+    }
+
+    /// ① 读取当前操作系统本次启动的稳定开机会话标识（macOS `kern.bootsessionuuid`，不随 NTP 或休眠漂移；票 176）。
+    fn boot_id(&self) -> io::Result<String> {
+        boot_id()
+    }
+}
+
+/// macOS `sockaddr_un.sun_path` 原始字节容量（含末尾 NUL 终止符；票 176）。
+pub const UNIX_SUN_PATH_LIMIT: usize = 104;
+
+/// Unix domain socket 对端进程与账户凭证（票 176）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnixPeer {
+    pub pid: u32,
+    pub uid: u32,
+    pub gid: u32,
+}
+
+/// 核对 Unix domain socket 路径的原始字节长度（含末尾 NUL 终止符严格小于 [`UNIX_SUN_PATH_LIMIT`] 即 104 字节，
+/// 覆盖多字节 UTF-8 与 `/var` → `/private/var` 展开，绝不截断误绑；票 176）。
+pub fn validate_unix_socket_path(path: &Path) -> io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let bytes = path.as_os_str().as_bytes();
+    if bytes.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Unix socket 路径不能为空",
+        ));
+    }
+    if bytes.contains(&0) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Unix socket 路径包含非法 NUL 字节",
+        ));
+    }
+    let with_nul = bytes.len().saturating_add(1);
+    if with_nul >= UNIX_SUN_PATH_LIMIT {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!(
+                "Unix socket 路径原始字节长度含 NUL 为 {with_nul} 字节，达到或超过 macOS sun_path {UNIX_SUN_PATH_LIMIT} 字节上限，拒绝截断绑定：{}",
+                path.display()
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// 所在卷的身份与可用容量快照（macOS `statfs`；票 171）。
@@ -281,6 +332,25 @@ pub fn is_excluded_from_backup(path: &Path) -> io::Result<bool> {
 #[cfg(target_os = "macos")]
 pub fn volume_space(path: &Path) -> io::Result<VolumeSpace> {
     macos::volume_space(path)
+}
+
+/// 查询已连接 Unix domain socket 对端的 PID、UID 与 GID（macOS `LOCAL_PEERPID` + `getpeereid`；票 176）。
+#[cfg(target_os = "macos")]
+pub fn unix_peer_identity(fd: std::os::fd::BorrowedFd<'_>) -> io::Result<UnixPeer> {
+    macos::unix_peer_identity(fd)
+}
+
+/// 查询当前操作系统开机会话 UUID（macOS `kern.bootsessionuuid`；票 176）。
+#[cfg(target_os = "macos")]
+pub fn boot_id() -> io::Result<String> {
+    macos::boot_id()
+}
+
+/// 当前进程的有效用户 ID（`geteuid`；票 176）。
+#[cfg(target_os = "macos")]
+pub fn effective_user_id() -> u32 {
+    // SAFETY: geteuid 无前提、总是成功。
+    unsafe { libc::geteuid() }
 }
 
 /// ④ 凭证库：按服务名与账户名（命名凭证引用）读写一项秘密（票 15、票 21）。只由宿主进程使用；

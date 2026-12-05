@@ -36,7 +36,12 @@ pub struct UserProcessRelease {
 #[serde(rename_all = "camelCase")]
 pub struct ProcessRecovery {
     pub id: String,
-    pub run_id: String,
+    /// 来源 Run；无来源 Run 的独立后台作业实例（`source_run_id = NULL`）为 None（票 176）。
+    pub run_id: Option<String>,
+    /// 关联的后台作业 ID（非后台作业为 None；票 176）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub job_id: Option<String>,
     pub target: RecoveryTarget,
     pub command: String,
     pub workspace_root: String,
@@ -50,12 +55,12 @@ pub struct ProcessRecovery {
     pub release: Option<UserProcessRelease>,
 }
 
-/// 必须针对展示过的具体恢复身份、Run 与原实例，并明确确认停止和填写说明。
+/// 必须针对展示过的具体恢复身份、Run（若有）与原实例，并明确确认停止和填写说明。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfirmProcessRelease {
     pub recovery_id: String,
-    pub run_id: String,
+    pub run_id: Option<String>,
     pub target: RecoveryTarget,
     pub processes_stopped: bool,
     pub note: String,

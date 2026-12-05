@@ -10,7 +10,9 @@
 
 use durio_protocol::app::GrantedAccess;
 use durio_protocol::supervisor::{ExecExit, ExecutionGrant, ProcessCollection};
-use durio_protocol::terminal::{InstanceOwner, TerminalInstanceView, TerminalState, TerminalView};
+use durio_protocol::terminal::{
+    DetachStage, InstanceOwner, TerminalInstanceView, TerminalState, TerminalView,
+};
 
 use rusqlite::{OptionalExtension, params};
 
@@ -91,6 +93,16 @@ pub struct StoredBackgroundJob {
     pub handed_over_at: i64,
     pub revoked_at: Option<i64>,
     pub revoke_reason: Option<String>,
+    pub detach_stage: DetachStage,
+    pub detached_socket: Option<String>,
+    pub reattach_token_sha256: Option<String>,
+    pub pending_token_sha256: Option<String>,
+    pub token_generation: u64,
+    pub pending_tx_id: Option<String>,
+    pub supervisor_pid: Option<u32>,
+    pub supervisor_started_micros: Option<u64>,
+    pub boot_id: Option<String>,
+    pub reattached_at: Option<i64>,
 }
 
 /// 关联某 Task 的活跃／挂起／未决后台作业记录（供 `stop_task` 逐项报告；票 174）。
@@ -139,7 +151,8 @@ const SELECT: &str = "SELECT s.id, s.workspace_id, s.command, s.pty, s.created_a
         i.detail, i.collection, s.service_port, i.service_address, i.run_id,
         j.id, j.source_run_id, j.handed_over_at, j.access_sources, p.fact,
         w.root_path, w.removed_at,
-        i.suspended_at, j.read_only_verified, j.grant_expires_at, j.current_instance_id
+        i.suspended_at, j.read_only_verified, j.grant_expires_at, j.current_instance_id,
+        j.detach_stage, j.reattached_at
     FROM terminal_session s
         JOIN workspace w ON w.id = s.workspace_id
         JOIN terminal_instance i ON i.session_id = s.id
@@ -295,7 +308,18 @@ impl CoreStore {
             params![job_id, new_instance.id, now],
         )?;
         let updated = tx.execute(
-            "UPDATE background_job SET current_instance_id = ?2
+            "UPDATE background_job
+             SET current_instance_id = ?2,
+                 detach_stage = 'none',
+                 detached_socket = NULL,
+                 reattach_token_sha256 = NULL,
+                 pending_token_sha256 = NULL,
+                 token_generation = 0,
+                 pending_tx_id = NULL,
+                 supervisor_pid = NULL,
+                 supervisor_started_micros = NULL,
+                 boot_id = NULL,
+                 reattached_at = NULL
              WHERE id = ?1 AND current_instance_id = ?3",
             params![job_id, new_instance.id, previous_instance_id],
         )?;
@@ -317,7 +341,10 @@ impl CoreStore {
                         j.workspace_id, s.command, s.pty, s.service_port, j.command_json, j.cwd,
                         g.execution_grant, g.access_sources, g.write_scope_json,
                         g.read_only_verified, g.grant_expires_at, j.handed_over_at,
-                        g.revoked_at, g.revoke_reason
+                        g.revoked_at, g.revoke_reason,
+                        j.detach_stage, j.detached_socket, j.reattach_token_sha256,
+                        j.pending_token_sha256, j.token_generation, j.pending_tx_id,
+                        j.supervisor_pid, j.supervisor_started_micros, j.boot_id, j.reattached_at
                  FROM background_job j
                  JOIN background_job_grant g ON g.id = j.grant_id
                  JOIN terminal_instance i ON i.id = j.current_instance_id
@@ -327,6 +354,242 @@ impl CoreStore {
                 stored_background_job_row,
             )
             .optional()
+    }
+
+    /// 票 176 阶段 1（`staged`）：提交准备脱离元数据与初始 token 摘要（不存明文）；
+    /// 若已进入 `quit_disarmed` 或当前实例已替换则拒绝。
+    pub fn stage_job_detach(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+        detached_socket: &str,
+        token_sha256: &str,
+        generation: u64,
+        boot_id: &str,
+    ) -> rusqlite::Result<bool> {
+        let changed = self.conn.execute(
+            "UPDATE background_job
+             SET detach_stage = 'staged',
+                 detached_socket = ?3,
+                 reattach_token_sha256 = ?4,
+                 pending_token_sha256 = NULL,
+                 token_generation = ?5,
+                 pending_tx_id = NULL,
+                 supervisor_pid = NULL,
+                 supervisor_started_micros = NULL,
+                 boot_id = ?6
+             WHERE id = ?1 AND current_instance_id = ?2 AND detach_stage IN ('none', 'staged')",
+            params![
+                job_id,
+                instance_id,
+                detached_socket,
+                token_sha256,
+                generation as i64,
+                boot_id,
+            ],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// 票 176 阶段 2（`staged -> armed`）：仅在仍处于 `staged` 且代次与实例未变时固化监督器身份。
+    pub fn arm_job_detach(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+        generation: u64,
+        supervisor_pid: u32,
+        supervisor_started_micros: u64,
+    ) -> rusqlite::Result<bool> {
+        let changed = self.conn.execute(
+            "UPDATE background_job
+             SET detach_stage = 'armed',
+                 supervisor_pid = ?4,
+                 supervisor_started_micros = ?5
+             WHERE id = ?1 AND current_instance_id = ?2
+               AND detach_stage = 'staged' AND token_generation = ?3",
+            params![
+                job_id,
+                instance_id,
+                generation as i64,
+                i64::from(supervisor_pid),
+                supervisor_started_micros as i64,
+            ],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// 票 176 正常退出撤防：在发送 `DisableDetachOnCrash` / `Stop` 前先落盘 `quit_disarmed`。
+    pub fn disarm_job_detach_for_quit(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+    ) -> rusqlite::Result<bool> {
+        let changed = self.conn.execute(
+            "UPDATE background_job
+             SET detach_stage = 'quit_disarmed'
+             WHERE id = ?1 AND current_instance_id = ?2",
+            params![job_id, instance_id],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// 清除作业的运行期脱离凭据与监督器身份（保留历史 `reattached_at` 供展示；备份/快照恢复另行归零）。
+    pub fn clear_job_detach_runtime(
+        &mut self,
+        job_id: &str,
+        expected_instance_id: Option<&str>,
+    ) -> rusqlite::Result<()> {
+        match expected_instance_id {
+            Some(instance_id) => {
+                self.conn.execute(
+                    "UPDATE background_job
+                     SET detach_stage = 'none',
+                         detached_socket = NULL,
+                         reattach_token_sha256 = NULL,
+                         pending_token_sha256 = NULL,
+                         token_generation = 0,
+                         pending_tx_id = NULL,
+                         supervisor_pid = NULL,
+                         supervisor_started_micros = NULL,
+                         boot_id = NULL
+                     WHERE id = ?1 AND current_instance_id = ?2",
+                    params![job_id, instance_id],
+                )?;
+            }
+            None => {
+                self.conn.execute(
+                    "UPDATE background_job
+                     SET detach_stage = 'none',
+                         detached_socket = NULL,
+                         reattach_token_sha256 = NULL,
+                         pending_token_sha256 = NULL,
+                         token_generation = 0,
+                         pending_tx_id = NULL,
+                         supervisor_pid = NULL,
+                         supervisor_started_micros = NULL,
+                         boot_id = NULL
+                     WHERE id = ?1",
+                    [job_id],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// 票 176 两段式 token 轮换 `prepare`：落盘候选摘要与幂等 `pending_tx_id`。
+    pub fn prepare_job_token_rotation(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+        pending_token_sha256: &str,
+        pending_tx_id: &str,
+    ) -> rusqlite::Result<bool> {
+        let changed = self.conn.execute(
+            "UPDATE background_job
+             SET pending_token_sha256 = ?3,
+                 pending_tx_id = ?4
+             WHERE id = ?1 AND current_instance_id = ?2 AND detach_stage = 'armed'",
+            params![job_id, instance_id, pending_token_sha256, pending_tx_id],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// 票 176 两段式 token 轮换 `finalize`（存活重连）：在切换 `.next.token -> .token` 前先提交新摘要、代次与重连状态。
+    #[allow(clippy::too_many_arguments)]
+    pub fn finalize_job_reattach_live(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+        next_token_sha256: &str,
+        next_generation: u64,
+        leader: Option<u32>,
+        started_micros: Option<u64>,
+        suspended: bool,
+    ) -> rusqlite::Result<bool> {
+        let now = now_millis();
+        let tx = self.conn.transaction()?;
+        let changed = tx.execute(
+            "UPDATE background_job
+             SET detach_stage = 'armed',
+                 reattach_token_sha256 = ?3,
+                 pending_token_sha256 = NULL,
+                 token_generation = ?4,
+                 pending_tx_id = NULL,
+                 reattached_at = COALESCE(reattached_at, ?5)
+             WHERE id = ?1 AND current_instance_id = ?2",
+            params![
+                job_id,
+                instance_id,
+                next_token_sha256,
+                next_generation as i64,
+                now,
+            ],
+        )?;
+        if changed != 1 {
+            return Ok(false);
+        }
+        backfill_instance_process(&tx, instance_id, leader, started_micros)?;
+        tx.execute(
+            "UPDATE terminal_instance
+             SET suspended_at = CASE WHEN ?2 <> 0 THEN COALESCE(suspended_at, ?3) ELSE NULL END
+             WHERE id = ?1 AND ended_at IS NULL",
+            params![instance_id, i64::from(suspended), now],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// 票 176 重连核验发现主进程已在宕机期间退出或被 `stop_only` 收束：记下真实退出与收束事实并清空运行期脱离字段。
+    pub fn finalize_job_reattach_exited(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+        end: &TerminalEnd,
+        collection: &ProcessCollection,
+        leader: Option<u32>,
+        started_micros: Option<u64>,
+    ) -> rusqlite::Result<()> {
+        let now = now_millis();
+        let tx = self.conn.transaction()?;
+        backfill_instance_process(&tx, instance_id, leader, started_micros)?;
+        write_terminal_end(&tx, instance_id, now, end, Some(collection))?;
+        clear_job_detach_in_tx(&tx, job_id, instance_id)?;
+        if matches!(collection, ProcessCollection::Pending { .. }) {
+            super::process_release::register_unknown(&tx, now)?;
+        }
+        tx.commit()
+    }
+
+    /// 票 176 重连验证失败（身份不匹配／PID 复用／token 篡改或缺失／不可达）：
+    /// 零信号，标记 `lost` + `Pending` + `recovery_unverified = 1`，清空运行期脱离字段并登记逐实例人工释放。
+    pub fn fail_detached_job_verification(
+        &mut self,
+        job_id: &str,
+        instance_id: &str,
+        detail: &str,
+        collection_detail: &str,
+    ) -> rusqlite::Result<()> {
+        let now = now_millis();
+        let pending = ProcessCollection::Pending {
+            running: Vec::new(),
+            detail: collection_detail.to_owned(),
+        };
+        let end = TerminalEnd::Lost(detail.to_owned());
+        let tx = self.conn.transaction()?;
+        write_terminal_end(&tx, instance_id, now, &end, Some(&pending))?;
+        tx.execute(
+            "UPDATE terminal_instance SET recovery_unverified = 1
+             WHERE id = ?1 AND json_extract(collection, '$.state') = 'pending'",
+            [instance_id],
+        )?;
+        clear_job_detach_in_tx(&tx, job_id, instance_id)?;
+        super::process_release::register_unknown(&tx, now)?;
+        tx.commit()
+    }
+
+    /// 备份导出／恢复与快照恢复时清空全部运行期脱离字段（票 176）。
+    pub fn strip_detached_runtime_fields(&mut self) -> rusqlite::Result<usize> {
+        strip_detached_runtime_fields_on_conn(&self.conn)
     }
 
     /// 列出某个后台作业关联的历次实例 ID（按 `seq` 升序，含历史旧实例与当前实例；票 174）。
@@ -431,33 +694,7 @@ impl CoreStore {
         end: &TerminalEnd,
         collection: Option<&ProcessCollection>,
     ) -> rusqlite::Result<()> {
-        let (state, code, signal, detail) = match end {
-            TerminalEnd::Exited(exit) => {
-                let (code, signal) = match exit {
-                    Some(ExecExit::Code { code }) => (Some(*code), None),
-                    Some(ExecExit::Signal { signal }) => (None, Some(*signal)),
-                    None => (None, None),
-                };
-                ("exited", code, signal, None)
-            }
-            TerminalEnd::StartFailed(detail) => ("startFailed", None, None, Some(detail)),
-            TerminalEnd::Lost(detail) => ("lost", None, None, Some(detail)),
-        };
-        self.conn.execute(
-            "UPDATE terminal_instance SET ended_at = ?2, end_state = ?3, exit_code = ?4,
-                 signal = ?5, detail = ?6, collection = ?7, suspended_at = NULL
-             WHERE id = ?1 AND ended_at IS NULL",
-            params![
-                instance_id,
-                now_millis(),
-                state,
-                code,
-                signal,
-                detail,
-                collection.map(json)
-            ],
-        )?;
-        Ok(())
+        write_terminal_end(&self.conn, instance_id, now_millis(), end, collection)
     }
 
     /// 未确认的收束后来核对到已收束：只改写仍未确认的记录。
@@ -581,6 +818,126 @@ impl CoreStore {
             .collect::<rusqlite::Result<_>>()
             .unwrap()
     }
+}
+
+/// 在任意连接（含备份准备、快照恢复与启动挂钩）上清空 `background_job` 的运行期脱离字段（票 176）。
+pub(crate) fn strip_detached_runtime_fields_on_conn(
+    conn: &rusqlite::Connection,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE background_job
+         SET detach_stage = 'none',
+             detached_socket = NULL,
+             reattach_token_sha256 = NULL,
+             pending_token_sha256 = NULL,
+             token_generation = 0,
+             pending_tx_id = NULL,
+             supervisor_pid = NULL,
+             supervisor_started_micros = NULL,
+             boot_id = NULL,
+             reattached_at = NULL
+         WHERE detach_stage <> 'none'
+            OR detached_socket IS NOT NULL
+            OR reattach_token_sha256 IS NOT NULL
+            OR pending_token_sha256 IS NOT NULL
+            OR token_generation <> 0
+            OR pending_tx_id IS NOT NULL
+            OR supervisor_pid IS NOT NULL
+            OR supervisor_started_micros IS NOT NULL
+            OR boot_id IS NOT NULL
+            OR reattached_at IS NOT NULL",
+        [],
+    )
+}
+
+pub(crate) fn parse_detach_stage(raw: &str) -> DetachStage {
+    match raw {
+        "staged" => DetachStage::Staged,
+        "armed" => DetachStage::Armed,
+        "quit_disarmed" => DetachStage::QuitDisarmed,
+        _ => DetachStage::None,
+    }
+}
+
+fn backfill_instance_process(
+    conn: &rusqlite::Connection,
+    instance_id: &str,
+    leader: Option<u32>,
+    started_micros: Option<u64>,
+) -> rusqlite::Result<()> {
+    let Some(pid) = leader else {
+        return Ok(());
+    };
+    conn.execute(
+        "UPDATE terminal_instance
+         SET process_leader = COALESCE(process_leader, ?2),
+             process_started = COALESCE(process_started, ?3)
+         WHERE id = ?1",
+        params![
+            instance_id,
+            i64::from(pid),
+            started_micros.map(|v| v as i64),
+        ],
+    )?;
+    Ok(())
+}
+
+fn clear_job_detach_in_tx(
+    conn: &rusqlite::Connection,
+    job_id: &str,
+    instance_id: &str,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE background_job
+         SET detach_stage = 'none',
+             detached_socket = NULL,
+             reattach_token_sha256 = NULL,
+             pending_token_sha256 = NULL,
+             token_generation = 0,
+             pending_tx_id = NULL,
+             supervisor_pid = NULL,
+             supervisor_started_micros = NULL,
+             boot_id = NULL
+         WHERE id = ?1 AND current_instance_id = ?2",
+        params![job_id, instance_id],
+    )?;
+    Ok(())
+}
+
+fn write_terminal_end(
+    conn: &rusqlite::Connection,
+    instance_id: &str,
+    ended_at: i64,
+    end: &TerminalEnd,
+    collection: Option<&ProcessCollection>,
+) -> rusqlite::Result<()> {
+    let (state, code, signal, detail) = match end {
+        TerminalEnd::Exited(exit) => {
+            let (code, signal) = match exit {
+                Some(ExecExit::Code { code }) => (Some(*code), None),
+                Some(ExecExit::Signal { signal }) => (None, Some(*signal)),
+                None => (None, None),
+            };
+            ("exited", code, signal, None)
+        }
+        TerminalEnd::StartFailed(detail) => ("startFailed", None, None, Some(detail)),
+        TerminalEnd::Lost(detail) => ("lost", None, None, Some(detail)),
+    };
+    conn.execute(
+        "UPDATE terminal_instance SET ended_at = ?2, end_state = ?3, exit_code = ?4,
+             signal = ?5, detail = ?6, collection = ?7, suspended_at = NULL
+         WHERE id = ?1 AND ended_at IS NULL",
+        params![
+            instance_id,
+            ended_at,
+            state,
+            code,
+            signal,
+            detail,
+            collection.map(json)
+        ],
+    )?;
+    Ok(())
 }
 
 fn insert_instance(
@@ -712,6 +1069,7 @@ fn owner(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceOwner> {
     };
     let access: String = row.get(25)?;
     let (read_only_verified, grant_expires_at, current_instance) = job_meta_cols(row)?;
+    let (detach_stage, reattached_at) = job_detach_view_cols(row)?;
     Ok(InstanceOwner::Job {
         job_id,
         source_run_id: row.get(23)?,
@@ -720,7 +1078,20 @@ fn owner(row: &rusqlite::Row<'_>) -> rusqlite::Result<InstanceOwner> {
         read_only_verified,
         grant_expires_at,
         current_instance,
+        detach_stage,
+        reattached_at,
     })
+}
+
+fn job_detach_view_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<(DetachStage, Option<i64>)> {
+    let stage: Option<String> = row.get(33)?;
+    let reattached_at: Option<i64> = row.get(34)?;
+    Ok((
+        stage
+            .as_deref()
+            .map_or(DetachStage::None, parse_detach_stage),
+        reattached_at,
+    ))
 }
 
 fn job_meta_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<(bool, Option<i64>, bool)> {
@@ -741,6 +1112,7 @@ fn stored_background_job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Stored
     let (command, pty, service_port, command_json, cwd) = job_cmd_cols(row)?;
     let (grant, access, write_scope_json, read_only_verified, grant_expires_at) =
         job_grant_cols(row)?;
+    let detach = job_detach_record_cols(row)?;
     Ok(StoredBackgroundJob {
         job_id,
         grant_id,
@@ -761,6 +1133,48 @@ fn stored_background_job_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Stored
         handed_over_at: row.get(16)?,
         revoked_at: row.get(17)?,
         revoke_reason: row.get(18)?,
+        detach_stage: detach.stage,
+        detached_socket: detach.socket,
+        reattach_token_sha256: detach.token_sha256,
+        pending_token_sha256: detach.pending_token_sha256,
+        token_generation: detach.token_generation,
+        pending_tx_id: detach.pending_tx_id,
+        supervisor_pid: detach.supervisor_pid,
+        supervisor_started_micros: detach.supervisor_started_micros,
+        boot_id: detach.boot_id,
+        reattached_at: detach.reattached_at,
+    })
+}
+
+struct JobDetachRecordCols {
+    stage: DetachStage,
+    socket: Option<String>,
+    token_sha256: Option<String>,
+    pending_token_sha256: Option<String>,
+    token_generation: u64,
+    pending_tx_id: Option<String>,
+    supervisor_pid: Option<u32>,
+    supervisor_started_micros: Option<u64>,
+    boot_id: Option<String>,
+    reattached_at: Option<i64>,
+}
+
+fn job_detach_record_cols(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobDetachRecordCols> {
+    let stage: String = row.get(19)?;
+    let generation: i64 = row.get(23)?;
+    let sup_pid: Option<i64> = row.get(25)?;
+    let sup_started: Option<i64> = row.get(26)?;
+    Ok(JobDetachRecordCols {
+        stage: parse_detach_stage(&stage),
+        socket: row.get(20)?,
+        token_sha256: row.get(21)?,
+        pending_token_sha256: row.get(22)?,
+        token_generation: generation.max(0) as u64,
+        pending_tx_id: row.get(24)?,
+        supervisor_pid: sup_pid.and_then(|v| u32::try_from(v).ok()),
+        supervisor_started_micros: sup_started.and_then(|v| u64::try_from(v).ok()),
+        boot_id: row.get(27)?,
+        reattached_at: row.get(28)?,
     })
 }
 

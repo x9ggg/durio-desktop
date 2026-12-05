@@ -128,7 +128,7 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
       <div className="flex flex-col gap-3">
         <p className="text-xs text-muted">
           完整备份包含核心库一致快照、全部当前引用对象（Blob）与 SHA-256 校验清单；绝不含登录钥匙串凭证、
-          providers.noindex/、index.noindex/、copies/、ledger/、backups/、replaced/ 与 logs/。
+          providers.noindex/、index.noindex/、copies/、ledger/、backups/、replaced/、logs/ 与 jobs/。
         </p>
 
         <div className="flex flex-wrap items-center gap-2.5">
