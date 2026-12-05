@@ -1725,3 +1725,589 @@ fn real_sigkill_host_leaves_armed_detached_job_alive_and_reattachable() {
         );
     });
 }
+
+/// 13（#117 B3 & #118 #2）：DB `finalize_job_reattach_live` 刚推进 `current = sha(T2)` 但尚未 `promote_next_token`
+/// 即发生二次崩溃，随后第三次重启在 `prepare_reattach_rotation` 写完新 `.next.token = T3` 后、发 `Reattach` 前再崩溃：
+/// 必须先将 `.next.token` 里的 `T2` 原子镜像到 `.token`（0600），绝不抹掉磁盘上唯一有效令牌；并验证 `CommitTokenRotation` 后崩溃窗口。
+#[tokio::test]
+async fn double_crash_after_finalize_before_promote_preserves_t2_and_recovers_after_third_crash() {
+    let mut guard = ProcessGroupGuard::default();
+    let (data, exec, _project, _tools, ws_id, root) = prepare_host_dirs().await;
+
+    let (job_id, instance_id, rel) = {
+        let host = launch_host(data.path(), exec.path()).await;
+        let (job_id, instance_id, sup_pid, leader, rel) =
+            start_and_promote_armed_job(&host, &ws_id, "echo B3_START; sleep 60", None).await;
+        guard.track_pid(sup_pid);
+        guard.track_pid(leader);
+        wait_output_contains(&host, &instance_id, "B3_START").await;
+        host.simulate_crash_for_test().await;
+        (job_id, instance_id, rel)
+    };
+    let _cleanup = FaultCleanup(job_id.clone());
+
+    // Restart 1：在 DB finalize_job_reattach_live 提交（current = sha(T2), gen = 2, pending = NULL）后、
+    // promote_next_token 前崩溃！此时磁盘仍为 .token = T1, .next.token = T2；监督器仍为 current = T1, pending = T2。
+    arm_reattach_fault_for_test(&job_id, ReattachFault::AfterFinalizeBeforePromote);
+    let sha_t2 = {
+        let host = launch_host(data.path(), exec.path()).await;
+        assert!(write_held_now(&host, &root));
+        let stored = host
+            .runs
+            .store
+            .lock()
+            .unwrap()
+            .background_job_record(&job_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.token_generation, 2);
+        assert!(stored.pending_token_sha256.is_none());
+        let sha_t2 = stored.reattach_token_sha256.clone().unwrap();
+        let next_path = detached_jobs::next_token_path_for_socket(&host.runs.area, &rel).unwrap();
+        let next_tok = detached_jobs::read_private_file(&next_path)
+            .unwrap()
+            .expect(".next.token must still hold T2");
+        assert_eq!(detached_jobs::sha256_hex(next_tok.as_bytes()), sha_t2);
+        host.simulate_crash_for_test().await;
+        sha_t2
+    };
+
+    // Restart 2：在 prepare_reattach_rotation 写出新 .next.token = T3 后、Reattach 到达监督器前再次崩溃（AfterPrepare）！
+    // 若未将 T2 先镜像到 .token，则会把磁盘上唯一的 T2 覆盖成 T3，导致 Restart 3 永久认证失败！
+    arm_reattach_fault_for_test(&job_id, ReattachFault::AfterPrepare);
+    {
+        let host = launch_host(data.path(), exec.path()).await;
+        assert!(write_held_now(&host, &root));
+        let cur_path = detached_jobs::token_path_for_socket(&host.runs.area, &rel).unwrap();
+        let cur_tok = detached_jobs::read_private_file(&cur_path)
+            .unwrap()
+            .expect(".token must hold mirrored T2");
+        assert_eq!(
+            detached_jobs::sha256_hex(cur_tok.as_bytes()),
+            sha_t2,
+            "prepare_reattach_rotation must atomically mirror T2 to .token before overwriting .next.token"
+        );
+        assert_eq!(
+            std::fs::metadata(&cur_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        host.simulate_crash_for_test().await;
+    }
+
+    // Restart 3：在 CommitTokenRotation 之后、attach_reconnected_job 之前崩溃（AfterCommitTokenRotation）：
+    // 监督器已推进到 T3，DB 与磁盘 .token 也已是 T3。
+    arm_reattach_fault_for_test(&job_id, ReattachFault::AfterCommitTokenRotation);
+    {
+        let host = launch_host(data.path(), exec.path()).await;
+        assert!(write_held_now(&host, &root));
+        let stored = host
+            .runs
+            .store
+            .lock()
+            .unwrap()
+            .background_job_record(&job_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.token_generation, 3);
+        host.simulate_crash_for_test().await;
+    }
+
+    // Restart 4：正常重启必须使用 T3 成功重连并推进到 generation = 4，绝不掉入 recovery_unverified！
+    clear_reattach_fault_for_test(&job_id);
+    let host_final = launch_host(data.path(), exec.path()).await;
+    let stored_final = host_final
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .background_job_record(&job_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored_final.token_generation, 4);
+    assert!(matches!(
+        host_final.terminals.stop(&instance_id),
+        TerminalAnswer::Accepted
+    ));
+    let _ = wait_instance_ended(&host_final, &instance_id).await;
+    host_final.shutdown().await;
+}
+
+/// 14（#117 B5）：已持久化 `stop_requested_at` 的 `armed` 脱离作业在宽限期内宿主崩溃后，
+/// 重启必须强制走 `stop_only: true` 完成收束，绝不以可交互 `Live { stopping: None }` 重连。
+#[tokio::test]
+async fn persisted_stop_requested_at_across_crash_forces_stop_only_and_never_reattaches_live() {
+    let mut guard = ProcessGroupGuard::default();
+    let (data, exec, _project, _tools, ws_id, root) = prepare_host_dirs().await;
+
+    let (job_id, instance_id) = {
+        let host = launch_host(data.path(), exec.path()).await;
+        // 捕获 SIGTERM 以便 stop_target 落盘 stop_requested_at 后进程在宽限期内仍存活。
+        let (job_id, instance_id, sup_pid, leader, _rel) = start_and_promote_armed_job(
+            &host,
+            &ws_id,
+            "trap '' TERM; echo TRAP_TERM_READY; sleep 60",
+            None,
+        )
+        .await;
+        guard.track_pid(sup_pid);
+        guard.track_pid(leader);
+        wait_output_contains(&host, &instance_id, "TRAP_TERM_READY").await;
+
+        assert_eq!(host.terminals.stop(&instance_id), TerminalAnswer::Accepted);
+        let rec = host
+            .runs
+            .store
+            .lock()
+            .unwrap()
+            .terminal_instance(&instance_id)
+            .unwrap()
+            .unwrap();
+        assert!(
+            rec.view.instance.stop_requested_at.is_some(),
+            "stop_requested_at must be persisted before simulated crash"
+        );
+        // 立即模拟宿主崩溃（在 2s SIGTERM 宽限期满前）。
+        host.simulate_crash_for_test().await;
+        (job_id, instance_id)
+    };
+
+    let host2 = launch_host(data.path(), exec.path()).await;
+    let rec = host2
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .terminal_instance(&instance_id)
+        .unwrap()
+        .unwrap();
+    assert!(
+        rec.view.instance.ended_at.is_some(),
+        "stopped armed job must be terminated via stop_only on restart, not reattached live: {:?}",
+        rec.view.instance
+    );
+    assert!(
+        matches!(
+            rec.view.instance.collection,
+            Some(ProcessCollection::Collected { .. })
+        ),
+        "stop_only must collect process group: {:?}",
+        rec.view.instance.collection
+    );
+    assert!(
+        matches!(
+            host2.terminals.input(&instance_id, "should-fail\n", false),
+            TerminalAnswer::Refused { .. }
+        ),
+        "stopped job must never accept interactive input after restart"
+    );
+    let stored = host2
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .background_job_record(&job_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.detach_stage, DetachStage::None);
+    assert!(write_acquirable_now(&host2, &root));
+    host2.shutdown().await;
+}
+
+/// 15（#117 B7）：离线自然退出作业在宿主重连写库（`finalize_job_reattach_exited`）失败时，
+/// 宿主绝不提前确认 `CommitTokenRotation`，监督器保留 `.sock`、退出码与离线输出；下次重启写库恢复后完整落盘。
+#[tokio::test]
+async fn exited_reattach_db_commit_failure_keeps_supervisor_alive_and_recovers_exit_and_output_on_retry()
+ {
+    let mut guard = ProcessGroupGuard::default();
+    let (data, exec, _project, _tools, ws_id, root) = prepare_host_dirs().await;
+
+    let (job_id, instance_id, sup_pid, rel) = {
+        let host = launch_host(data.path(), exec.path()).await;
+        let (job_id, instance_id, sup_pid, leader, rel) = start_and_promote_armed_job(
+            &host,
+            &ws_id,
+            "echo BOOT_OK; sleep 0.5; echo PRESERVE_ON_DB_FAIL; exit 42",
+            None,
+        )
+        .await;
+        guard.track_pid(sup_pid);
+        guard.track_pid(leader);
+        wait_output_contains(&host, &instance_id, "BOOT_OK").await;
+        host.simulate_crash_for_test().await;
+        (job_id, instance_id, sup_pid, rel)
+    };
+    let _cleanup = FaultCleanup(job_id.clone());
+
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    assert!(pid_alive(sup_pid));
+
+    // Restart 1：注入 finalize_job_reattach_exited 写库失败。
+    arm_reattach_fault_for_test(&job_id, ReattachFault::FailExitedDbCommit);
+    {
+        let host2 = launch_host(data.path(), exec.path()).await;
+        assert!(
+            write_held_now(&host2, &root),
+            "write lock must stay retained when exited DB commit fails"
+        );
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            pid_alive(sup_pid),
+            "detached supervisor must stay alive when host DB commit fails without CommitTokenRotation"
+        );
+        assert!(
+            data.path().join(&rel).exists(),
+            "detached socket must stay intact for retry"
+        );
+        host2.simulate_crash_for_test().await;
+    }
+
+    // Restart 2：恢复写库，必须完整取回退出码 42 与离线输出 PRESERVE_ON_DB_FAIL 并释放写锁与文件！
+    clear_reattach_fault_for_test(&job_id);
+    let host3 = launch_host(data.path(), exec.path()).await;
+    let rec = host3
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .terminal_instance(&instance_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        rec.view.instance.state,
+        TerminalState::Exited {
+            exit: Some(ExecExit::Code { code: 42 }),
+        },
+        "retry after DB commit failure must recover real exit code 42"
+    );
+    let out_text = decode_output_text(&host3.terminals.output(&instance_id));
+    assert!(
+        out_text.contains("PRESERVE_ON_DB_FAIL"),
+        "retry after DB commit failure must preserve offline output: {out_text:?}"
+    );
+    assert!(write_acquirable_now(&host3, &root));
+    assert!(jobs_dir_entries(data.path()).is_empty());
+    host3.shutdown().await;
+}
+
+/// 16（#118 O3b）：离线自然退出但回报 `collection == Pending` 时，必须保留写入归属占用直至残留成员收束，
+/// 绝不因主进程已自然退出而提前释放写锁。
+#[tokio::test]
+async fn natural_leader_exit_with_pending_collection_retains_write_lock() {
+    let mut guard = ProcessGroupGuard::default();
+    let (data, exec, _project, _tools, ws_id, root) = prepare_host_dirs().await;
+    let platform = durio_platform::current();
+    let my_pid = std::process::id();
+    let my_started = platform
+        .running_process(my_pid)
+        .unwrap()
+        .unwrap()
+        .identity
+        .started_micros;
+    let boot_id = platform.boot_id().unwrap();
+    let rel = detached_jobs::mint_detached_socket_rel();
+    let tok = detached_jobs::mint_reattach_token();
+    let job_id = "j-nat-pending";
+    let instance_id = "i-nat-pending";
+
+    // 启动一个存活的独立进程组（Stdio::null + guard），模拟仍未收束的残留进程组。
+    let mut lingering = Command::new("/bin/sleep")
+        .arg("120")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let lingering_pid = lingering.id();
+    guard.track_pid(lingering_pid);
+    let lingering_started = platform
+        .running_process(lingering_pid)
+        .unwrap()
+        .unwrap()
+        .identity
+        .started_micros;
+
+    let sock_path = {
+        let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
+        area.prepare_jobs_dir(&platform).unwrap();
+        let tok_path = detached_jobs::token_path_for_socket(&area, &rel).unwrap();
+        detached_jobs::write_private_atomic(&tok_path, tok.as_bytes()).unwrap();
+        let sock_path = detached_jobs::resolve_detached_socket_path(&area, &rel).unwrap();
+        let (mut store, _) = CoreStore::open(area).unwrap();
+        let grant = durio_protocol::supervisor::ExecutionGrant {
+            read_write: vec![root.display().to_string()],
+            read_only: vec![],
+            home: data.path().display().to_string(),
+            denied: vec![],
+            mach_services: vec![],
+            listen: vec![],
+        };
+        store
+            .begin_terminal(
+                &NewSession {
+                    id: "s-nat-pending",
+                    workspace_id: &ws_id,
+                    command: "sleep 60",
+                    pty: false,
+                    service_port: None,
+                },
+                &NewInstance {
+                    id: instance_id,
+                    session_id: "s-nat-pending",
+                    grant: &grant,
+                    access: &[],
+                    run_id: None,
+                },
+            )
+            .unwrap();
+        store
+            .hand_over_instance(&NewJob {
+                id: job_id,
+                grant_id: "g-nat-pending",
+                instance_id,
+                source_run_id: None,
+                workspace_id: &ws_id,
+                command_json: r#"{"kind":"shell","script":"sleep 60"}"#,
+                cwd: root.to_str().unwrap(),
+                grant: &grant,
+                access: &[],
+                write_scope_json: "{}",
+                read_only_verified: false,
+                grant_expires_at: None,
+            })
+            .unwrap();
+        store
+            .stage_job_detach(
+                job_id,
+                instance_id,
+                &rel,
+                &detached_jobs::sha256_hex(tok.as_bytes()),
+                1,
+                &boot_id,
+            )
+            .unwrap();
+        store
+            .arm_job_detach(job_id, instance_id, 1, my_pid, my_started)
+            .unwrap();
+        sock_path
+    };
+
+    // 模拟脱离监督器回报组长自然退出（code 0）但 collection == Pending（且未知启动时刻，需要人工释放保持持锁）。
+    let listener = UnixListener::bind(&sock_path).unwrap();
+    let expected_tok = tok.clone();
+    let mock_sup = tokio::spawn(async move {
+        let (stream, _) = tokio::time::timeout(Duration::from_secs(5), listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        let (read_half, mut write_half) = stream.into_split();
+        let mut reader = BufReader::new(read_half);
+        let hello = SupervisorFrame::DetachHello {
+            job_id: job_id.into(),
+            protocol_version: durio_protocol::PROTOCOL_VERSION,
+        };
+        let mut raw = serde_json::to_vec(&hello).unwrap();
+        raw.push(b'\n');
+        write_half.write_all(&raw).await.unwrap();
+
+        let mut line = String::new();
+        reader.read_line(&mut line).await.unwrap();
+        let cmd: SupervisorCommand = serde_json::from_str(&line).unwrap();
+        let tx_id = match cmd {
+            SupervisorCommand::Reattach { token, tx_id, .. } => {
+                assert_eq!(token, expected_tok);
+                tx_id
+            }
+            other => panic!("expected Reattach, got {other:?}"),
+        };
+        let reply = SupervisorFrame::Reattached {
+            job_id: job_id.into(),
+            exec_id: 1,
+            leader: lingering_pid,
+            // 省略 started_micros（身份不明）确保 settle_left 必须持续持有写锁直至人工释放或进程收束。
+            started_micros: None,
+            alive: false,
+            suspended: false,
+            exit: Some(ExecExit::Code { code: 0 }),
+            collection: Some(ProcessCollection::Pending {
+                running: vec![lingering_pid],
+                detail: "组长已自然退出但子成员仍在运行".into(),
+            }),
+            buffered_output: Vec::new(),
+            dropped_bytes: 0,
+            tx_id: tx_id.clone(),
+        };
+        let mut out = serde_json::to_vec(&reply).unwrap();
+        out.push(b'\n');
+        write_half.write_all(&out).await.unwrap();
+
+        let mut commit_line = String::new();
+        if let Ok(Ok(n)) =
+            tokio::time::timeout(Duration::from_secs(3), reader.read_line(&mut commit_line)).await
+            && n > 0
+        {
+            let ack = SupervisorFrame::TokenRotationCommitted {
+                job_id: job_id.into(),
+                tx_id,
+            };
+            let mut ack_raw = serde_json::to_vec(&ack).unwrap();
+            ack_raw.push(b'\n');
+            let _ = write_half.write_all(&ack_raw).await;
+        }
+    });
+
+    let _ = lingering_started;
+    let host = launch_host(data.path(), exec.path()).await;
+    tokio::time::timeout(Duration::from_secs(5), mock_sup)
+        .await
+        .unwrap()
+        .unwrap();
+
+    let rec = host
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .terminal_instance(instance_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        rec.view.instance.state,
+        TerminalState::Exited {
+            exit: Some(ExecExit::Code { code: 0 }),
+        }
+    );
+    assert!(matches!(
+        rec.view.instance.collection,
+        Some(ProcessCollection::Pending { .. })
+    ));
+    assert!(
+        write_held_now(&host, &root),
+        "natural leader exit with collection == Pending MUST retain write lock"
+    );
+
+    let _ = lingering.kill();
+    let _ = lingering.wait();
+    host.shutdown().await;
+}
+
+/// 17（#118 #1）：从非 Tokio OS 线程（模拟同步 Tauri 命令 `keep_service`）调用 `host.runs.keep_service`，
+/// 验证完整走完 `staged -> armed` 并写入 `jobs/live-registry.json`。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sync_non_tokio_thread_keep_service_completes_armed_and_writes_live_registry() {
+    let (data, exec, _project, _tools, ws_id, root) = prepare_host_dirs().await;
+    let host = launch_host(data.path(), exec.path()).await;
+
+    let binding = durio_protocol::app::ProviderBinding {
+        agent_provider: "pi-sdk".into(),
+        sdk_package: "@earendil-works/pi-coding-agent".into(),
+        sdk_version: "1.4.0".into(),
+        adapter_version: "0.1.0".into(),
+        service_id: None,
+        model_service: "synthetic".into(),
+        model_id: "fake-model".into(),
+        protocol: "openai-responses".into(),
+        upstream_base_url: "http://127.0.0.1:1/v1".into(),
+        relay_endpoint: "http://127.0.0.1:2/runs/run-sync-keep/v1".into(),
+        credential_source: None,
+        model_source: None,
+        parameters: None,
+    };
+    let run_id = host
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .accept_run(crate::store::NewRun {
+            run_id: "run-sync-keep",
+            workspace_id: &ws_id,
+            input: "sync keep_service test",
+            binding: &binding,
+        })
+        .unwrap()
+        .id;
+
+    let instance_id = "inst-sync-keep".to_owned();
+    let basis = crate::workspace_execution::basis(&host.toolchain).unwrap();
+    let mut authorized = host
+        .runs
+        .supervisors
+        .authorize(&instance_id, root.to_str().unwrap(), &basis)
+        .unwrap();
+    let port = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    authorized.grant.listen = vec![port];
+    let sup = StdArc::new(host.runs.supervisors.spawn(&instance_id).await.unwrap());
+    let ws_scope = WriteScope::new(&root, None);
+    let lease = host.runs.writes.try_acquire_immediate(ws_scope).unwrap();
+
+    let _session_id = host
+        .terminals
+        .launch_for_run(
+            &instance_id,
+            crate::terminal::RunService {
+                run_id,
+                workspace_id: ws_id.clone(),
+                root: root.to_str().unwrap().to_owned(),
+                command: "sleep 30".into(),
+                port,
+                authorized,
+                access: Vec::new(),
+                hold: Box::new(lease),
+            },
+            sup,
+        )
+        .unwrap();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while host
+        .terminals
+        .list_active()
+        .unwrap()
+        .iter()
+        .find(|t| t.instance.instance_id == instance_id)
+        .is_none_or(|t| t.instance.state != TerminalState::Running)
+    {
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let terminals = host.terminals.clone();
+    let inst_for_thread = instance_id.clone();
+    let kept = std::thread::spawn(move || {
+        assert!(
+            tokio::runtime::Handle::try_current().is_err(),
+            "keep_service thread must run outside Tokio runtime"
+        );
+        terminals
+            .hand_over(&inst_for_thread, |_| Ok(()), None)
+            .expect("sync keep_service handover outside Tokio runtime must succeed")
+    })
+    .join()
+    .expect("non-Tokio thread must not panic");
+
+    let InstanceOwner::Job { job_id, .. } = &kept.instance.owner else {
+        panic!("expected Job owner: {:?}", kept.instance.owner);
+    };
+    host.terminals
+        .wait_detach_armed_for_test(job_id)
+        .await
+        .expect("keep_service from non-Tokio thread must finish staged -> armed");
+    let stored = host
+        .runs
+        .store
+        .lock()
+        .unwrap()
+        .background_job_record(job_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.detach_stage, DetachStage::Armed);
+    assert!(stored.supervisor_pid.is_some());
+    let reg_raw =
+        std::fs::read_to_string(detached_jobs::live_registry_path(&host.runs.area)).unwrap();
+    assert!(reg_raw.contains(job_id));
+
+    assert_eq!(host.terminals.stop(&instance_id), TerminalAnswer::Accepted);
+    let _ = wait_instance_ended(&host, &instance_id).await;
+    host.shutdown().await;
+}

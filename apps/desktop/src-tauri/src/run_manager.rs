@@ -433,6 +433,8 @@ struct EventStream {
     acks_stopped: bool,
     /// 对端在当前或先前 `Pong` 中回报过的最高已发序号（单调不减，防乱序／回退 Pong 误清缺口；票 175）。
     peer_high_water: u64,
+    /// 已通过上界核对记录过缺口的最大序号，避免停 ACK 后后续 `Pong` 反复刷写重复缺口（票 175）。
+    reported_gap_through: u64,
 }
 
 type SequencedEvent = (u64, RunEvent);
@@ -445,6 +447,7 @@ impl EventStream {
             held: Default::default(),
             acks_stopped: false,
             peer_high_water: 0,
+            reported_gap_through: 0,
         }
     }
 
@@ -512,6 +515,21 @@ impl EventStream {
 
     fn acked(&self) -> Option<u64> {
         (!self.acks_stopped && self.next > 1).then(|| self.next - 1)
+    }
+
+    /// 已连续入库的事件最大序号（即使因缺口停发 ACK，仍保留已落盘前缀，防止上界核对退化为从 1 起重报缺口）。
+    fn ingested_prefix(&self) -> u64 {
+        self.next.saturating_sub(1)
+    }
+
+    fn reported_gap_through(&self) -> u64 {
+        self.reported_gap_through
+    }
+
+    fn mark_gap_reported(&mut self, through: u64) {
+        if through > self.reported_gap_through {
+            self.reported_gap_through = through;
+        }
     }
 }
 
@@ -2903,6 +2921,31 @@ impl RunManager {
         if let Err(e) = self.gateway.send(abort) {
             eprintln!("[durio] 无法请 Gateway 停止 Run {run_id}：{e}");
         }
+        self.changed(run_id);
+    }
+
+    /// Gateway 心跳核对确认该活 Run 已在 Gateway 侧丢失（`AbortRun` 为空操作）：
+    /// 将其从 `self.live` 移出并终止收束，释放并发槽与 `WriteLease`（批次结算失败时由 `SettleFailedLease` 保持未决占用），
+    /// 避免后续 `Pong` 永久卡在 `ObservingDisconnected`（票 175）。
+    pub(super) fn terminate_lost_live_run(&self, run_id: &str, detail: &str) {
+        let Some(run) = self.gate.locked(|| unpoisoned(&self.live).remove(run_id)) else {
+            return;
+        };
+        self.record_unfilled(run_id, &run.events);
+        self.terminals.end_run(run_id, GATEWAY_LOST);
+        let redactor = run.redactor.with_all(&self.redactor());
+        let status = redact_status(
+            &RunStatus::Failed {
+                stage: RunFailureStage::Gateway,
+                detail: detail.to_owned(),
+            },
+            &redactor,
+        );
+        self.finalize_pending_followups(run_id, &status);
+        self.clear_resume_queue_state(run_id);
+        self.release(run_id, Some(run), GATEWAY_LOST);
+        self.write(run_id, |store| store.finish_run(run_id, &status, None));
+        self.wake_queue_scheduler();
         self.changed(run_id);
     }
 

@@ -44,6 +44,25 @@ impl WriteScope {
             || other.root.starts_with(&self.root)
             || self.identity.is_some() && self.identity == other.identity
     }
+
+    /// `self` 是否完全被 `container` 覆盖：同一目录、相同目录身份，或 `self.root` 位于 `container.root` 下。
+    pub(crate) fn is_covered_by(&self, container: &Self) -> bool {
+        self.root.starts_with(&container.root)
+            || (self.identity.is_some() && self.identity == container.identity)
+    }
+
+    /// 将一组可能存在嵌套／别名重叠的写范围归并为两两不重叠的最外层根目录集合，
+    /// 供启动预锁排队回退与多路径原子加锁共用，彻底杜绝顺序等待嵌套范围自死锁。
+    pub(crate) fn coalesce_scopes(mut scopes: Vec<Self>) -> Vec<Self> {
+        scopes.sort_by_key(|s| (s.root.components().count(), s.identity.is_none()));
+        let mut coalesced: Vec<Self> = Vec::with_capacity(scopes.len());
+        for scope in scopes {
+            if !coalesced.iter().any(|existing| existing.overlaps(&scope)) {
+                coalesced.push(scope);
+            }
+        }
+        coalesced
+    }
 }
 
 /// 绑定 `(pause_id, epoch)` 的可撤销写入归属预约键（票 172）。
@@ -568,3 +587,45 @@ impl Drop for DiskPhaseLeases {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod coalesce_tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[tokio::test]
+    async fn coalesce_scopes_collapses_nested_roots_and_avoids_queued_self_deadlock() {
+        let parent = WriteScope::new("/tmp/ws-root", None);
+        let child = WriteScope::new("/tmp/ws-root/sub", None);
+        let sibling = WriteScope::new("/tmp/other-root", None);
+        let coalesced = WriteScope::coalesce_scopes(vec![
+            child.clone(),
+            sibling.clone(),
+            parent.clone(),
+            WriteScope::new("/tmp/ws-root/sub/deep", None),
+        ]);
+        assert_eq!(coalesced.len(), 2);
+        assert!(coalesced.contains(&parent));
+        assert!(coalesced.contains(&sibling));
+
+        // Simulate queued fallback when an earlier lease blocks `/tmp/ws-root`:
+        // sequential awaiting over coalesced scopes must never self-deadlock once released.
+        let coord = WriteCoordinator::new();
+        let blocker = coord.try_acquire_immediate(parent.clone()).unwrap();
+        let futures: Vec<_> = coalesced.into_iter().map(|s| coord.acquire(s)).collect();
+        let acquired = tokio::spawn(async move {
+            let mut out = Vec::new();
+            for f in futures {
+                out.push(f.await);
+            }
+            out
+        });
+        tokio::task::yield_now().await;
+        drop(blocker);
+        let leases = tokio::time::timeout(Duration::from_secs(2), acquired)
+            .await
+            .expect("coalesced queued scopes must not self-deadlock")
+            .unwrap();
+        assert_eq!(leases.len(), 2);
+    }
+}

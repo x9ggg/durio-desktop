@@ -100,10 +100,10 @@ type Outputs = Arc<Mutex<HashMap<String, Output>>>;
 /// 实例收束之前一直持有的东西（Run 的开发服务器与可写独立后台作业持有写入归属，票 65、票 174）。
 pub type Hold = Box<dyn std::any::Any + Send + Sync>;
 
-/// 收束未确认或持久化失败时继续保留的写入归属记录，保留原归属与范围供暂停释锁核验（票 172、票 174）。
+/// 收束未确认或持久化失败时继续保留的写入归属记录，保留原归属与全部可写范围供暂停释锁核验（票 172、票 174）。
 struct KeptHold {
     run_id: Option<String>,
-    workspace_scope: crate::write_lease::WriteScope,
+    write_scopes: Vec<crate::write_lease::WriteScope>,
     is_background_job: bool,
     read_only_verified: bool,
     _hold: Hold,
@@ -112,13 +112,15 @@ struct KeptHold {
 /// 正在异步核对进程组收束的实例元数据（供暂停释锁核验；票 172、票 174）。
 struct SettlingMeta {
     run_id: Option<String>,
-    workspace_scope: crate::write_lease::WriteScope,
+    write_scopes: Vec<crate::write_lease::WriteScope>,
     is_background_job: bool,
     read_only_verified: bool,
 }
 
 type Kept = Arc<Mutex<Vec<KeptHold>>>;
 type SettlingTable = Arc<Mutex<HashMap<String, SettlingMeta>>>;
+/// 实例当前持有的全部受管写入范围（主工作目录 ＋ 额外可写路径 ＋ 共享 Git 元数据根），由 `Live` 与 `Follow` 共享（票 174）。
+type SharedWriteScopes = Arc<Mutex<Vec<crate::write_lease::WriteScope>>>;
 /// 正在或已完成崩溃脱离武装的作业关联 `(job_id, detached_socket_rel)`，由 `Live` 与 `Follow` 共享以便收束时零残留清理（票 176）。
 type SharedDetachMeta = Arc<Mutex<Option<(String, String)>>>;
 
@@ -131,6 +133,7 @@ pub(crate) enum DetachArmState {
 }
 
 pub struct Terminals {
+    runtime: tokio::runtime::Handle,
     area: Arc<AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
     quarantine: Arc<crate::storage_gate::RevocationQuarantine>,
@@ -191,7 +194,7 @@ struct Live {
     pty: bool,
     run_id: Option<String>,
     job_id: Option<String>,
-    workspace_scope: crate::write_lease::WriteScope,
+    write_scopes: SharedWriteScopes,
     is_background_job: Arc<AtomicBool>,
     read_only_verified: Arc<AtomicBool>,
     /// 是否持有受管写保护（Run `dev_server` 或可写 `BackgroundJob`）：挂起态停止须直发 `SIGKILL` 阻止继续写盘。
@@ -345,6 +348,7 @@ enum Starter {
     Job {
         job_id: String,
         hold: Option<Hold>,
+        write_scopes: Vec<crate::write_lease::WriteScope>,
         read_only_verified: bool,
         keep_approval_id: Option<String>,
         grant_expires_at: Option<i64>,
@@ -354,11 +358,13 @@ enum Starter {
 impl Terminals {
     /// 上次运行时仍未记下结局的实例由宿主启动时的核对记为丢失（票 72，[`crate::store::CoreStore::reconcile_last_run`]）。
     pub fn new(deps: TerminalDeps) -> Arc<Self> {
+        let runtime = tokio::runtime::Handle::current();
         let (area, quarantine) = {
             let locked = CoreStore::lock(&deps.store).expect("初始化 Terminals 时核心库锁可用");
             (locked.area().clone(), locked.quarantine())
         };
         Arc::new(Self {
+            runtime,
             area,
             store: deps.store,
             quarantine,
@@ -776,6 +782,25 @@ impl Terminals {
             &access,
             granted_by,
         );
+        let all_scopes = job_grant::write_scopes_for(&scope);
+        // 来源 Run 的 WriteSlot 已锁定主工作目录（all_scopes[0]）；此处为未被主根覆盖的额外可写路径
+        // 与共享 Git 元数据目录原子补齐 WriteCoordinator 写入归属，与现有 WriteSlot 共同持有（票 174 P0-7）。
+        let extra_scopes: Vec<crate::write_lease::WriteScope> = if read_only_verified {
+            Vec::new()
+        } else {
+            let primary = all_scopes.first();
+            all_scopes
+                .iter()
+                .skip(1)
+                .filter(|s| primary.is_none_or(|p| !s.is_covered_by(p)))
+                .cloned()
+                .collect()
+        };
+        let acquired_extra_hold = self.acquire_job_write_hold(
+            read_only_verified,
+            extra_scopes,
+            "目标 Workspace 的额外可写路径或共享 Git 元数据目录当前被其他受管写入者占用或排队中，禁止接管为可写后台作业",
+        )?;
         let write_scope_json =
             serde_json::to_string(&scope).expect("PersistedWriteScope serializes");
         let command_json = job_grant::command_spec_json(
@@ -802,6 +827,12 @@ impl Terminals {
         })?;
         drop(store);
         reservation.commit();
+        if let Some(extra_hold) = acquired_extra_hold {
+            let mut hold_slot = unpoisoned(&entry.hold);
+            let existing = hold_slot.take();
+            *hold_slot = Some(Box::new((existing, extra_hold)));
+        }
+        *unpoisoned(&entry.write_scopes) = all_scopes;
         entry.run_id = None;
         entry.job_id = Some(job_id.clone());
         entry.grant_expires_at = None;
@@ -889,12 +920,13 @@ impl Terminals {
         let reservation = self.capacity.reserve_job_only(&self.store, &job_id)?;
         let record = self.instance_record(instance_id)?;
         self.verify_active_workspace(&record.view.workspace_id)?;
-        let (read_only_verified, acquired_hold, workspace_root) =
+        let (read_only_verified, acquired_hold, write_scopes, workspace_root) =
             self.persist_user_promotion(&record, &job_id, instance_id, grant_expires_at)?;
         reservation.commit();
         if let Some(hold) = acquired_hold {
             *unpoisoned(&entry.hold) = Some(hold);
         }
+        *unpoisoned(&entry.write_scopes) = write_scopes;
         entry.job_id = Some(job_id.clone());
         entry.grant_expires_at = grant_expires_at;
         entry.is_background_job.store(true, Ordering::SeqCst);
@@ -928,7 +960,15 @@ impl Terminals {
         job_id: &str,
         instance_id: &str,
         grant_expires_at: Option<i64>,
-    ) -> Result<(bool, Option<Hold>, String), String> {
+    ) -> Result<
+        (
+            bool,
+            Option<Hold>,
+            Vec<crate::write_lease::WriteScope>,
+            String,
+        ),
+        String,
+    > {
         let grant_id = format!("grant-{job_id}");
         let mut store = self.store()?;
         let (root, identity) = store
@@ -949,9 +989,10 @@ impl Terminals {
         let access = job_access(&record.view.instance.access, job_id);
         let scope =
             job_grant::build_write_scope(&record.view.workspace_id, &root, identity, &access, None);
+        let write_scopes = job_grant::write_scopes_for(&scope);
         let acquired_hold = self.acquire_job_write_hold(
             read_only_verified,
-            job_grant::write_scopes_for(&scope),
+            write_scopes.clone(),
             "目标 Workspace 或关联写入范围当前被其他受管写入者占用或排队中，禁止将可写终端直接转为后台作业",
         )?;
         let write_scope_json =
@@ -978,7 +1019,7 @@ impl Terminals {
         store
             .hand_over_instance(&job)
             .map_err(|e| format!("独立后台作业记录没能写下，未转为后台作业：{e}"))?;
-        Ok((read_only_verified, acquired_hold, root))
+        Ok((read_only_verified, acquired_hold, write_scopes, root))
     }
 
     fn acquire_job_write_hold(
@@ -987,12 +1028,13 @@ impl Terminals {
         scopes: Vec<crate::write_lease::WriteScope>,
         conflict_msg: &str,
     ) -> Result<Option<Hold>, String> {
-        if read_only_verified {
+        if read_only_verified || scopes.is_empty() {
             return Ok(None);
         }
+        let coalesced = crate::write_lease::WriteScope::coalesce_scopes(scopes);
         let leases = self
             .writes
-            .try_acquire_all_immediate(scopes)
+            .try_acquire_all_immediate(coalesced)
             .ok_or_else(|| conflict_msg.to_owned())?;
         Ok(Some(Box::new(leases)))
     }
@@ -1057,7 +1099,7 @@ impl Terminals {
         )?;
         let hold = self.acquire_job_write_hold(
             job.read_only_verified,
-            plan.write_scopes,
+            plan.write_scopes.clone(),
             "目标 Workspace 或关联写入范围当前被其他受管写入者占用或排队中，无法重启可写后台作业",
         )?;
         let new_inst = new_instance(new_instance_id, &job.session_id, &plan.prepared, None);
@@ -1087,6 +1129,7 @@ impl Terminals {
             Starter::Job {
                 job_id: job.job_id.clone(),
                 hold,
+                write_scopes: plan.write_scopes,
                 read_only_verified: job.read_only_verified,
                 keep_approval_id: plan.keep_approval_id,
                 grant_expires_at: job.grant_expires_at,
@@ -1170,7 +1213,7 @@ impl Terminals {
     ) {
         let weak = Arc::downgrade(self);
         let tracked_id = instance_id.clone();
-        let task = tokio::spawn(async move {
+        let task = self.runtime.spawn(async move {
             loop {
                 let remaining_ms = expires_at.saturating_sub(now_millis());
                 if remaining_ms <= 0 {
@@ -1232,7 +1275,9 @@ impl Terminals {
             if live.values().any(|entry| {
                 entry.is_background_job.load(Ordering::SeqCst)
                     && !entry.read_only_verified.load(Ordering::SeqCst)
-                    && entry.workspace_scope.overlaps(scope)
+                    && unpoisoned(&entry.write_scopes)
+                        .iter()
+                        .any(|ws| ws.overlaps(scope))
             }) {
                 return Some("同工作目录仍有活跃可写 Background Job".into());
             }
@@ -1248,7 +1293,7 @@ impl Terminals {
             if settling.values().any(|entry| {
                 entry.is_background_job
                     && !entry.read_only_verified
-                    && entry.workspace_scope.overlaps(scope)
+                    && entry.write_scopes.iter().any(|ws| ws.overlaps(scope))
             }) {
                 return Some("同工作目录仍有收束核对中的可写 Background Job".into());
             }
@@ -1263,7 +1308,7 @@ impl Terminals {
         if kept.iter().any(|entry| {
             entry.is_background_job
                 && !entry.read_only_verified
-                && entry.workspace_scope.overlaps(scope)
+                && entry.write_scopes.iter().any(|ws| ws.overlaps(scope))
         }) {
             return Some("同工作目录仍有收束未决的可写 Background Job".into());
         }
@@ -1685,20 +1730,36 @@ impl Terminals {
             run_id,
             job_id,
             hold,
+            job_write_scopes,
             is_job_initial,
             ro_initial,
             write_protected_initial,
             grant_expires_at,
         ) = match starter {
-            Starter::User { read_only_verified } => {
-                (None, None, None, false, read_only_verified, false, None)
-            }
-            Starter::Run { run_id, hold } => {
-                (Some(run_id), None, Some(hold), false, false, true, None)
-            }
+            Starter::User { read_only_verified } => (
+                None,
+                None,
+                None,
+                Vec::new(),
+                false,
+                read_only_verified,
+                false,
+                None,
+            ),
+            Starter::Run { run_id, hold } => (
+                Some(run_id),
+                None,
+                Some(hold),
+                Vec::new(),
+                false,
+                false,
+                true,
+                None,
+            ),
             Starter::Job {
                 job_id,
                 hold,
+                write_scopes,
                 read_only_verified,
                 keep_approval_id,
                 grant_expires_at,
@@ -1710,6 +1771,7 @@ impl Terminals {
                     None,
                     Some(job_id),
                     hold,
+                    write_scopes,
                     true,
                     read_only_verified,
                     !read_only_verified,
@@ -1722,7 +1784,15 @@ impl Terminals {
             .ok()
             .and_then(|s| s.workspace_root(&prepared.workspace_id).ok().flatten())
             .and_then(|(_, identity)| identity);
-        let workspace_scope = crate::write_lease::WriteScope::new(&prepared.root, identity);
+        let initial_scopes = if job_write_scopes.is_empty() {
+            vec![crate::write_lease::WriteScope::new(
+                &prepared.root,
+                identity,
+            )]
+        } else {
+            job_write_scopes
+        };
+        let write_scopes: SharedWriteScopes = Arc::new(Mutex::new(initial_scopes));
         let is_background_job = Arc::new(AtomicBool::new(is_job_initial));
         let read_only_verified = Arc::new(AtomicBool::new(ro_initial));
         let write_protected = Arc::new(AtomicBool::new(write_protected_initial));
@@ -1738,7 +1808,7 @@ impl Terminals {
             pty: launch.size.is_some(),
             run_id: run_id.clone(),
             job_id,
-            workspace_scope: workspace_scope.clone(),
+            write_scopes: write_scopes.clone(),
             is_background_job: is_background_job.clone(),
             read_only_verified: read_only_verified.clone(),
             write_protected: write_protected.clone(),
@@ -1753,6 +1823,7 @@ impl Terminals {
         };
         table.insert(instance_id.clone(), live);
         let follow = Follow {
+            runtime: self.runtime.clone(),
             area: self.area.clone(),
             store: self.store.clone(),
             outputs: self.outputs.clone(),
@@ -1760,7 +1831,7 @@ impl Terminals {
             session_id: launch.session_id.to_owned(),
             instance_id,
             run_id,
-            workspace_scope,
+            write_scopes,
             is_background_job,
             read_only_verified,
             started,
@@ -1788,7 +1859,7 @@ impl Terminals {
         events: mpsc::UnboundedReceiver<Interactive>,
         exec_id: u64,
         leader: u32,
-        detached_socket: String,
+        detached_socket: Option<String>,
         hold: Option<Hold>,
         buffered_output: Vec<BufferedChunk>,
         dropped_bytes: u64,
@@ -1813,14 +1884,17 @@ impl Terminals {
             .ok()
             .and_then(|s| s.workspace_root(&job.workspace_id).ok().flatten())
             .and_then(|(_, identity)| identity);
-        let workspace_scope = crate::write_lease::WriteScope::new(&job.cwd, identity);
+        let write_scopes: SharedWriteScopes = Arc::new(Mutex::new(
+            job_grant::parse_write_scopes_fallback(&job.cwd, identity, Some(&job.write_scope_json)),
+        ));
         let is_background_job = Arc::new(AtomicBool::new(true));
         let read_only_verified = Arc::new(AtomicBool::new(job.read_only_verified));
         let write_protected = Arc::new(AtomicBool::new(!job.read_only_verified));
         let started = Arc::new(AtomicBool::new(true));
         let shared_hold = Arc::new(Mutex::new(hold));
-        let detach_meta: SharedDetachMeta =
-            Arc::new(Mutex::new(Some((job.job_id.clone(), detached_socket))));
+        let detach_meta: SharedDetachMeta = Arc::new(Mutex::new(
+            detached_socket.map(|rel| (job.job_id.clone(), rel)),
+        ));
         let instance_id = job.current_instance_id.clone();
 
         {
@@ -1834,7 +1908,7 @@ impl Terminals {
                     pty: job.pty,
                     run_id: None,
                     job_id: Some(job.job_id.clone()),
-                    workspace_scope: workspace_scope.clone(),
+                    write_scopes: write_scopes.clone(),
                     is_background_job: is_background_job.clone(),
                     read_only_verified: read_only_verified.clone(),
                     write_protected: write_protected.clone(),
@@ -1851,6 +1925,7 @@ impl Terminals {
         }
 
         let follow = Follow {
+            runtime: self.runtime.clone(),
             area: self.area.clone(),
             store: self.store.clone(),
             outputs: self.outputs.clone(),
@@ -1858,7 +1933,7 @@ impl Terminals {
             session_id: job.session_id.clone(),
             instance_id: instance_id.clone(),
             run_id: None,
-            workspace_scope,
+            write_scopes,
             is_background_job,
             read_only_verified,
             started,
@@ -1910,12 +1985,14 @@ impl Terminals {
                 let area = self.area.clone();
                 let store = self.store.clone();
                 let notify = self.notify.clone();
+                let completion = self.completion.clone();
                 let instance_id = ctx.instance_id.clone();
                 let task = async move {
                     complete_arm_job_detach(
                         area,
                         store,
                         notify,
+                        completion,
                         ctx,
                         staged.rel,
                         staged.boot_id,
@@ -1924,23 +2001,22 @@ impl Terminals {
                     )
                     .await;
                 };
-                if let Ok(rt) = tokio::runtime::Handle::try_current() {
-                    let handle = rt.spawn(task);
-                    unpoisoned(&self.completion).keep(TerminalTask {
-                        label: "后台作业崩溃脱离武装",
-                        instance_id,
-                        handle,
-                        #[cfg(test)]
-                        probe: None,
-                    });
-                }
+                // 即使由同步 Tauri IPC 主线程调用（无当前 Tokio 上下文），也始终经捕获的运行时句柄派生武装收尾任务。
+                let handle = self.runtime.spawn(task);
+                unpoisoned(&self.completion).keep(TerminalTask {
+                    label: "后台作业崩溃脱离武装",
+                    instance_id,
+                    handle,
+                    #[cfg(test)]
+                    probe: None,
+                });
             }
             Err(detail) => {
                 eprintln!(
                     "[durio] 后台作业 {} 未启用崩溃脱离保护（保持 detach_stage=none）：{detail}",
                     ctx.job_id
                 );
-                let _ = arm_tx.send(DetachArmState::Failed(detail));
+                let _ = arm_tx.send_replace(DetachArmState::Failed(detail));
             }
         }
     }
@@ -2034,7 +2110,7 @@ impl Terminals {
         let task_probe = probe.clone();
         #[cfg(test)]
         let outcome_probe = unpoisoned(&self.next_follow_outcome).take();
-        let follow_task = tokio::spawn(async move {
+        let follow_task = self.runtime.spawn(async move {
             let outcome = follow.events(events).await;
             #[cfg(test)]
             if let Some(probe) = outcome_probe {
@@ -2370,6 +2446,7 @@ fn session_empty(platform: &impl Platform, session: u32) -> bool {
 
 /// 跟随一个实例的事件：记下组长、保留并推送输出、记下结局与收束结果。
 struct Follow {
+    runtime: tokio::runtime::Handle,
     area: Arc<AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
     outputs: Outputs,
@@ -2377,7 +2454,7 @@ struct Follow {
     session_id: String,
     instance_id: String,
     run_id: Option<String>,
-    workspace_scope: crate::write_lease::WriteScope,
+    write_scopes: SharedWriteScopes,
     is_background_job: Arc<AtomicBool>,
     read_only_verified: Arc<AtomicBool>,
     started: Arc<AtomicBool>,
@@ -2457,7 +2534,7 @@ impl Follow {
             #[cfg(test)]
             exit_probe: self.watch_exit.clone(),
         };
-        let task = tokio::spawn(watch.run());
+        let task = self.runtime.spawn(watch.run());
         #[cfg(test)]
         if let Some(probe) = &self.watch_exit {
             probe.register(&task);
@@ -2508,7 +2585,7 @@ impl Follow {
                 if let Some(hold) = hold {
                     unpoisoned(&self.kept).push(KeptHold {
                         run_id,
-                        workspace_scope: self.workspace_scope.clone(),
+                        write_scopes: unpoisoned(&self.write_scopes).clone(),
                         is_background_job: is_job,
                         read_only_verified,
                         _hold: hold,
@@ -2520,7 +2597,7 @@ impl Follow {
                 if let Some(hold) = hold {
                     unpoisoned(&self.kept).push(KeptHold {
                         run_id,
-                        workspace_scope: self.workspace_scope.clone(),
+                        write_scopes: unpoisoned(&self.write_scopes).clone(),
                         is_background_job: is_job,
                         read_only_verified,
                         _hold: hold,
@@ -2565,17 +2642,17 @@ impl Follow {
         let completion = self.completion.clone();
         let kept = self.kept.clone();
         let settling = self.settling.clone();
-        let workspace_scope = self.workspace_scope.clone();
+        let write_scopes = unpoisoned(&self.write_scopes).clone();
         unpoisoned(&settling).insert(
             instance_id.clone(),
             SettlingMeta {
                 run_id: run_id.clone(),
-                workspace_scope: workspace_scope.clone(),
+                write_scopes: write_scopes.clone(),
                 is_background_job,
                 read_only_verified,
             },
         );
-        let task = tokio::spawn(async move {
+        let task = self.runtime.spawn(async move {
             let platform = durio_platform::current();
             while !settled(&platform, group) {
                 tokio::time::sleep(SETTLE_PROBE).await;
@@ -2596,7 +2673,7 @@ impl Follow {
                 if let Some(hold) = hold {
                     unpoisoned(&kept).push(KeptHold {
                         run_id,
-                        workspace_scope,
+                        write_scopes,
                         is_background_job,
                         read_only_verified,
                         _hold: hold,
@@ -2676,6 +2753,7 @@ async fn complete_arm_job_detach(
     area: Arc<AppDataArea>,
     store: Arc<Mutex<CoreStore>>,
     notify: Notify,
+    completion: Arc<Mutex<Completion>>,
     ctx: DetachArmContext,
     rel: String,
     boot_id: String,
@@ -2692,7 +2770,7 @@ async fn complete_arm_job_detach(
         Ok(info) => info,
         Err(detail) => {
             rollback_staged_detach(&area, &store, &ctx, &rel);
-            let _ = arm_tx.send(DetachArmState::Failed(detail));
+            let _ = arm_tx.send_replace(DetachArmState::Failed(detail));
             return;
         }
     };
@@ -2702,11 +2780,42 @@ async fn complete_arm_job_detach(
     else {
         ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
         rollback_staged_detach(&area, &store, &ctx, &rel);
-        let _ = arm_tx.send(DetachArmState::Failed(
+        let _ = arm_tx.send_replace(DetachArmState::Failed(
             "无法取得脱离监督器启动微秒，拒绝武装脱离".into(),
         ));
         return;
     };
+    // 先落盘全局活作业登记 jobs/live-registry.json，再把 core.db 推进为 armed（fail-closed：
+    // 若登记写盘失败则回滚撤防并上报诊断，绝不让已 armed 作业脱离 BlockedStartup 全局拦截保护）。
+    let platform = durio_platform::current();
+    if let Err(err) = detached_jobs::upsert_live_registry_entry(
+        &area,
+        &platform,
+        LiveDetachedJobEntry {
+            job_id: ctx.job_id.clone(),
+            instance_id: ctx.instance_id.clone(),
+            session_id: ctx.session_id.clone(),
+            workspace_id: ctx.workspace_id.clone(),
+            workspace_root: ctx.workspace_root.clone(),
+            command: ctx.command.clone(),
+            detached_socket: rel.clone(),
+            supervisor_pid: info.supervisor_pid,
+            supervisor_started_micros: started_micros,
+            boot_id,
+            armed_at: now_millis(),
+        },
+    ) {
+        let problem = format!(
+            "后台作业 {} 写入 jobs/live-registry.json 失败，已撤回脱离武装：{err}",
+            ctx.job_id
+        );
+        eprintln!("[durio] {problem}");
+        unpoisoned(&completion).problems.push(problem.clone());
+        ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
+        rollback_staged_detach(&area, &store, &ctx, &rel);
+        let _ = arm_tx.send_replace(DetachArmState::Failed(problem));
+        return;
+    }
     let armed = CoreStore::lock(&store).and_then(|mut s| {
         s.arm_job_detach(
             &ctx.job_id,
@@ -2719,27 +2828,7 @@ async fn complete_arm_job_detach(
     });
     match armed {
         Ok(true) => {
-            let platform = durio_platform::current();
-            if let Err(err) = detached_jobs::upsert_live_registry_entry(
-                &area,
-                &platform,
-                LiveDetachedJobEntry {
-                    job_id: ctx.job_id.clone(),
-                    instance_id: ctx.instance_id.clone(),
-                    session_id: ctx.session_id.clone(),
-                    workspace_id: ctx.workspace_id.clone(),
-                    workspace_root: ctx.workspace_root.clone(),
-                    command: ctx.command.clone(),
-                    detached_socket: rel.clone(),
-                    supervisor_pid: info.supervisor_pid,
-                    supervisor_started_micros: started_micros,
-                    boot_id,
-                    armed_at: now_millis(),
-                },
-            ) {
-                eprintln!("[durio] 写入 jobs/live-registry.json 失败：{err}");
-            }
-            let _ = arm_tx.send(DetachArmState::Armed);
+            let _ = arm_tx.send_replace(DetachArmState::Armed);
             notify(UiEvent::TerminalChanged(TerminalChanged {
                 session_id: ctx.session_id,
             }));
@@ -2749,14 +2838,14 @@ async fn complete_arm_job_detach(
             ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
             detached_jobs::cleanup_job_files(&area, &rel);
             let _ = detached_jobs::remove_live_registry_entry(&area, &ctx.job_id);
-            let _ = arm_tx.send(DetachArmState::Failed(
+            let _ = arm_tx.send_replace(DetachArmState::Failed(
                 "作业已进入退出撤防或已替换，已撤回脱离武装".into(),
             ));
         }
         Err(detail) => {
             ctx.supervisor.disable_detach_on_crash(ctx.job_id.clone());
             rollback_staged_detach(&area, &store, &ctx, &rel);
-            let _ = arm_tx.send(DetachArmState::Failed(detail));
+            let _ = arm_tx.send_replace(DetachArmState::Failed(detail));
         }
     }
 }

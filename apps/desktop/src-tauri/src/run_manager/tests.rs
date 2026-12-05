@@ -26,6 +26,8 @@ use crate::test_support::{
     FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, supervisor_program,
 };
 
+type GatewayFrameFilter = Box<dyn FnMut(GatewayFrame) -> Option<GatewayFrame> + Send>;
+
 struct Fx {
     /// 旧测试保留原 backstop；新所有权夹具显式关闭，只使用实际 Child／Supervisor 收束。
     extra_cleanup: bool,
@@ -46,6 +48,10 @@ struct Fx {
     events: Arc<Mutex<Vec<UiEvent>>>,
     /// Gateway 发来的原始帧（宿主脱敏之前），即 Gateway 实际持有的内容。
     frames: Arc<Mutex<Vec<GatewayFrame>>>,
+    /// 直达 `RunManager::drive()` 帧通道的发送端（供真实帧注入测试使用）。
+    frames_tx: mpsc::UnboundedSender<GatewayFrame>,
+    /// 可选 Gateway 帧拦截器（在真实帧进入 `RunManager::drive()` 前过滤或改写）。
+    frame_filter: Arc<Mutex<Option<GatewayFrameFilter>>>,
     /// 置位后 Gateway 的 ToolExecCancelled 不交给宿主（模拟 Gateway 迟迟不响应 abortRun）。
     withhold_cancels: Arc<std::sync::atomic::AtomicBool>,
     /// 宿主写入前门控所用的未保存缓冲（票 51）。
@@ -269,8 +275,11 @@ async fn fx_built_with_power(
     );
     let frames = Arc::new(Mutex::new(Vec::new()));
     let (frames_tx, frames_rx) = mpsc::unbounded_channel();
+    let pump_tx = frames_tx.clone();
     let mut from_gateway = gateway.take_frames().unwrap();
     let tap = frames.clone();
+    let frame_filter: Arc<Mutex<Option<GatewayFrameFilter>>> = Arc::new(Mutex::new(None));
+    let filter_slot = frame_filter.clone();
     let withhold_cancels = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let withheld = withhold_cancels.clone();
     tokio::spawn(async move {
@@ -288,7 +297,17 @@ async fn fx_built_with_power(
                 }
                 *seq -= *shift;
             }
-            if frames_tx.send(frame).is_err() {
+            let forwarded = {
+                let mut guard = filter_slot.lock().unwrap();
+                match guard.as_mut() {
+                    Some(f) => f(frame),
+                    None => Some(frame),
+                }
+            };
+            let Some(frame) = forwarded else {
+                continue;
+            };
+            if pump_tx.send(frame).is_err() {
                 return;
             }
         }
@@ -408,6 +427,8 @@ async fn fx_built_with_power(
         workspace_id,
         events,
         frames,
+        frames_tx,
+        frame_filter,
         withhold_cancels,
         buffers,
         terminals,

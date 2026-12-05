@@ -456,6 +456,11 @@ impl Host {
     }
 
     #[cfg(test)]
+    pub(crate) fn area_for_test(&self) -> &Arc<AppDataArea> {
+        &self.area
+    }
+
+    #[cfg(test)]
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
         cache_dir: Result<PathBuf, String>,

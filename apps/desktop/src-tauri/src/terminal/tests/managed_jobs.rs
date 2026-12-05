@@ -258,25 +258,68 @@ async fn four_state_terminal_and_job_caps_enforce_20_and_10_without_double_count
         )
     })
     .await;
-    // 现在两个已收束作业（promoted_job_id 与 second_job_id），当前活跃作业 9/10。
+    // 现在两个已收束作业（promoted_job_id 与 second_job_id），当前活跃作业 9/10，活跃终端 17/20。
     assert_eq!(fx.terminals.capacity_counts_for_test().unwrap().1, 9);
 
-    let restarted_first = fx
-        .terminals
-        .restart_background_job(promoted_job_id, None)
-        .await
-        .expect("9->10 job restart must succeed");
+    // 4a. 并发 9->10 独立后台作业重启抢位：两个已收束作业同时并发 restart_background_job，
+    //     原子容量门禁必须只放行 1 个、另 1 个在 10/10 被明确拒绝。
+    let (r1, r2) = tokio::join!(
+        fx.terminals.restart_background_job(promoted_job_id, None),
+        fx.terminals.restart_background_job(second_job_id, None),
+    );
+    let (restarted_first, contended_second) = match (r1, r2) {
+        (Ok(ok), Err(err)) | (Err(err), Ok(ok)) => (ok, err),
+        other => panic!(
+            "expected exactly 1 success and 1 10/10 refusal under concurrent 9->10 restart, got: {other:?}"
+        ),
+    };
     assert_eq!(restarted_first.instance.seq, 2);
     assert_eq!(fx.terminals.capacity_counts_for_test().unwrap().1, 10);
-
-    let contended_second = fx
-        .terminals
-        .restart_background_job(second_job_id, None)
-        .await
-        .unwrap_err();
     assert!(
         contended_second.contains("10/10") && contended_second.contains("独立后台作业并发上限"),
-        "10->11 job restart contention must be refused: {contended_second}"
+        "10->11 concurrent job restart contention must be refused: {contended_second}"
+    );
+
+    // 4b. 并发 19->20 终端启动抢位：补足到 19/20 后并发发起 3 个 start，严格只有 1 个成功、2 个在 20/20 被拒！
+    let current_terms = fx.terminals.capacity_counts_for_test().unwrap().0;
+    for idx in 0..(MAX_ACTIVE_TERMINALS - 1 - current_terms) {
+        insert_synthetic_active_terminal(
+            &fx,
+            &format!("s-fill-19-{idx}"),
+            &format!("i-fill-19-{idx}"),
+            false,
+            false,
+        );
+    }
+    assert_eq!(
+        fx.terminals.capacity_counts_for_test().unwrap().0,
+        MAX_ACTIVE_TERMINALS - 1
+    );
+    let req_a = fx.in_workspace(ro_pipes("sleep 30"));
+    let req_b = fx.in_workspace(ro_pipes("sleep 30"));
+    let req_c = fx.in_workspace(ro_pipes("sleep 30"));
+    let (s1, s2, s3) = tokio::join!(
+        fx.terminals.start(&req_a),
+        fx.terminals.start(&req_b),
+        fx.terminals.start(&req_c),
+    );
+    let results = [s1, s2, s3];
+    let ok_count = results.iter().filter(|r| r.is_ok()).count();
+    let refused_20: Vec<_> = results.iter().filter_map(|r| r.as_ref().err()).collect();
+    assert_eq!(
+        ok_count, 1,
+        "concurrent 19->20 terminal contention must allow exactly 1 start: {results:?}"
+    );
+    assert_eq!(refused_20.len(), 2);
+    for err in refused_20 {
+        assert!(
+            err.contains("20/20") && err.contains("受管终端并发上限"),
+            "refused 19->20 contender must report 20/20 cap: {err}"
+        );
+    }
+    assert_eq!(
+        fx.terminals.capacity_counts_for_test().unwrap().0,
+        MAX_ACTIVE_TERMINALS
     );
 
     fx.terminals.close().await;
@@ -671,7 +714,8 @@ async fn suspend_resume_and_suspend_then_stop_dual_policy_through_real_terminals
         }
     );
 
-    // 3. 挂起／停止并发竞态：同拍连续 suspend + stop，随后迟到的 resume 被拒绝，且正常收束无卡死。
+    // 3. 挂起／停止并发竞态（双向对称顺序）：
+    //    3a. suspend 先于 stop，迟到 resume 被拒。
     let race = fx.start(ro_pipes("sleep 30")).await;
     fx.running(&race.session_id).await;
     let race_id = race.instance.instance_id.clone();
@@ -692,5 +736,258 @@ async fn suspend_resume_and_suspend_then_stop_dual_policy_through_real_terminals
     })
     .await;
 
+    //    3b. 反向对称顺序：stop 先于在途 suspend，suspend 必须立即被拒绝，且正常收束无卡死。
+    let rev_race = fx.start(ro_pipes("sleep 30")).await;
+    fx.running(&rev_race.session_id).await;
+    let rev_id = rev_race.instance.instance_id.clone();
+    assert_eq!(fx.terminals.stop(&rev_id), TerminalAnswer::Accepted);
+    assert!(
+        matches!(
+            fx.terminals.suspend(&rev_id),
+            TerminalAnswer::Refused { .. }
+        ),
+        "suspend racing after stop must be refused immediately"
+    );
+    let rev_ended = fx
+        .until(&rev_race.session_id, |v| {
+            matches!(
+                v.instance.collection,
+                Some(ProcessCollection::Collected { .. })
+            )
+        })
+        .await;
+    assert_eq!(rev_ended.instance.suspended_at, None);
+
+    fx.terminals.close().await;
+}
+
+/// 票 174 / 176 回归（#118 #1）：从非 Tokio OS 线程（模拟同步 Tauri IPC 主线程）调用 `promote_to_job`
+/// （携带 `grant_expires_at: Some(...)`）绝不 panic，完整走完 `staged -> armed`、写入 `live-registry.json`，
+/// 且到期定时器按墙钟自动停止作业。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sync_non_tokio_thread_promote_to_job_completes_armed_registry_and_expiry_timer() {
+    let fx = fx().await;
+    let term = fx.start(ro_pipes("sleep 30")).await;
+    fx.running(&term.session_id).await;
+    let instance_id = term.instance.instance_id.clone();
+    let terminals = fx.terminals.clone();
+    let expires_at = now_millis() + 1_500;
+
+    // 在纯 std::thread（Handle::try_current() 为 Err）内调用同步 promote_to_job！
+    let promoted = std::thread::spawn(move || {
+        assert!(
+            tokio::runtime::Handle::try_current().is_err(),
+            "test thread must genuinely run outside Tokio runtime"
+        );
+        terminals
+            .promote_to_job(&instance_id, Some(expires_at))
+            .expect("sync promote_to_job outside Tokio runtime must succeed without panic")
+    })
+    .join()
+    .expect("non-Tokio thread must not panic");
+
+    let InstanceOwner::Job { job_id, .. } = &promoted.instance.owner else {
+        panic!("expected Job owner: {:?}", promoted.instance.owner);
+    };
+    fx.terminals
+        .wait_detach_armed_for_test(job_id)
+        .await
+        .expect("staged -> armed must complete when invoked from non-Tokio thread");
+
+    let stored = fx
+        .store
+        .lock()
+        .unwrap()
+        .background_job_record(job_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        stored.detach_stage,
+        durio_protocol::terminal::DetachStage::Armed
+    );
+    assert!(stored.supervisor_pid.is_some());
+    let reg_path = crate::detached_jobs::live_registry_path(&fx.terminals.area);
+    let reg_raw = std::fs::read_to_string(&reg_path).expect("live-registry.json must be written");
+    assert!(reg_raw.contains(job_id));
+
+    // 到期监控定时器在捕获的运行时上触发并停止该作业。
+    let ended = fx
+        .until(&term.session_id, |v| {
+            matches!(
+                v.instance.collection,
+                Some(ProcessCollection::Collected { .. })
+            )
+        })
+        .await;
+    assert_eq!(ended.instance.stop_reason.as_deref(), Some(EXPIRED));
+    fx.terminals.close().await;
+}
+
+/// 票 174 / 172 回归（#118 #3）：`keep_service`（`Terminals::claim`）对非主根 `extra_writable_paths`
+/// 原子获取 `WriteCoordinator` 写入归属（冲突时拒绝接管），且 `pause_write_hold_reason` 核对全部可写范围。
+#[tokio::test]
+async fn keep_service_claim_locks_extra_writable_paths_and_blocks_pause_handover_on_overlap() {
+    let fx = fx().await;
+    let extra_dir = tempfile::tempdir().unwrap();
+    let extra_path = extra_dir.path().canonicalize().unwrap();
+    let extra_scope = WriteScope::new(&extra_path, None);
+    let ws_scope = WriteScope::new(&fx.workspace, None);
+
+    let _rule_id = fx.save_rule(&extra_path);
+    let binding = durio_protocol::app::ProviderBinding {
+        agent_provider: "pi-sdk".into(),
+        sdk_package: "@earendil-works/pi-coding-agent".into(),
+        sdk_version: "1.4.0".into(),
+        adapter_version: "0.1.0".into(),
+        service_id: None,
+        model_service: "synthetic".into(),
+        model_id: "fake-model".into(),
+        protocol: "openai-responses".into(),
+        upstream_base_url: "http://127.0.0.1:1/v1".into(),
+        relay_endpoint: "http://127.0.0.1:2/runs/run-extra-1/v1".into(),
+        credential_source: None,
+        model_source: None,
+        parameters: None,
+    };
+    let run_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .accept_run(crate::store::NewRun {
+            run_id: "run-extra-1",
+            workspace_id: &fx.workspace_id,
+            input: "extra writable claim test",
+            binding: &binding,
+        })
+        .unwrap()
+        .id;
+
+    let instance_id = "inst-extra-claim";
+    let mut prepared = fx.terminals.prepare(&fx.workspace_id, instance_id).unwrap();
+    let port = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    prepared.authorized.grant.listen = vec![port];
+    let sup = Arc::new(fx.hub.spawn("srv-extra-1").await.unwrap());
+
+    // 来源 Run 已持有主工作目录 WriteLease。
+    let run_primary_lease = fx.writes.try_acquire_immediate(ws_scope.clone()).unwrap();
+    let session_id = fx
+        .terminals
+        .launch_for_run(
+            instance_id,
+            RunService {
+                run_id,
+                workspace_id: fx.workspace_id.clone(),
+                root: prepared.root,
+                command: "sleep 30".into(),
+                port,
+                authorized: prepared.authorized,
+                access: prepared.access,
+                hold: Box::new(run_primary_lease),
+            },
+            sup,
+        )
+        .unwrap();
+    fx.running(&session_id).await;
+
+    // 1. 当另一写入者占用 extra_path 时，keep_service (hand_over) 必须被拒绝！
+    let blocker = fx
+        .writes
+        .try_acquire_immediate(extra_scope.clone())
+        .expect("extra_path initially free");
+    let refused = fx
+        .terminals
+        .hand_over(instance_id, |_| Ok(()), None)
+        .unwrap_err();
+    assert!(
+        refused.contains("额外可写路径") || refused.contains("占用"),
+        "hand_over must fail when extra_writable_path is held by another writer: {refused}"
+    );
+    drop(blocker);
+
+    // 2. extra_path 空闲后 hand_over 成功：原子锁定 extra_path，且 pause_write_hold_reason 拦截重叠暂停释锁！
+    let kept = fx
+        .terminals
+        .hand_over(instance_id, |_| Ok(()), None)
+        .expect("hand_over succeeds once extra_writable_path is free");
+    assert!(matches!(kept.instance.owner, InstanceOwner::Job { .. }));
+    assert!(
+        fx.writes.try_acquire_immediate(ws_scope.clone()).is_none(),
+        "primary workspace root remains locked"
+    );
+    assert!(
+        fx.writes
+            .try_acquire_immediate(extra_scope.clone())
+            .is_none(),
+        "claimed background job must lock extra_writable_paths in WriteCoordinator"
+    );
+    assert!(
+        fx.terminals
+            .pause_write_hold_reason("other-run", &extra_scope)
+            .is_some(),
+        "pause_write_hold_reason must detect overlapping extra_writable_paths on active job"
+    );
+
+    // 3. 停止并收束后释放主根与 extra_path 两处写锁。
+    assert_eq!(fx.terminals.stop(instance_id), TerminalAnswer::Accepted);
+    fx.until(&session_id, |v| {
+        matches!(
+            v.instance.collection,
+            Some(ProcessCollection::Collected { .. })
+        )
+    })
+    .await;
+    assert!(fx.writes.try_acquire_immediate(ws_scope).is_some());
+    assert!(fx.writes.try_acquire_immediate(extra_scope).is_some());
+    fx.terminals.close().await;
+}
+
+/// 票 176 回归（#117 B7）：`complete_arm_job_detach` 写入 `jobs/live-registry.json` 失败时绝不静默吞错或留在 `armed`，
+/// 必须撤防、回滚 `detach_stage` 为 `none` 并上报失败。
+#[tokio::test]
+async fn complete_arm_job_detach_rolls_back_when_live_registry_write_fails() {
+    let fx = fx().await;
+    let term = fx.start(ro_pipes("sleep 30")).await;
+    fx.running(&term.session_id).await;
+
+    // 预先把 jobs/live-registry.json 替换为符号链接，使 write_private_atomic fail-closed 拒写。
+    let platform = durio_platform::current();
+    fx.terminals.area.prepare_jobs_dir(&platform).unwrap();
+    let reg_path = crate::detached_jobs::live_registry_path(&fx.terminals.area);
+    let decoy = fx.workspace.join("decoy-reg.json");
+    std::fs::write(&decoy, b"{}").unwrap();
+    std::os::unix::fs::symlink(&decoy, &reg_path).unwrap();
+
+    let promoted = fx
+        .terminals
+        .promote_to_job(&term.instance.instance_id, None)
+        .unwrap();
+    let InstanceOwner::Job { job_id, .. } = &promoted.instance.owner else {
+        panic!("expected Job");
+    };
+    let arm_err = fx
+        .terminals
+        .wait_detach_armed_for_test(job_id)
+        .await
+        .expect_err("arming must fail closed when live-registry.json cannot be written");
+    assert!(
+        arm_err.contains("live-registry.json") || arm_err.contains("符号链接"),
+        "unexpected arm error: {arm_err}"
+    );
+    let stored = fx
+        .store
+        .lock()
+        .unwrap()
+        .background_job_record(job_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        stored.detach_stage,
+        durio_protocol::terminal::DetachStage::None,
+        "failed live-registry write must roll detach_stage back to none"
+    );
+    let _ = std::fs::remove_file(&reg_path);
     fx.terminals.close().await;
 }

@@ -79,10 +79,12 @@ impl RunManager {
     fn on_will_sleep(&self) {
         self.cancel_wake_reconcile();
         let snap = self.execution_gate.on_will_sleep();
-        let _ = self.gateway.send(HostFrame::PowerState {
+        if let Err(err) = self.gateway.send(HostFrame::PowerState {
             state: HostPowerState::Sleeping,
             power_epoch: snap.power_epoch,
-        });
+        }) {
+            eprintln!("[durio] 无法向 Gateway 发送休眠状态 PowerState::Sleeping：{err}");
+        }
     }
 
     fn on_did_wake(self: &Arc<Self>) {
@@ -90,10 +92,12 @@ impl RunManager {
         let snap = self
             .execution_gate
             .on_did_wake("唤醒核对中，正在核验连接、进程身份、事件连续性与授权有效期");
-        let _ = self.gateway.send(HostFrame::PowerState {
+        if let Err(err) = self.gateway.send(HostFrame::PowerState {
             state: HostPowerState::Awake,
             power_epoch: snap.power_epoch,
-        });
+        }) {
+            eprintln!("[durio] 无法向 Gateway 发送唤醒状态 PowerState::Awake：{err}");
+        }
         self.gateway.request_probe_ping(snap.connection_epoch);
         let manager = self.clone();
         let handle = self.runtime.spawn(async move {
@@ -178,17 +182,18 @@ impl RunManager {
             return;
         }
 
-        let failure = match (gw_result, supervisor_report_error(&sup_report)) {
-            (Err(gw), Some(sup)) => Some(format!("{gw}；{sup}")),
-            (Err(gw), None) => Some(gw),
-            (Ok(()), Some(sup)) => Some(sup),
-            (Ok(()), None) => None,
-        };
+        let gateway_ok = gw_result.is_ok();
+        let gw_failure = gw_result.err();
+        let sup_problem = supervisor_report_error(&sup_report);
+        if let Some(sup) = &sup_problem {
+            eprintln!("[durio] 唤醒核对发现执行监督器异常（不影响 Gateway 代次）：{sup}");
+        }
         let _ = self.execution_gate.finish_wake_reconcile(
             power_epoch,
             connection_epoch,
-            failure.is_none(),
-            failure,
+            gateway_ok,
+            gw_failure,
+            sup_problem,
         );
     }
 
@@ -317,28 +322,36 @@ impl RunManager {
         }
         let mut problems = Vec::new();
         for (run_id, run) in live.iter() {
-            let host_acked = run.events.acked().unwrap_or(0);
+            // 使用已连续入库的前缀（next - 1）并与已报缺口上界取大值，避免 acks_stopped == true 时
+            // 退化为 0 导致后续每次 Pong 从 seq 1 起重复刷写 run_event_gap / trace_gap（票 175）。
+            let covered = run
+                .events
+                .ingested_prefix()
+                .max(run.events.reported_gap_through());
             if let Some(&water_seq) = reported.get(run_id.as_str()) {
                 let effective_water = water_seq.max(run.events.peer_high_water);
-                if effective_water > host_acked {
+                if effective_water > covered {
                     problems.push(HighWaterProblem::MissingRange {
                         run_id: run_id.clone(),
-                        from: host_acked + 1,
+                        from: covered + 1,
                         to: effective_water,
                     });
                 } else {
+                    let gap_floor = run.events.reported_gap_through();
                     for (from, to) in run.events.missing() {
-                        problems.push(HighWaterProblem::MissingRange {
-                            run_id: run_id.clone(),
-                            from,
-                            to,
-                        });
+                        if to > gap_floor {
+                            problems.push(HighWaterProblem::MissingRange {
+                                run_id: run_id.clone(),
+                                from: from.max(gap_floor + 1),
+                                to,
+                            });
+                        }
                     }
                 }
-            } else if run.events.peer_high_water > host_acked {
+            } else if run.events.peer_high_water > covered {
                 problems.push(HighWaterProblem::MissingRange {
                     run_id: run_id.clone(),
-                    from: host_acked + 1,
+                    from: covered + 1,
                     to: run.events.peer_high_water,
                 });
             } else if run.events.next > 1 {
@@ -359,6 +372,9 @@ impl RunManager {
                         "Gateway 心跳上界核对发现缺失事件序号 {}，已记为 TraceGap（不伪造重放）",
                         seq_range(from, to)
                     );
+                    if let Some(run) = unpoisoned(&self.live).get_mut(&run_id) {
+                        run.events.mark_gap_reported(to);
+                    }
                     if let Ok(mut store) = self.store() {
                         let _ = store.record_event_gap(&run_id, from, to, &detail);
                     }
@@ -369,6 +385,7 @@ impl RunManager {
                     let detail = "Gateway 恢复核对中不再持有该活 Run 的事件流状态，已记为 TraceGap"
                         .to_owned();
                     self.event_fault(&run_id, &detail);
+                    self.terminate_lost_live_run(&run_id, &detail);
                     descriptions.push(format!("Run {run_id} 在 Gateway 侧丢失"));
                 }
             }

@@ -740,3 +740,141 @@ async fn enable_detach_rejects_sun_path_exceeding_104_bytes_and_stop_only_collec
         "stop_only reattach must terminate live detached child"
     );
 }
+
+#[tokio::test]
+async fn exited_reattach_preserves_socket_exit_and_output_until_commit_token_rotation() {
+    let (mut host, _) = DetachHost::start(false).await;
+    host.send(host.spawn_shell(1, "echo START_OK; sleep 0.4; echo EXIT_PAYLOAD_42; exit 19"))
+        .await;
+    let (leader, _) = host.wait_started().await;
+
+    let sock = host.jobs_dir.join("1122334455667788.sock");
+    let t1 = "exited-retry-token-1";
+    let t2 = "exited-retry-token-2";
+    host.send(SupervisorCommand::EnableDetachOnCrash {
+        job_id: "job-exit-retry".into(),
+        listen_socket: sock.display().to_string(),
+        token_sha256: sha256_hex(t1),
+        generation: 1,
+        grant_expires_at_ms: None,
+    })
+    .await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::DetachReady { .. } => break,
+            SupervisorFrame::Output { .. } => {}
+            other => panic!("unexpected: {other:?}"),
+        }
+    }
+
+    host.simulate_host_crash();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while durio_platform::current()
+        .running_process(leader)
+        .unwrap()
+        .is_some()
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    // 第一次重连：收到 Reattached { alive: false, exit: 19, buffered_output }，
+    // 但模拟宿主 DB 写库失败直接关闭连接（不发 CommitTokenRotation）！
+    {
+        let (reply, _lines, _write) = host
+            .reattach(
+                &sock,
+                SupervisorCommand::Reattach {
+                    job_id: "job-exit-retry".into(),
+                    token: t1.into(),
+                    next_token_sha256: sha256_hex(t2),
+                    next_generation: 2,
+                    tx_id: "tx-exit-1".into(),
+                    stop_only: false,
+                },
+            )
+            .await;
+        match reply {
+            SupervisorFrame::Reattached {
+                alive: false,
+                exit,
+                buffered_output,
+                ..
+            } => {
+                assert_eq!(exit, Some(ExecExit::Code { code: 19 }));
+                assert!(concat_chunks(&buffered_output).contains("EXIT_PAYLOAD_42"));
+            }
+            other => panic!("expected first Reattached(alive=false), got {other:?}"),
+        }
+        // 直接 drop 连接，不发 CommitTokenRotation！
+    }
+
+    // 监督器必须保持存活并保留 .sock，第二次重试依然交回完整退出码 19 与离线输出！
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert!(
+        sock.exists(),
+        "detached socket must stay alive when host disconnects before CommitTokenRotation"
+    );
+    let (reply2, mut lines2, mut write2) = host
+        .reattach(
+            &sock,
+            SupervisorCommand::Reattach {
+                job_id: "job-exit-retry".into(),
+                token: t1.into(),
+                next_token_sha256: sha256_hex(t2),
+                next_generation: 2,
+                tx_id: "tx-exit-1".into(),
+                stop_only: false,
+            },
+        )
+        .await;
+    match reply2 {
+        SupervisorFrame::Reattached {
+            alive: false,
+            exit,
+            collection,
+            buffered_output,
+            ..
+        } => {
+            assert_eq!(exit, Some(ExecExit::Code { code: 19 }));
+            assert_eq!(
+                collection,
+                Some(ProcessCollection::Collected { forced: false })
+            );
+            assert!(
+                concat_chunks(&buffered_output).contains("EXIT_PAYLOAD_42"),
+                "second retry must still receive full buffered_output"
+            );
+        }
+        other => panic!("expected second Reattached(alive=false), got {other:?}"),
+    }
+
+    // 现在发送 CommitTokenRotation（表示宿主 core.db 已提交）：监督器确认后清理 .sock 并退出。
+    let commit = SupervisorCommand::CommitTokenRotation {
+        job_id: "job-exit-retry".into(),
+        tx_id: "tx-exit-1".into(),
+    };
+    let mut raw = serde_json::to_vec(&commit).unwrap();
+    raw.push(b'\n');
+    write2.write_all(&raw).await.unwrap();
+    let ack_line = tokio::time::timeout(Duration::from_secs(3), lines2.next_line())
+        .await
+        .expect("ack before timeout")
+        .unwrap()
+        .expect("ack line");
+    let ack: SupervisorFrame = serde_json::from_str(&ack_line).unwrap();
+    assert!(matches!(
+        ack,
+        SupervisorFrame::TokenRotationCommitted { .. }
+    ));
+
+    let exit_deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while sock.exists() && tokio::time::Instant::now() < exit_deadline {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(
+        !sock.exists(),
+        "detached socket must be unlinked after CommitTokenRotation"
+    );
+}

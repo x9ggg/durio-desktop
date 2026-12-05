@@ -48,6 +48,8 @@ pub struct EpochSnapshot {
     pub gateway_healthy: bool,
     pub power_phase: PowerPhase,
     pub detail: Option<String>,
+    /// 最近一次唤醒核对中执行监督器侧的独立诊断（不混入 Gateway `disconnect_epoch`，也不被 Gateway `Pong` 擦除；票 175）。
+    pub supervisor_wake_problem: Option<String>,
 }
 
 impl EpochSnapshot {
@@ -107,6 +109,7 @@ impl ExecutionGate {
             gateway_healthy: true,
             power_phase: PowerPhase::Awake,
             detail: None,
+            supervisor_wake_problem: None,
         };
         let (tx, _) = watch::channel(initial.clone());
         Self {
@@ -198,12 +201,15 @@ impl ExecutionGate {
     }
 
     /// 结束当前 `(power_epoch, connection_epoch)` 的唤醒核对窗；旧代次结果直接丢弃。
+    /// Gateway 与执行监督器维度严格分离：`gateway_ok == true` 时绝不推进 Gateway `disconnect_epoch`，
+    /// 监督器侧失败保存在 `supervisor_wake_problem` 而不被 Gateway 下一次 `Pong` 擦除（票 175）。
     pub fn finish_wake_reconcile(
         &self,
         power_epoch: u64,
         connection_epoch: u64,
         gateway_ok: bool,
-        failure_detail: Option<String>,
+        gateway_failure: Option<String>,
+        supervisor_problem: Option<String>,
     ) -> Option<EpochSnapshot> {
         let mut guard = unpoisoned(&self.state);
         if guard.power_phase != PowerPhase::Rechecking
@@ -213,6 +219,7 @@ impl ExecutionGate {
             return None;
         }
         guard.power_phase = PowerPhase::Awake;
+        guard.supervisor_wake_problem = supervisor_problem;
         if gateway_ok {
             guard.gateway_healthy = true;
             guard.detail = None;
@@ -220,7 +227,7 @@ impl ExecutionGate {
             guard.gateway_healthy = false;
             guard.connection_epoch = guard.connection_epoch.saturating_add(1);
             guard.disconnect_epoch = guard.disconnect_epoch.saturating_add(1);
-            guard.detail = failure_detail.or_else(|| {
+            guard.detail = gateway_failure.or_else(|| {
                 Some("唤醒核对超时（5s），Gateway 进入失联观测态，请核对连接或重建执行".into())
             });
         }
@@ -261,7 +268,7 @@ mod tests {
 
         // Stale epoch reconcile is rejected.
         assert!(
-            gate.finish_wake_reconcile(1, rechecking.connection_epoch, true, None)
+            gate.finish_wake_reconcile(1, rechecking.connection_epoch, true, None, None)
                 .is_none()
         );
         let awake = gate
@@ -269,6 +276,7 @@ mod tests {
                 rechecking.power_epoch,
                 rechecking.connection_epoch,
                 true,
+                None,
                 None,
             )
             .expect("matching epoch closes recheck");
@@ -303,6 +311,7 @@ mod tests {
                 wake.connection_epoch,
                 false,
                 Some("超时".into()),
+                None,
             )
             .expect("timeout transitions out of Rechecking");
         assert!(!failed.can_dispatch());

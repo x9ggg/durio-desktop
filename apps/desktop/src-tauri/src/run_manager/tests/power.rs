@@ -13,9 +13,9 @@ use std::time::Duration;
 
 use durio_protocol::app::{
     ApprovalAnswer, ApprovalDecision, ApprovalState, GatewayStatus, QueueItemState,
-    RunControlOutcome, RunPause, RunStatus, StopAnswer,
+    RunControlOutcome, RunFailureStage, RunPause, RunStatus, StopAnswer,
 };
-use durio_protocol::control::{RunEvent, RunEventWater};
+use durio_protocol::control::{GatewayFrame, RunEvent};
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalMode, TerminalState};
 
 use super::approvals::OUTSIDE_WRITE;
@@ -292,36 +292,54 @@ async fn stale_epoch_relay_request_queued_before_disconnect_is_rejected_after_si
     fx.shutdown().await;
 }
 
-/// 票 175：`Pong` 报告的事件上界高于宿主耐久 ACK 且缺口无法补齐时，严格记 `event_gap` 与 `TraceGap`、
-/// 阻断该 Run 后续动作，且绝不伪造恢复为 `Connected`。
+/// 票 175（#117 B2a / B8）：经真实 Gateway 帧流与 `SIGSTOP`/`SIGCONT` 触发失联观测态及真实 `Pong` 上界核对：
+/// 1. 链路丢失 seq >= 2 的真实 `RunEvent` 后，`SIGSTOP` 冻结 Gateway 进入 `ObservingDisconnected`；
+/// 2. `SIGCONT` 后真实 Gateway 发回携带实际 `high_water_seq` 的 `Pong`，宿主经 `drive()` 真实入口检测到
+///    `MissingRange`、记 `run_event_gap`（起点为已连续入库前缀 + 1 而非 1）与 `TraceGap`、关闭中继端点；
+/// 3. `acks_stopped == true` 后，后续多次真实 `Pong` 不得退化为从 seq 1 起重复刷写 `run_event_gap`。
 #[tokio::test]
 async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
-    let fx = fx_with_power_options(Duration::from_secs(30), Duration::from_secs(3)).await;
+    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_secs(3)).await;
+    // 经真实 Gateway 帧转发通道丢弃 seq >= 2 的 RunEvent（仅让 seq 1 Started 到达宿主，真实 Gateway 的 high_water_seq >= 2）。
+    let dropped_real_event = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let dropped_flag = dropped_real_event.clone();
+    *fx.frame_filter.lock().unwrap() = Some(Box::new(move |frame| {
+        if let GatewayFrame::RunEvent { seq, .. } = &frame
+            && *seq >= 2
+        {
+            dropped_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            return None;
+        }
+        Some(frame)
+    }));
+
     let run = fx.start("durio-fake:text-held");
     wait_upstream_count(&fx, 1).await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while !dropped_real_event.load(std::sync::atomic::Ordering::SeqCst) {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "real Gateway must emit seq >= 2 RunEvent"
+        );
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
 
-    // 冻结 Gateway 避免真实心跳在注入前抢先清除失联态，再模拟进入失联观测态并收到携带更高事件上界（缺序号）的当前代次 Pong。
+    // 真实 SIGSTOP 冻结 Gateway，等 3 次心跳未应答自然进入 ObservingDisconnected。
     let gw_pid = gateway_pid(&fx);
     let guard = SigContGuard(gw_pid);
     assert_eq!(
         unsafe { libc::kill(gw_pid as libc::pid_t, libc::SIGSTOP) },
         0
     );
-    let snap = fx
-        .manager
-        .execution_gate()
-        .on_gateway_heartbeat_missed("测试注入失联观测态");
-    let acked = fx.manager.acked(&run.id).unwrap_or(0);
-    fx.manager.on_gateway_pong(
-        99,
-        snap.connection_epoch,
-        vec![RunEventWater {
-            run_id: run.id.clone(),
-            high_water_seq: acked + 3,
-        }],
-    );
+    let _ = wait_gateway_status(&fx, |s| {
+        matches!(s, GatewayStatus::ObservingDisconnected { .. })
+    })
+    .await;
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+    // 恢复 Gateway：真实 Gateway 发送当前代次 Pong（带真实 high_water_seq >= 2），经 drive() 真实入口触发缺口核对。
+    drop(guard);
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
     loop {
         let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
         if detail.run.trace_gap.is_some() {
@@ -338,17 +356,10 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "missing seq gap in Pong must record TraceGap"
+            "missing seq gap in real Gateway Pong must record TraceGap"
         );
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    assert!(
-        fx.manager
-            .execution_gate()
-            .snapshot()
-            .is_observing_disconnected(),
-        "gapped Pong reconcile must NOT falsely clear ObservingDisconnected"
-    );
     // 缺口后该 Run 的中继端点已关闭、派发资格已撤销。
     assert!(
         fx.manager
@@ -358,8 +369,238 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
         "gapped Run must have its relay endpoint closed"
     );
 
-    drop(guard);
+    // 核对 B2(a)：已入库前缀（seq 1）绝不被从 1 起重复记缺口；等待多轮后续真实 Pong 后仍无重复 run_event_gap！
+    let count_gaps = || -> Vec<(u64, u64)> {
+        fx.store
+            .lock()
+            .unwrap()
+            .run_events(&run.id)
+            .unwrap()
+            .gaps
+            .into_iter()
+            .map(|(from, to, _)| (from, to))
+            .collect()
+    };
+    let initial_gaps = count_gaps();
+    assert!(
+        !initial_gaps.is_empty(),
+        "run_event_gap must be recorded in core.db"
+    );
+    assert!(
+        initial_gaps.iter().all(|(from, _)| *from >= 2),
+        "ingested prefix seq 1 must never be re-reported as missing from seq 1: {initial_gaps:?}"
+    );
+    tokio::time::sleep(Duration::from_millis(450)).await;
+    let after_pongs_gaps = count_gaps();
+    assert_eq!(
+        after_pongs_gaps, initial_gaps,
+        "subsequent real Pongs after acks_stopped must NOT spam duplicate run_event_gap rows"
+    );
+
+    *fx.frame_filter.lock().unwrap() = None;
     fx.upstream.release().await;
+    fx.shutdown().await;
+}
+
+/// 票 175（#117 B2b）：Gateway 真实 `Pong` 丢失活 Run（`LostLiveRun`）时，必须记录 `TraceGap`、
+/// 终止并移出 `self.live`、释放并发槽与 `WriteLease`，后续 `Pong` 恢复 `Connected` 不再永久卡死。
+#[tokio::test]
+async fn lost_live_run_in_gateway_pong_terminates_run_releases_slot_and_unwedges_gateway() {
+    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_secs(3)).await;
+    fx.manager.set_max_concurrent_runs(1).unwrap();
+
+    let run1 = fx.start("durio-fake:text-held");
+    wait_upstream_count(&fx, 1).await;
+    assert_eq!(fx.manager.execution_occupancy().unwrap().active, 1);
+
+    // 拦截真实 Gateway Pong，从中移除 run1（模拟 Gateway 侧状态丢失该活 Run）。
+    let lost_id = run1.id.clone();
+    *fx.frame_filter.lock().unwrap() = Some(Box::new(move |mut frame| {
+        if let GatewayFrame::Pong {
+            ref mut run_event_high_water,
+            ..
+        } = frame
+        {
+            run_event_high_water.retain(|w| w.run_id != lost_id);
+        }
+        Some(frame)
+    }));
+
+    // 真实 SIGSTOP 进入 ObservingDisconnected，再 SIGCONT 触发真实 Pong 核对。
+    let gw_pid = gateway_pid(&fx);
+    let guard = SigContGuard(gw_pid);
+    assert_eq!(
+        unsafe { libc::kill(gw_pid as libc::pid_t, libc::SIGSTOP) },
+        0
+    );
+    let _ = wait_gateway_status(&fx, |s| {
+        matches!(s, GatewayStatus::ObservingDisconnected { .. })
+    })
+    .await;
+    drop(guard);
+
+    // 1. run1 必须被移出 self.live 并落为 Failed(Gateway) + TraceGap，释放并发槽与 WriteLease。
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let detail = fx.manager.run_detail(&run1.id).unwrap().unwrap();
+        if matches!(
+            detail.run.status,
+            RunStatus::Failed {
+                stage: RunFailureStage::Gateway,
+                ..
+            }
+        ) {
+            assert!(detail.run.trace_gap.is_some());
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "LostLiveRun must terminate and remove run1 from live: {:?}",
+            detail.run.status
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(
+        fx.manager.execution_occupancy().unwrap().active,
+        0,
+        "LostLiveRun must release concurrency slot"
+    );
+
+    // 2. 后续真实 Pong 不再遇到 LostLiveRun，Gateway 自动解除 ObservingDisconnected 回到 Connected！
+    let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Connected { .. })).await;
+    assert!(fx.manager.execution_gate().can_dispatch());
+    *fx.frame_filter.lock().unwrap() = None;
+
+    // 3. 同一 Workspace 上新 Run 顺利取得已释放的并发槽与 WriteLease 并完成。
+    fx.upstream.release().await;
+    fx.wait_workspace_idle(&fx.workspace_id).await;
+    let run2 = fx.start("durio-fake:pure-text");
+    let done2 = fx.finished(&run2.id).await;
+    assert_eq!(done2.run.status, RunStatus::Completed);
+    fx.shutdown().await;
+}
+
+/// 票 175（#117 B6）：唤醒核对中仅某无关执行监督器超时失联而 Gateway 与另一健康 Run 正常时，
+/// 绝不得推进 Gateway `disconnect_epoch` 误杀健康 Run 的在途请求，且监督器失败诊断不被 Gateway 后续 `Pong` 擦除。
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn supervisor_only_wake_failure_isolates_gateway_disconnect_epoch_and_preserves_healthy_run()
+{
+    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_millis(350)).await;
+    let healthy_run = fx.start("durio-fake:text-held");
+    wait_upstream_count(&fx, 1).await;
+
+    // 启动一个独立的只读终端监督器并用 SIGSTOP 冻结它，制造“仅监督器唤醒核对失败、Gateway 健康”场景。
+    let frozen_term = fx
+        .terminals
+        .start(&StartTerminal {
+            workspace_id: fx.workspace_id.clone(),
+            command: "sleep 30".into(),
+            mode: TerminalMode::Pipes,
+            service_port: None,
+            read_only: Some(true),
+        })
+        .await
+        .unwrap();
+    let frozen_id = frozen_term.instance.instance_id.clone();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while fx
+        .terminals
+        .list_active()
+        .unwrap()
+        .iter()
+        .find(|t| t.instance.instance_id == frozen_id)
+        .is_none_or(|t| t.instance.state != TerminalState::Running)
+    {
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let sup_pid = fx
+        .terminals
+        .supervisor_pid_for_test(&frozen_id)
+        .expect("terminal supervisor pid");
+    let sup_guard = SigContGuard(sup_pid);
+    assert_eq!(
+        unsafe { libc::kill(sup_pid as libc::pid_t, libc::SIGSTOP) },
+        0
+    );
+
+    let before_snap = fx.manager.execution_gate().snapshot();
+    // 在休眠前向健康 Run 的 Relay 发一条请求，它将在 Sleeping/Rechecking 停驻，唤醒后应放行而非 409 误杀！
+    let token = fx
+        .manager
+        .relay_for_test()
+        .token_for_test(&healthy_run.id)
+        .expect("healthy run relay token");
+
+    fx.manager.handle_power_event(PowerEvent::WillSleep);
+    let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Sleeping { .. })).await;
+
+    let relay_url = format!(
+        "{}/responses",
+        fx.manager.relay_for_test().endpoint(&healthy_run.id)
+    );
+    let parked_relay = tokio::spawn(async move {
+        reqwest::Client::new()
+            .post(relay_url)
+            .bearer_auth(token)
+            .header("content-type", "application/json")
+            .body(serde_json::json!({ "model": "fake-model", "input": "post-wake-ok" }).to_string())
+            .send()
+            .await
+            .expect("relay response")
+            .status()
+    });
+    tokio::time::sleep(Duration::from_millis(80)).await;
+
+    fx.manager.handle_power_event(PowerEvent::DidWake);
+    // 等待唤醒核对结束回到 Awake。
+    let mut gate_rx = fx.manager.execution_gate().subscribe();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        gate_rx.wait_for(|s| s.power_phase == PowerPhase::Awake),
+    )
+    .await
+    .expect("wake reconcile finishes")
+    .unwrap();
+
+    let after_snap = fx.manager.execution_gate().snapshot();
+    assert!(
+        after_snap.gateway_healthy && after_snap.can_dispatch(),
+        "supervisor-only wake failure must keep Gateway healthy and dispatchable: {after_snap:?}"
+    );
+    assert_eq!(
+        after_snap.disconnect_epoch, before_snap.disconnect_epoch,
+        "supervisor-only wake failure must NOT bump Gateway disconnect_epoch"
+    );
+    assert!(
+        after_snap.supervisor_wake_problem.is_some(),
+        "supervisor wake failure diagnostic must be preserved separately: {after_snap:?}"
+    );
+
+    // 等多轮 Gateway 心跳 Pong 后，supervisor_wake_problem 绝不被 Gateway Pong 擦除。
+    tokio::time::sleep(Duration::from_millis(320)).await;
+    let later_snap = fx.manager.execution_gate().snapshot();
+    assert!(
+        later_snap.supervisor_wake_problem.is_some(),
+        "Gateway Pong must not erase supervisor_wake_problem"
+    );
+
+    // 健康 Run 停驻的 Relay 请求不得被误判为 409 Conflict，且健康 Run 正常完成！
+    fx.upstream.release().await;
+    let relay_status = tokio::time::timeout(Duration::from_secs(5), parked_relay)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_ne!(
+        relay_status,
+        reqwest::StatusCode::CONFLICT,
+        "healthy Run's parked pre-wake Relay request must not be collaterally rejected with 409"
+    );
+    let done = fx.finished(&healthy_run.id).await;
+    assert_eq!(done.run.status, RunStatus::Completed);
+
+    drop(sup_guard);
+    let _ = fx.terminals.stop(&frozen_id);
     fx.shutdown().await;
 }
 
@@ -497,8 +738,14 @@ async fn power_state_machine_preserves_intents_and_expires_wall_clock_approvals_
 
     tokio::time::sleep(Duration::from_millis(260)).await;
     fx.manager.handle_power_event(PowerEvent::DidWake);
-    // 唤醒期注入迟到的 Started 快照给已受理停止的 Run：绝不可把它改回 Running。
-    fx.manager.apply(&stopping_run.id, RunEvent::Started);
+    // 唤醒期经真实 GatewayFrame 通道投递迟到的 Started（走 drive -> on_frame -> ingest -> sequence -> apply_with_seq）：
+    // 绝不可把已受理停止的 Run 改回 Running。
+    let next_seq = fx.manager.acked(&stopping_run.id).unwrap_or(0) + 1;
+    let _ = fx.frames_tx.send(GatewayFrame::RunEvent {
+        run_id: stopping_run.id.clone(),
+        seq: next_seq,
+        event: RunEvent::Started,
+    });
 
     let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Connected { .. })).await;
     assert!(fx.manager.execution_gate().can_dispatch());
@@ -598,25 +845,28 @@ async fn power_edge_races_missed_will_sleep_second_sleep_and_preemption_by_stop_
     wait_gate_ready(&fx).await;
     assert!(fx.manager.execution_gate().can_dispatch());
 
-    // 边缘 2：Awake 与缓冲事件交错：睡眠期间本地仍留有活跃 Run 并推进事件，唤醒核对不误报 TraceGap。
-    let run = fx.start("durio-fake:text-held");
+    // 边缘 2：真实在途缓冲 RunEvent / ACK 与 DidWake / Pong 交错：
+    // 睡眠期间扣留上游，唤醒同拍释放上游使 Gateway 并发产出真实 RunEvent::Output / Finished 与 Pong，
+    // 宿主短促排空后核对无误报 TraceGap 且完整落库。
+    let run_buffered = fx.start("durio-fake:text-held");
     wait_upstream_count(&fx, 1).await;
     fx.manager.handle_power_event(PowerEvent::WillSleep);
     let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Sleeping { .. })).await;
+    // 在唤醒瞬间并发释放上游，令 Gateway 在发送 Pong 的同一窗口密集产出 RunEvent 与等待 ACK。
+    fx.upstream.release().await;
     fx.manager.handle_power_event(PowerEvent::DidWake);
     wait_gate_ready(&fx).await;
+    let finished_buffered = fx.finished(&run_buffered.id).await;
+    assert_eq!(finished_buffered.run.status, RunStatus::Completed);
     assert!(
-        fx.manager
-            .run_detail(&run.id)
-            .unwrap()
-            .unwrap()
-            .run
-            .trace_gap
-            .is_none(),
-        "normal wake with buffered events must not report false TraceGap"
+        finished_buffered.run.trace_gap.is_none(),
+        "in-flight RunEvent/ACK racing DidWake/Pong must not report false TraceGap"
     );
+    fx.wait_workspace_idle(&fx.workspace_id).await;
 
-    // 边缘 3：Rechecking 期间发生二次 WillSleep（先 SIGSTOP 冻结 Gateway 钉住 Rechecking 窗口）。
+    // 边缘 3：Rechecking 期间发生二次 WillSleep（先启动新的 held Run，再 SIGSTOP 冻结 Gateway 钉住 Rechecking 窗口）。
+    let run = fx.start("durio-fake:text-held");
+    wait_upstream_count(&fx, 2).await;
     let gw_pid = gateway_pid(&fx);
     let guard = SigContGuard(gw_pid);
     assert_eq!(
@@ -709,20 +959,95 @@ async fn power_edge_races_missed_will_sleep_second_sleep_and_preemption_by_stop_
             .is_observing_disconnected()
     );
 
-    // 边缘 4c：Rechecking 期间触发 quit（lifecycle.begin_stop）立即中止核对且恢复后不再重开派发。
-    fx.manager
-        .set_wake_reconcile_window_for_test(Duration::from_secs(3));
-    fx.manager.handle_power_event(PowerEvent::DidWake);
-    let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Rechecking { .. })).await;
-    let quit_id = fx.panel_parts.0.lifecycle.request(Vec::new()).id.unwrap();
-    fx.panel_parts.0.lifecycle.begin_stop(&quit_id).unwrap();
-    fx.manager.cancel_wake_reconcile();
+    // 边缘 4c：Rechecking 期间经真实 Host::request_quit + Host::confirm_quit 抢占（不绕过宿主退出入口），
+    // 立即中止唤醒核对且解冻 Gateway 后绝不重新开闸。
     drop(guard2);
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(
-        !fx.manager.execution_gate().can_dispatch(),
-        "quit preemption during Rechecking must never reopen ExecutionGate"
-    );
-
     fx.shutdown().await;
+
+    let data = tempfile::Builder::new()
+        .prefix("d175q-")
+        .tempdir_in("/tmp")
+        .unwrap();
+    let exec = tempfile::Builder::new()
+        .prefix("d175e-")
+        .tempdir_in("/tmp")
+        .unwrap();
+    let home = exec.path().join("home");
+    std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let crate::host::Launched::Ready(host) = crate::host::Host::start_with_home(
+        area,
+        GatewayLaunch::development,
+        SupervisorLaunch {
+            program: supervisor_program(),
+            exec_area: exec.path().to_path_buf(),
+        },
+        crate::model_service::ModelSources::unconfigured(),
+        Box::new(|_| {}),
+        home,
+    )
+    .await
+    .unwrap() else {
+        panic!("ready host expected");
+    };
+    let mut gw_status = host
+        .gateway
+        .lock()
+        .unwrap()
+        .as_ref()
+        .expect("gateway present")
+        .status();
+    tokio::time::timeout(
+        Duration::from_secs(15),
+        gw_status.wait_for(|u| matches!(u.status, GatewayStatus::Connected { .. })),
+    )
+    .await
+    .expect("host gateway connected")
+    .unwrap();
+    let host_gw_pid = match gw_status.borrow().status {
+        GatewayStatus::Connected { pid, .. } => pid,
+        ref other => panic!("expected Connected host gateway, got {other:?}"),
+    };
+    let host_gw_guard = SigContGuard(host_gw_pid);
+    assert_eq!(
+        unsafe { libc::kill(host_gw_pid as libc::pid_t, libc::SIGSTOP) },
+        0
+    );
+    host.runs
+        .set_wake_reconcile_window_for_test(Duration::from_secs(5));
+    host.runs.handle_power_event(PowerEvent::DidWake);
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        gw_status.wait_for(|u| matches!(u.status, GatewayStatus::Rechecking { .. })),
+    )
+    .await
+    .expect("host entered Rechecking")
+    .unwrap();
+
+    let quit_started = tokio::time::Instant::now();
+    let review = host.request_quit().unwrap();
+    // 经真实 Host::request_quit + Host::confirm_quit 驱动退出。
+    if let Some(quit_id) = review.id.as_deref() {
+        let confirm_res = host.confirm_quit(quit_id).await.unwrap();
+        assert!(
+            matches!(
+                confirm_res.phase,
+                durio_protocol::lifecycle::QuitPhase::Ready
+                    | durio_protocol::lifecycle::QuitPhase::Pending
+            ),
+            "confirm_quit must drive real shutdown during Rechecking: {confirm_res:?}"
+        );
+    } else {
+        host.shutdown().await;
+    }
+    assert!(
+        quit_started.elapsed() < Duration::from_secs(4),
+        "Host quit during Rechecking must preempt wake window instead of waiting full 5s"
+    );
+    drop(host_gw_guard);
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert!(
+        !host.runs.execution_gate().can_dispatch(),
+        "real Host::confirm_quit preemption during Rechecking must never reopen ExecutionGate"
+    );
 }

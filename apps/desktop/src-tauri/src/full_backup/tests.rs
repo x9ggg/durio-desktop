@@ -2193,3 +2193,83 @@ async fn blocked_startup_refuses_restore_snapshot_and_fresh_store_when_live_regi
         "refused create_fresh_store must leave core.db untouched"
     );
 }
+
+#[tokio::test]
+async fn live_host_restore_from_full_backup_refuses_when_live_detached_job_exists() {
+    use durio_platform::Platform;
+
+    let data = tempfile::tempdir().unwrap();
+    let ws = tempfile::tempdir().unwrap();
+    let out_dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let credentials = Arc::new(FakeCredentials::default());
+
+    let backup_dir = {
+        let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+        let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+        let blobs = BlobStore::new(area.clone());
+        let protected = ProtectedDirs::new(home.path(), area.root());
+        let reg = store
+            .register_workspace(ws.path().to_str().unwrap())
+            .unwrap();
+        seed_finished_run_with_blobs(
+            &mut store,
+            &blobs,
+            &reg.id,
+            &reg.root_path,
+            "run-live-det",
+            "recover me",
+            "live-det",
+        );
+        let created = create_backup(&area, &blobs, &protected, out_dir.path(), "0.1.0").unwrap();
+        drop(store);
+        area.exit_cleanly().unwrap();
+        PathBuf::from(created.directory)
+    };
+
+    let Launched::Ready(host) = start_test_host(data.path(), credentials).await else {
+        panic!("healthy store must start Ready Host");
+    };
+    let platform = durio_platform::current();
+    let me = std::process::id();
+    let started = platform
+        .running_process(me)
+        .unwrap()
+        .unwrap()
+        .identity
+        .started_micros;
+    let boot = platform.boot_id().unwrap();
+    let area_for_reg = host.area_for_test().clone();
+    crate::detached_jobs::upsert_live_registry_entry(
+        &area_for_reg,
+        &platform,
+        crate::detached_jobs::LiveDetachedJobEntry {
+            job_id: "job-live-host-restore".into(),
+            instance_id: "inst-live-host-restore".into(),
+            session_id: "sess-live-host-restore".into(),
+            workspace_id: "ws-live-host-restore".into(),
+            workspace_root: ws.path().display().to_string(),
+            command: "sleep 60".into(),
+            detached_socket: "jobs/0011223344556677.sock".into(),
+            supervisor_pid: me,
+            supervisor_started_micros: started,
+            boot_id: boot,
+            armed_at: 1000,
+        },
+    )
+    .unwrap();
+
+    let outcome = host.restore_from_full_backup(&backup_dir).await.unwrap();
+    assert!(
+        matches!(
+            outcome,
+            FullBackupRestoreOutcome::Refused {
+                reason: FullBackupRestoreRefusal::ActiveExecutions { ref blockers }
+            } if blockers.iter().any(|b| b.id == "job-live-host-restore")
+        ),
+        "live Host::restore_from_full_backup must refuse while live detached job exists: {outcome:?}"
+    );
+    crate::detached_jobs::remove_live_registry_entry(&area_for_reg, "job-live-host-restore")
+        .unwrap();
+    host.shutdown().await;
+}

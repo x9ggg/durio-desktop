@@ -29,7 +29,8 @@ use crate::store::{
     StartupWriteClaim, StoredBackgroundJob, TerminalEnd,
 };
 use crate::supervisor::{
-    ExecProcess, ReattachOutcome, ReattachRequest, ReattachUnverified, collect_orphan,
+    ExecProcess, ExitedReattachAck, ReattachOutcome, ReattachRequest, ReattachUnverified,
+    collect_orphan,
 };
 use crate::terminal::job_grant;
 use crate::write_lease::{WriteLease, WriteScope};
@@ -111,6 +112,9 @@ impl StartupPrelocks {
 pub(crate) enum ReattachFault {
     AfterPrepare,
     AfterCommit,
+    AfterFinalizeBeforePromote,
+    AfterCommitTokenRotation,
+    FailExitedDbCommit,
 }
 
 #[cfg(test)]
@@ -416,14 +420,22 @@ impl RunManager {
                 return;
             }
         };
-        let (stop_only, stop_reason, keep_approval_id) = match job_grant::check_reattach_grant_valid(
-            &prepared.stored,
-            &self.store,
-            &self.quarantine,
-            &self.supervisors,
-        ) {
-            Ok(scope) => (false, None, scope.keep_approval_id),
-            Err(why) => (true, Some(why), None),
+        let (stop_only, stop_reason, keep_approval_id) = if job.stop_requested_at.is_some() {
+            let reason = job
+                .stop_reason
+                .clone()
+                .unwrap_or_else(|| "重启前已受理停止请求，按只停止通道继续收束".into());
+            (true, Some(reason), None)
+        } else {
+            match job_grant::check_reattach_grant_valid(
+                &prepared.stored,
+                &self.store,
+                &self.quarantine,
+                &self.supervisors,
+            ) {
+                Ok(scope) => (false, None, scope.keep_approval_id),
+                Err(why) => (true, Some(why), None),
+            }
         };
 
         let rotation = match self.prepare_reattach_rotation(&job, &prepared, stop_only) {
@@ -525,8 +537,10 @@ impl RunManager {
                 tx_id: uuid::Uuid::now_v7().to_string(),
             });
         }
-        // 二次崩溃后若此前 prepare 的候选令牌仍在磁盘且摘要一致，直接幂等复用同一 tx_id 与候选摘要。
+        // 二次崩溃后若此前 prepare 的候选令牌仍在磁盘且摘要一致（且当前令牌并非命中自 `.next.token`），
+        // 直接幂等复用同一 tx_id 与候选摘要。
         if !inputs.matched.matched_pending
+            && !inputs.matched.from_next_file
             && let (Some(pending_sha), Some(pending_tx)) =
                 (&job.pending_token_sha256, &job.pending_tx_id)
             && next_token_file_matches(&self.area, &inputs.rel, pending_sha)
@@ -537,10 +551,13 @@ impl RunManager {
                 tx_id: pending_tx.clone(),
             });
         }
-        // 若 `.token` 缺失而由 `.next.token` 命中，先原子镜像为 `.token` 防二次崩溃失配，再铸造下一代候选令牌。
-        let next_generation = if inputs.matched.matched_pending {
+        // 只要命中的令牌来自 `.next.token`（无论是 matched_pending 还是 DB 已推进 current 但 rename 未完成），
+        // 必须先原子镜像到 `.token`（0600 + 目录 fsync）再写入新 `.next.token`，防止抹掉磁盘上唯一有效令牌。
+        if inputs.matched.from_next_file {
             let cur_path = detached_jobs::token_path_for_socket(&self.area, &inputs.rel)?;
             detached_jobs::write_private_atomic(&cur_path, inputs.matched.token.as_bytes())?;
+        }
+        let next_generation = if inputs.matched.matched_pending {
             job.token_generation.saturating_add(2)
         } else {
             job.token_generation.saturating_add(1)
@@ -621,7 +638,7 @@ impl RunManager {
                 buffered_output,
                 dropped_bytes,
                 legacy_protocol,
-                ..
+                ack,
             } => {
                 self.finalize_exited_reattach(
                     job,
@@ -636,8 +653,10 @@ impl RunManager {
                         buffered_output,
                         dropped_bytes,
                         legacy_protocol,
+                        ack,
                     },
-                );
+                )
+                .await;
             }
         }
     }
@@ -673,16 +692,38 @@ impl RunManager {
             self.retain_hold_for_detached(job, hold);
             return;
         }
-        if let Err(err) = detached_jobs::promote_next_token(&self.area, &inputs.rel) {
-            eprintln!("[durio] 晋升候选重连令牌失败：{err}");
+        #[cfg(test)]
+        if take_reattach_fault_if(&job.job_id, ReattachFault::AfterFinalizeBeforePromote) {
+            parts.supervisor.simulate_host_crash_detach_for_test();
+            self.retain_hold_for_detached(job, hold);
+            return;
         }
-        let commit_rx = parts
-            .supervisor
-            .commit_token_rotation(job.job_id.clone(), parts.tx_id);
-        let _ = tokio::time::timeout(TOKEN_COMMIT_TIMEOUT, commit_rx).await;
+        match detached_jobs::promote_next_token(&self.area, &inputs.rel) {
+            Ok(()) => {
+                let commit_rx = parts
+                    .supervisor
+                    .commit_token_rotation(job.job_id.clone(), parts.tx_id);
+                let _ = tokio::time::timeout(TOKEN_COMMIT_TIMEOUT, commit_rx).await;
+                #[cfg(test)]
+                if take_reattach_fault_if(&job.job_id, ReattachFault::AfterCommitTokenRotation) {
+                    parts.supervisor.simulate_host_crash_detach_for_test();
+                    self.retain_hold_for_detached(job, hold);
+                    return;
+                }
+            }
+            Err(err) => {
+                // 绝不在 `.next.token -> .token` 晋升失败时发送 CommitTokenRotation（否则监督器作废旧令牌且磁盘未晋升）。
+                let problem = format!(
+                    "脱离后台作业 {} 晋升候选重连令牌失败（已跳过 CommitTokenRotation 以保留回退凭据）：{err}",
+                    job.job_id
+                );
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem);
+            }
+        }
 
         let platform = durio_platform::current();
-        let _ = detached_jobs::upsert_live_registry_entry(
+        let live_registry_ok = match detached_jobs::upsert_live_registry_entry(
             &self.area,
             &platform,
             LiveDetachedJobEntry {
@@ -698,7 +739,23 @@ impl RunManager {
                 boot_id: inputs.boot_id.clone(),
                 armed_at: now_millis(),
             },
-        );
+        ) {
+            Ok(()) => true,
+            Err(err) => {
+                let problem = format!(
+                    "脱离后台作业 {} 重连后写入 jobs/live-registry.json 失败，已撤防脱离保护以免全局拦截漏报：{err}",
+                    job.job_id
+                );
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem);
+                parts.supervisor.disable_detach_on_crash(job.job_id.clone());
+                detached_jobs::cleanup_job_files(&self.area, &inputs.rel);
+                if let Ok(mut s) = self.store() {
+                    let _ = s.clear_job_detach_runtime(&job.job_id, Some(&job.instance_id));
+                }
+                false
+            }
+        };
 
         let terminal_hold = (!hold.is_empty()).then(|| Box::new(hold) as crate::terminal::Hold);
         self.terminals.attach_reconnected_job(
@@ -707,7 +764,7 @@ impl RunManager {
             parts.events,
             parts.exec_id,
             parts.leader,
-            inputs.rel.clone(),
+            live_registry_ok.then(|| inputs.rel.clone()),
             terminal_hold,
             parts.buffered_output,
             parts.dropped_bytes,
@@ -718,7 +775,7 @@ impl RunManager {
         }
     }
 
-    fn finalize_exited_reattach(
+    async fn finalize_exited_reattach(
         &self,
         job: &LeftDetachedJob,
         rel: &str,
@@ -726,43 +783,62 @@ impl RunManager {
         hold: RecoveryHold,
         parts: ExitedReattachParts,
     ) {
-        self.terminals.seed_output_buffer(
-            &job.instance_id,
-            parts.buffered_output,
-            parts.dropped_bytes,
-        );
-        let end = match parts.exit {
+        let ExitedReattachParts {
+            leader,
+            started_micros,
+            exit,
+            collection,
+            buffered_output,
+            dropped_bytes,
+            legacy_protocol,
+            ack,
+        } = parts;
+        let end = match exit {
             Some(exit) => TerminalEnd::Exited(Some(exit)),
-            None if parts.legacy_protocol => {
+            None if legacy_protocol => {
                 TerminalEnd::Lost("旧协议脱离监督器未回报退出码，已通过兼容只停止通道收束".into())
             }
             None => TerminalEnd::Exited(None),
         };
-        let recorded = self.store().and_then(|mut s| {
-            if let Some(why) = stop_reason.as_deref() {
-                let _ = s.request_terminal_stop(&job.instance_id, why);
-            }
-            s.finalize_job_reattach_exited(
-                &job.job_id,
-                &job.instance_id,
-                &end,
-                &parts.collection,
-                Some(parts.leader),
-                parts.started_micros,
-            )
-            .map_err(|e| {
-                s.observe_sqlite_error(&e, "脱离作业自然退出结局写库失败");
-                e.to_string()
+        #[cfg(test)]
+        let injected_fail = take_reattach_fault_if(&job.job_id, ReattachFault::FailExitedDbCommit);
+        #[cfg(not(test))]
+        let injected_fail = false;
+        let recorded = if injected_fail {
+            Err("测试注入：finalize_job_reattach_exited 写库失败".to_owned())
+        } else {
+            self.store().and_then(|mut s| {
+                if let Some(why) = stop_reason.as_deref() {
+                    let _ = s.request_terminal_stop(&job.instance_id, why);
+                }
+                s.finalize_job_reattach_exited(
+                    &job.job_id,
+                    &job.instance_id,
+                    &end,
+                    &collection,
+                    Some(leader),
+                    started_micros,
+                )
+                .map_err(|e| {
+                    s.observe_sqlite_error(&e, "脱离作业自然退出结局写库失败");
+                    e.to_string()
+                })
             })
-        });
+        };
         if let Err(err) = recorded {
+            // 写库失败时绝不确认 CommitTokenRotation，直接断开让脱离监督器恢复缓冲并保留 .sock 待下次重试。
+            drop(ack);
             let problem = format!("脱离作业 {} 的退出事实未能落盘：{err}", job.job_id);
             eprintln!("[durio] {problem}");
             self.completion.record_problem(problem);
             self.retain_hold_for_detached(job, hold);
             return;
         }
-        match parts.collection {
+        // core.db 提交成功后再确认 CommitTokenRotation，允许监督器清理 .sock 并退出，随后再回填本地内存输出。
+        ack.confirm().await;
+        self.terminals
+            .seed_output_buffer(&job.instance_id, buffered_output, dropped_bytes);
+        match collection {
             ProcessCollection::Collected { .. } => {
                 detached_jobs::cleanup_job_files(&self.area, rel);
                 let _ = detached_jobs::remove_live_registry_entry(&self.area, &job.job_id);
@@ -777,7 +853,7 @@ impl RunManager {
                     },
                     run_id: job.source_run_id.clone(),
                     needs_recovery_hold: true,
-                    process: parts.started_micros.map(|s| (parts.leader, Some(s))),
+                    process: started_micros.map(|s| (leader, Some(s))),
                 };
                 self.settle_left(left, hold);
             }
@@ -914,6 +990,7 @@ struct ExitedReattachParts {
     buffered_output: Vec<durio_protocol::supervisor::BufferedChunk>,
     dropped_bytes: u64,
     legacy_protocol: bool,
+    ack: ExitedReattachAck,
 }
 
 fn collect_standalone_claims(
@@ -998,15 +1075,11 @@ fn uf_find(parent: &mut [usize], mut x: usize) -> usize {
 }
 
 fn dedup_component_scopes(items: &[StandaloneItem], component: &[usize]) -> Vec<WriteScope> {
-    let mut scopes = Vec::new();
+    let mut all = Vec::new();
     for &idx in component {
-        for scope in &items[idx].scopes {
-            if !scopes.iter().any(|existing| existing == scope) {
-                scopes.push(scope.clone());
-            }
-        }
+        all.extend(items[idx].scopes.iter().cloned());
     }
-    scopes
+    WriteScope::coalesce_scopes(all)
 }
 
 fn next_token_file_matches(
