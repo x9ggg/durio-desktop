@@ -135,6 +135,11 @@ export function FloatingRunBar({
           </span>
         </button>
         <div className="du-runbar-actions">
+          {model.observation && (
+            <Tag tone="outline" className="border-active text-active" title={model.observation.detail}>
+              {model.observation.badge}
+            </Tag>
+          )}
           {model.occupancy && (
             <Tag mono title="当前并发占用 / 上限">
               并发 {model.occupancy.active}/{model.occupancy.max}

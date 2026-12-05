@@ -272,6 +272,7 @@ async fn rule_files_attachment_paginated_read_blind_write_edit_dedupe_and_zero_c
     );
 
     // ── 子场景 A2：批准读取兄弟 Workspace 同名路径 src/api/users.ts 也绝不触发目标规则 ──
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let before_a2 = fx.upstream.captured().await.len();
     let sib_file = repo_b.join("src/api/users.ts");
     let run_sib = fx.start(&format!(
@@ -310,6 +311,7 @@ async fn rule_files_attachment_paginated_read_blind_write_edit_dedupe_and_zero_c
     );
 
     // ── 子场景 B：目标 Workspace Turn 附件命中规则先于首次模型请求注入，且同 Run 后续 read 去重 ──
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let before_b = fx.upstream.captured().await.len();
     let run_att = fx.accepted(&submit_turn(
         &fx,
@@ -377,6 +379,7 @@ async fn rule_files_attachment_paginated_read_blind_write_edit_dedupe_and_zero_c
     );
 
     // ── 子场景 C：分页 read → 重复分页 read（去重）→ 盲写 write → 盲改 edit，严格三点分离 ──
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let before_c = fx.upstream.captured().await.len();
     let run_ops = fx.start("durio-fake:rules-ops-read1");
     let detail_ops = fx.finished(&run_ops.id).await;

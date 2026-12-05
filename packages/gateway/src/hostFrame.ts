@@ -131,12 +131,30 @@ const frameProblem = {
   },
   runEventsAcked: (f: Fields) =>
     typeof f.runId === 'string' && isNonNegativeSafeInt(f.seq) ? undefined : 'runEventsAcked 缺少字段',
+  ping: (f: Fields) =>
+    isNonNegativeSafeInt(f.seq) && isNonNegativeSafeInt(f.sentMonotonicMs) && isNonNegativeSafeInt(f.connectionEpoch)
+      ? undefined
+      : 'ping 缺少字段',
+  powerState: (f: Fields) =>
+    (f.state === 'awake' || f.state === 'sleeping') && isNonNegativeSafeInt(f.powerEpoch)
+      ? undefined
+      : 'powerState 缺少字段',
 } satisfies Record<HostFrame['type'], (frame: Fields, instanceId: string) => string | undefined>;
 
-/** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
+/** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 与控制／心跳命令。 */
 const allowedIn = {
   handshake: ['welcome', 'rejected'],
-  connected: ['startRun', 'abortRun', 'pauseRun', 'resumeRun', 'followUp', 'toolExecFinished', 'runEventsAcked'],
+  connected: [
+    'startRun',
+    'abortRun',
+    'pauseRun',
+    'resumeRun',
+    'followUp',
+    'toolExecFinished',
+    'runEventsAcked',
+    'ping',
+    'powerState',
+  ],
 } satisfies Record<string, HostFrame['type'][]>;
 
 export type ChannelPhase = keyof typeof allowedIn;

@@ -643,3 +643,71 @@ test('票 173: projectChatTurns projects 3-state follow-ups & masks cleared cont
   assert.equal(endedUnsupportedTurns[0]!.followups[0]!.requiresTwoChoice, false);
   assert.equal(endedUnsupportedTurns[0]!.followups[0]!.canResend, true);
 });
+
+test('票 175: projectFloatingRunBar surfaces 失联观测态 / 唤醒核对中 separately without overriding Run 已暂停 or 正在停止 labels', () => {
+  const pausedRun = makeRun({
+    id: 'run-paused-175',
+    status: { state: 'running' },
+    pause: {
+      state: 'paused',
+      pauseId: 'p-175',
+      requestedAt: 1,
+      pausedAt: 2,
+      leaseReleasedAt: null,
+      leaseHoldReason: null,
+      resuming: false,
+    },
+  });
+  const observingBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [pausedRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+    gatewayStatus: {
+      state: 'observingDisconnected',
+      gatewayInstanceId: 'gw-1',
+      pid: 99,
+      protocolVersion: 18,
+      nodeVersion: 'v24.0.0',
+      capabilities: { agentProviders: [] },
+      connectionEpoch: 2,
+      missedHeartbeats: 3,
+      detail: '连续 3 次心跳未应答',
+    },
+  });
+  assert.equal(observingBar.visible, true);
+  if (observingBar.visible) {
+    assert.equal(observingBar.state, 'paused');
+    assert.equal(observingBar.label, '已暂停');
+    assert.equal(observingBar.canStop, true);
+    assert.equal(observingBar.observation?.badge, '失联观测态');
+  }
+
+  const stoppingRun = makeRun({
+    id: 'run-stopping-175',
+    status: { state: 'running' },
+    stopRequest: { requestedAt: 123, reason: '用户请求停止' },
+  });
+  const recheckingBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [stoppingRun],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+    gatewayStatus: {
+      state: 'rechecking',
+      gatewayInstanceId: 'gw-1',
+      pid: 99,
+      protocolVersion: 18,
+      nodeVersion: 'v24.0.0',
+      capabilities: { agentProviders: [] },
+      powerEpoch: 3,
+      connectionEpoch: 3,
+      detail: '唤醒核对中',
+    },
+  });
+  assert.equal(recheckingBar.visible, true);
+  if (recheckingBar.visible) {
+    assert.equal(recheckingBar.state, 'stopPending');
+    assert.equal(recheckingBar.observation?.badge, '唤醒核对中');
+  }
+});

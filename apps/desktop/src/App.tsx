@@ -207,6 +207,8 @@ function BootstrapShell({
 function ReadyShell({ view }: { view: StartupView }) {
   const [storeCorruption, setStoreCorruption] = useState<CoreStoreCorruption | null>(null);
   const [storageFull, setStorageFull] = useState<StorageFullState | null>(null);
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatus | null>(null);
+  const [gatewayError, setGatewayError] = useState<string>();
   const storageFullGenRef = useRef(-1);
   const [globalInstructionsRevision, setGlobalInstructionsRevision] = useState(0);
   const [modelSettingsRevision, setModelSettingsRevision] = useState(0);
@@ -243,12 +245,30 @@ function ReadyShell({ view }: { view: StartupView }) {
     [applyStorageFullSnapshot],
   );
 
+  useEffect(
+    () =>
+      followGatewayStatus(
+        {
+          subscribe: (onEvent) => listen<GatewayStatusUpdate>(EVENT_GATEWAY_STATUS, (event) => onEvent(event.payload)),
+          snapshot: () => invoke<GatewayStatusUpdate>('gateway_status'),
+        },
+        (update) => {
+          setGatewayError(undefined);
+          setGatewayStatus(update.status);
+        },
+        (e) => setGatewayError(`无法读取宿主状态：${String(e)}`),
+      ),
+    [],
+  );
+
   return (
     <Workbench
       startupView={view}
       storeCorruption={storeCorruption}
       storageFull={storageFull}
       onStorageFullSnapshot={applyStorageFullSnapshot}
+      gatewayStatus={gatewayStatus}
+      gatewayError={gatewayError}
       globalInstructionsRevision={globalInstructionsRevision + modelSettingsRevision}
       modelSettingsRevision={modelSettingsRevision}
       onModelSettingsChanged={() => setModelSettingsRevision((n) => n + 1)}
@@ -370,22 +390,31 @@ function StartupSteps({ steps }: { steps: StartupStep[] }) {
   );
 }
 
-function GatewayPanel() {
-  const [status, setStatus] = useState<GatewayStatus>();
-  const [error, setError] = useState<string>();
+function GatewayPanel({
+  status: rootStatus,
+  error: rootError,
+}: {
+  status?: GatewayStatus | null;
+  error?: string;
+} = {}) {
+  const managed = rootStatus !== undefined || rootError !== undefined;
+  const [localStatus, setLocalStatus] = useState<GatewayStatus>();
+  const [localError, setLocalError] = useState<string>();
 
-  useEffect(
-    () =>
-      followGatewayStatus(
-        {
-          subscribe: (onEvent) => listen<GatewayStatusUpdate>(EVENT_GATEWAY_STATUS, (event) => onEvent(event.payload)),
-          snapshot: () => invoke<GatewayStatusUpdate>('gateway_status'),
-        },
-        (update) => setStatus(update.status),
-        (e) => setError(`无法读取宿主状态：${String(e)}`),
-      ),
-    [],
-  );
+  useEffect(() => {
+    if (managed) return;
+    return followGatewayStatus(
+      {
+        subscribe: (onEvent) => listen<GatewayStatusUpdate>(EVENT_GATEWAY_STATUS, (event) => onEvent(event.payload)),
+        snapshot: () => invoke<GatewayStatusUpdate>('gateway_status'),
+      },
+      (update) => setLocalStatus(update.status),
+      (e) => setLocalError(`无法读取宿主状态：${String(e)}`),
+    );
+  }, [managed]);
+
+  const status = managed ? (rootStatus ?? undefined) : localStatus;
+  const error = managed ? rootError : localError;
 
   return (
     <section aria-label="Gateway 连接" className="rounded-xl border border-line bg-raised p-5">
@@ -431,6 +460,8 @@ export type WorkbenchProps = {
   storeCorruption?: CoreStoreCorruption | null;
   storageFull?: StorageFullState | null;
   onStorageFullSnapshot?: (snapshot: StorageFullSnapshot) => void;
+  gatewayStatus?: GatewayStatus | null;
+  gatewayError?: string;
   globalInstructionsRevision?: number;
   modelSettingsRevision?: number;
   onModelSettingsChanged?: () => void;
@@ -443,6 +474,8 @@ export function Workbench({
   storeCorruption = null,
   storageFull = null,
   onStorageFullSnapshot,
+  gatewayStatus = null,
+  gatewayError,
   globalInstructionsRevision = 0,
   modelSettingsRevision = 0,
   onModelSettingsChanged,
@@ -790,6 +823,7 @@ export function Workbench({
           storeCorruption={storeCorruption}
           storageFull={storageFull}
           onStorageFullSnapshot={onStorageFullSnapshot}
+          gatewayStatus={gatewayStatus}
         />
       }
       overlays={
@@ -885,6 +919,7 @@ export function Workbench({
               buffers={editor}
               next={next}
               runHost={runHost}
+              gatewayStatus={gatewayStatus}
               verificationView={verificationView}
               onRefused={() => void projects.refresh()}
               onOpenFolder={() => void projects.openFolder()}
@@ -1023,7 +1058,7 @@ export function Workbench({
             onChangeMaxConcurrentRuns={(limit) => void runHost.setMaxConcurrentRuns(limit)}
             diagnosticsSlot={
               <>
-                <GatewayPanel />
+                <GatewayPanel status={gatewayStatus} error={gatewayError} />
                 {startupView ? (
                   <StartupDiagnosticsSection view={startupView} />
                 ) : (

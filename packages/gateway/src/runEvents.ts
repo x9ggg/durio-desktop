@@ -6,9 +6,44 @@ import type { SendEvent } from './control.ts';
 /** 确认滞后的上限（票 23：1,000 事件或 5 秒）。 */
 export const ACK_LIMITS = { events: 1000, ms: 5000 };
 
+/**
+ * 休眠感知单调时钟（票 175）：
+ * - 默认基于单调 `performance.now()`，免疫系统休眠或 NTP 引起的 `Date.now()` 挂钟跳变；
+ * - 收到宿主 `PowerState::Sleeping` 时冻结时间推进，`PowerState::Awake` 时按原耗时衔接继续计分；
+ * - 仅用于 5s 时间窗口计分，不放宽未确认条数上限（1000）或底层写背压。
+ */
+export type SleepAwareClock = {
+  now: () => number;
+  onSleep: () => void;
+  onWake: () => void;
+  isSleeping: () => boolean;
+};
+
+export function createSleepAwareClock(monoNow: () => number = () => performance.now()): SleepAwareClock {
+  let sleeping = false;
+  let sleepStartedAt = 0;
+  let pausedMs = 0;
+  return {
+    now: () => (sleeping ? sleepStartedAt : monoNow()) - pausedMs,
+    onSleep: () => {
+      if (sleeping) return;
+      sleepStartedAt = monoNow();
+      sleeping = true;
+    },
+    onWake: () => {
+      if (!sleeping) return;
+      pausedMs += Math.max(0, monoNow() - sleepStartedAt);
+      sleeping = false;
+    },
+    isSleeping: () => sleeping,
+  };
+}
+
 export type RunStream = {
   /** 以下一个序号发出一条事件，并返回本次分配的单调序号。 */
   emit: (event: RunEvent) => number;
+  /** 本流已发出的最高事件序号（尚未发过事件时为 0），随 `Pong` 回报宿主核对（票 175）。 */
+  highWater: () => number;
   /** 宿主确认已持久化到 `seq`（累计）。 */
   acked: (seq: number) => void;
   /** 未确认的事件超出上限或触发写背压；进入滞后状态时通知一次 `onLag`，恢复后再次滞后才再通知。 */
@@ -24,7 +59,7 @@ export function runStream(
   send: SendEvent,
   onLag: () => void,
   limits = ACK_LIMITS,
-  now = Date.now,
+  now: () => number = () => performance.now(),
 ): RunStream {
   let seq = 0;
   let lastAckedSeq = 0;
@@ -80,6 +115,7 @@ export function runStream(
       lagging();
       return seq;
     },
+    highWater: () => seq,
     acked: (upTo) => {
       if (upTo > lastAckedSeq) lastAckedSeq = upTo;
       unacked = unacked.filter((e) => e.seq > upTo);

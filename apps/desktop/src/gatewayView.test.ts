@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { AgentProvider, GatewayFailure, GatewayStatus } from '@durio/protocol';
-import { viewGateway } from './gatewayView.ts';
+import { describeGatewayObservation, viewGateway } from './gatewayView.ts';
 
 const pi: AgentProvider = {
   id: 'pi-sdk',
@@ -91,4 +91,75 @@ test('a restart after a crash says when it comes and that the earlier runs are n
   assert.match(view.detail, /信号 9/);
   assert.match(view.detail, /2 秒后以新实例重启（第 2 次崩溃）/);
   assert.match(view.detail, /断开时执行中的 Run 已结束，重启后不会恢复/);
+});
+
+test('票 175: observingDisconnected, sleeping, and rechecking preserve live facts and stay distinct from fatal disconnect or paused/stopped', () => {
+  const observing: GatewayStatus = {
+    state: 'observingDisconnected',
+    gatewayInstanceId: 'i-1',
+    pid: 42,
+    protocolVersion: 18,
+    nodeVersion: 'v26.13.0',
+    capabilities: { agentProviders: [pi] },
+    connectionEpoch: 3,
+    missedHeartbeats: 3,
+    detail: 'Gateway 连续 3 次心跳未应答',
+  };
+  const sleeping: GatewayStatus = {
+    state: 'sleeping',
+    gatewayInstanceId: 'i-1',
+    pid: 42,
+    protocolVersion: 18,
+    nodeVersion: 'v26.13.0',
+    capabilities: { agentProviders: [pi] },
+    powerEpoch: 4,
+  };
+  const rechecking: GatewayStatus = {
+    state: 'rechecking',
+    gatewayInstanceId: 'i-1',
+    pid: 42,
+    protocolVersion: 18,
+    nodeVersion: 'v26.13.0',
+    capabilities: { agentProviders: [pi] },
+    powerEpoch: 5,
+    connectionEpoch: 4,
+    detail: '正在核验连接、进程与授权',
+  };
+
+  const obsView = viewGateway(observing);
+  assert.equal(obsView.tone, 'active');
+  assert.equal(obsView.label, '失联观测态');
+  assert.equal(obsView.facts.length, 4);
+  assert.match(obsView.detail, /连续未应答 3 次/);
+  assert.match(obsView.detail, /epoch 3/);
+
+  const sleepView = viewGateway(sleeping);
+  assert.equal(sleepView.tone, 'active');
+  assert.equal(sleepView.label, '系统休眠中');
+  assert.equal(sleepView.facts.length, 4);
+
+  const recheckView = viewGateway(rechecking);
+  assert.equal(recheckView.tone, 'active');
+  assert.equal(recheckView.label, '唤醒核对中');
+  assert.equal(recheckView.facts.length, 4);
+
+  const obsBanner = describeGatewayObservation(observing);
+  assert.ok(obsBanner);
+  assert.equal(obsBanner.badge, '失联观测态');
+  assert.match(obsBanner.summary, /未按崩溃终止/);
+  assert.match(obsBanner.summary, /不同于已暂停或已停止/);
+
+  const recheckBanner = describeGatewayObservation(rechecking);
+  assert.ok(recheckBanner);
+  assert.equal(recheckBanner.badge, '唤醒核对中');
+  assert.match(recheckBanner.summary, /已暂停／已停止／已挂起/);
+
+  const sleepBanner = describeGatewayObservation(sleeping);
+  assert.ok(sleepBanner);
+  assert.equal(sleepBanner.badge, '系统休眠中');
+
+  assert.equal(describeGatewayObservation(connected([pi])), null);
+  assert.equal(describeGatewayObservation({ state: 'disconnected', detail: 'EOF' }), null);
+  assert.equal(describeGatewayObservation({ state: 'starting' }), null);
+  assert.equal(describeGatewayObservation(null), null);
 });

@@ -206,6 +206,9 @@ impl RunManager {
             self.until_resumed(key)
                 .await
                 .map_err(|why| call.refused(self, why))?;
+            self.until_power_awake(key)
+                .await
+                .map_err(|why| call.refused(self, why))?;
             if owner.is_none() {
                 owner = Some(self.file_ownership(&call, &prepared.write).await?);
             }
@@ -281,7 +284,7 @@ impl RunManager {
             Ok(Ok(outcome)) => Ok(Some(outcome)),
             Ok(Err(problem)) => Err(call.unrecorded(self, &problem)),
             Err(Undispatched::Halted(why)) => Err(call.refused(self, why)),
-            Err(Undispatched::Paused) => Ok(None),
+            Err(Undispatched::Paused | Undispatched::PowerGated) => Ok(None),
         }
     }
 

@@ -49,8 +49,8 @@ use durio_protocol::app::{
 };
 use durio_protocol::control::{
     AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
-    ProviderStage, RequestedAccess, RunContext, RunEvent, RunModel, RunOutcome, ServiceRequest,
-    ToolExecResult, ToolOutputRef,
+    ProviderStage, RequestedAccess, RunContext, RunEvent, RunEventWater, RunModel, RunOutcome,
+    ServiceRequest, ToolExecResult, ToolOutputRef,
 };
 use durio_protocol::supervisor::{ExecExit, ProcessCollection};
 use durio_protocol::terminal::TerminalView;
@@ -61,6 +61,7 @@ use tokio::sync::{OnceCell, mpsc, watch};
 use crate::approvals::{self, Resource};
 use crate::baseline;
 use crate::blob_store::{BlobRef, BlobStore};
+use crate::execution_gate::{ExecutionGate, PowerPhase};
 use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{
     ADAPTER_LIMITS, ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService, ModelSources,
@@ -273,6 +274,12 @@ pub struct RunManager {
     live: Mutex<HashMap<String, LiveRun>>,
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
+    /// 连接观测与电源代次门禁（与 Gateway／Supervisor／Relay 共用单一真相源，票 175）。
+    execution_gate: Arc<ExecutionGate>,
+    /// 最新收到的 Gateway `Pong`（供唤醒核对等待本轮 `connection_epoch` 的事件上界；票 175）。
+    reconcile_pong_tx: watch::Sender<Option<(u64, Vec<RunEventWater>)>>,
+    /// 当前进行中的唤醒核对任务取消句柄（二次休眠或退出时立刻中止旧核对任务；票 175）。
+    wake_reconcile_abort: Mutex<Option<tokio::task::AbortHandle>>,
     /// 统一并发调度器与持久化 Run 队列协调锁（票 173；锁序位于 `lifecycle` 之下、`gate`/`live`/`store` 之上）。
     queue: Mutex<queue::QueueSchedulerState>,
     /// 队列调度器唤醒信号（由 `drive` 单事件循环消费，零孤儿后台任务）。
@@ -352,6 +359,9 @@ pub struct RunManager {
     /// 测试接缝：排队项刚进入 `starting` CAS、尚未 `dispatch_starting_queue_item` 前触发（票 173）。
     #[cfg(test)]
     pub(super) queue_starting_seam: QueueSeam,
+    /// 测试接缝：唤醒核对窗上限（生产单源常量 `WAKE_RECONCILE_WINDOW = 5s`，票 175）。
+    #[cfg(test)]
+    pub(super) wake_reconcile_window: Mutex<std::time::Duration>,
 }
 
 #[cfg(test)]
@@ -421,6 +431,8 @@ struct EventStream {
     next: u64,
     held: std::collections::BTreeMap<u64, RunEvent>,
     acks_stopped: bool,
+    /// 对端在当前或先前 `Pong` 中回报过的最高已发序号（单调不减，防乱序／回退 Pong 误清缺口；票 175）。
+    peer_high_water: u64,
 }
 
 type SequencedEvent = (u64, RunEvent);
@@ -432,6 +444,13 @@ impl EventStream {
             next: 1,
             held: Default::default(),
             acks_stopped: false,
+            peer_high_water: 0,
+        }
+    }
+
+    fn observe_peer_high_water(&mut self, seq: u64) {
+        if seq > self.peer_high_water {
+            self.peer_high_water = seq;
         }
     }
 
@@ -669,6 +688,8 @@ struct ToolLife {
     file: Option<files::FileCall>,
     /// 该 ToolCall 收到时的派发代次（票 172）。
     dispatch_epoch: u64,
+    /// 该 ToolCall 收到时的断联观测代次（票 175：经历失联观测态后拒绝旧代次缓冲调用）。
+    disconnect_epoch: u64,
     /// 当前步结果是否已写入核心库、仅停在交还前门禁（票 172）。
     result_recorded: bool,
     /// 暂停期间磁盘版本变化导致该暂停前旧调用失效的说明（票 172）。
@@ -766,6 +787,8 @@ enum Undispatched {
     Halted(String),
     /// Run 已暂停（票 58）：等用户继续后重新核对再交出。
     Paused,
+    /// 系统休眠或唤醒核对中（票 175）：在派发边界停驻等待核对完成，不伪造暂停或失败。
+    PowerGated,
 }
 
 /// 已登记、可以执行的 ToolCall。
@@ -858,8 +881,10 @@ impl RunManager {
         };
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
+        let execution_gate = deps.gateway.execution_gate().clone();
         let relay = Relay::start(RelayDeps {
             lifecycle: deps.supervisors.lifecycle.clone(),
+            execution_gate: execution_gate.clone(),
             store: deps.store.clone(),
             blobs: deps.blobs.clone(),
             sources: deps.model.clone(),
@@ -885,6 +910,9 @@ impl RunManager {
             gateway: deps.gateway,
             live: Mutex::new(HashMap::new()),
             gate,
+            execution_gate,
+            reconcile_pong_tx: watch::channel(None).0,
+            wake_reconcile_abort: Mutex::new(None),
             queue: Mutex::default(),
             queue_wakeup: watch::channel(0).0,
             supervisors: deps.supervisors,
@@ -930,6 +958,8 @@ impl RunManager {
             queue_claim_seam: Default::default(),
             #[cfg(test)]
             queue_starting_seam: Default::default(),
+            #[cfg(test)]
+            wake_reconcile_window: Mutex::new(crate::execution_gate::WAKE_RECONCILE_WINDOW),
         });
         manager.recover(left);
         let drive = tokio::spawn(manager.clone().drive(
@@ -1077,6 +1107,7 @@ impl RunManager {
             .then(|| crate::store::STORE_CORRUPT_WRITE_HALT_MSG.to_owned());
         let blocked = corrupt_halt
             .or_else(|| self.storage_full.blocking_message_if_active())
+            .or_else(|| self.execution_gate.blocking_reason())
             .or_else(|| route(&model, &status).err())
             .or_else(|| self.execution_basis().err());
         RunReadiness {
@@ -1185,6 +1216,7 @@ impl RunManager {
         if change == ModelServiceChange::Revoke {
             self.stop_runs_for_service_revocation(&affected);
         }
+        self.relay.wake_parked();
         Ok(affected)
     }
 
@@ -1594,6 +1626,9 @@ impl RunManager {
         workspace_id: &str,
         status: &'a GatewayStatus,
     ) -> Result<(Route<'a>, UsableWorkspace), String> {
+        if let Some(reason) = self.execution_gate.blocking_reason() {
+            return Err(reason);
+        }
         let route = route(model, status)?;
         self.execution_basis()?;
         Ok((route, self.workspace_usable(workspace_id)?))
@@ -2345,6 +2380,7 @@ impl RunManager {
     ) {
         let mut writes_changed = self.writes.subscribe_changes();
         let mut queue_wakeup = self.queue_wakeup.subscribe();
+        let mut gate_changed = self.execution_gate.subscribe();
         loop {
             tokio::select! {
                 Some(frame) = frames.recv() => self.on_frame(frame),
@@ -2360,6 +2396,13 @@ impl RunManager {
                 Ok(()) = queue_wakeup.changed() => {
                     self.schedule_queued_runs();
                 }
+                Ok(()) = gate_changed.changed() => {
+                    let snap = gate_changed.borrow_and_update().clone();
+                    self.wake_tools();
+                    if snap.can_dispatch() {
+                        self.schedule_queued_runs();
+                    }
+                }
                 changed = status.changed() => {
                     if changed.is_err() {
                         #[cfg(test)]
@@ -2367,14 +2410,17 @@ impl RunManager {
                         return;
                     }
                     let current = status.borrow_and_update().status.clone();
-                    // 同一连接上断开之前已收到的帧先生效（票 56 交接）：事件循环可能先看到断开。
-                    if !matches!(current, GatewayStatus::Connected { .. }) {
+                    // 同一连接上断开之前已收到的帧先生效（票 56 交接）：事件循环可能先看到断开；
+                    // 失联观测／休眠／唤醒核对仍保持活 socket，不在此处按崩溃排空（票 175）。
+                    if !crate::gateway::is_live_socket(&current) {
                         while let Ok(frame) = frames.try_recv() {
                             self.on_frame(frame);
                         }
                     }
                     self.on_gateway_status(&current);
-                    if matches!(current, GatewayStatus::Connected { .. }) {
+                    if matches!(current, GatewayStatus::Connected { .. })
+                        && self.execution_gate.can_dispatch()
+                    {
                         self.schedule_queued_runs();
                     }
                 }
@@ -2385,6 +2431,11 @@ impl RunManager {
     fn on_frame(self: &Arc<Self>, frame: GatewayFrame) {
         match frame {
             GatewayFrame::RunEvent { run_id, seq, event } => self.ingest(run_id, seq, event),
+            GatewayFrame::Pong {
+                seq,
+                connection_epoch,
+                run_event_high_water,
+            } => self.on_gateway_pong(seq, connection_epoch, run_event_high_water),
             // 帧内容可能含输出文本，只记录忽略这一事实。
             _ => eprintln!("[durio] 忽略与执行中 Run 无关的 Gateway 帧"),
         }
@@ -2448,11 +2499,30 @@ impl RunManager {
         self.send_ack(run_id, acked);
     }
 
-    /// 缺失的序号在 [`REORDER_WAIT`] 内没有到达就放弃等待。
+    /// 缺失的序号在 [`REORDER_WAIT`]（休眠／唤醒核对期间冻结计时，票 175）内没有到达就放弃等待。
     fn wait_for_missing(self: &Arc<Self>, run_id: &str, missing: u64) {
         let (manager, run_id) = (self.clone(), run_id.to_owned());
         let timer = tokio::spawn(async move {
-            tokio::time::sleep(REORDER_WAIT).await;
+            let mut gate_rx = manager.execution_gate.subscribe();
+            let mut remaining = REORDER_WAIT;
+            while !remaining.is_zero() {
+                if manager.execution_gate.snapshot().power_phase != PowerPhase::Awake {
+                    if gate_rx.changed().await.is_err() {
+                        return;
+                    }
+                    continue;
+                }
+                let started = tokio::time::Instant::now();
+                tokio::select! {
+                    () = tokio::time::sleep(remaining) => break,
+                    changed = gate_rx.changed() => {
+                        if changed.is_err() {
+                            return;
+                        }
+                        remaining = remaining.saturating_sub(started.elapsed());
+                    }
+                }
+            }
             manager.give_up_waiting(&run_id, missing);
         });
         self.keep_work("Gateway 事件次序核对", timer, true);
@@ -2544,7 +2614,7 @@ impl RunManager {
     /// 按序生效的一条事件。
     fn apply_with_seq(self: &Arc<Self>, run_id: &str, event_seq: u64, event: RunEvent) {
         match event {
-            RunEvent::Started if self.is_live(run_id) => {
+            RunEvent::Started if self.is_live(run_id) && self.not_running(run_id).is_none() => {
                 self.write(run_id, |store| store.mark_run_running(run_id));
                 self.changed(run_id);
             }
@@ -2656,6 +2726,15 @@ impl RunManager {
             );
             return;
         }
+        let snap = self.execution_gate.snapshot();
+        if snap.is_observing_disconnected() {
+            drop(tools);
+            let reason = snap
+                .blocking_reason()
+                .unwrap_or_else(|| "Gateway 处于失联观测态，未执行工具调用".into());
+            self.reply_tool(request, failed(&reason), false);
+            return;
+        }
         let epoch = unpoisoned(&self.live)
             .get(&request.run_id)
             .map_or(1, |run| run.dispatch_epoch);
@@ -2664,6 +2743,7 @@ impl RunManager {
                 std::collections::hash_map::Entry::Vacant(slot) => {
                     slot.insert(ToolLife {
                         dispatch_epoch: epoch,
+                        disconnect_epoch: snap.disconnect_epoch,
                         ..Default::default()
                     });
                     Some(true)
@@ -2674,6 +2754,7 @@ impl RunManager {
                 let ok = tool.take_step(step);
                 if ok {
                     tool.dispatch_epoch = epoch;
+                    tool.disconnect_epoch = snap.disconnect_epoch;
                     tool.result_recorded = false;
                     tool.invalidated_by_drift = None;
                 }
@@ -2748,7 +2829,11 @@ impl RunManager {
                 format!("Gateway 已断开：{detail}")
             }
             GatewayStatus::Failed { .. } => "Gateway 不可用".to_owned(),
-            GatewayStatus::Starting | GatewayStatus::Connected { .. } => return,
+            GatewayStatus::Starting
+            | GatewayStatus::Connected { .. }
+            | GatewayStatus::ObservingDisconnected { .. }
+            | GatewayStatus::Sleeping { .. }
+            | GatewayStatus::Rechecking { .. } => return,
         };
         // Run 结束先生效（之后不会再有命令入队），再记入核心库，最后收束。
         let ended: Vec<(String, LiveRun)> = self
@@ -3376,22 +3461,22 @@ impl RunManager {
                 )
             })?;
         self.changed(&request.run_id);
-        self.await_decision(&key, tool_call_id, redactor, &approval_id)
+        self.await_decision(&key, tool_call_id, redactor, &approval_id, expires_at)
             .await?;
         Ok(approval_id)
     }
 
-    /// 等用户答复：批准才继续；拒绝、超时、Provider 取消、Run 停止或结束都不交出原操作。到期时仍待批即记为超时
-    /// （带条件，先到的答复不被改写）。核心库读写失败按缺口停止 Run。
+    /// 等用户答复：批准才继续；拒绝、超时、Provider 取消、Run 停止或结束都不交出原操作。
+    /// 按绝对墙钟时刻 `expires_at` 判定超时（休眠不冻结审批期限，票 175）；核心库读写失败按缺口停止 Run。
     async fn await_decision(
         &self,
         key: &ToolKey,
         tool_call_id: &str,
         redactor: &Redactor,
         approval_id: &str,
+        expires_at: i64,
     ) -> Result<(), ToolExecResult> {
         let mut progress = self.progress.subscribe();
-        let deadline = tokio::time::Instant::now() + self.approval_ttl();
         // 等审批即停在可继续边界上（票 58）：暂停期间到达已暂停，批准只更新审批。
         let _parked = Parked::new(self, key);
         loop {
@@ -3408,10 +3493,8 @@ impl RunManager {
                 Some(Err(why)) => return Err(self.not_started(key, tool_call_id, redactor, why)),
                 None => {}
             }
-            if tokio::time::timeout_at(deadline, progress.changed())
-                .await
-                .is_err()
-            {
+            let remaining_ms = expires_at.saturating_sub(crate::shared::now_millis());
+            if remaining_ms <= 0 {
                 self.store()
                     .and_then(|mut s| {
                         s.end_approval(approval_id, ApprovalEnd::Expired)
@@ -3426,7 +3509,10 @@ impl RunManager {
                         )
                     })?;
                 self.changed(&key.0);
+                continue;
             }
+            let slice = std::time::Duration::from_millis((remaining_ms as u64).min(1_000));
+            let _ = tokio::time::timeout(slice, progress.changed()).await;
         }
     }
 
@@ -3998,6 +4084,24 @@ impl RunManager {
                 if self.pause_holds(&key.0) {
                     return Err(Undispatched::Paused);
                 }
+                let snap = self.execution_gate.snapshot();
+                if snap.is_observing_disconnected() {
+                    return Err(Undispatched::Halted(
+                        snap.blocking_reason()
+                            .unwrap_or_else(|| "Gateway 处于失联观测态，命令未执行".into()),
+                    ));
+                }
+                if tools
+                    .get(key)
+                    .is_some_and(|tool| tool.disconnect_epoch != snap.disconnect_epoch)
+                {
+                    return Err(Undispatched::Halted(
+                        "连接曾进入失联观测态，旧代次工具调用已拒绝，命令未执行".into(),
+                    ));
+                }
+                if snap.is_power_gated() {
+                    return Err(Undispatched::PowerGated);
+                }
                 if let Some(drift) = tools
                     .get(key)
                     .and_then(|tool| tool.invalidated_by_drift.clone())
@@ -4081,6 +4185,12 @@ impl RunManager {
                         {
                             return refused;
                         }
+                        continue;
+                    };
+                    why
+                }
+                Err(Undispatched::PowerGated) => {
+                    let Err(why) = self.until_power_awake(&key).await else {
                         continue;
                     };
                     why
@@ -4635,8 +4745,16 @@ fn route<'a>(
         }
         Ok(Some(service)) => service,
     };
-    let GatewayStatus::Connected { capabilities, .. } = status else {
-        return Err("Gateway 未连接".into());
+    let capabilities = match status {
+        GatewayStatus::Connected { capabilities, .. } => capabilities,
+        GatewayStatus::ObservingDisconnected { detail, .. } => {
+            return Err(format!("Gateway 处于失联观测态，暂停新派发：{detail}"));
+        }
+        GatewayStatus::Sleeping { .. } => return Err("系统休眠中，暂停新派发".into()),
+        GatewayStatus::Rechecking { detail, .. } => {
+            return Err(format!("唤醒核对中，暂未恢复派发：{detail}"));
+        }
+        _ => return Err("Gateway 未连接".into()),
     };
     let provider = capabilities
         .agent_providers
@@ -4819,6 +4937,7 @@ mod files;
 mod followup;
 mod git_effects;
 mod pause;
+mod power;
 mod queue;
 mod recovery;
 mod services;

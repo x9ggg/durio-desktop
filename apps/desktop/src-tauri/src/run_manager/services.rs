@@ -216,6 +216,7 @@ impl RunManager {
                 Ok(answer) => return Ok(answer),
                 Err(Undispatched::Halted(why)) => return Err(why),
                 Err(Undispatched::Paused) => self.until_resumed(key).await?,
+                Err(Undispatched::PowerGated) => self.until_power_awake(key).await?,
             }
         }
     }
@@ -259,6 +260,9 @@ impl RunManager {
                         &prepared.write,
                     )
                     .await?;
+                }
+                Err(Undispatched::PowerGated) => {
+                    self.until_power_awake(key).await.map_err(refuse)?;
                 }
             }
         }

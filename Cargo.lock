@@ -786,6 +786,7 @@ name = "durio-desktop"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "block2",
  "bytes",
  "durio-platform",
  "durio-protocol",
@@ -800,6 +801,9 @@ dependencies = [
  "ignore",
  "libc",
  "notify",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rcgen",
  "regex",
  "reqwest",

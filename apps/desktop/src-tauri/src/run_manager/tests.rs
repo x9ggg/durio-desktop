@@ -6,6 +6,7 @@ mod git_effects;
 mod git_environment;
 mod git_log;
 mod linked_worktrees;
+mod power;
 mod storage_full;
 
 use std::path::PathBuf;
@@ -135,6 +136,39 @@ async fn fx_built(
     account_home: Option<PathBuf>,
     command_line_tools: Option<PathBuf>,
 ) -> Fx {
+    fx_built_with_power(
+        model,
+        launch,
+        supervisor,
+        account_home,
+        command_line_tools,
+        None,
+    )
+    .await
+}
+
+/// 票 175 端到端夹具：共享单一 `ExecutionGate` 给 Gateway、SupervisorHub 与 RunManager，
+/// 开启 `require_host_reconcile: true`，并允许注入短心跳与唤醒核对窗。
+async fn fx_with_power_options(heartbeat_interval: Duration, wake_window: Duration) -> Fx {
+    fx_built_with_power(
+        Model::Fake,
+        GatewayLaunch::development,
+        supervisor_program(),
+        None,
+        None,
+        Some((heartbeat_interval, wake_window)),
+    )
+    .await
+}
+
+async fn fx_built_with_power(
+    model: Model,
+    launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
+    supervisor: PathBuf,
+    account_home: Option<PathBuf>,
+    command_line_tools: Option<PathBuf>,
+    power_options: Option<(Duration, Duration)>,
+) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let exec_area = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
@@ -151,7 +185,19 @@ async fn fx_built(
         .id;
     let store = Arc::new(Mutex::new(store));
     let upstream = FakeUpstream::start().await;
-    let gateway = Gateway::start(launch(area.clone()));
+    let shared_gate = power_options.map(|_| Arc::new(crate::execution_gate::ExecutionGate::new()));
+    let gateway = match (power_options, &shared_gate) {
+        (Some((hb, _)), Some(gate)) => Gateway::start_with_options(
+            launch(area.clone()),
+            crate::gateway::GatewayOptions {
+                execution_gate: gate.clone(),
+                heartbeat_interval: hb,
+                heartbeat_max_missed: 3,
+                require_host_reconcile: true,
+            },
+        ),
+        _ => Gateway::start(launch(area.clone())),
+    };
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = events.clone();
     let credentials = Arc::new(crate::test_support::FakeCredentials::default());
@@ -248,14 +294,31 @@ async fn fx_built(
     });
     let home = account_home.unwrap_or_else(|| data.path().join("synthetic-account-home"));
     std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
-    let supervisors = SupervisorHub::start(
-        area.clone(),
-        SupervisorLaunch {
-            program: supervisor,
-            exec_area: exec_area.path().to_path_buf(),
-        },
-        home.clone(),
-    );
+    let supervisors = match &shared_gate {
+        Some(gate) => {
+            let hub = SupervisorHub::start_with_gate(
+                area.clone(),
+                SupervisorLaunch {
+                    program: supervisor,
+                    exec_area: exec_area.path().to_path_buf(),
+                },
+                home.clone(),
+                gate.clone(),
+            );
+            if let Some((hb, _)) = power_options {
+                hub.set_heartbeat_for_test(hb, 3);
+            }
+            hub
+        }
+        None => SupervisorHub::start(
+            area.clone(),
+            SupervisorLaunch {
+                program: supervisor,
+                exec_area: exec_area.path().to_path_buf(),
+            },
+            home.clone(),
+        ),
+    };
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
     let toolchain = crate::test_support::registered_toolchain_with_clt(
@@ -308,6 +371,9 @@ async fn fx_built(
     })
     .await
     .unwrap();
+    if let Some((_, wake_window)) = power_options {
+        manager.set_wake_reconcile_window_for_test(wake_window);
+    }
     let mut status = gateway.status();
     tokio::time::timeout(
         Duration::from_secs(20),

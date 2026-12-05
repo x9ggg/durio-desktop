@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use durio_platform::{Leader, Platform, ProcessIdentity, StopPlan, stop_group};
@@ -29,14 +29,70 @@ use durio_protocol::supervisor::{
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use futures_util::FutureExt;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::data_area::AppDataArea;
+use crate::execution_gate::{ExecutionGate, HEARTBEAT_INTERVAL, HEARTBEAT_MAX_MISSED, PowerPhase};
 use crate::gateway::{
     Collected, collect_exited_child, mint_token, observe_child_exit, terminate, write_log,
 };
 use crate::shared::{constant_time_eq, unpoisoned};
+
+/// 监督器普通通道容量（有界背压，避免 `Input`/`Exec`/`Spawn` 洪泛饿死 `Ping`/`Stop`/`Suspend`/`Resume`；票 175）。
+const NORMAL_SUPERVISOR_CAPACITY: usize = 256;
+
+/// 监督器心跳观测配置（单源默认值，测试可注入短周期）。
+#[derive(Debug, Clone, Copy)]
+pub(super) struct SupervisorHeartbeatConfig {
+    pub interval: Duration,
+    pub max_missed: u32,
+}
+
+impl Default for SupervisorHeartbeatConfig {
+    fn default() -> Self {
+        Self {
+            interval: HEARTBEAT_INTERVAL,
+            max_missed: HEARTBEAT_MAX_MISSED,
+        }
+    }
+}
+
+/// 单个执行监督器通道的观测健康态（票 175）：失联观测与唤醒核对态保留 socket 与在途进程，仅阻断新派发。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SupervisorHealth {
+    Healthy,
+    ObservingDisconnected {
+        connection_epoch: u64,
+        missed_heartbeats: u32,
+        detail: String,
+    },
+    Rechecking {
+        connection_epoch: u64,
+    },
+}
+
+/// 唤醒后核对全部活跃监督器的汇总结论（票 175）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SupervisorWakeReport {
+    pub checked: usize,
+    pub reconciled: usize,
+    pub disconnected: usize,
+    pub dead_or_reused: usize,
+    pub lost_execs: usize,
+}
+
+pub(super) type LiveSupervisors = Arc<Mutex<Vec<Weak<SupervisorControl>>>>;
+
+pub(super) fn register_live_supervisor(
+    registry: &LiveSupervisors,
+    control: Weak<SupervisorControl>,
+) {
+    let mut list = unpoisoned(registry);
+    list.retain(|entry| entry.strong_count() > 0);
+    list.push(control);
+}
 
 mod git_environment;
 mod launch;
@@ -153,6 +209,12 @@ pub struct SupervisorHub {
     accept: Mutex<Option<tokio::task::JoinHandle<()>>>,
     completion: Arc<Mutex<Completion>>,
     closing: tokio::sync::watch::Sender<bool>,
+    /// 与 Gateway／Relay／RunManager 共享的电源与连接观测门禁（票 175）。
+    execution_gate: Arc<ExecutionGate>,
+    /// 心跳周期配置（生产单源常量，测试可覆写）。
+    heartbeat: Mutex<SupervisorHeartbeatConfig>,
+    /// 全宿主活监督器弱引用表（覆盖 RunManager.live 与 Terminals.live，供唤醒统一核对）。
+    live_supervisors: LiveSupervisors,
     /// 账户记录中的主目录：授权之外不可见。
     home: PathBuf,
     /// 本次启动的隔离自检结果；通过之前不拉起任何 Run 的执行监督器。
@@ -298,7 +360,18 @@ impl Drop for SupervisorHub {
 
 impl SupervisorHub {
     /// 监听监督器的控制 socket；控制入口不可用时保留隔离失败的结果。
+    #[cfg(test)]
     pub fn start(area: Arc<AppDataArea>, launch: SupervisorLaunch, home: PathBuf) -> Self {
+        Self::start_with_gate(area, launch, home, Arc::new(ExecutionGate::new()))
+    }
+
+    /// 绑定共享 [`ExecutionGate`] 启动监督器中心（票 175）。
+    pub fn start_with_gate(
+        area: Arc<AppDataArea>,
+        launch: SupervisorLaunch,
+        home: PathBuf,
+        execution_gate: Arc<ExecutionGate>,
+    ) -> Self {
         let run_dir = area.run_dir();
         let socket_path = run_dir.join("supervisor.sock");
         let pending: Arc<Mutex<HashMap<String, Pending>>> = Arc::default();
@@ -334,6 +407,9 @@ impl SupervisorHub {
             accept: Mutex::new(accept),
             completion,
             closing,
+            execution_gate,
+            heartbeat: Mutex::new(SupervisorHeartbeatConfig::default()),
+            live_supervisors: Arc::default(),
             home,
             isolation: Mutex::new(isolation),
             #[cfg(test)]
@@ -343,6 +419,79 @@ impl SupervisorHub {
             #[cfg(test)]
             test_queued_loopback: None,
         }
+    }
+
+    pub(super) fn heartbeat_config(&self) -> SupervisorHeartbeatConfig {
+        *unpoisoned(&self.heartbeat)
+    }
+
+    /// 测试接缝：调整新拉起监督器的心跳周期与失联阈值。
+    #[cfg(test)]
+    pub(crate) fn set_heartbeat_for_test(&self, interval: Duration, max_missed: u32) {
+        *unpoisoned(&self.heartbeat) = SupervisorHeartbeatConfig {
+            interval,
+            max_missed,
+        };
+    }
+
+    /// 唤醒后核对全宿主所有活跃执行监督器（覆盖 Run 与独立终端／后台作业；票 175）：
+    /// 1. 先核对每个监督器自身的 OS 身份 `(pid, started_micros)`，进程消失或 PID 复用立即关闭通道并转孤儿核对；
+    /// 2. 对存活监督器递增 `connection_epoch` 并经高优通道发 `Ping`，在 `window` 内等待匹配代次 `Pong`；
+    /// 3. 收到匹配 `Pong` 后核对 `active_execs` 与组长 OS 身份，超时且进程仍在的转入失联观测态（保留占用）。
+    pub async fn reconcile_all_after_wake(
+        &self,
+        power_epoch: u64,
+        window: Duration,
+    ) -> SupervisorWakeReport {
+        let active = self.snapshot_live_supervisors();
+        let mut report = SupervisorWakeReport {
+            checked: active.len(),
+            ..Default::default()
+        };
+        let mut probing = Vec::new();
+        for control in active {
+            if !control.verify_os_identity() {
+                control.close_for("唤醒核对发现执行监督器已退出或 PID 复用");
+                report.dead_or_reused += 1;
+                continue;
+            }
+            let epoch = control.begin_wake_recheck();
+            probing.push((control, epoch));
+        }
+        let deadline = tokio::time::Instant::now() + window;
+        let mut gate_rx = self.execution_gate.subscribe();
+        for (control, epoch) in probing {
+            let outcome =
+                await_supervisor_wake_pong(&control, epoch, power_epoch, deadline, &mut gate_rx)
+                    .await;
+            match outcome {
+                WakeSupervisorOutcome::Reconciled { lost_execs } => {
+                    report.reconciled += 1;
+                    report.lost_execs += lost_execs;
+                }
+                WakeSupervisorOutcome::Disconnected => {
+                    report.disconnected += 1;
+                }
+                WakeSupervisorOutcome::DeadOrReused => {
+                    report.dead_or_reused += 1;
+                }
+                WakeSupervisorOutcome::Superseded => return report,
+            }
+        }
+        report
+    }
+
+    fn snapshot_live_supervisors(&self) -> Vec<Arc<SupervisorControl>> {
+        let mut list = unpoisoned(&self.live_supervisors);
+        let mut active = Vec::new();
+        list.retain(|entry| match entry.upgrade() {
+            Some(control) => {
+                active.push(control);
+                true
+            }
+            None => false,
+        });
+        active
     }
 
     /// 本次启动的隔离自检结果。
@@ -786,98 +935,6 @@ async fn send<W: AsyncWriteExt + Unpin>(
     write.write_all(&frame_line(command)).await
 }
 
-/// 把一条命令写给监督器；Exec 写出后才等待其结果，写失败时该命令记为未启动。
-async fn forward<W: AsyncWriteExt + Unpin>(
-    op: Op,
-    write: &mut W,
-    waiting: &mut Waiting,
-) -> std::io::Result<()> {
-    let (exec_id, command, cwd, authorized, reply, started) = match op {
-        Op::Stop {
-            exec_id,
-            grace,
-            force_if_suspended,
-        } => {
-            let grace_ms = grace.as_millis() as u64;
-            return send(
-                write,
-                &SupervisorCommand::Stop {
-                    exec_id,
-                    grace_ms,
-                    force_if_suspended,
-                },
-            )
-            .await;
-        }
-        Op::Control(command) => return send(write, &command).await,
-        Op::Spawn(spawn) => return forward_spawn(spawn, write, &mut waiting.streams).await,
-        Op::Exec {
-            exec_id,
-            command,
-            cwd,
-            authorized,
-            reply,
-            started,
-        } => (exec_id, command, cwd, authorized, reply, started),
-    };
-    let Authorized { env, grant } = authorized;
-    let frame = SupervisorCommand::Exec {
-        exec_id,
-        command,
-        cwd,
-        env,
-        grant,
-    };
-    match send(write, &frame).await {
-        Ok(()) => {
-            waiting.results.insert(exec_id, reply);
-            if let Some(started) = started {
-                waiting.started.insert(exec_id, started);
-            }
-            Ok(())
-        }
-        Err(e) => {
-            let _ = reply.send(ExecOutcome::StartFailed(format!("{CHANNEL_ENDED}：{e}")));
-            Err(e)
-        }
-    }
-}
-
-/// 把一个交互进程交给监督器；写出后才登记它的事件通道，写失败时它记为未启动。
-async fn forward_spawn<W: AsyncWriteExt + Unpin>(
-    spawn: SpawnOp,
-    write: &mut W,
-    streams: &mut HashMap<u64, mpsc::UnboundedSender<Interactive>>,
-) -> std::io::Result<()> {
-    let SpawnOp {
-        exec_id,
-        command,
-        cwd,
-        authorized: Authorized { env, grant },
-        terminal,
-        events,
-    } = spawn;
-    let frame = SupervisorCommand::Spawn {
-        exec_id,
-        command,
-        cwd,
-        env,
-        grant,
-        terminal,
-    };
-    match send(write, &frame).await {
-        Ok(()) => {
-            streams.insert(exec_id, events);
-            Ok(())
-        }
-        Err(e) => {
-            let failed = ExecOutcome::StartFailed(format!("{CHANNEL_ENDED}：{e}"));
-            let _ = events.send(Interactive::Ended(failed));
-            Err(e)
-        }
-    }
-}
-
 /// 等结果的命令（按 `exec_id`）：一次性命令等一个结果，交互进程收一串事件。
 #[derive(Default)]
 struct Waiting {
@@ -894,9 +951,25 @@ struct SpawnOp {
     authorized: Authorized,
     terminal: Option<TermSize>,
     events: mpsc::UnboundedSender<Interactive>,
+    disconnect_epoch: u64,
+    power_epoch: u64,
 }
 
-enum Op {
+enum HighOp {
+    Stop {
+        exec_id: u64,
+        grace: Duration,
+        force_if_suspended: bool,
+    },
+    Suspend {
+        exec_id: u64,
+    },
+    Resume {
+        exec_id: u64,
+    },
+}
+
+enum NormalOp {
     Spawn(SpawnOp),
     /// 交给交互进程的输入或尺寸（原样写给监督器）。
     Control(SupervisorCommand),
@@ -907,21 +980,267 @@ enum Op {
         authorized: Authorized,
         reply: oneshot::Sender<ExecOutcome>,
         started: Option<oneshot::Sender<ExecProcess>>,
-    },
-    Stop {
-        exec_id: u64,
-        grace: Duration,
-        force_if_suspended: bool,
+        disconnect_epoch: u64,
+        power_epoch: u64,
     },
 }
 
-/// 一个 Run 的执行监督器。丢弃或 [`Supervisor::close`] 后控制通道关闭，未完成的命令结局为 Lost（附宿主自己
-/// 核对其进程组的结果）。
-pub struct Supervisor {
+/// 监督器读写与心跳共享状态（叶锁，从不在锁内 await 或调用外部 I/O）。
+struct SupervisorChannelState {
+    waiting: Waiting,
+    started: HashMap<u64, ExecProcess>,
+    /// 尚未写出前已收到停止的 `exec_id`，避免高优 `Stop` 抢在普通 `Exec`/`Spawn` 之前导致命令被误启动。
+    stopped_before_write: std::collections::HashSet<u64>,
+    connection_epoch: u64,
+    disconnect_epoch: u64,
+    health: SupervisorHealth,
+    ping_seq: u64,
+    awaiting_pong: Option<(u64, u64)>,
+    missed: u32,
+    closed: bool,
+}
+
+impl Default for SupervisorChannelState {
+    fn default() -> Self {
+        Self {
+            waiting: Waiting::default(),
+            started: HashMap::new(),
+            stopped_before_write: std::collections::HashSet::new(),
+            connection_epoch: 1,
+            disconnect_epoch: 0,
+            health: SupervisorHealth::Healthy,
+            ping_seq: 0,
+            awaiting_pong: None,
+            missed: 0,
+            closed: false,
+        }
+    }
+}
+
+/// 单个监督器的跨任务共享控制与观测面，供 [`Supervisor`] 与 [`SupervisorHub`] 唤醒核对共用。
+pub(super) struct SupervisorControl {
     pid: u32,
-    next_exec: AtomicU64,
-    ops: mpsc::UnboundedSender<Op>,
+    identity: Option<ProcessIdentity>,
+    execution_gate: Arc<ExecutionGate>,
+    state: Mutex<SupervisorChannelState>,
+    health_tx: watch::Sender<SupervisorHealth>,
+    pong_tx: watch::Sender<Option<(u64, Vec<u64>)>>,
+    ping_tx: watch::Sender<Option<SupervisorCommand>>,
     close: Mutex<Option<oneshot::Sender<String>>>,
+    dropped_stale: AtomicU64,
+}
+
+type ReconciledLostExec = (
+    u64,
+    ExecProcess,
+    Option<oneshot::Sender<ExecOutcome>>,
+    Option<mpsc::UnboundedSender<Interactive>>,
+);
+
+impl SupervisorControl {
+    fn verify_os_identity(&self) -> bool {
+        let Some(recorded) = self.identity else {
+            return durio_platform::current()
+                .running_process(self.pid)
+                .ok()
+                .flatten()
+                .is_some();
+        };
+        durio_platform::current()
+            .running_process(self.pid)
+            .ok()
+            .flatten()
+            .is_some_and(|proc_info| proc_info.identity == recorded)
+    }
+
+    fn begin_wake_recheck(&self) -> u64 {
+        let mut st = unpoisoned(&self.state);
+        st.connection_epoch = st.connection_epoch.saturating_add(1);
+        st.missed = 0;
+        let epoch = st.connection_epoch;
+        st.health = SupervisorHealth::Rechecking {
+            connection_epoch: epoch,
+        };
+        self.health_tx.send_replace(st.health.clone());
+        self.enqueue_ping_locked(&mut st);
+        epoch
+    }
+
+    fn enqueue_ping_locked(&self, st: &mut SupervisorChannelState) {
+        st.ping_seq = st.ping_seq.saturating_add(1);
+        let seq = st.ping_seq;
+        let epoch = st.connection_epoch;
+        st.awaiting_pong = Some((seq, epoch));
+        self.ping_tx.send_replace(Some(SupervisorCommand::Ping {
+            seq,
+            sent_monotonic_ms: self.execution_gate.monotonic_ms(),
+            connection_epoch: epoch,
+        }));
+    }
+
+    fn enter_observing_disconnected(&self, detail: String) {
+        let mut st = unpoisoned(&self.state);
+        if st.closed {
+            return;
+        }
+        if matches!(st.health, SupervisorHealth::ObservingDisconnected { .. }) {
+            return;
+        }
+        st.connection_epoch = st.connection_epoch.saturating_add(1);
+        st.disconnect_epoch = st.disconnect_epoch.saturating_add(1);
+        st.health = SupervisorHealth::ObservingDisconnected {
+            connection_epoch: st.connection_epoch,
+            missed_heartbeats: st.missed,
+            detail,
+        };
+        self.health_tx.send_replace(st.health.clone());
+        self.enqueue_ping_locked(&mut st);
+    }
+
+    fn close_for(&self, why: &str) {
+        unpoisoned(&self.state).closed = true;
+        if let Some(close) = unpoisoned(&self.close).take() {
+            let _ = close.send(why.to_owned());
+        }
+    }
+
+    fn is_closed(&self) -> bool {
+        unpoisoned(&self.state).closed
+    }
+
+    /// 按收到的匹配代次 `Pong.active_execs` 核对宿主已记录的 `started` 进程；
+    /// 找出在监督器侧已消失却未收到 `Finished`/`Exited` 的条目，返回其 `(exec_id, ExecProcess)` 供孤儿核对。
+    fn reconcile_active_execs(&self, epoch: u64, active_execs: &[u64]) -> Vec<ReconciledLostExec> {
+        let mut st = unpoisoned(&self.state);
+        if st.connection_epoch != epoch || st.closed {
+            return Vec::new();
+        }
+        let active_set: std::collections::HashSet<u64> = active_execs.iter().copied().collect();
+        let mut missing = Vec::new();
+        let started_ids: Vec<(u64, ExecProcess)> =
+            st.started.iter().map(|(&id, &proc)| (id, proc)).collect();
+        for (exec_id, proc_info) in started_ids {
+            let vanished_from_peer = !active_set.contains(&exec_id);
+            let identity_mismatch = proc_info.started_micros.is_some_and(|micros| {
+                let recorded = ProcessIdentity {
+                    pid: proc_info.leader,
+                    started_micros: micros,
+                };
+                durio_platform::current()
+                    .running_process(proc_info.leader)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|p| p.identity != recorded)
+            });
+            if vanished_from_peer || identity_mismatch {
+                st.started.remove(&exec_id);
+                let reply = st.waiting.results.remove(&exec_id);
+                let stream = st.waiting.streams.remove(&exec_id);
+                st.waiting.started.remove(&exec_id);
+                missing.push((exec_id, proc_info, reply, stream));
+            }
+        }
+        st.missed = 0;
+        st.awaiting_pong = None;
+        if st.health != SupervisorHealth::Healthy {
+            st.health = SupervisorHealth::Healthy;
+            self.health_tx.send_replace(SupervisorHealth::Healthy);
+        }
+        missing
+    }
+}
+
+enum WakeSupervisorOutcome {
+    Reconciled { lost_execs: usize },
+    Disconnected,
+    DeadOrReused,
+    Superseded,
+}
+
+async fn await_supervisor_wake_pong(
+    control: &Arc<SupervisorControl>,
+    epoch: u64,
+    power_epoch: u64,
+    deadline: tokio::time::Instant,
+    gate_rx: &mut watch::Receiver<crate::execution_gate::EpochSnapshot>,
+) -> WakeSupervisorOutcome {
+    let mut pong_rx = control.pong_tx.subscribe();
+    loop {
+        let latest = pong_rx.borrow_and_update().clone();
+        if let Some((pong_epoch, active_execs)) = latest
+            && pong_epoch == epoch
+        {
+            return finish_supervisor_wake_reconcile(control, epoch, &active_execs).await;
+        }
+        if control.is_closed() {
+            return WakeSupervisorOutcome::DeadOrReused;
+        }
+        if gate_rx.borrow().power_epoch != power_epoch {
+            return WakeSupervisorOutcome::Superseded;
+        }
+        let now = tokio::time::Instant::now();
+        if now >= deadline {
+            break;
+        }
+        let remaining = deadline.saturating_duration_since(now);
+        tokio::select! {
+            biased;
+            Ok(()) = gate_rx.changed() => {
+                if gate_rx.borrow_and_update().power_epoch != power_epoch {
+                    return WakeSupervisorOutcome::Superseded;
+                }
+            }
+            res = tokio::time::timeout(remaining, pong_rx.changed()) => {
+                if res.is_err() {
+                    break;
+                }
+                if matches!(res, Ok(Err(_))) {
+                    return WakeSupervisorOutcome::DeadOrReused;
+                }
+            }
+        }
+    }
+    if !control.verify_os_identity() {
+        control.close_for("唤醒核对超时且执行监督器已退出或 PID 复用");
+        return WakeSupervisorOutcome::DeadOrReused;
+    }
+    control.enter_observing_disconnected("唤醒核对超时（5s），执行监督器未应答心跳".into());
+    WakeSupervisorOutcome::Disconnected
+}
+
+async fn finish_supervisor_wake_reconcile(
+    control: &Arc<SupervisorControl>,
+    epoch: u64,
+    active_execs: &[u64],
+) -> WakeSupervisorOutcome {
+    if !control.verify_os_identity() {
+        control.close_for("唤醒核对确认执行监督器身份变化");
+        return WakeSupervisorOutcome::DeadOrReused;
+    }
+    let missing = control.reconcile_active_execs(epoch, active_execs);
+    let lost_execs = missing.len();
+    for (_exec_id, process, reply, stream) in missing {
+        let outcome = ExecOutcome::Lost {
+            detail: "唤醒核对发现监督器已不再追踪该命令进程，结果未知".into(),
+            collection: collect_orphan(Some(process)).await,
+            process: Some(process),
+        };
+        if let Some(reply) = reply {
+            let _ = reply.send(outcome);
+        } else if let Some(stream) = stream {
+            let _ = stream.send(Interactive::Ended(outcome));
+        }
+    }
+    WakeSupervisorOutcome::Reconciled { lost_execs }
+}
+
+/// 一个 Run 或独立作业的执行监督器（高优控制／心跳通道与有界普通通道分离，票 175）。
+/// 丢弃或 [`Supervisor::close`] 后控制通道关闭，未完成的命令结局为 Lost（附宿主自己核对其进程组的结果）。
+pub struct Supervisor {
+    control: Arc<SupervisorControl>,
+    next_exec: AtomicU64,
+    high_ops: mpsc::UnboundedSender<HighOp>,
+    normal_ops: mpsc::Sender<NormalOp>,
 }
 
 impl Supervisor {
@@ -929,30 +1248,77 @@ impl Supervisor {
         connection: UnixStream,
         child: tokio::process::Child,
         pid: u32,
+        identity: Option<ProcessIdentity>,
         tmp: PathBuf,
-    ) -> (Self, tokio::task::JoinHandle<SupervisorExit>) {
-        let (ops, rx) = mpsc::unbounded_channel();
+        execution_gate: Arc<ExecutionGate>,
+        heartbeat: SupervisorHeartbeatConfig,
+    ) -> (
+        Self,
+        Weak<SupervisorControl>,
+        tokio::task::JoinHandle<SupervisorExit>,
+    ) {
+        let (high_ops, high_rx) = mpsc::unbounded_channel();
+        let (normal_ops, normal_rx) = mpsc::channel(NORMAL_SUPERVISOR_CAPACITY);
         let (close, closed) = oneshot::channel();
+        let (health_tx, _) = watch::channel(SupervisorHealth::Healthy);
+        let (pong_tx, _) = watch::channel(None);
+        let (ping_tx, ping_rx) = watch::channel(None);
+        let control = Arc::new(SupervisorControl {
+            pid,
+            identity,
+            execution_gate,
+            state: Mutex::new(SupervisorChannelState::default()),
+            health_tx,
+            pong_tx,
+            ping_tx,
+            close: Mutex::new(Some(close)),
+            dropped_stale: AtomicU64::new(0),
+        });
+        let weak = Arc::downgrade(&control);
         let channel = Channel {
             connection,
             child,
             pid,
             tmp,
+            control: control.clone(),
+            heartbeat,
         };
-        let task = tokio::spawn(run_channel(channel, rx, closed));
+        let task = tokio::spawn(run_channel(channel, high_rx, normal_rx, ping_rx, closed));
         (
             Self {
-                pid,
+                control,
                 next_exec: AtomicU64::new(1),
-                ops,
-                close: Mutex::new(Some(close)),
+                high_ops,
+                normal_ops,
             },
+            weak,
             task,
         )
     }
 
     pub fn pid(&self) -> u32 {
-        self.pid
+        self.control.pid
+    }
+
+    /// 监督器自身进程身份 `(pid, started_micros)`，用于唤醒核对与 PID 复用防误杀（票 175）。
+    #[cfg(test)]
+    pub fn identity(&self) -> Option<ProcessIdentity> {
+        self.control.identity
+    }
+
+    #[cfg(test)]
+    pub fn subscribe_health(&self) -> watch::Receiver<SupervisorHealth> {
+        self.control.health_tx.subscribe()
+    }
+
+    #[cfg(test)]
+    pub fn disconnect_epoch(&self) -> u64 {
+        unpoisoned(&self.control.state).disconnect_epoch
+    }
+
+    #[cfg(test)]
+    pub fn dropped_stale_count(&self) -> u64 {
+        self.control.dropped_stale.load(Ordering::SeqCst)
     }
 
     /// 为下一条命令分配标识；以它执行与终止。
@@ -961,7 +1327,7 @@ impl Supervisor {
     }
 
     /// 以宿主构造的环境与授权（[`SupervisorHub::authorize`]）在 `cwd` 执行一条命令。调用时即排入控制通道
-    /// （之后的 [`Supervisor::kill`] 排在它后面）；返回的 future 等到命令结束或控制通道结束。
+    /// （之后的 [`Supervisor::stop`] 排在它后面）；返回的 future 等到命令结束或控制通道结束。
     pub fn exec(
         &self,
         exec_id: u64,
@@ -981,19 +1347,97 @@ impl Supervisor {
         authorized: &Authorized,
         started: Option<oneshot::Sender<ExecProcess>>,
     ) -> impl Future<Output = ExecOutcome> + use<> {
-        let (reply, outcome) = oneshot::channel();
-        let op = Op::Exec {
-            exec_id,
-            command: command.to_owned(),
-            cwd: cwd.to_owned(),
-            authorized: authorized.clone(),
-            reply,
-            started,
+        let gate_snap = self.control.execution_gate.snapshot();
+        let (health_ok, disconnect_epoch) = {
+            let st = unpoisoned(&self.control.state);
+            (
+                st.health == SupervisorHealth::Healthy && !st.closed,
+                st.disconnect_epoch,
+            )
         };
-        let queued = self.ops.send(op).is_ok();
+        let blocked = if !health_ok {
+            Some("执行监督器处于失联观测或唤醒核对态，禁止启动新命令".to_owned())
+        } else if !gate_snap.can_dispatch() {
+            Some(
+                gate_snap
+                    .blocking_reason()
+                    .unwrap_or_else(|| "当前处于失联或休眠核对态，禁止启动新命令".into()),
+            )
+        } else {
+            None
+        };
+        self.enqueue_exec_with_epoch(
+            exec_id,
+            command,
+            cwd,
+            authorized,
+            started,
+            blocked,
+            disconnect_epoch,
+            gate_snap.power_epoch,
+        )
+    }
+
+    /// 测试接缝：把带指定代次的 `Exec` 直接排入普通队列，验证失联或休眠后 writer 拒绝旧代次执行。
+    #[cfg(test)]
+    pub(crate) fn exec_with_epoch_for_test(
+        &self,
+        exec_id: u64,
+        command: &str,
+        cwd: &str,
+        authorized: &Authorized,
+        disconnect_epoch: u64,
+        power_epoch: u64,
+    ) -> impl Future<Output = ExecOutcome> + use<> {
+        self.enqueue_exec_with_epoch(
+            exec_id,
+            command,
+            cwd,
+            authorized,
+            None,
+            None,
+            disconnect_epoch,
+            power_epoch,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn enqueue_exec_with_epoch(
+        &self,
+        exec_id: u64,
+        command: &str,
+        cwd: &str,
+        authorized: &Authorized,
+        started: Option<oneshot::Sender<ExecProcess>>,
+        blocked: Option<String>,
+        disconnect_epoch: u64,
+        power_epoch: u64,
+    ) -> impl Future<Output = ExecOutcome> + use<> {
+        let (reply, outcome) = oneshot::channel();
+        let pre_err = if let Some(reason) = blocked {
+            Some(reason)
+        } else {
+            let op = NormalOp::Exec {
+                exec_id,
+                command: command.to_owned(),
+                cwd: cwd.to_owned(),
+                authorized: authorized.clone(),
+                reply,
+                started,
+                disconnect_epoch,
+                power_epoch,
+            };
+            match self.normal_ops.try_send(op) {
+                Ok(()) => None,
+                Err(mpsc::error::TrySendError::Full(_)) => {
+                    Some("执行监督器普通通道写背压已满，命令未启动".into())
+                }
+                Err(mpsc::error::TrySendError::Closed(_)) => Some(CHANNEL_ENDED.into()),
+            }
+        };
         async move {
-            if !queued {
-                return ExecOutcome::StartFailed(CHANNEL_ENDED.into());
+            if let Some(reason) = pre_err {
+                return ExecOutcome::StartFailed(reason);
             }
             // 通道任务对每条交出的命令都会回复；回复端被丢弃只可能是任务异常结束，结果与收束都未知。
             outcome.await.unwrap_or_else(|_| ExecOutcome::Lost {
@@ -1050,18 +1494,45 @@ impl Supervisor {
         terminal: Option<TermSize>,
     ) -> mpsc::UnboundedReceiver<Interactive> {
         let (events, received) = mpsc::unbounded_channel();
-        let op = Op::Spawn(SpawnOp {
+        let gate_snap = self.control.execution_gate.snapshot();
+        let (health_ok, disconnect_epoch) = {
+            let st = unpoisoned(&self.control.state);
+            (
+                st.health == SupervisorHealth::Healthy && !st.closed,
+                st.disconnect_epoch,
+            )
+        };
+        if !health_ok {
+            let _ = events.send(Interactive::Ended(ExecOutcome::StartFailed(
+                "执行监督器处于失联观测或唤醒核对态，禁止启动交互进程".into(),
+            )));
+            return received;
+        }
+        if !gate_snap.can_dispatch() {
+            let reason = gate_snap
+                .blocking_reason()
+                .unwrap_or_else(|| "当前处于失联或休眠核对态，禁止启动交互进程".into());
+            let _ = events.send(Interactive::Ended(ExecOutcome::StartFailed(reason)));
+            return received;
+        }
+        let op = NormalOp::Spawn(SpawnOp {
             exec_id,
             command,
             cwd: cwd.to_owned(),
             authorized: authorized.clone(),
             terminal,
             events: events.clone(),
+            disconnect_epoch,
+            power_epoch: gate_snap.power_epoch,
         });
-        if self.ops.send(op).is_err() {
-            let _ = events.send(Interactive::Ended(ExecOutcome::StartFailed(
-                CHANNEL_ENDED.into(),
-            )));
+        if let Err(err) = self.normal_ops.try_send(op) {
+            let msg = match err {
+                mpsc::error::TrySendError::Full(_) => {
+                    "执行监督器普通通道写背压已满，进程未启动".into()
+                }
+                mpsc::error::TrySendError::Closed(_) => CHANNEL_ENDED.into(),
+            };
+            let _ = events.send(Interactive::Ended(ExecOutcome::StartFailed(msg)));
         }
         received
     }
@@ -1073,28 +1544,27 @@ impl Supervisor {
             data,
             close,
         };
-        let _ = self.ops.send(Op::Control(input));
+        let _ = self.normal_ops.try_send(NormalOp::Control(input));
     }
 
     /// 调整交互进程伪终端的尺寸。
     pub fn resize(&self, exec_id: u64, size: TermSize) {
         let _ = self
-            .ops
-            .send(Op::Control(SupervisorCommand::Resize { exec_id, size }));
+            .normal_ops
+            .try_send(NormalOp::Control(SupervisorCommand::Resize {
+                exec_id,
+                size,
+            }));
     }
 
-    /// 挂起该交互进程的进程组（`SIGSTOP`，经 `(pid, started_micros)` 核实，票 174）。
+    /// 挂起该交互进程的进程组（`SIGSTOP`，高优控制通道，票 174／175）。
     pub fn suspend(&self, exec_id: u64) {
-        let _ = self
-            .ops
-            .send(Op::Control(SupervisorCommand::Suspend { exec_id }));
+        let _ = self.high_ops.send(HighOp::Suspend { exec_id });
     }
 
-    /// 继续已挂起交互进程的进程组（`SIGCONT`，经 `(pid, started_micros)` 核实，票 174）。
+    /// 继续已挂起交互进程的进程组（`SIGCONT`，高优控制通道，票 174／175）。
     pub fn resume(&self, exec_id: u64) {
-        let _ = self
-            .ops
-            .send(Op::Control(SupervisorCommand::Resume { exec_id }));
+        let _ = self.high_ops.send(HighOp::Resume { exec_id });
     }
 
     /// 停止该命令：先请其进程组协作退出，`grace` 期满仍有运行中的成员再强制终止；尚未启动的不再启动。
@@ -1102,11 +1572,18 @@ impl Supervisor {
         self.stop_with_policy(exec_id, grace, false);
     }
 
-    /// 停止该命令并指定挂起态双策略（票 174）：
-    /// - `force_if_suspended == false`：挂起非写保护进程发 `SIGTERM + SIGCONT` 协作收束、宽限满升级 `SIGKILL`；
-    /// - `force_if_suspended == true`：挂起写入进程直接核身 `SIGKILL`（绝不发 `SIGCONT` 放任继续写盘）。
+    /// 停止该命令并指定挂起态双策略（高优控制通道，绝不被普通输出或输入洪泛饿死；票 174／175）：
+    /// 若命令尚在普通发送队列未写出，同时登记 `stopped_before_write` 防止高优 `Stop` 抢跑后旧 `Exec` 误启动。
     pub fn stop_with_policy(&self, exec_id: u64, grace: Duration, force_if_suspended: bool) {
-        let _ = self.ops.send(Op::Stop {
+        {
+            let mut st = unpoisoned(&self.control.state);
+            let already_sent = st.waiting.results.contains_key(&exec_id)
+                || st.waiting.streams.contains_key(&exec_id);
+            if !already_sent {
+                st.stopped_before_write.insert(exec_id);
+            }
+        }
+        let _ = self.high_ops.send(HighOp::Stop {
             exec_id,
             grace,
             force_if_suspended,
@@ -1120,9 +1597,7 @@ impl Supervisor {
 
     /// 同 [`Supervisor::close`]，并说明为何关闭：未完成命令的结局（Lost）里写的就是它。
     pub fn close_for(&self, why: &str) {
-        if let Some(close) = unpoisoned(&self.close).take() {
-            let _ = close.send(why.to_owned());
-        }
+        self.control.close_for(why);
     }
 }
 
@@ -1132,19 +1607,275 @@ impl Drop for Supervisor {
     }
 }
 
-/// 一个监督器进程及其控制连接与本 Run 的临时目录。
+/// 一个监督器进程及其控制连接、共享状态与本 Run 的临时目录。
 struct Channel {
     connection: UnixStream,
     child: tokio::process::Child,
     pid: u32,
     tmp: PathBuf,
+    control: Arc<SupervisorControl>,
+    heartbeat: SupervisorHeartbeatConfig,
 }
 
-/// 一个监督器的控制通道：转发命令、记下命令进程的身份、按 `exec_id` 交付结果；结束时收束监督器的进程组，
-/// 再核对未完成命令的进程组后记为 Lost；最后删除本 Run 的临时目录。
+/// 监督器独立写任务：高优控制命令（Stop/Suspend/Resume）> 合并单槽 Ping > 有界普通命令（Exec/Spawn 写前核对代次）。
+async fn run_supervisor_writer(
+    mut write: OwnedWriteHalf,
+    mut high_ops: mpsc::UnboundedReceiver<HighOp>,
+    mut normal_ops: mpsc::Receiver<NormalOp>,
+    mut ping_rx: watch::Receiver<Option<SupervisorCommand>>,
+    control: Arc<SupervisorControl>,
+    mut cancel: watch::Receiver<bool>,
+) -> (mpsc::Receiver<NormalOp>, Option<String>) {
+    loop {
+        let next = next_supervisor_command(
+            &mut high_ops,
+            &mut normal_ops,
+            &mut ping_rx,
+            &control,
+            &mut cancel,
+        )
+        .await;
+        let Some((frame, pending_exec_id)) = next else {
+            let _ = write.shutdown().await;
+            return (normal_ops, None);
+        };
+        let line = frame_line(&frame);
+        let written = tokio::select! {
+            biased;
+            _ = cancel.wait_for(|c| *c) => None,
+            res = write.write_all(&line) => Some(res),
+        };
+        let Some(written) = written else {
+            rollback_unwritten_exec(&control, pending_exec_id, CHANNEL_ENDED);
+            let _ = write.shutdown().await;
+            return (normal_ops, None);
+        };
+        if let Err(e) = written {
+            let reason = format!("向执行监督器写入失败：{e}");
+            rollback_unwritten_exec(&control, pending_exec_id, &reason);
+            return (normal_ops, Some(reason));
+        }
+    }
+}
+
+fn rollback_unwritten_exec(control: &SupervisorControl, exec_id: Option<u64>, reason: &str) {
+    let Some(exec_id) = exec_id else {
+        return;
+    };
+    let mut st = unpoisoned(&control.state);
+    st.waiting.started.remove(&exec_id);
+    if let Some(reply) = st.waiting.results.remove(&exec_id) {
+        let _ = reply.send(ExecOutcome::StartFailed(reason.to_owned()));
+    }
+    if let Some(stream) = st.waiting.streams.remove(&exec_id) {
+        let _ = stream.send(Interactive::Ended(ExecOutcome::StartFailed(
+            reason.to_owned(),
+        )));
+    }
+}
+
+async fn next_supervisor_command(
+    high_ops: &mut mpsc::UnboundedReceiver<HighOp>,
+    normal_ops: &mut mpsc::Receiver<NormalOp>,
+    ping_rx: &mut watch::Receiver<Option<SupervisorCommand>>,
+    control: &SupervisorControl,
+    cancel: &mut watch::Receiver<bool>,
+) -> Option<(SupervisorCommand, Option<u64>)> {
+    loop {
+        tokio::select! {
+            biased;
+            _ = cancel.wait_for(|c| *c) => return None,
+            Some(high) = high_ops.recv() => {
+                return Some((high_op_to_command(high), None));
+            }
+            Ok(()) = ping_rx.changed() => {
+                let Some(cmd) = ping_rx.borrow_and_update().clone() else { continue };
+                if let SupervisorCommand::Ping { connection_epoch, .. } = &cmd
+                    && *connection_epoch < unpoisoned(&control.state).connection_epoch
+                {
+                    continue;
+                }
+                return Some((cmd, None));
+            }
+            Some(normal) = normal_ops.recv() => {
+                if let Some(ready) = prepare_normal_op(normal, control) {
+                    return Some(ready);
+                }
+            }
+            else => return None,
+        }
+    }
+}
+
+fn high_op_to_command(op: HighOp) -> SupervisorCommand {
+    match op {
+        HighOp::Stop {
+            exec_id,
+            grace,
+            force_if_suspended,
+        } => SupervisorCommand::Stop {
+            exec_id,
+            grace_ms: grace.as_millis() as u64,
+            force_if_suspended,
+        },
+        HighOp::Suspend { exec_id } => SupervisorCommand::Suspend { exec_id },
+        HighOp::Resume { exec_id } => SupervisorCommand::Resume { exec_id },
+    }
+}
+
+fn prepare_normal_op(
+    op: NormalOp,
+    control: &SupervisorControl,
+) -> Option<(SupervisorCommand, Option<u64>)> {
+    match op {
+        NormalOp::Control(cmd) => Some((cmd, None)),
+        NormalOp::Exec {
+            exec_id,
+            command,
+            cwd,
+            authorized,
+            reply,
+            started,
+            disconnect_epoch,
+            power_epoch,
+        } => {
+            let gate_snap = control.execution_gate.snapshot();
+            let mut st = unpoisoned(&control.state);
+            if st.stopped_before_write.remove(&exec_id) {
+                let _ = reply.send(ExecOutcome::StartFailed(
+                    "启动前已收到终止请求，命令未启动".into(),
+                ));
+                return None;
+            }
+            if st.health != SupervisorHealth::Healthy
+                || disconnect_epoch != st.disconnect_epoch
+                || power_epoch != gate_snap.power_epoch
+                || !gate_snap.can_dispatch()
+            {
+                control.dropped_stale.fetch_add(1, Ordering::SeqCst);
+                let _ = reply.send(ExecOutcome::StartFailed(
+                    "派发代次已过时（监督器失联或休眠后拒绝旧代次执行）".into(),
+                ));
+                return None;
+            }
+            st.waiting.results.insert(exec_id, reply);
+            if let Some(started) = started {
+                st.waiting.started.insert(exec_id, started);
+            }
+            let Authorized { env, grant } = authorized;
+            Some((
+                SupervisorCommand::Exec {
+                    exec_id,
+                    command,
+                    cwd,
+                    env,
+                    grant,
+                },
+                Some(exec_id),
+            ))
+        }
+        NormalOp::Spawn(spawn) => {
+            let gate_snap = control.execution_gate.snapshot();
+            let mut st = unpoisoned(&control.state);
+            if st.stopped_before_write.remove(&spawn.exec_id) {
+                let _ = spawn
+                    .events
+                    .send(Interactive::Ended(ExecOutcome::StartFailed(
+                        "启动前已收到终止请求，进程未启动".into(),
+                    )));
+                return None;
+            }
+            if st.health != SupervisorHealth::Healthy
+                || spawn.disconnect_epoch != st.disconnect_epoch
+                || spawn.power_epoch != gate_snap.power_epoch
+                || !gate_snap.can_dispatch()
+            {
+                control.dropped_stale.fetch_add(1, Ordering::SeqCst);
+                let _ = spawn
+                    .events
+                    .send(Interactive::Ended(ExecOutcome::StartFailed(
+                        "派发代次已过时（监督器失联或休眠后拒绝旧代次启动）".into(),
+                    )));
+                return None;
+            }
+            st.waiting.streams.insert(spawn.exec_id, spawn.events);
+            let Authorized { env, grant } = spawn.authorized;
+            Some((
+                SupervisorCommand::Spawn {
+                    exec_id: spawn.exec_id,
+                    command: spawn.command,
+                    cwd: spawn.cwd,
+                    env,
+                    grant,
+                    terminal: spawn.terminal,
+                },
+                Some(spawn.exec_id),
+            ))
+        }
+    }
+}
+
+/// 监督器独立读任务：永远不被写阻塞拖死；收到匹配当前 `connection_epoch` 的 `Pong` 时核对状态并通知唤醒核对。
+async fn run_supervisor_reader(read: OwnedReadHalf, control: Arc<SupervisorControl>) -> String {
+    let mut lines = BufReader::new(read).lines();
+    loop {
+        let Ok(Some(line)) = lines.next_line().await else {
+            return "执行监督器控制通道已关闭".to_owned();
+        };
+        let Ok(frame) = serde_json::from_str::<SupervisorFrame>(&line) else {
+            return "执行监督器发来不合协议的帧".to_owned();
+        };
+        if let SupervisorFrame::Pong {
+            connection_epoch,
+            active_execs,
+            ..
+        } = frame
+        {
+            handle_supervisor_pong(&control, connection_epoch, active_execs).await;
+            continue;
+        }
+        let delivered = {
+            let mut st = unpoisoned(&control.state);
+            let SupervisorChannelState {
+                waiting, started, ..
+            } = &mut *st;
+            deliver(frame, waiting, started)
+        };
+        if let Err(detail) = delivered {
+            return detail;
+        }
+    }
+}
+
+async fn handle_supervisor_pong(
+    control: &Arc<SupervisorControl>,
+    connection_epoch: u64,
+    active_execs: Vec<u64>,
+) {
+    let should_reconcile_disconnect = {
+        let mut st = unpoisoned(&control.state);
+        if connection_epoch != st.connection_epoch {
+            return;
+        }
+        st.missed = 0;
+        st.awaiting_pong = None;
+        matches!(st.health, SupervisorHealth::ObservingDisconnected { .. })
+    };
+    control
+        .pong_tx
+        .send_replace(Some((connection_epoch, active_execs.clone())));
+    if should_reconcile_disconnect {
+        let _ = finish_supervisor_wake_reconcile(control, connection_epoch, &active_execs).await;
+    }
+}
+
+/// 一个监督器的控制通道（票 175）：拆分独立读任务、高优优先写任务与心跳观察循环；
+/// 仅在真实 EOF、写错误、协议错误或宿主显式关闭时终止；连续心跳超时转入失联观测态而不销毁在途进程。
 async fn run_channel(
     channel: Channel,
-    mut ops: mpsc::UnboundedReceiver<Op>,
+    high_ops: mpsc::UnboundedReceiver<HighOp>,
+    normal_ops: mpsc::Receiver<NormalOp>,
+    ping_rx: watch::Receiver<Option<SupervisorCommand>>,
     mut closed: oneshot::Receiver<String>,
 ) -> SupervisorExit {
     let Channel {
@@ -1152,54 +1883,83 @@ async fn run_channel(
         mut child,
         pid,
         tmp,
+        control,
+        heartbeat,
     } = channel;
-    let (read, mut write) = connection.into_split();
-    let mut lines = BufReader::new(read).lines();
-    let mut waiting = Waiting::default();
-    let mut started: HashMap<u64, ExecProcess> = HashMap::new();
-    let ended = loop {
+    let (read_half, write_half) = connection.into_split();
+    let (cancel_tx, cancel_rx) = watch::channel(false);
+    let mut reader = tokio::spawn(run_supervisor_reader(read_half, control.clone()));
+    let mut writer = tokio::spawn(run_supervisor_writer(
+        write_half,
+        high_ops,
+        normal_ops,
+        ping_rx,
+        control.clone(),
+        cancel_rx,
+    ));
+
+    let first_tick = tokio::time::Instant::now() + heartbeat.interval;
+    let mut ticker = tokio::time::interval_at(first_tick, heartbeat.interval);
+    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+    let (ended, mut normal_rx_opt) = loop {
         tokio::select! {
-            op = ops.recv() => {
-                // 句柄已丢弃：关闭时带了原因（与关闭同时到达、先被选中）就用它。
-                let Some(op) = op else {
-                    break closed.try_recv().unwrap_or_else(|_| RUN_ENDED.to_owned());
-                };
-                if let Err(e) = forward(op, &mut write, &mut waiting).await {
-                    break format!("向执行监督器写入失败：{e}");
-                }
+            reader_res = &mut reader => {
+                cancel_tx.send_replace(true);
+                let normal_rx = writer.await.ok().map(|(rx, _)| rx);
+                let reason = reader_res.unwrap_or_else(|e| format!("执行监督器读取任务异常：{e}"));
+                break (reason, normal_rx);
             }
-            line = lines.next_line() => {
-                let Ok(Some(line)) = line else { break "执行监督器控制通道已关闭".to_owned() };
-                let Ok(frame) = serde_json::from_str(&line) else {
-                    break "执行监督器发来不合协议的帧".to_owned();
+            writer_res = &mut writer => {
+                reader.abort();
+                let _ = reader.await;
+                let (normal_rx, err) = match writer_res {
+                    Ok((rx, err)) => (Some(rx), err),
+                    Err(e) => (None, Some(format!("执行监督器写入任务异常：{e}"))),
                 };
-                if let Err(detail) = deliver(frame, &mut waiting, &mut started) {
-                    break detail;
-                }
+                let reason = err.unwrap_or_else(|| closed.try_recv().unwrap_or_else(|_| RUN_ENDED.to_owned()));
+                break (reason, normal_rx);
             }
-            why = &mut closed => break why.unwrap_or_else(|_| RUN_ENDED.to_owned()),
+            why = &mut closed => {
+                cancel_tx.send_replace(true);
+                reader.abort();
+                let _ = reader.await;
+                let normal_rx = writer.await.ok().map(|(rx, _)| rx);
+                break (why.unwrap_or_else(|_| RUN_ENDED.to_owned()), normal_rx);
+            }
+            _ = ticker.tick() => {
+                tick_supervisor_heartbeat(&control, heartbeat.max_missed);
+            }
         }
     };
-    // 还在队列里的命令没有交出，记为未启动。
-    reject_queued_ops(&mut ops, &ended);
-    // 关闭控制通道：监督器读到 EOF 后先终止仍在运行的命令再退出。先等它自己退出，
-    // 到期仍在才收束其进程组——过早发信号会让它来不及终止命令。
-    drop((lines, write));
+
+    unpoisoned(&control.state).closed = true;
+    // 还在普通队列里的命令没有交出，记为未启动。
+    if let Some(mut normal_rx) = normal_rx_opt.take() {
+        reject_queued_ops(&mut normal_rx, &ended);
+    }
+    // 读写任务已结束，socket 已释放：监督器读到 EOF 后先终止仍在运行的命令再退出。
     let collected = collect_supervisor(&mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
-    // 已交给监督器的命令结果未知；监督器已不在，宿主自己核对它们的进程组。
+    let (results, streams, started_snapshot) = {
+        let mut st = unpoisoned(&control.state);
+        let results: Vec<_> = st.waiting.results.drain().collect();
+        let streams: Vec<_> = st.waiting.streams.drain().collect();
+        let started_snapshot = std::mem::take(&mut st.started);
+        (results, streams, started_snapshot)
+    };
     let lost = async |exec_id| {
-        let process = started.get(&exec_id).copied();
+        let process = started_snapshot.get(&exec_id).copied();
         ExecOutcome::Lost {
             detail: format!("{ended}；命令结果未知"),
             collection: collect_orphan(process).await,
             process,
         }
     };
-    for (exec_id, reply) in waiting.results.drain() {
+    for (exec_id, reply) in results {
         let _ = reply.send(lost(exec_id).await);
     }
-    for (exec_id, events) in waiting.streams.drain() {
+    for (exec_id, events) in streams {
         let _ = events.send(Interactive::Ended(lost(exec_id).await));
     }
     let cleanup = cleanup_tmp(&tmp);
@@ -1210,18 +1970,45 @@ async fn run_channel(
     }
 }
 
-fn reject_queued_ops(ops: &mut mpsc::UnboundedReceiver<Op>, ended: &str) {
+fn tick_supervisor_heartbeat(control: &SupervisorControl, max_missed: u32) {
+    let gate_snap = control.execution_gate.snapshot();
+    if gate_snap.power_phase != PowerPhase::Awake {
+        return;
+    }
+    let mut st = unpoisoned(&control.state);
+    if st.closed {
+        return;
+    }
+    if st.awaiting_pong.is_some() {
+        st.missed = st.missed.saturating_add(1);
+        if st.missed >= max_missed
+            && !matches!(st.health, SupervisorHealth::ObservingDisconnected { .. })
+        {
+            st.connection_epoch = st.connection_epoch.saturating_add(1);
+            st.disconnect_epoch = st.disconnect_epoch.saturating_add(1);
+            st.health = SupervisorHealth::ObservingDisconnected {
+                connection_epoch: st.connection_epoch,
+                missed_heartbeats: st.missed,
+                detail: format!("执行监督器连续 {} 次心跳未应答，进入失联观测态", st.missed),
+            };
+            control.health_tx.send_replace(st.health.clone());
+        }
+    }
+    control.enqueue_ping_locked(&mut st);
+}
+
+fn reject_queued_ops(ops: &mut mpsc::Receiver<NormalOp>, ended: &str) {
     ops.close();
     while let Ok(op) = ops.try_recv() {
         let never = || ExecOutcome::StartFailed(format!("{ended}；命令未交给执行监督器"));
         match op {
-            Op::Exec { reply, .. } => {
+            NormalOp::Exec { reply, .. } => {
                 let _ = reply.send(never());
             }
-            Op::Spawn(spawn) => {
+            NormalOp::Spawn(spawn) => {
                 let _ = spawn.events.send(Interactive::Ended(never()));
             }
-            Op::Stop { .. } | Op::Control(_) => {}
+            NormalOp::Control(_) => {}
         }
     }
 }
@@ -1261,7 +2048,9 @@ fn deliver(
         } => waiting.event(exec_id, Interactive::Output { stream, data }),
         SupervisorFrame::Suspended { exec_id } => waiting.event(exec_id, Interactive::Suspended),
         SupervisorFrame::Resumed { exec_id } => waiting.event(exec_id, Interactive::Resumed),
-        SupervisorFrame::Hello { .. } => return Err("执行监督器发来不合协议的帧".to_owned()),
+        SupervisorFrame::Hello { .. } | SupervisorFrame::Pong { .. } => {
+            return Err("执行监督器发来不合协议的帧".to_owned());
+        }
         result => {
             let (exec_id, outcome) = outcome_of(result, started);
             waiting.finish(exec_id, outcome);
@@ -1446,12 +2235,24 @@ mod tests {
         let authorized = hub
             .authorize("queued", dirs.cwd(), &system_basis())
             .unwrap();
-        let (ops, mut queued) = mpsc::unbounded_channel();
-        let supervisor = Supervisor {
+        let (high_ops, _high_rx) = mpsc::unbounded_channel();
+        let (normal_ops, mut queued) = mpsc::channel(NORMAL_SUPERVISOR_CAPACITY);
+        let control = Arc::new(SupervisorControl {
             pid: std::process::id(),
-            next_exec: AtomicU64::new(1),
-            ops,
+            identity: None,
+            execution_gate: Arc::default(),
+            state: Mutex::new(SupervisorChannelState::default()),
+            health_tx: watch::channel(SupervisorHealth::Healthy).0,
+            pong_tx: watch::channel(None).0,
+            ping_tx: watch::channel(None).0,
             close: Mutex::new(None),
+            dropped_stale: AtomicU64::new(0),
+        });
+        let supervisor = Supervisor {
+            control,
+            next_exec: AtomicU64::new(1),
+            high_ops,
+            normal_ops,
         };
         let outcome = supervisor.exec(1, "echo never handed off", dirs.cwd(), &authorized);
         let mut stream =
@@ -1859,6 +2660,204 @@ mod tests {
             panic!("no supervisor, no boundary");
         };
         assert!(detail.contains("no-such-supervisor"), "{detail}");
+    }
+
+    struct SupervisorSigContGuard(u32);
+    impl Drop for SupervisorSigContGuard {
+        fn drop(&mut self) {
+            unsafe {
+                libc::kill(self.0 as libc::pid_t, libc::SIGCONT);
+            }
+        }
+    }
+
+    /// 票 175：真实执行监督器 `SIGSTOP` 冻结：
+    /// 1. 生产路径捕获监督器自身 OS 身份 `(pid, started_micros)`；
+    /// 2. 连续 3 次心跳未应答进入 `SupervisorHealth::ObservingDisconnected`（不杀死在途命令进程）；
+    /// 3. 失联期间拒发新 `Exec` 且预堆积的旧代次 `Exec` 在 `SIGCONT` 恢复后仍被拦截返回 `StartFailed`；
+    /// 4. `SIGCONT` 后经匹配代次 `Pong(active_execs)` 恢复 `Healthy`，原在途交互进程照常存活并可干净停止。
+    #[tokio::test]
+    async fn sigstop_supervisor_enters_observing_disconnected_rejects_stale_exec_and_recovers_on_sigcont()
+     {
+        let dirs = Dirs::new();
+        let hub = dirs.checked_hub().await;
+        hub.set_heartbeat_for_test(Duration::from_millis(120), 3);
+        let supervisor = hub.spawn("run-sigstop-175").await.unwrap();
+        let identity = supervisor
+            .identity()
+            .expect("production supervisor launch must record (pid, started_micros)");
+        assert_eq!(identity.pid, supervisor.pid());
+        assert!(identity.started_micros > 0);
+
+        let authorized = hub
+            .authorize("run-sigstop-175", dirs.cwd(), &system_basis())
+            .unwrap();
+        let live_id = supervisor.next_exec_id();
+        let mut live_stream = supervisor.spawn(live_id, "sleep 30", dirs.cwd(), &authorized, None);
+        let started = tokio::time::timeout(Duration::from_secs(5), live_stream.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(matches!(started, Interactive::Started(_)));
+
+        let pre_disconnect_epoch = supervisor.disconnect_epoch();
+        let mut health_rx = supervisor.subscribe_health();
+
+        let guard = SupervisorSigContGuard(supervisor.pid());
+        assert_eq!(
+            unsafe { libc::kill(supervisor.pid() as libc::pid_t, libc::SIGSTOP) },
+            0
+        );
+        let obs = tokio::time::timeout(
+            Duration::from_secs(5),
+            health_rx.wait_for(|h| matches!(h, SupervisorHealth::ObservingDisconnected { .. })),
+        )
+        .await
+        .expect("supervisor must enter ObservingDisconnected after 3 missed heartbeats")
+        .unwrap()
+        .clone();
+        assert!(matches!(
+            obs,
+            SupervisorHealth::ObservingDisconnected {
+                missed_heartbeats,
+                ..
+            } if missed_heartbeats >= 3
+        ));
+
+        let blocked_id = supervisor.next_exec_id();
+        let blocked = supervisor
+            .exec(blocked_id, "echo should_not_run", dirs.cwd(), &authorized)
+            .await;
+        assert!(
+            matches!(blocked, ExecOutcome::StartFailed(_)),
+            "new exec must be blocked during ObservingDisconnected: {blocked:?}"
+        );
+        let stale_id = supervisor.next_exec_id();
+        let stale_exec = supervisor.exec_with_epoch_for_test(
+            stale_id,
+            "echo stale_must_not_run",
+            dirs.cwd(),
+            &authorized,
+            pre_disconnect_epoch,
+            0,
+        );
+
+        drop(guard);
+        let stale_outcome = tokio::time::timeout(Duration::from_secs(5), stale_exec)
+            .await
+            .unwrap();
+        assert!(
+            matches!(stale_outcome, ExecOutcome::StartFailed(_)),
+            "stale pre-disconnect exec must be rejected after SIGCONT: {stale_outcome:?}"
+        );
+        assert!(supervisor.dropped_stale_count() >= 1);
+
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            health_rx.wait_for(|h| matches!(h, SupervisorHealth::Healthy)),
+        )
+        .await
+        .expect("supervisor must recover to Healthy on matching-epoch Pong")
+        .unwrap();
+
+        supervisor.stop(live_id, Duration::from_millis(200));
+        let mut ended = None;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        while tokio::time::Instant::now() < deadline {
+            if let Ok(Some(Interactive::Ended(outcome))) =
+                tokio::time::timeout(Duration::from_millis(200), live_stream.recv()).await
+            {
+                ended = Some(outcome);
+                break;
+            }
+        }
+        assert!(
+            matches!(
+                ended,
+                Some(ExecOutcome::Finished {
+                    collection: ProcessCollection::Collected { .. },
+                    ..
+                })
+            ),
+            "live interactive process must survive disconnect and stop cleanly: {ended:?}"
+        );
+        supervisor.close();
+        hub.close();
+        let _ = hub.wait_completion().await;
+    }
+
+    /// 票 175：大量 `Input` 洪泛下高优 `Stop` 不被饿死；唤醒核对能确认活监督器健康，并在监督器意外死亡时检出。
+    #[tokio::test]
+    async fn high_priority_stop_preempts_input_flood_and_wake_reconcile_detects_dead_supervisor() {
+        let dirs = Dirs::new();
+        let hub = dirs.checked_hub().await;
+        let supervisor = Arc::new(hub.spawn("run-prio-175").await.unwrap());
+        let authorized = hub
+            .authorize("run-prio-175", dirs.cwd(), &system_basis())
+            .unwrap();
+        let exec_id = supervisor.next_exec_id();
+        let mut stream = supervisor.spawn(exec_id, "cat >/dev/null", dirs.cwd(), &authorized, None);
+        let started = tokio::time::timeout(Duration::from_secs(5), stream.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(matches!(started, Interactive::Started(_)));
+
+        let ok_report = hub
+            .reconcile_all_after_wake(0, Duration::from_secs(3))
+            .await;
+        assert_eq!(ok_report.checked, 1);
+        assert_eq!(ok_report.reconciled, 1);
+        assert_eq!(ok_report.dead_or_reused, 0);
+
+        let payload = vec![b'x'; 2048];
+        for _ in 0..120 {
+            supervisor.input(exec_id, payload.clone(), false);
+        }
+        let stop_started = tokio::time::Instant::now();
+        supervisor.stop(exec_id, Duration::from_millis(200));
+        let mut ended = None;
+        while let Ok(Some(ev)) = tokio::time::timeout(Duration::from_secs(4), stream.recv()).await {
+            if let Interactive::Ended(outcome) = ev {
+                ended = Some(outcome);
+                break;
+            }
+        }
+        assert!(
+            matches!(ended, Some(ExecOutcome::Finished { .. })),
+            "high-priority Stop must preempt Input flood: {ended:?}"
+        );
+        assert!(stop_started.elapsed() < Duration::from_secs(4));
+        supervisor.close();
+
+        let doomed = Arc::new(hub.spawn("run-dead-175").await.unwrap());
+        let doomed_pid = doomed.pid();
+        assert_eq!(
+            unsafe { libc::kill(doomed_pid as libc::pid_t, libc::SIGKILL) },
+            0
+        );
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+        while tokio::time::Instant::now() < deadline {
+            if durio_platform::current()
+                .running_process(doomed_pid)
+                .ok()
+                .flatten()
+                .is_none()
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        let dead_report = hub
+            .reconcile_all_after_wake(0, Duration::from_millis(500))
+            .await;
+        assert!(
+            dead_report.dead_or_reused >= 1,
+            "wake reconcile must detect killed supervisor: {dead_report:?}"
+        );
+        drop(doomed);
+        hub.close();
+        let _ = hub.wait_completion().await;
     }
 
     /// 本机实测（票 55 交接自票 54）：按与产品相同的发现与核对取得本机 Homebrew 工具链的执行依据（只读、不登记到

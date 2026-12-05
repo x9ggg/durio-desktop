@@ -23,7 +23,7 @@ pub mod terminal;
 pub mod verification;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 17;
+pub const PROTOCOL_VERSION: u32 = 18;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -44,6 +44,18 @@ pub fn typescript() -> String {
     let cfg = Config::new();
     let constants = [
         ("PROTOCOL_VERSION", PROTOCOL_VERSION.to_string()),
+        (
+            "HEARTBEAT_INTERVAL_MS",
+            control::HEARTBEAT_INTERVAL_MS.to_string(),
+        ),
+        (
+            "HEARTBEAT_MAX_MISSED",
+            control::HEARTBEAT_MAX_MISSED.to_string(),
+        ),
+        (
+            "WAKE_RECONCILE_WINDOW_MS",
+            control::WAKE_RECONCILE_WINDOW_MS.to_string(),
+        ),
         ("ENV_SOCKET", format!("{:?}", control::ENV_SOCKET)),
         ("ENV_TOKEN", format!("{:?}", control::ENV_TOKEN)),
         ("ENV_INSTANCE", format!("{:?}", control::ENV_INSTANCE)),
@@ -132,6 +144,8 @@ pub fn typescript() -> String {
         decl::<git_history::GitHistoryRequest>(&cfg),
         decl::<git_history::GitHistoryRead>(&cfg),
         decl::<control::GatewayFrame>(&cfg),
+        decl::<control::HostPowerState>(&cfg),
+        decl::<control::RunEventWater>(&cfg),
         decl::<control::RunEvent>(&cfg),
         decl::<control::FileTool>(&cfg),
         decl::<control::FileOp>(&cfg),

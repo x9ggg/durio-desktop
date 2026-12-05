@@ -185,6 +185,8 @@ struct Live {
     hold: Arc<Mutex<Option<Hold>>>,
     rules: Vec<i64>,
     approvals: Vec<String>,
+    /// 独立后台作业的绝对墙钟授权过期时刻（票 174／175：休眠不冻结授权期限）。
+    grant_expires_at: Option<i64>,
     /// 收束已启动，即使停止请求无法持久化也不再接受新的交互、挂起、继续或接管。
     stopping: Option<String>,
     ended: watch::Receiver<bool>,
@@ -326,6 +328,7 @@ enum Starter {
         hold: Option<Hold>,
         read_only_verified: bool,
         keep_approval_id: Option<String>,
+        grant_expires_at: Option<i64>,
     },
 }
 
@@ -779,6 +782,7 @@ impl Terminals {
         reservation.commit();
         entry.run_id = None;
         entry.job_id = Some(job_id);
+        entry.grant_expires_at = None;
         entry.is_background_job.store(true, Ordering::SeqCst);
         entry
             .read_only_verified
@@ -856,6 +860,7 @@ impl Terminals {
             *unpoisoned(&entry.hold) = Some(hold);
         }
         entry.job_id = Some(job_id);
+        entry.grant_expires_at = grant_expires_at;
         entry.is_background_job.store(true, Ordering::SeqCst);
         entry
             .read_only_verified
@@ -1031,6 +1036,7 @@ impl Terminals {
                 hold,
                 read_only_verified: job.read_only_verified,
                 keep_approval_id: plan.keep_approval_id,
+                grant_expires_at: job.grant_expires_at,
             },
         );
         let ended = live
@@ -1066,6 +1072,22 @@ impl Terminals {
         }
     }
 
+    /// 唤醒巡检：按绝对墙钟时刻立刻收束授权已到期的活跃后台作业（票 175：休眠不冻结授权期限）。
+    pub fn sweep_expired_jobs(&self) -> Vec<String> {
+        let now = now_millis();
+        let expired: Vec<String> = unpoisoned(&self.live)
+            .iter()
+            .filter(|(_, live)| {
+                live.stopping.is_none() && live.grant_expires_at.is_some_and(|exp| now >= exp)
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        for instance_id in &expired {
+            let _ = self.stop_for_task(instance_id, EXPIRED);
+        }
+        expired
+    }
+
     fn watch_grant_expiry(
         self: &Arc<Self>,
         instance_id: String,
@@ -1073,15 +1095,20 @@ impl Terminals {
         mut ended: watch::Receiver<bool>,
     ) {
         let weak = Arc::downgrade(self);
-        let delay_ms = (expires_at - now_millis()).max(0) as u64;
         let tracked_id = instance_id.clone();
         let task = tokio::spawn(async move {
-            tokio::select! {
-                _ = ended.wait_for(|done| *done) => {}
-                () = tokio::time::sleep(Duration::from_millis(delay_ms)) => {
+            loop {
+                let remaining_ms = expires_at.saturating_sub(now_millis());
+                if remaining_ms <= 0 {
                     if let Some(terminals) = weak.upgrade() {
                         let _ = terminals.stop_for_task(&instance_id, EXPIRED);
                     }
+                    break;
+                }
+                let slice_ms = (remaining_ms as u64).min(1_000);
+                tokio::select! {
+                    _ = ended.wait_for(|done| *done) => break,
+                    () = tokio::time::sleep(Duration::from_millis(slice_ms)) => {}
                 }
             }
         });
@@ -1523,33 +1550,42 @@ impl Terminals {
                 AccessSource::Rule { .. } | AccessSource::Job { .. } => None,
             })
             .collect();
-        let (run_id, job_id, hold, is_job_initial, ro_initial, write_protected_initial) =
-            match starter {
-                Starter::User { read_only_verified } => {
-                    (None, None, None, false, read_only_verified, false)
+        let (
+            run_id,
+            job_id,
+            hold,
+            is_job_initial,
+            ro_initial,
+            write_protected_initial,
+            grant_expires_at,
+        ) = match starter {
+            Starter::User { read_only_verified } => {
+                (None, None, None, false, read_only_verified, false, None)
+            }
+            Starter::Run { run_id, hold } => {
+                (Some(run_id), None, Some(hold), false, false, true, None)
+            }
+            Starter::Job {
+                job_id,
+                hold,
+                read_only_verified,
+                keep_approval_id,
+                grant_expires_at,
+            } => {
+                if let Some(apr) = keep_approval_id {
+                    approvals.push(apr);
                 }
-                Starter::Run { run_id, hold } => {
-                    (Some(run_id), None, Some(hold), false, false, true)
-                }
-                Starter::Job {
-                    job_id,
+                (
+                    None,
+                    Some(job_id),
                     hold,
+                    true,
                     read_only_verified,
-                    keep_approval_id,
-                } => {
-                    if let Some(apr) = keep_approval_id {
-                        approvals.push(apr);
-                    }
-                    (
-                        None,
-                        Some(job_id),
-                        hold,
-                        true,
-                        read_only_verified,
-                        !read_only_verified,
-                    )
-                }
-            };
+                    !read_only_verified,
+                    grant_expires_at,
+                )
+            }
+        };
         let identity = self
             .store()
             .ok()
@@ -1578,6 +1614,7 @@ impl Terminals {
             hold: shared_hold.clone(),
             rules,
             approvals,
+            grant_expires_at,
             stopping: None,
             ended: ended.clone(),
         };

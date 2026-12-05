@@ -48,6 +48,13 @@ regex = "1.13.1"
 # ignore 的遍历错误包着 walkdir 的错误；取出其中的系统错误码，才能区分隐私授权拒绝与文件权限（票 49 归类）。
 walkdir = "2.5.0"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# macOS NSWorkspace 休眠／唤醒通知观察者（票 175）：复用 Cargo.lock 既有 objc2/block2 版本，经验证块 ABI 与显式 token 所有权。
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "alloc", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "alloc", "NSNotification", "NSOperation", "NSString", "NSThread", "block2"] }
+
 [dev-dependencies]
 # 宿主命令经真实的 Tauri 派发执行（票 132）：模拟运行时替代窗口系统。
 tauri = { version = "2", features = ["test"] }

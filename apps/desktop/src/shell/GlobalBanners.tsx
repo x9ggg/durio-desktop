@@ -1,7 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CoreStoreCorruption, StorageFullSnapshot, StorageFullState } from '@durio/protocol';
+import type { CoreStoreCorruption, GatewayStatus, StorageFullSnapshot, StorageFullState } from '@durio/protocol';
 import { describeStoreCorruption } from '../dataManagementView.ts';
+import { describeGatewayObservation, type GatewayObservationBanner } from '../gatewayView.ts';
 import { describeStorageFull } from '../storageFullView.ts';
 import { Button } from '../ui/index.ts';
 
@@ -9,22 +10,50 @@ export type GlobalBannersProps = {
   readonly storeCorruption?: CoreStoreCorruption | null;
   readonly storageFull?: StorageFullState | null;
   readonly onStorageFullSnapshot?: (snapshot: StorageFullSnapshot) => void;
+  readonly gatewayStatus?: GatewayStatus | null;
 };
 
 /**
  * Row 2：独立全宽全局横幅槽（位于 52px TitleBar 之下、主区之上，不挤压红绿灯）。
  * - `DevelopmentBanner` 严格仅在 `import.meta.env.DEV` 显示；
  * - `StoreCorruptionBanner` 跨全部五页常驻可见，保留运行时损坏详情与「重启并进入恢复页面」入口；
- * - `StorageFullBanner` 跨全部五页常驻可见，列出受影响卷、触发来源与「重新检测」入口（绝不自动重放旧动作）。
+ * - `StorageFullBanner` 跨全部五页常驻可见，列出受影响卷、触发来源与「重新检测」入口（绝不自动重放旧动作）；
+ * - `GatewayObservationBannerView` 在失联观测态／系统休眠中／唤醒核对中常驻可见，与「已暂停／已停止」清晰区分。
  */
-export function GlobalBanners({ storeCorruption, storageFull, onStorageFullSnapshot }: GlobalBannersProps) {
+export function GlobalBanners({
+  storeCorruption,
+  storageFull,
+  onStorageFullSnapshot,
+  gatewayStatus,
+}: GlobalBannersProps) {
   const showDev = import.meta.env.DEV;
-  if (!showDev && !storeCorruption && !storageFull) return null;
+  const observation = describeGatewayObservation(gatewayStatus);
+  if (!showDev && !storeCorruption && !storageFull && !observation) return null;
   return (
     <section className="du-shell-banners" aria-label="全局通知">
       {showDev && <DevelopmentBanner />}
       {storeCorruption && <StoreCorruptionBanner corruption={storeCorruption} />}
       {storageFull && <StorageFullBanner state={storageFull} onSnapshot={onStorageFullSnapshot} />}
+      {observation && <GatewayObservationBannerView banner={observation} />}
+    </section>
+  );
+}
+
+function GatewayObservationBannerView({ banner }: { banner: GatewayObservationBanner }) {
+  return (
+    <section
+      role="status"
+      aria-label={banner.ariaLabel}
+      className="flex flex-col gap-0.5 border-b-2 border-active bg-raised px-4 py-2"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded border border-active px-1.5 py-0.5 text-[11px] font-semibold text-active">
+          {banner.badge}
+        </span>
+        <h2 className="text-sm font-semibold text-primary">{banner.title}</h2>
+      </div>
+      <p className="text-xs text-body">{banner.summary}</p>
+      <p className="text-xs text-muted">{banner.detail}</p>
     </section>
   );
 }

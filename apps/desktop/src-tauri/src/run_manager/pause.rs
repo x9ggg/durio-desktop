@@ -1051,6 +1051,9 @@ impl RunManager {
         if let Some(full) = self.storage_full.blocking_message_if_active() {
             return Err(refuse(full));
         }
+        if let Some(blocked) = self.execution_gate.blocking_reason() {
+            return Err(refuse(blocked));
+        }
         self.execution_basis().map_err(refuse)?;
         let workspace_id = unpoisoned(&self.live)
             .get(run_id)
@@ -1109,7 +1112,35 @@ impl RunManager {
         .await
     }
 
-    /// 结果已记下：暂停期间不交还 Provider，继续之后（或 Run 不再执行时）才交还；交还前在派发锁内撤掉该 ToolCall
+    /// 休眠或唤醒核对期间停驻工具派发，等待电源门禁重开；等待期间若进入失联观测态、旧断联代次失效或 Run 停止则立即返回原因（票 175）。
+    pub(super) async fn until_power_awake(&self, key: &ToolKey) -> Result<(), String> {
+        self.while_paused(key, |tools| {
+            if let Some(why) = self.halted(tools, key) {
+                return Some(Err(why));
+            }
+            let snap = self.execution_gate.snapshot();
+            if snap.is_observing_disconnected() {
+                return Some(Err(snap
+                    .blocking_reason()
+                    .unwrap_or_else(|| "Gateway 处于失联观测态，命令未执行".into())));
+            }
+            if tools
+                .get(key)
+                .is_some_and(|tool| tool.disconnect_epoch != snap.disconnect_epoch)
+            {
+                return Some(Err(
+                    "连接曾进入失联观测态，旧代次工具调用已拒绝，命令未执行".into(),
+                ));
+            }
+            if snap.is_power_gated() {
+                return None;
+            }
+            Some(Ok(()))
+        })
+        .await
+    }
+
+    /// 结果已记下：暂停期间或连接观测／休眠核对门禁关闭期间不交还 Provider，恢复之后（或 Run 不再执行时）才交还；交还前在派发锁内撤掉该 ToolCall
     /// （文件工具还有后续步骤时留着等下一步，票 61），此后 Provider 推进下一步（[`Self::at_boundary`] 据此不再把它算作
     /// 停在边界上）。返回交还前该 ToolCall 是否已收到 Provider 取消。
     pub(super) async fn until_result_may_go(&self, key: &ToolKey) -> bool {
@@ -1118,7 +1149,9 @@ impl RunManager {
                 if let Some(tool) = tools.get_mut(key) {
                     tool.result_recorded = true;
                 }
-                (!self.pause_holds(&key.0)).then(|| {
+                let blocked_by_gate =
+                    !self.execution_gate.can_dispatch() && self.not_running(&key.0).is_none();
+                (!self.pause_holds(&key.0) && !blocked_by_gate).then(|| {
                     let cancelled = tools.get(key).is_some_and(|tool| tool.cancelled);
                     (cancelled, self.hand_back(tools, key))
                 })

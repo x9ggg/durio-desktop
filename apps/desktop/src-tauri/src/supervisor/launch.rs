@@ -14,6 +14,9 @@ pub(super) async fn start(
         pending: hub.pending.clone(),
         completion: hub.completion.clone(),
         closing: hub.closing.clone(),
+        execution_gate: hub.execution_gate.clone(),
+        heartbeat: hub.heartbeat_config(),
+        live_supervisors: hub.live_supervisors.clone(),
         #[cfg(test)]
         test_processes: hub.test_processes.clone(),
     };
@@ -37,6 +40,9 @@ struct LaunchOwner {
     pending: Arc<Mutex<HashMap<String, Pending>>>,
     completion: Arc<Mutex<Completion>>,
     closing: tokio::sync::watch::Sender<bool>,
+    execution_gate: Arc<crate::execution_gate::ExecutionGate>,
+    heartbeat: SupervisorHeartbeatConfig,
+    live_supervisors: LiveSupervisors,
     #[cfg(test)]
     test_processes: TestProcesses,
 }
@@ -84,6 +90,11 @@ impl LaunchOwner {
             }
         };
         let pid = child.id().expect("刚拉起的子进程有 pid");
+        let identity = durio_platform::current()
+            .running_process(pid)
+            .ok()
+            .flatten()
+            .map(|process| process.identity);
         self.own_log(&mut child, pid, &token);
         let connected = self.connection(&mut child, pid, rx, admission, reply).await;
         self.forget(run_id, &token);
@@ -91,7 +102,7 @@ impl LaunchOwner {
             self.verify_connection(run_id, admission, reply)?;
             Ok(connection)
         });
-        self.finish(run_id, pid, child, ready).await
+        self.finish(run_id, pid, identity, child, ready).await
     }
 
     fn spawn(
@@ -174,17 +185,22 @@ impl LaunchOwner {
         &self,
         run_id: &str,
         pid: u32,
+        identity: Option<ProcessIdentity>,
         mut child: Child,
         ready: Result<UnixStream, Failed>,
     ) -> Result<Supervisor, String> {
         match ready {
             Ok(connection) => {
-                let (supervisor, task) = Supervisor::serve(
+                let (supervisor, handle, task) = Supervisor::serve(
                     connection,
                     child,
                     pid,
+                    identity,
                     run_tmp(&self.launch.exec_area, run_id),
+                    self.execution_gate.clone(),
+                    self.heartbeat,
                 );
+                register_live_supervisor(&self.live_supervisors, handle);
                 unpoisoned(&self.completion)
                     .waiting
                     .push(OwnedTask::Channel(pid, task));

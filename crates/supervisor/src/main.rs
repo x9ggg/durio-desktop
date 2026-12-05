@@ -166,6 +166,13 @@ impl Running {
             .values_mut()
             .for_each(|slot| stop_slot(slot, Duration::ZERO, true));
     }
+
+    /// 返回当前仍在追踪的活跃 `exec_id`（升序），供 [`SupervisorFrame::Pong`] 回报宿主核对（票 175）。
+    fn active_exec_ids(&self) -> Vec<u64> {
+        let mut ids: Vec<u64> = self.lock().keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    }
 }
 
 /// 已启动的命令原位切入 `Stopping` 并把停止请求与挂起收束策略交给执行任务；尚未启动的不再启动。
@@ -247,9 +254,17 @@ async fn connect(
 /// 握手后的命令循环；返回控制通道结束的原因。返回前终止所有仍在运行的命令。
 async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
     let running = Running::default();
+    // 票 175：高优心跳／挂起应答与普通输出分离，防止大量 PTY/stdout 输出饿死 Pong。
+    let (high_frames, mut high_outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
     let (frames, mut outgoing) = mpsc::unbounded_channel::<SupervisorFrame>();
     let writer = tokio::spawn(async move {
-        while let Some(frame) = outgoing.recv().await {
+        loop {
+            let frame = tokio::select! {
+                biased;
+                Some(frame) = high_outgoing.recv() => frame,
+                Some(frame) = outgoing.recv() => frame,
+                else => return,
+            };
             if write_frame(&mut write, &frame).await.is_err() {
                 return;
             }
@@ -259,6 +274,18 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
     let mut interactive = interactive::Interactives::default();
     let ended = loop {
         match next_command(&mut lines).await {
+            Ok(SupervisorCommand::Ping {
+                seq,
+                connection_epoch,
+                ..
+            }) => {
+                let active_execs = running.active_exec_ids();
+                let _ = high_frames.send(SupervisorFrame::Pong {
+                    seq,
+                    connection_epoch,
+                    active_execs,
+                });
+            }
             Ok(SupervisorCommand::Exec {
                 exec_id,
                 command,
@@ -286,12 +313,12 @@ async fn serve(mut lines: Commands, mut write: OwnedWriteHalf) -> String {
             }
             Ok(SupervisorCommand::Suspend { exec_id }) => {
                 if running.transition_suspend(exec_id, true) {
-                    let _ = frames.send(SupervisorFrame::Suspended { exec_id });
+                    let _ = high_frames.send(SupervisorFrame::Suspended { exec_id });
                 }
             }
             Ok(SupervisorCommand::Resume { exec_id }) => {
                 if running.transition_suspend(exec_id, false) {
-                    let _ = frames.send(SupervisorFrame::Resumed { exec_id });
+                    let _ = high_frames.send(SupervisorFrame::Resumed { exec_id });
                 }
             }
             Ok(

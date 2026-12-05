@@ -1,6 +1,9 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
+export const HEARTBEAT_INTERVAL_MS = 5000;
+export const HEARTBEAT_MAX_MISSED = 3;
+export const WAKE_RECONCILE_WINDOW_MS = 5000;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -182,11 +185,21 @@ export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayIn
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。
  */
-nodeVersion: string, capabilities: Capabilities, } | { "type": "runEvent", runId: string, seq: number, event: RunEvent, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
+nodeVersion: string, capabilities: Capabilities, } | { "type": "runEvent", runId: string, seq: number, event: RunEvent, } | { "type": "pong", seq: number, connectionEpoch: number, runEventHighWater: Array<RunEventWater>, } | { "type": "readToolOutput", protocolVersion: number, gatewayInstanceId: string, runId: string, callId: string, blobId: string, 
 /**
  * [`HostFrame::StartRun`] 下发的本 Run 读取 token。
  */
 readToken: string, };
+
+/**
+ * 宿主通知对端的电源状态（票 175）：供 Gateway 冻结／恢复休眠感知单调时钟。
+ */
+export type HostPowerState = "awake" | "sleeping";
+
+/**
+ * 单个活跃 Run 在 Gateway 侧已发出的最高事件序号（票 175）：随 [`GatewayFrame::Pong`] 回报供宿主核对。
+ */
+export type RunEventWater = { runId: string, highWaterSeq: number, };
 
 /**
  * Run 事件流里的一条事件（[`GatewayFrame::RunEvent`]）。
@@ -295,7 +308,7 @@ model: RunModel,
  * 本 Run 读取工具输出的 token（[`GatewayFrame::ReadToolOutput`]）。只在宿主与 Gateway 的内存里；
  * Run 结束、停止、出现记录缺口或 Gateway 断开即失效。
  */
-toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "pauseRun", runId: string, pauseId: string, epoch: number, } | { "type": "resumeRun", runId: string, pauseId: string, nextEpoch: number, replanNote?: string, } | { "type": "followUp", runId: string, followupId: string, turnId: string, input: string, attachments: Array<FollowUpAttachment>, rules: Array<PreparedRule>, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, };
+toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string, } | { "type": "pauseRun", runId: string, pauseId: string, epoch: number, } | { "type": "resumeRun", runId: string, pauseId: string, nextEpoch: number, replanNote?: string, } | { "type": "followUp", runId: string, followupId: string, turnId: string, input: string, attachments: Array<FollowUpAttachment>, rules: Array<PreparedRule>, } | { "type": "toolExecFinished", runId: string, callId: string, result: ToolExecResult, } | { "type": "runEventsAcked", runId: string, seq: number, } | { "type": "ping", seq: number, sentMonotonicMs: number, connectionEpoch: number, } | { "type": "powerState", state: HostPowerState, powerEpoch: number, };
 
 /**
  * 宿主为一个 Run 准备的上下文（票 60、票 22「说明文件」）。全部内容由宿主读取并已记录；Gateway 只把它交给
@@ -438,7 +451,7 @@ export type GatewayStatus = { "state": "starting" } | { "state": "connected", ga
 /**
  * 宿主拉起的 Gateway 进程号。
  */
-pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, } | { "state": "failed", failure: GatewayFailure, } | { "state": "disconnected", detail: string, } | { "state": "restarting", detail: string, attempt: number, delayMs: number, };
+pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, } | { "state": "observingDisconnected", gatewayInstanceId: string, pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, connectionEpoch: number, missedHeartbeats: number, detail: string, } | { "state": "sleeping", gatewayInstanceId: string, pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, powerEpoch: number, } | { "state": "rechecking", gatewayInstanceId: string, pid: number, protocolVersion: number, nodeVersion: string, capabilities: Capabilities, powerEpoch: number, connectionEpoch: number, detail: string, } | { "state": "failed", failure: GatewayFailure, } | { "state": "disconnected", detail: string, } | { "state": "restarting", detail: string, attempt: number, delayMs: number, };
 
 export type GatewayFailure = { "kind": "controlChannel", detail: string, } | { "kind": "runtimeMissing", path: string, } | { "kind": "spawnFailed", detail: string, } | { "kind": "exitedBeforeHandshake", exit: string, } | { "kind": "handshakeTimeout", seconds: number, } | { "kind": "rejected", reason: RejectReason, } | { "kind": "restartsExhausted", crashes: number, windowMinutes: number, last: string, };
 

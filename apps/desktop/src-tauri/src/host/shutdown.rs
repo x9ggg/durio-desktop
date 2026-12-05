@@ -80,7 +80,10 @@ impl Host {
         prior: Option<Completion>,
         commit: Option<Commit>,
     ) -> tokio::task::JoinHandle<ShutdownReport> {
+        #[cfg(target_os = "macos")]
+        crate::native_power::begin_shutdown();
         self.maintenance.abort();
+        self.runs.cancel_wake_reconcile();
         let gateway = self.gateway.clone();
         let runs = self.runs.clone();
         let terminals = self.terminals.clone();

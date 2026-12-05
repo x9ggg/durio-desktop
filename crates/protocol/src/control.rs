@@ -21,6 +21,30 @@ pub const ENV_TOKEN: &str = "DURIO_CONTROL_TOKEN";
 /// 宿主铸造的 Gateway 实例身份；之后每条消息都携带它。
 pub const ENV_INSTANCE: &str = "DURIO_GATEWAY_INSTANCE";
 
+/// 统一单向心跳周期（毫秒；票 175 单处真相源）。
+pub const HEARTBEAT_INTERVAL_MS: u64 = 5_000;
+/// 连续未应答心跳达到该次数后进入失联观测态（票 175 单处真相源）。
+pub const HEARTBEAT_MAX_MISSED: u32 = 3;
+/// 系统唤醒后核对窗时长（毫秒；票 175 单处真相源）。
+pub const WAKE_RECONCILE_WINDOW_MS: u64 = 5_000;
+
+/// 宿主通知对端的电源状态（票 175）：供 Gateway 冻结／恢复休眠感知单调时钟。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum HostPowerState {
+    Awake,
+    Sleeping,
+}
+
+/// 单个活跃 Run 在 Gateway 侧已发出的最高事件序号（票 175）：随 [`GatewayFrame::Pong`] 回报供宿主核对。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunEventWater {
+    pub run_id: String,
+    #[ts(type = "number")]
+    pub high_water_seq: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "type",
@@ -44,6 +68,14 @@ pub enum GatewayFrame {
         #[ts(type = "number")]
         seq: u64,
         event: RunEvent,
+    },
+    /// 对宿主 [`HostFrame::Ping`] 的同步心跳应答（票 175）：附各活 Run 的最高已发事件序号，供宿主核对缺口后才解除失联／唤醒核对态。
+    Pong {
+        #[ts(type = "number")]
+        seq: u64,
+        #[ts(type = "number")]
+        connection_epoch: u64,
+        run_event_high_water: Vec<RunEventWater>,
     },
     /// 读取短连接的首帧（不在控制连接上发送）：读取 ToolCall 已记录的完整输出。宿主核对读取 token 属于
     /// 仍有效的该 Run、ToolCall 属于该 Run 且结果已记录、`blob_id` 正是它登记的输出，才交出字节。
@@ -418,6 +450,21 @@ pub enum HostFrame {
         run_id: String,
         #[ts(type = "number")]
         seq: u64,
+    },
+    /// 宿主高优单向心跳探针（票 175）：Gateway 须立即同步回发匹配 `seq` 与 `connection_epoch` 的 [`GatewayFrame::Pong`]。
+    Ping {
+        #[ts(type = "number")]
+        seq: u64,
+        #[ts(type = "number")]
+        sent_monotonic_ms: u64,
+        #[ts(type = "number")]
+        connection_epoch: u64,
+    },
+    /// 宿主电源状态通知（票 175）：高优发送，Gateway 按单调递增 `power_epoch` 忽略旧代次帧，在 `Sleeping` 期冻结 5s ACK 时间计分。
+    PowerState {
+        state: HostPowerState,
+        #[ts(type = "number")]
+        power_epoch: u64,
     },
 }
 

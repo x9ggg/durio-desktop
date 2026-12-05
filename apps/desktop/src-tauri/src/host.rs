@@ -20,8 +20,9 @@ use crate::buffers::{Buffers, Notify};
 use crate::clone::{CloneDeps, CloneService};
 use crate::data_area::AppDataArea;
 use crate::editor::Editor;
+use crate::execution_gate::{ExecutionGate, PowerEvent};
 use crate::file_watch::FileWatch;
-use crate::gateway::{Gateway, GatewayLaunch, GatewayShutdown};
+use crate::gateway::{Gateway, GatewayLaunch, GatewayOptions, GatewayShutdown};
 use crate::git_panel::GitPanel;
 use crate::instructions::InstructionsService;
 use crate::model_service::ModelSources;
@@ -417,6 +418,11 @@ impl Host {
         })
     }
 
+    /// 宿主电源事件入口（供 macOS `native_power.rs` 与确定性自动化测试共用，票 175）。
+    pub fn handle_power_event(&self, event: PowerEvent) {
+        self.runs.handle_power_event(event);
+    }
+
     #[cfg(test)]
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
@@ -592,12 +598,25 @@ impl Host {
         let files = Arc::new(FileWatch::new(notify.clone()));
         boot.step(StartupPhase::Isolation);
         let clone_home = home.clone();
-        let supervisors = Arc::new(SupervisorHub::start(area.clone(), supervisor, home));
+        let execution_gate = Arc::new(ExecutionGate::new());
+        let supervisors = Arc::new(SupervisorHub::start_with_gate(
+            area.clone(),
+            supervisor,
+            home,
+            execution_gate.clone(),
+        ));
         let lifecycle = supervisors.lifecycle.clone();
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         startup.isolation = Some(supervisors.self_check().await);
         boot.step(StartupPhase::Gateway);
-        let gateway = Gateway::start(gateway_launch);
+        let gateway = Gateway::start_with_options(
+            gateway_launch,
+            GatewayOptions {
+                execution_gate,
+                require_host_reconcile: true,
+                ..GatewayOptions::default()
+            },
+        );
         startup.gateway = Some(gateway.startup().await);
         boot.step(StartupPhase::Toolchain);
         startup.toolchain = Some(match toolchain.view() {

@@ -129,8 +129,19 @@ async fn concurrency_cap_enforces_limit_two_skips_blocked_dir_and_dispatches_on_
     // 目录 A 持有 WriteLease 时（`two-file-writes` 已打开批次并持锁），目录 A 再提交必须入队，
     // 且同幂等键重试返回原排队项（replayed = true）、同键异内容返回 Conflict；
     // 同时无关目录 B 跳过目录 A 阻塞项直接运行。
+    fx.wait_workspace_idle(&fx.workspace_id).await;
+    let reqs_before_writer_a = fx.upstream.captured().await.len();
     let writer_a = fx.start("durio-fake:two-file-writes");
     fx.batch_open(&writer_a.id).await;
+    // 等第 2 次模型请求（held-gated-write）真实到达假上游停住后再继续，避免后续 release() 抢在请求到达前放空。
+    let hold_deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while fx.upstream.captured().await.len() < reqs_before_writer_a + 2 {
+        assert!(
+            tokio::time::Instant::now() < hold_deadline,
+            "writer_a second held model request did not reach fake upstream"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
     let blocked_a_key = key();
     let blocked_a = fx
         .manager
