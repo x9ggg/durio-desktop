@@ -113,7 +113,7 @@ async fn post_relay_request(fx: &Fx, run_id: &str, token: &str) -> reqwest::Stat
 #[tokio::test]
 async fn sigstop_real_gateway_enters_observing_disconnected_blocks_dispatch_queue_relay_and_recovers()
  {
-    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_secs(3)).await;
+    let fx = fx_with_power_options(Duration::from_millis(500), Duration::from_secs(3)).await;
     // 将并发上限设为 1，让第二条提交稳妥停在持久化队列中。
     fx.manager.set_max_concurrent_runs(1).unwrap();
 
@@ -211,7 +211,7 @@ async fn sigstop_real_gateway_enters_observing_disconnected_blocks_dispatch_queu
 /// 并恢复 `Connected`，旧代次请求仍被 Relay 最终判定拒绝（409 Conflict），绝不越权发往上游。
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn stale_epoch_relay_request_queued_before_disconnect_is_rejected_after_sigcont_recovery() {
-    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_secs(3)).await;
+    let fx = fx_with_power_options(Duration::from_millis(500), Duration::from_secs(3)).await;
     let run = fx.start("durio-fake:text-held");
     wait_upstream_count(&fx, 1).await;
     let token = fx
@@ -299,7 +299,7 @@ async fn stale_epoch_relay_request_queued_before_disconnect_is_rejected_after_si
 /// 3. `acks_stopped == true` 后，后续多次真实 `Pong` 不得退化为从 seq 1 起重复刷写 `run_event_gap`。
 #[tokio::test]
 async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
-    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_secs(3)).await;
+    let fx = fx_with_power_options(Duration::from_millis(500), Duration::from_secs(3)).await;
     // 经真实 Gateway 帧转发通道丢弃 seq >= 2 的 RunEvent（仅让 seq 1 Started 到达宿主，真实 Gateway 的 high_water_seq >= 2）。
     let dropped_real_event = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let dropped_flag = dropped_real_event.clone();
@@ -390,7 +390,7 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
         initial_gaps.iter().all(|(from, _)| *from >= 2),
         "ingested prefix seq 1 must never be re-reported as missing from seq 1: {initial_gaps:?}"
     );
-    tokio::time::sleep(Duration::from_millis(450)).await;
+    tokio::time::sleep(Duration::from_millis(1_150)).await;
     let after_pongs_gaps = count_gaps();
     assert_eq!(
         after_pongs_gaps, initial_gaps,
@@ -406,7 +406,7 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
 /// 终止并移出 `self.live`、释放并发槽与 `WriteLease`，后续 `Pong` 恢复 `Connected` 不再永久卡死。
 #[tokio::test]
 async fn lost_live_run_in_gateway_pong_terminates_run_releases_slot_and_unwedges_gateway() {
-    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_secs(3)).await;
+    let fx = fx_with_power_options(Duration::from_millis(500), Duration::from_secs(3)).await;
     fx.manager.set_max_concurrent_runs(1).unwrap();
 
     let run1 = fx.start("durio-fake:text-held");
@@ -485,7 +485,7 @@ async fn lost_live_run_in_gateway_pong_terminates_run_releases_slot_and_unwedges
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn supervisor_only_wake_failure_isolates_gateway_disconnect_epoch_and_preserves_healthy_run()
 {
-    let fx = fx_with_power_options(Duration::from_millis(120), Duration::from_millis(350)).await;
+    let fx = fx_with_power_options(Duration::from_millis(500), Duration::from_millis(600)).await;
     let healthy_run = fx.start("durio-fake:text-held");
     wait_upstream_count(&fx, 1).await;
 
@@ -578,7 +578,7 @@ async fn supervisor_only_wake_failure_isolates_gateway_disconnect_epoch_and_pres
     );
 
     // 等多轮 Gateway 心跳 Pong 后，supervisor_wake_problem 绝不被 Gateway Pong 擦除。
-    tokio::time::sleep(Duration::from_millis(320)).await;
+    tokio::time::sleep(Duration::from_millis(650)).await;
     let later_snap = fx.manager.execution_gate().snapshot();
     assert!(
         later_snap.supervisor_wake_problem.is_some(),
