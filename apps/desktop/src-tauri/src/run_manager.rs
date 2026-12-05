@@ -1763,9 +1763,14 @@ impl RunManager {
     }
 
     /// 取消同一 Workspace 下全部 Run 的排队恢复预约并递增撤权代次（删除 Workspace 规则时，票 172）。
+    ///
+    /// 锁序不变量：必须先锁 `self.gate.pauses` 再锁 `self.live`，与全局锁序
+    /// `self.gate.tools` → `self.gate.pauses` → `self.live` 以及
+    /// `self.queue` → `self.gate.pauses` → `self.live`（如 `active_slot_count_locked`）保持一致，
+    /// 防止与并发 `execution_occupancy`／调度路径发生 AB-BA 死锁。
     fn cancel_workspace_resume_reservations(&self, workspace_id: &str) {
-        let mut live = unpoisoned(&self.live);
         let mut pauses = unpoisoned(&self.gate.pauses);
+        let mut live = unpoisoned(&self.live);
         for (run_id, run) in live.iter_mut() {
             if run.workspace_id == workspace_id {
                 if let Some(gate) = pauses.get_mut(run_id) {
