@@ -478,6 +478,8 @@ async fn ticket_09_g5_dual_scenarios_ordered_followups_and_single_input_spanning
         durio_protocol::app::RunControlOutcome::Applied
     );
     let detail_b = fx.finished(&run_g5_b.id).await;
+    // 等异步 `Settle::record` 写完 Batch 2 审阅结果并释放 WriteLease 再读 review（防并发负载下早读空结果）。
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     assert_eq!(detail_b.run.status, RunStatus::Completed);
     assert!(
         detail_b.followups.is_empty(),

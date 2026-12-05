@@ -1187,13 +1187,18 @@ async fn run_gateway_writer(
         )
         .await
         else {
+            let _ = write.shutdown().await;
             return (outbound, None);
         };
         let line = frame_line(&frame);
         let written = tokio::select! {
             biased;
-            _ = cancel.wait_for(|c| *c) => return (outbound, None),
-            res = write.write_all(&line) => res,
+            _ = cancel.wait_for(|c| *c) => None,
+            res = write.write_all(&line) => Some(res),
+        };
+        let Some(written) = written else {
+            let _ = write.shutdown().await;
+            return (outbound, None);
         };
         if let Err(e) = written {
             return (outbound, Some(format!("向 Gateway 写入失败：{e}")));

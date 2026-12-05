@@ -1636,16 +1636,19 @@ async fn run_supervisor_writer(
         )
         .await;
         let Some((frame, pending_exec_id)) = next else {
+            let _ = write.shutdown().await;
             return (normal_ops, None);
         };
         let line = frame_line(&frame);
         let written = tokio::select! {
             biased;
-            _ = cancel.wait_for(|c| *c) => {
-                rollback_unwritten_exec(&control, pending_exec_id, CHANNEL_ENDED);
-                return (normal_ops, None);
-            }
-            res = write.write_all(&line) => res,
+            _ = cancel.wait_for(|c| *c) => None,
+            res = write.write_all(&line) => Some(res),
+        };
+        let Some(written) = written else {
+            rollback_unwritten_exec(&control, pending_exec_id, CHANNEL_ENDED);
+            let _ = write.shutdown().await;
+            return (normal_ops, None);
         };
         if let Err(e) = written {
             let reason = format!("向执行监督器写入失败：{e}");
@@ -1909,6 +1912,7 @@ async fn run_channel(
             }
             writer_res = &mut writer => {
                 reader.abort();
+                let _ = reader.await;
                 let (normal_rx, err) = match writer_res {
                     Ok((rx, err)) => (Some(rx), err),
                     Err(e) => (None, Some(format!("执行监督器写入任务异常：{e}"))),
@@ -1919,6 +1923,7 @@ async fn run_channel(
             why = &mut closed => {
                 cancel_tx.send_replace(true);
                 reader.abort();
+                let _ = reader.await;
                 let normal_rx = writer.await.ok().map(|(rx, _)| rx);
                 break (why.unwrap_or_else(|_| RUN_ENDED.to_owned()), normal_rx);
             }

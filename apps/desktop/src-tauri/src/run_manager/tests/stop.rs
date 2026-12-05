@@ -911,6 +911,7 @@ async fn revoking_approval_and_rule_under_write_failure_still_seals_and_stops_li
     );
     assert!(gone(shell1).await);
     fx.finished(&run1.id).await;
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let _ = std::fs::remove_file(outside.workspace.join("durio-shell.pid"));
 
     // 2. Workspace 规则删除写失败：内存与隔离立即生效，依赖命令仍被停止。
@@ -918,6 +919,7 @@ async fn revoking_approval_and_rule_under_write_failure_still_seals_and_stops_li
         .approved_in(&outside, "durio-fake:outside-write", true)
         .await;
     fx.finished(&setup_run.id).await;
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let rule = fx
         .manager
         .workspace_rules(&outside.workspace_id)
