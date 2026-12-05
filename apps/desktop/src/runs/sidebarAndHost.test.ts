@@ -106,10 +106,15 @@ test('ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycl
   const chatStreamJsx = /<ChatStreamView\b[\s\S]*?\/>/m.exec(appSrc)?.[0] ?? '';
   assert.match(chatStreamJsx, /onOpenTrace=\{handleOpenTrace\}/);
 
-  // STD-4: FloatingRunBar must key StopButton by run.id and StopButton must guard async setReply against unmount/switch.
+  // STD-4: FloatingRunBar must key StopButton distinctly by run.id (never colliding with sibling RunControls) and StopButton must guard async setReply against unmount/switch.
   assert.match(
     floatingRunBarSrc,
-    /<StopButton\s+key=\{model\.run\.id\}\s+runId=\{model\.run\.id\}\s+canStop=\{model\.canStop\}\s*\/>/,
+    /<StopButton\s+key=\{`stop:\$\{model\.run\.id\}`\}\s+runId=\{model\.run\.id\}\s+canStop=\{model\.canStop\}\s*\/>/,
+  );
+  assert.doesNotMatch(
+    floatingRunBarSrc,
+    /<StopButton\s+key=\{model\.run\.id\}/,
+    'StopButton must not share raw run.id sibling key with RunControls in FloatingRunBar',
   );
   const stopButtonBody = /export function StopButton\([\s\S]*?^}/m.exec(turnControlsSrc)?.[0] ?? '';
   assert.doesNotMatch(stopButtonBody, /\.then\(setReply\)/, 'StopButton must guard setReply with active/mounted ref');

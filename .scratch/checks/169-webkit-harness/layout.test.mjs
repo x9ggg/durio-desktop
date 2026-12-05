@@ -80,6 +80,7 @@ const report = {
   commands23: {},
   accessibility: {},
   s5KeepAliveAndEditHistory: {},
+  executionLifecycle: {},
   screenshots: [],
 };
 
@@ -2062,9 +2063,1241 @@ test('S5. Terminal streaming keep-alive across routes/drawer/visibilitychange an
   }
 });
 
-test('Zero WebKit pageerrors, zero console errors, and zero unhandled Tauri IPC calls', async () => {
+test('11. Execution Lifecycle UI (Ticket #171-#176): banners, queue/occupancy, 3-state follow-ups, task stop, terminal job lifecycle & QuitPanel across 3 viewports x 2 themes', async () => {
+  const VIEWPORTS = [
+    { name: '900x640', width: 900, height: 640 },
+    { name: '1100x760', width: 1100, height: 760 },
+    { name: '1280x820', width: 1280, height: 820 },
+  ];
+  const THEMES = [
+    { key: 'custard', label: '淡黄 · Custard', expectedDataTheme: 'light' },
+    { key: 'husk', label: '夜 · Husk', expectedDataTheme: 'dark' },
+  ];
+
+  const ensureWorkbench = async () => {
+    const backBtn = page.locator('header.du-shell-titlebar button[aria-label="返回工作台"]');
+    if (await backBtn.isVisible().catch(() => false)) {
+      await backBtn.click();
+    }
+    await page.locator('section[aria-label="对话主流"]').waitFor({ state: 'visible' });
+    await waitFrames(3);
+  };
+
+  const closeWorkbenchPanels = async () => {
+    if (await page.locator('section[aria-label="终端抽屉"]').isVisible().catch(() => false)) {
+      await page.locator('header.du-shell-titlebar button[aria-label="切换终端抽屉"]').click();
+    }
+    if (await page.locator('aside[aria-label="右侧面板"]').isVisible().catch(() => false)) {
+      await page.locator('header.du-shell-titlebar button[aria-label="切换右侧栏"]').click();
+    }
+    if (await page.locator('section[aria-label="编辑器分栏"]').isVisible().catch(() => false)) {
+      await page.locator('header.du-shell-titlebar button[aria-label="切换编辑器分栏"]').click();
+    }
+    await waitFrames(3);
+  };
+
+  // Strict geometry + a11y checker covering all execution-lifecycle containers.
+  const auditLifecycleSurface = async (label, { checkBanners = false, checkQuitDialog = false } = {}) => {
+    const res = await page.evaluate(
+      ({ lbl, doBanners, doQuit }) => {
+        const doc = document.documentElement;
+        const hOverflow = doc.scrollWidth - doc.clientWidth;
+        const bodyOverflow = document.body.scrollWidth - doc.clientWidth;
+
+        const visible = (el) => {
+          if (!el || el.closest('[hidden]')) return false;
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+        };
+
+        const getLineCount = (el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+          if (rects.length === 0) return 0;
+          const tops = [];
+          for (const r of rects) {
+            if (!tops.some((t) => Math.abs(t - r.top) < 4)) tops.push(r.top);
+          }
+          return tops.length;
+        };
+
+        const accessibleName = (el) => {
+          const ariaLabel = el.getAttribute('aria-label')?.trim();
+          if (ariaLabel) return ariaLabel;
+          const labelledBy = el.getAttribute('aria-labelledby');
+          if (labelledBy) {
+            const text = labelledBy
+              .split(/\s+/)
+              .map((id) => document.getElementById(id)?.textContent?.trim() || '')
+              .join(' ')
+              .trim();
+            if (text) return text;
+          }
+          return (el.innerText || el.textContent || '').trim();
+        };
+
+        const wrappedButtons = [];
+        const weirdCjkButtons = [];
+        const buttonSelectors = [
+          'header.du-shell-titlebar button',
+          '.du-shell-banners button',
+          '.du-runbar button',
+          '.du-composer button',
+          'section[aria-label="运行中追问"] button',
+          'section[aria-label="任务级停止"] button',
+          '.du-term-header button',
+          '.du-term-sidebar button',
+          'dialog[open] button',
+        ];
+        const checkedButtons = new Set();
+        for (const sel of buttonSelectors) {
+          for (const btn of document.querySelectorAll(sel)) {
+            if (checkedButtons.has(btn) || !visible(btn)) continue;
+            checkedButtons.add(btn);
+            const text = (btn.innerText || '').trim();
+            if (!text) continue;
+            // Exclude full-width runbar summary button which intentionally uses ellipsis/flex text
+            if (btn.classList.contains('du-runbar-main')) continue;
+            const rect = btn.getBoundingClientRect();
+            const fontSize = parseFloat(getComputedStyle(btn).fontSize) || 13;
+            const lines = getLineCount(btn);
+            if (lines > 1 || rect.height > 44) {
+              wrappedButtons.push({
+                selector: sel,
+                text,
+                ariaLabel: btn.getAttribute('aria-label'),
+                lines,
+                width: Math.round(rect.width),
+                height: Math.round(rect.height),
+              });
+            }
+            const cjkChars = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+            if (cjkChars >= 2 && rect.width < fontSize * 1.6) {
+              weirdCjkButtons.push({ selector: sel, text, width: Math.round(rect.width), fontSize });
+            }
+          }
+        }
+
+        const unlabeledButtons = [];
+        for (const btn of document.querySelectorAll('button')) {
+          if (!visible(btn)) continue;
+          if (!accessibleName(btn)) {
+            unlabeledButtons.push({ className: btn.className, html: btn.outerHTML.slice(0, 140) });
+          }
+        }
+
+        const colorOnlyStatus = [];
+        for (const dot of document.querySelectorAll('.du-dot-wrap, .du-dot')) {
+          if (!visible(dot)) continue;
+          const wrap = dot.closest('.du-dot-wrap') || dot;
+          const hasLabel =
+            Boolean(wrap.getAttribute('aria-label')?.trim()) ||
+            Boolean(wrap.textContent?.trim()) ||
+            Boolean(wrap.parentElement?.textContent?.trim());
+          if (!hasLabel) {
+            colorOnlyStatus.push({ html: wrap.outerHTML.slice(0, 120) });
+          }
+        }
+
+        // Check FloatingRunBar (both header row and queued list) + Composer bounds
+        const cardChildOverflows = [];
+        const center = document.querySelector('.du-shell-center');
+        const centerRight = center ? center.getBoundingClientRect().right : window.innerWidth;
+        for (const [cardName, cardSel] of [
+          ['runbar', '.du-runbar'],
+          ['composer', '.du-composer'],
+        ]) {
+          const card = document.querySelector(cardSel);
+          if (!card || !visible(card)) continue;
+          const cr = card.getBoundingClientRect();
+          for (const ctrl of card.querySelectorAll('button, select')) {
+            if (!visible(ctrl)) continue;
+            const br = ctrl.getBoundingClientRect();
+            const overflowCardPx = Math.round(br.right - cr.right);
+            const overflowCenterPx = Math.round(br.right - centerRight);
+            if (overflowCardPx > 2 || overflowCenterPx > 2) {
+              cardChildOverflows.push({
+                card: cardName,
+                text: (ctrl.innerText || ctrl.getAttribute('aria-label') || '').trim().slice(0, 48),
+                overflowCardPx,
+                overflowCenterPx,
+              });
+            }
+          }
+        }
+
+        // Verify QueuedRunsList renders inside an opaque raised surface so chat text cannot bleed through
+        const queueUl = document.querySelector('section[aria-label="当前执行控制条"] ul[aria-label="排队中的 Run"]');
+        const queueListBg = queueUl && visible(queueUl) ? getComputedStyle(queueUl).backgroundColor : null;
+        let rightPanelHOverflow = 0;
+        const rpanelBody = document.querySelector('.du-rpanel-b');
+        if (rpanelBody && visible(rpanelBody)) {
+          rightPanelHOverflow = Math.round(rpanelBody.scrollWidth - rpanelBody.clientWidth);
+        }
+
+        // Check Terminal header control clipping when visible
+        const termHeaderClipped = [];
+        const termMain = document.querySelector('.du-term-main');
+        const termHeader = document.querySelector('.du-term-header');
+        if (termMain && termHeader && visible(termHeader)) {
+          const mr = termMain.getBoundingClientRect();
+          for (const ctrl of termHeader.querySelectorAll('button, select')) {
+            if (!visible(ctrl)) continue;
+            const br = ctrl.getBoundingClientRect();
+            const clippedPx = Math.round(br.right - mr.right);
+            if (clippedPx > 1) {
+              termHeaderClipped.push({
+                label: (ctrl.getAttribute('aria-label') || ctrl.innerText || '').trim(),
+                clippedPx,
+              });
+            }
+          }
+        }
+
+        // Check GlobalBanners vs TitleBar / Traffic Light Safe Zone
+        let bannerCheck = null;
+        if (doBanners) {
+          const titlebar = document.querySelector('header.du-shell-titlebar');
+          const safeZone = document.querySelector('.du-traffic-safe');
+          const bannersSlot = document.querySelector('section.du-shell-banners');
+          const tr = titlebar?.getBoundingClientRect();
+          const sr = safeZone?.getBoundingClientRect();
+          const br = bannersSlot?.getBoundingClientRect();
+          bannerCheck = {
+            titlebarHeight: Math.round(tr?.height ?? 0),
+            trafficSafeWidth: Math.round(sr?.width ?? 0),
+            trafficSafeLeft: Math.round(sr?.left ?? -1),
+            bannersVisible: Boolean(bannersSlot && visible(bannersSlot)),
+            bannersTop: Math.round(br?.top ?? -1),
+            titlebarBottom: Math.round(tr?.bottom ?? -1),
+            belowTitlebar: Boolean(br && tr && br.top >= tr.bottom - 1),
+            bannersOverflowRight: br ? Math.round(br.right - window.innerWidth) : 0,
+            bannersScrollOverflow: bannersSlot ? Math.round(bannersSlot.scrollWidth - bannersSlot.clientWidth) : 0,
+          };
+        }
+
+        // Check QuitPanel dialog bounds & internal overflow
+        let quitDialogCheck = null;
+        if (doQuit) {
+          const dlg = document.querySelector('dialog[open][aria-labelledby="quit-title"]');
+          const dr = dlg?.getBoundingClientRect();
+          quitDialogCheck = {
+            open: Boolean(dlg && visible(dlg)),
+            left: Math.round(dr?.left ?? -1),
+            right: Math.round(dr?.right ?? -1),
+            top: Math.round(dr?.top ?? -1),
+            bottom: Math.round(dr?.bottom ?? -1),
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
+            withinViewport: Boolean(
+              dr && dr.left >= 0 && dr.right <= window.innerWidth + 1 && dr.top >= 0 && dr.bottom <= window.innerHeight + 1,
+            ),
+            scrollOverflowX: dlg ? Math.round(dlg.scrollWidth - dlg.clientWidth) : 0,
+          };
+        }
+
+        return {
+          label: lbl,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          theme: document.documentElement.getAttribute('data-theme'),
+          hOverflow,
+          bodyOverflow,
+          wrappedButtons,
+          weirdCjkButtons,
+          unlabeledButtons,
+          colorOnlyStatus,
+          cardChildOverflows,
+          queueListBg,
+          rightPanelHOverflow,
+          termHeaderClipped,
+          bannerCheck,
+          quitDialogCheck,
+        };
+      },
+      { lbl: label, doBanners: checkBanners, doQuit: checkQuitDialog },
+    );
+
+    assert.ok(
+      res.hOverflow <= 0 && res.bodyOverflow <= 0,
+      `${label}: horizontal overflow detected (doc=${res.hOverflow}, body=${res.bodyOverflow})`,
+    );
+    assert.deepEqual(res.wrappedButtons, [], `${label}: wrapped buttons: ${JSON.stringify(res.wrappedButtons)}`);
+    assert.deepEqual(res.weirdCjkButtons, [], `${label}: weird CJK buttons: ${JSON.stringify(res.weirdCjkButtons)}`);
+    assert.deepEqual(res.unlabeledButtons, [], `${label}: unlabeled buttons: ${JSON.stringify(res.unlabeledButtons)}`);
+    assert.deepEqual(res.colorOnlyStatus, [], `${label}: color-only status indicators: ${JSON.stringify(res.colorOnlyStatus)}`);
+    assert.deepEqual(
+      res.cardChildOverflows,
+      [],
+      `${label}: FloatingRunBar/Composer child overflow: ${JSON.stringify(res.cardChildOverflows)}`,
+    );
+    if (res.queueListBg !== null) {
+      assert.ok(
+        res.queueListBg !== 'rgba(0, 0, 0, 0)' && res.queueListBg !== 'transparent',
+        `${label}: QueuedRunsList must have an opaque background (got ${res.queueListBg})`,
+      );
+    }
+    assert.ok(
+      res.rightPanelHOverflow <= 1,
+      `${label}: RightPanel horizontal overflow (${res.rightPanelHOverflow}px)`,
+    );
+    assert.deepEqual(
+      res.termHeaderClipped,
+      [],
+      `${label}: terminal header controls clipped: ${JSON.stringify(res.termHeaderClipped)}`,
+    );
+    if (checkBanners) {
+      assert.equal(res.bannerCheck?.bannersVisible, true, `${label}: global banners slot must be visible`);
+      assert.equal(res.bannerCheck?.titlebarHeight, 52, `${label}: TitleBar height must remain 52px`);
+      assert.ok(
+        (res.bannerCheck?.trafficSafeWidth ?? 0) >= 78 && res.bannerCheck?.trafficSafeLeft === 0,
+        `${label}: traffic light safe zone compromised: ${JSON.stringify(res.bannerCheck)}`,
+      );
+      assert.equal(
+        res.bannerCheck?.belowTitlebar,
+        true,
+        `${label}: banner crowded TitleBar: ${JSON.stringify(res.bannerCheck)}`,
+      );
+      assert.ok(
+        (res.bannerCheck?.bannersOverflowRight ?? 99) <= 1 && (res.bannerCheck?.bannersScrollOverflow ?? 99) <= 1,
+        `${label}: banner overflowed viewport: ${JSON.stringify(res.bannerCheck)}`,
+      );
+    }
+    if (checkQuitDialog) {
+      assert.equal(res.quitDialogCheck?.open, true, `${label}: QuitPanel dialog must be open`);
+      assert.equal(
+        res.quitDialogCheck?.withinViewport,
+        true,
+        `${label}: QuitPanel dialog exceeded viewport: ${JSON.stringify(res.quitDialogCheck)}`,
+      );
+      assert.ok(
+        (res.quitDialogCheck?.scrollOverflowX ?? 99) <= 1,
+        `${label}: QuitPanel dialog horizontal overflow: ${JSON.stringify(res.quitDialogCheck)}`,
+      );
+    }
+    return res;
+  };
+
+  const lifecycleReport = {
+    storageFull: { routesChecked: [], recheckFlow: {}, matrix: {} },
+    gatewayObservation: { observingDisconnected: {}, rechecking: {} },
+    floatingRunBarAndFollowUps: { interactions: {}, matrix: {} },
+    taskStop: { interactions: {}, matrix: {} },
+    terminalLifecycle: { interactions: {}, matrix: {} },
+    quitPanel: { interactions: {}, matrix: {} },
+  };
+
+  const LIFECYCLE_STORAGE_FULL = {
+    source: 'enospc',
+    volumes: [
+      {
+        volumeId: 'vol-app-data',
+        mountPoint: '/Users/demo/Library/Application Support/durio',
+        path: '/Users/demo/Library/Application Support/durio/core.db',
+        role: 'appData',
+        availableBytes: 12 * 1024 * 1024,
+        requiredFreeBytes: 256 * 1024 * 1024,
+      },
+      {
+        volumeId: 'vol-ws-core',
+        mountPoint: '/Volumes/SmallWorkspace',
+        path: '/Volumes/SmallWorkspace/durio-core',
+        role: 'workspace',
+        availableBytes: 4 * 1024 * 1024,
+        requiredFreeBytes: 128 * 1024 * 1024,
+      },
+    ],
+    detail: '写入目标卷剩余空间不足，已暂停新写入并保持停止与撤权可用',
+    triggeredAt: 1764720000000,
+  };
+
+  const LIFECYCLE_OBSERVING_DISCONNECTED = {
+    state: 'observingDisconnected',
+    gatewayInstanceId: 'gw-synth-1',
+    pid: 4201,
+    protocolVersion: 19,
+    nodeVersion: 'v24.19.2',
+    capabilities: {
+      agentProviders: [
+        { id: 'pi', sdkPackage: '@mariozechner/pi-coding-agent', sdkVersion: '0.1.0', adapterVersion: '1' },
+      ],
+    },
+    connectionEpoch: 7,
+    missedHeartbeats: 3,
+    detail: '控制通道连续 3 次心跳未应答（15 秒），未按崩溃终止在途 Run',
+  };
+
+  const LIFECYCLE_RECHECKING = {
+    state: 'rechecking',
+    gatewayInstanceId: 'gw-synth-1',
+    pid: 4201,
+    protocolVersion: 19,
+    nodeVersion: 'v24.19.2',
+    capabilities: {
+      agentProviders: [
+        { id: 'pi', sdkPackage: '@mariozechner/pi-coding-agent', sdkVersion: '0.1.0', adapterVersion: '1' },
+      ],
+    },
+    powerEpoch: 4,
+    connectionEpoch: 7,
+    detail: 'macOS 系统唤醒，正在 5 秒窗口内核对进程身份与事件上界',
+  };
+
+  const LIFECYCLE_QUEUED_RUNS = [
+    {
+      id: 'q-life-1',
+      projectId: 'proj-durio-shell',
+      workspaceId: 'ws-core',
+      workspaceRoot: '/Users/demo/work/durio-core',
+      workspaceLabel: 'durio-core',
+      sessionId: null,
+      taskId: null,
+      turnId: null,
+      input: '核对多卷空间预检与满盘门禁文案',
+      position: 1,
+      state: 'queued',
+      waitReason: '已达全局并发上限（2/2），按 FIFO 等待空闲槽位',
+      runId: null,
+      needsUserConfirm: false,
+      createdAt: 1764720001000,
+      updatedAt: 1764720001000,
+      cancelledAt: null,
+    },
+    {
+      id: 'q-life-2',
+      projectId: 'proj-durio-shell',
+      workspaceId: 'ws-docs',
+      workspaceRoot: '/Users/demo/work/durio-docs',
+      workspaceLabel: 'durio-docs',
+      sessionId: null,
+      taskId: null,
+      turnId: null,
+      input: '整理执行生命周期验收矩阵与证据路径',
+      position: 2,
+      state: 'queued',
+      waitReason: '目标工作目录写入占用中，等待前序任务释放写锁',
+      runId: null,
+      needsUserConfirm: false,
+      createdAt: 1764720002000,
+      updatedAt: 1764720002000,
+      cancelledAt: null,
+    },
+    {
+      id: 'q-life-3',
+      projectId: 'proj-durio-shell',
+      workspaceId: 'ws-core',
+      workspaceRoot: '/Users/demo/work/durio-core',
+      workspaceLabel: 'durio-core',
+      sessionId: null,
+      taskId: null,
+      turnId: null,
+      input: '重启前尚未交出的排队任务需人工确认',
+      position: 3,
+      state: 'queued',
+      waitReason: '上次重启前尚未提交执行，请确认启动或取消',
+      runId: null,
+      needsUserConfirm: true,
+      createdAt: 1764720003000,
+      updatedAt: 1764720003000,
+      cancelledAt: null,
+    },
+  ];
+
+  const LIFECYCLE_FOLLOWUPS = [
+    {
+      id: 'fu-1',
+      runId: 'run-s1-6',
+      turnId: 'turn-fu-1',
+      seqInRun: 1,
+      input: '请同时补充 900x640 窄屏对比结果',
+      state: 'adopted',
+      adoptedAtEventSeq: 12,
+      reason: null,
+      createdAt: 1764720004000,
+      updatedAt: 1764720005000,
+      turn: { id: 'turn-fu-1', gateChoice: null, context: [] },
+    },
+    {
+      id: 'fu-2',
+      runId: 'run-s1-6',
+      turnId: 'turn-fu-2',
+      seqInRun: 2,
+      input: '当前工具调用结束后再核对无障碍标签',
+      state: 'acceptedWaitingBoundary',
+      adoptedAtEventSeq: null,
+      reason: null,
+      createdAt: 1764720006000,
+      updatedAt: 1764720007000,
+      turn: { id: 'turn-fu-2', gateChoice: null, context: [] },
+    },
+    {
+      id: 'fu-3',
+      runId: 'run-s1-6',
+      turnId: 'turn-fu-3',
+      seqInRun: 3,
+      input: '最后输出 Custard 与 Husk 双主题测量汇总',
+      state: 'queued',
+      adoptedAtEventSeq: null,
+      reason: null,
+      createdAt: 1764720008000,
+      updatedAt: 1764720008000,
+      turn: { id: 'turn-fu-3', gateChoice: null, context: [] },
+    },
+    {
+      id: 'fu-4',
+      runId: 'run-s1-6',
+      turnId: 'turn-fu-4',
+      seqInRun: 4,
+      input: '改用非追问 Provider 输出增量摘要',
+      state: 'unsupported',
+      adoptedAtEventSeq: null,
+      reason: '当前 Provider 声明不支持运行中追问，原绑定保持不变',
+      createdAt: 1764720009000,
+      updatedAt: 1764720009000,
+      turn: { id: 'turn-fu-4', gateChoice: null, context: [] },
+    },
+  ];
+
+  const LIFECYCLE_TASK_STOP_REPORTS = {
+    taskOnly: {
+      taskId: 'task-s1',
+      includeBackgroundJobs: false,
+      stopped: [],
+      stopping: [
+        { kind: 'run', id: 'run-s1-6', label: '第 6 轮 · 越界脚本检查', reason: '已发送停止请求，等待进程组收束' },
+      ],
+      cancelledQueued: [
+        { kind: 'queuedRun', id: 'q-life-1', label: '核对多卷空间预检', reason: '任务级停止直接取消尚未启动的排队项' },
+      ],
+      pendingUnsettled: [
+        { kind: 'unsettledProcess', id: 'tc-run-s1-6-1', label: '进程组 58321', reason: '仍在等待收束确认，保留写入占用' },
+      ],
+      skipped: [
+        { kind: 'run', id: 'run-s1-5', label: '第 5 轮', reason: '该 Run 已结束，无需停止' },
+      ],
+      failed: [],
+      associatedBackgroundJobs: [
+        {
+          jobId: 'job-ro-1',
+          instanceId: 'inst-ro-1',
+          sessionId: 'sess-ro-1',
+          command: 'tail -f logs/dev.log',
+          workspaceLabel: 'durio-core',
+          state: 'running',
+          readOnlyVerified: true,
+        },
+        {
+          jobId: 'job-rw-2',
+          instanceId: 'inst-rw-2',
+          sessionId: 'sess-rw-2',
+          command: 'pnpm --filter @durio/desktop dev',
+          workspaceLabel: 'durio-core',
+          state: 'suspended',
+          readOnlyVerified: false,
+        },
+      ],
+    },
+    include: {
+      taskId: 'task-s1',
+      includeBackgroundJobs: true,
+      stopped: [],
+      stopping: [
+        { kind: 'run', id: 'run-s1-6', label: '第 6 轮 · 越界脚本检查', reason: '已发送停止请求' },
+        { kind: 'backgroundJob', id: 'job-ro-1', label: 'tail -f logs/dev.log', reason: '已向后台作业发送停止请求' },
+        { kind: 'backgroundJob', id: 'job-rw-2', label: 'pnpm --filter @durio/desktop dev', reason: '已强杀挂起态可写后台作业（force_if_suspended）' },
+      ],
+      cancelledQueued: [],
+      pendingUnsettled: [],
+      skipped: [],
+      failed: [],
+      associatedBackgroundJobs: [],
+    },
+  };
+
+  const LIFECYCLE_EXTRA_TERMINALS = [
+    {
+      sessionId: 'term-sess-reattached',
+      workspaceId: 'ws-core',
+      workspaceLabel: 'durio-core',
+      workspaceRemoved: false,
+      command: 'node scripts/detached-worker.mjs --watch',
+      pty: true,
+      createdAt: 1764719000000,
+      instance: {
+        instanceId: 'term-inst-reattached',
+        seq: 1,
+        state: { state: 'running' },
+        startedAt: 1764719000000,
+        leader: 58101,
+        suspendedAt: null,
+        stopRequestedAt: null,
+        stopReason: null,
+        endedAt: null,
+        collection: null,
+        access: [],
+        restartPending: false,
+        owner: {
+          kind: 'job',
+          jobId: 'job-reattached-1',
+          sourceRunId: null,
+          handedOverAt: 1764719050000,
+          access: [],
+          readOnlyVerified: false,
+          grantExpiresAt: 1764723600000,
+          currentInstance: true,
+          detachStage: 'armed',
+          reattachedAt: 1764719985000,
+        },
+      },
+      service: null,
+    },
+    {
+      sessionId: 'term-sess-job-settled',
+      workspaceId: 'ws-core',
+      workspaceLabel: 'durio-core',
+      workspaceRemoved: false,
+      command: 'pnpm --filter @durio/desktop preview --port 4173',
+      pty: true,
+      createdAt: 1764718000000,
+      instance: {
+        instanceId: 'term-inst-job-settled',
+        seq: 1,
+        state: { state: 'exited', exit: { kind: 'code', code: 0 } },
+        startedAt: 1764718000000,
+        leader: 58202,
+        suspendedAt: null,
+        stopRequestedAt: null,
+        stopReason: null,
+        endedAt: 1764718600000,
+        collection: { state: 'collected', forced: false },
+        access: [],
+        restartPending: false,
+        owner: {
+          kind: 'job',
+          jobId: 'job-settled-1',
+          sourceRunId: null,
+          handedOverAt: 1764718010000,
+          access: [],
+          readOnlyVerified: true,
+          grantExpiresAt: null,
+          currentInstance: true,
+          detachStage: 'none',
+          reattachedAt: null,
+        },
+      },
+      service: null,
+    },
+    {
+      sessionId: 'term-sess-job-lost',
+      workspaceId: 'ws-core',
+      workspaceLabel: 'durio-core',
+      workspaceRemoved: false,
+      command: 'python3 -m http.server 8765',
+      pty: true,
+      createdAt: 1764717000000,
+      instance: {
+        instanceId: 'term-inst-job-lost',
+        seq: 1,
+        state: { state: 'lost', detail: 'PID 复用检测触发，无法核实原监督器身份' },
+        startedAt: 1764717000000,
+        leader: 59102,
+        suspendedAt: null,
+        stopRequestedAt: null,
+        stopReason: null,
+        endedAt: 1764719970000,
+        collection: { state: 'pending', running: [59102], detail: '原监督器已失联且 PID 已被复用，等待逐实例人工释放' },
+        access: [],
+        restartPending: false,
+        owner: {
+          kind: 'job',
+          jobId: 'job-lost-1',
+          sourceRunId: null,
+          handedOverAt: 1764717010000,
+          access: [],
+          readOnlyVerified: false,
+          grantExpiresAt: null,
+          currentInstance: true,
+          detachStage: 'armed',
+          reattachedAt: null,
+        },
+      },
+      service: null,
+    },
+  ];
+
+  const LIFECYCLE_INSTANCE_RECOVERIES = {
+    'term-inst-job-lost': {
+      id: 'proc-rec-standalone-1',
+      runId: null,
+      jobId: 'job-lost-1',
+      target: { kind: 'instance', sessionId: 'term-sess-job-lost', instanceId: 'term-inst-job-lost' },
+      command: 'python3 -m http.server 8765',
+      workspaceRoot: '/Users/demo/work/durio-core',
+      processLeader: 59102,
+      processStarted: 1764717000000,
+      collection: { state: 'pending', running: [59102], detail: '原监督器已失联且 PID 已被复用，等待逐实例人工释放' },
+      recordedAt: 1764719970000,
+      canConfirm: true,
+      release: null,
+    },
+  };
+
+  const LIFECYCLE_QUIT_VIEW = {
+    id: 'quit-lifecycle-1',
+    phase: 'review',
+    resources: [
+      {
+        kind: 'run',
+        id: 'run-s1-6',
+        label: '第 6 轮 · 正在运行的任务',
+        workspaceRoot: '/Users/demo/work/durio-core',
+        state: 'active',
+        detail: '正在执行工具调用，确认退出后将请求停止',
+      },
+      {
+        kind: 'run',
+        id: 'run-paused-1',
+        label: '第 2 轮 · 已暂停在步骤边界的 Run',
+        workspaceRoot: '/Users/demo/work/durio-docs',
+        state: 'paused',
+        detail: '已到达安全边界并释放 Workspace 写入归属，退出时将按已停止收束',
+      },
+      {
+        kind: 'backgroundJob',
+        id: 'job-reattached-1',
+        label: '后台作业 job-reattached-1 · detached-worker',
+        workspaceRoot: '/Users/demo/work/durio-core',
+        state: 'active',
+        detail: '已重连（崩溃前保留）；干净退出前先 DisableDetachOnCrash 再停止',
+      },
+      {
+        kind: 'queuedRun',
+        id: 'q-life-1',
+        label: '排队任务 #1 · 核对多卷空间预检',
+        workspaceRoot: '/Users/demo/work/durio-core',
+        state: 'queued',
+        detail: '已达全局并发上限（2/2），等待空闲槽位',
+      },
+      {
+        kind: 'queuedRun',
+        id: 'q-life-2',
+        label: '排队任务 #2 · 整理执行生命周期验收矩阵',
+        workspaceRoot: '/Users/demo/work/durio-docs',
+        state: 'queued',
+        detail: '目标工作目录写入占用中',
+      },
+    ],
+    problems: [],
+  };
+
+  try {
+    await ensureWorkbench();
+    await closeWorkbenchPanels();
+
+    // =========================================================================
+    // 1. StorageFullBanner: across all 5 routes + recheck flow + 3 viewports x 2 themes
+    // =========================================================================
+    await page.evaluate((sf) => window.__LIFECYCLE_MOCK__.setStorageFull(sf, true), LIFECYCLE_STORAGE_FULL);
+    const storageAlert = page.locator('section.du-shell-banners section[role="alert"][aria-label="磁盘空间不足，已暂停新写入与新任务"]');
+    await storageAlert.waitFor({ state: 'visible' });
+    await waitFrames(3);
+
+    // Verify StorageFullBanner stays visible across Workbench / Project / Settings / Trace / History
+    const routeChecks = [
+      { name: 'workbench', enter: async () => ensureWorkbench() },
+      {
+        name: 'project',
+        enter: async () => {
+          await page.locator('header.du-shell-titlebar button[aria-label="项目页"]').click();
+          await page.locator('section[aria-label="项目页"]').first().waitFor({ state: 'visible' });
+        },
+      },
+      {
+        name: 'settings',
+        enter: async () => {
+          await page.locator('header.du-shell-titlebar button[aria-label="设置"]').click();
+          await page.locator('.du-settings-shell').waitFor({ state: 'visible' });
+        },
+      },
+      {
+        name: 'trace',
+        enter: async () => {
+          await page.locator('header.du-shell-titlebar button[aria-label="追踪视图"]').click();
+          await page.locator('.du-trace-root').waitFor({ state: 'visible' });
+        },
+      },
+      {
+        name: 'history',
+        enter: async () => {
+          await page.locator('header.du-shell-titlebar button[aria-label="历史搜索"]').click();
+          await page.locator('section[aria-label="历史搜索"]').first().waitFor({ state: 'visible' });
+        },
+      },
+    ];
+    await page.setViewportSize({ width: 1280, height: 820 });
+    for (const r of routeChecks) {
+      await r.enter();
+      await waitFrames(2);
+      await storageAlert.waitFor({ state: 'visible' });
+      const text = await storageAlert.innerText();
+      assert.ok(text.includes('应用数据区卷') && text.includes('工作目录卷'), `StorageFullBanner on ${r.name} must list affected volumes`);
+      const m = await auditLifecycleSurface(`storageFull-route-${r.name}`, { checkBanners: true });
+      lifecycleReport.storageFull.routesChecked.push({ route: r.name, belowTitlebar: m.bannerCheck.belowTitlebar });
+    }
+    await ensureWorkbench();
+
+    // Check 3 viewports x 2 themes for StorageFullBanner
+    for (const theme of THEMES) {
+      await setThemeViaSettings(theme.label);
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await waitFrames(3);
+        const m = await auditLifecycleSurface(`storageFull-${theme.key}-${vp.name}`, { checkBanners: true });
+        lifecycleReport.storageFull.matrix[`${theme.key}-${vp.name}`] = m;
+        if (vp.name === '900x640' || vp.name === '1280x820') {
+          await takeShot(`lifecycle-${theme.key}-${vp.name}-storage-full`);
+        }
+      }
+    }
+    await setThemeViaSettings('淡黄 · Custard');
+    await page.setViewportSize({ width: 1280, height: 820 });
+
+    // Exercise Recheck button: still full -> shows notice -> then cleared -> dismisses banner
+    await storageAlert.getByRole('button', { name: '重新检测' }).click();
+    await page.getByText('受影响卷空间仍不足，请释放更多空间后再重新检测。').waitFor({ state: 'visible' });
+    await page.evaluate(() => window.__LIFECYCLE_MOCK__.setRecheckStillFull(false));
+    await storageAlert.getByRole('button', { name: '重新检测' }).click();
+    await storageAlert.waitFor({ state: 'hidden' });
+    lifecycleReport.storageFull.recheckFlow = { stillFullNoticeShown: true, dismissedAfterClear: true };
+
+    // =========================================================================
+    // 2. ObservingDisconnected & Rechecking banners across 3 viewports x 2 themes
+    // =========================================================================
+    for (const [key, payload, expectedAria, expectedBadge] of [
+      ['observingDisconnected', LIFECYCLE_OBSERVING_DISCONNECTED, 'Gateway 失联观测态', '失联观测态'],
+      ['rechecking', LIFECYCLE_RECHECKING, '唤醒核对中', '唤醒核对中'],
+    ]) {
+      await page.evaluate((st) => window.__LIFECYCLE_MOCK__.setGatewayStatus(st), payload);
+      const obsBanner = page.locator(`section.du-shell-banners section[role="status"][aria-label="${expectedAria}"]`);
+      await obsBanner.waitFor({ state: 'visible' });
+      const bannerText = await obsBanner.innerText();
+      assert.ok(bannerText.includes(expectedBadge), `${key} banner must render badge "${expectedBadge}"`);
+      const runbarText = await page.locator('section[aria-label="当前执行控制条"]').innerText();
+      assert.ok(runbarText.includes(expectedBadge), `FloatingRunBar must surface observation badge "${expectedBadge}"`);
+
+      for (const theme of THEMES) {
+        await setThemeViaSettings(theme.label);
+        for (const vp of VIEWPORTS) {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          await waitFrames(3);
+          const m = await auditLifecycleSurface(`gateway-${key}-${theme.key}-${vp.name}`, { checkBanners: true });
+          lifecycleReport.gatewayObservation[key][`${theme.key}-${vp.name}`] = m;
+          if (vp.name === '900x640') {
+            await takeShot(`lifecycle-${theme.key}-${vp.name}-gateway-${key}`);
+          }
+        }
+      }
+      await setThemeViaSettings('淡黄 · Custard');
+    }
+    // Restore connected state and confirm observation banners clear
+    await page.evaluate(() => window.__LIFECYCLE_MOCK__.setGatewayStatus(null));
+    await page.locator('section.du-shell-banners section[role="status"]').waitFor({ state: 'hidden' });
+
+    // =========================================================================
+    // 3 & 4. FloatingRunBar queued Runs + concurrency occupancy + Follow-up 3-state meta + FollowUpUnsupported 2-choice UI
+    // =========================================================================
+    await page.evaluate(
+      ({ queued, followups }) => {
+        window.__LIFECYCLE_MOCK__.setOccupancy({ active: 2, max: 2 });
+        window.__LIFECYCLE_MOCK__.setQueuedRuns(queued);
+        window.__LIFECYCLE_MOCK__.setRunFollowUps('run-s1-6', followups);
+      },
+      { queued: LIFECYCLE_QUEUED_RUNS, followups: LIFECYCLE_FOLLOWUPS },
+    );
+
+    const queueList = page.locator('section[aria-label="当前执行控制条"] ul[aria-label="排队中的 Run"]');
+    await queueList.waitFor({ state: 'visible' });
+    const followupSection = page.locator('section[aria-label="运行中追问"]');
+    await followupSection.waitFor({ state: 'visible' });
+    await waitFrames(4);
+
+    // Assert concurrency occupancy, pending followups & queued tags
+    const runbarText = await page.locator('section[aria-label="当前执行控制条"]').innerText();
+    assert.ok(runbarText.includes('并发 2/2'), `FloatingRunBar must show occupancy "并发 2/2": ${runbarText}`);
+    assert.ok(runbarText.includes('排队 3'), `FloatingRunBar must show queued count "排队 3": ${runbarText}`);
+    assert.ok(runbarText.includes('追问待生效 2'), `FloatingRunBar must show pending followups "追问待生效 2": ${runbarText}`);
+    assert.ok(runbarText.includes('已达全局并发上限（2/2）'), 'FloatingRunBar must show queue item wait reason');
+
+    // Assert all 3 follow-up active states + unsupported 2-choice inline UI
+    const followupText = await followupSection.innerText();
+    for (const expectedMeta of ['已加入执行', '已接受 · 等安全边界再生效', '排队中', '当前 Provider 不支持运行中追问']) {
+      assert.ok(followupText.includes(expectedMeta), `Chat follow-up stream must show "${expectedMeta}"`);
+    }
+    const inlineUnsupported = followupSection.locator('[data-followup-id="fu-4"]');
+    await inlineUnsupported.getByRole('button', { name: '排作下一条 Run' }).waitFor({ state: 'visible' });
+    await inlineUnsupported.getByRole('button', { name: '先停再启新 Run' }).waitFor({ state: 'visible' });
+
+    // Trigger Composer-side FollowUpUnsupported 2-choice banner too!
+    const composerTextarea = page.locator('textarea[aria-label="向进行中的 Run 追加指示"]');
+    await composerTextarea.fill('测试不支持追问时的二选一提示');
+    await page.locator('form[aria-label="发送消息"] button[type="submit"]').click();
+    const choiceBanner = page.locator('form[aria-label="发送消息"] .du-notice', {
+      hasText: '当前 Provider 不支持运行中追问，请选择如何继续',
+    });
+    await choiceBanner.waitFor({ state: 'visible' });
+    await choiceBanner.getByRole('button', { name: '排作下一条 Run' }).waitFor({ state: 'visible' });
+    await choiceBanner.getByRole('button', { name: '先停再启新 Run' }).waitFor({ state: 'visible' });
+
+    // Exercise queue reorder up/down and cancel interactions
+    const readQueueOrder = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('section[aria-label="当前执行控制条"] ul[aria-label="排队中的 Run"] li')].map((li) =>
+          li.getAttribute('data-queue-id'),
+        ),
+      );
+    const initialQueueOrder = await readQueueOrder();
+    assert.deepEqual(initialQueueOrder, ['q-life-1', 'q-life-2', 'q-life-3']);
+
+    await queueList.locator('li[data-queue-id="q-life-2"] button[aria-label="上移排队项"]').click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('section[aria-label="当前执行控制条"] ul[aria-label="排队中的 Run"] li')
+          ?.getAttribute('data-queue-id') === 'q-life-2',
+    );
+    const afterMoveUp = await readQueueOrder();
+    assert.deepEqual(afterMoveUp, ['q-life-2', 'q-life-1', 'q-life-3'], 'Move up must swap q-life-2 above q-life-1');
+
+    await queueList.locator('li[data-queue-id="q-life-2"] button[aria-label="下移排队项"]').click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('section[aria-label="当前执行控制条"] ul[aria-label="排队中的 Run"] li')
+          ?.getAttribute('data-queue-id') === 'q-life-1',
+    );
+    const afterMoveDown = await readQueueOrder();
+    assert.deepEqual(afterMoveDown, ['q-life-1', 'q-life-2', 'q-life-3'], 'Move down must restore q-life-1 first');
+
+    await queueList.locator('li[data-queue-id="q-life-3"] button', { hasText: '取消' }).click();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('section[aria-label="当前执行控制条"] ul[aria-label="排队中的 Run"] li').length === 2,
+    );
+    const afterCancel = await readQueueOrder();
+    assert.deepEqual(afterCancel, ['q-life-1', 'q-life-2'], 'Cancel must remove q-life-3 from queued list');
+
+    lifecycleReport.floatingRunBarAndFollowUps.interactions = {
+      initialQueueOrder,
+      afterMoveUp,
+      afterMoveDown,
+      afterCancel,
+      composerUnsupportedTwoChoiceVisible: true,
+    };
+
+    // Audit across all 3 viewports x 2 themes (with queued Runs + follow-ups + FollowUpChoiceBanner visible)
+    for (const theme of THEMES) {
+      await setThemeViaSettings(theme.label);
+      // Re-open FollowUpChoiceBanner after route switch back if composer state reset (it stays mounted in workbench)
+      if (!(await choiceBanner.isVisible().catch(() => false))) {
+        await composerTextarea.fill('测试不支持追问时的二选一提示');
+        await page.locator('form[aria-label="发送消息"] button[type="submit"]').click();
+        await choiceBanner.waitFor({ state: 'visible' });
+      }
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await waitFrames(4);
+        // Scroll follow-up section into view so it's visible and audited
+        await page.evaluate(() => {
+          const el = document.querySelector('section[aria-label="运行中追问"]');
+          el?.scrollIntoView({ block: 'center' });
+        });
+        await waitFrames(2);
+        const m = await auditLifecycleSurface(`runbar-followups-${theme.key}-${vp.name}`);
+        lifecycleReport.floatingRunBarAndFollowUps.matrix[`${theme.key}-${vp.name}`] = m;
+        if (vp.name === '900x640' || vp.name === '1280x820') {
+          await takeShot(`lifecycle-${theme.key}-${vp.name}-runbar-followups`);
+        }
+      }
+    }
+    // Dismiss composer choice banner and clear draft
+    await choiceBanner.getByRole('button', { name: '取消' }).click();
+    await composerTextarea.fill('');
+    await setThemeViaSettings('淡黄 · Custard');
+
+    // Also verify Settings -> Appearance concurrency limit Segmented control (1-4)
+    await page.locator('header.du-shell-titlebar button[aria-label="设置"]').click();
+    await page.locator('.du-settings-shell').waitFor({ state: 'visible' });
+    await page.locator('button[data-settings-nav="appearance"]').click();
+    const concurrencyFieldset = page.locator('fieldset[aria-label="同时运行上限"]');
+    await concurrencyFieldset.waitFor({ state: 'visible' });
+    await concurrencyFieldset.getByRole('button', { name: '3' }).click();
+    await waitFrames(2);
+    await concurrencyFieldset.getByRole('button', { name: '2' }).click();
+    await ensureWorkbench();
+
+    // Clear queued runs so TaskStopControls / Terminal / QuitPanel test cleanly
+    await page.evaluate(() => {
+      window.__LIFECYCLE_MOCK__.setQueuedRuns([]);
+      window.__LIFECYCLE_MOCK__.setOccupancy({ active: 1, max: 2 });
+    });
+
+    // =========================================================================
+    // 5. Task-level stop (TaskStopControls) & per-item report across 3 viewports x 2 themes
+    // =========================================================================
+    await page.evaluate((reports) => window.__LIFECYCLE_MOCK__.setTaskStopReport(reports), LIFECYCLE_TASK_STOP_REPORTS);
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.locator('header.du-shell-titlebar button[aria-label="切换右侧栏"]').click();
+    await page.locator('aside[aria-label="右侧面板"]').waitFor({ state: 'visible' });
+    await page.locator('[role="tablist"][aria-label="右侧面板"] [role="tab"]', { hasText: '过程' }).click();
+    const taskStopSection = page.locator('section[aria-label="任务级停止"]');
+    await taskStopSection.waitFor({ state: 'visible' });
+    await taskStopSection.scrollIntoViewIfNeeded();
+
+    const stopTaskBtn = taskStopSection.locator('button[aria-label="停止当前任务"]');
+    const stopAllBtn = taskStopSection.locator('button[aria-label="停止任务及全部关联后台资源"]');
+    await stopTaskBtn.waitFor({ state: 'visible' });
+    await stopAllBtn.waitFor({ state: 'visible' });
+
+    // Click task-only stop -> verify per-item sections and associated background jobs list
+    await stopTaskBtn.click();
+    await taskStopSection.getByText('关联后台作业清单（2）').waitFor({ state: 'visible' });
+    const taskOnlyText = await taskStopSection.innerText();
+    for (const token of ['正在停止（1）', '已取消排队（1）', '收束未决（1）', '已跳过（1）', '已核实只读', '可写（持写锁）', '进程组已挂起']) {
+      assert.ok(taskOnlyText.includes(token), `TaskStopControls report missing "${token}": ${taskOnlyText}`);
+    }
+
+    for (const theme of THEMES) {
+      await setThemeViaSettings(theme.label);
+      if (!(await page.locator('aside[aria-label="右侧面板"]').isVisible().catch(() => false))) {
+        await page.locator('header.du-shell-titlebar button[aria-label="切换右侧栏"]').click();
+      }
+      await page.locator('[role="tablist"][aria-label="右侧面板"] [role="tab"]', { hasText: '过程' }).click();
+      await taskStopSection.scrollIntoViewIfNeeded();
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await waitFrames(3);
+        const m = await auditLifecycleSurface(`task-stop-${theme.key}-${vp.name}`);
+        lifecycleReport.taskStop.matrix[`${theme.key}-${vp.name}`] = m;
+        if (vp.name === '900x640' || vp.name === '1280x820') {
+          await takeShot(`lifecycle-${theme.key}-${vp.name}-task-stop`);
+        }
+      }
+    }
+
+    // Also test clicking "停止任务及全部关联后台资源"
+    await setThemeViaSettings('淡黄 · Custard');
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await stopAllBtn.click();
+    await taskStopSection.getByText('正在停止（3）').waitFor({ state: 'visible' });
+    lifecycleReport.taskStop.interactions = { taskOnlyReportVerified: true, includeJobsReportVerified: true };
+
+    await page.locator('header.du-shell-titlebar button[aria-label="切换右侧栏"]').click();
+    await waitFrames(2);
+
+    // =========================================================================
+    // 6. TerminalPanel: promote-to-job, suspend/resume, reattached badge, dropped gap, restart-with-grant, InstanceRecoveryPanel
+    // =========================================================================
+    await page.evaluate(
+      ({ extra, recoveries }) => {
+        window.__LIFECYCLE_MOCK__.setLifecycleTerminals(
+          extra,
+          { 'term-inst-reattached': 4096 },
+          recoveries,
+        );
+      },
+      { extra: LIFECYCLE_EXTRA_TERMINALS, recoveries: LIFECYCLE_INSTANCE_RECOVERIES },
+    );
+
+    await openTerminalScreen();
+    await waitFrames(3);
+
+    // (a) Suspend & Resume process group + Promote-to-job on term-sess-1
+    const termDrawer = page.locator('section[aria-label="终端抽屉"]');
+    const termHeader = termDrawer.locator('.du-term-header');
+    const suspendBtn = termHeader.locator('button[aria-label="挂起进程组（保留既有资源与写锁，区别于 Agent 暂停）"]');
+    await suspendBtn.waitFor({ state: 'visible' });
+    await suspendBtn.click();
+    const resumeBtn = termHeader.locator('button[aria-label="继续进程组"]');
+    await resumeBtn.waitFor({ state: 'visible' });
+    const suspendedListText = await page.locator('aside[aria-label="终端会话列表"]').innerText();
+    assert.ok(suspendedListText.includes('进程组已挂起'), 'Terminal list must reflect 进程组已挂起 after suspend');
+    await resumeBtn.click();
+    await suspendBtn.waitFor({ state: 'visible' });
+
+    const promoteBtn = termHeader.locator('button[aria-label="转为后台作业"]');
+    await promoteBtn.waitFor({ state: 'visible' });
+    await promoteBtn.click();
+    await promoteBtn.waitFor({ state: 'hidden' });
+    const afterPromoteListText = await page.locator('aside[aria-label="终端会话列表"]').innerText();
+    assert.ok(afterPromoteListText.includes('由用户受管终端转为独立后台作业'), 'Promoted terminal must display job origin');
+    assert.ok(afterPromoteListText.includes('崩溃脱离保护已就绪'), 'Promoted terminal must display detach armed status');
+
+    // (b) Restart-with-grant on settled job (term-sess-job-settled)
+    const settledRow = page.locator('aside[aria-label="终端会话列表"] li', { hasText: 'preview --port 4173' });
+    await settledRow.waitFor({ state: 'visible' });
+    const restartJobBtn = settledRow.locator('button[aria-label="按作业授权重启"]');
+    await restartJobBtn.waitFor({ state: 'visible' });
+    await restartJobBtn.click();
+    await page.locator('aside[aria-label="终端会话列表"] li', { hasText: 'preview --port 4173' }).getByText('实例 #2').waitFor({ state: 'visible' });
+
+    // (c) Reattached badge ("已重连（崩溃前保留）") + Output truncation gap (droppedBytes = 4096)
+    const reattachedRow = page.locator('aside[aria-label="终端会话列表"] li', { hasText: 'detached-worker.mjs' });
+    await reattachedRow.waitFor({ state: 'visible' });
+    const reattachedRowText = await reattachedRow.innerText();
+    assert.ok(reattachedRowText.includes('已重连（崩溃前保留）'), `Reattached job must show badge: ${reattachedRowText}`);
+    await reattachedRow.getByRole('button', { name: '打开视图' }).click();
+    await termDrawer.locator('p[role="status"]', { hasText: '较早的 4096 字节输出已超出保留上限，未显示' }).waitFor({
+      state: 'visible',
+    });
+
+    // Audit Reattached + Truncation Gap across all 3 viewports x 2 themes
+    for (const theme of THEMES) {
+      await setThemeViaSettings(theme.label);
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await waitFrames(3);
+        const m = await auditLifecycleSurface(`terminal-reattached-${theme.key}-${vp.name}`);
+        lifecycleReport.terminalLifecycle.matrix[`reattached-${theme.key}-${vp.name}`] = m;
+        if (vp.name === '900x640' || vp.name === '1280x820') {
+          await takeShot(`lifecycle-${theme.key}-${vp.name}-terminal-reattached`);
+        }
+      }
+    }
+    await setThemeViaSettings('淡黄 · Custard');
+    await page.setViewportSize({ width: 1280, height: 820 });
+
+    // (d) Standalone InstanceRecoveryPanel on lost standalone job (term-sess-job-lost)
+    const lostRow = page.locator('aside[aria-label="终端会话列表"] li', { hasText: 'http.server 8765' });
+    await lostRow.waitFor({ state: 'visible' });
+    await lostRow.getByRole('button', { name: '打开视图' }).click();
+    const standaloneCard = termDrawer.locator('.du-term-main section', { hasText: '独立后台作业 job-lost-1' });
+    await standaloneCard.waitFor({ state: 'visible' });
+    await standaloneCard.getByRole('button', { name: '我已确认相关进程不在运行，解除占用…' }).click();
+    const releaseForm = termDrawer.locator('form[role="alertdialog"][aria-label="确认解除此遗留进程的占用"]');
+    await releaseForm.waitFor({ state: 'visible' });
+
+    // Audit standalone InstanceRecoveryPanel across all 3 viewports x 2 themes (including scroll reachability of submit button!)
+    for (const theme of THEMES) {
+      await setThemeViaSettings(theme.label);
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await waitFrames(3);
+        const m = await auditLifecycleSurface(`terminal-recovery-${theme.key}-${vp.name}`);
+        // Verify the expanded release form lives inside a dedicated scrollable container while .du-term-header stays pinned
+        const submitReachable = await page.evaluate(() => {
+          const main = document.querySelector('.du-term-main');
+          const header = document.querySelector('.du-term-header');
+          const scrollBox = document.querySelector('[data-testid="instance-recovery-scroll"]');
+          const form = document.querySelector('.du-term-main form[role="alertdialog"]');
+          const submit = form?.querySelector('button[type="submit"]');
+          if (!main || !header || !scrollBox || !form || !submit) return { ok: false, reason: 'missing element' };
+          const overflowY = getComputedStyle(scrollBox).overflowY;
+          scrollBox.scrollTop = scrollBox.scrollHeight;
+          const mr = main.getBoundingClientRect();
+          const hr = header.getBoundingClientRect();
+          const br = scrollBox.getBoundingClientRect();
+          const sr = submit.getBoundingClientRect();
+          const headerPinned = hr.top >= mr.top - 1 && hr.bottom <= mr.bottom + 1;
+          const submitVisibleInBox = sr.top >= br.top - 1 && sr.bottom <= br.bottom + 1 && sr.right <= br.right + 1;
+          const boxWithinMain = br.top >= hr.bottom - 1 && br.bottom <= mr.bottom + 1;
+          return {
+            ok: ['auto', 'scroll'].includes(overflowY) && headerPinned && boxWithinMain && submitVisibleInBox,
+            overflowY,
+            headerPinned,
+            boxWithinMain,
+            submitVisibleInBox,
+            mainTop: Math.round(mr.top),
+            headerTop: Math.round(hr.top),
+            boxBottom: Math.round(br.bottom),
+            mainBottom: Math.round(mr.bottom),
+            submitBottom: Math.round(sr.bottom),
+          };
+        });
+        assert.equal(
+          submitReachable.ok,
+          true,
+          `terminal-recovery-${theme.key}-${vp.name}: InstanceRecoveryPanel submit button clipped/unreachable inside .du-term-main: ${JSON.stringify(submitReachable)}`,
+        );
+        lifecycleReport.terminalLifecycle.matrix[`recovery-${theme.key}-${vp.name}`] = { ...m, submitReachable };
+        if (vp.name === '900x640') {
+          await takeShot(`lifecycle-${theme.key}-${vp.name}-terminal-recovery`);
+        }
+      }
+    }
+
+    // Complete standalone release confirmation
+    await setThemeViaSettings('淡黄 · Custard');
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await releaseForm.locator('input[type="checkbox"]').check();
+    await releaseForm.locator('textarea').fill('已在活动监视器核实 PID 59102 非原作业进程');
+    await releaseForm.locator('button[type="submit"]').click();
+    await standaloneCard.getByRole('heading', { name: '遗留进程 · 用户确认、未经核对' }).waitFor({ state: 'visible' });
+
+    lifecycleReport.terminalLifecycle.interactions = {
+      suspendResumeVerified: true,
+      promoteToJobVerified: true,
+      restartWithGrantVerified: true,
+      reattachedBadgeAndDroppedGapVerified: true,
+      standaloneInstanceRecoveryVerified: true,
+    };
+
+    await closeWorkbenchPanels();
+
+    // =========================================================================
+    // 7. QuitPanel paused & queued items across 3 viewports x 2 themes
+    // =========================================================================
+    await page.evaluate((qv) => window.__LIFECYCLE_MOCK__.setQuitView(qv), LIFECYCLE_QUIT_VIEW);
+    const quitDialog = page.locator('dialog[open][aria-labelledby="quit-title"]');
+    await quitDialog.waitFor({ state: 'visible' });
+    await waitFrames(3);
+
+    const quitText = await quitDialog.innerText();
+    assert.ok(quitText.includes('已暂停'), 'QuitPanel must distinguish paused Run badge "已暂停"');
+    assert.ok(quitText.includes('运行中'), 'QuitPanel must show active Run badge "运行中"');
+    assert.ok(
+      quitText.includes('排队中的任务（2 项 · 退出时直接取消，不会启动）'),
+      'QuitPanel must render queued Runs section heading',
+    );
+    await quitDialog.locator('section[aria-label="排队中的 Run"]').waitFor({ state: 'visible' });
+
+    for (const theme of THEMES) {
+      // Switch theme cleanly by temporarily closing quit dialog, toggling theme, then re-opening quit dialog
+      await page.evaluate(() => window.__LIFECYCLE_MOCK__.setQuitView({ id: null, phase: 'idle', resources: [], problems: [] }));
+      await quitDialog.waitFor({ state: 'hidden' });
+      await setThemeViaSettings(theme.label);
+      await page.evaluate((qv) => window.__LIFECYCLE_MOCK__.setQuitView(qv), LIFECYCLE_QUIT_VIEW);
+      await quitDialog.waitFor({ state: 'visible' });
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await waitFrames(3);
+        const m = await auditLifecycleSurface(`quit-panel-${theme.key}-${vp.name}`, { checkQuitDialog: true });
+        lifecycleReport.quitPanel.matrix[`${theme.key}-${vp.name}`] = m;
+        if (vp.name === '900x640' || vp.name === '1280x820') {
+          await takeShot(`lifecycle-${theme.key}-${vp.name}-quit-panel`);
+        }
+      }
+    }
+
+    // Cancel quit via button and verify dialog closes cleanly
+    await quitDialog.getByRole('button', { name: '取消' }).click();
+    await quitDialog.waitFor({ state: 'hidden' });
+    lifecycleReport.quitPanel.interactions = { pausedAndQueuedRendered: true, cancelClosedDialog: true };
+
+    report.executionLifecycle = lifecycleReport;
+  } finally {
+    await page.evaluate(() => window.__LIFECYCLE_MOCK__?.resetAll()).catch(() => {});
+    await setThemeViaSettings('淡黄 · Custard').catch(() => {});
+    await page.setViewportSize({ width: 1280, height: 820 }).catch(() => {});
+    await closeWorkbenchPanels().catch(() => {});
+    await waitFrames(3).catch(() => {});
+  }
+});
+
+test('Zero WebKit pageerrors, zero console errors, zero console warnings, and zero unhandled Tauri IPC calls', async () => {
   const unhandled = await page.evaluate(() => window.__UNHANDLED_COMMANDS__ || []);
   assert.deepEqual(unhandled, [], `Unhandled synthetic Tauri invokes: ${JSON.stringify(unhandled)}`);
   assert.deepEqual(pageErrors, [], `WebKit pageerror(s): ${JSON.stringify(pageErrors)}`);
   assert.deepEqual(consoleErrors, [], `WebKit console error(s): ${JSON.stringify(consoleErrors)}`);
+  assert.deepEqual(consoleWarnings, [], `WebKit console warning(s): ${JSON.stringify(consoleWarnings)}`);
 });

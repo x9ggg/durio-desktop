@@ -54,7 +54,10 @@ function QueuedRunsList({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label="排队中的 Run" className="mt-1.5 flex flex-col gap-1 border-t border-line pt-1.5 text-xs">
+    <ul
+      aria-label="排队中的 Run"
+      className="mt-1.5 flex max-h-36 flex-col gap-1 overflow-y-auto rounded-lg border border-line bg-raised p-1.5 text-xs shadow-composer"
+    >
       {items.map((item, idx) => {
         const canReorder = item.state === 'queued' && !item.needsUserConfirm;
         const canCancel = item.state !== 'dispatched' && item.state !== 'cancelled';
@@ -150,11 +153,11 @@ export function FloatingRunBar({
           <RunBarBlockingButtons model={model} onFocusBlocking={onFocusBlocking} />
           {model.run &&
             (detail ? (
-              <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} compact />
+              <RunControls key={`controls:${detail.run.id}`} run={detail.run} controls={detail.controls} compact />
             ) : (
-              <RunControls key={model.run.id} run={model.run} controls={[]} compact />
+              <RunControls key={`controls:${model.run.id}`} run={model.run} controls={[]} compact />
             ))}
-          {model.run && <StopButton key={model.run.id} runId={model.run.id} canStop={model.canStop} />}
+          {model.run && <StopButton key={`stop:${model.run.id}`} runId={model.run.id} canStop={model.canStop} />}
         </div>
       </div>
       <QueuedRunsList
