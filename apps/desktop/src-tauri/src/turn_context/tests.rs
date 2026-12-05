@@ -931,3 +931,125 @@ fn pending_known_secret_blocks_both_global_instructions_and_rules_during_turn_pr
         }
     }
 }
+
+/// 票 173（B13 + B14 + #36 O4）：
+/// 1. 追问 Blob 写失败（如 ENOSPC）时必须回滚 `RunRuleTracker` 预占与 32 KiB 预算，后续追问仍能正常命中规则；
+/// 2. 追问附件跨 Workspace 与选区元数据（`workspace`/`workspaceId`/`lines`）在 `prompt_text` 中完整保留；
+/// 3. `prepare_runtime_context` 携带冲突清单路径时注入 `durio:git-conflict-resolution`。
+#[test]
+fn followup_blob_write_failure_releases_rule_budget_preserves_metadata_and_runtime_context_injects_git_conflicts()
+ {
+    let fx = fx();
+    let repo_b = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(repo_b.path().join("src")).unwrap();
+    let b_source = "line1\nexport const B = 42;\nline3\n";
+    std::fs::write(repo_b.path().join("src/b.ts"), b_source).unwrap();
+    fx.write("src/a.ts", "export const A = 1;\n");
+    fx.write(
+        ".durio/rules/ts.md",
+        "---\npaths:\n  - \"src/**\"\n---\nALWAYS_CHECK_TYPES\n",
+    );
+
+    let siblings = [SiblingWorkspace {
+        id: "ws-b".into(),
+        label: "backend".into(),
+        root: repo_b.path().canonicalize().unwrap(),
+        available: true,
+    }];
+    let target = TargetContext {
+        workspace_id: Some("ws-a"),
+        root: &fx.root,
+        instructions_disabled: false,
+        global_instructions: None,
+        file_overrides: None,
+        siblings: &siblings,
+        known_secrets: None,
+    };
+
+    let init =
+        prepare_in_project(target, "init", &[], &Redactor::new([]), &fx.blobs, None).unwrap();
+    let tracker = init.rules;
+    let att_a = [AttachmentRequest::File {
+        path: "src/a.ts".into(),
+        workspace_id: Some("ws-a".into()),
+    }];
+
+    // 1. B13：Blob 写入命中 ENOSPC 失败时，规则预算与去重预占必须回滚，不能永久泄漏。
+    fx.blobs.fail_puts_with_enospc_for_test(None);
+    let err = prepare_followup_in_project(
+        target,
+        "fu-enospc-1",
+        "trigger enospc",
+        &att_a,
+        &tracker,
+        &Redactor::new([]),
+        &fx.blobs,
+    )
+    .err()
+    .expect("ENOSPC on blob write must fail prepare_followup_in_project");
+    assert!(!err.is_empty());
+    fx.blobs.clear_enospc_for_test();
+
+    let recovered = prepare_followup_in_project(
+        target,
+        "fu-enospc-2",
+        "retry after enospc",
+        &att_a,
+        &tracker,
+        &Redactor::new([]),
+        &fx.blobs,
+    )
+    .unwrap();
+    assert_eq!(
+        recovered.wire_rules.len(),
+        1,
+        "rolled-back rule reservation must allow subsequent follow-up to inject the rule"
+    );
+    assert_eq!(recovered.wire_rules[0].path, ".durio/rules/ts.md");
+
+    // 2. B14：跨 Workspace 选区附件保留 workspace / workspaceId / lines 元数据，且与 Gateway 拼装格式逐字节一致。
+    let cross = prepare_followup_in_project(
+        target,
+        "fu-cross-1",
+        "inspect backend slice",
+        &[AttachmentRequest::Selection {
+            path: "src/b.ts".into(),
+            workspace_id: Some("ws-b".into()),
+            start_line: 2,
+            end_line: 2,
+            text: "export const B = 42;".into(),
+            base: crate::editor::version(b_source.as_bytes()).sha256,
+        }],
+        &tracker,
+        &Redactor::new([]),
+        &fx.blobs,
+    )
+    .unwrap();
+    let prompt_bytes = fx.blobs.get_verified(cross.prompt.id()).unwrap();
+    let prompt_text = String::from_utf8(prompt_bytes).unwrap();
+    assert!(
+        prompt_text.contains(r#"workspace="backend""#),
+        "{prompt_text}"
+    );
+    assert!(
+        prompt_text.contains(r#"workspaceId="ws-b""#),
+        "{prompt_text}"
+    );
+    assert!(prompt_text.contains(r#"lines="2-2""#), "{prompt_text}");
+
+    // 3. #36 O4：排队派发使用的 prepare_runtime_context 在携带 GitConflicts 附件路径时必须注入冲突解决指令。
+    let runtime_ctx = prepare_runtime_context(
+        target,
+        &[git_conflicts::LABEL.to_owned()],
+        &Redactor::new([]),
+        None,
+    );
+    assert!(
+        runtime_ctx
+            .instructions
+            .iter()
+            .any(|i| i.path == "durio:git-conflict-resolution"),
+        "prepare_runtime_context must inject durio:git-conflict-resolution when git conflicts attachment is present: {:?}",
+        runtime_ctx.instructions
+    );
+}

@@ -96,10 +96,17 @@ export function acceptStorageFullSnapshot(
 export function followStorageFull(
   feed: StorageFullFeed,
   onSnapshot: (snapshot: StorageFullSnapshot) => void,
+  onError?: (error: unknown) => void,
 ): () => void {
   let active = true;
   let unlisten: (() => void) | undefined;
   let latestGeneration = -1;
+
+  const reportError = (label: string, error: unknown) => {
+    if (!active) return;
+    if (onError) onError(error);
+    else console.error(`[durio] ${label}：`, error);
+  };
 
   const deliver = (incoming: StorageFullSnapshot) => {
     if (!active) return;
@@ -115,7 +122,7 @@ export function followStorageFull(
       if (!active) stop();
       else unlisten = stop;
     },
-    () => {},
+    (error: unknown) => reportError('订阅磁盘满事件失败', error),
   );
   void subscribed
     .then(
@@ -124,7 +131,7 @@ export function followStorageFull(
     )
     .then(
       (initial) => deliver(initial),
-      () => {},
+      (error: unknown) => reportError('读取磁盘满状态快照失败', error),
     );
 
   return () => {

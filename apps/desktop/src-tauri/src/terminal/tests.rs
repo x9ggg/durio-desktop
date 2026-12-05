@@ -2172,8 +2172,9 @@ async fn stop_and_quit_stop_still_terminate_process_when_stop_write_fails_on_dis
     fx.terminals.close().await;
 }
 
-/// 票 171（P1-1）：`Follow::end` 与 `Follow::settle` 在核心库写入失败时绝不静默吞错或静默释放 `Hold`：
-/// 必须记录问题到 `completion.problems`，并把 `Hold` 保留在 `kept` 中。
+/// 票 171（P1-1 / B15）：经真实 `Terminals::launch_for_run` 与真实 `durio-supervisor` 进程退出／收束链路，
+/// 验证 `end_terminal_instance` 与 `settle_terminal_collection` 写库失败时绝不静默吞错或释放 `Hold`：
+/// 问题必须记入 `terminals.close()` 返回列表，且两个 `Hold` 都必须保留在 `kept` 中。
 #[tokio::test]
 async fn terminal_follow_write_and_settle_failures_never_swallow_errors_or_drop_holds() {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -2185,151 +2186,142 @@ async fn terminal_follow_write_and_settle_failures_never_swallow_errors_or_drop_
         }
     }
 
-    let data = tempfile::tempdir().unwrap();
-    let project = tempfile::tempdir().unwrap();
-    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-    let mut core = CoreStore::open(area.clone()).unwrap().0;
-    let workspace = project.path().canonicalize().unwrap();
-    let workspace_id = core
-        .register_workspace(workspace.to_str().unwrap())
+    let fx = finite_fx().await;
+    let binding = durio_protocol::app::ProviderBinding {
+        agent_provider: "pi-sdk".into(),
+        sdk_package: "@earendil-works/pi-coding-agent".into(),
+        sdk_version: "1.4.0".into(),
+        adapter_version: "0.1.0".into(),
+        service_id: None,
+        model_service: "synthetic".into(),
+        model_id: "fake-model".into(),
+        protocol: "openai-responses".into(),
+        upstream_base_url: "http://127.0.0.1:1/v1".into(),
+        relay_endpoint: "http://127.0.0.1:2/runs/run-terminal-sweep/v1".into(),
+        credential_source: None,
+        model_source: None,
+        parameters: None,
+    };
+    let run_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .accept_run(crate::store::NewRun {
+            run_id: "run-terminal-sweep",
+            workspace_id: &fx.workspace_id,
+            input: "terminal sweep test",
+            binding: &binding,
+        })
         .unwrap()
         .id;
-    let grant = ExecutionGrant {
-        read_write: vec![workspace.to_string_lossy().into_owned()],
-        read_only: vec![],
-        home: String::new(),
-        denied: vec![],
-        mach_services: vec![],
-        listen: vec![],
-    };
-    core.begin_terminal(
-        &NewSession {
-            id: "sess-sweep",
-            workspace_id: &workspace_id,
-            command: "true",
-            pty: false,
-            service_port: None,
-        },
-        &NewInstance {
-            id: "inst-end-fail",
-            session_id: "sess-sweep",
-            grant: &grant,
-            access: &[],
-            run_id: None,
-        },
-    )
-    .unwrap();
-    core.add_terminal_instance(&NewInstance {
-        id: "inst-settle-fail",
-        session_id: "sess-sweep",
-        grant: &grant,
-        access: &[],
-        run_id: None,
-    })
-    .unwrap();
-    core.end_terminal_instance(
-        "inst-settle-fail",
-        &TerminalEnd::Exited(Some(ExecExit::Code { code: 0 })),
-        Some(&ProcessCollection::Pending {
-            running: vec![],
-            detail: "pending".into(),
-        }),
-    )
-    .unwrap();
-    core.inject_failure_for_test(
+
+    let gate_file = fx.workspace.join("go-end");
+    let prepared_end = fx
+        .terminals
+        .prepare(&fx.workspace_id, "inst-end-fail")
+        .unwrap();
+    let sup_end = Arc::new(fx.hub.spawn("run-terminal-sweep-end").await.unwrap());
+    let dropped_end = Arc::new(AtomicBool::new(false));
+    let port_end = free_port();
+    let _sess_end = fx
+        .terminals
+        .launch_for_run(
+            "inst-end-fail",
+            RunService {
+                run_id: run_id.clone(),
+                workspace_id: fx.workspace_id.clone(),
+                root: prepared_end.root,
+                command: "while [ ! -f go-end ]; do sleep 0.05; done; exit 0".into(),
+                port: port_end,
+                authorized: prepared_end.authorized,
+                access: prepared_end.access,
+                hold: Box::new(DropProbe(dropped_end.clone())),
+            },
+            sup_end,
+        )
+        .unwrap();
+
+    // 2. 启动第二个真实进程：组长立即退出并把有限子进程（0.8 秒后自行退出）留在同一会话新进程组，
+    // 真实触发 `Pending` → 后台 `settle` → `settle_terminal_collection` 写库路径。
+    let gate_settle = fx.workspace.join("go-settle");
+    let prepared_settle = fx
+        .terminals
+        .prepare(&fx.workspace_id, "inst-settle-fail")
+        .unwrap();
+    let sup_settle = Arc::new(fx.hub.spawn("run-terminal-sweep-settle").await.unwrap());
+    let dropped_settle = Arc::new(AtomicBool::new(false));
+    let port_settle = free_port();
+    let _sess_settle = fx
+        .terminals
+        .launch_for_run(
+            "inst-settle-fail",
+            RunService {
+                run_id,
+                workspace_id: fx.workspace_id.clone(),
+                root: prepared_settle.root,
+                command: "/usr/bin/perl -e 'while (!-f \"go-settle\") { select(undef,undef,undef,0.05); } my $p=fork(); die unless defined($p); if (!$p) { setpgrp(0,0); open STDIN, \"<\", \"/dev/null\"; open STDOUT, \">\", \"/dev/null\"; open STDERR, \">\", \"/dev/null\"; select(undef,undef,undef,0.6); exit 0; } exit 0;'".into(),
+                port: port_settle,
+                authorized: prepared_settle.authorized,
+                access: prepared_settle.access,
+                hold: Box::new(DropProbe(dropped_settle.clone())),
+            },
+            sup_settle,
+        )
+        .unwrap();
+
+    fx.store.lock().unwrap().inject_failure_for_test(
         "CREATE TRIGGER fail_end_instance BEFORE UPDATE OF ended_at ON terminal_instance
          WHEN NEW.id = 'inst-end-fail'
          BEGIN SELECT RAISE(ABORT, 'injected end_terminal_instance failure'); END;
          CREATE TRIGGER fail_settle_instance BEFORE UPDATE OF collection ON terminal_instance
-         WHEN NEW.id = 'inst-settle-fail'
+         WHEN NEW.id = 'inst-settle-fail' AND json_extract(NEW.collection, '$.state') != 'pending'
          BEGIN SELECT RAISE(ABORT, 'injected settle_terminal_collection failure'); END;",
     );
-    let store = Arc::new(Mutex::new(core));
-    let completion = Arc::new(Mutex::new(Completion::default()));
-    let kept: Kept = Arc::default();
 
-    // 1. Follow::end 写库失败：问题入 completion，hold 留驻 kept 而不释放。
-    let dropped_end = Arc::new(AtomicBool::new(false));
-    let follow_end = Follow {
-        store: store.clone(),
-        outputs: Arc::default(),
-        notify: Arc::new(|_| {}),
-        session_id: "sess-sweep".into(),
-        instance_id: "inst-end-fail".into(),
-        run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&workspace, None),
-        is_background_job: Arc::new(AtomicBool::new(false)),
-        service: None,
-        hold: Mutex::new(Some(Box::new(DropProbe(dropped_end.clone())))),
-        kept: kept.clone(),
-        settling: Arc::default(),
-        watch_exit: None,
-        completion: completion.clone(),
-    };
-    follow_end.end(ExecOutcome::Finished {
-        exit: Some(ExecExit::Code { code: 0 }),
-        output: String::new(),
-        collection: ProcessCollection::Collected { forced: false },
-        process: None,
-    });
-    assert!(
-        !dropped_end.load(Ordering::SeqCst),
-        "hold must be retained when end_terminal_instance fails"
-    );
-    assert!(
-        unpoisoned(&completion)
-            .problems
-            .iter()
-            .any(|p| p.contains("injected end_terminal_instance failure")),
-        "end failure must be recorded in completion.problems"
-    );
+    // 放行两个真实子进程，等待真实监督器收束与写库触发器命中。
+    std::fs::write(&gate_file, "go\n").unwrap();
+    std::fs::write(&gate_settle, "go\n").unwrap();
 
-    // 2. Follow::settle 写库失败：问题入 completion，hold 留驻 kept 而不释放。
-    let dropped_settle = Arc::new(AtomicBool::new(false));
-    let follow_settle = Follow {
-        store,
-        outputs: Arc::default(),
-        notify: Arc::new(|_| {}),
-        session_id: "sess-sweep".into(),
-        instance_id: "inst-settle-fail".into(),
-        run_id: None,
-        workspace_scope: crate::write_lease::WriteScope::new(&workspace, None),
-        is_background_job: Arc::new(AtomicBool::new(false)),
-        service: None,
-        hold: Mutex::default(),
-        kept: kept.clone(),
-        settling: Arc::default(),
-        watch_exit: None,
-        completion: completion.clone(),
-    };
-    // 选一个已不存在的进程组号（u32::MAX / 2 附近不存在的组），立即通过 settled() 并尝试写库。
-    follow_settle.settle(
-        999_999,
-        false,
-        Some(Box::new(DropProbe(dropped_settle.clone()))),
-        None,
-        false,
-    );
-    for _ in 0..100 {
-        if unpoisoned(&completion)
-            .problems
-            .iter()
-            .any(|p| p.contains("injected settle_terminal_collection failure"))
-        {
+    for _ in 0..200 {
+        let (has_end, has_settle) = {
+            let guard = unpoisoned(&fx.terminals.completion);
+            (
+                guard
+                    .problems
+                    .iter()
+                    .any(|p| p.contains("injected end_terminal_instance failure")),
+                guard
+                    .problems
+                    .iter()
+                    .any(|p| p.contains("injected settle_terminal_collection failure")),
+            )
+        };
+        if has_end && has_settle {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        tokio::time::sleep(Duration::from_millis(25)).await;
     }
+
+    let problems = fx.terminals.close().await;
     assert!(
-        unpoisoned(&completion)
-            .problems
+        problems
+            .iter()
+            .any(|p| p.contains("injected end_terminal_instance failure")),
+        "real-supervisor end_terminal_instance failure must surface in close() problems: {problems:?}"
+    );
+    assert!(
+        problems
             .iter()
             .any(|p| p.contains("injected settle_terminal_collection failure")),
-        "settle failure must be recorded in completion.problems"
+        "real-supervisor settle_terminal_collection failure must surface in close() problems: {problems:?}"
+    );
+    assert!(
+        !dropped_end.load(Ordering::SeqCst),
+        "hold must be retained when end_terminal_instance fails via real supervisor exit"
     );
     assert!(
         !dropped_settle.load(Ordering::SeqCst),
-        "hold must be retained when settle_terminal_collection fails"
+        "hold must be retained when settle_terminal_collection fails via real supervisor settle"
     );
-    assert_eq!(unpoisoned(&kept).len(), 2);
+    assert_eq!(unpoisoned(&fx.terminals.kept).len(), 2);
 }

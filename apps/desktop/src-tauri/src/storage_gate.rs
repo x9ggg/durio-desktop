@@ -335,22 +335,6 @@ impl StorageFullGate {
         kind
     }
 
-    /// 观测核心库 SQLite 错误（目标卷为应用数据区）：命中 `DiskFull` 时自动触发 `StorageFullGate`。
-    pub fn observe_sqlite_error(
-        &self,
-        conn: Option<&rusqlite::Connection>,
-        err: &rusqlite::Error,
-        context: &str,
-    ) -> StorageErrorKind {
-        self.observe_sqlite_error_on(
-            conn,
-            err,
-            self.area.root(),
-            StorageVolumeRole::AppData,
-            context,
-        )
-    }
-
     /// 观测面向指定目标卷的 SQLite 错误（例如 `VACUUM INTO` 写往外部备份目标卷）。
     pub fn observe_sqlite_error_on(
         &self,
@@ -361,6 +345,34 @@ impl StorageFullGate {
         context: &str,
     ) -> StorageErrorKind {
         let os_errno = conn.and_then(sqlite_system_errno);
+        self.observe_sqlite_error_on_with_os(os_errno, err, path, role, context)
+    }
+
+    /// 结合在回滚／释放前捕获的 `sqlite3_system_errno` 观测核心库 SQLite 错误（票 171）。
+    pub fn observe_sqlite_error_with_os(
+        &self,
+        os_errno: Option<i32>,
+        err: &rusqlite::Error,
+        context: &str,
+    ) -> StorageErrorKind {
+        self.observe_sqlite_error_on_with_os(
+            os_errno,
+            err,
+            self.area.root(),
+            StorageVolumeRole::AppData,
+            context,
+        )
+    }
+
+    /// 结合已捕获的 `sqlite3_system_errno` 观测面向指定目标卷的 SQLite 错误。
+    pub fn observe_sqlite_error_on_with_os(
+        &self,
+        os_errno: Option<i32>,
+        err: &rusqlite::Error,
+        path: &Path,
+        role: StorageVolumeRole,
+        context: &str,
+    ) -> StorageErrorKind {
         let kind = classify_sqlite_error_with_os(err, os_errno);
         if kind == StorageErrorKind::DiskFull {
             let source =

@@ -770,3 +770,225 @@ async fn quit_panel_freezes_queue_lists_queued_separately_and_cancels_on_confirm
     host.shutdown().await;
     drop(upstream);
 }
+
+/// 票 173（B1 + B2 + B9）：
+/// 1. B1-a：`prepare_claimed_dispatch` 失败（例如目录 A 已移除）绝不无限自旋 `drive()`，本轮跳过并调度无关目录 B 完成；
+/// 2. B1-b：`advance_claim_to_starting` 后 `dispatch_starting_queue_item` 失败绝不将排队项永久卡死在 `'starting'`；
+/// 3. B2：`cancel_queued_for_quit` 在 `'starting'` 窗口（含盘满写库失败）仍记录 `stop_after_dispatch`，立即停止新派发 Run；
+/// 4. B9：`execution_occupancy()` 跨全部项目权威返回全局并发占用（含 `WriteState::None` 暂停释槽回收）。
+#[tokio::test]
+async fn prepare_failure_skips_without_spinning_starting_failure_reverts_quit_stops_starting_and_occupancy_is_global()
+ {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    // ── (1) B1-a + B9：目录 A prepare 失败不自旋、跳过到目录 B，且 execution_occupancy 权威跨项目计槽 ──
+    {
+        let fx = fx().await;
+        let (_dir_b, ws_b) = add_extra_workspace(&fx).await;
+        // 再注册第二个独立项目的 Workspace，验证 execution_occupancy 跨全部项目统计。
+        let proj2_dir = tempfile::tempdir().unwrap();
+        std::fs::write(proj2_dir.path().join("durio-marker.txt"), "P2\n").unwrap();
+        let ws_proj2 = fx
+            .store
+            .lock()
+            .unwrap()
+            .register_workspace(proj2_dir.path().canonicalize().unwrap().to_str().unwrap())
+            .unwrap()
+            .id;
+
+        fx.manager.set_max_concurrent_runs(1).unwrap();
+        let active = fx.start("durio-fake:text-held");
+        wait_upstream_count(&fx, 1).await;
+        let occ_running = fx.manager.execution_occupancy().unwrap();
+        assert_eq!(occ_running.active, 1);
+        assert_eq!(occ_running.max, 1);
+
+        // 排队项 A（即将移除其目录使 prepare_claimed_dispatch 失败）与排队项 B（跨项目健康目录）。
+        let RunAcceptance::Queued {
+            queue_item: q_a, ..
+        } = fx
+            .manager
+            .start_run(&new_turn(&ws_b, "durio-fake:reply-only", &key()))
+            .unwrap()
+        else {
+            panic!("expected q_a queued");
+        };
+        let RunAcceptance::Queued {
+            queue_item: q_b, ..
+        } = fx
+            .manager
+            .start_run(&new_turn(&ws_proj2, "durio-fake:reply-only", &key()))
+            .unwrap()
+        else {
+            panic!("expected q_b queued");
+        };
+
+        // 移除 ws_b 目录使 q_a 的 prepare_claimed_dispatch 必然失败，再放行 active。
+        fx.store.lock().unwrap().inject_failure_for_test(&format!(
+            "UPDATE workspace SET removed_at = 1 WHERE id = '{ws_b}';"
+        ));
+        fx.upstream.release().await;
+        fx.finished(&active.id).await;
+
+        // 目录 B 必须在有限时间内被调度完成（证明 drive() 未在 q_a 上无限自旋）。
+        let run_b_id = wait_queue_dispatched(&fx, &q_b.id).await;
+        assert_eq!(
+            fx.finished(&run_b_id).await.run.status,
+            RunStatus::Completed
+        );
+        // q_a 退回 queued 且携带更新后的原因（绝不残留 claiming/starting）。
+        let q_a_after = fx
+            .store
+            .lock()
+            .unwrap()
+            .queue_item(&q_a.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(q_a_after.state, QueueItemState::Queued);
+        assert!(
+            q_a_after
+                .wait_reason
+                .as_deref()
+                .is_some_and(|r| !r.is_empty()),
+            "reverted queue item must preserve diagnostic wait_reason: {q_a_after:?}"
+        );
+        fx.manager.cancel_queued_run(&q_a.id).unwrap();
+
+        // 验证 B9 跨项目全局占用 + WriteState::None 暂停释槽回收。
+        fx.manager.set_max_concurrent_runs(2).unwrap();
+        let reqs_before_b9 = fx.upstream.captured().await.len();
+        let r_p1 = fx.start("durio-fake:model-held");
+        let RunAcceptance::Accepted { run: r_p2, .. } = fx
+            .manager
+            .start_run(&new_turn(&ws_proj2, "durio-fake:shell-slow", &key()))
+            .unwrap()
+        else {
+            panic!("expected cross-project run accepted within cap=2");
+        };
+        wait_upstream_count(&fx, reqs_before_b9 + 2).await;
+        let occ_two = fx.manager.execution_occupancy().unwrap();
+        assert_eq!(occ_two.active, 2, "must count both projects globally");
+        assert_eq!(occ_two.max, 2);
+
+        // r_p1（从未拿过 WriteLease，WriteState::None）暂停到达边界后，全局占用立即回落到 1/2（r_p2 仍在执行）。
+        let p1 = super::pause::pausing(fx.pause(&r_p1.id));
+        while fx.upstream.release().await == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        fx.until_paused(&r_p1.id).await;
+        let occ_after_pause = fx.manager.execution_occupancy().unwrap();
+        assert_eq!(
+            occ_after_pause.active, 1,
+            "WriteState::None paused Run must recycle its global concurrency slot"
+        );
+        fx.manager.stop_run(&r_p1.id).unwrap();
+        let _ = p1;
+        fx.manager.stop_run(&r_p2.id).unwrap();
+        fx.finished(&r_p1.id).await;
+        fx.finished(&r_p2.id).await;
+        fx.shutdown().await;
+    }
+
+    // ── (2) B1-b：advance_claim_to_starting 之后 dispatch_starting_queue_item 写库失败不卡死在 'starting' ──
+    {
+        let fx = fx().await;
+        let (_dir_b, ws_b) = add_extra_workspace(&fx).await;
+        fx.manager.set_max_concurrent_runs(1).unwrap();
+        let active = fx.start("durio-fake:text-held");
+        wait_upstream_count(&fx, 1).await;
+
+        let RunAcceptance::Queued { queue_item: q, .. } = fx
+            .manager
+            .start_run(&new_turn(&ws_b, "durio-fake:reply-only", &key()))
+            .unwrap()
+        else {
+            panic!("expected queued");
+        };
+
+        // 注入仅拦截 `INSERT INTO run` 的触发器，使 advance_claim_to_starting 成功后 dispatch_starting_queue_item 失败。
+        fx.store.lock().unwrap().inject_failure_for_test(
+            "CREATE TRIGGER fail_dispatch_run_insert BEFORE INSERT ON run
+             BEGIN SELECT RAISE(ABORT, 'injected starting dispatch failure'); END;",
+        );
+        fx.upstream.release().await;
+        fx.finished(&active.id).await;
+
+        // 等调度器尝试认领并因失败安全回退回 queued（绝不残留 'starting'）。
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let after_fail = fx.store.lock().unwrap().queue_item(&q.id).unwrap().unwrap();
+        assert_eq!(
+            after_fail.state,
+            QueueItemState::Queued,
+            "failed dispatch_starting_queue_item must revert 'starting' -> 'queued' instead of stranding: {after_fail:?}"
+        );
+        assert!(after_fail.run_id.is_none());
+
+        // 撤掉触发器并唤醒调度器：该排队项立即重新认领、派发并完成。
+        fx.store
+            .lock()
+            .unwrap()
+            .inject_failure_for_test("DROP TRIGGER fail_dispatch_run_insert;");
+        fx.manager.wake_queue_scheduler();
+        let dispatched_run = wait_queue_dispatched(&fx, &q.id).await;
+        assert_eq!(
+            fx.finished(&dispatched_run).await.run.status,
+            RunStatus::Completed
+        );
+        fx.shutdown().await;
+    }
+
+    // ── (3) B2：quit 在 'starting' 窗口且 DB 取消写失败（模拟盘满）时，必须记录 stop_after_dispatch 并立即停新 Run ──
+    {
+        let fx = fx().await;
+        let (_dir_b, ws_b) = add_extra_workspace(&fx).await;
+        fx.manager.set_max_concurrent_runs(1).unwrap();
+        let active = fx.start("durio-fake:text-held");
+        wait_upstream_count(&fx, 1).await;
+
+        let RunAcceptance::Queued { queue_item: q, .. } = fx
+            .manager
+            .start_run(&new_turn(&ws_b, "durio-fake:shell-slow", &key()))
+            .unwrap()
+        else {
+            panic!("expected queued");
+        };
+
+        let fired = Arc::new(AtomicBool::new(false));
+        let fired_clone = fired.clone();
+        let manager_clone = fx.manager.clone();
+        let store_clone = fx.store.clone();
+        let q_target = q.id.clone();
+        let _ = fx.manager.queue_starting_seam.set(Box::new(move |id| {
+            if id == q_target && !fired_clone.swap(true, Ordering::SeqCst) {
+                // 模拟退出瞬间磁盘已满导致 run_queue 取消写库失败：仍必须记录 stop_after_dispatch！
+                store_clone.lock().unwrap().inject_failure_for_test(
+                    "CREATE TRIGGER fail_quit_cancel_queue BEFORE UPDATE OF state ON run_queue
+                     WHEN NEW.state = 'cancelled'
+                     BEGIN SELECT RAISE(ABORT, 'simulated disk full on quit cancel'); END;",
+                );
+                let _ = manager_clone.cancel_queued_for_quit("应用正在退出");
+                store_clone
+                    .lock()
+                    .unwrap()
+                    .inject_failure_for_test("DROP TRIGGER fail_quit_cancel_queue;");
+            }
+        }));
+
+        fx.upstream.release().await;
+        fx.finished(&active.id).await;
+
+        let run_id = wait_queue_dispatched(&fx, &q.id).await;
+        assert!(
+            fired.load(Ordering::SeqCst),
+            "starting seam must have fired"
+        );
+        let detail = fx.finished(&run_id).await;
+        assert_ne!(
+            detail.run.status,
+            RunStatus::Completed,
+            "Run dispatched during quit's starting window MUST be immediately stopped even if queue cancel DB write failed: {:?}",
+            detail.run
+        );
+        fx.shutdown().await;
+    }
+}

@@ -2,6 +2,7 @@
 // 经宿主中继的完整链路在宿主的端到端测试中验证。
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -11,6 +12,7 @@ import { startFakeModel } from '../../../scripts/fake-upstream/fake-model.mjs';
 import { askHost, waiterKey, type ToolWaiters } from '../src/hostCall.ts';
 import {
   PI_SDK_PACKAGE,
+  composeFollowUpPrompt,
   createPiRuns,
   hostShell,
   outcomeOf,
@@ -1332,6 +1334,497 @@ test('followUpAdopted blocks next model request until host ACKs it, and missing 
       eventsOf(unsupFrames).some((e) => e.type === 'followUpUnsupported' && e.followupId === 'fu-unsup-1'),
       'missing session.followUp must emit followUpUnsupported',
     );
+  } finally {
+    await fake.close();
+    await host.close();
+  }
+});
+
+test('composeFollowUpPrompt preserves workspace, workspaceId, line range, and escapes quotes consistently with Rust', () => {
+  const composed = composeFollowUpPrompt({
+    input: 'inspect this slice',
+    rules: [{ path: '.durio/rules/"ts".md', triggerPath: 'src/a.ts', content: 'STRICT_RULE' }],
+    attachments: [
+      {
+        path: 'src/a.ts',
+        content: 'const a = 1;',
+        sha256: 'b'.repeat(64),
+        workspaceId: 'ws-2',
+        workspaceLabel: 'repo-"beta"',
+        startLine: 10,
+        endLine: 25,
+      },
+      {
+        path: 'src/only-start.ts',
+        content: 'const b = 2;',
+        sha256: 'c'.repeat(64),
+        startLine: 7,
+      },
+    ],
+  });
+  assert.equal(
+    composed,
+    [
+      '<durio-rule path=".durio/rules/&quot;ts&quot;.md" trigger="src/a.ts">\nSTRICT_RULE\n</durio-rule>',
+      `<durio-attachment workspace="repo-&quot;beta&quot;" workspaceId="ws-2" path="src/a.ts" lines="10-25" sha256="${'b'.repeat(64)}">\nconst a = 1;\n</durio-attachment>`,
+      `<durio-attachment path="src/only-start.ts" startLine="7" sha256="${'c'.repeat(64)}">\nconst b = 2;\n</durio-attachment>`,
+      'inspect this slice',
+    ].join('\n\n'),
+  );
+});
+
+test('multi-tool assistant turn blocks every stale pre-pause tool call with replanNote and allows fresh next-turn calls', async () => {
+  const capturedBodies: string[] = [];
+  const sse = (events: unknown[]) =>
+    events.map((e) => `event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks).toString('utf8');
+      capturedBodies.push(body);
+      const turn = capturedBodies.length;
+      res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
+      if (turn === 1) {
+        const fc1 = {
+          type: 'function_call',
+          id: 'fc_multi_1',
+          call_id: 'call_multi_1',
+          name: 'bash',
+          arguments: JSON.stringify({ command: 'echo stale-1' }),
+        };
+        const fc2 = {
+          type: 'function_call',
+          id: 'fc_multi_2',
+          call_id: 'call_multi_2',
+          name: 'bash',
+          arguments: JSON.stringify({ command: 'echo stale-2' }),
+        };
+        res.end(
+          sse([
+            { type: 'response.created', response: { id: 'resp_1', status: 'in_progress' } },
+            { type: 'response.output_item.added', output_index: 0, item: { ...fc1, arguments: '' } },
+            { type: 'response.function_call_arguments.delta', item_id: fc1.id, output_index: 0, delta: fc1.arguments },
+            { type: 'response.output_item.done', output_index: 0, item: fc1 },
+            { type: 'response.output_item.added', output_index: 1, item: { ...fc2, arguments: '' } },
+            { type: 'response.function_call_arguments.delta', item_id: fc2.id, output_index: 1, delta: fc2.arguments },
+            { type: 'response.output_item.done', output_index: 1, item: fc2 },
+            { type: 'response.completed', response: { id: 'resp_1', status: 'completed', output: [fc1, fc2] } },
+          ]),
+        );
+      } else if (turn === 2) {
+        const fc3 = {
+          type: 'function_call',
+          id: 'fc_fresh_3',
+          call_id: 'call_fresh_3',
+          name: 'bash',
+          arguments: JSON.stringify({ command: 'echo fresh-3' }),
+        };
+        res.end(
+          sse([
+            { type: 'response.created', response: { id: 'resp_2', status: 'in_progress' } },
+            { type: 'response.output_item.added', output_index: 0, item: { ...fc3, arguments: '' } },
+            { type: 'response.function_call_arguments.delta', item_id: fc3.id, output_index: 0, delta: fc3.arguments },
+            { type: 'response.output_item.done', output_index: 0, item: fc3 },
+            { type: 'response.completed', response: { id: 'resp_2', status: 'completed', output: [fc3] } },
+          ]),
+        );
+      } else {
+        const msg = {
+          type: 'message',
+          id: 'msg_3',
+          role: 'assistant',
+          content: [{ type: 'output_text', text: 'REPLAN_MULTI_DONE' }],
+        };
+        res.end(
+          sse([
+            { type: 'response.created', response: { id: 'resp_3', status: 'in_progress' } },
+            { type: 'response.output_item.added', output_index: 0, item: { ...msg, content: [] } },
+            {
+              type: 'response.output_text.delta',
+              item_id: msg.id,
+              output_index: 0,
+              content_index: 0,
+              delta: 'REPLAN_MULTI_DONE',
+            },
+            { type: 'response.output_item.done', output_index: 0, item: msg },
+            { type: 'response.completed', response: { id: 'resp_3', status: 'completed', output: [msg] } },
+          ]),
+        );
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+  const host = await startOutputHost();
+  try {
+    const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+    const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+    dirs.push(workspaceRoot, providerStateDir);
+    const frames: GatewayFrame[] = [];
+    const runs = createPiRuns({
+      host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+      createSessionImpl: async (options) => {
+        const res = await createAgentSession(options);
+        let pausedOnce = false;
+        res.session.subscribe((ev) => {
+          if (ev.type === 'message_update' && !pausedOnce) {
+            pausedOnce = true;
+            runs.handle({ type: 'pauseRun', runId: 'run-multi-replan', pauseId: 'p-multi', epoch: 1 }, send);
+          }
+        });
+        return res;
+      },
+    });
+    const send = (frame: GatewayFrame) => {
+      frames.push(frame);
+      if (frame.type !== 'runEvent') return;
+      runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+      if (frame.event.type === 'toolExecRequested') {
+        const callId = frame.event.callId;
+        setImmediate(() =>
+          runs.handle(
+            {
+              type: 'toolExecFinished',
+              runId: frame.runId,
+              callId,
+              result: { kind: 'exited', exitCode: 0, output: host.put('FRESH_OK\n') },
+            },
+            send,
+          ),
+        );
+      }
+    };
+
+    runs.handle(
+      {
+        type: 'startRun',
+        runId: 'run-multi-replan',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'propose two tools',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      send,
+    );
+
+    for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    assert.ok(eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'));
+    runs.handle(
+      {
+        type: 'resumeRun',
+        runId: 'run-multi-replan',
+        pauseId: 'p-multi',
+        nextEpoch: 2,
+        replanNote: 'SYNTHETIC_MULTI_TOOL_DRIFT',
+      },
+      send,
+    );
+    await runs.idle();
+
+    const requested = eventsOf(frames)
+      .filter((e) => e.type === 'toolExecRequested')
+      .map((e) => e.modelCallId);
+    assert.deepEqual(
+      requested,
+      ['call_fresh_3'],
+      'BOTH stale pre-pause tool calls (tc1 & tc2) must be blocked while fresh Turn 2 tc3 runs',
+    );
+    assert.equal(capturedBodies.length, 3);
+    const secondReq = JSON.parse(capturedBodies[1]!) as {
+      input: Array<{ type?: string; call_id?: string; output?: string }>;
+    };
+    const blockedOutputs = secondReq.input.filter((item) => item.type === 'function_call_output');
+    assert.deepEqual(
+      blockedOutputs.map((item) => [item.call_id, String(item.output).includes('SYNTHETIC_MULTI_TOOL_DRIFT')]),
+      [
+        ['call_multi_1', true],
+        ['call_multi_2', true],
+      ],
+      'both tc1 and tc2 must receive the replanNote block reason',
+    );
+    assert.deepEqual(eventsOf(frames).at(-1), {
+      type: 'finished',
+      outcome: { kind: 'completed', text: 'REPLAN_MULTI_DONE' },
+    });
+  } finally {
+    await host.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('followUp vs pause handles stale pauseRun and both post-finishTurn race orders without unconsumed or duplicate sends', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  try {
+    const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+    const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+    dirs.push(workspaceRoot, providerStateDir);
+
+    // 1. Stale pauseRun (epoch < activeEpoch) MUST NOT call holdForPause / clearQueue.
+    {
+      const frames: GatewayFrame[] = [];
+      const reqStart = fake.state.requests.length;
+      const runs = createPiRuns({ host: { socketPath: host.socketPath, instanceId: 'gateway-1' } });
+      const send = (frame: GatewayFrame) => {
+        frames.push(frame);
+        if (frame.type === 'runEvent')
+          runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+      };
+      runs.handle(
+        {
+          type: 'startRun',
+          runId: 'run-stale-pause',
+          provider: 'pi-sdk',
+          workspaceRoot,
+          providerStateDir,
+          input: 'durio-fake:text-held',
+          context: NO_CONTEXT,
+          model: {
+            id: 'fake-model',
+            api: 'openai-responses',
+            baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+            relayToken: KEY,
+            limits: LIMITS,
+          },
+          toolOutputToken: OUTPUT_TOKEN,
+        },
+        send,
+      );
+      for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      // Advance activeEpoch to 2 via pause(1) + resume(2), then send a stale pause(1).
+      runs.handle({ type: 'pauseRun', runId: 'run-stale-pause', pauseId: 'p-old', epoch: 1 }, send);
+      runs.handle({ type: 'resumeRun', runId: 'run-stale-pause', pauseId: 'p-old', nextEpoch: 2 }, send);
+      runs.handle(
+        {
+          type: 'followUp',
+          runId: 'run-stale-pause',
+          followupId: 'fu-stale-check',
+          turnId: 'turn-stale-check',
+          input: 'STALE_PAUSE_MUST_NOT_CLEAR',
+          attachments: [],
+          rules: [],
+        },
+        send,
+      );
+      runs.handle({ type: 'pauseRun', runId: 'run-stale-pause', pauseId: 'p-stale', epoch: 1 }, send);
+      await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+      await runs.idle();
+
+      const evs = eventsOf(frames);
+      assert.equal(
+        evs.some((e) => e.type === 'pausedAtBoundary'),
+        false,
+        'stale pauseRun must be ignored',
+      );
+      assert.deepEqual(
+        evs.filter((e) => e.type === 'followUpAdopted').map((e) => e.followupId),
+        ['fu-stale-check'],
+      );
+      assert.equal(fake.state.requests.length - reqStart, 2);
+    }
+
+    // 2. Post-finishTurn Race Order 1: pauseRun lands after finishTurn returned (queued in Pi SDK) and BEFORE getFollowUpMessages().
+    //    Triggered deterministically inside session.subscribe('turn_end').
+    {
+      const frames: GatewayFrame[] = [];
+      const reqStart = fake.state.requests.length;
+      const runs = createPiRuns({
+        host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+        createSessionImpl: async (options) => {
+          const res = await createAgentSession(options);
+          let fired = false;
+          res.session.subscribe((ev) => {
+            if (ev.type === 'turn_end' && !fired) {
+              fired = true;
+              runs.handle({ type: 'pauseRun', runId: 'run-order1', pauseId: 'p-order1', epoch: 1 }, send);
+            }
+          });
+          return res;
+        },
+      });
+      const send = (frame: GatewayFrame) => {
+        frames.push(frame);
+        if (frame.type === 'runEvent')
+          runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+      };
+      runs.handle(
+        {
+          type: 'startRun',
+          runId: 'run-order1',
+          provider: 'pi-sdk',
+          workspaceRoot,
+          providerStateDir,
+          input: 'durio-fake:text-held',
+          context: NO_CONTEXT,
+          model: {
+            id: 'fake-model',
+            api: 'openai-responses',
+            baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+            relayToken: KEY,
+            limits: LIMITS,
+          },
+          toolOutputToken: OUTPUT_TOKEN,
+        },
+        send,
+      );
+      for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      runs.handle(
+        {
+          type: 'followUp',
+          runId: 'run-order1',
+          followupId: 'fu-order1',
+          turnId: 'turn-order1',
+          input: 'ORDER1_FOLLOWUP_RESUMED',
+          attachments: [],
+          rules: [],
+        },
+        send,
+      );
+      await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+
+      for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'); i++) {
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      assert.ok(
+        eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'),
+        'Order 1 must park at pause boundary',
+      );
+      assert.equal(
+        eventsOf(frames).some((e) => e.type === 'followUpUnconsumed' || e.type === 'finished'),
+        false,
+        'Order 1 must NOT exit with followUpUnconsumed while paused',
+      );
+      assert.equal(fake.state.requests.length - reqStart, 1, 'no 2nd request while parked at boundary');
+
+      runs.handle({ type: 'resumeRun', runId: 'run-order1', pauseId: 'p-order1', nextEpoch: 2 }, send);
+      await runs.idle();
+
+      const evs = eventsOf(frames);
+      assert.deepEqual(
+        evs.filter((e) => e.type === 'followUpAdopted').map((e) => e.followupId),
+        ['fu-order1'],
+      );
+      assert.equal(
+        evs.some((e) => e.type === 'followUpUnconsumed'),
+        false,
+      );
+      const sent = fake.state.requests.slice(reqStart);
+      assert.equal(sent.length, 2, 'Order 1 sends follow-up exactly once after resume');
+      assert.match(sent[1]!.body, /ORDER1_FOLLOWUP_RESUMED/);
+    }
+
+    // 3. Post-finishTurn Race Order 2: pauseRun lands AFTER getFollowUpMessages() popped agent.followUpQueue and BEFORE message_start.
+    //    In Pi SDK 1.4.0 agent-loop.js, L197 drains followUpQueue and L118 emits the next `turn_start` strictly BEFORE L122 `message_start`.
+    {
+      const frames: GatewayFrame[] = [];
+      const reqStart = fake.state.requests.length;
+      const runs = createPiRuns({
+        host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+        createSessionImpl: async (options) => {
+          const res = await createAgentSession(options);
+          let turnStarts = 0;
+          res.session.subscribe((ev) => {
+            if (ev.type === 'turn_start') {
+              turnStarts += 1;
+              if (turnStarts === 2) {
+                runs.handle({ type: 'pauseRun', runId: 'run-order2', pauseId: 'p-order2', epoch: 1 }, send);
+              }
+            }
+          });
+          return res;
+        },
+      });
+      const send = (frame: GatewayFrame) => {
+        frames.push(frame);
+        if (frame.type === 'runEvent')
+          runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+      };
+      runs.handle(
+        {
+          type: 'startRun',
+          runId: 'run-order2',
+          provider: 'pi-sdk',
+          workspaceRoot,
+          providerStateDir,
+          input: 'durio-fake:text-held',
+          context: NO_CONTEXT,
+          model: {
+            id: 'fake-model',
+            api: 'openai-responses',
+            baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+            relayToken: KEY,
+            limits: LIMITS,
+          },
+          toolOutputToken: OUTPUT_TOKEN,
+        },
+        send,
+      );
+      for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      runs.handle(
+        {
+          type: 'followUp',
+          runId: 'run-order2',
+          followupId: 'fu-order2',
+          turnId: 'turn-order2',
+          input: 'ORDER2_NO_DOUBLE_SEND',
+          attachments: [],
+          rules: [],
+        },
+        send,
+      );
+      await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+
+      for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'); i++) {
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      assert.ok(
+        eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'),
+        'Order 2 must park at prepareRequest boundary',
+      );
+      assert.deepEqual(
+        eventsOf(frames)
+          .filter((e) => e.type === 'followUpAdopted')
+          .map((e) => e.followupId),
+        ['fu-order2'],
+        'Order 2 must still emit followUpAdopted when message_start runs for the already-popped item',
+      );
+      assert.equal(fake.state.requests.length - reqStart, 1, '2nd model request must wait for resumeRun');
+
+      runs.handle({ type: 'resumeRun', runId: 'run-order2', pauseId: 'p-order2', nextEpoch: 2 }, send);
+      await runs.idle();
+
+      const evs = eventsOf(frames);
+      assert.deepEqual(
+        evs.filter((e) => e.type === 'followUpAdopted').map((e) => e.followupId),
+        ['fu-order2'],
+        'Order 2 must adopt fu-order2 exactly ONCE (never re-queued or double-adopted)',
+      );
+      assert.equal(
+        evs.some((e) => e.type === 'followUpUnconsumed'),
+        false,
+      );
+      const sent = fake.state.requests.slice(reqStart);
+      assert.equal(sent.length, 2, 'Order 2 must send follow-up exactly ONCE (zero duplicate prompt)');
+      assert.match(sent[1]!.body, /ORDER2_NO_DOUBLE_SEND/);
+    }
   } finally {
     await fake.close();
     await host.close();

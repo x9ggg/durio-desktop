@@ -2312,6 +2312,17 @@ pub struct ExecutionSettings {
     pub max_concurrent_runs: u8,
 }
 
+/// 应用全局并发槽位占用快照（票 173）：单源取自宿主协调锁 `active_slot_count_locked` 与 `execution_settings`，
+/// 界面直接展示该权威计数，绝不按单项目分页前端重算。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionOccupancy {
+    /// 当前应用全局实际占用的并发槽位数（跨全部项目，含运行中、未释锁暂停、恢复占槽与在途认领）。
+    pub active: u32,
+    /// 当前应用全局并发上限（1–4，默认 2）。
+    pub max: u8,
+}
+
 /// 持久化 Run 队列条目的原子认领状态（票 173）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

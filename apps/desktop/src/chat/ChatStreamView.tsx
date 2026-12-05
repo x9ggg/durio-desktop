@@ -6,9 +6,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ModelRequestView,
   ProjectView,
+  RunAcceptance,
   RunSummary,
   ToolCallRecords,
   ToolCallView,
+  TurnSubmission,
   VerificationView,
   WorkspaceView,
 } from '@durio/protocol';
@@ -18,7 +20,7 @@ import type { EraseProjectProjection } from '../projectErasureView.ts';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
 import { Facts, type Buffers } from '../RunsPanel.tsx';
 import { isLiveRun, newSessionDraftStatus, ToolRecordsList, type RunHost, type SessionSummary } from '../runs/index.ts';
-import { describeToolCall, DOT } from '../runView.ts';
+import { acceptanceOutcome, describeToolCall, DOT } from '../runView.ts';
 import { composerTask, type NextTurn } from '../turnContextView.ts';
 import { Button, Icon, Mark, Notice, SelectChip, StatusDot, TONE_TO_DOT, Tag } from '../ui/index.ts';
 import type { CurrentView } from '../workspaceView.ts';
@@ -302,6 +304,7 @@ function ChatTurnBlock({
   onOpenTrace,
   onContinueRebuild,
   onResendFollowUp,
+  onResolveFollowUpChoice,
   blockingAnchorRef,
 }: {
   turn: ChatTurnItem;
@@ -313,6 +316,7 @@ function ChatTurnBlock({
   onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
   onResendFollowUp?: (input: string) => void;
+  onResolveFollowUpChoice?: (mode: 'queueNext' | 'stopAndStart', run: RunSummary, input: string) => void;
   blockingAnchorRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const cleared = turn.run.contentClearedAt !== null;
@@ -356,18 +360,32 @@ function ChatTurnBlock({
                 <div className="du-msg-col">
                   <div className="du-bubble whitespace-pre-wrap">{item.text}</div>
                   <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-muted">
-                    <span className={`size-2 shrink-0 rounded-full ${DOT[item.tone]}`} />
+                    <StatusDot state={TONE_TO_DOT[item.tone]} label={item.label} showLabel={false} />
                     <span>追问 #{item.followup.seqInRun}</span>
                     <Tag tone="outline">{item.label}</Tag>
                     {item.reason && <span className="text-err">{item.reason}</span>}
+                    {item.requiresTwoChoice && !item.cleared && onResolveFollowUpChoice && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() => onResolveFollowUpChoice('queueNext', turn.run, item.text)}
+                        >
+                          排作下一条 Run
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => onResolveFollowUpChoice('stopAndStart', turn.run, item.text)}
+                        >
+                          先停再启新 Run
+                        </Button>
+                      </div>
+                    )}
                     {item.canResend && !item.cleared && onResendFollowUp && (
-                      <button
-                        type="button"
-                        onClick={() => onResendFollowUp(item.text)}
-                        className="text-brand underline hover:text-primary"
-                      >
+                      <Button size="sm" variant="ghost" onClick={() => onResendFollowUp(item.text)}>
                         作为新 Run 重发
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -513,7 +531,7 @@ function useChatStreamModel(runHost: RunHost, verificationView?: VerificationVie
         targetWorkspaceId: runHost.targetWorkspace?.workspace.id,
         activeDetail: runHost.activeDetail,
         queuedRuns: runHost.queuedRuns,
-        maxConcurrentRuns: runHost.executionSettings.maxConcurrentRuns,
+        occupancy: runHost.executionOccupancy,
       }),
     [
       turns,
@@ -521,7 +539,7 @@ function useChatStreamModel(runHost: RunHost, verificationView?: VerificationVie
       runHost.targetWorkspace?.workspace.id,
       runHost.activeDetail,
       runHost.queuedRuns,
-      runHost.executionSettings.maxConcurrentRuns,
+      runHost.executionOccupancy,
     ],
   );
   const verificationStrip = useMemo(
@@ -584,6 +602,12 @@ function ChatComposerDock({
           : undefined))
       : undefined;
 
+  const activeRunUnsupportedFollowUp = Boolean(
+    activeRun &&
+    runHost.activeDetail?.run.id === activeRun.id &&
+    runHost.activeDetail.followups.some((f) => f.state === 'unsupported'),
+  );
+
   return (
     <>
       <FloatingRunBar
@@ -609,6 +633,7 @@ function ChatComposerDock({
           reset: runHost.resetTask,
         }}
         activeRun={activeRun}
+        activeRunUnsupportedFollowUp={activeRunUnsupportedFollowUp}
         onAccepted={runHost.recordAcceptedRun}
         onQueued={() => runHost.refreshQueue()}
         onFollowUpAccepted={() => runHost.refresh()}
@@ -633,6 +658,7 @@ function ActiveChatStream({
   onOpenTrace,
   onContinueRebuild,
   onResendFollowUp,
+  onResolveFollowUpChoice,
 }: {
   turns: ChatTurnItem[];
   runHost: RunHost;
@@ -646,6 +672,7 @@ function ActiveChatStream({
   onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
   onResendFollowUp: (input: string) => void;
+  onResolveFollowUpChoice: (mode: 'queueNext' | 'stopAndStart', run: RunSummary, input: string) => void;
 }) {
   const dockRef = useRef<HTMLDivElement>(null);
   const dockHeight = useDockHeight(dockRef);
@@ -668,6 +695,7 @@ function ActiveChatStream({
               onOpenTrace={onOpenTrace}
               onContinueRebuild={onContinueRebuild}
               onResendFollowUp={onResendFollowUp}
+              onResolveFollowUpChoice={onResolveFollowUpChoice}
               blockingAnchorRef={blockingAnchorRef}
             />
           ))}
@@ -730,6 +758,44 @@ export function ChatStreamView(props: ChatStreamViewProps) {
   const resendFollowUp = (text: string) => {
     next.edit(text);
     focusComposer();
+  };
+  const resolveFollowUpChoice = (mode: 'queueNext' | 'stopAndStart', run: RunSummary, input: string) => {
+    const dispatch = async (decision: string | undefined) => {
+      if (mode === 'stopAndStart') {
+        try {
+          await invoke('stop_run', { runId: run.id });
+        } catch (err) {
+          runHost.setHostError(String(err));
+          return;
+        }
+      }
+      const submissionPayload: TurnSubmission = {
+        workspaceId: run.workspaceId,
+        input,
+        taskId: null,
+        attachments: [],
+        gateDecision: decision ?? null,
+        idempotencyKey: crypto.randomUUID(),
+      };
+      try {
+        const reply = await invoke<RunAcceptance>('start_run', { submission: submissionPayload });
+        const outcome = acceptanceOutcome(reply);
+        if (reply.kind === 'accepted') {
+          runHost.setHostError(undefined);
+          runHost.recordAcceptedRun(reply.run);
+        } else if (reply.kind === 'queued') {
+          runHost.setHostError(undefined);
+          runHost.refreshQueue();
+        } else if (outcome.error) {
+          runHost.setHostError(outcome.error);
+          onRefused();
+        }
+      } catch (err) {
+        runHost.setHostError(String(err));
+        onRefused();
+      }
+    };
+    void buffers.editor.send(dispatch, undefined, { targetWorkspaceId: run.workspaceId, attachments: [] });
   };
   const selectBarRun = () => {
     if (runBar.visible && runBar.run) runHost.selectRun(runBar.run);
@@ -800,6 +866,7 @@ export function ChatStreamView(props: ChatStreamViewProps) {
       onOpenTrace={onOpenTrace}
       onContinueRebuild={focusComposer}
       onResendFollowUp={resendFollowUp}
+      onResolveFollowUpChoice={resolveFollowUpChoice}
     />
   );
 }

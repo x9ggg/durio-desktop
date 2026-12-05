@@ -89,27 +89,34 @@ impl CoreStore {
         change: ModelServiceChange,
     ) -> rusqlite::Result<Result<SavedModelSettings, ServiceUnchanged>> {
         let tx = self.conn.transaction()?;
-        let outcome = change_model_service_in_tx(&tx, change)?;
+        let outcome = change_model_service_in_tx(&tx, change, None)?;
         tx.commit()?;
         Ok(outcome.map(|(saved, _)| saved))
     }
 
-    /// 对当前服务记下一次使用状态变更并在提交前落盘账本（票 151）：仅当本次实际写入状态变更时调用
+    /// 对当前服务记下一次使用状态变更并在提交前落盘账本（票 151、票 171）：仅当本次实际写入状态变更时调用
     /// `before_commit(service_id, change, changed_at)`；若其失败则事务回滚、不生效。
+    /// 若该服务处于本地撤权隔离（`Revoked`），重启用须先执行真实耐久写入（且 `changed_at` 严格晚于隔离时间），
+    /// 绝不借只读空事务绕过满盘与撤权隔离。
     pub fn change_model_service_with(
         &mut self,
         change: ModelServiceChange,
         before_commit: impl FnOnce(i64, ModelServiceChange, i64) -> Result<(), String>,
     ) -> Result<Result<SavedModelSettings, ServiceUnchanged>, String> {
-        let quarantined = self
+        let quarantined_entry = self
             .model_settings()
             .map_err(|e| e.to_string())?
-            .map(|s| (s.service_id, s.state));
-        if matches!(quarantined, Some((_, ModelServiceState::Deleted))) {
+            .and_then(|s| {
+                self.quarantine
+                    .model_service_entry(s.service_id)
+                    .map(|(state, at)| (s.service_id, state, at))
+            });
+        if matches!(quarantined_entry, Some((_, ModelServiceState::Deleted, _))) {
             return Ok(Err(ServiceUnchanged::Deleted));
         }
         let tx = self.conn.transaction().map_err(|e| e.to_string())?;
-        let outcome = change_model_service_in_tx(&tx, change).map_err(|e| e.to_string())?;
+        let outcome = change_model_service_in_tx(&tx, change, quarantined_entry)
+            .map_err(|e| e.to_string())?;
         let Ok((saved, recorded_at)) = outcome else {
             return Ok(Err(outcome.unwrap_err()));
         };
@@ -212,25 +219,37 @@ fn effective_service_state(
 
 /// 在事务内为当前服务写入状态变更；按同一服务的 `max(changed_at)` 单调递增时间戳，
 /// 避免同毫秒内的「撤权 → 重启用」或「重启用 → 备份 → 撤权」在重放时产生时刻相等歧义。
+/// 若当前服务存在本地撤权隔离态（`quarantined`），以叠加后的有效状态判定是否需真实写库，
+/// 确保在满盘撤权未落库时，重启用不会退化为只读空事务而绕过隔离。
 fn change_model_service_in_tx(
     tx: &rusqlite::Transaction<'_>,
     change: ModelServiceChange,
+    quarantined: Option<(i64, ModelServiceState, i64)>,
 ) -> rusqlite::Result<Result<(SavedModelSettings, Option<i64>), ServiceUnchanged>> {
-    let Some((service_id, state)) = current_service(tx)? else {
+    let Some((service_id, db_state)) = current_service(tx)? else {
         return Ok(Err(ServiceUnchanged::NotConfigured));
     };
-    if state == ModelServiceState::Deleted {
+    let (q_state, q_at) = match quarantined {
+        Some((qid, st, at)) if qid == service_id => (Some(st), Some(at)),
+        _ => (None, None),
+    };
+    let effective = effective_service_state(db_state, q_state);
+    if effective == ModelServiceState::Deleted {
         return Ok(Err(ServiceUnchanged::Deleted));
     }
     let (action, next) = recorded_as(change);
-    let recorded_at = if next != state {
+    let recorded_at = if next != effective || next != db_state {
         let now = now_millis();
         let prev_max: Option<i64> = tx.query_row(
             "SELECT max(changed_at) FROM model_service_change WHERE service_id = ?1",
             [service_id],
             |r| r.get(0),
         )?;
-        let at = match prev_max {
+        let floor = match (prev_max, q_at) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (a, b) => a.or(b),
+        };
+        let at = match floor {
             Some(prev) if prev >= now => prev.saturating_add(1),
             _ => now,
         };

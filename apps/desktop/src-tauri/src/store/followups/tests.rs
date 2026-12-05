@@ -487,3 +487,88 @@ fn project_erasure_blocks_on_active_queue_preserves_execution_settings_and_ledge
     restored.verify_fts_integrity_for_test().unwrap();
     assert_eq!(fk_violations(&snap_area.core_db()), 0);
 }
+
+/// 票 173（B12）：当 `run_queue` 存在可空 `turn_id IS NULL` 的活跃行时，
+/// 追踪内容清理与追踪彻底清除绝不因 SQL `NOT IN` 三值逻辑静默跳过所有 Turn 清理／清除。
+#[test]
+fn nullable_run_queue_turn_id_never_blocks_cleanup_or_erasure() {
+    let mut fx = fx();
+    let project_id = fx.store.current_project().unwrap().unwrap().project.id;
+    let ws_root = fx
+        .store
+        .workspace_root(&fx.workspace_id)
+        .unwrap()
+        .unwrap()
+        .0;
+
+    let r1 = fx
+        .store
+        .accept_run(NewRun {
+            run_id: "run-null-q-clean",
+            workspace_id: &fx.workspace_id,
+            input: "NULL_QUEUE_CLEAN_INPUT",
+            binding: &binding("run-null-q-clean"),
+        })
+        .unwrap();
+    fx.store
+        .finish_run(&r1.id, &RunStatus::Completed, Some("reply-1"))
+        .unwrap();
+
+    let r2 = fx
+        .store
+        .accept_run(NewRun {
+            run_id: "run-null-q-erase",
+            workspace_id: &fx.workspace_id,
+            input: "NULL_QUEUE_ERASE_INPUT",
+            binding: &binding("run-null-q-erase"),
+        })
+        .unwrap();
+    fx.store
+        .finish_run(&r2.id, &RunStatus::Completed, Some("reply-2"))
+        .unwrap();
+
+    // 插入一条 `turn_id IS NULL` 的活跃 `run_queue` 行（v60 DDL 允许 turn_id 为 NULL）。
+    fx.store
+        .conn
+        .execute(
+            "INSERT INTO run_queue (id, idempotency_key, project_id, workspace_id, workspace_root, turn_id, position, state, created_at, updated_at)
+             VALUES ('q-null-turn', 'k-null-turn', ?1, ?2, ?3, NULL, 1, 'queued', 1, 1)",
+            rusqlite::params![project_id, fx.workspace_id, ws_root],
+        )
+        .unwrap();
+
+    let empty = fx.blobs.put(b"", "text/plain").unwrap();
+    let cleaned = fx
+        .store
+        .clean_run_content(
+            std::slice::from_ref(&r1.id),
+            &empty,
+            1_700_000_010_000,
+            crate::store::Cleaning::Clean { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(cleaned.cleared, vec![r1.id.clone()]);
+    assert_eq!(
+        fx.store.run_detail(&r1.id).unwrap().unwrap().run.input,
+        "",
+        "NOT EXISTS must clean turn.input even when run_queue has a NULL turn_id row"
+    );
+
+    let erased = fx
+        .store
+        .erase_runs(
+            std::slice::from_ref(&r2.id),
+            &std::collections::HashMap::new(),
+            1_700_000_011_000,
+            crate::store::Erasing::Erase { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(erased.done.erased, vec![r2.id.clone()]);
+    assert!(
+        fx.store.run_detail(&r2.id).unwrap().is_none(),
+        "erasure must succeed cleanly when run_queue has a NULL turn_id row"
+    );
+    assert_eq!(fk_violations(&fx.area.core_db()), 0);
+}

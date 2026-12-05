@@ -514,6 +514,7 @@ async fn removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next
     let saved = fx.manager.workspace_rules(&outside.workspace_id).unwrap();
     let rule = saved.rules[0].id;
 
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let second = fx.start_in(&outside, "durio-fake:outside-slow");
     let shell = pid_in(&outside.workspace, "durio-shell.pid").await;
     let rules = fx.manager.remove_workspace_rule(rule).unwrap();
@@ -521,6 +522,7 @@ async fn removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next
         .tool_ended(&second.id, &fx.only_tool(&second.id).id)
         .await;
     fx.finished(&second.id).await;
+    fx.wait_workspace_idle(&outside.workspace_id).await;
     let third = fx.start_in(&outside, "durio-fake:outside-write");
     let asked = fx.approval_requested(&third.id, 1).await;
     fx.manager

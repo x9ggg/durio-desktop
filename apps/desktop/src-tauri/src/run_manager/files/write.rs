@@ -86,11 +86,7 @@ impl Unsealed {
         let pending = self.0.take()?;
         let ended = CoreStore::lock(&pending.store).and_then(|mut s| {
             s.release_unsealed_capture(&pending.batch_id).map_err(|e| {
-                s.storage_full().observe_sqlite_error(
-                    None,
-                    &e,
-                    "Change Batch 释放未封存状态写入失败",
-                );
+                s.observe_sqlite_error(&e, "Change Batch 释放未封存状态写入失败");
                 e.to_string()
             })
         });
@@ -123,11 +119,7 @@ impl Drop for Unsealed {
         };
         let ended = CoreStore::lock(&pending.store).and_then(|mut s| {
             s.release_unsealed_capture(&pending.batch_id).map_err(|e| {
-                s.storage_full().observe_sqlite_error(
-                    None,
-                    &e,
-                    "Change Batch 释放未封存状态写入失败",
-                );
+                s.observe_sqlite_error(&e, "Change Batch 释放未封存状态写入失败");
                 e.to_string()
             })
         });
@@ -207,8 +199,8 @@ impl RunManager {
             redactor: &prepared.redactor,
             scope: &prepared.scope,
         };
-        // 尚未封存的首次写入批次在缓冲门控重试或最终探针暂停期间保持同一 Ownership，避免产生虚假第二批次；
-        // 若本调用仅借用已开放的既有批次（capturing == None）且派发点命中暂停，则释放槽锁以便暂停边界结算并交接 WriteLease（票 172）。
+        // 进入 `until_resumed` 前一律释放 `owner`（回滚未封存批次或归还裸租约），避免未开始写入仍占住
+        // 写入槽锁与 `WriteLease` 而阻碍暂停边界释锁（票 172）。
         let mut owner: Option<Ownership<'_>> = None;
         loop {
             self.until_resumed(key)
@@ -223,7 +215,15 @@ impl RunManager {
                 .await
             {
                 Ok(Some(handoff)) => handoff,
-                Ok(None) => continue,
+                Ok(None) => {
+                    if self.pause_holds(&key.0)
+                        && let Some(owned) = owner.take()
+                    {
+                        owned.rollback();
+                        self.refresh_pause_lease_after_unsealed_rollback(&key.0);
+                    }
+                    continue;
+                }
                 Err(err) => {
                     if let Some(owned) = owner.take() {
                         owned.rollback();
@@ -245,8 +245,9 @@ impl RunManager {
                     Ok(Some(outcome)) => outcome,
                     Ok(None) => {
                         drop(editor);
-                        if current.capturing.is_none() {
-                            owner = None;
+                        if let Some(owned) = owner.take() {
+                            owned.rollback();
+                            self.refresh_pause_lease_after_unsealed_rollback(&key.0);
                         }
                         continue;
                     }

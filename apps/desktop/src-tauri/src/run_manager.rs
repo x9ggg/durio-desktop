@@ -306,6 +306,14 @@ pub struct RunManager {
             tokio::sync::oneshot::Receiver<()>,
         )>,
     >,
+    /// 测试接缝：暂停边界正在执行 `settle_open_batch_for_pause` 时的停住窗口（验证与并发 `resume_run` 互斥；票 172）。
+    #[cfg(test)]
+    pub(super) pause_settle_in_flight: Mutex<
+        Option<(
+            tokio::sync::oneshot::Sender<()>,
+            tokio::sync::oneshot::Receiver<()>,
+        )>,
+    >,
     /// 确定性交错：用户裁定事务已提交、内存 lease 尚未释放。仅供崩溃/并发验证。
     #[cfg(test)]
     release_committed: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>>,
@@ -893,6 +901,8 @@ impl RunManager {
             #[cfg(test)]
             resume_lease_acquired: Mutex::new(None),
             #[cfg(test)]
+            pause_settle_in_flight: Mutex::new(None),
+            #[cfg(test)]
             release_committed: Default::default(),
             #[cfg(test)]
             tamper_relay_token: Default::default(),
@@ -1089,6 +1099,9 @@ impl RunManager {
         self: &Arc<Self>,
         change: ModelServiceChange,
     ) -> Result<Vec<String>, String> {
+        if change == ModelServiceChange::Enable {
+            self.storage_full.preflight_app_data()?;
+        }
         let current = self
             .store()?
             .model_settings()
@@ -1135,12 +1148,34 @@ impl RunManager {
         };
         match change {
             ModelServiceChange::Enable => {
-                self.quarantine
-                    .clear_model_service(changed.service_id, false);
+                if let Err(q_err) = self
+                    .quarantine
+                    .try_clear_model_service_durable(changed.service_id)
+                {
+                    self.storage_full.observe_io_error(
+                        &q_err,
+                        self.area.root(),
+                        durio_protocol::app::StorageVolumeRole::AppData,
+                        "清除本地撤权隔离标记失败",
+                    );
+                    return Err(format!(
+                        "模型服务处于本地撤权隔离态，未能耐久清除隔离标记，已拒绝重新启用：{q_err}"
+                    ));
+                }
+                self.wake_queue_scheduler();
             }
             ModelServiceChange::Revoke | ModelServiceChange::Delete => {
-                self.quarantine
-                    .clear_model_service(changed.service_id, true);
+                if let Err(q_err) = self
+                    .quarantine
+                    .clear_model_service(changed.service_id, true)
+                {
+                    self.storage_full.observe_io_error(
+                        &q_err,
+                        self.area.root(),
+                        durio_protocol::app::StorageVolumeRole::AppData,
+                        "更新本地撤权隔离标记失败",
+                    );
+                }
             }
             ModelServiceChange::Disable => {}
         }
@@ -1715,8 +1750,11 @@ impl RunManager {
             .map_err(|e| e.to_string())
     }
 
-    /// 取消该 Run 仍在排队的恢复 `WriteLease` 预约（票 172）；无论在获权前还是获权同拍到达均令预约立即失效。
+    /// 取消该 Run 仍在排队的恢复 `WriteLease` 预约并递增撤权代次（票 172）；无论在获权前还是获权同拍到达均令预约立即失效。
     fn cancel_resume_reservation(&self, run_id: &str) {
+        if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id) {
+            gate.revocation_gen = gate.revocation_gen.saturating_add(1);
+        }
         if let Some(run) = unpoisoned(&self.live).get_mut(run_id)
             && let Some(handle) = run.resume_reservation.take()
         {
@@ -1724,13 +1762,18 @@ impl RunManager {
         }
     }
 
-    /// 取消同一 Workspace 下全部 Run 的排队恢复预约（删除 Workspace 规则时，票 172）。
+    /// 取消同一 Workspace 下全部 Run 的排队恢复预约并递增撤权代次（删除 Workspace 规则时，票 172）。
     fn cancel_workspace_resume_reservations(&self, workspace_id: &str) {
-        for run in unpoisoned(&self.live).values_mut() {
-            if run.workspace_id == workspace_id
-                && let Some(handle) = run.resume_reservation.take()
-            {
-                handle.cancel();
+        let mut live = unpoisoned(&self.live);
+        let mut pauses = unpoisoned(&self.gate.pauses);
+        for (run_id, run) in live.iter_mut() {
+            if run.workspace_id == workspace_id {
+                if let Some(gate) = pauses.get_mut(run_id) {
+                    gate.revocation_gen = gate.revocation_gen.saturating_add(1);
+                }
+                if let Some(handle) = run.resume_reservation.take() {
+                    handle.cancel();
+                }
             }
         }
     }
@@ -1792,6 +1835,7 @@ impl RunManager {
             .approval_target(approval_id)
             .map_err(|e| format!("读取审批失败：{e}"))?
             .ok_or("审批不存在")?;
+        let mut revoked_effect = false;
         let outcome = {
             let mut tools = unpoisoned(&self.gate.tools);
             let ledger = crate::ledger::Ledger::new(&self.area);
@@ -1820,6 +1864,7 @@ impl RunManager {
                     if decided.0 == Decided::Applied {
                         self.quarantine.clear_approval(approval_id);
                         self.seal_approval_revocation(&mut tools, approval_id, &target);
+                        revoked_effect = true;
                     }
                     Ok(decided)
                 }
@@ -1841,6 +1886,7 @@ impl RunManager {
                         }
                     };
                     self.seal_approval_revocation(&mut tools, approval_id, &target);
+                    revoked_effect = true;
                     let msg = format!(
                         "审批撤销已在内存与派发边界生效并已尝试停止依赖执行{note}，但未能耐久写入核心库或账本：{write_err}"
                     );
@@ -1850,6 +1896,10 @@ impl RunManager {
                 Err(write_err) => Err(format!("撤销没能记下，未生效：{write_err}")),
             }
         };
+        if revoked_effect {
+            self.clear_resume_queue_state(&target.run_id);
+            self.wake_queue_scheduler();
+        }
         self.wake_tools();
         self.changed(&target.run_id);
         outcome.map(answer_of)
@@ -1877,6 +1927,7 @@ impl RunManager {
     /// 用户删除一条 Workspace 规则（票 59、票 171）：在派发锁内记下删除并使它不再授权，依赖它的在途命令与终端随即停止；
     /// 即使满盘导致核心库或账本写入失败，也立即写入本地不可绕过撤权隔离、封住内存授权与派发边界并停止依赖执行。
     pub fn remove_workspace_rule(&self, rule_id: i64) -> Result<WorkspaceRules, String> {
+        let mut revoked_workspace: Option<String> = None;
         let result = {
             let mut tools = unpoisoned(&self.gate.tools);
             self.terminals.revoke_rule(rule_id, || {
@@ -1907,6 +1958,7 @@ impl RunManager {
                         self.quarantine.clear_rule(rule_id);
                         self.revoke_source(&mut tools, rule_source);
                         self.cancel_workspace_resume_reservations(&workspace_id);
+                        revoked_workspace = Some(workspace_id.clone());
                         Ok(workspace_id)
                     }
                     Ok(None) => Err("规则不存在或已删除".to_owned()),
@@ -1930,6 +1982,7 @@ impl RunManager {
                         };
                         self.revoke_source(&mut tools, rule_source);
                         self.cancel_workspace_resume_reservations(&workspace_id);
+                        revoked_workspace = Some(workspace_id);
                         let msg = format!(
                             "规则删除已在内存与派发边界生效并已尝试停止依赖执行{note}，但未能耐久写入核心库或账本：{write_err}"
                         );
@@ -1940,6 +1993,13 @@ impl RunManager {
                 }
             })
         };
+        if let Some(ws_id) = revoked_workspace {
+            let cancelled = self.clear_workspace_resume_queue_state(&ws_id);
+            for rid in cancelled {
+                self.changed(&rid);
+            }
+            self.wake_queue_scheduler();
+        }
         self.wake_tools();
         let workspace_id = result?;
         self.workspace_rules(&workspace_id)
@@ -3895,11 +3955,7 @@ impl RunManager {
             let recorded = CoreStore::lock(&store).and_then(|mut s| {
                 s.set_tool_call_process(&tool_call_id, process.leader, process.started_micros)
                     .map_err(|e| {
-                        s.storage_full().observe_sqlite_error(
-                            None,
-                            &e,
-                            "ToolCall 进程身份写入失败",
-                        );
+                        s.observe_sqlite_error(&e, "ToolCall 进程身份写入失败");
                         e.to_string()
                     })
             });
@@ -4187,11 +4243,7 @@ impl RunManager {
             let recorded = CoreStore::lock(&store).and_then(|mut s| {
                 s.settle_tool_collection(&pending.tool_call_id, &settled)
                     .map_err(|e| {
-                        s.storage_full().observe_sqlite_error(
-                            None,
-                            &e,
-                            "ToolCall 收束结果写入失败",
-                        );
+                        s.observe_sqlite_error(&e, "ToolCall 收束结果写入失败");
                         e.to_string()
                     })
             });
@@ -4449,11 +4501,16 @@ impl RunManager {
             ..
         }) = run.pause.as_deref_mut()
         {
-            *resuming = unpoisoned(&self.live).get(&run.id).is_some_and(|live| {
+            let in_pending_resumes = unpoisoned(&self.queue)
+                .pending_resumes
+                .iter()
+                .any(|r| r.run_id == run.id);
+            let has_reservation = unpoisoned(&self.live).get(&run.id).is_some_and(|live| {
                 live.resume_reservation
                     .as_ref()
                     .is_some_and(|h| !h.is_cancelled())
             });
+            *resuming = in_pending_resumes || has_reservation;
             if lease_hold_reason.is_none()
                 && let Some(reason) = unpoisoned(&self.gate.pauses)
                     .get(&run.id)

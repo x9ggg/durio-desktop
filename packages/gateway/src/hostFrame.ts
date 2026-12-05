@@ -31,24 +31,21 @@ const optionalString = (value: unknown) => value === undefined || typeof value =
 const optionalPositiveInt = (value: unknown) =>
   value === undefined || (Number.isSafeInteger(value) && (value as number) >= 1);
 
-/** 宿主随 followUp 下发的附件快照与规则载荷（票 173）。 */
+/** 宿主随 followUp 下发的附件快照与规则载荷（票 173）：边界严格校验数组，缺省即拒绝。 */
 function followUpAttachmentsValid(value: unknown): boolean {
-  return (
-    value === undefined ||
-    listOf(
-      value,
-      (item) =>
-        allStrings(item, ['path', 'content', 'sha256']) &&
-        optionalString(item.workspaceId) &&
-        optionalString(item.workspaceLabel) &&
-        optionalPositiveInt(item.startLine) &&
-        optionalPositiveInt(item.endLine),
-    )
+  return listOf(
+    value,
+    (item) =>
+      allStrings(item, ['path', 'content', 'sha256']) &&
+      optionalString(item.workspaceId) &&
+      optionalString(item.workspaceLabel) &&
+      optionalPositiveInt(item.startLine) &&
+      optionalPositiveInt(item.endLine),
   );
 }
 
 function preparedRulesValid(value: unknown): boolean {
-  return value === undefined || listOf(value, (rule) => allStrings(rule, ['path', 'triggerPath', 'content']));
+  return listOf(value, (rule) => allStrings(rule, ['path', 'triggerPath', 'content']));
 }
 
 /** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */

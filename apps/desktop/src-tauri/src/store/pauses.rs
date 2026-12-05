@@ -154,6 +154,21 @@ impl CoreStore {
         Ok(())
     }
 
+    /// 已到达暂停边界但此前因未封存写入准备暂未释锁的暂停，在准备步骤回滚释锁后补记释放时刻（票 172）。
+    pub fn update_paused_lease_released(
+        &mut self,
+        pause_id: &str,
+        lease_released_at: i64,
+    ) -> rusqlite::Result<bool> {
+        let updated = self.conn.execute(
+            "UPDATE run_pause
+             SET lease_released_at = ?2, lease_hold_reason = NULL
+             WHERE id = ?1 AND paused_at IS NOT NULL AND ended_at IS NULL",
+            params![pause_id, lease_released_at],
+        )?;
+        Ok(updated > 0)
+    }
+
     /// 用户继续：结束暂停并记下这次继续（已生效），同一事务。暂停已结束时什么都不写入，返回 false。
     pub fn resume_pause(&mut self, pause_id: &str) -> rusqlite::Result<bool> {
         let tx = self.conn.transaction()?;

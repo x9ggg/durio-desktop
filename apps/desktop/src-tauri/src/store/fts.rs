@@ -19,6 +19,7 @@ use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 #[cfg(test)]
 use super::CoreStore;
+use super::queue::ACTIVE_QUEUE_STATES_SQL;
 use super::runs::{enum_text, parse_enum};
 use super::terminals::workspace_label;
 use super::turns::RUN_TURNS_SQL;
@@ -300,13 +301,31 @@ pub(super) fn upsert_verification_gap(
 }
 
 /// 追踪内容清理同事务删除：移除该 Run 的文档（`runOutput`／`verificationCheck`）以及该 Run 关联全部 Turn
-/// （初始 Turn ∪ `run_followup` Turn）已清空的 `turnInput`，不误删共享同一 Turn 的未清理兄弟 Run 文档。
+/// （初始 Turn ∪ `run_followup` Turn）已清空的 `turnInput`，绝不误删仍被活跃 `run_queue` 或未清理兄弟 Run 持有的 Turn 文档。
 pub(super) fn delete_for_cleaned_run(tx: &Transaction<'_>, run_id: &str) -> rusqlite::Result<()> {
     tx.execute(
         &format!(
             "DELETE FROM fts_document
              WHERE run_id = ?1
-                OR (entity_kind = 'turnInput' AND turn_id IN ({RUN_TURNS_SQL}))"
+                OR (
+                    entity_kind = 'turnInput'
+                    AND turn_id IN ({RUN_TURNS_SQL})
+                    AND NOT EXISTS (
+                        SELECT 1 FROM run_queue q
+                        WHERE q.turn_id = fts_document.turn_id AND q.{ACTIVE_QUEUE_STATES_SQL}
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM run r
+                        WHERE r.id <> ?1 AND r.content_cleared_at IS NULL
+                          AND (
+                              r.turn_id = fts_document.turn_id
+                              OR EXISTS (
+                                  SELECT 1 FROM run_followup rf
+                                  WHERE rf.run_id = r.id AND rf.turn_id = fts_document.turn_id
+                              )
+                          )
+                    )
+                )"
         ),
         [run_id],
     )?;
@@ -487,7 +506,10 @@ macro_rules! hit_select_columns {
          coalesce(
              d.run_id,
              CASE WHEN d.turn_id IS NOT NULL
-                  THEN (SELECT r.id FROM run r WHERE r.turn_id = d.turn_id ORDER BY r.rowid DESC LIMIT 1)
+                  THEN coalesce(
+                      (SELECT r.id FROM run r WHERE r.turn_id = d.turn_id ORDER BY r.rowid DESC LIMIT 1),
+                      (SELECT rf.run_id FROM run_followup rf WHERE rf.turn_id = d.turn_id ORDER BY rf.rowid DESC LIMIT 1)
+                  )
              END
          ),
          d.turn_id,

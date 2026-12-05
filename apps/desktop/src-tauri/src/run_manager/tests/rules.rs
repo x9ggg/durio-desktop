@@ -596,6 +596,7 @@ async fn rule_files_release_reservation_on_offset_error_abandon_failure_and_canc
     );
 
     // 2. 在途 `read`（命名管道）被取消：不记录 `sent` 规则上下文。
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let fifo = fx.workspace.join("durio-fifo");
     mkfifo(&fifo);
     let cancelled = fx.start("durio-fake:fifo-read");

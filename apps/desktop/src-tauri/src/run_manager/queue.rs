@@ -12,8 +12,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use durio_protocol::app::{
-    ExecutionSettings, ModelParameters, ParameterSource, ProviderBinding, QueueItemState,
-    QueueReorderDirection, QueuedRunView, RunAcceptance, RunFailureStage, RunStatus,
+    ExecutionOccupancy, ExecutionSettings, ModelParameters, ParameterSource, ProviderBinding,
+    QueueItemState, QueueReorderDirection, QueuedRunView, RunAcceptance, RunFailureStage,
+    RunStatus,
 };
 use durio_protocol::control::{HostFrame, PI_SDK_PROVIDER, RunContext, RunModel};
 
@@ -30,8 +31,10 @@ use crate::write_lease::WriteScope;
 #[derive(Debug, Clone)]
 pub(super) struct PendingResume {
     pub(super) run_id: String,
+    pub(super) workspace_id: String,
     pub(super) pause_id: String,
     pub(super) epoch: u64,
+    pub(super) revocation_gen: u64,
     pub(super) scope: WriteScope,
     pub(super) needs_lease: bool,
 }
@@ -68,6 +71,18 @@ impl RunManager {
         self.store()?
             .execution_settings()
             .map_err(|e| format!("读取执行并发设置失败：{e}"))
+    }
+
+    /// 读取应用全局权威并发槽位占用与上限（单源取自宿主协调锁内 `active_slot_count_locked`，票 173）。
+    pub fn execution_occupancy(&self) -> Result<ExecutionOccupancy, String> {
+        let qs = unpoisoned(&self.queue);
+        let max = self
+            .store()?
+            .execution_settings()
+            .map_err(|e| format!("读取执行并发设置失败：{e}"))?
+            .max_concurrent_runs;
+        let active = u32::try_from(self.active_slot_count_locked(&qs)).unwrap_or(u32::MAX);
+        Ok(ExecutionOccupancy { active, max })
     }
 
     /// 更新全局并发上限（1–4；调低绝不杀死在途 Run，调高立即唤醒队列调度器）。
@@ -167,8 +182,18 @@ impl RunManager {
             }
             QueueItemState::Claiming => self.cancel_claiming_under_lock(&mut qs, queue_id, REASON),
             QueueItemState::Starting => {
-                qs.stop_after_dispatch.insert(queue_id.to_owned());
-                Ok((current, None))
+                if qs.claiming_scopes.contains_key(queue_id) {
+                    qs.stop_after_dispatch.insert(queue_id.to_owned());
+                    Ok((current, None))
+                } else {
+                    let (updated, cancelled) = self
+                        .store()?
+                        .cancel_unlaunched_queued_run(queue_id, REASON)
+                        .map_err(|e| format!("取消未启动排队项失败：{e}"))?
+                        .ok_or_else(|| "排队项不存在".to_owned())?;
+                    let run_id = (!cancelled).then(|| updated.run_id.clone()).flatten();
+                    Ok((updated, run_id))
+                }
             }
             QueueItemState::Dispatched => {
                 let run_id = current.run_id.clone();
@@ -210,29 +235,73 @@ impl RunManager {
         self.wake_queue_scheduler();
     }
 
-    /// 确认退出时取消全部未交出 `queued` 项，同时对尚未进入 `starting` 的 `claiming` 项立取消标记。
-    pub(crate) fn cancel_queued_for_quit(&self, reason: &str) -> Result<Vec<String>, String> {
+    /// 确认退出时取消全部未交出 `queued` 项，同时对在途 `claiming`/`starting` 项登记停止意图，
+    /// 即使满盘写库失败或某项已进入 `starting` 也绝不放行未停止的新 Run（票 173）。
+    pub(crate) fn cancel_queued_for_quit(
+        self: &Arc<Self>,
+        reason: &str,
+    ) -> Result<Vec<String>, String> {
+        let mut dispatched_to_stop = Vec::new();
+        let mut first_err: Option<String> = None;
         let cancelled = {
             let mut qs = unpoisoned(&self.queue);
             qs.frozen_for_quit = true;
             let claiming: Vec<String> = qs.claiming_scopes.keys().cloned().collect();
             for id in &claiming {
                 qs.cancelling_claims.insert(id.clone());
+                // 先登记 stop_after_dispatch，确保即便后续写库因满盘失败或该项已推进至 starting，
+                // commit_claimed_dispatch 完成后也必立即停止该 Run。
+                qs.stop_after_dispatch.insert(id.clone());
             }
-            let mut store = self.store()?;
-            let mut ids = store
-                .cancel_all_queued_for_quit(reason)
-                .map_err(|e| format!("退出时取消排队项失败：{e}"))?;
-            for id in claiming {
-                if let Ok(Some((_, true))) = store.cancel_claiming_queued_run(&id, reason) {
-                    qs.claiming_scopes.remove(&id);
-                    ids.push(id);
+            let mut ids = Vec::new();
+            match self.store() {
+                Ok(mut store) => {
+                    match store.cancel_all_queued_for_quit(reason) {
+                        Ok(cancelled_queued) => ids.extend(cancelled_queued),
+                        Err(e) => {
+                            store.observe_sqlite_error(&e, "退出时取消排队项失败");
+                            first_err.get_or_insert_with(|| format!("退出时取消排队项失败：{e}"));
+                        }
+                    }
+                    for id in claiming {
+                        match store.cancel_claiming_queued_run(&id, reason) {
+                            Ok(Some((_, true))) => {
+                                qs.claiming_scopes.remove(&id);
+                                qs.cancelling_claims.remove(&id);
+                                qs.stop_after_dispatch.remove(&id);
+                                ids.push(id);
+                            }
+                            Ok(Some((view, false))) => {
+                                if let Some(run_id) = view.run_id {
+                                    dispatched_to_stop.push(run_id);
+                                }
+                            }
+                            Ok(None) => {}
+                            Err(e) => {
+                                store.observe_sqlite_error(&e, "退出时取消认领中排队项失败");
+                                first_err.get_or_insert_with(|| {
+                                    format!("退出时取消认领中排队项失败：{e}")
+                                });
+                            }
+                        }
+                    }
+                }
+                Err(lock_err) => {
+                    first_err.get_or_insert(lock_err);
                 }
             }
             ids
         };
+        for run_id in dispatched_to_stop {
+            if let Err(err) = self.stop_run(&run_id) {
+                first_err.get_or_insert(err);
+            }
+        }
         if !cancelled.is_empty() {
             self.emit_queue_changed();
+        }
+        if let Some(err) = first_err {
+            return Err(err);
         }
         Ok(cancelled)
     }
@@ -245,11 +314,40 @@ impl RunManager {
         (self.notify)(UiEvent::QueueChanged);
     }
 
-    /// 清理某个已结束／已停止 Run 在队列调度器中的待恢复登记。
+    /// 清理某个已结束／已停止／审批已撤销 Run 在队列调度器中的待恢复登记。
     pub(super) fn clear_resume_queue_state(&self, run_id: &str) {
         let mut qs = unpoisoned(&self.queue);
         qs.pending_resumes.retain(|r| r.run_id != run_id);
         qs.resuming_scopes.remove(run_id);
+        if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
+            run.resuming_slot_claimed = false;
+        }
+    }
+
+    /// 清理指定 Workspace 下全部 Run 在队列调度器中的待恢复登记（删除 Workspace 规则时，票 172／173）。
+    pub(super) fn clear_workspace_resume_queue_state(&self, workspace_id: &str) -> Vec<String> {
+        let mut qs = unpoisoned(&self.queue);
+        let mut removed = Vec::new();
+        qs.pending_resumes.retain(|r| {
+            if r.workspace_id == workspace_id {
+                removed.push(r.run_id.clone());
+                false
+            } else {
+                true
+            }
+        });
+        let mut live = unpoisoned(&self.live);
+        for (run_id, run) in live.iter_mut() {
+            if run.workspace_id == workspace_id
+                && (qs.resuming_scopes.remove(run_id).is_some() || run.resuming_slot_claimed)
+            {
+                run.resuming_slot_claimed = false;
+                if !removed.contains(run_id) {
+                    removed.push(run_id.clone());
+                }
+            }
+        }
+        removed
     }
 
     /// 当前实际占用并发槽位的数量（须在持 `self.queue` 锁时调用）：
@@ -405,15 +503,27 @@ impl RunManager {
         if !matches!(status, durio_protocol::app::GatewayStatus::Connected { .. }) {
             return;
         }
+        // 单轮清扫内跳过准备或派发失败的项，避免不可调度项反复回退并无限自旋阻塞 drive()，
+        // 同时让后续无关目录 B 的排队项继续被调度（票 173）。
+        let mut skipped: HashSet<String> = HashSet::new();
         loop {
-            let Some((claimed, scope)) = self.claim_next_schedulable_item() else {
+            if !self.supervisors.lifecycle.is_idle_accepting() || self.storage_full.is_active() {
+                return;
+            }
+            let Some((claimed, scope)) = self.claim_next_schedulable_item(&skipped) else {
                 return;
             };
-            self.dispatch_claimed_item(claimed, scope);
+            let queue_id = claimed.id.clone();
+            if !self.dispatch_claimed_item(claimed, scope) {
+                skipped.insert(queue_id);
+            }
         }
     }
 
-    fn claim_next_schedulable_item(&self) -> Option<(ClaimedQueueItem, WriteScope)> {
+    fn claim_next_schedulable_item(
+        &self,
+        skipped: &HashSet<String>,
+    ) -> Option<(ClaimedQueueItem, WriteScope)> {
         let mut qs = unpoisoned(&self.queue);
         if qs.frozen_for_quit {
             return None;
@@ -436,6 +546,9 @@ impl RunManager {
         let mut chosen: Option<(String, WriteScope)> = None;
 
         for (item, scope) in items.into_iter().zip(scopes) {
+            if skipped.contains(&item.id) {
+                continue;
+            }
             if let Some(reason) = self.scope_block_reason(&qs, &scope, Some(&item.id), None) {
                 if item.wait_reason.as_deref() != Some(reason) {
                     reason_updates.push((item.id, reason.to_owned()));
@@ -473,7 +586,11 @@ impl RunManager {
         None
     }
 
-    fn dispatch_claimed_item(self: &Arc<Self>, claimed: ClaimedQueueItem, scope: WriteScope) {
+    fn dispatch_claimed_item(
+        self: &Arc<Self>,
+        claimed: ClaimedQueueItem,
+        scope: WriteScope,
+    ) -> bool {
         #[cfg(test)]
         if let Some(hook) = self.queue_claim_seam.get() {
             hook(&claimed.id);
@@ -484,16 +601,16 @@ impl RunManager {
             Ok(v) => v,
             Err(reason) => {
                 self.abort_or_revert_claim(&claimed.id, &reason);
-                return;
+                return false;
             }
         };
         let Ok(admission) = self.supervisors.lifecycle.enter() else {
             self.abort_or_revert_claim(&claimed.id, "应用正在退出，暂停启动");
-            return;
+            return false;
         };
         let dispatch_result =
             admission.commit(|| self.commit_claimed_dispatch(&claimed, scope, prepared));
-        self.finish_claimed_dispatch(&claimed.id, dispatch_result);
+        self.finish_claimed_dispatch(&claimed.id, dispatch_result)
     }
 
     #[allow(clippy::type_complexity)]
@@ -551,7 +668,7 @@ impl RunManager {
             &tool_output_token,
         );
         qs.claiming_scopes.remove(&claimed.id);
-        let should_stop = qs.stop_after_dispatch.remove(&claimed.id);
+        let should_stop = qs.stop_after_dispatch.remove(&claimed.id) || qs.frozen_for_quit;
         let frame = HostFrame::StartRun {
             run_id: run_id.clone(),
             provider: PI_SDK_PROVIDER.into(),
@@ -636,7 +753,7 @@ impl RunManager {
         self: &Arc<Self>,
         queue_id: &str,
         dispatch_result: Result<Option<(HostFrame, String, bool)>, String>,
-    ) {
+    ) -> bool {
         match dispatch_result {
             Ok(Some((frame, dispatched_run_id, should_stop))) => {
                 if let Err(reason) = self.gateway.send(frame) {
@@ -650,22 +767,48 @@ impl RunManager {
                 }
                 self.changed(&dispatched_run_id);
                 self.emit_queue_changed();
+                true
             }
-            Ok(None) => self.emit_queue_changed(),
-            Err(reason) => self.abort_or_revert_claim(queue_id, &reason),
+            Ok(None) => {
+                self.emit_queue_changed();
+                false
+            }
+            Err(reason) => {
+                self.abort_or_revert_claim(queue_id, &reason);
+                false
+            }
         }
     }
 
     fn abort_or_revert_claim(&self, queue_id: &str, reason: &str) {
         let mut qs = unpoisoned(&self.queue);
         qs.claiming_scopes.remove(queue_id);
-        qs.stop_after_dispatch.remove(queue_id);
-        if qs.cancelling_claims.remove(queue_id) || qs.frozen_for_quit {
-            if let Ok(mut store) = self.store() {
-                let _ = store.cancel_claiming_queued_run(queue_id, "排队项已取消，未启动");
+        let cancelling = qs.cancelling_claims.remove(queue_id);
+        let stopping = qs.stop_after_dispatch.remove(queue_id);
+        let should_cancel = cancelling || stopping || qs.frozen_for_quit;
+        match self.store() {
+            Ok(mut store) => {
+                if should_cancel {
+                    if let Err(e) =
+                        store.cancel_unlaunched_queued_run(queue_id, "排队项已取消，未启动")
+                    {
+                        store.observe_sqlite_error(&e, "取消未启动排队项失败");
+                        let problem = format!("排队项 {queue_id} 取消未启动状态写入失败：{e}");
+                        eprintln!("[durio] {problem}");
+                        self.completion.record_problem(problem);
+                    }
+                } else if let Err(e) = store.revert_unlaunched_to_queued(queue_id, reason) {
+                    store.observe_sqlite_error(&e, "回退未启动排队项失败");
+                    let problem = format!("排队项 {queue_id} 回退排队状态写入失败：{e}");
+                    eprintln!("[durio] {problem}");
+                    self.completion.record_problem(problem);
+                }
             }
-        } else if let Ok(mut store) = self.store() {
-            let _ = store.revert_claiming_to_queued(queue_id, reason);
+            Err(lock_err) => {
+                let problem = format!("排队项 {queue_id} 无法锁定核心库回退：{lock_err}");
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem);
+            }
         }
         drop(qs);
         self.emit_queue_changed();

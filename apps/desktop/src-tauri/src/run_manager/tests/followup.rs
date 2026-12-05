@@ -448,6 +448,7 @@ async fn ticket_09_g5_dual_scenarios_ordered_followups_and_single_input_spanning
     assert_eq!(detail_a.change_batches[0].state, ChangeBatchState::Released);
 
     // ── G5 场景 (2)：单次输入跨越两个真实打开的 ChangeBatch（均独立可审阅与可恢复）──
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let reqs_before_b = fx.upstream.captured().await.len();
     let run_g5_b = fx.start("durio-fake:two-file-writes");
     fx.batch_open(&run_g5_b.id).await;
@@ -518,6 +519,131 @@ async fn ticket_09_g5_dual_scenarios_ordered_followups_and_single_input_spanning
     let _ = review
         .diff(&detail_b.change_batches[1].id, "durio-marker.txt")
         .unwrap();
+
+    fx.shutdown().await;
+}
+
+/// 票 173（B14 E2E + B15 `pause` vs `followUp` & `stop_run` → `FollowUpUnconsumed`）：
+/// 1. 跨 Workspace 选区附件追问端到端保留 `workspace` / `workspaceId` / `lines` 到真实模型请求；
+/// 2. 追问在途同时收到 `pause_run` 时暂停先于追问采纳生效，恢复后再采纳完成；
+/// 3. 追问在途收到 `stop_run` 时，未采纳追问落为 `FollowUpState::Unconsumed`。
+#[tokio::test]
+async fn followup_preserves_cross_workspace_selection_metadata_and_handles_pause_and_stop_unconsumed()
+ {
+    let fx = fx().await;
+
+    // 注册同项目兄弟 Workspace，供跨 Workspace 选区追问测试。
+    let sibling_dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(sibling_dir.path().join("src")).unwrap();
+    let sibling_src = "first\nexport const SIB = 7;\nthird\n";
+    std::fs::write(sibling_dir.path().join("src/sib.ts"), sibling_src).unwrap();
+    let project_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .current_project()
+        .unwrap()
+        .unwrap()
+        .project
+        .id;
+    let home = fx.data.join("synthetic-account-home");
+    let workbench = crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
+    );
+    let durio_protocol::app::AddWorkspace::Added { view: sib_view, .. } = workbench
+        .add_workspace(&project_id, async {
+            Ok(Some(sibling_dir.path().to_path_buf()))
+        })
+        .await
+    else {
+        panic!("expected sibling workspace added");
+    };
+
+    // 1. 跨 Workspace 选区追问 + 暂停优先于采纳 → 恢复后采纳完成并把完整附件元数据送达上游。
+    let run1 = fx.start("durio-fake:text-held");
+    wait_upstream(&fx, 1).await;
+
+    let FollowUpAcceptance::Accepted { followup: fu1, .. } = fx
+        .manager
+        .submit_followup(&FollowUpSubmission {
+            run_id: run1.id.clone(),
+            workspace_id: fx.workspace_id.clone(),
+            input: "CROSS_WS_FOLLOWUP_META".into(),
+            attachments: vec![AttachmentRequest::Selection {
+                path: "src/sib.ts".into(),
+                workspace_id: Some(sib_view.workspace.id.clone()),
+                start_line: 2,
+                end_line: 2,
+                text: "export const SIB = 7;".into(),
+                base: crate::editor::version(sibling_src.as_bytes()).sha256,
+            }],
+            gate_decision: None,
+            idempotency_key: key(),
+        })
+        .unwrap()
+    else {
+        panic!("expected cross-workspace follow-up accepted");
+    };
+    wait_followup_waiting_boundary(&fx, &run1.id, &fu1.id).await;
+
+    let pause_id = super::pause::pausing(fx.pause(&run1.id));
+    fx.upstream.release().await;
+    fx.until_paused(&run1.id).await;
+    // 暂停到达边界时，追问绝不可已采纳且绝无第 2 次上游请求。
+    let paused_detail = fx.manager.run_detail(&run1.id).unwrap().unwrap();
+    assert_eq!(
+        paused_detail.followups[0].state,
+        FollowUpState::AcceptedWaitingBoundary
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1);
+
+    assert_eq!(
+        fx.resume(&run1.id, &pause_id).outcome,
+        durio_protocol::app::RunControlOutcome::Applied
+    );
+    let detail1 = fx.finished(&run1.id).await;
+    assert_eq!(detail1.run.status, RunStatus::Completed);
+    assert_eq!(detail1.followups[0].state, FollowUpState::Adopted);
+    let captured = fx.upstream.captured().await;
+    assert_eq!(captured.len(), 2);
+    let second_body = captured[1]["body"].as_str().unwrap();
+    assert!(
+        second_body.contains(&format!("workspaceId=\\\"{}\\\"", sib_view.workspace.id)),
+        "wire request must include cross-workspace workspaceId: {second_body}"
+    );
+    assert!(
+        second_body.contains(r#"lines=\"2-2\""#),
+        "wire request must include selection lines range: {second_body}"
+    );
+
+    // 2. 追问在途时 stop_run → 追问明确转为 FollowUpState::Unconsumed。
+    let run2 = fx.start("durio-fake:text-held");
+    wait_upstream(&fx, 3).await;
+    let FollowUpAcceptance::Accepted { followup: fu2, .. } = fx
+        .manager
+        .submit_followup(&FollowUpSubmission {
+            run_id: run2.id.clone(),
+            workspace_id: fx.workspace_id.clone(),
+            input: "STOPPED_BEFORE_ADOPTION".into(),
+            attachments: vec![],
+            gate_decision: None,
+            idempotency_key: key(),
+        })
+        .unwrap()
+    else {
+        panic!("expected fu2 accepted");
+    };
+    wait_followup_waiting_boundary(&fx, &run2.id, &fu2.id).await;
+    fx.manager.stop_run(&run2.id).unwrap();
+    fx.upstream.release().await;
+    let detail2 = fx.finished(&run2.id).await;
+    assert_eq!(
+        detail2.followups[0].state,
+        FollowUpState::Unconsumed,
+        "stopping a Run with pending follow-up must record FollowUpState::Unconsumed: {:?}",
+        detail2.followups
+    );
 
     fx.shutdown().await;
 }

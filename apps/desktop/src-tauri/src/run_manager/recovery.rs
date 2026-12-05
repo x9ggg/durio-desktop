@@ -274,8 +274,7 @@ fn record(
                 }
             }
             .map_err(|e| {
-                s.storage_full()
-                    .observe_sqlite_error(None, &e, "重启后核对的收束结果写入失败");
+                s.observe_sqlite_error(&e, "重启后核对的收束结果写入失败");
                 e.to_string()
             })
         })

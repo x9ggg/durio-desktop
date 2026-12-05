@@ -1803,19 +1803,40 @@ async fn resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit() {
     let final_probe = actual_probe(&test.fx, 1).await;
     let pause = pausing(test.fx.pause(&test.run.id));
     test.fx.until_paused(&test.run.id).await;
-    let mut progress = test.fx.manager.progress.subscribe();
     test.frontend
         .answer_probe(&test.fx.buffers, &final_probe)
         .await;
-    tokio::time::timeout(Duration::from_secs(5), progress.changed())
-        .await
-        .expect("the clean final reply parks again while still paused")
-        .unwrap();
-    let before = test.fx.manager.run_detail(&test.run.id).unwrap().unwrap();
+    test.frontend.wait_for_release(&final_probe).await;
+    // 等 Undispatched::Paused 回滚未封存批次、补记暂停释锁并重新停驻在 until_resumed 边界。
+    let before = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let detail = test.fx.manager.run_detail(&test.run.id).unwrap().unwrap();
+            let batch_released = detail
+                .change_batches
+                .first()
+                .is_some_and(|b| b.state == durio_protocol::app::ChangeBatchState::Released);
+            let lease_released = matches!(
+                detail.run.pause.as_deref(),
+                Some(durio_protocol::app::RunPause::Paused {
+                    lease_released_at: Some(_),
+                    lease_hold_reason: None,
+                    ..
+                })
+            );
+            if batch_released && lease_released {
+                break detail;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|e| {
+        let current = test.fx.manager.run_detail(&test.run.id);
+        panic!("pausing before dispatch must roll back unsealed batch and release WriteLease: {e:?}, detail={current:?}")
+    });
     assert!(before.change_batches[0].baseline.is_none());
     assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
 
-    test.frontend.wait_for_release(&final_probe).await;
     test.frontend
         .edit_without_a_draft("AFTER_PAUSE_CHECK\n")
         .await;
@@ -1833,10 +1854,23 @@ async fn resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit() {
         .answer(&gate.id, GateChoice::WriteFirst)
         .unwrap();
     let detail = test.finished().await;
-    let [batch] = detail.change_batches.as_slice() else {
-        panic!("one batch before and after pause")
+    let [rolled_back, applied] = detail.change_batches.as_slice() else {
+        panic!(
+            "expected pre-pause rolled-back unsealed batch and post-resume applied batch: {:?}",
+            detail.change_batches
+        )
     };
-    assert_eq!(batch.id, before.change_batches[0].id);
+    assert_eq!(rolled_back.id, before.change_batches[0].id);
+    assert!(rolled_back.baseline.is_none());
+    assert_eq!(
+        rolled_back.state,
+        durio_protocol::app::ChangeBatchState::Released
+    );
+    assert!(applied.baseline.is_some());
+    assert_eq!(
+        applied.state,
+        durio_protocol::app::ChangeBatchState::Released
+    );
     assert_eq!(test.disk(), "WRITTEN_BY_DURIO\n");
     test.shutdown().await;
 }

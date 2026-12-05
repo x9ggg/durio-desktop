@@ -108,6 +108,7 @@ async fn a_command_inside_a_run_cannot_read_the_core_store_a_blob_or_the_ledger(
     let fx = fx().await;
     let earlier = fx.start("durio-fake:shell-ok");
     fx.finished(&earlier.id).await;
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let (blob, _) = all_file_bytes(&fx.data.join("blobs"))
         .into_iter()
         .next()

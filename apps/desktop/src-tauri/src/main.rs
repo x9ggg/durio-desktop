@@ -65,22 +65,23 @@ use durio_protocol::app::{
     ArchiveProjectOutcome, AttemptRecords, BatchDeleteOutcome, BatchDeleteRequest,
     BatchMoveOutcome, BatchMoveRequest, BatchReview, BufferDraft, CheckFile, ContentCleanup,
     CopyChoice, CoreStoreCorruption, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
-    EraseProjectOutcome, ExecutionSettings, FileDiff, FileOperation, FileOperationOutcome,
-    FollowUpAcceptance, FollowUpSubmission, FreshStoreCreated, FullBackupCreated,
-    FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
-    GlobalInstructionsView, HistoryGap, HistorySearchQuery, HistorySearchResult, ListDirectory,
-    ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
-    NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
-    ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState, ProjectWorkspaceView,
-    QueueReorderDirection, QueuedRunView, RecoveredDraft, RegisterToolchain, RelocateConfirmation,
-    RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome, RunAcceptance,
-    RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
-    SaveAsOutcome, SaveFile, SaveGlobalInstructions, SaveGlobalInstructionsOutcome,
-    SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome, SearchQuery, SearchScope,
-    SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
-    StorageFullSnapshot, StorageUsage, StoreIntegrityReport, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport, TurnSubmission, WatchState,
-    Workspace, WorkspaceInstructionsView, WorkspaceRules, WorkspaceView,
+    EraseProjectOutcome, ExecutionOccupancy, ExecutionSettings, FileDiff, FileOperation,
+    FileOperationOutcome, FollowUpAcceptance, FollowUpSubmission, FreshStoreCreated,
+    FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision,
+    GatewayStatusUpdate, GlobalInstructionsView, HistoryGap, HistorySearchQuery,
+    HistorySearchResult, ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged,
+    ModelSettings, ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace,
+    PriceBook, PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout, ProjectView,
+    ProjectWatchState, ProjectWorkspaceView, QueueReorderDirection, QueuedRunView, RecoveredDraft,
+    RegisterToolchain, RelocateConfirmation, RelocateWorkspace, RemoveWorkspace, RestoreChanges,
+    RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness,
+    RunSelection, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveGlobalInstructions,
+    SaveGlobalInstructionsOutcome, SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome,
+    SearchQuery, SearchScope, SnapshotRestoreOptions, SnapshotRestored, StartupProgress,
+    StartupReport, StopAnswer, StorageFullSnapshot, StorageUsage, StoreIntegrityReport,
+    ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TraceErasure, TraceExport,
+    TurnSubmission, WatchState, Workspace, WorkspaceInstructionsView, WorkspaceRules,
+    WorkspaceView,
 };
 use durio_protocol::clone::{
     CancelCloneOutcome, CloneGitReadiness, CloneOperationView, ClonePlacement, CloneRequest,
@@ -1228,6 +1229,11 @@ fn execution_settings(host: State<'_, Host>) -> Result<ExecutionSettings, String
 }
 
 #[tauri::command]
+fn execution_occupancy(host: State<'_, Host>) -> Result<ExecutionOccupancy, String> {
+    host.runs.execution_occupancy()
+}
+
+#[tauri::command]
 fn set_max_concurrent_runs(
     host: State<'_, Host>,
     max_concurrent_runs: u8,
@@ -2143,6 +2149,7 @@ fn main() {
             run_readiness,
             start_run,
             execution_settings,
+            execution_occupancy,
             set_max_concurrent_runs,
             list_queued_runs,
             reorder_queued_run,

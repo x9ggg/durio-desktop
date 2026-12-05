@@ -3,6 +3,7 @@
 import type {
   ApprovalView,
   ChangeBatchView,
+  ExecutionOccupancy,
   ModelRequestView,
   QueuedRunView,
   RunDetail,
@@ -16,10 +17,9 @@ import { CLEARED } from '../contentCleanupView.ts';
 import { pauseLine } from '../pauseView.ts';
 import { workspaceDirName } from '../projectView.ts';
 import { reconciledNote } from '../recoveryView.ts';
-import { classifyLiveRun, type LiveRunStatusDescriptor } from '../runs/runStatus.ts';
+import { classifyLiveRun, isLiveRun, type LiveRunStatusDescriptor } from '../runs/runStatus.ts';
 import { compareRunsLatestFirst } from '../runs/sessionTree.ts';
 import {
-  countsTowardConcurrencyCap,
   describeChangeBatch,
   describeRun,
   followUpStateMeta,
@@ -55,7 +55,10 @@ export type ChatFollowUpItem = {
   cleared: boolean;
   label: string;
   tone: Tone;
+  /** Run 已结束且该追问未消费／不支持时，可直接作为新 Run 重发。 */
   canResend: boolean;
+  /** Run 仍在活跃执行且 Provider 报 FollowUpUnsupported（或未消费）时，明确呈现二选一（排作下一条 Run 或先停再启新 Run）。 */
+  requiresTwoChoice: boolean;
   reason: string | null;
 };
 
@@ -95,7 +98,7 @@ export type FloatingRunBarModel =
       matchedDetail?: RunDetail;
       queuedRuns: QueuedRunView[];
       pendingFollowupCount: number;
-      occupancy?: { active: number; max: number };
+      occupancy?: ExecutionOccupancy;
     };
 
 export type VerificationStripModel = {
@@ -202,28 +205,36 @@ function buildTurnNotices(run: RunSummary, isSelectedRun: boolean): ChatTurnNoti
   return notices;
 }
 
-function projectFollowUps(followups: readonly RunFollowUpView[], cleared: boolean): ChatFollowUpItem[] {
+function projectFollowUps(
+  followups: readonly RunFollowUpView[],
+  cleared: boolean,
+  runLive: boolean,
+): ChatFollowUpItem[] {
   return followups.map((followup) => {
     const meta = followUpStateMeta(followup.state);
+    const requiresTwoChoice =
+      !cleared && runLive && (followup.state === 'unsupported' || followup.state === 'unconsumed');
+    const canResend = !cleared && !runLive && meta.canResend;
     return {
       followup,
       text: cleared ? CLEARED : followup.input,
       cleared,
       label: meta.label,
       tone: meta.tone,
-      canResend: meta.canResend,
+      canResend,
+      requiresTwoChoice,
       reason: followup.reason,
     };
   });
 }
 
-function detailFieldsForTurn(detail: RunDetail | undefined, cleared: boolean) {
+function detailFieldsForTurn(detail: RunDetail | undefined, cleared: boolean, runLive: boolean) {
   if (!detail) {
     return { detail: undefined, followups: [], toolCalls: [], modelRequests: [], approvals: [], changeBatches: null };
   }
   return {
     detail,
-    followups: projectFollowUps(detail.followups ?? [], cleared),
+    followups: projectFollowUps(detail.followups ?? [], cleared, runLive),
     toolCalls: detail.toolCalls,
     modelRequests: detail.modelRequests,
     approvals: detail.approvals,
@@ -240,6 +251,7 @@ function projectSingleTurn(
   const isSelectedRun = activeDetail?.run.id === run.id;
   const detail = isSelectedRun ? activeDetail : undefined;
   const cleared = run.contentClearedAt !== null;
+  const runLive = isLiveRun(run);
   const status = pauseLine(run) ?? describeRun(run.status, run.lastAttemptUnreachable);
   return {
     run,
@@ -253,7 +265,7 @@ function projectSingleTurn(
     statusTone: status.tone,
     canStop: stopView(run).canStop,
     workspaceBadge: workspaceBadgeForRun(run, showWorkspaceBadge),
-    ...detailFieldsForTurn(detail, cleared),
+    ...detailFieldsForTurn(detail, cleared, runLive),
     notices: buildTurnNotices(run, isSelectedRun),
   };
 }
@@ -356,16 +368,11 @@ export function projectFloatingRunBar(input: {
   targetWorkspaceId: string | undefined;
   activeDetail: RunDetail | undefined;
   queuedRuns?: readonly QueuedRunView[];
-  maxConcurrentRuns?: number;
+  /** 应用全局权威并发占用（单源来自宿主 `execution_occupancy`）。 */
+  occupancy?: ExecutionOccupancy;
 }): FloatingRunBarModel {
   const queuedRuns = [...(input.queuedRuns ?? [])];
-  const occupancy =
-    input.maxConcurrentRuns !== undefined
-      ? {
-          active: input.projectRuns.filter(countsTowardConcurrencyCap).length,
-          max: input.maxConcurrentRuns,
-        }
-      : undefined;
+  const occupancy = input.occupancy;
   const run = pickRunBarCandidate(input.sessionTurns, input.projectRuns, input.targetWorkspaceId, input.activeDetail);
   if (!run) {
     if (queuedRuns.length === 0) return { visible: false };

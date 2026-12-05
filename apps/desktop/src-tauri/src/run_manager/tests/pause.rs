@@ -1017,17 +1017,6 @@ async fn pause_settlement_failure_keeps_write_lease_and_persists_hold_reason_unt
 async fn queued_resume_races_with_stop_and_revoke_both_before_and_same_tick_as_lease_grant() {
     use futures_util::FutureExt;
 
-    async fn workspace_scope(fx: &Fx) -> crate::write_lease::WriteScope {
-        let (root, identity) = fx
-            .store
-            .lock()
-            .unwrap()
-            .workspace_root(&fx.workspace_id)
-            .unwrap()
-            .unwrap();
-        crate::write_lease::WriteScope::new(root, identity)
-    }
-
     // 1. stop_run 在获权前到达：预约取消，对等写入者放手后零新派发且锁立即可用。
     {
         let fx = fx().await;
@@ -1038,7 +1027,16 @@ async fn queued_resume_races_with_stop_and_revoke_both_before_and_same_tick_as_l
         let _ = fx.tool_ended(&run.id, &tool).await;
         fx.until_paused(&run.id).await;
 
-        let scope = workspace_scope(&fx).await;
+        let scope = {
+            let (root, identity) = fx
+                .store
+                .lock()
+                .unwrap()
+                .workspace_root(&fx.workspace_id)
+                .unwrap()
+                .unwrap();
+            crate::write_lease::WriteScope::new(root, identity)
+        };
         let peer = fx
             .manager
             .writes()
@@ -1080,7 +1078,16 @@ async fn queued_resume_races_with_stop_and_revoke_both_before_and_same_tick_as_l
         let _ = fx.tool_ended(&run.id, &tool).await;
         fx.until_paused(&run.id).await;
 
-        let scope = workspace_scope(&fx).await;
+        let scope = {
+            let (root, identity) = fx
+                .store
+                .lock()
+                .unwrap()
+                .workspace_root(&fx.workspace_id)
+                .unwrap()
+                .unwrap();
+            crate::write_lease::WriteScope::new(root, identity)
+        };
         let peer = fx
             .manager
             .writes()
@@ -1129,7 +1136,16 @@ async fn queued_resume_races_with_stop_and_revoke_both_before_and_same_tick_as_l
         gate.open();
         fx.until_paused(&run.id).await;
 
-        let scope = workspace_scope(&fx).await;
+        let scope = {
+            let (root, identity) = fx
+                .store
+                .lock()
+                .unwrap()
+                .workspace_root(&fx.workspace_id)
+                .unwrap()
+                .unwrap();
+            crate::write_lease::WriteScope::new(root, identity)
+        };
         let peer = fx
             .manager
             .writes()
@@ -1197,7 +1213,16 @@ async fn queued_resume_races_with_stop_and_revoke_both_before_and_same_tick_as_l
         gate.open();
         fx.until_paused(&run.id).await;
 
-        let scope = workspace_scope(&fx).await;
+        let scope = {
+            let (root, identity) = fx
+                .store
+                .lock()
+                .unwrap()
+                .workspace_root(&fx.workspace_id)
+                .unwrap()
+                .unwrap();
+            crate::write_lease::WriteScope::new(root, identity)
+        };
         let peer = fx
             .manager
             .writes()
@@ -1327,4 +1352,295 @@ async fn active_dev_server_during_pause_retains_write_lease_and_blocks_keep_serv
     );
     assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
     fx.shutdown().await;
+}
+
+/// 票 172 / 173（B3 + B4 + B5）：
+/// 1. B3 Window A：`watch_pause` 正在执行 `settle_open_batch_for_pause`（`gate.settling == true`）期间到达的 `resume_run` 必须被拒绝；
+/// 2. B3 `mark_paused_with_lease` 写库失败时，裸 `WriteLease` 必须回填 `WriteState::Bare` 绝不释放给同级写入者；
+/// 3. B4：`complete_queued_resume` 写库失败后必须清理 `run.resume_reservation`（`resuming = false`），后续重试可正常恢复；
+/// 4. B5：`pending_resumes` 中的暂停 Run 必须报告 `resuming = true`，且 `revoke_approval` 与 `remove_workspace_rule` 立即取消待恢复项（空出槽位后零派发）。
+#[tokio::test]
+async fn resume_guards_settling_mark_paused_failure_queued_resume_retry_and_pending_resumes_revocation()
+ {
+    use futures_util::FutureExt;
+
+    // ── (1) B3 Window A：settling == true 期间到达的 resume_run 必须返回 Refused ──
+    {
+        let fx = fx().await;
+        let run = fx.start("durio-fake:pause-two-batches");
+        let (tool, _, _) = fx.slow_command_running(&run.id).await;
+
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+        *fx.manager.pause_settle_in_flight.lock().unwrap() = Some((entered_tx, release_rx));
+
+        let pause_id = pausing(fx.pause(&run.id));
+        std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+        let _ = fx.tool_ended(&run.id, &tool).await;
+        tokio::time::timeout(Duration::from_secs(10), entered_rx)
+            .await
+            .expect("watch_pause entered settle_open_batch_for_pause")
+            .unwrap();
+
+        let during_settle = fx.resume(&run.id, &pause_id);
+        assert!(
+            matches!(during_settle.outcome, RunControlOutcome::Refused { .. }),
+            "resume_run during active pause settlement (gate.settling == true) MUST be Refused: {during_settle:?}"
+        );
+
+        let _ = release_tx.send(());
+        fx.until_paused(&run.id).await;
+        assert_eq!(
+            fx.resume(&run.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
+        fx.shutdown().await;
+    }
+
+    // ── (2) B3 `mark_paused_with_lease` 写库失败时，绝不丢弃 WriteLease 而留下 paused_at = NULL ──
+    {
+        let fx = fx().await;
+        let run = fx.start("durio-fake:pause-two-batches");
+        let (tool, _, _) = fx.slow_command_running(&run.id).await;
+
+        fx.store.lock().unwrap().inject_failure_for_test(
+            "CREATE TRIGGER fail_mark_paused_lease BEFORE UPDATE OF paused_at ON run_pause
+             BEGIN SELECT RAISE(ABORT, 'injected mark_paused_with_lease failure'); END;",
+        );
+        let pause_id = pausing(fx.pause(&run.id));
+        std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+        let _ = fx.tool_ended(&run.id, &tool).await;
+        // 给 watch_pause 充分时间执行完批次结算并命中 mark_paused_with_lease 失败路径。
+        tokio::time::sleep(Duration::from_millis(250)).await;
+
+        let scope = {
+            let (root, identity) = fx
+                .store
+                .lock()
+                .unwrap()
+                .workspace_root(&fx.workspace_id)
+                .unwrap()
+                .unwrap();
+            crate::write_lease::WriteScope::new(root, identity)
+        };
+        assert!(
+            fx.manager.writes().acquire(scope).now_or_never().is_none(),
+            "WriteLease MUST remain held in WriteState::Bare when mark_paused_with_lease fails"
+        );
+        let _ = pause_id;
+        fx.store
+            .lock()
+            .unwrap()
+            .inject_failure_for_test("DROP TRIGGER fail_mark_paused_lease;");
+        fx.manager.stop_run(&run.id).unwrap();
+        fx.finished(&run.id).await;
+        let problems = fx.manager.finish_background(false).await;
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("injected mark_paused_with_lease failure")),
+            "mark_paused_with_lease failure must be recorded in completion problems: {problems:?}"
+        );
+        fx.shutdown().await;
+    }
+
+    // ── (3) B4：complete_queued_resume 写库失败必须清理 resume_reservation，允许重试成功 ──
+    {
+        let fx = fx().await;
+        let run = fx.start("durio-fake:pause-two-batches");
+        let (tool, _, _) = fx.slow_command_running(&run.id).await;
+        let pause_id = pausing(fx.pause(&run.id));
+        std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
+        let _ = fx.tool_ended(&run.id, &tool).await;
+        fx.until_paused(&run.id).await;
+
+        let scope = {
+            let (root, identity) = fx
+                .store
+                .lock()
+                .unwrap()
+                .workspace_root(&fx.workspace_id)
+                .unwrap()
+                .unwrap();
+            crate::write_lease::WriteScope::new(root, identity)
+        };
+        let peer = fx
+            .manager
+            .writes()
+            .acquire(scope.clone())
+            .now_or_never()
+            .expect("peer acquires released WriteLease");
+
+        // 排队恢复，然后注入 resume_pause 写库失败触发器并释放 peer，使 complete_queued_resume 失败。
+        assert_eq!(
+            fx.resume(&run.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        fx.store.lock().unwrap().inject_failure_for_test(
+            "CREATE TRIGGER fail_queued_resume_db BEFORE UPDATE OF ended_at ON run_pause
+             WHEN NEW.end_kind = 'resumed'
+             BEGIN SELECT RAISE(ABORT, 'injected queued resume DB failure'); END;",
+        );
+        drop(peer);
+
+        // 等待失败的 complete_queued_resume 清理 resume_reservation（resuming 必须回落到 false）。
+        for _ in 0..100 {
+            if matches!(
+                fx.pause_now(&run.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(
+            matches!(
+                fx.pause_now(&run.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ),
+            "failed complete_queued_resume MUST clear resume_reservation instead of wedging: {:?}",
+            fx.pause_now(&run.id)
+        );
+        // 撤掉触发器后再次调用 resume_run，必须成功恢复并完成 Run！
+        fx.store
+            .lock()
+            .unwrap()
+            .inject_failure_for_test("DROP TRIGGER fail_queued_resume_db;");
+        assert_eq!(
+            fx.resume(&run.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
+        fx.shutdown().await;
+    }
+
+    // ── (4) B5：pending_resumes 上报 resuming=true，且 revoke_approval 与 remove_workspace_rule 均立即取消待恢复项 ──
+    for via_rule in [false, true] {
+        let fx = fx().await;
+        fx.manager.set_max_concurrent_runs(1).unwrap();
+        let other_dir = tempfile::tempdir().unwrap();
+        std::fs::write(other_dir.path().join("durio-marker.txt"), "B\n").unwrap();
+        let project_id = fx
+            .store
+            .lock()
+            .unwrap()
+            .current_project()
+            .unwrap()
+            .unwrap()
+            .project
+            .id;
+        let home = fx.data.join("synthetic-account-home");
+        let workbench = crate::workspace::Workbench::new(
+            fx.store.clone(),
+            crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
+        );
+        let durio_protocol::app::AddWorkspace::Added {
+            view: ws_b_view, ..
+        } = workbench
+            .add_workspace(&project_id, async {
+                Ok(Some(other_dir.path().to_path_buf()))
+            })
+            .await
+        else {
+            panic!("ws_b added");
+        };
+        let ws_b = ws_b_view.workspace.id;
+
+        let outside = fx.outside();
+        let run_a = fx.start_in(&outside, OUTSIDE_WRITE);
+        let asked = fx.approval_requested(&run_a.id, 1).await;
+        let decision = if via_rule {
+            durio_protocol::app::ApprovalDecision::Approve { save_as_rule: true }
+        } else {
+            approve()
+        };
+        let pause_id = pausing(fx.pause(&run_a.id));
+        fx.until_paused(&run_a.id).await;
+        applied(fx.answer(&asked.id, decision));
+
+        // 槽位被释放回收后，用目录 B 的 Run 占满唯一的并发槽位（cap = 1）。
+        let RunAcceptance::Accepted { run: run_b, .. } = fx
+            .manager
+            .start_run(&new_turn(&ws_b, "durio-fake:text-held", &key()))
+            .unwrap()
+        else {
+            panic!("run_b must occupy the recycled slot under cap=1");
+        };
+        for _ in 0..200 {
+            if fx.upstream_requests().await >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+
+        // 在 active == cap 期间点击恢复 Run A -> 进入 self.queue.pending_resumes，必须立刻显示 resuming = true！
+        assert_eq!(
+            fx.resume(&run_a.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        assert!(
+            matches!(
+                fx.pause_now(&run_a.id),
+                Some(RunPause::Paused { resuming: true, .. })
+            ),
+            "pending_resumes entry MUST surface resuming=true (via_rule={via_rule}): {:?}",
+            fx.pause_now(&run_a.id)
+        );
+
+        // 撤回批准或移除 Workspace 规则 -> 必须立即从 pending_resumes 移除（resuming=false）！
+        if via_rule {
+            let (_, rules) = fx
+                .store
+                .lock()
+                .unwrap()
+                .listed_workspace_rules(&outside.workspace_id)
+                .unwrap();
+            assert!(!rules.is_empty());
+            fx.manager.remove_workspace_rule(rules[0].id).unwrap();
+        } else {
+            fx.manager.revoke_approval(&asked.id).unwrap();
+        }
+        assert!(
+            matches!(
+                fx.pause_now(&run_a.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ),
+            "revocation MUST immediately cancel pending_resumes (via_rule={via_rule}): {:?}",
+            fx.pause_now(&run_a.id)
+        );
+
+        // 放行并结束 Run B 腾出槽位：Run A 绝不可被 drain_pending_resumes 自动恢复或产生新派发！
+        let reqs_before_release = fx.upstream_requests().await;
+        fx.upstream.release().await;
+        fx.finished(&run_b.id).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            matches!(
+                fx.pause_now(&run_a.id),
+                Some(RunPause::Paused {
+                    resuming: false,
+                    ..
+                })
+            ),
+            "revoked Run A must stay paused even after slot frees (via_rule={via_rule})"
+        );
+        assert_eq!(
+            fx.upstream_requests().await,
+            reqs_before_release,
+            "zero new dispatch after revocation cancels pending_resumes (via_rule={via_rule})"
+        );
+        fx.manager.stop_run(&run_a.id).unwrap();
+        fx.finished(&run_a.id).await;
+        fx.shutdown().await;
+    }
 }

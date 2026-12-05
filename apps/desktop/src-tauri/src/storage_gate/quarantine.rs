@@ -118,13 +118,21 @@ impl RevocationQuarantine {
     }
 
     pub fn model_service_state(&self, service_id: i64) -> Option<ModelServiceState> {
+        self.model_service_entry(service_id).map(|(state, _)| state)
+    }
+
+    /// 返回被隔离模型服务的有效状态及其隔离时间戳（供重启用单调时间戳与耐久落盘核验使用）。
+    pub fn model_service_entry(&self, service_id: i64) -> Option<(ModelServiceState, i64)> {
         unpoisoned(&self.inner)
             .state
             .model_services
             .get(&service_id)
-            .map(|entry| match entry.action {
-                ModelServiceLedgerAction::Revoke => ModelServiceState::Revoked,
-                ModelServiceLedgerAction::Delete => ModelServiceState::Deleted,
+            .map(|entry| {
+                let state = match entry.action {
+                    ModelServiceLedgerAction::Revoke => ModelServiceState::Revoked,
+                    ModelServiceLedgerAction::Delete => ModelServiceState::Deleted,
+                };
+                (state, entry.changed_at)
             })
     }
 
@@ -230,7 +238,7 @@ impl RevocationQuarantine {
         let _ = self.persist_snapshot(&snapshot);
     }
 
-    pub fn clear_model_service(&self, service_id: i64, clear_delete: bool) {
+    pub fn clear_model_service(&self, service_id: i64, clear_delete: bool) -> io::Result<()> {
         let snapshot = {
             let mut inner = unpoisoned(&self.inner);
             let should_remove = inner
@@ -239,12 +247,35 @@ impl RevocationQuarantine {
                 .get(&service_id)
                 .is_some_and(|e| clear_delete || e.action != ModelServiceLedgerAction::Delete);
             if !should_remove {
-                return;
+                return Ok(());
             }
             inner.state.model_services.remove(&service_id);
             inner.state.clone()
         };
-        let _ = self.persist_snapshot(&snapshot);
+        self.persist_snapshot(&snapshot)
+    }
+
+    /// 仅在本地撤权隔离快照耐久落盘（或删除）成功后，才从内存清除非删除模型服务的撤权隔离项；
+    /// 落盘失败时保留内存隔离状态，绝不静默绕过未落盘撤权（票 171、契约 A §1）。
+    pub fn try_clear_model_service_durable(&self, service_id: i64) -> io::Result<()> {
+        let mut inner = unpoisoned(&self.inner);
+        let should_remove = inner
+            .state
+            .model_services
+            .get(&service_id)
+            .is_some_and(|e| e.action != ModelServiceLedgerAction::Delete);
+        if !should_remove {
+            return Ok(());
+        }
+        let mut candidate = inner.state.clone();
+        candidate.model_services.remove(&service_id);
+        let path = self.path();
+        let result = write_or_remove_snapshot(&path, self.area.root(), &candidate);
+        inner.disk_unpersisted = result.is_err();
+        if result.is_ok() {
+            inner.state = candidate;
+        }
+        result
     }
 
     /// 启动时将所有未落盘的撤权隔离项重放至账本与核心库：
@@ -290,7 +321,7 @@ impl RevocationQuarantine {
             if replay_one(&ledger, &entry, || {
                 store.replay_model_service_revocation(service_id, svc.action, svc.changed_at)
             }) {
-                self.clear_model_service(service_id, true);
+                let _ = self.clear_model_service(service_id, true);
                 applied += 1;
             }
         }
@@ -299,15 +330,23 @@ impl RevocationQuarantine {
 
     fn persist_snapshot(&self, state: &QuarantineState) -> io::Result<()> {
         let path = self.path();
-        let result = if state.is_empty() {
-            remove_if_exists(&path, self.area.root())
-        } else {
-            let bytes = serde_json::to_vec_pretty(state).expect("隔离状态可序列化");
-            write_quarantine_file(&path, self.area.root(), &bytes)
-        };
+        let result = write_or_remove_snapshot(&path, self.area.root(), state);
         let mut inner = unpoisoned(&self.inner);
         inner.disk_unpersisted = result.is_err();
         result
+    }
+}
+
+fn write_or_remove_snapshot(
+    path: &PathBuf,
+    dir: &std::path::Path,
+    state: &QuarantineState,
+) -> io::Result<()> {
+    if state.is_empty() {
+        remove_if_exists(path, dir)
+    } else {
+        let bytes = serde_json::to_vec_pretty(state).expect("隔离状态可序列化");
+        write_quarantine_file(path, dir, &bytes)
     }
 }
 

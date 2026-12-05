@@ -9,6 +9,7 @@ import {
   EVENT_QUEUE_CHANGED,
   EVENT_RUN_CHANGED,
   EVENT_RUN_OUTPUT,
+  type ExecutionOccupancy,
   type ExecutionSettings,
   type HistorySearchHit,
   type PriceBook,
@@ -136,9 +137,10 @@ export type RunHost = {
   pendingAccepted: RunSummary | null;
   pinnedRun: RunSummary | null;
 
-  /** 票 173：持久化排队 Run 与应用级并发上限设置（1–4，默认 2）。 */
+  /** 票 173：持久化排队 Run 与应用级并发上限／全局槽位占用（单源取自宿主调度锁）。 */
   queuedRuns: QueuedRunView[];
   executionSettings: ExecutionSettings;
+  executionOccupancy: ExecutionOccupancy;
   refreshQueue: () => void;
   reorderQueuedRun: (queueId: string, direction: QueueReorderDirection) => Promise<void>;
   cancelQueuedRun: (queueId: string) => Promise<void>;
@@ -290,7 +292,7 @@ function useHostEvents() {
   return { live, clearLiveCache, readiness, revision, queueRevision, hostError, setHostError, refresh, refreshQueue };
 }
 
-/** 票 173：当前项目的持久化 Run 队列与全局并发上限设置。 */
+/** 票 173：当前项目的持久化 Run 队列与宿主权威全局并发槽位占用。 */
 function useExecutionQueue(
   projectId: string | undefined,
   queueRevision: number,
@@ -298,7 +300,11 @@ function useExecutionQueue(
   refreshQueue: () => void,
 ) {
   const [queuedRuns, setQueuedRuns] = useState<QueuedRunView[]>([]);
-  const [executionSettings, setExecutionSettings] = useState<ExecutionSettings>({ maxConcurrentRuns: 2 });
+  const [executionOccupancy, setExecutionOccupancy] = useState<ExecutionOccupancy>({ active: 0, max: 2 });
+  const executionSettings = useMemo<ExecutionSettings>(
+    () => ({ maxConcurrentRuns: executionOccupancy.max }),
+    [executionOccupancy.max],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -310,9 +316,9 @@ function useExecutionQueue(
         if (alive) setHostError(String(e));
       },
     );
-    void invoke<ExecutionSettings>('execution_settings').then(
-      (settings) => {
-        if (alive) setExecutionSettings(settings);
+    void invoke<ExecutionOccupancy>('execution_occupancy').then(
+      (occupancy) => {
+        if (alive) setExecutionOccupancy(occupancy);
       },
       (e: unknown) => {
         if (alive) setHostError(String(e));
@@ -326,7 +332,7 @@ function useExecutionQueue(
   const reorderQueuedRun = useCallback(
     async (queueId: string, direction: QueueReorderDirection) => {
       try {
-        await invoke<QueuedRunView[]>('reorder_queued_run', { queueId, direction });
+        await invoke<QueuedRunView>('reorder_queued_run', { queueId, direction });
         refreshQueue();
       } catch (e) {
         setHostError(String(e));
@@ -362,8 +368,8 @@ function useExecutionQueue(
   const setMaxConcurrentRuns = useCallback(
     async (limit: number) => {
       try {
-        const next = await invoke<ExecutionSettings>('set_max_concurrent_runs', { limit });
-        setExecutionSettings(next);
+        const next = await invoke<ExecutionSettings>('set_max_concurrent_runs', { maxConcurrentRuns: limit });
+        setExecutionOccupancy((prev) => ({ ...prev, max: next.maxConcurrentRuns }));
         refreshQueue();
       } catch (e) {
         setHostError(String(e));
@@ -375,6 +381,7 @@ function useExecutionQueue(
   return {
     queuedRuns,
     executionSettings,
+    executionOccupancy,
     reorderQueuedRun,
     cancelQueuedRun,
     confirmQueuedRun,
@@ -931,6 +938,7 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
     pinnedRun: resolved.pinnedRun,
     queuedRuns: executionQueue.queuedRuns,
     executionSettings: executionQueue.executionSettings,
+    executionOccupancy: executionQueue.executionOccupancy,
     refreshQueue,
     reorderQueuedRun: executionQueue.reorderQueuedRun,
     cancelQueuedRun: executionQueue.cancelQueuedRun,

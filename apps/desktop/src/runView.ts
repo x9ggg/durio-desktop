@@ -246,15 +246,6 @@ export function queueItemStatusLine(item: QueuedRunView): string {
   return item.waitReason || '排队等待执行';
 }
 
-/** 票 173：该 Run 此刻是否占用并发上限槽位（已确认暂停并释放 WriteLease 且未恢复的不占槽）。 */
-export function countsTowardConcurrencyCap(run: RunSummary): boolean {
-  if (run.status.state !== 'accepted' && run.status.state !== 'running') return false;
-  if (run.pause?.state === 'paused' && run.pause.leaseReleasedAt !== null && !run.pause.resuming) {
-    return false;
-  }
-  return true;
-}
-
 export function prettyBody(text: string): string {
   try {
     return JSON.stringify(JSON.parse(text), null, 2);
