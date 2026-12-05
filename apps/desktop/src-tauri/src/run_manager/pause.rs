@@ -257,6 +257,8 @@ impl RunManager {
                 store.observe_sqlite_error(&e, "暂停记录写入失败");
                 format!("暂停没能记下，未生效：{e}")
             })?;
+        // 先释放 `self.store` 再取 `self.gate.pauses`，维持 `pauses → live → store` 全局锁序。
+        drop(store);
         unpoisoned(&self.gate.pauses).insert(
             run_id.to_owned(),
             PauseGate {
@@ -833,38 +835,46 @@ impl RunManager {
             return drift;
         }
         let mut to_invalidate: Vec<String> = drift.changed_approval_ids.clone();
-        if drift.has_workspace_changes()
-            && let Ok(store) = self.store()
-            && let Ok(active) = store.run_approvals_for_revalidation(run_id)
-        {
-            let parked_calls = self.parked_pre_dispatch_call_ids(run_id);
-            for (approval_id, provider_call_id, _) in active {
-                if parked_calls.contains(&provider_call_id) && !to_invalidate.contains(&approval_id)
-                {
-                    to_invalidate.push(approval_id);
+        if drift.has_workspace_changes() {
+            let active = self
+                .store()
+                .ok()
+                .and_then(|store| store.run_approvals_for_revalidation(run_id).ok());
+            if let Some(active) = active {
+                // `self.store` 已释放后再取 `self.gate.tools`，遵守 `gate.tools → store` 锁序。
+                let parked_calls = self.parked_pre_dispatch_call_ids(run_id);
+                for (approval_id, provider_call_id, _) in active {
+                    if parked_calls.contains(&provider_call_id)
+                        && !to_invalidate.contains(&approval_id)
+                    {
+                        to_invalidate.push(approval_id);
+                    }
                 }
             }
         }
         let detail = "暂停期间磁盘文件已变化，旧批准已失效，需重新核对并审批";
         for approval_id in &to_invalidate {
-            match self.store() {
+            let write_problem = match self.store() {
                 Ok(mut store) => {
-                    if let Err(e) = store.invalidate_approval_for_disk_change(approval_id, detail) {
-                        store.observe_sqlite_error(&e, "暂停恢复期使旧批准失效写入失败");
-                        let problem =
-                            format!("暂停恢复期使旧批准 {approval_id} 失效未能写入核心库：{e}");
-                        eprintln!("[durio] {problem}");
-                        self.completion.record_problem(problem.clone());
-                        self.record_gap(run_id, &problem);
+                    match store.invalidate_approval_for_disk_change(approval_id, detail) {
+                        Ok(_) => None,
+                        Err(e) => {
+                            store.observe_sqlite_error(&e, "暂停恢复期使旧批准失效写入失败");
+                            Some(format!(
+                                "暂停恢复期使旧批准 {approval_id} 失效未能写入核心库：{e}"
+                            ))
+                        }
                     }
                 }
-                Err(lock_err) => {
-                    let problem =
-                        format!("暂停恢复期无法锁定核心库使旧批准 {approval_id} 失效：{lock_err}");
-                    eprintln!("[durio] {problem}");
-                    self.completion.record_problem(problem.clone());
-                    self.record_gap(run_id, &problem);
-                }
+                Err(lock_err) => Some(format!(
+                    "暂停恢复期无法锁定核心库使旧批准 {approval_id} 失效：{lock_err}"
+                )),
+            };
+            // 在释放 `self.store` 后再调用 `record_gap`，避免重入 `self.store` 与反转 `gate.tools → store`。
+            if let Some(problem) = write_problem {
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem.clone());
+                self.record_gap(run_id, &problem);
             }
             let key = super::source_key(&durio_protocol::app::AccessSource::Approval {
                 approval_id: approval_id.clone(),

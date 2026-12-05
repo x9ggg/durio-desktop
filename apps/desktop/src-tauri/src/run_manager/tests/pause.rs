@@ -1644,3 +1644,92 @@ async fn resume_guards_settling_mark_paused_failure_queued_resume_retry_and_pend
         fx.shutdown().await;
     }
 }
+
+/// R1 并发烟测：`remove_workspace_rule`（内部 `cancel_workspace_resume_reservations`）与
+/// `execution_occupancy`（内部 `active_slot_count_locked`）并发交叉调用，验证两者严格遵守
+/// `gate.pauses → live` 全局锁序，不会发生 AB-BA 死锁。
+#[tokio::test]
+async fn remove_workspace_rule_and_execution_occupancy_concurrently_do_not_deadlock() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let run = fx.start_in(&outside, OUTSIDE_WRITE);
+    let asked = fx.approval_requested(&run.id, 1).await;
+    let _pause_id = pausing(fx.pause(&run.id));
+    fx.until_paused(&run.id).await;
+    applied(fx.answer(
+        &asked.id,
+        durio_protocol::app::ApprovalDecision::Approve { save_as_rule: true },
+    ));
+
+    let rule_ids: Vec<i64> = {
+        let store = fx.store.lock().unwrap();
+        let (_, initial) = store.listed_workspace_rules(&outside.workspace_id).unwrap();
+        assert_eq!(initial.len(), 1);
+        let base_id = initial[0].id;
+        store.inject_failure_for_test(&format!(
+            "WITH RECURSIVE cnt(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM cnt WHERE n < 32)
+             INSERT INTO workspace_rule (workspace_id, path, action, purpose, approval_id, saved_at)
+             SELECT r.workspace_id, r.path || '/r1-smoke-' || cnt.n, r.action, r.purpose, r.approval_id, r.saved_at
+             FROM workspace_rule r, cnt
+             WHERE r.id = {base_id};"
+        ));
+        let (_, all) = store.listed_workspace_rules(&outside.workspace_id).unwrap();
+        assert_eq!(all.len(), 33);
+        all.into_iter().map(|r| r.id).collect()
+    };
+
+    let barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+
+    let manager_remove = fx.manager.clone();
+    let manager_occ = fx.manager.clone();
+    let ws_id = outside.workspace_id.clone();
+    let b1 = barrier.clone();
+    let d1 = done.clone();
+    let b2 = barrier.clone();
+    let d2 = done.clone();
+
+    std::thread::spawn(move || {
+        let t_occ = std::thread::spawn(move || {
+            b2.wait();
+            let mut count = 0usize;
+            while !d2.load(std::sync::atomic::Ordering::Acquire) || count < 64 {
+                let occ = manager_occ.execution_occupancy().unwrap();
+                assert!(occ.max >= 1);
+                count += 1;
+            }
+            count
+        });
+
+        b1.wait();
+        for rule_id in rule_ids {
+            manager_remove.remove_workspace_rule(rule_id).unwrap();
+        }
+        // 高频直接交叉压测 `cancel_workspace_resume_reservations` 与 `execution_occupancy` 的 `pauses/live` 锁对。
+        for _ in 0..2000 {
+            manager_remove.cancel_workspace_resume_reservations(&ws_id);
+        }
+        d1.store(true, std::sync::atomic::Ordering::Release);
+        let occ_calls = t_occ.join().expect("occupancy thread completed");
+        let _ = done_tx.send(occ_calls);
+    });
+
+    let occ_calls = tokio::time::timeout(Duration::from_secs(15), done_rx)
+        .await
+        .expect("remove_workspace_rule and execution_occupancy must not AB-BA deadlock")
+        .expect("worker thread completed");
+    assert!(occ_calls >= 64);
+
+    let (_, remaining) = fx
+        .store
+        .lock()
+        .unwrap()
+        .listed_workspace_rules(&outside.workspace_id)
+        .unwrap();
+    assert!(remaining.is_empty(), "all test workspace rules removed");
+
+    fx.manager.stop_run(&run.id).unwrap();
+    fx.finished(&run.id).await;
+    fx.shutdown().await;
+}
