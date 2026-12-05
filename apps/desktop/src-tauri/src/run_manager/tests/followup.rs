@@ -52,6 +52,24 @@ async fn wait_upstream(fx: &Fx, count: usize) {
     );
 }
 
+async fn wait_followup_waiting_boundary(fx: &Fx, run_id: &str, followup_id: &str) {
+    for _ in 0..400 {
+        let detail = fx.manager.run_detail(run_id).unwrap().unwrap();
+        if detail
+            .followups
+            .iter()
+            .any(|f| f.id == followup_id && f.state == FollowUpState::AcceptedWaitingBoundary)
+        {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!(
+        "followup {followup_id} never reached AcceptedWaitingBoundary: {:?}",
+        fx.manager.run_detail(run_id).unwrap().map(|d| d.followups)
+    );
+}
+
 /// 真实 Host → Gateway → Pi SDK 1.4.0 → Relay → FakeUpstream：
 /// - 两条相同文本的运行中追问按 FIFO 串行采纳，互不混并，且携带附件与 `.durio/rules/*.md` 规则进入真实模型请求；
 /// - 幂等键重试返回原追问不重复注入；
@@ -151,6 +169,10 @@ async fn serial_followups_with_attachments_rules_choice_and_full_lifecycle_clean
     };
     assert_eq!(fu1.seq_in_run, 1);
     assert_eq!(fu2.seq_in_run, 2);
+
+    // 等待 Gateway 确认两条追问都已入队等待边界，再放行首轮模型响应。
+    wait_followup_waiting_boundary(&fx, &run.id, &fu1.id).await;
+    wait_followup_waiting_boundary(&fx, &run.id, &fu2.id).await;
 
     // 放行首轮模型响应，驱动 fu1 与 fu2 串行采纳并完成。
     fx.upstream.release().await;
@@ -313,7 +335,7 @@ async fn followup_adopted_db_failure_stops_acks_and_blocks_next_model_request() 
     let run = fx.start("durio-fake:text-held");
     wait_upstream(&fx, 1).await;
 
-    let FollowUpAcceptance::Accepted { .. } = fx
+    let FollowUpAcceptance::Accepted { followup, .. } = fx
         .manager
         .submit_followup(&FollowUpSubmission {
             run_id: run.id.clone(),
@@ -327,6 +349,9 @@ async fn followup_adopted_db_failure_stops_acks_and_blocks_next_model_request() 
     else {
         panic!("expected followup accepted");
     };
+
+    // 等待 Gateway 确认追问已入队（AcceptedWaitingBoundary），再注入 adopted 落盘故障并放行首轮响应。
+    wait_followup_waiting_boundary(&fx, &run.id, &followup.id).await;
 
     // 注入触发器：只阻止 `run_followup` 更新为 `adopted`（精确模拟 FollowUpAdopted 持久化失败）。
     fx.store.lock().unwrap().inject_failure_for_test(
@@ -396,6 +421,9 @@ async fn ticket_09_g5_dual_scenarios_ordered_followups_and_single_input_spanning
     else {
         panic!("expected g5 followup 3 accepted");
     };
+
+    wait_followup_waiting_boundary(&fx, &run_g5_a.id, &f2.id).await;
+    wait_followup_waiting_boundary(&fx, &run_g5_a.id, &f3.id).await;
 
     fx.upstream.release().await;
     let detail_a = fx.finished(&run_g5_a.id).await;
