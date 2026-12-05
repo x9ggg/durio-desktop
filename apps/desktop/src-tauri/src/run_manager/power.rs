@@ -28,8 +28,19 @@ const PONG_DRAIN_GRACE: Duration = Duration::from_millis(250);
 
 /// Gateway 事件上界核对时发现的缺口类别。
 enum HighWaterProblem {
-    MissingRange { run_id: String, from: u64, to: u64 },
-    LostLiveRun { run_id: String },
+    MissingRange {
+        run_id: String,
+        from: u64,
+        to: u64,
+    },
+    /// 缺口已登记到 `run_event_gap` / `trace_gap`，但该缺口 Run 尚未离开 `self.live`；
+    /// 跳过重复写库，同时继续阻止解除 `ObservingDisconnected` 或唤醒核对误判通过（票 175）。
+    UnresolvedGap {
+        run_id: String,
+    },
+    LostLiveRun {
+        run_id: String,
+    },
 }
 
 impl RunManager {
@@ -322,12 +333,12 @@ impl RunManager {
         }
         let mut problems = Vec::new();
         for (run_id, run) in live.iter() {
-            // 使用已连续入库的前缀（next - 1）并与已报缺口上界取大值，避免 acks_stopped == true 时
-            // 退化为 0 导致后续每次 Pong 从 seq 1 起重复刷写 run_event_gap / trace_gap（票 175）。
-            let covered = run
-                .events
-                .ingested_prefix()
-                .max(run.events.reported_gap_through());
+            // 将“已落盘到 run_event_gap（避免 acks_stopped 后重复刷库）”与“缺口已收束（可清失联态）”解耦：
+            // `covered` 仅用于避免重复写库；只要 `effective_water > ingested_prefix()` 或仍有未填缺口，
+            // 在该 Run 离开 `self.live` 之前仍须返回 `UnresolvedGap` 阻止误放行（票 175）。
+            let ingested = run.events.ingested_prefix();
+            let gap_floor = run.events.reported_gap_through();
+            let covered = ingested.max(gap_floor);
             if let Some(&water_seq) = reported.get(run_id.as_str()) {
                 let effective_water = water_seq.max(run.events.peer_high_water);
                 if effective_water > covered {
@@ -337,15 +348,22 @@ impl RunManager {
                         to: effective_water,
                     });
                 } else {
-                    let gap_floor = run.events.reported_gap_through();
-                    for (from, to) in run.events.missing() {
+                    let missing = run.events.missing();
+                    let mut reported_new = false;
+                    for &(from, to) in &missing {
                         if to > gap_floor {
+                            reported_new = true;
                             problems.push(HighWaterProblem::MissingRange {
                                 run_id: run_id.clone(),
                                 from: from.max(gap_floor + 1),
                                 to,
                             });
                         }
+                    }
+                    if !reported_new && (effective_water > ingested || !missing.is_empty()) {
+                        problems.push(HighWaterProblem::UnresolvedGap {
+                            run_id: run_id.clone(),
+                        });
                     }
                 }
             } else if run.events.peer_high_water > covered {
@@ -354,7 +372,7 @@ impl RunManager {
                     from: covered + 1,
                     to: run.events.peer_high_water,
                 });
-            } else if run.events.next > 1 {
+            } else if run.events.next > 1 || run.events.peer_high_water > 0 {
                 problems.push(HighWaterProblem::LostLiveRun {
                     run_id: run_id.clone(),
                 });
@@ -368,18 +386,39 @@ impl RunManager {
         for problem in problems {
             match problem {
                 HighWaterProblem::MissingRange { run_id, from, to } => {
+                    let effective_range = {
+                        let mut live = unpoisoned(&self.live);
+                        let Some(run) = live.get_mut(&run_id) else {
+                            continue;
+                        };
+                        let covered = run
+                            .events
+                            .ingested_prefix()
+                            .max(run.events.reported_gap_through());
+                        let actual_from = from.max(covered + 1);
+                        if actual_from > to {
+                            None
+                        } else {
+                            run.events.mark_gap_reported(to);
+                            Some((actual_from, to))
+                        }
+                    };
+                    let Some((from, to)) = effective_range else {
+                        descriptions.push(format!("Run {run_id} 存在未收束的事件序号缺口"));
+                        continue;
+                    };
                     let detail = format!(
                         "Gateway 心跳上界核对发现缺失事件序号 {}，已记为 TraceGap（不伪造重放）",
                         seq_range(from, to)
                     );
-                    if let Some(run) = unpoisoned(&self.live).get_mut(&run_id) {
-                        run.events.mark_gap_reported(to);
-                    }
                     if let Ok(mut store) = self.store() {
                         let _ = store.record_event_gap(&run_id, from, to, &detail);
                     }
                     self.event_fault(&run_id, &detail);
                     descriptions.push(format!("Run {run_id} 缺口 {}", seq_range(from, to)));
+                }
+                HighWaterProblem::UnresolvedGap { run_id } => {
+                    descriptions.push(format!("Run {run_id} 存在未收束的事件序号缺口"));
                 }
                 HighWaterProblem::LostLiveRun { run_id } => {
                     let detail = "Gateway 恢复核对中不再持有该活 Run 的事件流状态，已记为 TraceGap"
@@ -390,7 +429,11 @@ impl RunManager {
                 }
             }
         }
-        format!("事件上界核对发现缺口：{}", descriptions.join("；"))
+        if descriptions.is_empty() {
+            "事件上界核对发现未收束缺口".into()
+        } else {
+            format!("事件上界核对发现缺口：{}", descriptions.join("；"))
+        }
     }
 
     fn sweep_wall_clock_expiries_on_wake(self: &Arc<Self>) {

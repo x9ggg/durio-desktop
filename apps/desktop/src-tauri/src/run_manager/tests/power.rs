@@ -15,7 +15,7 @@ use durio_protocol::app::{
     ApprovalAnswer, ApprovalDecision, ApprovalState, GatewayStatus, QueueItemState,
     RunControlOutcome, RunFailureStage, RunPause, RunStatus, StopAnswer,
 };
-use durio_protocol::control::{GatewayFrame, RunEvent};
+use durio_protocol::control::{GatewayFrame, HostFrame, RunEvent, ToolExecResult};
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalMode, TerminalState};
 
 use super::approvals::OUTSIDE_WRITE;
@@ -292,39 +292,93 @@ async fn stale_epoch_relay_request_queued_before_disconnect_is_rejected_after_si
     fx.shutdown().await;
 }
 
-/// 票 175（#117 B2a / B8）：经真实 Gateway 帧流与 `SIGSTOP`/`SIGCONT` 触发失联观测态及真实 `Pong` 上界核对：
-/// 1. 链路丢失 seq >= 2 的真实 `RunEvent` 后，`SIGSTOP` 冻结 Gateway 进入 `ObservingDisconnected`；
-/// 2. `SIGCONT` 后真实 Gateway 发回携带实际 `high_water_seq` 的 `Pong`，宿主经 `drive()` 真实入口检测到
-///    `MissingRange`、记 `run_event_gap`（起点为已连续入库前缀 + 1 而非 1）与 `TraceGap`、关闭中继端点；
-/// 3. `acks_stopped == true` 后，后续多次真实 `Pong` 不得退化为从 seq 1 起重复刷写 `run_event_gap`。
+/// 票 175（#117 B2 / Residual B2 / B8）：经真实 Gateway 帧流与 `SIGSTOP`/`SIGCONT` 触发失联观测态及真实 `Pong` 上界核对：
+/// 1. Run 在 Step 1 取得真实并发槽与 `WriteLease` 后，链路丢弃 Step 2（`seq >= drop_from_seq`）的真实 `RunEvent`
+///    （含 `FileOpRequested` 与后续 `AbortRun` 触发的 `ToolExecCancelled`），使真实 Gateway 继续持有该活 Run；
+/// 2. `SIGSTOP` → `SIGCONT` 后，首轮真实 `Pong` 检出 `MissingRange`、记 `run_event_gap`（起点为已连续入库前缀 + 1
+///    而非 1）与 `TraceGap`、关闭中继端点，且拒绝清除 `ObservingDisconnected`；
+/// 3. 该缺口 Run 仍留在 Gateway 与 `self.live` 期间，后续多轮真实 `Pong` 与 `DidWake`（`reconcile_gateway_on_wake`）
+///    均必须因 `UnresolvedGap` 保持 `ObservingDisconnected`、拒绝误放行，且不得重复刷写 `run_event_gap`；
+/// 4. 解除 Gateway 侧等待且 `Finished` 同样在断流上丢失后，后续真实 `Pong` 经 `LostLiveRun -> terminate_lost_live_run`
+///    回收活 Run，零泄漏释放并发槽与 `WriteLease`，下一轮 `Pong` 干净恢复 `Connected`。
 #[tokio::test]
 async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
     let fx = fx_with_power_options(Duration::from_millis(500), Duration::from_secs(3)).await;
-    // 经真实 Gateway 帧转发通道丢弃 seq >= 2 的 RunEvent（仅让 seq 1 Started 到达宿主，真实 Gateway 的 high_water_seq >= 2）。
-    let dropped_real_event = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let dropped_flag = dropped_real_event.clone();
+    fx.manager.set_max_concurrent_runs(1).unwrap();
+
+    // 1. Step 1 经真实 bash 工具执行取得并发槽与 WriteLease，再拦截 Step 2 起的所有真实 RunEvent。
+    let run = fx.start("durio-fake:pause-two-batches");
+    let pid_file = fx.workspace.join("durio-shell.pid");
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while !pid_file.exists() || fx.manager.acked(&run.id).is_none() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "step 1 bash tool did not start and ack before timeout"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let ingested_before_gap = fx.manager.acked(&run.id).unwrap();
+    let drop_from_seq = ingested_before_gap + 1;
+    assert_eq!(fx.manager.execution_occupancy().unwrap().active, 1);
+
+    let target_run_id = run.id.clone();
+    let dropped_call_id: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let dropped_call_id_hook = dropped_call_id.clone();
+    let saw_cancelled = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let saw_cancelled_hook = saw_cancelled.clone();
+    let max_dropped_seq = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let max_dropped_seq_hook = max_dropped_seq.clone();
+    let pong_with_run_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let pong_with_run_hook = pong_with_run_count.clone();
+
     *fx.frame_filter.lock().unwrap() = Some(Box::new(move |frame| {
-        if let GatewayFrame::RunEvent { seq, .. } = &frame
-            && *seq >= 2
-        {
-            dropped_flag.store(true, std::sync::atomic::Ordering::SeqCst);
-            return None;
+        match &frame {
+            GatewayFrame::RunEvent { run_id, seq, event }
+                if run_id == &target_run_id && *seq >= drop_from_seq =>
+            {
+                max_dropped_seq_hook.fetch_max(*seq, std::sync::atomic::Ordering::SeqCst);
+                match event {
+                    RunEvent::FileOpRequested { call_id, .. }
+                    | RunEvent::ToolExecRequested { call_id, .. } => {
+                        *dropped_call_id_hook.lock().unwrap() = Some(call_id.clone());
+                    }
+                    RunEvent::ToolExecCancelled { .. } => {
+                        saw_cancelled_hook.store(true, std::sync::atomic::Ordering::SeqCst);
+                    }
+                    _ => {}
+                }
+                return None;
+            }
+            GatewayFrame::Pong {
+                run_event_high_water,
+                ..
+            } if run_event_high_water
+                .iter()
+                .any(|w| w.run_id == target_run_id) =>
+            {
+                pong_with_run_hook.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+            _ => {}
         }
         Some(frame)
     }));
 
-    let run = fx.start("durio-fake:text-held");
-    wait_upstream_count(&fx, 1).await;
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    while !dropped_real_event.load(std::sync::atomic::Ordering::SeqCst) {
+    // 放行 Step 1 写出 durio-batch1.txt（保留 Open ChangeBatch 的 WriteLease），推进至被丢弃的 Step 2。
+    std::fs::write(fx.workspace.join("durio-go"), b"go").unwrap();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let call_id = loop {
+        if let Some(id) = dropped_call_id.lock().unwrap().clone() {
+            break id;
+        }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "real Gateway must emit seq >= 2 RunEvent"
+            "real Gateway must emit dropped Step 2 tool request (seq >= {drop_from_seq})"
         );
-        tokio::time::sleep(Duration::from_millis(15)).await;
-    }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    assert_eq!(fx.manager.acked(&run.id), Some(ingested_before_gap));
 
-    // 真实 SIGSTOP 冻结 Gateway，等 3 次心跳未应答自然进入 ObservingDisconnected。
+    // 2. 真实 SIGSTOP 冻结 Gateway，等 3 次心跳未应答自然进入 ObservingDisconnected。
     let gw_pid = gateway_pid(&fx);
     let guard = SigContGuard(gw_pid);
     assert_eq!(
@@ -336,8 +390,21 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
     })
     .await;
 
-    // 恢复 Gateway：真实 Gateway 发送当前代次 Pong（带真实 high_water_seq >= 2），经 drive() 真实入口触发缺口核对。
+    // 3. SIGCONT 恢复 Gateway：真实 Pong #1 检出缺口、记 TraceGap 与 run_event_gap、下发 AbortRun；
+    //    Gateway 发出 ToolExecCancelled（同样丢弃，上界推进一次后稳定）并继续等待 askHost。
     drop(guard);
+
+    let count_gaps = || -> Vec<(u64, u64)> {
+        fx.store
+            .lock()
+            .unwrap()
+            .run_events(&run.id)
+            .unwrap()
+            .gaps
+            .into_iter()
+            .map(|(from, to, _)| (from, to))
+            .collect()
+    };
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
     loop {
@@ -360,7 +427,14 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
         );
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    // 缺口后该 Run 的中继端点已关闭、派发资格已撤销。
+    // Pong #1 记缺口后，必须保持 ObservingDisconnected，且中继端点已关闭。
+    assert!(
+        fx.manager
+            .execution_gate()
+            .snapshot()
+            .is_observing_disconnected(),
+        "Pong #1 with missing range must NOT clear ObservingDisconnected"
+    );
     assert!(
         fx.manager
             .relay_for_test()
@@ -369,7 +443,227 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
         "gapped Run must have its relay endpoint closed"
     );
 
-    // 核对 B2(a)：已入库前缀（seq 1）绝不被从 1 起重复记缺口；等待多轮后续真实 Pong 后仍无重复 run_event_gap！
+    // 等待 AbortRun 触发的 ToolExecCancelled 落入丢弃计数，并由下一轮真实 Pong 记完稳定上界。
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let saw_cancel = saw_cancelled.load(std::sync::atomic::Ordering::SeqCst);
+        let max_seq = max_dropped_seq.load(std::sync::atomic::Ordering::SeqCst);
+        let gaps = count_gaps();
+        if saw_cancel && gaps.iter().any(|(_, to)| *to >= max_seq) {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "expected ToolExecCancelled and stabilized high-water gap (saw_cancel={saw_cancel}, max_seq={max_seq}, gaps={gaps:?})"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    let initial_gaps = count_gaps();
+    assert!(
+        !initial_gaps.is_empty(),
+        "run_event_gap must be recorded in core.db"
+    );
+    assert!(
+        initial_gaps.iter().all(|(from, _)| *from >= drop_from_seq),
+        "ingested prefix 1..={ingested_before_gap} must never be re-reported as missing from seq 1: {initial_gaps:?}"
+    );
+    assert!(
+        fx.manager
+            .execution_gate()
+            .snapshot()
+            .is_observing_disconnected(),
+        "ObservingDisconnected must remain active after gap upper bound stabilizes"
+    );
+
+    // 4. Residual B2 核心验证：该缺口 Run 仍活在 Gateway 与 self.live 时，再等至少 2 轮真实 Pong（Pong #2/#3+）
+    //    并跨过 PONG_DRAIN_GRACE，绝不得误清 ObservingDisconnected，也绝不得重复写入 run_event_gap！
+    let pongs_before = pong_with_run_count.load(std::sync::atomic::Ordering::SeqCst);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while pong_with_run_count.load(std::sync::atomic::Ordering::SeqCst) < pongs_before + 2 {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "expected at least 2 more real Pongs carrying the still-live gapped Run"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(350)).await;
+
+    assert!(
+        fx.manager
+            .execution_gate()
+            .snapshot()
+            .is_observing_disconnected(),
+        "subsequent Pongs while gapped Run is still live must NOT falsely clear ObservingDisconnected"
+    );
+    assert_eq!(
+        count_gaps(),
+        initial_gaps,
+        "subsequent Pongs with UnresolvedGap must NOT duplicate run_event_gap rows"
+    );
+    assert_eq!(
+        fx.manager.execution_occupancy().unwrap().active,
+        1,
+        "gapped Run is still live until Finished or LostLiveRun eviction"
+    );
+
+    // 5. DidWake 核对（reconcile_gateway_on_wake）：存在 UnresolvedGap 活 Run 时绝不得误放行回 Connected，
+    //    也不得重复写入 run_event_gap！
+    fx.manager.handle_power_event(PowerEvent::DidWake);
+    let mut gate_rx = fx.manager.execution_gate().subscribe();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        gate_rx.wait_for(|s| s.power_phase == PowerPhase::Awake),
+    )
+    .await
+    .expect("DidWake reconcile completes")
+    .unwrap();
+    let after_wake = fx.manager.execution_gate().snapshot();
+    assert!(
+        after_wake.is_observing_disconnected() && !after_wake.can_dispatch(),
+        "DidWake reconcile_gateway_on_wake must NOT falsely pass while UnresolvedGap remains live: {after_wake:?}"
+    );
+    assert_eq!(
+        count_gaps(),
+        initial_gaps,
+        "DidWake reconcile with UnresolvedGap must NOT duplicate run_event_gap rows"
+    );
+
+    // 6. 解除 Gateway 侧 askHost 等待（Finished 同样被断流过滤丢弃），Gateway 删除该 Run 后，
+    //    因为宿主保持在 ObservingDisconnected，后续真实 Pong 检出 LostLiveRun -> terminate_lost_live_run
+    //    回收活 Run 并释放并发槽与 WriteLease，紧接着的 Pong 干净恢复 Connected！
+    fx.gateway
+        .as_ref()
+        .unwrap()
+        .link()
+        .send(HostFrame::ToolExecFinished {
+            run_id: run.id.clone(),
+            call_id,
+            result: ToolExecResult::Failed {
+                detail: "aborted after trace gap".into(),
+            },
+        })
+        .expect("send ToolExecFinished to unblock aborted Gateway waiter");
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let detail = fx.manager.run_detail(&run.id).unwrap().unwrap();
+        if matches!(
+            detail.run.status,
+            RunStatus::Failed {
+                stage: RunFailureStage::Gateway,
+                ..
+            }
+        ) {
+            assert!(detail.run.trace_gap.is_some());
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "LostLiveRun eviction must terminate gapped Run after Gateway drops it: {:?}",
+            detail.run.status
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(
+        fx.manager.execution_occupancy().unwrap().active,
+        0,
+        "LostLiveRun eviction of gapped Run must release concurrency slot"
+    );
+
+    let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Connected { .. })).await;
+    assert!(fx.manager.execution_gate().can_dispatch());
+    *fx.frame_filter.lock().unwrap() = None;
+
+    // 7. 同一 Workspace 上新写入 Run 立即取得已释放的并发槽与 WriteLease 并顺利完成（零泄漏验证）。
+    fx.wait_workspace_idle(&fx.workspace_id).await;
+    let run2 = fx.start("durio-fake:shell-ok");
+    let done2 = fx.finished(&run2.id).await;
+    assert_eq!(done2.run.status, RunStatus::Completed);
+    fx.shutdown().await;
+}
+
+/// 票 175（Residual B2 正常 `Finished` 退出路径）：缺口 Run 在 `UnresolvedGap` 期间阻断多轮 `Pong` 误清失联态后，
+/// 若 Gateway 正常中止发出的 `RunEvent::Finished` 抵达宿主并令该 Run 经 `end_run` 离开 `self.live`，
+/// 后续真实 `Pong` 必须干净恢复 `Connected` 且零泄漏并发槽与 `WriteLease`。
+#[tokio::test]
+async fn unresolved_gap_clears_cleanly_after_normal_abort_finished() {
+    let fx = fx_with_power_options(Duration::from_millis(800), Duration::from_secs(3)).await;
+    fx.manager.set_max_concurrent_runs(1).unwrap();
+
+    let run = fx.start("durio-fake:pause-two-batches");
+    let pid_file = fx.workspace.join("durio-shell.pid");
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while !pid_file.exists() || fx.manager.acked(&run.id).is_none() {
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let drop_from_seq = fx.manager.acked(&run.id).unwrap() + 1;
+
+    let target_run_id = run.id.clone();
+    let dropped_call_id: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let dropped_call_id_hook = dropped_call_id.clone();
+    let saw_cancelled = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let saw_cancelled_hook = saw_cancelled.clone();
+    let max_dropped_seq = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let max_dropped_seq_hook = max_dropped_seq.clone();
+    let pong_with_run_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let pong_with_run_hook = pong_with_run_count.clone();
+
+    *fx.frame_filter.lock().unwrap() = Some(Box::new(move |frame| {
+        match &frame {
+            GatewayFrame::RunEvent { run_id, seq, event }
+                if run_id == &target_run_id && *seq >= drop_from_seq =>
+            {
+                max_dropped_seq_hook.fetch_max(*seq, std::sync::atomic::Ordering::SeqCst);
+                match event {
+                    RunEvent::FileOpRequested { call_id, .. }
+                    | RunEvent::ToolExecRequested { call_id, .. } => {
+                        *dropped_call_id_hook.lock().unwrap() = Some(call_id.clone());
+                    }
+                    RunEvent::ToolExecCancelled { .. } => {
+                        saw_cancelled_hook.store(true, std::sync::atomic::Ordering::SeqCst);
+                    }
+                    _ => {}
+                }
+                return None;
+            }
+            GatewayFrame::Pong {
+                run_event_high_water,
+                ..
+            } if run_event_high_water
+                .iter()
+                .any(|w| w.run_id == target_run_id) =>
+            {
+                pong_with_run_hook.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+            _ => {}
+        }
+        Some(frame)
+    }));
+
+    std::fs::write(fx.workspace.join("durio-go"), b"go").unwrap();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let call_id = loop {
+        if let Some(id) = dropped_call_id.lock().unwrap().clone() {
+            break id;
+        }
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+
+    let gw_pid = gateway_pid(&fx);
+    let guard = SigContGuard(gw_pid);
+    assert_eq!(
+        unsafe { libc::kill(gw_pid as libc::pid_t, libc::SIGSTOP) },
+        0
+    );
+    let _ = wait_gateway_status(&fx, |s| {
+        matches!(s, GatewayStatus::ObservingDisconnected { .. })
+    })
+    .await;
+    drop(guard);
+
     let count_gaps = || -> Vec<(u64, u64)> {
         fx.store
             .lock()
@@ -381,24 +675,93 @@ async fn pong_high_water_gap_records_trace_gap_and_refuses_clean_clear() {
             .map(|(from, to, _)| (from, to))
             .collect()
     };
-    let initial_gaps = count_gaps();
-    assert!(
-        !initial_gaps.is_empty(),
-        "run_event_gap must be recorded in core.db"
-    );
-    assert!(
-        initial_gaps.iter().all(|(from, _)| *from >= 2),
-        "ingested prefix seq 1 must never be re-reported as missing from seq 1: {initial_gaps:?}"
-    );
-    tokio::time::sleep(Duration::from_millis(1_150)).await;
-    let after_pongs_gaps = count_gaps();
-    assert_eq!(
-        after_pongs_gaps, initial_gaps,
-        "subsequent real Pongs after acks_stopped must NOT spam duplicate run_event_gap rows"
-    );
 
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(8);
+    loop {
+        let saw_cancel = saw_cancelled.load(std::sync::atomic::Ordering::SeqCst);
+        let max_seq = max_dropped_seq.load(std::sync::atomic::Ordering::SeqCst);
+        let gaps = count_gaps();
+        if saw_cancel && gaps.iter().any(|(_, to)| *to >= max_seq) {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let initial_gaps = count_gaps();
+    let pongs_before = pong_with_run_count.load(std::sync::atomic::Ordering::SeqCst);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while pong_with_run_count.load(std::sync::atomic::Ordering::SeqCst) < pongs_before + 2 {
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    assert!(
+        fx.manager
+            .execution_gate()
+            .snapshot()
+            .is_observing_disconnected(),
+        "UnresolvedGap must hold ObservingDisconnected across subsequent Pongs before Finished"
+    );
+    assert_eq!(count_gaps(), initial_gaps);
+
+    // 恢复帧流（让 Gateway 正常中止产出的 RunEvent::Finished 抵达宿主，并观测它确实到达），再解除 askHost 等待。
+    let saw_real_finished = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let saw_real_finished_hook = saw_real_finished.clone();
+    let finish_run_id = run.id.clone();
+    *fx.frame_filter.lock().unwrap() = Some(Box::new(move |frame| {
+        if let GatewayFrame::RunEvent {
+            run_id,
+            event: RunEvent::Finished { .. },
+            ..
+        } = &frame
+            && run_id == &finish_run_id
+        {
+            saw_real_finished_hook.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        Some(frame)
+    }));
+    fx.gateway
+        .as_ref()
+        .unwrap()
+        .link()
+        .send(HostFrame::ToolExecFinished {
+            run_id: run.id.clone(),
+            call_id,
+            result: ToolExecResult::Failed {
+                detail: "aborted after trace gap".into(),
+            },
+        })
+        .expect("send ToolExecFinished to let Gateway emit normal Finished");
+
+    let done1 = fx.finished(&run.id).await;
+    assert!(
+        saw_real_finished.load(std::sync::atomic::Ordering::SeqCst),
+        "gapped Run must leave self.live via real Gateway RunEvent::Finished"
+    );
+    assert!(
+        matches!(
+            done1.run.status,
+            RunStatus::Aborted { .. }
+                | RunStatus::Failed {
+                    stage: RunFailureStage::Model | RunFailureStage::Adapter,
+                    ..
+                }
+        ),
+        "normal abort Finished should settle gapped Run via Finished (not LostLiveRun): {:?}",
+        done1.run.status
+    );
+    assert!(done1.run.trace_gap.is_some());
+    assert_eq!(fx.manager.execution_occupancy().unwrap().active, 0);
+
+    // Run 离开 self.live 后，下一轮真实 Pong 看到空 high_water_problems 并干净恢复 Connected。
+    let _ = wait_gateway_status(&fx, |s| matches!(s, GatewayStatus::Connected { .. })).await;
+    assert!(fx.manager.execution_gate().can_dispatch());
     *fx.frame_filter.lock().unwrap() = None;
-    fx.upstream.release().await;
+
+    fx.wait_workspace_idle(&fx.workspace_id).await;
+    let run2 = fx.start("durio-fake:shell-ok");
+    let done2 = fx.finished(&run2.id).await;
+    assert_eq!(done2.run.status, RunStatus::Completed);
     fx.shutdown().await;
 }
 
