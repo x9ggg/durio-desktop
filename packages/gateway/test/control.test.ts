@@ -148,6 +148,18 @@ test('after the handshake run commands reach the handler and its events reach th
       socket,
       JSON.stringify({ type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 'files changed' }),
     );
+    sendRaw(
+      socket,
+      JSON.stringify({
+        type: 'followUp',
+        runId: 'run-1',
+        followupId: 'fu-1',
+        turnId: 'turn-2',
+        input: 'also check docs',
+        attachments: [{ path: 'README.md', content: 'hi', sha256: 'a'.repeat(64) }],
+        rules: [{ path: '.durio/rules/docs.md', triggerPath: 'README.md', content: 'Be clear' }],
+      }),
+    );
     sendRaw(socket, JSON.stringify({ type: 'abortRun', runId: 'run-1', reason: 'trace gap' }));
     sendRaw(socket, JSON.stringify({ type: 'runEventsAcked', runId: 'run-1', seq: 1 }));
     setTimeout(() => socket.end(), 200);
@@ -171,6 +183,15 @@ test('after the handshake run commands reach the handler and its events reach th
     startRun,
     { type: 'pauseRun', runId: 'run-1', pauseId: 'p-1', epoch: 1 },
     { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 'files changed' },
+    {
+      type: 'followUp',
+      runId: 'run-1',
+      followupId: 'fu-1',
+      turnId: 'turn-2',
+      input: 'also check docs',
+      attachments: [{ path: 'README.md', content: 'hi', sha256: 'a'.repeat(64) }],
+      rules: [{ path: '.durio/rules/docs.md', triggerPath: 'README.md', content: 'Be clear' }],
+    },
     { type: 'abortRun', runId: 'run-1', reason: 'trace gap' },
     { type: 'runEventsAcked', runId: 'run-1', seq: 1 },
   ]);
@@ -203,6 +224,26 @@ test('run commands missing fields are protocol errors', async () => {
     { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1' },
     { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: -1 },
     { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 42 },
+    { type: 'followUp', runId: 'run-1', followupId: 'fu-1', turnId: 't-2', input: '   ', attachments: [], rules: [] },
+    { type: 'followUp', runId: 'run-1', followupId: 'fu-1', input: 'hi', attachments: [], rules: [] },
+    {
+      type: 'followUp',
+      runId: 'run-1',
+      followupId: 'fu-1',
+      turnId: 't-2',
+      input: 'hi',
+      attachments: [{ path: 'a.txt', content: 'x' }],
+      rules: [],
+    },
+    {
+      type: 'followUp',
+      runId: 'run-1',
+      followupId: 'fu-1',
+      turnId: 't-2',
+      input: 'hi',
+      attachments: [],
+      rules: [{ path: '.durio/rules/a.md', content: 'missing triggerPath' }],
+    },
     { type: 'runEventsAcked', runId: 'run-1' },
     { type: 'runEventsAcked', runId: 'run-1', seq: -1 },
     { type: 'runEventsAcked', runId: 'run-1', seq: 1.5 },

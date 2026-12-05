@@ -38,6 +38,8 @@ function makeDetail(id: string): RunDetail {
     reconciledAt: null,
     lastAttemptUnreachable: false,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
   };
   return {
     run,
@@ -62,6 +64,7 @@ function makeDetail(id: string): RunDetail {
     turn: { id: run.turnId, gateChoice: null, context: null },
     approvals: [],
     controls: [],
+    followups: [],
   };
 }
 

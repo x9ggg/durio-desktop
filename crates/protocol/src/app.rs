@@ -513,6 +513,8 @@ pub enum ExecutionBlockerKind {
     Run,
     /// 已暂停的 Run（存在未结束的暂停记录）。
     PausedRun,
+    /// 处于持久化排队、认领中、启动中或崩溃待核对状态的 Run 队列项（票 173）。
+    QueuedRun,
     /// 运行中的终端（含开发服务器）。
     Terminal,
     /// 运行中的后台作业（Background Job）。
@@ -1955,6 +1957,8 @@ pub struct SnapshotRestored {
 
 /// Tauri 事件名：某个 Run 的持久记录有变化，载荷为 [`RunChanged`]；UI 收到后经宿主查询重新读取。
 pub const EVENT_RUN_CHANGED: &str = "run-changed";
+/// Tauri 事件名：Run 排队队列或并发上限配置有变化（票 173）；UI 收到后重新读取队列与执行配置。
+pub const EVENT_QUEUE_CHANGED: &str = "queue-changed";
 /// Tauri 事件名：运行中的 Provider 输出，载荷为 [`RunOutputUpdate`]。
 pub const EVENT_RUN_OUTPUT: &str = "run-output";
 
@@ -2286,17 +2290,150 @@ pub enum AttachmentRequest {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "一次提交的答复，只构造一次即序列化交给 UI"
-)]
 pub enum RunAcceptance {
     /// 已受理。`replayed` 为真表示同一幂等键、同一内容此前已受理：返回原 Run 及其已知状态，不再创建或派发。
     Accepted { run: RunSummary, replayed: bool },
+    /// 已进入持久化排队等待并发名额或目录写入归属，尚未启动 Provider（票 173）。
+    Queued {
+        queue_item: QueuedRunView,
+        replayed: bool,
+    },
     /// 同一幂等键此前受理的是另一内容：不受理，指出原 Run。
     Conflict { run_id: String },
     /// 同一幂等键此前受理的 Run 已彻底清除（票 130）：不再创建或派发。
     Erased { run_id: String },
+}
+
+/// 应用级执行并发设置（票 173）：全局持久化于核心库，随完整备份保留，不受项目清除影响。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionSettings {
+    /// 同时推进的 Run 上限（1–4，默认 2）。
+    pub max_concurrent_runs: u8,
+}
+
+/// 持久化 Run 队列条目的原子认领状态（票 173）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum QueueItemState {
+    Queued,
+    Claiming,
+    Starting,
+    Dispatched,
+    Cancelled,
+    ReconcileNeeded,
+}
+
+/// 排队项在 FIFO 队列中的手动调序方向（票 173）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum QueueReorderDirection {
+    Up,
+    Down,
+}
+
+/// 从核心库读回的一条 Run 队列记录（票 173）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct QueuedRunView {
+    pub id: String,
+    pub project_id: String,
+    pub workspace_id: String,
+    pub workspace_root: String,
+    pub workspace_label: String,
+    pub session_id: Option<String>,
+    pub task_id: Option<String>,
+    pub turn_id: Option<String>,
+    pub input: String,
+    #[ts(type = "number")]
+    pub position: i64,
+    pub state: QueueItemState,
+    pub wait_reason: Option<String>,
+    pub run_id: Option<String>,
+    /// 崩溃重启后保留的未交出排队项：不自动启动，等待用户明确确认启动或取消（票 173）。
+    pub needs_user_confirm: bool,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+    #[ts(type = "number | null")]
+    pub cancelled_at: Option<i64>,
+}
+
+/// 进行中 Run 的追加指示状态（票 173、票 20 三态 meta）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum FollowUpState {
+    /// 已持久登记，等待交付 Gateway（界面 meta：「排队中」）。
+    Queued,
+    /// Gateway 已受理并排入串行队列，等待安全边界进入上下文（界面 meta：「已接受 · 等安全边界再生效」）。
+    AcceptedWaitingBoundary,
+    /// 已确认进入模型上下文（界面 meta：「已加入执行」）。
+    Adopted,
+    /// Run 结束／中止／失败前未能消费，保留供用户选择排作新 Run。
+    Unconsumed,
+    /// 已取消。
+    Cancelled,
+    /// 当前 Provider 或绑定不支持在途追加。
+    Unsupported,
+}
+
+/// 属于某个 Run 的一条独立追加 Turn 及其生效状态（票 173）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunFollowUpView {
+    pub id: String,
+    pub run_id: String,
+    pub turn_id: String,
+    #[ts(type = "number")]
+    pub seq_in_run: i64,
+    pub input: String,
+    pub state: FollowUpState,
+    #[ts(type = "number | null")]
+    pub adopted_at_event_seq: Option<i64>,
+    pub reason: Option<String>,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+    pub turn: TurnView,
+}
+
+/// UI 向进行中 Run 提交的一条同目标追加指示（票 173）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowUpSubmission {
+    pub run_id: String,
+    pub workspace_id: String,
+    pub input: String,
+    pub attachments: Vec<AttachmentRequest>,
+    pub gate_decision: Option<String>,
+    pub idempotency_key: String,
+}
+
+/// 宿主对在途追加提交的答复（票 173）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum FollowUpAcceptance {
+    /// 已持久登记为独立 Turn 并进入本 Run 追加流。
+    Accepted {
+        followup: RunFollowUpView,
+        replayed: bool,
+    },
+    /// 目标 Workspace 变更或 Provider 不支持在途追加：明确要求用户二选一（排作下一条 Run，或先停再启新 Run），绝不改写在途绑定。
+    RequiresChoice {
+        reason: String,
+        run_workspace_id: String,
+        requested_workspace_id: String,
+    },
+    /// 同一幂等键此前用于另一内容。
+    Conflict { followup_id: String },
+    /// 原追加所属 Run 已彻底清除。
+    Erased { followup_id: String },
 }
 
 /// 从核心库读回的 Run。
@@ -2353,6 +2490,14 @@ pub struct RunSummary {
     /// 与费用。界面在原内容处显示「内容已清理」。没有清理过为 None。
     #[ts(type = "number | null")]
     pub content_cleared_at: Option<i64>,
+    /// 本 Run 关联的追加 Turn 总数（票 173）。
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub followup_count: i64,
+    /// 本 Run 尚未进入模型上下文（排队中／等待安全边界）的追加 Turn 数（票 173）。
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub pending_followup_count: i64,
 }
 
 /// Run 列表的一页（票 132）：新的在前；`next` 是读下一页时交回的位置，没有更早的 Run 时为 None。
@@ -2687,6 +2832,9 @@ pub struct RunDetail {
     pub approvals: Vec<ApprovalView>,
     /// 本 Run 收到的暂停／继续请求及其结果（票 58），按请求顺序；重复与迟到的请求也在内。
     pub controls: Vec<RunControlView>,
+    /// 本 Run 的在途追加 Turn（票 173），按 `seq_in_run` 顺序。
+    #[serde(default)]
+    pub followups: Vec<RunFollowUpView>,
 }
 
 /// 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。

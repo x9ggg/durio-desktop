@@ -13,6 +13,7 @@ use rusqlite::{Connection, Transaction, params};
 use super::CoreStore;
 use super::checkpoints::{batch_pinned, batch_restoring};
 use super::cleanup::{Target, all_attachments, dedup_ids, process_ctes, referenced};
+use super::queue::ACTIVE_QUEUE_STATES_SQL;
 use super::runs::{RunScope, run_unfinished, selection_values, selection_where};
 
 /// 需求来源里来自已清除 Turn 的摘录换成这句（裁定第 5 条）。
@@ -207,14 +208,22 @@ pub(super) fn refusal_text(reason: CleanupRefusal) -> &'static str {
     }
 }
 
-/// 被清除的一个 Run 的身份与关系。
+/// 被清除的一个 Run 的身份与关系（包含初始 Turn 与全部追问 Turn）。
 struct Doomed {
     run_id: String,
     project_id: String,
     workspace_id: String,
     task_id: String,
     turn_id: String,
+    followup_turn_ids: Vec<String>,
     accepted_at: i64,
+}
+
+impl Doomed {
+    fn all_turn_ids(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.turn_id.as_str())
+            .chain(self.followup_turn_ids.iter().map(String::as_str))
+    }
 }
 
 pub(super) fn preview_erasure_on_conn(
@@ -282,6 +291,7 @@ fn classify_erasure(
             workspace_id: r.get(2)?,
             task_id: r.get(3)?,
             turn_id: r.get(4)?,
+            followup_turn_ids: vec![],
             accepted_at: r.get(5)?,
         };
         let refusal = if erasing == Erasing::Replay {
@@ -353,6 +363,33 @@ fn classify_erasure(
             }
         }
     }
+    if !doomed.is_empty() {
+        let ids_json =
+            serde_json::to_string(&doomed.iter().map(|d| d.run_id.as_str()).collect::<Vec<_>>())
+                .expect("Run 身份可以序列化");
+        let mut by_run: HashMap<String, Vec<String>> = HashMap::new();
+        let mut stmt = conn.prepare(
+            "SELECT run_id, turn_id FROM run_followup
+             WHERE run_id IN (SELECT value FROM json_each(?1))
+             ORDER BY seq_in_run ASC",
+        )?;
+        let mut rows = stmt.query([&ids_json])?;
+        while let Some(r) = rows.next()? {
+            by_run
+                .entry(r.get::<_, String>(0)?)
+                .or_default()
+                .push(r.get::<_, String>(1)?);
+        }
+        for run in &mut doomed {
+            if let Some(extra) = by_run.remove(&run.run_id) {
+                for tid in extra {
+                    if tid != run.turn_id && !run.followup_turn_ids.contains(&tid) {
+                        run.followup_turn_ids.push(tid);
+                    }
+                }
+            }
+        }
+    }
     Ok((done, doomed))
 }
 
@@ -366,9 +403,11 @@ fn collect_attachments(
     }
     let mut found = vec![];
     for run in doomed {
-        if let Some(items) = by_turn.get(&run.turn_id) {
-            for item in items {
-                found.push((run.run_id.clone(), item.path.clone(), item.blob.clone()));
+        for turn_id in run.all_turn_ids() {
+            if let Some(items) = by_turn.get(turn_id) {
+                for item in items {
+                    found.push((run.run_id.clone(), item.path.clone(), item.blob.clone()));
+                }
             }
         }
     }
@@ -385,7 +424,7 @@ fn shared_after_erasure(
         return Ok(vec![]);
     }
     let doomed_runs: HashSet<&str> = doomed.iter().map(|d| d.run_id.as_str()).collect();
-    let doomed_turns: HashSet<&str> = doomed.iter().map(|d| d.turn_id.as_str()).collect();
+    let doomed_turns: HashSet<&str> = doomed.iter().flat_map(Doomed::all_turn_ids).collect();
     let doomed_tasks: HashSet<&str> = doomed.iter().map(|d| d.task_id.as_str()).collect();
     let mut cache: HashMap<String, bool> = HashMap::new();
     let mut shared = vec![];
@@ -581,11 +620,32 @@ fn turn_has_surviving_run(
     turn_id: &str,
     doomed_runs: &HashSet<&str>,
 ) -> rusqlite::Result<bool> {
-    let mut stmt = conn.prepare("SELECT id FROM run WHERE turn_id = ?1")?;
+    let mut stmt = conn.prepare(
+        "SELECT id FROM run WHERE turn_id = ?1
+         UNION
+         SELECT run_id FROM run_followup WHERE turn_id = ?1",
+    )?;
     let mut rows = stmt.query([turn_id])?;
     while let Some(r) = rows.next()? {
         let run_id: String = r.get(0)?;
         if !doomed_runs.contains(run_id.as_str()) {
+            return Ok(true);
+        }
+    }
+    let mut q_stmt = conn.prepare("SELECT state, run_id FROM run_queue WHERE turn_id = ?1")?;
+    let mut q_rows = q_stmt.query([turn_id])?;
+    while let Some(r) = q_rows.next()? {
+        let state: String = r.get(0)?;
+        let run_id: Option<String> = r.get(1)?;
+        let active_queue = matches!(
+            state.as_str(),
+            "queued" | "claiming" | "starting" | "reconcile_needed"
+        );
+        if active_queue
+            || run_id
+                .as_deref()
+                .is_some_and(|rid| !doomed_runs.contains(rid))
+        {
             return Ok(true);
         }
     }
@@ -605,7 +665,14 @@ fn task_has_surviving_run(
             return Ok(true);
         }
     }
-    Ok(false)
+    let active_queued: bool = conn.query_row(
+        &format!(
+            "SELECT EXISTS (SELECT 1 FROM run_queue WHERE task_id = ?1 AND {ACTIVE_QUEUE_STATES_SQL})"
+        ),
+        [task_id],
+        |r| r.get(0),
+    )?;
+    Ok(active_queued)
 }
 
 /// 删除一个 Run 的全部记录；子记录在前。
@@ -617,15 +684,26 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
         "(SELECT i.id FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
                       WHERE coalesce(j.source_run_id, i.run_id) = ?1)";
     let shared_task: bool = tx.query_row(
-        "SELECT EXISTS (SELECT 1 FROM run WHERE task_id = ?1 AND id <> ?2)",
+        &format!(
+            "SELECT EXISTS (SELECT 1 FROM run WHERE task_id = ?1 AND id <> ?2)
+                 OR EXISTS (SELECT 1 FROM run_queue WHERE task_id = ?1 AND {ACTIVE_QUEUE_STATES_SQL})"
+        ),
         [&run.task_id, &run.run_id],
         |r| r.get(0),
     )?;
-    let shared_turn: bool = tx.query_row(
-        "SELECT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1 AND id <> ?2)",
-        [&run.turn_id, &run.run_id],
-        |r| r.get(0),
-    )?;
+    let mut unshared_turns = Vec::new();
+    for tid in run.all_turn_ids() {
+        let shared_turn: bool = tx.query_row(
+            "SELECT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1 AND id <> ?2)
+                 OR EXISTS (SELECT 1 FROM run_followup WHERE turn_id = ?1 AND run_id <> ?2)
+                 OR EXISTS (SELECT 1 FROM run_queue WHERE turn_id = ?1 AND (run_id IS NULL OR run_id <> ?2))",
+            [tid, id],
+            |r| r.get(0),
+        )?;
+        if !shared_turn {
+            unshared_turns.push(tid.to_owned());
+        }
+    }
     // 带缺口结束采用的证据在 ToolCall 删除之前改写。
     if shared_task {
         scrub_gap_evidence(tx, run)?;
@@ -703,6 +781,8 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
         "DELETE FROM run_event_gap WHERE run_id = ?1".to_owned(),
         "DELETE FROM run_control WHERE run_id = ?1".to_owned(),
         "DELETE FROM run_pause WHERE run_id = ?1".to_owned(),
+        "DELETE FROM run_followup WHERE run_id = ?1".to_owned(),
+        "DELETE FROM run_queue WHERE run_id = ?1".to_owned(),
     ] {
         tx.execute(&sql, [id])?;
     }
@@ -711,10 +791,10 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
         "UPDATE buffer_decision SET run_id = NULL WHERE run_id = ?1",
         [id],
     )?;
-    if !shared_turn {
+    for tid in &unshared_turns {
         tx.execute(
             "UPDATE buffer_decision SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
-            params![run.turn_id, now],
+            params![tid, now],
         )?;
     }
     let session: String = tx.query_row(
@@ -730,43 +810,72 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
     if shared_task {
         scrub_requirement(tx, &run.task_id, id, ERASED_INPUT)?;
     }
-    if !shared_turn {
+    for tid in &unshared_turns {
         tx.execute(
             "UPDATE verification_plan SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
-            params![run.turn_id, now],
+            params![tid, now],
         )?;
+        tx.execute("DELETE FROM turn_context WHERE turn_id = ?1", [tid])?;
+    }
+    super::fts::delete_for_erased_run(tx, id, &unshared_turns)?;
+    tx.execute("DELETE FROM run WHERE id = ?1", [id])?;
+    // 共享 Turn 的数据（如压测夹具、迁移数据或仍被活跃 run_queue 引用的 Turn）只在再无引用时删除，避免外键报错（M4、票 173）。
+    for tid in run.all_turn_ids() {
         tx.execute(
-            "DELETE FROM turn_context WHERE turn_id = ?1",
-            [&run.turn_id],
+            "DELETE FROM turn WHERE id = ?1
+              AND NOT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1)
+              AND NOT EXISTS (SELECT 1 FROM run_followup WHERE turn_id = ?1)
+              AND NOT EXISTS (SELECT 1 FROM run_queue WHERE turn_id = ?1)",
+            [tid],
         )?;
     }
-    super::fts::delete_for_erased_run(tx, id, (!shared_turn).then_some(run.turn_id.as_str()))?;
-    tx.execute("DELETE FROM run WHERE id = ?1", [id])?;
-    // 共享 Turn 的数据（如压测夹具或迁移数据）只在再无 Run 引用时删除 Turn，避免外键报错（M4）。
-    tx.execute(
-        "DELETE FROM turn WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1)",
-        [&run.turn_id],
-    )?;
     // 共享的 AgentInstance 保留；最后才清理没有剩余引用的 Task／Session（裁定第 6 条）。
     tx.execute(
         "DELETE FROM agent_instance WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM run WHERE agent_instance_id = ?1)",
         [&agent],
     )?;
     if !shared_task {
-        erase_task(tx, &run.task_id)?;
+        erase_task(tx, &run.task_id, now)?;
     }
     tx.execute(
         "DELETE FROM session WHERE id = ?1
          AND NOT EXISTS (SELECT 1 FROM task WHERE session_id = ?1)
-         AND NOT EXISTS (SELECT 1 FROM turn WHERE session_id = ?1)",
+         AND NOT EXISTS (SELECT 1 FROM turn WHERE session_id = ?1)
+         AND NOT EXISTS (SELECT 1 FROM run_queue WHERE session_id = ?1)",
         [session],
     )?;
     Ok(())
 }
 
-/// 最后一个 Run 清除后，Task 的计划、检查、确认、带缺口结束与修复延长随 Task 删除。
-fn erase_task(tx: &Transaction<'_>, task_id: &str) -> rusqlite::Result<()> {
+/// 最后一个 Run 清除后，Task 的计划、检查、确认、带缺口结束、修复延长与已终结排队项随 Task 删除。
+fn erase_task(tx: &Transaction<'_>, task_id: &str, now: i64) -> rusqlite::Result<()> {
     super::fts::delete_for_erased_task(tx, task_id)?;
+    let queue_turns: Vec<String> = tx
+        .prepare("SELECT DISTINCT turn_id FROM run_queue WHERE task_id = ?1")?
+        .query_map([task_id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    tx.execute("DELETE FROM run_queue WHERE task_id = ?1", [task_id])?;
+    for tid in queue_turns {
+        let still_held: bool = tx.query_row(
+            "SELECT EXISTS (SELECT 1 FROM run WHERE turn_id = ?1)
+                 OR EXISTS (SELECT 1 FROM run_followup WHERE turn_id = ?1)
+                 OR EXISTS (SELECT 1 FROM run_queue WHERE turn_id = ?1)",
+            [&tid],
+            |r| r.get(0),
+        )?;
+        if !still_held {
+            tx.execute(
+                "UPDATE buffer_decision SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
+                params![&tid, now],
+            )?;
+            tx.execute(
+                "UPDATE verification_plan SET turn_id = NULL, turn_erased_at = ?2 WHERE turn_id = ?1",
+                params![&tid, now],
+            )?;
+            tx.execute("DELETE FROM turn_context WHERE turn_id = ?1", [&tid])?;
+            tx.execute("DELETE FROM turn WHERE id = ?1", [&tid])?;
+        }
+    }
     let plans = "(SELECT id FROM verification_plan WHERE task_id = ?1)";
     for sql in [
         format!("DELETE FROM verification_check WHERE plan_id IN {plans}"),

@@ -38,6 +38,8 @@ function makeRun(id: string, projectId: string, sessionId: string, turnSeq: numb
     reconciledAt: null,
     lastAttemptUnreachable: false,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
   };
 }
 

@@ -1043,3 +1043,297 @@ test('pauseRun parks before dispatching proposed tool calls, supports replanNote
   await fake.close();
   await host.close();
 });
+
+test('followUp enforces serial one-at-a-time identity for identical texts, buffers during createSession, respects pause priority, and flushes unconsumed before finished', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  try {
+    const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+    const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+    dirs.push(workspaceRoot, providerStateDir);
+    const frames: GatewayFrame[] = [];
+    let releaseCreateSession!: () => void;
+    const createSessionGate = new Promise<void>((resolve) => {
+      releaseCreateSession = resolve;
+    });
+
+    const runs = createPiRuns({
+      host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+      createSessionImpl: async (options) => {
+        await createSessionGate;
+        return createAgentSession(options);
+      },
+    });
+    const send = (frame: GatewayFrame) => {
+      frames.push(frame);
+      if (frame.type === 'runEvent') runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+    };
+
+    runs.handle(
+      {
+        type: 'startRun',
+        runId: 'run-fu-serial',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'durio-fake:text-held',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      send,
+    );
+
+    // Two identical-text follow-ups submitted while createSession is still in flight (+ duplicate retry of fu-1).
+    const fu1 = {
+      type: 'followUp' as const,
+      runId: 'run-fu-serial',
+      followupId: 'fu-1',
+      turnId: 'turn-fu-1',
+      input: 'IDENTICAL_FOLLOWUP_TEXT',
+      attachments: [{ path: 'src/a.ts', content: 'export const x = 1;', sha256: 'a'.repeat(64) }],
+      rules: [{ path: '.durio/rules/ts.md', triggerPath: 'src/a.ts', content: 'ALWAYS_USE_STRICT_TS' }],
+    };
+    const fu2 = {
+      type: 'followUp' as const,
+      runId: 'run-fu-serial',
+      followupId: 'fu-2',
+      turnId: 'turn-fu-2',
+      input: 'IDENTICAL_FOLLOWUP_TEXT',
+      attachments: [],
+      rules: [],
+    };
+    runs.handle(fu1, send);
+    runs.handle(fu1, send); // duplicate idempotent delivery
+    runs.handle(fu2, send);
+
+    releaseCreateSession();
+    // Wait for first request to arrive and stream output, then request pause BEFORE releasing text-held.
+    for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    assert.ok(eventsOf(frames).some((e) => e.type === 'output'));
+
+    runs.handle({ type: 'pauseRun', runId: 'run-fu-serial', pauseId: 'p-fu', epoch: 1 }, send);
+    await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+
+    // Pause must beat follow-up adoption: pausedAtBoundary arrives before any followUpAdopted!
+    for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'pausedAtBoundary'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    const evsAtPause = eventsOf(frames);
+    assert.ok(evsAtPause.some((e) => e.type === 'pausedAtBoundary'));
+    assert.equal(
+      evsAtPause.some((e) => e.type === 'followUpAdopted'),
+      false,
+      'pause must win over follow-up adoption',
+    );
+
+    // Resume: fu-1 adopts first, then fu-2 adopts second (strict FIFO despite identical texts).
+    runs.handle({ type: 'resumeRun', runId: 'run-fu-serial', pauseId: 'p-fu', nextEpoch: 2 }, send);
+    await runs.idle();
+
+    const evs = eventsOf(frames);
+    const queuedIds = evs.filter((e) => e.type === 'followUpQueued').map((e) => e.followupId);
+    const adoptedIds = evs.filter((e) => e.type === 'followUpAdopted').map((e) => e.followupId);
+    assert.deepEqual(queuedIds, ['fu-1', 'fu-2'], 'duplicate followUpId must be idempotent');
+    assert.deepEqual(adoptedIds, ['fu-1', 'fu-2'], 'identical texts must adopt strictly in FIFO order');
+    assert.ok(
+      fake.state.requests.some(
+        (r) => r.body.includes('export const x = 1;') && r.body.includes('ALWAYS_USE_STRICT_TS'),
+      ),
+      'follow-up attachments and compiled rules must reach model request',
+    );
+
+    // Also verify abort flushes remaining follow-up as followUpUnconsumed strictly BEFORE finished.
+    const abortFrames: GatewayFrame[] = [];
+    const abortSend = (frame: GatewayFrame) => {
+      abortFrames.push(frame);
+      if (frame.type === 'runEvent')
+        runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, abortSend);
+    };
+    runs.handle(
+      {
+        type: 'startRun',
+        runId: 'run-fu-abort',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'durio-fake:text-held',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      abortSend,
+    );
+    for (let i = 0; i < 150 && !eventsOf(abortFrames).some((e) => e.type === 'output'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    runs.handle(
+      {
+        type: 'followUp',
+        runId: 'run-fu-abort',
+        followupId: 'fu-unconsumed',
+        turnId: 'turn-unconsumed',
+        input: 'will not be consumed',
+        attachments: [],
+        rules: [],
+      },
+      abortSend,
+    );
+    runs.handle({ type: 'abortRun', runId: 'run-fu-abort', reason: 'user stop' }, abortSend);
+    await runs.idle();
+
+    const abortEvs = eventsOf(abortFrames);
+    const unconsumedIdx = abortEvs.findIndex(
+      (e) => e.type === 'followUpUnconsumed' && e.followupId === 'fu-unconsumed',
+    );
+    const finishedIdx = abortEvs.findIndex((e) => e.type === 'finished');
+    assert.ok(unconsumedIdx >= 0 && finishedIdx > unconsumedIdx, 'followUpUnconsumed must precede finished');
+  } finally {
+    await fake.close();
+    await host.close();
+  }
+});
+
+test('followUpAdopted blocks next model request until host ACKs it, and missing session.followUp emits followUpUnsupported', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  const host = await startOutputHost();
+  try {
+    const workspaceRoot = mkdtempSync(join(tmpdir(), 'durio-gw-ws-'));
+    const providerStateDir = mkdtempSync(join(tmpdir(), 'durio-gw-state-'));
+    dirs.push(workspaceRoot, providerStateDir);
+    const frames: GatewayFrame[] = [];
+    let holdAdoptedAckSeq: number | null = null;
+    const runs = createPiRuns({
+      host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+    });
+    const send = (frame: GatewayFrame) => {
+      frames.push(frame);
+      if (frame.type === 'runEvent') {
+        if (frame.event.type === 'followUpAdopted') {
+          holdAdoptedAckSeq = frame.seq;
+          return;
+        }
+        runs.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, send);
+      }
+    };
+
+    runs.handle(
+      {
+        type: 'startRun',
+        runId: 'run-fu-ack-gate',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'durio-fake:text-held',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      send,
+    );
+    for (let i = 0; i < 150 && !eventsOf(frames).some((e) => e.type === 'output'); i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    runs.handle(
+      {
+        type: 'followUp',
+        runId: 'run-fu-ack-gate',
+        followupId: 'fu-ack-1',
+        turnId: 'turn-fu-ack-1',
+        input: 'SECOND_TURN_NEEDS_ACK',
+        attachments: [],
+        rules: [],
+      },
+      send,
+    );
+    await fetch(`http://127.0.0.1:${fake.port}/__fake/release`, { method: 'POST' });
+
+    for (let i = 0; i < 150 && holdAdoptedAckSeq === null; i++) {
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    assert.ok(holdAdoptedAckSeq !== null, 'followUpAdopted must be emitted');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(fake.state.requests.length, 1, 'next model request MUST NOT be sent before host ACKs followUpAdopted');
+
+    runs.handle({ type: 'runEventsAcked', runId: 'run-fu-ack-gate', seq: holdAdoptedAckSeq! }, send);
+    await runs.idle();
+    assert.equal(fake.state.requests.length, 2, 'after host ACKs followUpAdopted, 2nd model request proceeds');
+
+    // Unsupported session.followUp emits followUpUnsupported cleanly.
+    const unsupFrames: GatewayFrame[] = [];
+    const unsupRuns = createPiRuns({
+      host: { socketPath: host.socketPath, instanceId: 'gateway-1' },
+      createSessionImpl: async (options) => {
+        const res = await createAgentSession(options);
+        Object.defineProperty(res.session, 'followUp', { value: undefined, configurable: true });
+        return res;
+      },
+    });
+    const unsupSend = (frame: GatewayFrame) => {
+      unsupFrames.push(frame);
+      if (frame.type === 'runEvent') {
+        unsupRuns.handle({ type: 'runEventsAcked', runId: frame.runId, seq: frame.seq }, unsupSend);
+      }
+    };
+    unsupRuns.handle(
+      {
+        type: 'startRun',
+        runId: 'run-fu-unsup',
+        provider: 'pi-sdk',
+        workspaceRoot,
+        providerStateDir,
+        input: 'durio-fake:reply-only',
+        context: NO_CONTEXT,
+        model: {
+          id: 'fake-model',
+          api: 'openai-responses',
+          baseUrl: `http://127.0.0.1:${fake.port}/v1`,
+          relayToken: KEY,
+          limits: LIMITS,
+        },
+        toolOutputToken: OUTPUT_TOKEN,
+      },
+      unsupSend,
+    );
+    unsupRuns.handle(
+      {
+        type: 'followUp',
+        runId: 'run-fu-unsup',
+        followupId: 'fu-unsup-1',
+        turnId: 'turn-fu-unsup-1',
+        input: 'unsupported followup',
+        attachments: [],
+        rules: [],
+      },
+      unsupSend,
+    );
+    await unsupRuns.idle();
+    assert.ok(
+      eventsOf(unsupFrames).some((e) => e.type === 'followUpUnsupported' && e.followupId === 'fu-unsup-1'),
+      'missing session.followUp must emit followUpUnsupported',
+    );
+  } finally {
+    await fake.close();
+    await host.close();
+  }
+});

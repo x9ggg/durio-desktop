@@ -565,6 +565,7 @@ impl CoreStore {
             turn: turns::turn_view(&self.conn, run_id)?,
             approvals: super::approvals::approvals(&self.conn, run_id)?,
             controls: super::pauses::run_controls(&self.conn, run_id)?,
+            followups: super::followups::run_followups_on(&self.conn, run_id)?,
         }))
     }
 
@@ -614,7 +615,9 @@ const SUMMARY_SELECT: &str =
     coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
         WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0),
     r.rowid, r.content_cleared_at, r.project_id, w.removed_at,
-    p.lease_released_at, p.lease_hold_reason
+    p.lease_released_at, p.lease_hold_reason,
+    (SELECT count(*) FROM run_followup f WHERE f.run_id = r.id),
+    (SELECT count(*) FROM run_followup f WHERE f.run_id = r.id AND f.state IN ('queued', 'accepted_waiting_boundary'))
     FROM run r
     JOIN turn t ON t.id = r.turn_id
     JOIN workspace w ON w.id = r.workspace_id
@@ -794,6 +797,8 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         reconciled_at,
         last_attempt_unreachable,
         content_cleared_at: r.get(25)?,
+        followup_count: r.get(30)?,
+        pending_followup_count: r.get(31)?,
     })
 }
 
@@ -928,7 +933,7 @@ pub(super) fn store_error(e: rusqlite::Error) -> AcceptError {
 }
 
 /// 输入所指 Workspace 的 Project 与根目录；已从项目软移除的 Workspace 不受理新 Run（票 148）。
-fn workspace_target(
+pub(super) fn workspace_target(
     tx: &rusqlite::Transaction<'_>,
     workspace_id: &str,
 ) -> Result<(String, String), AcceptError> {
@@ -945,6 +950,118 @@ fn workspace_target(
         Some((_, _, Some(_))) => Err(AcceptError::WorkspaceRemoved),
         Some((project_id, root_path, None)) => Ok((project_id, root_path)),
     }
+}
+
+impl CoreStore {
+    /// 把处于 `starting` 态的队列项在同一事务内转成正式 `run` 并推进 `run_queue.state = 'dispatched'`（票 173）：
+    /// 复用入队时已持久的 `session`/`task`/`turn` 与上下文，更新 `command_receipt.operation_id = run_id` 并写入 FTS5 `turnInput`。
+    pub fn dispatch_starting_queue_item(
+        &mut self,
+        queue_id: &str,
+        run_id: &str,
+        binding: &ProviderBinding,
+    ) -> Result<RunSummary, AcceptError> {
+        let tx = self.conn.transaction().map_err(store_error)?;
+        let summary = dispatch_queue_item_in(&tx, queue_id, run_id, binding)?;
+        tx.commit().map_err(store_error)?;
+        Ok(summary)
+    }
+}
+
+fn dispatch_queue_item_in(
+    tx: &rusqlite::Transaction<'_>,
+    queue_id: &str,
+    run_id: &str,
+    b: &ProviderBinding,
+) -> Result<RunSummary, AcceptError> {
+    type StartingRow = (
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+    );
+    let row: Option<StartingRow> = tx
+        .query_row(
+            "SELECT q.idempotency_key, q.project_id, q.workspace_id, q.workspace_root,
+                    q.session_id, q.task_id, q.turn_id, t.input
+             FROM run_queue q
+             JOIN turn t ON t.id = q.turn_id
+             WHERE q.id = ?1 AND q.state = 'starting'",
+            [queue_id],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(store_error)?;
+    let Some((
+        idempotency_key,
+        project_id,
+        workspace_id,
+        root,
+        _session_id,
+        task_id,
+        turn_id,
+        input,
+    )) = row
+    else {
+        return Err(AcceptError::Store(format!(
+            "队列项 {queue_id} 不处于 starting 状态，未能派发"
+        )));
+    };
+    let agent = turns::agent_for(tx, &task_id, &b.agent_provider).map_err(store_error)?;
+    let now = now_millis();
+    tx.execute(
+        "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
+            agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
+            upstream_base_url, relay_endpoint, credential_source, status, accepted_at, model_source,
+            model_parameters, model_service_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18,
+            ?19, ?20, ?21)",
+        params![
+            run_id, task_id, turn_id, agent, project_id, workspace_id, root,
+            b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
+            b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now,
+            b.model_source.as_ref().map(json), b.parameters.as_ref().map(json), b.service_id
+        ],
+    )
+    .map_err(store_error)?;
+    tx.execute(
+        "UPDATE run_queue
+         SET state = 'dispatched', run_id = ?2, wait_reason = NULL, updated_at = ?3
+         WHERE id = ?1 AND state = 'starting'",
+        params![queue_id, run_id, now],
+    )
+    .map_err(store_error)?;
+    tx.execute(
+        "UPDATE command_receipt SET operation_id = ?1 WHERE scope = 'startRun' AND idempotency_key = ?2",
+        params![run_id, idempotency_key],
+    )
+    .map_err(store_error)?;
+    super::fts::upsert_turn_input(
+        tx,
+        &turn_id,
+        &project_id,
+        &workspace_id,
+        &task_id,
+        &input,
+        now,
+    )
+    .map_err(store_error)?;
+    run_summary(tx, run_id).map_err(store_error)
 }
 
 /// 受理事务的内容：回执、身份链、Turn、Run 与上下文记录。

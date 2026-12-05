@@ -31,6 +31,8 @@ function makeRun(over: Partial<RunSummary> = {}): RunSummary {
     reconciledAt: null,
     lastAttemptUnreachable: false,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
     ...over,
   };
 }
@@ -45,6 +47,7 @@ function makeDetail(run: RunSummary, approvals: ApprovalView[] = []): RunDetail 
     turn: { id: run.turnId, gateChoice: null, context: null },
     approvals,
     controls: [],
+    followups: [],
   };
 }
 

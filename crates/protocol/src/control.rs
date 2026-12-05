@@ -124,6 +124,28 @@ pub enum RunEvent {
         #[ts(type = "number")]
         epoch: u64,
     },
+    /// Gateway 已受理本 Run 的一条追加指示并排入本 Run 串行队列，等待安全边界进入上下文（票 173）。
+    FollowUpQueued {
+        followup_id: String,
+        turn_id: String,
+    },
+    /// Gateway 已确认唯一在途追加指示在安全边界进入模型上下文（实际模型调用仍由中继独立记账，票 173）。
+    FollowUpAdopted {
+        followup_id: String,
+        turn_id: String,
+    },
+    /// Run 结束、中止或失败前该追加指示未能进入模型上下文，由宿主保留供用户选择排作新 Run（票 173）。
+    FollowUpUnconsumed {
+        followup_id: String,
+        turn_id: String,
+        reason: String,
+    },
+    /// 当前 Provider 或绑定不支持在途追加（票 173）：由宿主呈现二选一（排作下一条 Run 或先停再启新 Run）。
+    FollowUpUnsupported {
+        followup_id: String,
+        turn_id: String,
+        reason: String,
+    },
 }
 
 impl RunEvent {
@@ -140,6 +162,10 @@ impl RunEvent {
             RunEvent::ToolOutputUnreadable { .. } => "toolOutputUnreadable",
             RunEvent::RuleInjectionSettled { .. } => "ruleInjectionSettled",
             RunEvent::PausedAtBoundary { .. } => "pausedAtBoundary",
+            RunEvent::FollowUpQueued { .. } => "followUpQueued",
+            RunEvent::FollowUpAdopted { .. } => "followUpAdopted",
+            RunEvent::FollowUpUnconsumed { .. } => "followUpUnconsumed",
+            RunEvent::FollowUpUnsupported { .. } => "followUpUnsupported",
         }
     }
 }
@@ -367,6 +393,18 @@ pub enum HostFrame {
         #[ts(optional)]
         replan_note: Option<String>,
     },
+    /// 向进行中的 Run 投递同目标追加指示（票 173）：经宿主 `turn_context` 快照附件并编译命中规则后下发；
+    /// Gateway 对每个 Run 严格按 `followup_id` one-at-a-time 串行交付 Pi SDK `session.followUp(...)`。
+    FollowUp {
+        run_id: String,
+        followup_id: String,
+        turn_id: String,
+        input: String,
+        #[serde(default)]
+        attachments: Vec<FollowUpAttachment>,
+        #[serde(default)]
+        rules: Vec<PreparedRule>,
+    },
     /// 宿主对 [`RunEvent::ToolExecRequested`] 的回复；结束事实与完整输出已先写入核心库与 Blob 库。
     /// 重复收到同一请求（例如重连后的重放）时宿主按已记录的结局再回一次，不再执行。
     ToolExecFinished {
@@ -435,6 +473,36 @@ pub struct InjectedRule {
 pub struct RuleInjection {
     /// 待作为独立 `<durio-rule>` 块附在最终 `AgentToolResult` 之后的规则列表（预算耗尽仅待记 `NotLoaded` 时可为空）。
     pub rules: Vec<InjectedRule>,
+}
+
+/// 随 [`HostFrame::FollowUp`] 下发的单个附件或选区快照（由宿主 `turn_context` 准备并脱敏，票 173）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowUpAttachment {
+    pub path: String,
+    pub content: String,
+    pub sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub workspace_label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub start_line: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub end_line: Option<u32>,
+}
+
+/// 随 [`HostFrame::FollowUp`] 下发、由宿主 `RunRuleTracker` 预留的命中规则（票 173）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PreparedRule {
+    pub path: String,
+    pub trigger_path: String,
+    pub content: String,
 }
 
 /// 宿主执行一次 shell ToolCall 或文件工具步骤的结果。
@@ -589,6 +657,24 @@ mod tests {
             RunEvent::PausedAtBoundary {
                 pause_id: "p".into(),
                 epoch: 1,
+            },
+            RunEvent::FollowUpQueued {
+                followup_id: "f".into(),
+                turn_id: "t".into(),
+            },
+            RunEvent::FollowUpAdopted {
+                followup_id: "f".into(),
+                turn_id: "t".into(),
+            },
+            RunEvent::FollowUpUnconsumed {
+                followup_id: "f".into(),
+                turn_id: "t".into(),
+                reason: "ended".into(),
+            },
+            RunEvent::FollowUpUnsupported {
+                followup_id: "f".into(),
+                turn_id: "t".into(),
+                reason: "unsupported".into(),
             },
         ] {
             let wire = serde_json::to_value(&event).unwrap();

@@ -277,46 +277,19 @@ async fn an_input_queued_behind_another_writer_has_no_restore_point_until_its_ba
     let first = fx.start("durio-fake:shell-gated");
     assert!(fx.appears(&fx.workspace.join("durio-shell.pid")).await);
 
-    let queued = fx.start("durio-fake:git-effects");
-    let batches = |run_id: &str| {
-        fx.manager
-            .run_detail(run_id)
-            .unwrap()
-            .unwrap()
-            .change_batches
-    };
-    assert!(
-        batches(&queued.id).is_empty(),
-        "accepting a message is not a restore point"
+    let queued = fx.start_queued_in(&fx.workspace_id, "durio-fake:git-effects");
+    assert_eq!(
+        queued.state,
+        durio_protocol::app::QueueItemState::Queued,
+        "accepting a message behind another writer enters run_queue without creating a restore point"
     );
-    let mut waiting = false;
-    for _ in 0..400 {
-        if !fx
-            .manager
-            .run_detail(&queued.id)
-            .unwrap()
-            .unwrap()
-            .tool_calls
-            .is_empty()
-        {
-            waiting = true;
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-    assert!(
-        waiting,
-        "the queued input's first command is waiting for write ownership"
-    );
-    assert!(
-        batches(&queued.id).is_empty(),
-        "a command queued for write ownership is not a restore point either"
-    );
+    assert_eq!(queued.run_id, None, "no Run or batch while queued");
     std::fs::write(fx.workspace.join("notes.txt"), "user while queued\n").unwrap();
 
     std::fs::write(fx.workspace.join("durio-go"), "").unwrap();
     fx.finished(&first.id).await;
-    let detail = fx.finished(&queued.id).await;
+    let queued_run_id = fx.wait_queue_dispatched(&queued.id).await;
+    let detail = fx.finished(&queued_run_id).await;
     assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
     assert_eq!(detail.tool_calls.len(), 3, "{detail:?}");
     let [batch] = &detail.change_batches[..] else {

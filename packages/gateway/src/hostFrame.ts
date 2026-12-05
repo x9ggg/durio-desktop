@@ -27,6 +27,30 @@ function ruleInjectionValid(value: unknown): boolean {
   );
 }
 
+const optionalString = (value: unknown) => value === undefined || typeof value === 'string';
+const optionalPositiveInt = (value: unknown) =>
+  value === undefined || (Number.isSafeInteger(value) && (value as number) >= 1);
+
+/** 宿主随 followUp 下发的附件快照与规则载荷（票 173）。 */
+function followUpAttachmentsValid(value: unknown): boolean {
+  return (
+    value === undefined ||
+    listOf(
+      value,
+      (item) =>
+        allStrings(item, ['path', 'content', 'sha256']) &&
+        optionalString(item.workspaceId) &&
+        optionalString(item.workspaceLabel) &&
+        optionalPositiveInt(item.startLine) &&
+        optionalPositiveInt(item.endLine),
+    )
+  );
+}
+
+function preparedRulesValid(value: unknown): boolean {
+  return value === undefined || listOf(value, (rule) => allStrings(rule, ['path', 'triggerPath', 'content']));
+}
+
 /** 每种 ToolExecResult 的字段校验；键集合跟随生成的类型。 */
 const toolResultValid = {
   exited: (r: Fields) =>
@@ -95,6 +119,13 @@ const frameProblem = {
     (f.replanNote === undefined || typeof f.replanNote === 'string')
       ? undefined
       : 'resumeRun 缺少字段',
+  followUp: (f: Fields) => {
+    if (!allStrings(f, ['runId', 'followupId', 'turnId', 'input'])) return 'followUp 缺少字段';
+    if ((f.input as string).trim() === '') return 'followUp 的 input 不能为空';
+    if (!followUpAttachmentsValid(f.attachments)) return 'followUp 的附件字段无效';
+    if (!preparedRulesValid(f.rules)) return 'followUp 的规则字段无效';
+    return undefined;
+  },
   toolExecFinished: (f: Fields) => {
     if (!allStrings(f, ['runId', 'callId'])) return 'toolExecFinished 缺少字段';
     const result = f.result;
@@ -108,7 +139,7 @@ const frameProblem = {
 /** 控制通道所处阶段允许的帧：握手只回 welcome／rejected，之后只有 Run 命令。 */
 const allowedIn = {
   handshake: ['welcome', 'rejected'],
-  connected: ['startRun', 'abortRun', 'pauseRun', 'resumeRun', 'toolExecFinished', 'runEventsAcked'],
+  connected: ['startRun', 'abortRun', 'pauseRun', 'resumeRun', 'followUp', 'toolExecFinished', 'runEventsAcked'],
 } satisfies Record<string, HostFrame['type'][]>;
 
 export type ChannelPhase = keyof typeof allowedIn;

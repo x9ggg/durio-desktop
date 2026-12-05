@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import type {
   ApprovalView,
   ChangeBatchView,
+  QueuedRunView,
   RunDetail,
+  RunFollowUpView,
   RunReadiness,
   RunSummary,
   VerificationView,
@@ -42,6 +44,8 @@ function makeRun(over: Partial<RunSummary> = {}): RunSummary {
     lastAttemptUnreachable: false,
     pause: null,
     contentClearedAt: null,
+    followupCount: 0,
+    pendingFollowupCount: 0,
     ...over,
   };
 }
@@ -56,6 +60,7 @@ function makeDetail(run: RunSummary, over: Partial<RunDetail> = {}): RunDetail {
     turn: { id: run.turnId, gateChoice: null, context: null } as RunDetail['turn'],
     approvals: [],
     controls: [],
+    followups: [],
     ...over,
   };
 }
@@ -236,7 +241,7 @@ test('projectFloatingRunBar appears only for active/blocking runs (session or ta
     assert.equal(barWaiting.state, 'waiting');
     assert.equal(barWaiting.dotState, 'waiting');
     assert.equal(barWaiting.hasPendingApproval, true);
-    assert.equal(barWaiting.run.id, 'run-wait');
+    assert.equal(barWaiting.run?.id, 'run-wait');
   }
 
   // Target workspace running Run still surfaces in RunBar even when current chat view is blank (+ 新会话).
@@ -255,7 +260,7 @@ test('projectFloatingRunBar appears only for active/blocking runs (session or ta
   assert.equal(barFromNewSession.visible, true);
   if (barFromNewSession.visible) {
     assert.equal(barFromNewSession.state, 'running');
-    assert.equal(barFromNewSession.run.id, 'run-bg');
+    assert.equal(barFromNewSession.run?.id, 'run-bg');
   }
 });
 
@@ -506,5 +511,100 @@ test('projectChatTurns and projectFloatingRunBar cover workspace badges, failed/
     assert.equal(pausingStoppingBar.state, 'stopPending');
     assert.equal(pausingStoppingBar.dotState, 'running');
     assert.equal(pausingStoppingBar.label, '正在停止');
+  }
+});
+
+test('票 173: projectChatTurns projects 3-state follow-ups & masks cleared content; projectFloatingRunBar surfaces queued Runs and occupancy', () => {
+  const fu = (over: Partial<RunFollowUpView>): RunFollowUpView => ({
+    id: 'fu-1',
+    runId: 'run-1',
+    turnId: 'turn-fu-1',
+    seqInRun: 1,
+    input: '先补单测再提交',
+    state: 'queued',
+    adoptedAtEventSeq: null,
+    reason: null,
+    createdAt: 10,
+    updatedAt: 10,
+    turn: { id: 'turn-fu-1', gateChoice: null, context: null },
+    ...over,
+  });
+
+  const liveRun = makeRun({ id: 'run-1', status: { state: 'running' }, followupCount: 3, pendingFollowupCount: 2 });
+  const detail = makeDetail(liveRun, {
+    followups: [
+      fu({ id: 'fu-1', seqInRun: 1, state: 'adopted', adoptedAtEventSeq: 4 }),
+      fu({ id: 'fu-2', seqInRun: 2, state: 'acceptedWaitingBoundary', input: '顺便检查日志' }),
+      fu({ id: 'fu-3', seqInRun: 3, state: 'unconsumed', input: '未能消费的追问', reason: 'Run 已结束' }),
+    ],
+  });
+  const turns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [liveRun],
+    taskRuns: [liveRun],
+    activeDetail: detail,
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  assert.deepEqual(
+    turns[0]!.followups.map((f) => [f.label, f.canResend]),
+    [
+      ['已加入执行', false],
+      ['已接受 · 等安全边界再生效', false],
+      ['未消费（可重发为新 Run）', true],
+    ],
+  );
+
+  // 内容清理后追问输入同样被遮蔽。
+  const clearedRun = makeRun({ id: 'run-1', contentClearedAt: 9999 });
+  const clearedTurns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [clearedRun],
+    taskRuns: [clearedRun],
+    activeDetail: makeDetail(clearedRun, { followups: [fu({ input: 'SECRET_FOLLOWUP' })] }),
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  assert.equal(clearedTurns[0]!.followups[0]!.text, CLEARED);
+
+  // 仅有持久化排队项（无活跃 Run，如崩溃重启后待确认）时 RunBar 也必须浮现。
+  const queuedItem: QueuedRunView = {
+    id: 'q-crash',
+    projectId: 'proj-1',
+    workspaceId: 'ws-1',
+    workspaceRoot: '/work/app',
+    workspaceLabel: 'app',
+    sessionId: null,
+    taskId: null,
+    turnId: null,
+    input: '崩溃前排队任务',
+    position: 1,
+    state: 'queued',
+    waitReason: null,
+    runId: null,
+    needsUserConfirm: true,
+    createdAt: 1,
+    updatedAt: 1,
+    cancelledAt: null,
+  };
+  const queuedBar = projectFloatingRunBar({
+    sessionTurns: [],
+    projectRuns: [],
+    targetWorkspaceId: 'ws-1',
+    activeDetail: undefined,
+    queuedRuns: [queuedItem],
+    maxConcurrentRuns: 2,
+  });
+  assert.equal(queuedBar.visible, true);
+  if (queuedBar.visible) {
+    assert.equal(queuedBar.state, 'queued');
+    assert.equal(queuedBar.run, null);
+    assert.equal(queuedBar.queuedRuns.length, 1);
+    assert.deepEqual(queuedBar.occupancy, { active: 0, max: 2 });
+    assert.match(queuedBar.detail, /确认启动/);
   }
 });

@@ -6,12 +6,16 @@ import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
+  EVENT_QUEUE_CHANGED,
   EVENT_RUN_CHANGED,
   EVENT_RUN_OUTPUT,
+  type ExecutionSettings,
   type HistorySearchHit,
   type PriceBook,
   type ProjectView,
   type ProjectWorkspaceView,
+  type QueueReorderDirection,
+  type QueuedRunView,
   type RunDetail,
   type RunOutputUpdate,
   type RunPage,
@@ -132,6 +136,15 @@ export type RunHost = {
   pendingAccepted: RunSummary | null;
   pinnedRun: RunSummary | null;
 
+  /** 票 173：持久化排队 Run 与应用级并发上限设置（1–4，默认 2）。 */
+  queuedRuns: QueuedRunView[];
+  executionSettings: ExecutionSettings;
+  refreshQueue: () => void;
+  reorderQueuedRun: (queueId: string, direction: QueueReorderDirection) => Promise<void>;
+  cancelQueuedRun: (queueId: string) => Promise<void>;
+  confirmQueuedRun: (queueId: string) => Promise<void>;
+  setMaxConcurrentRuns: (limit: number) => Promise<void>;
+
   /** 交互动作。 */
   selectSession: (session: SessionSummary) => void;
   selectRun: (run: Pick<RunSummary, 'id' | 'projectId' | 'sessionId' | 'taskId' | 'workspaceId'>) => void;
@@ -214,9 +227,11 @@ function useHostEvents() {
   const [live, setLive] = useState<Record<string, string>>({});
   const [readiness, setReadiness] = useState<RunReadiness>();
   const [revision, setRevision] = useState(0);
+  const [queueRevision, setQueueRevision] = useState(0);
   const [hostError, setHostError] = useState<string>();
 
   const refresh = useCallback(() => setRevision((r) => r + 1), []);
+  const refreshQueue = useCallback(() => setQueueRevision((r) => r + 1), []);
   const clearLiveCache = useCallback(() => setLive({}), []);
 
   useEffect(() => {
@@ -231,7 +246,14 @@ function useHostEvents() {
         },
       );
     const subscriptions = [
-      listen(EVENT_RUN_CHANGED, refresh),
+      listen(EVENT_RUN_CHANGED, () => {
+        refresh();
+        refreshQueue();
+      }),
+      listen(EVENT_QUEUE_CHANGED, () => {
+        refreshQueue();
+        refresh();
+      }),
       listen<RunOutputUpdate>(EVENT_RUN_OUTPUT, ({ payload }) =>
         setLive((current) => ({ ...current, [payload.runId]: payload.text })),
       ),
@@ -244,6 +266,7 @@ function useHostEvents() {
       () => {
         if (!alive) return;
         refresh();
+        refreshQueue();
         void ready();
       },
       (e: unknown) => {
@@ -262,9 +285,101 @@ function useHostEvents() {
       window.removeEventListener(TOOLCHAIN_CHECKED, reread);
       window.removeEventListener('focus', reread);
     };
-  }, [refresh]);
+  }, [refresh, refreshQueue]);
 
-  return { live, clearLiveCache, readiness, revision, hostError, setHostError, refresh };
+  return { live, clearLiveCache, readiness, revision, queueRevision, hostError, setHostError, refresh, refreshQueue };
+}
+
+/** 票 173：当前项目的持久化 Run 队列与全局并发上限设置。 */
+function useExecutionQueue(
+  projectId: string | undefined,
+  queueRevision: number,
+  setHostError: Dispatch<SetStateAction<string | undefined>>,
+  refreshQueue: () => void,
+) {
+  const [queuedRuns, setQueuedRuns] = useState<QueuedRunView[]>([]);
+  const [executionSettings, setExecutionSettings] = useState<ExecutionSettings>({ maxConcurrentRuns: 2 });
+
+  useEffect(() => {
+    let alive = true;
+    void invoke<QueuedRunView[]>('list_queued_runs', { projectId: projectId ?? null }).then(
+      (items) => {
+        if (alive) setQueuedRuns(items);
+      },
+      (e: unknown) => {
+        if (alive) setHostError(String(e));
+      },
+    );
+    void invoke<ExecutionSettings>('execution_settings').then(
+      (settings) => {
+        if (alive) setExecutionSettings(settings);
+      },
+      (e: unknown) => {
+        if (alive) setHostError(String(e));
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [projectId, queueRevision, setHostError]);
+
+  const reorderQueuedRun = useCallback(
+    async (queueId: string, direction: QueueReorderDirection) => {
+      try {
+        await invoke<QueuedRunView[]>('reorder_queued_run', { queueId, direction });
+        refreshQueue();
+      } catch (e) {
+        setHostError(String(e));
+      }
+    },
+    [refreshQueue, setHostError],
+  );
+
+  const cancelQueuedRun = useCallback(
+    async (queueId: string) => {
+      try {
+        await invoke<QueuedRunView>('cancel_queued_run', { queueId });
+        refreshQueue();
+      } catch (e) {
+        setHostError(String(e));
+      }
+    },
+    [refreshQueue, setHostError],
+  );
+
+  const confirmQueuedRun = useCallback(
+    async (queueId: string) => {
+      try {
+        await invoke<QueuedRunView>('confirm_queued_run', { queueId });
+        refreshQueue();
+      } catch (e) {
+        setHostError(String(e));
+      }
+    },
+    [refreshQueue, setHostError],
+  );
+
+  const setMaxConcurrentRuns = useCallback(
+    async (limit: number) => {
+      try {
+        const next = await invoke<ExecutionSettings>('set_max_concurrent_runs', { limit });
+        setExecutionSettings(next);
+        refreshQueue();
+      } catch (e) {
+        setHostError(String(e));
+      }
+    },
+    [refreshQueue, setHostError],
+  );
+
+  return {
+    queuedRuns,
+    executionSettings,
+    reorderQueuedRun,
+    cancelQueuedRun,
+    confirmQueuedRun,
+    setMaxConcurrentRuns,
+  };
 }
 
 /** 作用域隔离的 100-Run 分页列表 Hook（复用纯 TS createRunListController）。 */
@@ -657,11 +772,13 @@ function useHistoryHitJump(
 
 /** 单一常驻共享 Run 宿主 Hook：供左侧会话树、对话主流（票 165）、右侧栏（票 168）与独立追踪页共用。 */
 export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOptions): RunHost {
-  const { live, clearLiveCache, readiness, revision, hostError, setHostError, refresh } = useHostEvents();
+  const { live, clearLiveCache, readiness, revision, queueRevision, hostError, setHostError, refresh, refreshQueue } =
+    useHostEvents();
   const [selectionState, setSelectionState] = useState<RunSelectionState>(initialRunSelectionState);
   const [focusToolCall, setFocusToolCall] = useState<{ id?: string; seq: number }>({ seq: 0 });
 
   const { projectId, workspaces, projectWorkspaceIds, workspaceIdsKey } = useProjectScopeMeta(project, workspace);
+  const executionQueue = useExecutionQueue(projectId, queueRevision, setHostError, refreshQueue);
   const selectedTargetId =
     selectionState.targetWorkspace.projectId === projectId ? selectionState.targetWorkspace.workspaceId : undefined;
   const selector = useMemo(
@@ -812,6 +929,13 @@ export function useRunHost({ project, workspace, onToolCallJump }: UseRunHostOpt
     focusToolCallSeq: focusToolCall.seq,
     pendingAccepted: resolved.pendingAccepted,
     pinnedRun: resolved.pinnedRun,
+    queuedRuns: executionQueue.queuedRuns,
+    executionSettings: executionQueue.executionSettings,
+    refreshQueue,
+    reorderQueuedRun: executionQueue.reorderQueuedRun,
+    cancelQueuedRun: executionQueue.cancelQueuedRun,
+    confirmQueuedRun: executionQueue.confirmQueuedRun,
+    setMaxConcurrentRuns: executionQueue.setMaxConcurrentRuns,
     handleCleaned,
     openHistoryHit,
     ...actions,

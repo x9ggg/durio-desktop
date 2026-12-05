@@ -4,7 +4,9 @@ import type {
   ApprovalView,
   ChangeBatchView,
   ModelRequestView,
+  QueuedRunView,
   RunDetail,
+  RunFollowUpView,
   RunReadiness,
   RunSummary,
   ToolCallView,
@@ -16,7 +18,17 @@ import { workspaceDirName } from '../projectView.ts';
 import { reconciledNote } from '../recoveryView.ts';
 import { classifyLiveRun, type LiveRunStatusDescriptor } from '../runs/runStatus.ts';
 import { compareRunsLatestFirst } from '../runs/sessionTree.ts';
-import { describeChangeBatch, describeRun, runOutput, stopView, turnText, type Tone } from '../runView.ts';
+import {
+  countsTowardConcurrencyCap,
+  describeChangeBatch,
+  describeRun,
+  followUpStateMeta,
+  queueItemStatusLine,
+  runOutput,
+  stopView,
+  turnText,
+  type Tone,
+} from '../runView.ts';
 import type { NoticeTone, StatusDotState } from '../ui/index.ts';
 import { REPORT_NOTE, reportView } from '../verificationView.ts';
 
@@ -37,6 +49,16 @@ export type ChatChangeBatchSummary = {
   batches: ChangeBatchView[];
 };
 
+export type ChatFollowUpItem = {
+  followup: RunFollowUpView;
+  text: string;
+  cleared: boolean;
+  label: string;
+  tone: Tone;
+  canResend: boolean;
+  reason: string | null;
+};
+
 export type ChatTurnItem = {
   run: RunSummary;
   turnLabel: string;
@@ -50,6 +72,7 @@ export type ChatTurnItem = {
   canStop: boolean;
   workspaceBadge?: { label: string; removed: boolean };
   detail?: RunDetail;
+  followups: ChatFollowUpItem[];
   toolCalls: ToolCallView[];
   modelRequests: ModelRequestView[];
   approvals: ApprovalView[];
@@ -61,8 +84,8 @@ export type FloatingRunBarModel =
   | { visible: false }
   | {
       visible: true;
-      run: RunSummary;
-      state: 'waiting' | 'stopPending' | 'pausing' | 'paused' | 'running';
+      run: RunSummary | null;
+      state: 'waiting' | 'stopPending' | 'pausing' | 'paused' | 'running' | 'queued';
       dotState: StatusDotState;
       label: string;
       detail: string;
@@ -70,6 +93,9 @@ export type FloatingRunBarModel =
       hasPendingApproval: boolean;
       hasUnsettledProcesses: boolean;
       matchedDetail?: RunDetail;
+      queuedRuns: QueuedRunView[];
+      pendingFollowupCount: number;
+      occupancy?: { active: number; max: number };
     };
 
 export type VerificationStripModel = {
@@ -176,12 +202,28 @@ function buildTurnNotices(run: RunSummary, isSelectedRun: boolean): ChatTurnNoti
   return notices;
 }
 
-function detailFieldsForTurn(detail: RunDetail | undefined) {
+function projectFollowUps(followups: readonly RunFollowUpView[], cleared: boolean): ChatFollowUpItem[] {
+  return followups.map((followup) => {
+    const meta = followUpStateMeta(followup.state);
+    return {
+      followup,
+      text: cleared ? CLEARED : followup.input,
+      cleared,
+      label: meta.label,
+      tone: meta.tone,
+      canResend: meta.canResend,
+      reason: followup.reason,
+    };
+  });
+}
+
+function detailFieldsForTurn(detail: RunDetail | undefined, cleared: boolean) {
   if (!detail) {
-    return { detail: undefined, toolCalls: [], modelRequests: [], approvals: [], changeBatches: null };
+    return { detail: undefined, followups: [], toolCalls: [], modelRequests: [], approvals: [], changeBatches: null };
   }
   return {
     detail,
+    followups: projectFollowUps(detail.followups ?? [], cleared),
     toolCalls: detail.toolCalls,
     modelRequests: detail.modelRequests,
     approvals: detail.approvals,
@@ -211,7 +253,7 @@ function projectSingleTurn(
     statusTone: status.tone,
     canStop: stopView(run).canStop,
     workspaceBadge: workspaceBadgeForRun(run, showWorkspaceBadge),
-    ...detailFieldsForTurn(detail),
+    ...detailFieldsForTurn(detail, cleared),
     notices: buildTurnNotices(run, isSelectedRun),
   };
 }
@@ -307,15 +349,42 @@ function classifyRunBarState(run: RunSummary, status: LiveRunStatusDescriptor): 
   }
 }
 
-/** 仅在当前会话或目标工作目录存在运行中、暂停中、待审批或停止未决 Run 时浮现 RunBar（零虚构队列）。 */
+/** 在当前会话或目标工作目录存在活跃/阻塞 Run，或存在持久化排队 Run 时浮现 RunBar（全部源自宿主真实记录）。 */
 export function projectFloatingRunBar(input: {
   sessionTurns: readonly ChatTurnItem[];
   projectRuns: readonly RunSummary[];
   targetWorkspaceId: string | undefined;
   activeDetail: RunDetail | undefined;
+  queuedRuns?: readonly QueuedRunView[];
+  maxConcurrentRuns?: number;
 }): FloatingRunBarModel {
+  const queuedRuns = [...(input.queuedRuns ?? [])];
+  const occupancy =
+    input.maxConcurrentRuns !== undefined
+      ? {
+          active: input.projectRuns.filter(countsTowardConcurrencyCap).length,
+          max: input.maxConcurrentRuns,
+        }
+      : undefined;
   const run = pickRunBarCandidate(input.sessionTurns, input.projectRuns, input.targetWorkspaceId, input.activeDetail);
-  if (!run) return { visible: false };
+  if (!run) {
+    if (queuedRuns.length === 0) return { visible: false };
+    const head = queuedRuns[0]!;
+    return {
+      visible: true,
+      run: null,
+      state: 'queued',
+      dotState: head.needsUserConfirm || head.state === 'reconcileNeeded' ? 'waiting' : 'idle',
+      label: `排队中（${queuedRuns.length} 项）`,
+      detail: queueItemStatusLine(head),
+      canStop: false,
+      hasPendingApproval: false,
+      hasUnsettledProcesses: false,
+      queuedRuns,
+      pendingFollowupCount: 0,
+      occupancy,
+    };
+  }
   const hasPendingApproval = hasPendingApprovalInDetail(input.activeDetail, run.id);
   const status = classifyLiveRun(run, hasPendingApproval);
   if (!status) return { visible: false };
@@ -328,6 +397,9 @@ export function projectFloatingRunBar(input: {
     hasPendingApproval,
     hasUnsettledProcesses: run.unsettledProcesses > 0,
     matchedDetail: input.activeDetail?.run.id === run.id ? input.activeDetail : undefined,
+    queuedRuns,
+    pendingFollowupCount: run.pendingFollowupCount ?? 0,
+    occupancy,
   };
 }
 

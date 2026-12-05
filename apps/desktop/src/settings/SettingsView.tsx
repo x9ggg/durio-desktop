@@ -12,11 +12,15 @@ import { Button, cx, EmptyState, Icon, Notice, Segmented, StatusDot, Tag } from 
 import './settings.css';
 import { SettingRow, SettingsSection } from './SettingsSection.tsx';
 import {
+  clampConcurrencyLimitValue,
+  DEFAULT_MAX_CONCURRENT_RUNS,
   describeAppearanceTheme,
   getSettingsSectionMeta,
   INSTRUCTIONS_SCOPE_DISTINCTION,
+  MAX_CONCURRENT_RUNS_OPTIONS,
   nextSettingsSection,
   SETTINGS_NAV_GROUPS,
+  type ConcurrencyLimitValue,
 } from './settingsModel.ts';
 import { SHORTCUT_GROUPS, SHORTCUTS_READONLY_NOTICE } from './shortcutsData.ts';
 
@@ -28,6 +32,8 @@ export type SettingsViewProps = {
   readonly modelSettingsRevision?: number;
   readonly onModelSettingsChanged?: () => void;
   readonly onGlobalInstructionsChanged?: () => void;
+  readonly maxConcurrentRuns?: number;
+  readonly onChangeMaxConcurrentRuns?: (limit: number) => void;
   readonly diagnosticsSlot?: ReactNode;
   readonly sectionRefs?: Partial<Record<SettingsSectionId, RefObject<HTMLElement | null>>>;
 };
@@ -90,22 +96,50 @@ function SettingsNav({
   );
 }
 
-function AppearanceSectionContent({ sectionRef }: { readonly sectionRef?: RefObject<HTMLElement | null> }) {
+function AppearanceSectionContent({
+  sectionRef,
+  maxConcurrentRuns = DEFAULT_MAX_CONCURRENT_RUNS,
+  onChangeMaxConcurrentRuns,
+}: {
+  readonly sectionRef?: RefObject<HTMLElement | null>;
+  readonly maxConcurrentRuns?: number;
+  readonly onChangeMaxConcurrentRuns?: (limit: number) => void;
+}) {
   const theme = useTheme();
   const description = describeAppearanceTheme(theme);
+  const limitValue: ConcurrencyLimitValue = clampConcurrencyLimitValue(maxConcurrentRuns);
 
   return (
-    <SettingsSection title="主题与配色" sectionRef={sectionRef} id="appearance-settings-panel">
-      <SettingRow
-        title="界面主题"
-        description="选择跟随 macOS 外观，或固定使用暖羊皮纸（淡黄 · Custard）或夜色（夜 · Husk）。"
+    <>
+      <SettingsSection title="主题与配色" sectionRef={sectionRef} id="appearance-settings-panel">
+        <SettingRow
+          title="界面主题"
+          description="选择跟随 macOS 外观，或固定使用暖羊皮纸（淡黄 · Custard）或夜色（夜 · Husk）。"
+        >
+          <Segmented options={THEME_OPTIONS} value={theme.preference} onChange={theme.setPreference} label="外观主题" />
+        </SettingRow>
+        <SettingRow title="当前生效外观" description={description.summary}>
+          <StatusDot state="ok" label={description.effectiveLabel} />
+        </SettingRow>
+      </SettingsSection>
+      <SettingsSection
+        title="执行与并发"
+        description="全局应用设置：随完整备份保留，不受单个项目清除影响。"
+        id="execution-concurrency-settings-panel"
       >
-        <Segmented options={THEME_OPTIONS} value={theme.preference} onChange={theme.setPreference} label="外观主题" />
-      </SettingRow>
-      <SettingRow title="当前生效外观" description={description.summary}>
-        <StatusDot state="ok" label={description.effectiveLabel} />
-      </SettingRow>
-    </SettingsSection>
+        <SettingRow
+          title="同时运行上限"
+          description="限制最多同时推进的 Run 数量（1–4，默认 2）。调低上限不会中断正在运行的任务，超出的新提交会自动进入队列。"
+        >
+          <Segmented
+            options={MAX_CONCURRENT_RUNS_OPTIONS}
+            value={limitValue}
+            onChange={(next) => onChangeMaxConcurrentRuns?.(Number(next))}
+            label="同时运行上限"
+          />
+        </SettingRow>
+      </SettingsSection>
+    </>
   );
 }
 
@@ -151,7 +185,13 @@ function ShortcutsSectionContent({ sectionRef }: { readonly sectionRef?: RefObje
 }
 
 const SECTION_RENDERERS: Readonly<Record<SettingsSectionId, (props: SettingsViewProps) => ReactNode>> = {
-  appearance: (props) => <AppearanceSectionContent sectionRef={props.sectionRefs?.appearance} />,
+  appearance: (props) => (
+    <AppearanceSectionContent
+      sectionRef={props.sectionRefs?.appearance}
+      maxConcurrentRuns={props.maxConcurrentRuns}
+      onChangeMaxConcurrentRuns={props.onChangeMaxConcurrentRuns}
+    />
+  ),
   model: (props) => (
     <div className="mt-5 flex flex-col gap-5">
       <ModelServicePanel panelRef={props.sectionRefs?.model} onChanged={props.onModelSettingsChanged} />

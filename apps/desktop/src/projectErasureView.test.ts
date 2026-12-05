@@ -246,10 +246,11 @@ test('projectCopyChoice sends only copies both shown in preview and explicitly t
   assert.deepEqual(partial.delete, [preview.copies[1]!.path]);
 });
 
-test('blocker formatting covers all 7 Q6 ExecutionBlockerKind variants without leaking UUIDs and disables confirm', () => {
+test('blocker formatting covers all 8 Q6 ExecutionBlockerKind variants without leaking UUIDs and disables confirm', () => {
   const kinds: ExecutionBlockerKind[] = [
     'run',
     'pausedRun',
+    'queuedRun',
     'terminal',
     'backgroundJob',
     'gitOperation',
@@ -276,7 +277,7 @@ test('blocker formatting covers all 7 Q6 ExecutionBlockerKind variants without l
   const blockedDialog = confirmProjectErasure(samplePreview({ blockers }));
   assert.equal(blockedDialog.canConfirm, false);
   assert.match(blockedDialog.title, /无法彻底清除/);
-  assert.equal(blockedDialog.blockers.length, 7);
+  assert.equal(blockedDialog.blockers.length, 8);
 });
 
 test('confirmWorkspaceRemoval and describeRemoveWorkspaceOutcome project soft removal, warnings, and Q6 refusals', () => {

@@ -65,16 +65,17 @@ use durio_protocol::app::{
     ArchiveProjectOutcome, AttemptRecords, BatchDeleteOutcome, BatchDeleteRequest,
     BatchMoveOutcome, BatchMoveRequest, BatchReview, BufferDraft, CheckFile, ContentCleanup,
     CopyChoice, CoreStoreCorruption, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer,
-    EraseProjectOutcome, FileDiff, FileOperation, FileOperationOutcome, FreshStoreCreated,
-    FullBackupCreated, FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision,
-    GatewayStatusUpdate, GlobalInstructionsView, HistoryGap, HistorySearchQuery,
-    HistorySearchResult, ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged,
-    ModelSettings, ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace,
-    PriceBook, PriceBookAnswer, ProjectErasurePreview, ProjectTabLayout, ProjectView,
-    ProjectWatchState, ProjectWorkspaceView, RecoveredDraft, RegisterToolchain,
-    RelocateConfirmation, RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome,
-    RunAcceptance, RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary,
-    SaveAs, SaveAsOutcome, SaveFile, SaveGlobalInstructions, SaveGlobalInstructionsOutcome,
+    EraseProjectOutcome, ExecutionSettings, FileDiff, FileOperation, FileOperationOutcome,
+    FollowUpAcceptance, FollowUpSubmission, FreshStoreCreated, FullBackupCreated,
+    FullBackupInspection, FullBackupRestoreOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
+    GlobalInstructionsView, HistoryGap, HistorySearchQuery, HistorySearchResult, ListDirectory,
+    ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView,
+    NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer,
+    ProjectErasurePreview, ProjectTabLayout, ProjectView, ProjectWatchState, ProjectWorkspaceView,
+    QueueReorderDirection, QueuedRunView, RecoveredDraft, RegisterToolchain, RelocateConfirmation,
+    RelocateWorkspace, RemoveWorkspace, RestoreChanges, RestoreOutcome, RunAcceptance,
+    RunControlAnswer, RunDetail, RunPage, RunReadiness, RunSelection, RunSummary, SaveAs,
+    SaveAsOutcome, SaveFile, SaveGlobalInstructions, SaveGlobalInstructionsOutcome,
     SaveModelSettings, SaveOutcome, SaveProjectTabs, SearchOutcome, SearchQuery, SearchScope,
     SnapshotRestoreOptions, SnapshotRestored, StartupProgress, StartupReport, StopAnswer,
     StorageFullSnapshot, StorageUsage, StoreIntegrityReport, ToolCallRecords, ToolCandidate,
@@ -1221,6 +1222,55 @@ async fn start_run(
     off_main(move || runs.start_run(&submission)).await?
 }
 
+#[tauri::command]
+fn execution_settings(host: State<'_, Host>) -> Result<ExecutionSettings, String> {
+    host.runs.execution_settings()
+}
+
+#[tauri::command]
+fn set_max_concurrent_runs(
+    host: State<'_, Host>,
+    max_concurrent_runs: u8,
+) -> Result<ExecutionSettings, String> {
+    host.runs.set_max_concurrent_runs(max_concurrent_runs)
+}
+
+#[tauri::command]
+fn list_queued_runs(
+    host: State<'_, Host>,
+    project_id: Option<String>,
+) -> Result<Vec<QueuedRunView>, String> {
+    host.runs.list_queued_runs(project_id.as_deref())
+}
+
+#[tauri::command]
+fn reorder_queued_run(
+    host: State<'_, Host>,
+    queue_id: String,
+    direction: QueueReorderDirection,
+) -> Result<QueuedRunView, String> {
+    host.runs.reorder_queued_run(&queue_id, direction)
+}
+
+#[tauri::command]
+fn cancel_queued_run(host: State<'_, Host>, queue_id: String) -> Result<QueuedRunView, String> {
+    host.runs.cancel_queued_run(&queue_id)
+}
+
+#[tauri::command]
+fn confirm_queued_run(host: State<'_, Host>, queue_id: String) -> Result<QueuedRunView, String> {
+    host.runs.confirm_queued_run(&queue_id)
+}
+
+#[tauri::command]
+async fn submit_followup(
+    host: State<'_, Host>,
+    submission: FollowUpSubmission,
+) -> Result<FollowUpAcceptance, String> {
+    let runs = host.runs.clone();
+    off_main(move || runs.submit_followup(&submission)).await?
+}
+
 /// 当前 Project 或 Workspace 的 Run 列表的一页（票 132、票 148）。百万条 Run 时读库也不占主线程。
 #[tauri::command]
 async fn list_runs(
@@ -1389,15 +1439,16 @@ async fn confirm_process_release(
     off_main(move || runs.confirm_process_release(&request)).await?
 }
 
-/// Run 的 Turn 上下文中一项实际交给模型的内容（票 60）；快照缺失时为 None。
+/// Run 的 Turn（可选指定追问 `turn_id`）上下文中一项实际交给模型的内容（票 60、票 173）；快照缺失时为 None。
 #[tauri::command]
 async fn turn_context_content(
     host: State<'_, Host>,
     run_id: String,
     ordinal: i64,
+    turn_id: Option<String>,
 ) -> Result<Option<String>, String> {
     let runs = host.runs.clone();
-    off_main(move || runs.context_content(&run_id, ordinal)).await?
+    off_main(move || runs.context_content_for_turn(&run_id, turn_id.as_deref(), ordinal)).await?
 }
 
 #[tauri::command]
@@ -2091,6 +2142,13 @@ fn main() {
             change_model_service,
             run_readiness,
             start_run,
+            execution_settings,
+            set_max_concurrent_runs,
+            list_queued_runs,
+            reorder_queued_run,
+            cancel_queued_run,
+            confirm_queued_run,
+            submit_followup,
             list_runs,
             count_selected_runs,
             preview_content_cleanup,

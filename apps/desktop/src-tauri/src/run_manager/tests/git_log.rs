@@ -249,6 +249,7 @@ async fn a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_l
         *attribution_uncertain,
         "a panel operation inside the ToolCall window makes attribution uncertain: {effects:?}"
     );
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     let later = shell_probe(&fx, &format!("{GIT} branch later")).await;
     let later = fx.finished(&later).await;
     let log = fx.log();

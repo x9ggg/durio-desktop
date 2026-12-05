@@ -22,6 +22,7 @@ pub struct Entity {
 
 const RUNS: &str = "SELECT value FROM json_each(?1)";
 const CLEARED: &str = "SELECT id FROM run WHERE content_cleared_at IS NOT NULL";
+const RUN_TURNS: &str = "SELECT turn_id FROM run WHERE id IN (RUNS) UNION SELECT turn_id FROM run_followup WHERE run_id IN (RUNS)";
 
 pub const ENTITIES: &[Entity] = &[
     Entity {
@@ -51,20 +52,34 @@ pub const ENTITIES: &[Entity] = &[
     },
     Entity {
         file: "turns",
-        sql: "SELECT t.*, EXISTS (SELECT 1 FROM run WHERE turn_id = t.id AND id IN (CLEARED)) AS content_cleared
-              FROM turn t WHERE t.id IN (SELECT turn_id FROM run WHERE id IN (RUNS)) ORDER BY t.rowid",
+        sql: "SELECT t.*,
+                     (EXISTS (SELECT 1 FROM run WHERE turn_id = t.id AND id IN (CLEARED))
+                      OR EXISTS (SELECT 1 FROM run_followup WHERE turn_id = t.id AND run_id IN (CLEARED)))
+                     AS content_cleared
+              FROM turn t WHERE t.id IN (RUN_TURNS) ORDER BY t.rowid",
         key: &["id"],
         blobs: &["prompt_blob"],
         content: &["input"],
     },
     Entity {
         file: "turn_contexts",
-        sql: "SELECT c.*, EXISTS (SELECT 1 FROM run WHERE turn_id = c.turn_id AND id IN (CLEARED)) AS content_cleared
-              FROM turn_context c WHERE c.turn_id IN (SELECT turn_id FROM run WHERE id IN (RUNS))
+        sql: "SELECT c.*,
+                     (EXISTS (SELECT 1 FROM run WHERE turn_id = c.turn_id AND id IN (CLEARED))
+                      OR EXISTS (SELECT 1 FROM run_followup WHERE turn_id = c.turn_id AND run_id IN (CLEARED)))
+                     AS content_cleared
+              FROM turn_context c WHERE c.turn_id IN (RUN_TURNS)
               ORDER BY c.rowid",
         key: &["turn_id", "ordinal"],
         blobs: &["snapshot_blob"],
         content: &["detail", "trigger_path"],
+    },
+    Entity {
+        file: "run_followups",
+        sql: "SELECT f.*, f.run_id IN (CLEARED) AS content_cleared FROM run_followup f
+              WHERE f.run_id IN (RUNS) ORDER BY f.run_id, f.seq_in_run",
+        key: &["id"],
+        blobs: &[],
+        content: &["reason"],
     },
     Entity {
         file: "model_requests",
@@ -173,7 +188,11 @@ impl TraceSnapshot {
         runs: &str,
         mut row: impl FnMut(ExportRow) -> Result<(), E>,
     ) -> Result<(), E> {
-        let sql = entity.sql.replace("RUNS", RUNS).replace("CLEARED", CLEARED);
+        let sql = entity
+            .sql
+            .replace("RUN_TURNS", RUN_TURNS)
+            .replace("RUNS", RUNS)
+            .replace("CLEARED", CLEARED);
         let mut statement = self.conn.prepare(&sql)?;
         let names: Vec<String> = statement
             .column_names()

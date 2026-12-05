@@ -59,6 +59,7 @@ const RELAY_PROVIDER = 'durio-relay';
 const SUPPORTED_API = 'openai-responses';
 
 type StartRun = Extract<HostFrame, { type: 'startRun' }>;
+type FollowUp = Extract<HostFrame, { type: 'followUp' }>;
 export type { ToolOutputs } from './hostCall.ts';
 export { modelCallId } from './hostCall.ts';
 
@@ -330,6 +331,7 @@ type RunPauseController = {
   pause: (pauseId: string, epoch: number) => void;
   resume: (pauseId: string, nextEpoch: number, replanNote?: string) => void;
   abort: () => void;
+  isPauseRequested: () => boolean;
   waitAtBoundary: (signal?: AbortSignal) => Promise<PauseDecision>;
   takeReplanNote: () => string | undefined;
   clearReplanNote: () => void;
@@ -382,6 +384,10 @@ class PauseController implements RunPauseController {
     this.flush({ kind: 'aborted' });
   }
 
+  isPauseRequested(): boolean {
+    return this.pendingPause !== null;
+  }
+
   waitAtBoundary(signal?: AbortSignal): Promise<PauseDecision> {
     if (!this.pendingPause) return Promise.resolve({ kind: 'resumed' });
     if (this.aborted || signal?.aborted) return Promise.resolve({ kind: 'aborted' });
@@ -418,12 +424,197 @@ function createPauseController(emit: (event: RunEvent) => void): RunPauseControl
   return new PauseController(emit);
 }
 
-/** 在 Pi AgentSession 的 `prepareRequest` 与 `beforeToolCall` 安装步边界暂停拦截（票 172）。 */
-function installPauseBoundaryHooks(session: AgentSession, pauseCtrl: RunPauseController) {
+/** 把追问消息的编译规则、附件快照与用户输入拼装成交给 Pi `session.followUp(...)` 的单条文本。 */
+function composeFollowUpPrompt(cmd: FollowUp): string {
+  const parts: string[] = [];
+  for (const rule of cmd.rules) {
+    parts.push(`<durio-rule path="${rule.path}" trigger="${rule.triggerPath}">\n${rule.content}\n</durio-rule>`);
+  }
+  for (const att of cmd.attachments) {
+    parts.push(`<durio-attachment path="${att.path}" sha256="${att.sha256}">\n${att.content}\n</durio-attachment>`);
+  }
+  parts.push(cmd.input);
+  return parts.join('\n\n');
+}
+
+/**
+ * 单个 Run 在 Gateway 侧的串行追问控制器（票 173）：
+ * - Gateway 独自维护 FIFO 队列并按 `followupId` 严格去重，每次最多仅向 Pi SDK 投递 1 条 `inFlight`；
+ * - 在 `createSession` 异步建会话期间到达的追问先缓冲；会话若不支持 `session.followUp` 立刻发 `followUpUnsupported`；
+ * - 暂停／停止优先于追问采纳：暂停时清空 SDK 队列并把未采纳的 `inFlight` 退回 Gateway 队首，在 `finishTurn` 停驻；
+ * - 仅在首轮用户消息结束后、真正由 Pi 采纳下一条用户消息（`message_start`）时发 `followUpAdopted`，
+ *   并记录该事件序号供 `prepareRequest` 等待宿主 `runEventsAcked` 后再允许下一次 Relay POST；
+ * - 结束／中止／异常／已过排空阶段到达的追问一律在 `finished` 之前按序发 `followUpUnconsumed`。
+ */
+class FollowUpController {
+  private readonly events: RunStream;
+  private readonly seen = new Set<string>();
+  private readonly pending: FollowUp[] = [];
+  private inFlight: FollowUp | null = null;
+  private session: AgentSession | null = null;
+  private initialPromptEnded = false;
+  private ended = false;
+  private requiredAdoptedAckSeq: number | null = null;
+
+  constructor(events: RunStream) {
+    this.events = events;
+  }
+
+  enqueue(cmd: FollowUp) {
+    if (this.seen.has(cmd.followupId)) return;
+    this.seen.add(cmd.followupId);
+    if (this.ended) {
+      this.events.emit({
+        type: 'followUpUnconsumed',
+        followupId: cmd.followupId,
+        turnId: cmd.turnId,
+        reason: 'Run 已进入收尾或已结束，未能采纳该追问',
+      });
+      return;
+    }
+    if (this.session && typeof this.session.followUp !== 'function') {
+      this.events.emit({
+        type: 'followUpUnsupported',
+        followupId: cmd.followupId,
+        turnId: cmd.turnId,
+        reason: '当前 Provider 会话不支持运行中追问',
+      });
+      return;
+    }
+    this.pending.push(cmd);
+    this.events.emit({ type: 'followUpQueued', followupId: cmd.followupId, turnId: cmd.turnId });
+  }
+
+  attachSession(session: AgentSession) {
+    this.session = session;
+    if (typeof session.followUp !== 'function') {
+      this.flushUnsupported('当前 Provider 会话不支持运行中追问');
+    }
+  }
+
+  markInitialPromptEnded() {
+    this.initialPromptEnded = true;
+  }
+
+  isInitialPromptEnded(): boolean {
+    return this.initialPromptEnded;
+  }
+
+  hasPending(): boolean {
+    return this.inFlight !== null || this.pending.length > 0;
+  }
+
+  /** 收到 pauseRun 时立即把尚未采纳的 `inFlight` 撤回 Gateway 队首并清空 SDK 队列，确保暂停优先于追问。 */
+  holdForPause() {
+    if (this.inFlight !== null) {
+      this.session?.clearQueue?.();
+      this.pending.unshift(this.inFlight);
+      this.inFlight = null;
+    }
+  }
+
+  /** 在 `finishTurn` 边界（无未完工具调用、未暂停、未中止时）串行向 Pi SDK 投递最多一条追问。 */
+  async submitNextToSession(): Promise<boolean> {
+    if (this.ended || !this.session || !this.initialPromptEnded || this.inFlight !== null) return false;
+    if (this.pending.length === 0) return false;
+    if (typeof this.session.followUp !== 'function') {
+      this.flushUnsupported('当前 Provider 会话不支持运行中追问');
+      return false;
+    }
+    const next = this.pending.shift()!;
+    this.inFlight = next;
+    try {
+      await this.session.followUp(composeFollowUpPrompt(next));
+      return this.inFlight === next;
+    } catch (error) {
+      if (this.inFlight === next) {
+        this.inFlight = null;
+        const detail = error instanceof Error ? error.message : String(error);
+        this.events.emit({
+          type: 'followUpUnconsumed',
+          followupId: next.followupId,
+          turnId: next.turnId,
+          reason: `投递追问失败：${detail}`,
+        });
+      }
+      return false;
+    }
+  }
+
+  /** Pi 真正开始消费这条追问用户消息（`message_start` 且 `role === 'user'`）时触发。 */
+  onUserMessageStarted() {
+    if (!this.initialPromptEnded || this.inFlight === null) return;
+    const adopted = this.inFlight;
+    this.inFlight = null;
+    const seq = this.events.emit({
+      type: 'followUpAdopted',
+      followupId: adopted.followupId,
+      turnId: adopted.turnId,
+    });
+    this.requiredAdoptedAckSeq = seq;
+  }
+
+  /** 在下一轮 `prepareRequest` 发出 Relay POST 前，等待宿主持久化并确认 `followUpAdopted`。 */
+  async waitAdoptedAck(signal?: AbortSignal): Promise<boolean> {
+    if (this.requiredAdoptedAckSeq === null) return true;
+    const target = this.requiredAdoptedAckSeq;
+    const ok = await this.events.waitForAck(target, signal);
+    if (ok && this.requiredAdoptedAckSeq === target) {
+      this.requiredAdoptedAckSeq = null;
+    }
+    return ok;
+  }
+
+  /** Run 结束／中止／出错前，按 FIFO 把所有未采纳追问清出并上报告知，严格早于 `finished`。 */
+  flushUnconsumed(reason: string) {
+    if (this.ended) return;
+    this.ended = true;
+    this.session?.clearQueue?.();
+    const leftover: FollowUp[] = [];
+    if (this.inFlight !== null) {
+      leftover.push(this.inFlight);
+      this.inFlight = null;
+    }
+    while (this.pending.length > 0) leftover.push(this.pending.shift()!);
+    for (const item of leftover) {
+      this.events.emit({
+        type: 'followUpUnconsumed',
+        followupId: item.followupId,
+        turnId: item.turnId,
+        reason,
+      });
+    }
+  }
+
+  private flushUnsupported(reason: string) {
+    const leftover: FollowUp[] = [];
+    if (this.inFlight !== null) {
+      leftover.push(this.inFlight);
+      this.inFlight = null;
+    }
+    while (this.pending.length > 0) leftover.push(this.pending.shift()!);
+    for (const item of leftover) {
+      this.events.emit({
+        type: 'followUpUnsupported',
+        followupId: item.followupId,
+        turnId: item.turnId,
+        reason,
+      });
+    }
+  }
+}
+
+function installPrepareRequestHook(
+  session: AgentSession,
+  pauseCtrl: RunPauseController,
+  followUps: FollowUpController,
+) {
   const previousPrepareRequest = session.agent.prepareRequest;
   session.agent.prepareRequest = async (request, signal) => {
     const decision = await pauseCtrl.waitAtBoundary(signal);
     if (decision.kind === 'aborted') throw new Error('aborted');
+    const acked = await followUps.waitAdoptedAck(signal);
+    if (!acked) throw new Error('aborted');
     const note = pauseCtrl.takeReplanNote();
     if (note) {
       session.sessionManager.appendMessage({
@@ -436,7 +627,9 @@ function installPauseBoundaryHooks(session: AgentSession, pauseCtrl: RunPauseCon
     const updated = await previousPrepareRequest(request, signal);
     return updated ?? undefined;
   };
+}
 
+function installBeforeToolCallHook(session: AgentSession, pauseCtrl: RunPauseController) {
   const previousBeforeToolCall = session.agent.beforeToolCall;
   session.agent.beforeToolCall = async (context, signal) => {
     const decision = await pauseCtrl.waitAtBoundary(signal);
@@ -451,12 +644,64 @@ function installPauseBoundaryHooks(session: AgentSession, pauseCtrl: RunPauseCon
   };
 }
 
-/** 进行中的单个 Run 句柄：在 `createSession` 之前即登记，确保在途 `abortRun`/`pauseRun` 不丢失、重复 `startRun` 不覆盖。 */
+async function drainNextFollowUpOrPause(
+  pauseCtrl: RunPauseController,
+  followUps: FollowUpController,
+  signal: AbortSignal | undefined,
+): Promise<boolean> {
+  // 没有待执行工具调用：agent-loop 紧接着就会轮询 `getFollowUpMessages()`。
+  // 若存在待采纳追问且同时有暂停请求，暂停必须胜出；恢复后再串行投递 1 条追问。
+  while (followUps.hasPending()) {
+    if (pauseCtrl.isPauseRequested()) {
+      followUps.holdForPause();
+      const decision = await pauseCtrl.waitAtBoundary(signal);
+      if (decision.kind === 'aborted') return true;
+      continue;
+    }
+    await followUps.submitNextToSession();
+    if (pauseCtrl.isPauseRequested()) {
+      followUps.holdForPause();
+      continue;
+    }
+    break;
+  }
+  return false;
+}
+
+function installFinishTurnHook(session: AgentSession, pauseCtrl: RunPauseController, followUps: FollowUpController) {
+  const previousFinishTurn = session.agent.finishTurn;
+  session.agent.finishTurn = async (turn, signal) => {
+    const rawPrev = previousFinishTurn ? await previousFinishTurn(turn, signal) : undefined;
+    const prevDecision = rawPrev ?? undefined;
+    if (prevDecision?.action === 'end') return prevDecision;
+    const stopReason = turn.message.stopReason;
+    if (stopReason === 'error' || stopReason === 'aborted' || signal?.aborted) {
+      return prevDecision;
+    }
+    if (turn.message.content.some((c) => c.type === 'toolCall')) return prevDecision;
+    const ended = await drainNextFollowUpOrPause(pauseCtrl, followUps, signal);
+    return ended ? { action: 'end' } : prevDecision;
+  };
+}
+
+/** 在 Pi AgentSession 的 `prepareRequest`、`beforeToolCall` 与 `finishTurn` 安装步边界暂停与串行追问拦截（票 172、票 173）。 */
+function installPauseAndFollowUpHooks(
+  session: AgentSession,
+  pauseCtrl: RunPauseController,
+  followUps: FollowUpController,
+) {
+  installPrepareRequestHook(session, pauseCtrl, followUps);
+  installBeforeToolCallHook(session, pauseCtrl);
+  installFinishTurnHook(session, pauseCtrl, followUps);
+}
+
+/** 进行中的单个 Run 句柄：在 `createSession` 之前即登记，确保在途 `abortRun`/`pauseRun`/`followUp` 不丢失、重复 `startRun` 不覆盖。 */
 type ActiveRun = {
   stream: RunStream;
   abort: () => void;
   pause: (pauseId: string, epoch: number) => void;
   resume: (pauseId: string, nextEpoch: number, replanNote?: string) => void;
+  followUp: (command: FollowUp) => void;
 };
 
 /** 进行中的 Run 共享的状态：每个 Run 的活动句柄与等待宿主回复的 ToolCall。 */
@@ -476,18 +721,28 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
   let aborted = false;
   const source = { ...state.host, runId, readToken: command.toolOutputToken };
   let pauseCtrl: RunPauseController | undefined;
+  let followUps: FollowUpController | undefined;
+  let events: RunStream | undefined;
   const abort = () => {
     aborted = true;
     pauseCtrl?.abort();
+    events?.close();
     void session?.abort().catch(() => {});
   };
-  const events = runStream(runId, send, abort, state.ackLimits);
-  pauseCtrl = createPauseController((event) => events.emit(event));
+  events = runStream(runId, send, abort, state.ackLimits);
+  pauseCtrl = createPauseController((event) => {
+    events.emit(event);
+  });
+  followUps = new FollowUpController(events);
   const active: ActiveRun = {
     stream: events,
     abort,
-    pause: (pauseId, epoch) => pauseCtrl.pause(pauseId, epoch),
+    pause: (pauseId, epoch) => {
+      pauseCtrl.pause(pauseId, epoch);
+      followUps.holdForPause();
+    },
     resume: (pauseId, nextEpoch, replanNote) => pauseCtrl.resume(pauseId, nextEpoch, replanNote),
+    followUp: (fu) => followUps.enqueue(fu),
   };
   state.runs.set(runId, active);
   const outputs: ToolOutputs = {
@@ -499,13 +754,23 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
   };
   try {
     session = await createSession(command, { runId, waiters: state.waiters, events, outputs }, state.createSessionImpl);
+    followUps.attachSession(session);
     if (aborted) {
       await session.abort().catch(() => {});
+      followUps.flushUnconsumed('Run 已中止，未采纳排队中的追问');
       events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
       return;
     }
-    installPauseBoundaryHooks(session, pauseCtrl);
+    installPauseAndFollowUpHooks(session, pauseCtrl, followUps);
     session.subscribe((event) => {
+      if (event.type === 'message_start' && event.message.role === 'user') {
+        followUps.onUserMessageStarted();
+        return;
+      }
+      if (event.type === 'message_end' && event.message.role === 'user' && !followUps.isInitialPromptEnded()) {
+        followUps.markInitialPromptEnded();
+        return;
+      }
       if (event.type !== 'message_update' || event.assistantMessageEvent.type !== 'text_delta') return;
       streamed += event.assistantMessageEvent.delta;
       events.emit({ type: 'output', delta: event.assistantMessageEvent.delta });
@@ -513,19 +778,31 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
     events.emit({ type: 'started' });
     if (aborted) {
       await session.abort().catch(() => {});
+      followUps.flushUnconsumed('Run 已中止，未采纳排队中的追问');
       events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
       return;
     }
     await session.prompt(command.input);
-    events.emit({ type: 'finished', outcome: outcomeOf(session, streamed) });
+    const outcome = outcomeOf(session, streamed);
+    const unconsumedReason =
+      outcome.kind === 'aborted'
+        ? 'Run 已中止，未采纳剩余追问'
+        : outcome.kind === 'failed'
+          ? 'Run 执行失败，未采纳剩余追问'
+          : 'Run 已结束，未采纳剩余追问';
+    followUps.flushUnconsumed(unconsumedReason);
+    events.emit({ type: 'finished', outcome });
   } catch (error) {
     if (aborted) {
+      followUps.flushUnconsumed('Run 已中止，未采纳剩余追问');
       events.emit({ type: 'finished', outcome: { kind: 'aborted', partialText: streamed } });
     } else {
       const detail = error instanceof Error ? error.message : String(error);
+      followUps.flushUnconsumed(`Run 异常结束，未采纳剩余追问：${detail}`);
       events.emit({ type: 'finished', outcome: { kind: 'failed', stage: 'adapter', detail, partialText: streamed } });
     }
   } finally {
+    events.close();
     if (state.runs.get(runId) === active) state.runs.delete(runId);
     clearRunWaiters(state.waiters, runId, 'run ended before host replied');
     session?.dispose();
@@ -566,6 +843,8 @@ export function createPiRuns({
           return state.runs.get(command.runId)?.pause(command.pauseId, command.epoch);
         case 'resumeRun':
           return state.runs.get(command.runId)?.resume(command.pauseId, command.nextEpoch, command.replanNote);
+        case 'followUp':
+          return state.runs.get(command.runId)?.followUp(command);
         case 'toolExecFinished':
           return state.waiters.get(waiterKey(command.runId, command.callId))?.resolve(command.result);
         case 'runEventsAcked':

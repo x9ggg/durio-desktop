@@ -267,15 +267,21 @@ async fn a_pending_collection_holds_the_workspace_until_the_known_group_exits() 
         let mut child = bounded.pending_group(running);
         let first = fx.start("durio-fake:shell-ok");
         let first_done = fx.finished(&first.id).await;
-        let second = fx.start("durio-fake:shell-ok");
-        fx.tool_registered(&second.id).await;
+        let queued = fx.start_queued_in(&fx.workspace_id, "durio-fake:shell-ok");
         tokio::time::sleep(Duration::from_millis(150)).await;
-        let dispatched_early = bounded.mark(&second.id, "dispatched").exists();
+        let dispatched_early = fx
+            .store
+            .lock()
+            .unwrap()
+            .queue_item(&queued.id)
+            .unwrap()
+            .is_some_and(|item| item.run_id.is_some());
         fx.events.lock().unwrap().clear();
         // 只等本测试创建的正 PID 自然退出；不根据枚举所得 PID 发信号，也不使用进程组清理。
         assert!(child.wait().await.unwrap().success());
         fx.unsettled(&first.id, 0).await;
-        bounded.observed(&second.id, "dispatched").await;
+        let second_run_id = fx.wait_queue_dispatched(&queued.id).await;
+        bounded.observed(&second_run_id, "dispatched").await;
         let notified = fx
             .events
             .lock()
@@ -283,8 +289,8 @@ async fn a_pending_collection_holds_the_workspace_until_the_known_group_exits() 
             .contains(&UiEvent::RunChanged(RunChanged {
                 run_id: first.id.clone(),
             }));
-        bounded.finish(&second.id);
-        fx.finished(&second.id).await;
+        bounded.finish(&second_run_id);
+        fx.finished(&second_run_id).await;
         let settled = fx.only_tool(&first.id);
         fx.shutdown().await;
         assert_eq!(

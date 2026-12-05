@@ -11,9 +11,33 @@ use durio_protocol::app::{
 use rusqlite::{OptionalExtension, params};
 
 use super::CoreStore;
+use super::queue::ACTIVE_QUEUE_STATES_SQL;
 use super::runs::{AcceptError, enum_text, insert_blob, parse_enum, store_error};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
+
+/// 单一事实来源（票 173）：某条 Run 关联的全部 Turn ID（初始 `run.turn_id` ∪ 全部 `run_followup.turn_id`）。
+/// 供内容清理、FTS5、彻底清除与 Trace 导出共用；SQL 参数 `?1` 为 `run_id`。
+pub(super) const RUN_TURNS_SQL: &str = "SELECT turn_id FROM run WHERE id = ?1
+     UNION
+     SELECT turn_id FROM run_followup WHERE run_id = ?1";
+
+/// 读出指定 Run 关联的全部 Turn ID（初始 Turn 在前，其余按 `seq_in_run` 递增）。
+#[allow(dead_code)]
+pub(super) fn run_turn_ids(
+    conn: &rusqlite::Connection,
+    run_id: &str,
+) -> rusqlite::Result<Vec<String>> {
+    conn.prepare(
+        "SELECT turn_id FROM (
+             SELECT turn_id, 0 AS seq FROM run WHERE id = ?1
+             UNION ALL
+             SELECT turn_id, seq_in_run AS seq FROM run_followup WHERE run_id = ?1
+         ) ORDER BY seq ASC",
+    )?
+    .query_map([run_id], |r| r.get(0))?
+    .collect()
+}
 
 /// 一次输入除 Run 之外的 Turn 事实。默认值是新目标、不带上下文记录的 Turn（测试与早于票 60 的形状）。
 #[derive(Default)]
@@ -72,28 +96,92 @@ pub struct PriorTurnRecord {
     pub reply: Option<String>,
 }
 
+struct TaskRunRow {
+    run_id: String,
+    turn_id: String,
+    input: String,
+    prompt_blob: Option<String>,
+    output: Option<String>,
+}
+
 impl CoreStore {
-    /// 某个 Task 已受理的 Turn，按受理顺序；没有这个 Task 时为空。
+    /// 某个 Task 已受理并实际采纳的 Turn，按受理与采纳顺序（初始 Turn 在前，随后为同一 Run 已 `adopted` 的追问 Turn，
+    /// Run 的最终回复挂在该 Run 的最后一条已采纳 Turn 上）；没有这个 Task 时为空。
     pub fn task_turns(&self, task_id: &str) -> rusqlite::Result<Vec<PriorTurnRecord>> {
-        self.conn
+        let runs: Vec<TaskRunRow> = self
+            .conn
             .prepare(
-                "SELECT t.id, t.input, t.prompt_blob, r.output FROM run r JOIN turn t ON t.id = r.turn_id
-                 WHERE r.task_id = ?1 ORDER BY r.rowid",
+                "SELECT r.id, t.id, t.input, t.prompt_blob, r.output
+                 FROM run r
+                 JOIN turn t ON t.id = r.turn_id
+                 WHERE r.task_id = ?1
+                 ORDER BY r.rowid ASC",
             )?
             .query_map([task_id], |r| {
-                Ok(PriorTurnRecord {
-                    turn_id: r.get(0)?,
-                    input: r.get(1)?,
-                    prompt_blob: r.get(2)?,
-                    reply: r.get(3)?,
+                Ok(TaskRunRow {
+                    run_id: r.get(0)?,
+                    turn_id: r.get(1)?,
+                    input: r.get(2)?,
+                    prompt_blob: r.get(3)?,
+                    output: r.get(4)?,
                 })
             })?
-            .collect()
+            .collect::<rusqlite::Result<_>>()?;
+        let mut followups_stmt = self.conn.prepare(
+            "SELECT t.id, t.input, t.prompt_blob
+             FROM run_followup f
+             JOIN turn t ON t.id = f.turn_id
+             WHERE f.run_id = ?1 AND f.state = 'adopted'
+             ORDER BY f.seq_in_run ASC",
+        )?;
+        let mut out = Vec::new();
+        for TaskRunRow {
+            run_id,
+            turn_id,
+            input,
+            prompt_blob,
+            output,
+        } in runs
+        {
+            let adopted: Vec<(String, String, Option<String>)> = followups_stmt
+                .query_map([&run_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            if adopted.is_empty() {
+                out.push(PriorTurnRecord {
+                    turn_id,
+                    input,
+                    prompt_blob,
+                    reply: output,
+                });
+                continue;
+            }
+            out.push(PriorTurnRecord {
+                turn_id,
+                input,
+                prompt_blob,
+                reply: None,
+            });
+            let last_idx = adopted.len() - 1;
+            for (idx, (ft_id, ft_input, ft_prompt_blob)) in adopted.into_iter().enumerate() {
+                out.push(PriorTurnRecord {
+                    turn_id: ft_id,
+                    input: ft_input,
+                    prompt_blob: ft_prompt_blob,
+                    reply: if idx == last_idx {
+                        output.clone()
+                    } else {
+                        None
+                    },
+                });
+            }
+        }
+        Ok(out)
     }
 
-    /// 在单个事务内向指定 Run 所属 Turn 的 `turn_context` 动态追加规则文件记录（票 156）：
+    /// 在单个事务内向指定 Run 当前活动 Turn（最新已采纳追问 Turn，若无则为初始 `run.turn_id`）的 `turn_context`
+    /// 动态追加规则文件记录（票 156、票 173）：
     /// - 原子核验 Run 尚未清理内容、按 `COALESCE(MAX(ordinal), 0) + 1` 分配顺序号；
-    /// - 原子核验同 Turn／Run 去重：同一 `path` 的 `ruleFile` 已存在 `sent` 行时不重复写入 `sent`，
+    /// - 原子核验同 Run 全部 Turn 去重：同一 `path` 的 `ruleFile` 已存在 `sent` 行时不重复写入 `sent`，
     ///   已存在 `sent`/`notLoaded`/`missing` 行时不重复写入未加载／缺口行。
     ///
     /// 返回本次实际写入的条数。
@@ -113,47 +201,93 @@ impl CoreStore {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let Some((turn_id, None)) = row else {
+        let Some((initial_turn_id, None)) = row else {
             return Ok(0);
         };
-        let mut next_ordinal: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(ordinal), 0) + 1 FROM turn_context WHERE turn_id = ?1",
-            [&turn_id],
-            |r| r.get(0),
-        )?;
-        let mut inserted = 0usize;
-        for record in records {
-            if let Some(path) = record.path.as_deref() {
-                let duplicate: bool = match &record.outcome {
-                    ContextOutcome::Sent { .. } => tx.query_row(
-                        "SELECT EXISTS (
-                             SELECT 1 FROM turn_context
-                             WHERE turn_id = ?1 AND role = 'ruleFile' AND path = ?2 AND state = 'sent'
-                         )",
-                        params![&turn_id, path],
-                        |r| r.get(0),
-                    )?,
-                    _ => tx.query_row(
-                        "SELECT EXISTS (
-                             SELECT 1 FROM turn_context
-                             WHERE turn_id = ?1 AND role = 'ruleFile' AND path = ?2
-                               AND state IN ('sent', 'notLoaded', 'missing')
-                         )",
-                        params![&turn_id, path],
-                        |r| r.get(0),
-                    )?,
-                };
-                if duplicate {
-                    continue;
-                }
-            }
-            insert_context(&tx, &turn_id, next_ordinal, record)?;
-            next_ordinal += 1;
-            inserted += 1;
-        }
+        let active_turn_id: String = tx
+            .query_row(
+                "SELECT turn_id FROM run_followup
+                 WHERE run_id = ?1 AND state = 'adopted'
+                 ORDER BY seq_in_run DESC LIMIT 1",
+                [run_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .unwrap_or(initial_turn_id);
+        let inserted = append_rule_context_in_tx(&tx, run_id, &active_turn_id, records)?;
         tx.commit()?;
         Ok(inserted)
     }
+
+    /// 向指定 Run 内的明确 `turn_id`（例如已采纳的追问 Turn）追加动态命中的规则记录（票 173）。
+    pub fn append_turn_rule_context(
+        &mut self,
+        run_id: &str,
+        turn_id: &str,
+        records: &[ContextRecord],
+    ) -> rusqlite::Result<usize> {
+        if records.is_empty() {
+            return Ok(0);
+        }
+        let tx = self.conn.transaction()?;
+        let cleared: Option<Option<i64>> = tx
+            .query_row(
+                "SELECT content_cleared_at FROM run WHERE id = ?1",
+                [run_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(None) = cleared else {
+            return Ok(0);
+        };
+        let inserted = append_rule_context_in_tx(&tx, run_id, turn_id, records)?;
+        tx.commit()?;
+        Ok(inserted)
+    }
+}
+
+fn append_rule_context_in_tx(
+    tx: &rusqlite::Transaction<'_>,
+    run_id: &str,
+    turn_id: &str,
+    records: &[ContextRecord],
+) -> rusqlite::Result<usize> {
+    let mut next_ordinal: i64 = tx.query_row(
+        "SELECT COALESCE(MAX(ordinal), 0) + 1 FROM turn_context WHERE turn_id = ?1",
+        [turn_id],
+        |r| r.get(0),
+    )?;
+    let mut inserted = 0usize;
+    let sent_sql = format!(
+        "SELECT EXISTS (
+             SELECT 1 FROM turn_context
+             WHERE turn_id IN ({RUN_TURNS_SQL}) AND role = 'ruleFile' AND path = ?2 AND state = 'sent'
+         )"
+    );
+    let any_sql = format!(
+        "SELECT EXISTS (
+             SELECT 1 FROM turn_context
+             WHERE turn_id IN ({RUN_TURNS_SQL}) AND role = 'ruleFile' AND path = ?2
+               AND state IN ('sent', 'notLoaded', 'missing')
+         )"
+    );
+    for record in records {
+        if let Some(path) = record.path.as_deref() {
+            let duplicate: bool = match &record.outcome {
+                ContextOutcome::Sent { .. } => {
+                    tx.query_row(&sent_sql, params![run_id, path], |r| r.get(0))?
+                }
+                _ => tx.query_row(&any_sql, params![run_id, path], |r| r.get(0))?,
+            };
+            if duplicate {
+                continue;
+            }
+        }
+        insert_context(tx, turn_id, next_ordinal, record)?;
+        next_ordinal += 1;
+        inserted += 1;
+    }
+    Ok(inserted)
 }
 
 /// 一次输入落到的 Session、Task 与 AgentInstance。
@@ -218,7 +352,7 @@ impl From<rusqlite::Error> for Refused {
     }
 }
 
-/// Task 没有未结束的 Run，且最后一个 Turn 仍是准备历史时读到的那个。
+/// Task 没有未结束的 Run 或活跃排队项，且最后一个已采纳 Turn 仍是准备历史时读到的那个。
 fn can_take_next_turn(
     tx: &rusqlite::Transaction<'_>,
     continuation: Continuation<'_>,
@@ -234,13 +368,40 @@ fn can_take_next_turn(
     if let Some(run) = unfinished {
         return Err(Refused::Why(AcceptError::TaskBusy(run)));
     }
-    let last: Option<String> = tx
+    let queued: Option<String> = tx
         .query_row(
-            "SELECT turn_id FROM run WHERE task_id = ?1 ORDER BY rowid DESC LIMIT 1",
+            &format!(
+                "SELECT id FROM run_queue WHERE task_id = ?1 AND {ACTIVE_QUEUE_STATES_SQL} LIMIT 1"
+            ),
             [task],
             |r| r.get(0),
         )
         .optional()?;
+    if let Some(queue_id) = queued {
+        return Err(Refused::Why(AcceptError::TaskBusy(queue_id)));
+    }
+    let latest_run: Option<(String, String)> = tx
+        .query_row(
+            "SELECT id, turn_id FROM run WHERE task_id = ?1 ORDER BY rowid DESC LIMIT 1",
+            [task],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let last: Option<String> = match latest_run {
+        Some((run_id, initial_turn_id)) => {
+            let adopted: Option<String> = tx
+                .query_row(
+                    "SELECT turn_id FROM run_followup
+                     WHERE run_id = ?1 AND state = 'adopted'
+                     ORDER BY seq_in_run DESC LIMIT 1",
+                    [&run_id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Some(adopted.unwrap_or(initial_turn_id))
+        }
+        None => None,
+    };
     match last.as_deref() == Some(continuation.last_turn) {
         true => Ok(()),
         false => Err(Refused::Why(AcceptError::TaskMoved)),
@@ -248,7 +409,7 @@ fn can_take_next_turn(
 }
 
 /// Task 中该 Provider 的 AgentInstance；还没有时新建。
-fn agent_for(
+pub(super) fn agent_for(
     tx: &rusqlite::Transaction<'_>,
     task: &str,
     provider: &str,
@@ -350,12 +511,29 @@ fn outcome_columns(
     }
 }
 
-/// 触发 `run_id` 的 Turn 及其上下文记录。没有交给 Provider 的用户消息记录的 Turn 早于票 60：上下文未记录。
-pub(super) fn turn_view(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<TurnView> {
+/// 核对继续某 Task 的基本前置（Task 属于目标 Project、无未结束 Run 或活跃队列项、最新 Turn 匹配），返回 `session_id`。
+pub(super) fn validate_task_for_next_turn(
+    tx: &rusqlite::Transaction<'_>,
+    continuation: Continuation<'_>,
+    target_project_id: &str,
+) -> Result<String, AcceptError> {
+    let session = task_session(tx, continuation.task_id, target_project_id)?;
+    can_take_next_turn(tx, continuation).map_err(|refused| match refused {
+        Refused::Store(e) => store_error(e),
+        Refused::Why(why) => why,
+    })?;
+    Ok(session)
+}
+
+/// 按 `turn_id` 读取 Turn 视图及其上下文记录（供主 Turn 与追加 Turn 共用，票 173）。
+pub(super) fn turn_view_for_turn_id(
+    conn: &rusqlite::Connection,
+    turn_id: &str,
+) -> rusqlite::Result<TurnView> {
     let (id, prompt, choice): (String, Option<String>, Option<String>) = conn.query_row(
         "SELECT t.id, t.prompt_blob, (SELECT choice FROM buffer_decision d WHERE d.turn_id = t.id)
-         FROM run r JOIN turn t ON t.id = r.turn_id WHERE r.id = ?1",
-        [run_id],
+             FROM turn t WHERE t.id = ?1",
+        [turn_id],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     let context = match prompt {
@@ -367,6 +545,15 @@ pub(super) fn turn_view(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::
         id,
         context,
     })
+}
+
+/// 触发 `run_id` 的 Turn 及其上下文记录。没有交给 Provider 的用户消息记录的 Turn 早于票 60：上下文未记录。
+pub(super) fn turn_view(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<TurnView> {
+    let turn_id: String =
+        conn.query_row("SELECT turn_id FROM run WHERE id = ?1", [run_id], |r| {
+            r.get(0)
+        })?;
+    turn_view_for_turn_id(conn, &turn_id)
 }
 
 fn context_items(conn: &rusqlite::Connection, turn_id: &str) -> rusqlite::Result<Vec<ContextItem>> {

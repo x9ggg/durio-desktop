@@ -120,11 +120,14 @@ struct BoundaryContext {
 enum ResumePlan {
     Immediate {
         epoch: u64,
+        scope: crate::write_lease::WriteScope,
+        recycled_slot: bool,
         snapshot: Option<PauseDiskSnapshot>,
     },
     NeedLease {
         epoch: u64,
         scope: crate::write_lease::WriteScope,
+        recycled_slot: bool,
         snapshot: Option<PauseDiskSnapshot>,
     },
     AlreadyResuming,
@@ -312,7 +315,9 @@ impl RunManager {
         })
     }
 
-    /// 区分是否需要重新取得裸 `WriteLease`：无冲突立即完成重验与提交；有冲突则同步排队并转异步获权。
+    /// 区分是否需要重新取得并发槽位与裸 `WriteLease`：
+    /// - 槽位已回收且并发已满时，挂入 `queue.pending_resumes`（优先于同目录及更晚提交的新排队项）；
+    /// - 否则立即占槽并执行 `Immediate` 或可撤销 `WriteCoordinator` 预约，同步登记 `resuming_scopes` 避免同目录插队。
     fn execute_resume(
         self: &Arc<Self>,
         run_id: &str,
@@ -323,22 +328,163 @@ impl RunManager {
             ResumePlan::AlreadyEnded | ResumePlan::AlreadyResuming => {
                 Ok(RunControlOutcome::Repeated)
             }
-            ResumePlan::Immediate { epoch, snapshot } => {
-                if let Err(detail) = self.retry_failed_settle_if_any(run_id) {
-                    return Ok(RunControlOutcome::Refused { detail });
+            ResumePlan::Immediate {
+                epoch,
+                scope,
+                recycled_slot,
+                snapshot,
+            } => {
+                if !self.claim_or_enqueue_resume_slot(
+                    run_id,
+                    pause_id,
+                    epoch,
+                    scope,
+                    false,
+                    recycled_slot,
+                )? {
+                    return Ok(RunControlOutcome::Applied);
                 }
-                let drift = self.revalidate_drift_and_approvals(run_id, snapshot.as_ref());
-                self.commit_resume(run_id, pause_id, epoch, None, None, drift)
+                let res = self.finish_immediate_resume(run_id, pause_id, epoch, snapshot);
+                self.release_resume_slot_flag(run_id);
+                res
             }
             ResumePlan::NeedLease {
                 epoch,
                 scope,
+                recycled_slot,
                 snapshot,
-            } => self.resume_with_reservation(run_id, pause_id, epoch, scope, snapshot),
+            } => {
+                if !self.claim_or_enqueue_resume_slot(
+                    run_id,
+                    pause_id,
+                    epoch,
+                    scope.clone(),
+                    true,
+                    recycled_slot,
+                )? {
+                    return Ok(RunControlOutcome::Applied);
+                }
+                let res = self.resume_with_reservation(run_id, pause_id, epoch, scope, snapshot);
+                if !matches!(res, Ok(RunControlOutcome::Applied))
+                    || !unpoisoned(&self.live)
+                        .get(run_id)
+                        .is_some_and(|r| r.resume_reservation.is_some())
+                {
+                    self.release_resume_slot_flag(run_id);
+                }
+                res
+            }
         }
     }
 
+    fn finish_immediate_resume(
+        &self,
+        run_id: &str,
+        pause_id: &str,
+        epoch: u64,
+        snapshot: Option<PauseDiskSnapshot>,
+    ) -> Result<RunControlOutcome, String> {
+        if let Err(detail) = self.retry_failed_settle_if_any(run_id) {
+            return Ok(RunControlOutcome::Refused { detail });
+        }
+        let drift = self.revalidate_drift_and_approvals(run_id, snapshot.as_ref());
+        self.commit_resume(run_id, pause_id, epoch, None, None, drift)
+    }
+
+    /// 在 `self.queue` 协调锁内竞争并发槽位：若槽位已回收且当前并发已满，挂入优先恢复队列并返回 `false`。
+    fn claim_or_enqueue_resume_slot(
+        &self,
+        run_id: &str,
+        pause_id: &str,
+        epoch: u64,
+        scope: crate::write_lease::WriteScope,
+        needs_lease: bool,
+        recycled_slot: bool,
+    ) -> Result<bool, String> {
+        let mut qs = unpoisoned(&self.queue);
+        if qs.pending_resumes.iter().any(|r| r.run_id == run_id) {
+            return Ok(false);
+        }
+        let cap = self
+            .store()?
+            .execution_settings()
+            .map_err(|e| format!("读取并发上限设置失败：{e}"))?
+            .max_concurrent_runs as usize;
+        let active = self.active_slot_count_locked(&qs);
+        if recycled_slot && active >= cap {
+            qs.pending_resumes.push(super::queue::PendingResume {
+                run_id: run_id.to_owned(),
+                pause_id: pause_id.to_owned(),
+                epoch,
+                scope,
+                needs_lease,
+            });
+            return Ok(false);
+        }
+        if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
+            run.resuming_slot_claimed = true;
+        }
+        if needs_lease {
+            qs.resuming_scopes.insert(run_id.to_owned(), scope);
+        }
+        Ok(true)
+    }
+
+    fn release_resume_slot_flag(&self, run_id: &str) {
+        let mut qs = unpoisoned(&self.queue);
+        qs.resuming_scopes.remove(run_id);
+        if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
+            run.resuming_slot_claimed = false;
+        }
+    }
+
+    /// 队列调度器腾出空闲槽位时优先唤醒待恢复的暂停 Run（票 173）。
+    pub(super) fn complete_pending_resume(self: &Arc<Self>, pending: super::queue::PendingResume) {
+        let run_id = pending.run_id;
+        let pause_id = pending.pause_id;
+        if let Err(refused) = self.resume_check(&run_id) {
+            self.release_resume_slot_flag(&run_id);
+            self.log_control(&run_id, RunControlKind::Resume, Some(&pause_id), &refused);
+            self.changed(&run_id);
+            self.wake_queue_scheduler();
+            return;
+        }
+        let snapshot = unpoisoned(&self.live)
+            .get(&run_id)
+            .and_then(|r| r.pause_snapshot.clone());
+        let outcome = if pending.needs_lease {
+            self.resume_with_reservation(&run_id, &pause_id, pending.epoch, pending.scope, snapshot)
+        } else {
+            self.finish_immediate_resume(&run_id, &pause_id, pending.epoch, snapshot)
+        };
+        let has_reservation = unpoisoned(&self.live)
+            .get(&run_id)
+            .is_some_and(|r| r.resume_reservation.is_some());
+        if !has_reservation {
+            self.release_resume_slot_flag(&run_id);
+        }
+        match outcome {
+            Ok(RunControlOutcome::Applied) => {}
+            Ok(other) => {
+                self.log_control(&run_id, RunControlKind::Resume, Some(&pause_id), &other);
+            }
+            Err(err) => {
+                let refused = RunControlOutcome::Refused { detail: err };
+                self.log_control(&run_id, RunControlKind::Resume, Some(&pause_id), &refused);
+            }
+        }
+        self.wake_tools();
+        self.changed(&run_id);
+    }
+
     fn plan_resume(&self, run_id: &str, pause_id: &str) -> ResumePlan {
+        if unpoisoned(&self.queue)
+            .pending_resumes
+            .iter()
+            .any(|r| r.run_id == run_id)
+        {
+            return ResumePlan::AlreadyResuming;
+        }
         self.gate.locked(|| {
             if let Some(why) = self.not_running(run_id) {
                 return ResumePlan::Stopped(why);
@@ -360,14 +506,21 @@ impl RunManager {
             }
             let epoch = gate.epoch;
             let snapshot = run.pause_snapshot.clone();
+            let recycled_slot = gate.settled && gate.lease_hold_reason.is_none();
             if gate.settled && gate.lease_released {
                 ResumePlan::NeedLease {
                     epoch,
                     scope: run.write_scope.clone(),
+                    recycled_slot,
                     snapshot,
                 }
             } else {
-                ResumePlan::Immediate { epoch, snapshot }
+                ResumePlan::Immediate {
+                    epoch,
+                    scope: run.write_scope.clone(),
+                    recycled_slot,
+                    snapshot,
+                }
             }
         })
     }
@@ -513,11 +666,14 @@ impl RunManager {
                 self.log_control(&run_id, RunControlKind::Resume, Some(&pause_id), &refused);
             }
         }
+        self.release_resume_slot_flag(&run_id);
         self.wake_tools();
         self.changed(&run_id);
+        self.wake_queue_scheduler();
     }
 
     fn clear_reservation_if_same(&self, run_id: &str, handle: &ReservationHandle) {
+        self.release_resume_slot_flag(run_id);
         self.gate.locked(|| {
             if let Some(run) = unpoisoned(&self.live).get_mut(run_id)
                 && run
@@ -528,6 +684,7 @@ impl RunManager {
                 run.resume_reservation = None;
             }
         });
+        self.wake_queue_scheduler();
     }
 
     /// 持裸 `WriteLease`（或原租约）期间核对磁盘变化，并使受影响的旧批准在核心库与内存边界失效。
@@ -1103,6 +1260,7 @@ impl RunManager {
             eprintln!("[durio] {problem}");
             self.completion.record_problem(problem);
         }
+        let slot_recycled = lease_hold_reason.is_none();
         self.gate.locked(|| {
             if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
                 && gate.pause_id == pause_id
@@ -1119,6 +1277,9 @@ impl RunManager {
         });
         self.wake_tools();
         self.changed(run_id);
+        if slot_recycled {
+            self.wake_queue_scheduler();
+        }
     }
 
     /// 已到达可继续边界（持派发锁，票 172）：

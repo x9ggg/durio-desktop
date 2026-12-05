@@ -362,6 +362,12 @@ async fn a_stop_before_dispatch_keeps_every_tool_from_being_handed_over() {
             "{tool:?}: {host_stop:?}"
         );
         table.untouched(&injected);
+        let _ = table.fx.upstream.release().await;
+        table.fx.finished(&run.0).await;
+        table
+            .fx
+            .wait_workspace_idle(&table.outside.workspace_id)
+            .await;
     }
     table.shutdown().await;
 }
@@ -462,6 +468,12 @@ async fn an_approval_left_waiting_when_the_run_stops_goes_stale_for_every_tool()
             "{tool:?}: a late approval does not apply"
         );
         table.untouched(&injected);
+        let _ = table.fx.upstream.release().await;
+        table.fx.finished(&run.0).await;
+        table
+            .fx
+            .wait_workspace_idle(&table.outside.workspace_id)
+            .await;
     }
     table.shutdown().await;
 }
@@ -506,6 +518,12 @@ async fn when_the_executor_cannot_be_recorded_no_tool_is_handed_over() {
             );
         }
         table.untouched(&injected);
+        let _ = table.fx.upstream.release().await;
+        table.fx.finished(&run.0).await;
+        table
+            .fx
+            .wait_workspace_idle(&table.outside.workspace_id)
+            .await;
     }
     table.shutdown().await;
 }
@@ -731,6 +749,12 @@ async fn a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_own
         assert_eq!(std::fs::read_to_string(&target).unwrap(), "WRITTEN\n");
         assert_eq!(table.batches(&run.0), 1);
         table.fx.manager.stop_run(&run.0).unwrap();
+        let _ = table.fx.upstream.release().await;
+        table.fx.finished(&run.0).await;
+        table
+            .fx
+            .wait_workspace_idle(&table.outside.workspace_id)
+            .await;
     }
     table.shutdown().await;
 }

@@ -151,6 +151,10 @@ impl CoreStore {
         // 上次的宿主已终止（数据区只由一个进程持有），它没走完的恢复在开放维护与清除之前了结（评审修复 D-1）。
         super::restore::settle_restores(&tx, None, now)?;
         super::replace::settle_replace_undos(&tx, None, now)?;
+        // 票 173：崩溃重启后未交出的 queued 项保留待用户确认启动/取消（绝不自动启动），
+        // claiming/starting 项标为 reconcile_needed，中断 Run 的未消化追问标为 unconsumed。
+        CoreStore::reconcile_queue_in_tx(&tx, now)?;
+        CoreStore::reconcile_followups_in_tx(&tx, now, RUN_INTERRUPTED)?;
         tx.commit()?;
         Ok(Leftovers {
             runs,

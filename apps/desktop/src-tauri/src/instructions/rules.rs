@@ -1830,6 +1830,99 @@ impl RunRuleTracker {
         ReserveAttempt::Reserved(RuleInjection { rules: injected })
     }
 
+    /// 为一次运行中追问（`HostFrame::FollowUp`）的目标 Workspace 附件做两阶段规则预留（票 173）：
+    /// - 沿用本 Run 启动冻结快照、同一 32 KiB 预算与去重集合；
+    /// - 仅预留尚未发送且未被其他在途调用预留的规则；`FollowUpAdopted` 后经 `settle(reservation_id, true)` 锁定落盘，
+    ///   若追问未消化／被取消／发送失败则 `settle(reservation_id, false)` 完整退还预算。
+    pub fn reserve_for_followup(
+        &self,
+        reservation_id: &str,
+        target_rel_paths: &[String],
+        known_secrets: &KnownSecrets,
+        redactor: &Redactor,
+    ) -> Vec<durio_protocol::control::PreparedRule> {
+        if self.rules.is_empty() || target_rel_paths.is_empty() {
+            return Vec::new();
+        }
+        let mut state = unpoisoned(&self.state);
+        let mut reserved_bytes = 0usize;
+        let mut sent = Vec::new();
+        let mut skipped = Vec::new();
+        let mut wire_rules = Vec::new();
+
+        for rule in &self.rules {
+            let Some(trigger) = target_rel_paths
+                .iter()
+                .find(|rel| rule.matcher.is_match(rel.as_str()))
+            else {
+                continue;
+            };
+            if state.sent.contains(&rule.rel_path)
+                || state.terminal_unloaded.contains(&rule.rel_path)
+                || state.reserved_rules.contains_key(&rule.rel_path)
+            {
+                continue;
+            }
+            let safe_trigger = redactor.redact(trigger);
+            if contains_secret_any(known_secrets, Some(redactor), &rule.body) {
+                state
+                    .reserved_rules
+                    .insert(rule.rel_path.clone(), reservation_id.to_owned());
+                skipped.push(SkippedRuleMatch {
+                    rel_path: rule.rel_path.clone(),
+                    trigger_path: safe_trigger,
+                    version: rule.version.clone(),
+                    reason: RULE_SECRET_REFUSAL_REASON.to_owned(),
+                    is_missing: true,
+                });
+                continue;
+            }
+            let (capped, truncated) = truncate_to_limit(rule.body.clone(), RULE_BUDGET_LIMIT);
+            if capped.len() <= state.remaining_budget {
+                state.remaining_budget -= capped.len();
+                reserved_bytes += capped.len();
+                state
+                    .reserved_rules
+                    .insert(rule.rel_path.clone(), reservation_id.to_owned());
+                wire_rules.push(durio_protocol::control::PreparedRule {
+                    path: rule.rel_path.clone(),
+                    trigger_path: safe_trigger.clone(),
+                    content: capped.clone(),
+                });
+                sent.push(StartupRuleMatch {
+                    rel_path: rule.rel_path.clone(),
+                    trigger_path: safe_trigger,
+                    content: capped,
+                    truncated,
+                    version: rule.version.clone(),
+                });
+            } else {
+                state
+                    .reserved_rules
+                    .insert(rule.rel_path.clone(), reservation_id.to_owned());
+                skipped.push(SkippedRuleMatch {
+                    rel_path: rule.rel_path.clone(),
+                    trigger_path: safe_trigger,
+                    version: rule.version.clone(),
+                    reason: RULE_BUDGET_EXHAUSTED_REASON.to_owned(),
+                    is_missing: false,
+                });
+            }
+        }
+
+        if !sent.is_empty() || !skipped.is_empty() {
+            state.pending.insert(
+                reservation_id.to_owned(),
+                PendingRuleCall {
+                    reserved_bytes,
+                    sent,
+                    skipped,
+                },
+            );
+        }
+        wire_rules
+    }
+
     /// 结算一次工具调用的规则预留：
     /// - `delivered == true`：锁定已交付规则与预算消耗，返回待落盘 `turn_context` 的记录；
     /// - `delivered == false`：完整释放规则预留与预算占用，不产生任何 `turn_context` 记录。

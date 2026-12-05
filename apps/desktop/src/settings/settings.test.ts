@@ -6,10 +6,13 @@ import { quickOpenShortcut } from '../searchView.ts';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from '../shell/shellState.ts';
 import { evaluateWorkbenchCommands, type WorkbenchCommandContext } from '../workbenchCommandView.ts';
 import {
+  clampConcurrencyLimitValue,
   COMMAND_TO_SETTINGS_SECTION,
+  DEFAULT_MAX_CONCURRENT_RUNS,
   describeAppearanceTheme,
   getSettingsSectionMeta,
   INSTRUCTIONS_SCOPE_DISTINCTION,
+  MAX_CONCURRENT_RUNS_OPTIONS,
   nextSettingsSection,
   resolveSettingsFocusTarget,
   resolveSettingsSectionForCommand,
@@ -203,4 +206,18 @@ test('read-only shortcuts reference stays in exact parity with workbenchCommandV
     const src = readSrc(`../${item.sourceFile}`);
     assert.ok(src.length > 0, `referenced sourceFile ${item.sourceFile} must be non-empty`);
   }
+});
+
+test('票 173: execution concurrency setting exposes 1–4 (default 2) via Segmented in appearance section', () => {
+  assert.equal(DEFAULT_MAX_CONCURRENT_RUNS, 2);
+  assert.deepEqual(
+    MAX_CONCURRENT_RUNS_OPTIONS.map((o) => o.value),
+    ['1', '2', '3', '4'],
+  );
+  assert.equal(clampConcurrencyLimitValue(0), '1');
+  assert.equal(clampConcurrencyLimitValue(2), '2');
+  assert.equal(clampConcurrencyLimitValue(5), '4');
+  const settingsView = readSrc('./SettingsView.tsx');
+  assert.match(settingsView, /同时运行上限/);
+  assert.match(settingsView, /MAX_CONCURRENT_RUNS_OPTIONS/);
 });

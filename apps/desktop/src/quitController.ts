@@ -22,29 +22,50 @@ export const idleQuitState = (): QuitClientState => ({ view: IDLE, busy: false }
 export const QUIT_RESOURCE_STATE_LABEL: Record<QuitResourceState, string> = {
   active: '运行中',
   paused: '已暂停',
+  queued: '排队中',
   stopping: '正在停止',
   ended: '已结束',
   unresolved: '未决',
 };
 
-/** 退出面板单源状态文案，显式区分运行中与已暂停 Run（票 172）。 */
+/** 退出面板单源状态文案，显式区分运行中、已暂停与排队中的 Run（票 172、票 173）。 */
 export function quitResourceStateLabel(state: QuitResourceState): string {
   return QUIT_RESOURCE_STATE_LABEL[state];
 }
 
-/** 汇总退出捕获对象中的运行中与已暂停 Run 数量（票 172）。 */
+/** 汇总退出捕获对象中的运行中、已暂停与排队中 Run 数量（票 172、票 173）。 */
 export function summarizeQuitResources(resources: readonly QuitResource[]): {
   runningRuns: number;
   pausedRuns: number;
+  queuedRuns: number;
 } {
   let runningRuns = 0;
   let pausedRuns = 0;
+  let queuedRuns = 0;
   for (const resource of resources) {
+    if (resource.kind === 'queuedRun') {
+      if (resource.state !== 'ended') queuedRuns += 1;
+      continue;
+    }
     if (resource.kind !== 'run') continue;
     if (resource.state === 'paused') pausedRuns += 1;
     else if (resource.state === 'active' || resource.state === 'stopping') runningRuns += 1;
   }
-  return { runningRuns, pausedRuns };
+  return { runningRuns, pausedRuns, queuedRuns };
+}
+
+/** 将退出面板资源区分为活动/暂停执行项与单独展示的排队项（票 173）。 */
+export function partitionQuitResources(resources: readonly QuitResource[]): {
+  activeResources: QuitResource[];
+  queuedResources: QuitResource[];
+} {
+  const activeResources: QuitResource[] = [];
+  const queuedResources: QuitResource[] = [];
+  for (const resource of resources) {
+    if (resource.kind === 'queuedRun') queuedResources.push(resource);
+    else activeResources.push(resource);
+  }
+  return { activeResources, queuedResources };
 }
 
 export function canCancelQuit(view: QuitView) {

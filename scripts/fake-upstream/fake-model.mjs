@@ -119,6 +119,26 @@ const FILE_SCENARIOS = {
     has('Successfully wrote'),
     'held-gated-write',
   ),
+  // 票 173 G5：首轮写 step1 并在首步暂停等待放行，后续两条追问依次写并改写同一文件，证明按真实采纳顺序生效。
+  'g5-held-write-1': {
+    tool: 'write',
+    args: { path: 'g5-trace.txt', content: 'STEP_1\n' },
+    accepts: has('Successfully wrote'),
+    reply: 'SYNTHETIC_G5_STEP1_DONE',
+    held: true,
+  },
+  'g5-followup-edit-2': {
+    tool: 'edit',
+    args: { path: 'g5-trace.txt', edits: [{ oldText: 'STEP_1', newText: 'STEP_1\nSTEP_2' }] },
+    accepts: has('Successfully replaced 1 block'),
+    reply: 'SYNTHETIC_G5_STEP2_DONE',
+  },
+  'g5-followup-edit-3': {
+    tool: 'edit',
+    args: { path: 'g5-trace.txt', edits: [{ oldText: 'STEP_2', newText: 'STEP_2\nSTEP_3' }] },
+    accepts: has('Successfully replaced 1 block'),
+    reply: 'SYNTHETIC_G5_STEP3_DONE',
+  },
   // 读取用户消息里 `durio-path=<路径>` 给出的路径（到引号或反斜杠为止，路径放在消息末尾）；任何结果都接受，最终回复原样带回
   // Pi 收到的结果，供比较不同磁盘状态下模型看到的是否相同。
   'read-path': {
@@ -584,14 +604,43 @@ function completedResponse(scenario, output = message) {
   return { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'completed', output: [output], ...final };
 }
 
-/** 请求带回的最后一个工具结果（Responses 的 function_call_output）；没有则为 undefined。 */
-function toolResultOf(body) {
+function parsedInput(body) {
   try {
-    const item = (JSON.parse(body).input ?? []).findLast((i) => i.type === 'function_call_output');
-    return item && { callId: item.call_id, output: String(item.output) };
+    const input = JSON.parse(body).input;
+    return Array.isArray(input) ? input : null;
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+function isRealUserItem(item) {
+  return Boolean(item && item.role === 'user' && !JSON.stringify(item).includes('[durio 暂停恢复磁盘核对]'));
+}
+
+/** 优先按最新一条真实 user 消息解析场景（避免多 Turn／追问场景误匹配旧 Turn 标记，票 173；不把暂停恢复重验提示当作新用户输入）。 */
+function detectScenario(body) {
+  const input = parsedInput(body);
+  if (input) {
+    const lastUserIdx = input.findLastIndex(isRealUserItem);
+    if (lastUserIdx >= 0) {
+      const lastUserText = JSON.stringify(input[lastUserIdx]);
+      const fromLastUser = SCENARIOS.find((name) => lastUserText.includes(`durio-fake:${name}`));
+      if (fromLastUser) return fromLastUser;
+      const userCount = input.filter(isRealUserItem).length;
+      if (userCount > 1) return 'ok';
+    }
+  }
+  return SCENARIOS.find((name) => body.includes(`durio-fake:${name}`)) ?? 'ok';
+}
+
+/** 最新真实用户消息之后带回的最后一个工具结果（Responses 的 function_call_output）；没有则为 undefined。 */
+function toolResultOf(body) {
+  const input = parsedInput(body);
+  if (!input) return undefined;
+  const lastUserIdx = input.findLastIndex(isRealUserItem);
+  const tail = lastUserIdx >= 0 ? input.slice(lastUserIdx + 1) : input;
+  const item = tail.findLast((i) => i && i.type === 'function_call_output');
+  return item && { callId: item.call_id, output: String(item.output) };
 }
 
 const callIdOf = (scenario) => `call_synthetic_${scenario}`;
@@ -843,7 +892,7 @@ export function startFakeModel({ upstreamKey, tls, port }) {
         return json(res, 200, { released: released.length });
       }
       const authOk = upstreamKey.split(',').some((key) => req.headers.authorization === `Bearer ${key}`);
-      const scenario = SCENARIOS.find((name) => body.includes(`durio-fake:${name}`)) ?? 'ok';
+      const scenario = detectScenario(body);
       const toolResult = toolResultOf(body);
       const captured = {
         ts: new Date().toISOString(),
