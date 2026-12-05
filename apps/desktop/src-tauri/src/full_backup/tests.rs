@@ -771,9 +771,14 @@ fn full_backup_restore_and_ledger_replay_close_all_revocation_and_erasure_resurr
         .join("state.json");
     std::fs::write(&prov_file, b"provider-state-before-restore").unwrap();
 
+    // 1.5 设置应用级并发执行上限为 4（验证完整备份／恢复 round-trip 保真，#36 O5）。
+    store.lock().unwrap().set_max_concurrent_runs(4).unwrap();
+
     // 2. 创建完整备份 #1。
     let backup1 = create_backup(&area, &blobs, &protected, out_dir.path(), "0.1.0").unwrap();
     let backup1_dir = PathBuf::from(&backup1.directory);
+    // 备份后把当前运行中的库改回 1，验证恢复后回到备份中的 4。
+    store.lock().unwrap().set_max_concurrent_runs(1).unwrap();
 
     // 3. 备份之后执行全部 6 类清除与撤权操作（每一项都写账本）。
     cleanup
@@ -897,6 +902,15 @@ fn full_backup_restore_and_ledger_replay_close_all_revocation_and_erasure_resurr
         host_log.contains("\"event\":\"full-backup-restore\""),
         "{host_log}"
     );
+    // 核对应用级 execution_settings.max_concurrent_runs 随完整备份准确还原为 4（#36 O5）。
+    {
+        let (reopened, _) = CoreStore::open(area.clone()).unwrap();
+        assert_eq!(
+            reopened.execution_settings().unwrap().max_concurrent_runs,
+            4,
+            "full backup restore must preserve execution_settings.max_concurrent_runs"
+        );
+    }
 
     // 5. 模拟重启：打开恢复出的 core.db → 执行账本重放与停用剩余规则。
     let (mut reopened, _) = CoreStore::open(area.clone()).unwrap();
@@ -1758,5 +1772,22 @@ fn full_backup_preflight_checks_external_backup_volume_separately_and_blocks_wit
     assert!(
         std::fs::read_dir(&real_out).unwrap().next().is_none(),
         "recheck must never auto-replay a previously refused backup"
+    );
+
+    // #36 #8：sync_dir / 外部备份落盘遭遇 ENOSPC 经 map_backup_io_err 必须触发 StorageFullGate。
+    let enospc = std::io::Error::from_raw_os_error(libc::ENOSPC);
+    let msg = super::map_backup_io_err(Some(&gate), &real_out, enospc, "无法同步备份目录");
+    assert!(msg.contains("无法同步备份目录"), "{msg}");
+    let after_sync_err = gate
+        .snapshot()
+        .state
+        .expect("ENOSPC on sync_dir must activate gate");
+    assert_eq!(
+        after_sync_err.source,
+        durio_protocol::app::StorageFullSource::Enospc
+    );
+    assert_eq!(
+        after_sync_err.volumes[0].role,
+        durio_protocol::app::StorageVolumeRole::ExternalBackup
     );
 }

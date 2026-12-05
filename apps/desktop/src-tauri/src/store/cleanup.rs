@@ -666,12 +666,24 @@ fn clear(
 ) -> rusqlite::Result<()> {
     let turns = format!("({RUN_TURNS_SQL})");
     // 用户消息的 Blob 有无表示受理时是否记录了上下文（票 60），所以改指空内容，不置空。
-    // 票 173：覆盖该 Run 的初始 Turn 与全部追问 Turn，且绝不误改仍被活跃排队项持有的 Turn。
+    // 票 173：覆盖该 Run 的初始 Turn 与全部追问 Turn，使用 NOT EXISTS 规避可空 `run_queue.turn_id` 的 SQL 三值逻辑，
+    // 且绝不误改仍被活跃排队项或未清理兄弟 Run 持有的 Turn。
     tx.execute(
         &format!(
             "UPDATE turn SET input = '', prompt_blob = iif(prompt_blob IS NULL, NULL, ?2)
              WHERE id IN {turns}
-               AND id NOT IN (SELECT turn_id FROM run_queue WHERE {ACTIVE_QUEUE_STATES_SQL})"
+               AND NOT EXISTS (
+                   SELECT 1 FROM run_queue q
+                   WHERE q.turn_id = turn.id AND q.{ACTIVE_QUEUE_STATES_SQL}
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM run r
+                   WHERE r.id <> ?1 AND r.content_cleared_at IS NULL
+                     AND (
+                         r.turn_id = turn.id
+                         OR EXISTS (SELECT 1 FROM run_followup rf WHERE rf.run_id = r.id AND rf.turn_id = turn.id)
+                     )
+               )"
         ),
         [run_id, empty],
     )?;
@@ -679,7 +691,18 @@ fn clear(
         &format!(
             "UPDATE turn_context SET trigger_path = NULL, snapshot_blob = iif(snapshot_blob IS NULL, NULL, ?2)
              WHERE turn_id IN {turns}
-               AND turn_id NOT IN (SELECT turn_id FROM run_queue WHERE {ACTIVE_QUEUE_STATES_SQL})"
+               AND NOT EXISTS (
+                   SELECT 1 FROM run_queue q
+                   WHERE q.turn_id = turn_context.turn_id AND q.{ACTIVE_QUEUE_STATES_SQL}
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM run r
+                   WHERE r.id <> ?1 AND r.content_cleared_at IS NULL
+                     AND (
+                         r.turn_id = turn_context.turn_id
+                         OR EXISTS (SELECT 1 FROM run_followup rf WHERE rf.run_id = r.id AND rf.turn_id = turn_context.turn_id)
+                     )
+               )"
         ),
         [run_id, empty],
     )?;
@@ -727,7 +750,18 @@ fn clear_free_text(tx: &rusqlite::Transaction<'_>, run_id: &str) -> rusqlite::Re
         format!(
             "UPDATE turn_context SET detail = iif(detail IS NULL, NULL, ?2)
              WHERE turn_id IN {turns}
-               AND turn_id NOT IN (SELECT turn_id FROM run_queue WHERE {ACTIVE_QUEUE_STATES_SQL})"
+               AND NOT EXISTS (
+                   SELECT 1 FROM run_queue q
+                   WHERE q.turn_id = turn_context.turn_id AND q.{ACTIVE_QUEUE_STATES_SQL}
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM run r
+                   WHERE r.id <> ?1 AND r.content_cleared_at IS NULL
+                     AND (
+                         r.turn_id = turn_context.turn_id
+                         OR EXISTS (SELECT 1 FROM run_followup rf WHERE rf.run_id = r.id AND rf.turn_id = turn_context.turn_id)
+                     )
+               )"
         ),
         "UPDATE run_followup SET reason = iif(reason IS NULL, NULL, ?2) WHERE run_id = ?1"
             .to_owned(),

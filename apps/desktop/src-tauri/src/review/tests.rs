@@ -1656,3 +1656,32 @@ async fn session_and_project_review_batches_aggregate_across_workspaces_with_att
     let diff = fx.review.diff(&b2, "shared.txt").unwrap();
     assert!(matches!(diff.baseline, DiffSide::Text { ref text, .. } if text == "b-v1\n"));
 }
+
+/// 票 171（B8）：批次结果写入遭遇真实 `SQLITE_FULL`（通过 `PRAGMA max_page_count`）时，
+/// `record_result_and_release_typed` 经 `CoreStore::observe_sqlite_error` 精确返回 `StorageErrorKind::DiskFull`
+/// 并激活 `StorageFullGate`，不误判为 `IoOther` 或损坏只读。
+#[tokio::test]
+async fn record_result_and_release_classifies_sqlite_full_as_disk_full() {
+    let fx = fx().await;
+    fx.write("note.txt", "before\n");
+    let batch = fx.open_batch();
+    for i in 0..40 {
+        fx.write(&format!("f{i}.txt"), &format!("payload-{i}\n"));
+    }
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("PRAGMA max_page_count = 1;");
+    let err =
+        super::record_result_and_release_typed(&fx.store, &fx.blobs, &batch, &Redactor::default())
+            .expect_err("max_page_count=1 must trigger SQLITE_FULL during batch result write");
+    assert_eq!(
+        err.kind,
+        crate::storage_gate::StorageErrorKind::DiskFull,
+        "batch settlement SQLITE_FULL must classify as DiskFull: {err:?}"
+    );
+    assert!(
+        fx.store.lock().unwrap().storage_full().is_active(),
+        "batch settlement DiskFull must activate StorageFullGate"
+    );
+}

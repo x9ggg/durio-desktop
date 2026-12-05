@@ -1188,3 +1188,31 @@ fn abnormal_restart_quick_check_io_error_is_never_classified_as_damaged() {
         "non-corruption quick_check I/O failure must return StorageUnavailable, never Damaged: {refused:?}"
     );
 }
+
+/// 票 171（B8）：`verify_snapshot` 遇到 `DiskFull` 必须返回 `ProtectError::DiskFull`（保留 `StorageUnavailable`），
+/// 绝不可吞成 `ProtectError::Snapshot` (`SnapshotFailed`)。
+#[test]
+fn verify_snapshot_preserves_disk_full_instead_of_collapsing_into_snapshot_failed() {
+    let data = tempfile::tempdir().unwrap();
+    let area = area(data.path());
+    let (store, _) = CoreStore::open(area).unwrap();
+    drop(store);
+
+    // 正常快照通过核对；版本错配返回 ProtectError::Snapshot（而非 DiskFull）。
+    let db = data.path().join("core.db");
+    assert!(super::verify_snapshot(&db, CURRENT).is_ok());
+    let mismatch = super::verify_snapshot(&db, CURRENT.saturating_sub(1))
+        .expect_err("version mismatch must fail snapshot verification");
+    assert!(
+        matches!(mismatch, super::ProtectError::Snapshot(_)),
+        "version mismatch must be ProtectError::Snapshot: {mismatch:?}"
+    );
+
+    // 当 check_integrity / io_protect_error 命中 ENOSPC 时映射为 ProtectError::DiskFull。
+    let enospc = std::io::Error::from_raw_os_error(libc::ENOSPC);
+    let mapped = super::io_protect_error(&enospc, "snapshot write failed".into());
+    assert!(
+        matches!(mapped, super::ProtectError::DiskFull(_)),
+        "ENOSPC must map to ProtectError::DiskFull: {mapped:?}"
+    );
+}

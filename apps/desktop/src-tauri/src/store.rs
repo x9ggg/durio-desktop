@@ -23,7 +23,7 @@ use durio_protocol::app::{
 use crate::data_area::AppDataArea;
 use crate::storage_gate::{
     RevocationQuarantine, StorageErrorKind, StorageFullGate, classify_sqlite_error,
-    read_sqlite_disk_full,
+    read_sqlite_disk_full, sqlite_system_errno,
 };
 use crate::workspace_files::RegisteredRoot;
 
@@ -1904,6 +1904,17 @@ pub(in crate::store) fn read_corruption_err(conn: &Connection) -> Option<String>
     }
 }
 
+/// 在事务回滚或语句释放冲掉连接错误状态前，捕获当前连接上的 `(extended_code, os_errno)`（票 171）。
+fn capture_conn_errno(conn: &Connection, slot: &Mutex<Option<(i32, i32)>>) -> Option<i32> {
+    // SAFETY: `conn.handle()` 是有效 `sqlite3*` 句柄；只读读取最近扩展错误码与 OS errno。
+    let extended = unsafe { rusqlite::ffi::sqlite3_extended_errcode(conn.handle()) };
+    let errno = sqlite_system_errno(conn);
+    if let Some(code) = errno {
+        *crate::shared::unpoisoned(slot) = Some((extended, code));
+    }
+    errno
+}
+
 /// 包装 `rusqlite::Statement`：透传所有语句查询／执行方法，同时在语句释放时检查是否因
 /// `SQLITE_CORRUPT` / `SQLITE_NOTADB` 或 `SQLITE_FULL` / `ENOSPC` 失败并自动触发对应门禁。
 pub(in crate::store) struct CheckedStatement<'a> {
@@ -1911,6 +1922,7 @@ pub(in crate::store) struct CheckedStatement<'a> {
     conn: &'a Connection,
     corruption: &'a StoreCorruptionGate,
     storage_full: &'a StorageFullGate,
+    last_sqlite_errno: &'a Mutex<Option<(i32, i32)>>,
 }
 
 impl<'a> std::ops::Deref for CheckedStatement<'a> {
@@ -1931,6 +1943,7 @@ impl Drop for CheckedStatement<'_> {
     fn drop(&mut self) {
         let before = read_corruption_err(self.conn);
         let before_full = read_sqlite_disk_full(self.conn);
+        let _ = capture_conn_errno(self.conn, self.last_sqlite_errno);
         drop(self.stmt.take());
         let corruption_msg = before.or_else(|| read_corruption_err(self.conn));
         if let Some(msg) = corruption_msg {
@@ -1956,6 +1969,7 @@ pub(in crate::store) struct CheckedConn {
     inner: Connection,
     corruption: Arc<StoreCorruptionGate>,
     storage_full: Arc<StorageFullGate>,
+    last_sqlite_errno: Arc<Mutex<Option<(i32, i32)>>>,
 }
 
 impl CheckedConn {
@@ -1968,7 +1982,27 @@ impl CheckedConn {
             inner,
             corruption,
             storage_full,
+            last_sqlite_errno: Arc::new(Mutex::new(None)),
         }
+    }
+
+    fn clear_last_errno(&self) {
+        *crate::shared::unpoisoned(&self.last_sqlite_errno) = None;
+    }
+
+    fn captured_or_live_errno(&self, err: &rusqlite::Error) -> Option<i32> {
+        let target_ext = err.sqlite_error().map(|e| e.extended_code)?;
+        if let Some((ext, code)) = *crate::shared::unpoisoned(&self.last_sqlite_errno)
+            && ext == target_ext
+        {
+            return Some(code);
+        }
+        // SAFETY: `self.inner.handle()` 是有效 `sqlite3*` 句柄；只读核对最近扩展错误码与 OS errno。
+        let live_ext = unsafe { rusqlite::ffi::sqlite3_extended_errcode(self.inner.handle()) };
+        if live_ext == target_ext {
+            return sqlite_system_errno(&self.inner);
+        }
+        None
     }
 
     fn halted_error() -> rusqlite::Error {
@@ -1994,9 +2028,10 @@ impl CheckedConn {
     }
 
     fn observe_error(&self, err: &rusqlite::Error) {
+        let os_errno = capture_conn_errno(&self.inner, &self.last_sqlite_errno);
         if self
             .storage_full
-            .observe_sqlite_error(Some(&self.inner), err, "核心库操作失败")
+            .observe_sqlite_error_with_os(os_errno, err, "核心库操作失败")
             == StorageErrorKind::Corruption
         {
             self.enter_read_only_halt();
@@ -2006,8 +2041,9 @@ impl CheckedConn {
     }
 
     fn observe<T>(&self, res: rusqlite::Result<T>) -> rusqlite::Result<T> {
-        if let Err(ref err) = res {
-            self.observe_error(err);
+        match &res {
+            Ok(_) => self.clear_last_errno(),
+            Err(err) => self.observe_error(err),
         }
         res
     }
@@ -2051,6 +2087,7 @@ impl CheckedConn {
             conn: &self.inner,
             corruption: &self.corruption,
             storage_full: &self.storage_full,
+            last_sqlite_errno: &self.last_sqlite_errno,
         })
     }
 
@@ -2058,17 +2095,26 @@ impl CheckedConn {
         self.ensure_writable()?;
         let corruption = self.corruption.clone();
         let storage_full = self.storage_full.clone();
-        match self.inner.transaction() {
-            Ok(tx) => Ok(CheckedTransaction {
-                tx: Some(tx),
-                corruption,
-                storage_full,
-                committed: false,
-            }),
+        let last_sqlite_errno = self.last_sqlite_errno.clone();
+        // `CheckedConn::transaction` 持有 `&mut self`，静态保证无嵌套事务；使用
+        // `unchecked_transaction(&self.inner)` 以便在 BEGIN 失败路径上立刻读取同一连接上的 `sqlite3_system_errno`。
+        match self.inner.unchecked_transaction() {
+            Ok(tx) => {
+                self.clear_last_errno();
+                Ok(CheckedTransaction {
+                    tx: Some(tx),
+                    corruption,
+                    storage_full,
+                    last_sqlite_errno,
+                    committed: false,
+                })
+            }
             Err(err) => {
-                if storage_full.observe_sqlite_error(None, &err, "核心库开启事务失败")
+                let os_errno = capture_conn_errno(&self.inner, &last_sqlite_errno);
+                if storage_full.observe_sqlite_error_with_os(os_errno, &err, "核心库开启事务失败")
                     == StorageErrorKind::Corruption
                 {
+                    self.enter_read_only_halt();
                     corruption.trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
                 }
                 Err(err)
@@ -2091,6 +2137,7 @@ pub(in crate::store) struct CheckedTransaction<'a> {
     tx: Option<rusqlite::Transaction<'a>>,
     corruption: Arc<StoreCorruptionGate>,
     storage_full: Arc<StorageFullGate>,
+    last_sqlite_errno: Arc<Mutex<Option<(i32, i32)>>>,
     committed: bool,
 }
 
@@ -2100,14 +2147,21 @@ impl<'a> CheckedTransaction<'a> {
     }
 
     fn observe<T>(&self, res: rusqlite::Result<T>) -> rusqlite::Result<T> {
-        if let Err(ref err) = res
-            && self
-                .storage_full
-                .observe_sqlite_error(Some(self.inner()), err, "核心库事务操作失败")
-                == StorageErrorKind::Corruption
-        {
-            self.corruption
-                .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+        match &res {
+            Ok(_) => *crate::shared::unpoisoned(&self.last_sqlite_errno) = None,
+            Err(err) => {
+                let os_errno = capture_conn_errno(self.inner(), &self.last_sqlite_errno);
+                if self.storage_full.observe_sqlite_error_with_os(
+                    os_errno,
+                    err,
+                    "核心库事务操作失败",
+                ) == StorageErrorKind::Corruption
+                {
+                    let _ = self.inner().pragma_update(None, "query_only", true);
+                    self.corruption
+                        .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+                }
+            }
         }
         res
     }
@@ -2143,22 +2197,34 @@ impl<'a> CheckedTransaction<'a> {
             conn: self.inner(),
             corruption: &self.corruption,
             storage_full: &self.storage_full,
+            last_sqlite_errno: &self.last_sqlite_errno,
         })
     }
 
     pub(in crate::store) fn commit(mut self) -> rusqlite::Result<()> {
         self.committed = true;
-        let tx = self.tx.take().expect("事务尚未结束");
-        let res = tx.commit();
-        if let Err(ref err) = res
-            && self
-                .storage_full
-                .observe_sqlite_error(None, err, "核心库提交事务失败")
-                == StorageErrorKind::Corruption
-        {
-            self.corruption
-                .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+        let mut tx = self.tx.take().expect("事务尚未结束");
+        let res = tx.execute_batch("COMMIT");
+        match &res {
+            Ok(()) => {
+                *crate::shared::unpoisoned(&self.last_sqlite_errno) = None;
+                tx.set_drop_behavior(rusqlite::DropBehavior::Ignore);
+            }
+            Err(err) => {
+                let os_errno = capture_conn_errno(&tx, &self.last_sqlite_errno);
+                if self.storage_full.observe_sqlite_error_with_os(
+                    os_errno,
+                    err,
+                    "核心库提交事务失败",
+                ) == StorageErrorKind::Corruption
+                {
+                    let _ = tx.pragma_update(None, "query_only", true);
+                    self.corruption
+                        .trip(vec![err.to_string()], StoreCorruptionSource::Runtime);
+                }
+            }
         }
+        drop(tx);
         res
     }
 }
@@ -2179,7 +2245,8 @@ impl Drop for CheckedTransaction<'_> {
         let Some(tx) = self.tx.take() else {
             return;
         };
-        // 在 rusqlite::Transaction 回滚重置错误码之前读取底层连接最近一次 SQLite 错误码。
+        // 在 rusqlite::Transaction 回滚重置错误码之前读取底层连接最近一次 SQLite 错误码与 OS errno。
+        let _ = capture_conn_errno(&tx, &self.last_sqlite_errno);
         let corruption_msg = read_corruption_err(&tx);
         let disk_full = read_sqlite_disk_full(&tx);
         if corruption_msg.is_some() {
@@ -2323,6 +2390,23 @@ impl CoreStore {
 
     pub(crate) fn storage_full(&self) -> Arc<StorageFullGate> {
         self.storage_full.clone()
+    }
+
+    /// 结合本连接失败前捕获（或当前活动）的 `sqlite3_system_errno` 观测核心库 SQLite 错误（票 171）：
+    /// 确保 `SQLITE_IOERR_WRITE + ENOSPC` 在事务回滚后仍准确分类为 `DiskFull` 并触发 `StorageFullGate`。
+    pub(crate) fn observe_sqlite_error(
+        &self,
+        err: &rusqlite::Error,
+        context: &str,
+    ) -> StorageErrorKind {
+        let os_errno = self.conn.captured_or_live_errno(err);
+        self.storage_full
+            .observe_sqlite_error_with_os(os_errno, err, context)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_last_sqlite_errno_for_test(&self, extended_code: i32, os_errno: i32) {
+        *crate::shared::unpoisoned(&self.conn.last_sqlite_errno) = Some((extended_code, os_errno));
     }
 
     pub(crate) fn quarantine(&self) -> Arc<RevocationQuarantine> {

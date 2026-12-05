@@ -104,7 +104,7 @@ fn record_result_with_mode(
                 detail,
             })?;
             locked.release_change_batch(batch_id).map_err(|e| {
-                let kind = storage_full.observe_sqlite_error(None, &e, "批次释放状态写入失败");
+                let kind = locked.observe_sqlite_error(&e, "批次释放状态写入失败");
                 RecordResultError {
                     kind,
                     detail: format!("批次释放状态写入失败：{e}"),
@@ -135,7 +135,7 @@ fn record_result_with_mode(
         locked.record_batch_result(batch_id, &root.path, &captured)
     };
     res.map(drop).map_err(|e| {
-        let kind = storage_full.observe_sqlite_error(None, &e, "批次结果没能记下");
+        let kind = locked.observe_sqlite_error(&e, "批次结果没能记下");
         RecordResultError {
             kind,
             detail: format!("批次结果没能记下：{e}"),

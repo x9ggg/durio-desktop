@@ -549,11 +549,11 @@ test('票 173: projectChatTurns projects 3-state follow-ups & masks cleared cont
     showWorkspaceBadge: false,
   });
   assert.deepEqual(
-    turns[0]!.followups.map((f) => [f.label, f.canResend]),
+    turns[0]!.followups.map((f) => [f.label, f.canResend, f.requiresTwoChoice]),
     [
-      ['已加入执行', false],
-      ['已接受 · 等安全边界再生效', false],
-      ['未消费（可重发为新 Run）', true],
+      ['已加入执行', false, false],
+      ['已接受 · 等安全边界再生效', false, false],
+      ['未消费（可重发为新 Run）', false, true],
     ],
   );
 
@@ -597,14 +597,49 @@ test('票 173: projectChatTurns projects 3-state follow-ups & masks cleared cont
     targetWorkspaceId: 'ws-1',
     activeDetail: undefined,
     queuedRuns: [queuedItem],
-    maxConcurrentRuns: 2,
+    occupancy: { active: 2, max: 2 },
   });
   assert.equal(queuedBar.visible, true);
   if (queuedBar.visible) {
     assert.equal(queuedBar.state, 'queued');
     assert.equal(queuedBar.run, null);
     assert.equal(queuedBar.queuedRuns.length, 1);
-    assert.deepEqual(queuedBar.occupancy, { active: 0, max: 2 });
+    // 跨项目并发占用单源取自宿主 execution_occupancy，绝不因当前项目无活跃 Run 而误显 0/2。
+    assert.deepEqual(queuedBar.occupancy, { active: 2, max: 2 });
     assert.match(queuedBar.detail, /确认启动/);
   }
+
+  // 进行中 Run 收到 FollowUpUnsupported 时明确呈现二选一（requiresTwoChoice），绝不走重发循环回 submit_followup；
+  // Run 结束后同一 unsupported 追问退化为普通「作为新 Run 重发」。
+  const unsupportedLiveRun = makeRun({ id: 'run-live', status: { state: 'running' } });
+  const liveUnsupportedTurns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [unsupportedLiveRun],
+    taskRuns: [unsupportedLiveRun],
+    activeDetail: makeDetail(unsupportedLiveRun, {
+      followups: [fu({ id: 'fu-u', state: 'unsupported', reason: '当前 Provider 不支持运行中追问' })],
+    }),
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  assert.equal(liveUnsupportedTurns[0]!.followups[0]!.requiresTwoChoice, true);
+  assert.equal(liveUnsupportedTurns[0]!.followups[0]!.canResend, false);
+
+  const endedRun = makeRun({ id: 'run-ended', status: { state: 'completed' } });
+  const endedUnsupportedTurns = projectChatTurns({
+    projectId: 'proj-1',
+    selectedSessionId: 'sess-1',
+    isNewSession: false,
+    projectRuns: [endedRun],
+    taskRuns: [endedRun],
+    activeDetail: makeDetail(endedRun, {
+      followups: [fu({ id: 'fu-u2', state: 'unsupported', reason: '当前 Provider 不支持运行中追问' })],
+    }),
+    live: {},
+    showWorkspaceBadge: false,
+  });
+  assert.equal(endedUnsupportedTurns[0]!.followups[0]!.requiresTwoChoice, false);
+  assert.equal(endedUnsupportedTurns[0]!.followups[0]!.canResend, true);
 });

@@ -851,7 +851,9 @@ fn erase(tx: &Transaction<'_>, run: &Doomed, now: i64) -> rusqlite::Result<()> {
 fn erase_task(tx: &Transaction<'_>, task_id: &str, now: i64) -> rusqlite::Result<()> {
     super::fts::delete_for_erased_task(tx, task_id)?;
     let queue_turns: Vec<String> = tx
-        .prepare("SELECT DISTINCT turn_id FROM run_queue WHERE task_id = ?1")?
+        .prepare(
+            "SELECT DISTINCT turn_id FROM run_queue WHERE task_id = ?1 AND turn_id IS NOT NULL",
+        )?
         .query_map([task_id], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
     tx.execute("DELETE FROM run_queue WHERE task_id = ?1", [task_id])?;

@@ -98,3 +98,24 @@ test('followStorageFull merges initial snapshot and live events strictly by mono
   assert.equal(acceptStorageFullSnapshot(4, { generation: 5, state: null }).accepted, true);
   stop();
 });
+
+test('followStorageFull forwards subscribe and snapshot rejections to onError instead of silently swallowing them', async () => {
+  const errors: unknown[] = [];
+  const stop = followStorageFull(
+    {
+      subscribe: async () => {
+        throw new Error('subscribe boom');
+      },
+      snapshot: async () => {
+        throw new Error('snapshot boom');
+      },
+    },
+    () => {},
+    (err) => errors.push(err),
+  );
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(errors.length, 2);
+  assert.match(String(errors[0]), /subscribe boom/);
+  assert.match(String(errors[1]), /snapshot boom/);
+  stop();
+});

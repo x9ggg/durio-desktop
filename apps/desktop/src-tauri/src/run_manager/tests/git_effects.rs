@@ -20,6 +20,7 @@ fn effect(tool: &durio_protocol::app::ToolCallView) -> Value {
 }
 
 async fn probe(fx: &Fx, script: &str) -> durio_protocol::app::ToolCallView {
+    fx.wait_workspace_idle(&fx.workspace_id).await;
     std::fs::write(
         fx.workspace.join("durio-probe.sh"),
         format!("set -e\n{script}\nprintf 'DURIO_PROBE_DONE\\n'\n"),

@@ -54,6 +54,8 @@ export type ChatComposerProps = {
   next: NextTurn;
   task: ComposerTaskBinding;
   activeRun?: RunSummary;
+  /** 当前活跃 Run 的 Provider 已明确回报不支持运行中追问（票 173）：提交时直接呈现二选一，绝不再循环走 submit_followup。 */
+  activeRunUnsupportedFollowUp?: boolean;
   onAccepted: (run: RunSummary) => void;
   onQueued?: (item: QueuedRunView) => void;
   onFollowUpAccepted?: (followup: RunFollowUpView) => void;
@@ -62,7 +64,8 @@ export type ChatComposerProps = {
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
 };
 
-type WorkspaceChoiceState = {
+type FollowUpChoiceState = {
+  kind: 'workspaceChanged' | 'providerUnsupported';
   reason: string;
   runId: string;
   requestedWorkspaceId: string;
@@ -85,13 +88,14 @@ async function submitRun(
 
 async function submitFollowUp(
   payload: FollowUpSubmission,
-): Promise<{ followup?: RunFollowUpView; requiresChoice?: WorkspaceChoiceState; error?: string }> {
+): Promise<{ followup?: RunFollowUpView; requiresChoice?: FollowUpChoiceState; error?: string }> {
   try {
     const reply = await invoke<FollowUpAcceptance>('submit_followup', { submission: payload });
     if (reply.kind === 'accepted') return { followup: reply.followup };
     if (reply.kind === 'requiresChoice') {
       return {
         requiresChoice: {
+          kind: 'workspaceChanged',
           reason: reply.reason,
           runId: payload.runId,
           requestedWorkspaceId: reply.requestedWorkspaceId,
@@ -263,22 +267,26 @@ function ComposerActionBar({
   );
 }
 
-function WorkspaceChoiceBanner({
+function FollowUpChoiceBanner({
   choice,
   onQueueNext,
   onStopAndStart,
   onDismiss,
 }: {
-  choice: WorkspaceChoiceState | undefined;
+  choice: FollowUpChoiceState | undefined;
   onQueueNext: () => void;
   onStopAndStart: () => void;
   onDismiss: () => void;
 }) {
   if (!choice) return null;
+  const title =
+    choice.kind === 'providerUnsupported'
+      ? '当前 Provider 不支持运行中追问，请选择如何继续'
+      : '工作目录已变化，无法静默改绑当前进行中的 Run';
   return (
     <Notice
       tone="warn"
-      title="工作目录已变化，无法静默改绑当前进行中的 Run"
+      title={title}
       className="mb-1.5"
       actions={
         <div className="flex flex-wrap gap-1.5">
@@ -300,10 +308,11 @@ function WorkspaceChoiceBanner({
 }
 
 function useComposerSubmission(props: ChatComposerProps, targetId: string | undefined) {
-  const { next, task, activeRun, onAccepted, onQueued, onFollowUpAccepted, onRefused } = props;
+  const { next, task, activeRun, activeRunUnsupportedFollowUp, onAccepted, onQueued, onFollowUpAccepted, onRefused } =
+    props;
   const [error, setError] = useState<string>();
   const [queuedNotice, setQueuedNotice] = useState<string>();
-  const [workspaceChoice, setWorkspaceChoice] = useState<WorkspaceChoiceState>();
+  const [followUpChoice, setFollowUpChoice] = useState<FollowUpChoiceState>();
   const pending = useRef<Submission>(undefined);
 
   const sendAsNewRun = async (workspaceId: string | undefined, taskId: string | null, decision: string | undefined) => {
@@ -315,12 +324,12 @@ function useComposerSubmission(props: ChatComposerProps, targetId: string | unde
     if (result.run) {
       pending.current = undefined;
       setQueuedNotice(undefined);
-      setWorkspaceChoice(undefined);
+      setFollowUpChoice(undefined);
       next.clear();
       onAccepted(result.run);
     } else if (result.queueItem) {
       pending.current = undefined;
-      setWorkspaceChoice(undefined);
+      setFollowUpChoice(undefined);
       setQueuedNotice(result.queueItem.waitReason ?? '已加入执行队列，将在空闲时自动启动');
       next.clear();
       onQueued?.(result.queueItem);
@@ -331,6 +340,18 @@ function useComposerSubmission(props: ChatComposerProps, targetId: string | unde
 
   const sendAsFollowUp = async (run: RunSummary, decision: string | undefined) => {
     const workspaceId = targetId ?? run.workspaceId;
+    if (activeRunUnsupportedFollowUp) {
+      setError(undefined);
+      setFollowUpChoice({
+        kind: 'providerUnsupported',
+        reason:
+          '当前进行中的 Run 所属 Provider 不支持运行中追问，绝不改写在途绑定；请选择排作下一条 Run，或先停止当前 Run 再启新 Run',
+        runId: run.id,
+        requestedWorkspaceId: workspaceId,
+        gateDecision: decision,
+      });
+      return;
+    }
     const content = { workspaceId, input: next.input, taskId: run.taskId, attachments: next.attachments };
     const attempt = submission(pending.current, content, () => crypto.randomUUID());
     pending.current = attempt;
@@ -345,12 +366,12 @@ function useComposerSubmission(props: ChatComposerProps, targetId: string | unde
     setError(result.error);
     if (result.followup) {
       pending.current = undefined;
-      setWorkspaceChoice(undefined);
+      setFollowUpChoice(undefined);
       next.clear();
       onFollowUpAccepted?.(result.followup);
     } else if (result.requiresChoice) {
       pending.current = undefined;
-      setWorkspaceChoice(result.requiresChoice);
+      setFollowUpChoice(result.requiresChoice);
     } else {
       onRefused();
     }
@@ -366,27 +387,27 @@ function useComposerSubmission(props: ChatComposerProps, targetId: string | unde
   };
 
   const resolveChoiceQueueNext = async () => {
-    if (!workspaceChoice) return;
-    await sendAsNewRun(workspaceChoice.requestedWorkspaceId, null, workspaceChoice.gateDecision);
+    if (!followUpChoice) return;
+    await sendAsNewRun(followUpChoice.requestedWorkspaceId, null, followUpChoice.gateDecision);
   };
 
   const resolveChoiceStopAndStart = async () => {
-    if (!workspaceChoice) return;
+    if (!followUpChoice) return;
     try {
-      await invoke('stop_run', { runId: workspaceChoice.runId, idempotencyKey: crypto.randomUUID() });
+      await invoke('stop_run', { runId: followUpChoice.runId });
     } catch (e) {
       setError(String(e));
       return;
     }
-    await sendAsNewRun(workspaceChoice.requestedWorkspaceId, null, workspaceChoice.gateDecision);
+    await sendAsNewRun(followUpChoice.requestedWorkspaceId, null, followUpChoice.gateDecision);
   };
 
   return {
     error,
     queuedNotice,
     setQueuedNotice,
-    workspaceChoice,
-    setWorkspaceChoice,
+    followUpChoice,
+    setFollowUpChoice,
     send,
     resolveChoiceQueueNext,
     resolveChoiceStopAndStart,
@@ -465,11 +486,11 @@ export function ChatComposer(props: ChatComposerProps) {
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
       />
-      <WorkspaceChoiceBanner
-        choice={sub.workspaceChoice}
+      <FollowUpChoiceBanner
+        choice={sub.followUpChoice}
         onQueueNext={() => void sub.resolveChoiceQueueNext()}
         onStopAndStart={() => void sub.resolveChoiceStopAndStart()}
-        onDismiss={() => sub.setWorkspaceChoice(undefined)}
+        onDismiss={() => sub.setFollowUpChoice(undefined)}
       />
       {sub.queuedNotice && (
         <Notice tone="info" className="mb-1.5" onClose={() => sub.setQueuedNotice(undefined)}>

@@ -275,8 +275,10 @@ pub fn prepare_runtime_context(
     let rules = Arc::new(resolved_rules.into_tracker(target.workspace_id, target.root));
     let target_rel_paths: Vec<String> = attachment_paths
         .iter()
+        .filter(|p| p.as_str() != git_conflicts::LABEL)
         .filter_map(|p| rules.target_rel_path(&target.root.join(p).to_string_lossy()))
         .collect();
+    let has_git_conflicts = attachment_paths.iter().any(|p| p == git_conflicts::LABEL);
     let startup_rules = rules.match_startup_attachments(&target_rel_paths, known_secrets, redactor);
 
     let mut instructions = Vec::new();
@@ -301,7 +303,12 @@ pub fn prepare_runtime_context(
         });
     }
     let (_, facts) = project_manifests(target.root, target.workspace_id, plan, redactor);
-    let injected = injected_instructions(&instructions, &[]);
+    let conditional: &[AttachmentRequest] = if has_git_conflicts {
+        &[AttachmentRequest::GitConflicts]
+    } else {
+        &[]
+    };
+    let injected = injected_instructions(&instructions, conditional);
     let project_facts = facts
         .as_ref()
         .and_then(Pending::sent_text)
@@ -350,46 +357,44 @@ pub fn prepare_followup_in_project(
         redactor,
     );
 
-    let mut wire_attachments = Vec::new();
-    let mut records = Vec::with_capacity(attached.len());
-    for pending in attached {
-        let path = pending.path.clone().unwrap_or_default();
-        let content = pending.sent_text().unwrap_or_default().to_owned();
-        let workspace_id = pending.workspace_id.clone();
-        let workspace_label = pending.workspace_label.clone();
-        let start_line = pending.lines.as_ref().map(|r| r.start);
-        let end_line = pending.lines.as_ref().map(|r| r.end);
-        let record = pending.save(blobs)?;
-        if let ContextOutcome::Sent { ref snapshot, .. } = record.outcome {
-            wire_attachments.push(FollowUpAttachment {
-                path,
-                content,
-                sha256: snapshot.id().to_owned(),
-                workspace_id,
-                workspace_label,
-                start_line,
-                end_line,
-            });
-        }
-        records.push(record);
-    }
+    // 任一 Blob 落盘失败（例如 ENOSPC）均必须退还规则预留与 32 KiB 预算，绝不泄漏（票 173）。
+    let persist_blobs =
+        || -> Result<(Vec<ContextRecord>, Vec<FollowUpAttachment>, BlobRef), String> {
+            let mut wire_attachments = Vec::new();
+            let mut records = Vec::with_capacity(attached.len());
+            for pending in attached {
+                let path = pending.path.clone().unwrap_or_default();
+                let content = pending.sent_text().unwrap_or_default().to_owned();
+                let workspace_id = pending.workspace_id.clone();
+                let workspace_label = pending.workspace_label.clone();
+                let start_line = pending.lines.as_ref().map(|r| r.start);
+                let end_line = pending.lines.as_ref().map(|r| r.end);
+                let record = pending.save(blobs)?;
+                if let ContextOutcome::Sent { ref snapshot, .. } = record.outcome {
+                    wire_attachments.push(FollowUpAttachment {
+                        path,
+                        content,
+                        sha256: snapshot.id().to_owned(),
+                        workspace_id,
+                        workspace_label,
+                        start_line,
+                        end_line,
+                    });
+                }
+                records.push(record);
+            }
+            let full_prompt = format_followup_prompt(input, &wire_attachments, &wire_rules);
+            let prompt = save(blobs, &redactor.redact(&full_prompt))?;
+            Ok((records, wire_attachments, prompt))
+        };
 
-    let mut prompt_parts = Vec::new();
-    for rule in &wire_rules {
-        prompt_parts.push(format!(
-            "<durio-rule path=\"{}\" trigger=\"{}\">\n{}\n</durio-rule>",
-            rule.path, rule.trigger_path, rule.content
-        ));
-    }
-    for att in &wire_attachments {
-        prompt_parts.push(format!(
-            "<durio-attachment path=\"{}\" sha256=\"{}\">\n{}\n</durio-attachment>",
-            att.path, att.sha256, att.content
-        ));
-    }
-    prompt_parts.push(input.to_owned());
-    let full_prompt = prompt_parts.join("\n\n");
-    let prompt = save(blobs, &redactor.redact(&full_prompt))?;
+    let (records, wire_attachments, prompt) = match persist_blobs() {
+        Ok(built) => built,
+        Err(err) => {
+            rules.settle(&reservation_id, false);
+            return Err(err);
+        }
+    };
 
     Ok(PreparedFollowUp {
         records,
@@ -398,6 +403,51 @@ pub fn prepare_followup_in_project(
         wire_attachments,
         wire_rules,
     })
+}
+
+fn escape_xml_attr(value: &str) -> String {
+    value.replace('"', "&quot;")
+}
+
+/// 按与 Gateway `composeFollowUpPrompt` 严格一致的规范格式拼装追问提示词，保留 `workspace`/`workspaceId`/行范围（票 173）。
+pub(crate) fn format_followup_prompt(
+    input: &str,
+    attachments: &[FollowUpAttachment],
+    rules: &[PreparedRule],
+) -> String {
+    let mut parts = Vec::with_capacity(rules.len() + attachments.len() + 1);
+    for rule in rules {
+        parts.push(format!(
+            "<durio-rule path=\"{}\" trigger=\"{}\">\n{}\n</durio-rule>",
+            escape_xml_attr(&rule.path),
+            escape_xml_attr(&rule.trigger_path),
+            rule.content
+        ));
+    }
+    for att in attachments {
+        let mut attrs = Vec::new();
+        if let Some(label) = &att.workspace_label {
+            attrs.push(format!("workspace=\"{}\"", escape_xml_attr(label)));
+        }
+        if let Some(ws_id) = &att.workspace_id {
+            attrs.push(format!("workspaceId=\"{}\"", escape_xml_attr(ws_id)));
+        }
+        attrs.push(format!("path=\"{}\"", escape_xml_attr(&att.path)));
+        match (att.start_line, att.end_line) {
+            (Some(start), Some(end)) => attrs.push(format!("lines=\"{start}-{end}\"")),
+            (Some(start), None) => attrs.push(format!("startLine=\"{start}\"")),
+            (None, Some(end)) => attrs.push(format!("endLine=\"{end}\"")),
+            (None, None) => {}
+        }
+        attrs.push(format!("sha256=\"{}\"", escape_xml_attr(&att.sha256)));
+        parts.push(format!(
+            "<durio-attachment {}>\n{}\n</durio-attachment>",
+            attrs.join(" "),
+            att.content
+        ));
+    }
+    parts.push(input.to_owned());
+    parts.join("\n\n")
 }
 
 /// 仅提取归属目标 Workspace 的文件／选区附件的规范化相对路径（兄弟 Workspace 同名相对路径与 GitConflicts 绝不纳入）。

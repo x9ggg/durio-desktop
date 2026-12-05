@@ -21,7 +21,6 @@ import {
   bindingFacts,
   canSend,
   composerTarget,
-  countsTowardConcurrencyCap,
   credentialVersionLine,
   describeChangeBatch,
   earliestRestorableLine,
@@ -353,44 +352,6 @@ test('票 173: followUpStateMeta exposes exact 3-state meta, queueItemStatusLine
   assert.equal(queueItemStatusLine(baseQueue), '同目录已有写入占用');
   assert.match(queueItemStatusLine({ ...baseQueue, waitReason: null, needsUserConfirm: true }), /确认启动/);
   assert.match(queueItemStatusLine({ ...baseQueue, waitReason: null, state: 'reconcileNeeded' }), /核对/);
-
-  assert.equal(countsTowardConcurrencyCap(run({ status: { state: 'running' } })), true);
-  assert.equal(countsTowardConcurrencyCap(run({ status: { state: 'completed' } })), false);
-  // 确认已暂停并释放 WriteLease 且未恢复的 Run 不占并发槽位；暂停中或恢复中的仍占槽位。
-  assert.equal(
-    countsTowardConcurrencyCap(
-      run({
-        status: { state: 'running' },
-        pause: {
-          state: 'paused',
-          pauseId: 'p1',
-          requestedAt: 1,
-          pausedAt: 2,
-          leaseReleasedAt: 3,
-          leaseHoldReason: null,
-          resuming: false,
-        },
-      }),
-    ),
-    false,
-  );
-  assert.equal(
-    countsTowardConcurrencyCap(
-      run({
-        status: { state: 'running' },
-        pause: {
-          state: 'paused',
-          pauseId: 'p1',
-          requestedAt: 1,
-          pausedAt: 2,
-          leaseReleasedAt: 3,
-          leaseHoldReason: null,
-          resuming: true,
-        },
-      }),
-    ),
-    true,
-  );
 });
 
 test('request bodies are shown as formatted JSON when they are JSON', () => {

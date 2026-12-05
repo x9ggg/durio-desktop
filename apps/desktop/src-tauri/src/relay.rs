@@ -303,6 +303,7 @@ pub(crate) struct Grant {
 type Body = BoxBody<Bytes, std::io::Error>;
 
 /// 请求为何没有发往上游。
+#[derive(Debug)]
 enum Unsent {
     /// 最终发送判定时端点已关闭（Run 已停止或已结束）：不是记录缺口。
     Closed,
@@ -545,16 +546,13 @@ fn collect_connection(result: Result<(), JoinError>, problems: &mut Vec<String>)
     }
 }
 
-fn unrecorded_begin(
-    storage_full: &crate::storage_gate::StorageFullGate,
-    error: BeginError,
-) -> Unsent {
+fn unrecorded_begin(store: &CoreStore, error: BeginError) -> Unsent {
     match error {
         BeginError::UnrecordedToolResult(call_id) => Unsent::Unrecorded(format!(
             "请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果"
         )),
         BeginError::Store(error) => {
-            let kind = storage_full.observe_sqlite_error(None, &error, "模型调用登记失败");
+            let kind = store.observe_sqlite_error(&error, "模型调用登记失败");
             let msg = format!("模型调用登记失败：{error}");
             if kind == crate::storage_gate::StorageErrorKind::DiskFull {
                 Unsent::DiskFull(msg)
@@ -964,16 +962,11 @@ impl Shared {
                     .map_err(Unsent::DiskFull)?;
                 let mut store = self.store().map_err(Unsent::Unrecorded)?;
                 usable(&store, upstream, credential)?;
-                let ids = register(&mut store)
-                    .map_err(|err| unrecorded_begin(&self.storage_full, err))?;
+                let ids = register(&mut store).map_err(|err| unrecorded_begin(&store, err))?;
                 store
                     .mark_attempt_sent(&ids.attempt_id, &credential.version)
                     .map_err(|e| {
-                        let kind = self.storage_full.observe_sqlite_error(
-                            None,
-                            &e,
-                            "模型调用发送状态写入失败",
-                        );
+                        let kind = store.observe_sqlite_error(&e, "模型调用发送状态写入失败");
                         let msg = format!("模型调用发送状态写入失败：{e}");
                         if kind == crate::storage_gate::StorageErrorKind::DiskFull {
                             Unsent::DiskFull(msg)
@@ -1145,8 +1138,7 @@ impl Shared {
         };
         let written = match self.store() {
             Ok(mut store) => store.finish_attempt(&attempt.id, &end).map_err(|e| {
-                self.storage_full
-                    .observe_sqlite_error(None, &e, "模型调用结束记录写入失败");
+                store.observe_sqlite_error(&e, "模型调用结束记录写入失败");
                 format!("模型调用结束记录写入失败：{e}")
             }),
             Err(lock_err) => Err(lock_err),
@@ -1175,8 +1167,7 @@ impl Shared {
         match self.store() {
             Ok(mut store) => {
                 if let Err(e) = store.record_trace_gap(run_id, &detail) {
-                    self.storage_full
-                        .observe_sqlite_error(None, &e, "Trace 缺口写入核心库失败");
+                    store.observe_sqlite_error(&e, "Trace 缺口写入核心库失败");
                     let problem = format!("Run {run_id} 的 Trace 缺口无法写入核心库：{e}");
                     eprintln!("[durio] {problem}");
                     unpoisoned(&self.pumps).problems.push(problem);

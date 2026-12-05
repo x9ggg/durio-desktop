@@ -292,6 +292,7 @@ pub fn typescript() -> String {
         decl::<app::AttachmentRequest>(&cfg),
         decl::<app::RunAcceptance>(&cfg),
         decl::<app::ExecutionSettings>(&cfg),
+        decl::<app::ExecutionOccupancy>(&cfg),
         decl::<app::QueueItemState>(&cfg),
         decl::<app::QueueReorderDirection>(&cfg),
         decl::<app::QueuedRunView>(&cfg),

@@ -1217,8 +1217,7 @@ impl Terminals {
     ) -> Result<StopReceipt, String> {
         let recorded = self.store().and_then(|mut s| {
             s.request_terminal_stop(instance_id, reason).map_err(|e| {
-                s.storage_full()
-                    .observe_sqlite_error(None, &e, "终端实例停止请求写入失败");
+                s.observe_sqlite_error(&e, "终端实例停止请求写入失败");
                 e.to_string()
             })
         });
@@ -1586,8 +1585,7 @@ impl Follow {
             let recorded = CoreStore::lock(&store).and_then(|mut s| {
                 s.settle_terminal_collection(&instance_id, &settled)
                     .map_err(|e| {
-                        s.storage_full()
-                            .observe_sqlite_error(None, &e, "终端实例收束结果写入失败");
+                        s.observe_sqlite_error(&e, "终端实例收束结果写入失败");
                         e.to_string()
                     })
             });
@@ -1622,8 +1620,7 @@ impl Follow {
     fn write(&self, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) -> bool {
         let written = CoreStore::lock(&self.store).and_then(|mut s| {
             op(&mut s).map_err(|e| {
-                s.storage_full()
-                    .observe_sqlite_error(None, &e, "终端实例记录写入失败");
+                s.observe_sqlite_error(&e, "终端实例记录写入失败");
                 e.to_string()
             })
         });

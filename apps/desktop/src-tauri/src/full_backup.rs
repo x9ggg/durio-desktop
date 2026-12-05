@@ -421,10 +421,10 @@ fn build_backup_in_staging(
         }
     }
     for dir in synced_buckets {
-        sync_dir(&dir)?;
+        sync_dir(storage_full.as_deref(), real_parent, &dir)?;
     }
     if blobs_root.exists() {
-        sync_dir(&blobs_root)?;
+        sync_dir(storage_full.as_deref(), real_parent, &blobs_root)?;
     }
 
     // 4. 写出 manifest.json 并落盘，最后原子改名发布。
@@ -461,7 +461,7 @@ fn build_backup_in_staging(
                 map_backup_io_err(storage_full.as_deref(), real_parent, e, "备份清单落盘失败")
             })?;
     }
-    sync_dir(staging)?;
+    sync_dir(storage_full.as_deref(), real_parent, staging)?;
 
     if target.symlink_metadata().is_ok() {
         return Err(format!(
@@ -481,7 +481,7 @@ fn build_backup_in_staging(
             ),
         )
     })?;
-    sync_dir(real_parent)?;
+    sync_dir(storage_full.as_deref(), real_parent, real_parent)?;
 
     let blob_count = manifest.blobs.len() as u64;
     let total_bytes = core_db_bytes
@@ -1155,10 +1155,19 @@ fn blob_read_gap(err: &std::io::Error) -> String {
     }
 }
 
-fn sync_dir(dir: &Path) -> Result<(), String> {
-    File::open(dir)
-        .and_then(|d| d.sync_all())
-        .map_err(|e| format!("无法落盘目录 {}：{e}", dir.display()))
+fn sync_dir(
+    storage_full: Option<&StorageFullGate>,
+    real_parent: &Path,
+    dir: &Path,
+) -> Result<(), String> {
+    File::open(dir).and_then(|d| d.sync_all()).map_err(|e| {
+        map_backup_io_err(
+            storage_full,
+            real_parent,
+            e,
+            &format!("无法落盘目录 {}", dir.display()),
+        )
+    })
 }
 
 /// 将 UTC 毫秒格式化为 `YYYYMMDD-HHMMSS`（Hinnant civil_from_days 算法，无外部时区依赖）。

@@ -1914,3 +1914,40 @@ async fn relay_blocks_on_enospc_and_never_swallows_combined_blob_and_db_finish_e
         "trace_gap DB write failure must surface in relay completion problems: {problems:?}"
     );
 }
+
+/// 票 171（B8）：`unrecorded_begin` 通过 `CoreStore::observe_sqlite_error` 保留真实 `os_errno`，
+/// 将 `SQLITE_IOERR_WRITE + ENOSPC` 精确归类为 `Unsent::DiskFull` 并触发 `StorageFullGate`，
+/// 而将 `SQLITE_IOERR_WRITE + EIO` 保留为 `Unsent::Unrecorded`。
+#[test]
+fn relay_unrecorded_begin_classifies_ioerr_write_enospc_as_disk_full() {
+    let dir = tempfile::tempdir().unwrap();
+    let area = Arc::new(AppDataArea::acquire(dir.path()).unwrap());
+    let (store, _) = CoreStore::open(area).unwrap();
+    let gate = store.storage_full();
+    let ioerr_write = || {
+        rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error {
+                code: rusqlite::ErrorCode::SystemIoFailure,
+                extended_code: rusqlite::ffi::SQLITE_IOERR_WRITE,
+            },
+            Some("disk I/O error".into()),
+        )
+    };
+
+    store.set_last_sqlite_errno_for_test(rusqlite::ffi::SQLITE_IOERR_WRITE, libc::ENOSPC);
+    let full = super::unrecorded_begin(&store, crate::store::BeginError::Store(ioerr_write()));
+    assert!(
+        matches!(full, super::Unsent::DiskFull(_)),
+        "SQLITE_IOERR_WRITE + ENOSPC must classify as Unsent::DiskFull: {full:?}"
+    );
+    assert!(gate.is_active());
+
+    assert!(gate.recheck().state.is_none());
+    store.set_last_sqlite_errno_for_test(rusqlite::ffi::SQLITE_IOERR_WRITE, libc::EIO);
+    let other = super::unrecorded_begin(&store, crate::store::BeginError::Store(ioerr_write()));
+    assert!(
+        matches!(other, super::Unsent::Unrecorded(_)),
+        "SQLITE_IOERR_WRITE + EIO must remain Unsent::Unrecorded: {other:?}"
+    );
+    assert!(!gate.is_active());
+}

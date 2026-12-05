@@ -102,8 +102,7 @@ impl CoreStore {
                 params![i64::from(limit), now],
             )
             .map_err(|e| {
-                self.storage_full
-                    .observe_sqlite_error(None, &e, "保存并发执行上限失败");
+                self.observe_sqlite_error(&e, "保存并发执行上限失败");
                 format!("保存并发执行上限失败：{e}")
             })?;
         Ok(ExecutionSettings {
@@ -218,15 +217,15 @@ impl CoreStore {
         Ok(changed == 1)
     }
 
-    /// 若在 `claiming` 阶段发现门禁阻断或条件不满足（尚未交出 Provider），安全退回 `queued`。
-    pub fn revert_claiming_to_queued(
+    /// 若在 `claiming` 或尚未写入 `run_id` 的 `starting` 阶段失败（尚未交出 Provider），安全退回 `queued`。
+    pub fn revert_unlaunched_to_queued(
         &mut self,
         queue_id: &str,
         wait_reason: &str,
     ) -> rusqlite::Result<bool> {
         let changed = self.conn.execute(
             "UPDATE run_queue SET state = 'queued', wait_reason = ?2, updated_at = ?3
-             WHERE id = ?1 AND state = 'claiming'",
+             WHERE id = ?1 AND state IN ('claiming', 'starting') AND run_id IS NULL",
             params![queue_id, wait_reason, now_millis()],
         )?;
         Ok(changed == 1)
@@ -271,6 +270,31 @@ impl CoreStore {
             "UPDATE run_queue
              SET state = 'cancelled', wait_reason = ?2, cancelled_at = ?3, updated_at = ?3, needs_user_confirm = 0
              WHERE id = ?1 AND state IN ('queued', 'claiming', 'reconcile_needed')",
+            params![queue_id, reason, now],
+        )?;
+        let item = tx
+            .query_row(
+                &format!("{QUEUE_SELECT} WHERE q.id = ?1"),
+                [queue_id],
+                queue_row,
+            )
+            .optional()?;
+        tx.commit()?;
+        Ok(item.map(|v| (v, changed == 1)))
+    }
+
+    /// 取消已确认未创建 `run_id` 的排队项（含 `dispatch_starting_queue_item` 失败后的 `starting` 行，票 173）。
+    pub fn cancel_unlaunched_queued_run(
+        &mut self,
+        queue_id: &str,
+        reason: &str,
+    ) -> rusqlite::Result<Option<(QueuedRunView, bool)>> {
+        let tx = self.conn.transaction()?;
+        let now = now_millis();
+        let changed = tx.execute(
+            "UPDATE run_queue
+             SET state = 'cancelled', wait_reason = ?2, cancelled_at = ?3, updated_at = ?3, needs_user_confirm = 0
+             WHERE id = ?1 AND state IN ('queued', 'claiming', 'starting', 'reconcile_needed') AND run_id IS NULL",
             params![queue_id, reason, now],
         )?;
         let item = tx

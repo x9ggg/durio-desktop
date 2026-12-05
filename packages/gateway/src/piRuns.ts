@@ -328,20 +328,23 @@ type PauseBarrier = {
 type PauseDecision = { kind: 'resumed'; replanNote?: string } | { kind: 'aborted' };
 
 type RunPauseController = {
-  pause: (pauseId: string, epoch: number) => void;
+  pause: (pauseId: string, epoch: number) => boolean;
   resume: (pauseId: string, nextEpoch: number, replanNote?: string) => void;
   abort: () => void;
   isPauseRequested: () => boolean;
   waitAtBoundary: (signal?: AbortSignal) => Promise<PauseDecision>;
-  takeReplanNote: () => string | undefined;
-  clearReplanNote: () => void;
+  replanNoteForToolCall: () => string | undefined;
+  markReplanBlockedTool: () => void;
+  clearToolBatchReplanNote: () => void;
+  takeReplanNoteForRequest: () => string | undefined;
 };
 
 /**
  * 单个 Run 在 Gateway 侧的步边界暂停控制器（票 172）：
  * - `pause` 仅记录待停屏障，绝不调用 `session.abort()` 打断在途模型流；
  * - 到达自然安全边界（下一轮 `prepareRequest` 或下一步 `beforeToolCall`）时只回发一次 `pausedAtBoundary` 并等待；
- * - `resume` 推进 `activeEpoch`、携带可选 `replanNote` 并唤醒停驻点；旧 `epoch` 帧一律忽略。
+ * - `resume` 推进 `activeEpoch`、携带可选 `replanNote` 并唤醒停驻点；旧 `epoch` 帧一律忽略；
+ * - 同一助手轮次的多工具调用共享 `replanNote` 阻断，直到本轮结束或下一轮 `prepareRequest` 才清空，防止漏放后续过期工具调用。
  */
 class PauseController implements RunPauseController {
   private readonly emit: (event: RunEvent) => void;
@@ -349,6 +352,7 @@ class PauseController implements RunPauseController {
   private aborted = false;
   private pendingPause: PauseBarrier | null = null;
   private pendingReplanNote: string | undefined;
+  private replanBlockedToolBatch = false;
   private waiters: Array<(decision: PauseDecision) => void> = [];
 
   constructor(emit: (event: RunEvent) => void) {
@@ -361,10 +365,11 @@ class PauseController implements RunPauseController {
     for (const wake of current) wake(decision);
   }
 
-  pause(pauseId: string, epoch: number) {
-    if (this.aborted || epoch < this.activeEpoch) return;
-    if (this.pendingPause && this.pendingPause.pauseId === pauseId && this.pendingPause.epoch === epoch) return;
+  pause(pauseId: string, epoch: number): boolean {
+    if (this.aborted || epoch < this.activeEpoch) return false;
+    if (this.pendingPause && this.pendingPause.pauseId === pauseId && this.pendingPause.epoch === epoch) return false;
     this.pendingPause = { pauseId, epoch, emitted: false };
+    return true;
   }
 
   resume(pauseId: string, nextEpoch: number, replanNote?: string) {
@@ -372,7 +377,8 @@ class PauseController implements RunPauseController {
     if (this.pendingPause && this.pendingPause.pauseId !== pauseId) return;
     this.activeEpoch = nextEpoch;
     this.pendingPause = null;
-    if (replanNote) this.pendingReplanNote = replanNote;
+    this.pendingReplanNote = replanNote;
+    this.replanBlockedToolBatch = false;
     this.flush({ kind: 'resumed', replanNote });
   }
 
@@ -381,6 +387,7 @@ class PauseController implements RunPauseController {
     this.aborted = true;
     this.pendingPause = null;
     this.pendingReplanNote = undefined;
+    this.replanBlockedToolBatch = false;
     this.flush({ kind: 'aborted' });
   }
 
@@ -409,14 +416,27 @@ class PauseController implements RunPauseController {
     });
   }
 
-  takeReplanNote(): string | undefined {
-    const note = this.pendingReplanNote;
-    this.pendingReplanNote = undefined;
-    return note;
+  replanNoteForToolCall(): string | undefined {
+    return this.pendingReplanNote;
   }
 
-  clearReplanNote() {
+  markReplanBlockedTool() {
+    this.replanBlockedToolBatch = true;
+  }
+
+  clearToolBatchReplanNote() {
+    if (this.replanBlockedToolBatch) {
+      this.pendingReplanNote = undefined;
+      this.replanBlockedToolBatch = false;
+    }
+  }
+
+  takeReplanNoteForRequest(): string | undefined {
+    const note = this.pendingReplanNote;
+    const deliveredViaToolBlock = this.replanBlockedToolBatch;
     this.pendingReplanNote = undefined;
+    this.replanBlockedToolBatch = false;
+    return deliveredViaToolBlock ? undefined : note;
   }
 }
 
@@ -424,14 +444,31 @@ function createPauseController(emit: (event: RunEvent) => void): RunPauseControl
   return new PauseController(emit);
 }
 
-/** 把追问消息的编译规则、附件快照与用户输入拼装成交给 Pi `session.followUp(...)` 的单条文本。 */
-function composeFollowUpPrompt(cmd: FollowUp): string {
+function escapeXmlAttr(value: string): string {
+  return value.replaceAll('"', '&quot;');
+}
+
+/** 把追问消息的编译规则、附件快照（保留 workspaceId/workspaceLabel/行范围）与用户输入拼装为单条文本（与 Rust `turn_context::format_followup_prompt` 一致）。 */
+export function composeFollowUpPrompt(cmd: Pick<FollowUp, 'input' | 'attachments' | 'rules'>): string {
   const parts: string[] = [];
   for (const rule of cmd.rules) {
-    parts.push(`<durio-rule path="${rule.path}" trigger="${rule.triggerPath}">\n${rule.content}\n</durio-rule>`);
+    parts.push(
+      `<durio-rule path="${escapeXmlAttr(rule.path)}" trigger="${escapeXmlAttr(rule.triggerPath)}">\n${rule.content}\n</durio-rule>`,
+    );
   }
   for (const att of cmd.attachments) {
-    parts.push(`<durio-attachment path="${att.path}" sha256="${att.sha256}">\n${att.content}\n</durio-attachment>`);
+    const attrs: string[] = [];
+    if (att.workspaceLabel !== undefined) attrs.push(`workspace="${escapeXmlAttr(att.workspaceLabel)}"`);
+    if (att.workspaceId !== undefined) attrs.push(`workspaceId="${escapeXmlAttr(att.workspaceId)}"`);
+    attrs.push(`path="${escapeXmlAttr(att.path)}"`);
+    if (att.startLine !== undefined && att.endLine !== undefined) {
+      attrs.push(`lines="${att.startLine}-${att.endLine}"`);
+    } else {
+      if (att.startLine !== undefined) attrs.push(`startLine="${att.startLine}"`);
+      if (att.endLine !== undefined) attrs.push(`endLine="${att.endLine}"`);
+    }
+    attrs.push(`sha256="${escapeXmlAttr(att.sha256)}"`);
+    parts.push(`<durio-attachment ${attrs.join(' ')}>\n${att.content}\n</durio-attachment>`);
   }
   parts.push(cmd.input);
   return parts.join('\n\n');
@@ -504,13 +541,43 @@ class FollowUpController {
     return this.inFlight !== null || this.pending.length > 0;
   }
 
-  /** 收到 pauseRun 时立即把尚未采纳的 `inFlight` 撤回 Gateway 队首并清空 SDK 队列，确保暂停优先于追问。 */
-  holdForPause() {
-    if (this.inFlight !== null) {
-      this.session?.clearQueue?.();
-      this.pending.unshift(this.inFlight);
-      this.inFlight = null;
+  /**
+   * 收到有效 `pauseRun` 时尝试把尚未被 `agent-loop` 取出的 `inFlight` 撤回 Gateway 队首并清空 SDK 队列。
+   * 针对 Pi SDK 1.4.0（`agent-loop.js:197` / `agent-session.js:1944`）：
+   * 若 `getFollowUpMessages()` 已把条目从 `agent.followUpQueue` 弹出（`hasQueuedMessages() === false`）或
+   * `clearQueue()` 未返回任何 followUp，则绝不撤回 `inFlight`，确保紧随其后的 `message_start` 正常发
+   * `followUpAdopted` 且 `prepareRequest` 在暂停边界停驻（零丢 ACK、零重发）。
+   */
+  holdForPause(): boolean {
+    if (this.inFlight === null) return false;
+    const agent = this.session?.agent as { hasQueuedMessages?: () => boolean } | undefined;
+    if (typeof agent?.hasQueuedMessages === 'function' && !agent.hasQueuedMessages()) {
+      return false;
     }
+    const cleared = this.session?.clearQueue?.();
+    if (cleared !== undefined && (!Array.isArray(cleared.followUp) || cleared.followUp.length === 0)) {
+      return false;
+    }
+    this.pending.unshift(this.inFlight);
+    this.inFlight = null;
+    return true;
+  }
+
+  /**
+   * 当 `pauseRun` 在 `finishTurn` 返回后、`getFollowUpMessages()` 之前命中并撤回 `inFlight` 时，
+   * `agent-loop` 会提前结束当前 `session.prompt()`；恢复后经此入口取出队首继续驱动同一 `AgentSession`，
+   * 避免 Run 误以 `followUpUnconsumed` 结束。
+   */
+  takeNextForPrompt(): string | undefined {
+    if (this.ended || !this.session || !this.initialPromptEnded || this.inFlight !== null) return undefined;
+    if (this.pending.length === 0) return undefined;
+    if (typeof this.session.followUp !== 'function') {
+      this.flushUnsupported('当前 Provider 会话不支持运行中追问');
+      return undefined;
+    }
+    const next = this.pending.shift()!;
+    this.inFlight = next;
+    return composeFollowUpPrompt(next);
   }
 
   /** 在 `finishTurn` 边界（无未完工具调用、未暂停、未中止时）串行向 Pi SDK 投递最多一条追问。 */
@@ -615,7 +682,7 @@ function installPrepareRequestHook(
     if (decision.kind === 'aborted') throw new Error('aborted');
     const acked = await followUps.waitAdoptedAck(signal);
     if (!acked) throw new Error('aborted');
-    const note = pauseCtrl.takeReplanNote();
+    const note = pauseCtrl.takeReplanNoteForRequest();
     if (note) {
       session.sessionManager.appendMessage({
         role: 'user',
@@ -636,9 +703,10 @@ function installBeforeToolCallHook(session: AgentSession, pauseCtrl: RunPauseCon
     if (decision.kind === 'aborted') {
       return { block: true, reason: 'Operation aborted', terminate: true };
     }
-    if (decision.replanNote) {
-      pauseCtrl.clearReplanNote();
-      return { block: true, reason: decision.replanNote };
+    const replan = decision.replanNote ?? pauseCtrl.replanNoteForToolCall();
+    if (replan) {
+      pauseCtrl.markReplanBlockedTool();
+      return { block: true, reason: replan };
     }
     return previousBeforeToolCall ? previousBeforeToolCall(context, signal) : undefined;
   };
@@ -671,6 +739,7 @@ async function drainNextFollowUpOrPause(
 function installFinishTurnHook(session: AgentSession, pauseCtrl: RunPauseController, followUps: FollowUpController) {
   const previousFinishTurn = session.agent.finishTurn;
   session.agent.finishTurn = async (turn, signal) => {
+    pauseCtrl.clearToolBatchReplanNote();
     const rawPrev = previousFinishTurn ? await previousFinishTurn(turn, signal) : undefined;
     const prevDecision = rawPrev ?? undefined;
     if (prevDecision?.action === 'end') return prevDecision;
@@ -738,8 +807,9 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
     stream: events,
     abort,
     pause: (pauseId, epoch) => {
-      pauseCtrl.pause(pauseId, epoch);
-      followUps.holdForPause();
+      if (pauseCtrl.pause(pauseId, epoch)) {
+        followUps.holdForPause();
+      }
     },
     resume: (pauseId, nextEpoch, replanNote) => pauseCtrl.resume(pauseId, nextEpoch, replanNote),
     followUp: (fu) => followUps.enqueue(fu),
@@ -783,7 +853,23 @@ async function runPi(state: PiRunsState, command: StartRun, send: SendEvent) {
       return;
     }
     await session.prompt(command.input);
-    const outcome = outcomeOf(session, streamed);
+    let abortedAtBoundary = false;
+    while (!aborted && followUps.hasPending() && outcomeOf(session, streamed).kind === 'completed') {
+      if (pauseCtrl.isPauseRequested()) {
+        const decision = await pauseCtrl.waitAtBoundary();
+        if (decision.kind === 'aborted' || aborted) {
+          abortedAtBoundary = true;
+          break;
+        }
+        continue;
+      }
+      const nextPrompt = followUps.takeNextForPrompt();
+      if (!nextPrompt) break;
+      await session.prompt(nextPrompt);
+    }
+    const outcome = abortedAtBoundary
+      ? { kind: 'aborted' as const, partialText: streamed }
+      : outcomeOf(session, streamed);
     const unconsumedReason =
       outcome.kind === 'aborted'
         ? 'Run 已中止，未采纳剩余追问'

@@ -42,14 +42,18 @@ pub(super) struct PauseGate {
     pub(super) epoch: u64,
     /// Gateway 已回发匹配 `(pause_id, epoch)` 的 `RunEvent::PausedAtBoundary`。
     pub(super) boundary_confirmed: bool,
-    /// `watch_pause` 正在执行批次结算与释锁转换（防止重复结算）。
+    /// `watch_pause` 正在执行批次结算与释锁转换（防止重复结算与并发继续竞争）。
     pub(super) settling: bool,
     /// 边界结算转换已完成（已提交 `Paused`）。
     pub(super) settled: bool,
     /// 本次暂停是否已释放裸 `WriteLease`。
     pub(super) lease_released: bool,
+    /// 开放批次在暂停边界结算失败并留驻 `WriteState::SettleFailed`：继续前必须成功重结，绝不因槽忙跳过。
+    pub(super) settle_failed: bool,
     /// 未释放时的保留原因（内存回落，供满盘写库失败时仍诚实呈现）。
     pub(super) lease_hold_reason: Option<String>,
+    /// 每次审批撤销／规则删除在派发锁内递增：使任何在途待恢复请求在提交临界区失效，消除锁间竞态窗口。
+    pub(super) revocation_gen: u64,
 }
 
 /// ToolCall 停在可继续边界期间（等审批、等继续、结果等交还）持有；丢弃即离开边界。
@@ -119,20 +123,35 @@ struct BoundaryContext {
 /// 同步准备继续时从派发锁内取出的状态。
 enum ResumePlan {
     Immediate {
+        workspace_id: String,
         epoch: u64,
+        revocation_gen: u64,
+        planned_settled: bool,
         scope: crate::write_lease::WriteScope,
         recycled_slot: bool,
         snapshot: Option<PauseDiskSnapshot>,
     },
     NeedLease {
+        workspace_id: String,
         epoch: u64,
+        revocation_gen: u64,
         scope: crate::write_lease::WriteScope,
         recycled_slot: bool,
         snapshot: Option<PauseDiskSnapshot>,
     },
+    Settling,
     AlreadyResuming,
     AlreadyEnded,
     Stopped(String),
+}
+
+/// 暂停边界结算结果：持有待释放的裸 `WriteLease` 直到 `mark_paused_with_lease` 与 `gate` 状态原子落定后再释放。
+struct PauseSettleOutcome {
+    lease_to_release: Option<WriteLease>,
+    lease_released_at: Option<i64>,
+    lease_hold_reason: Option<String>,
+    snapshot: PauseDiskSnapshot,
+    settle_failed: bool,
 }
 
 impl RunManager {
@@ -235,9 +254,7 @@ impl RunManager {
         let pause_id = store
             .begin_pause_with_epoch(run_id, epoch, receipt)
             .map_err(|e| {
-                store
-                    .storage_full()
-                    .observe_sqlite_error(None, &e, "暂停记录写入失败");
+                store.observe_sqlite_error(&e, "暂停记录写入失败");
                 format!("暂停没能记下，未生效：{e}")
             })?;
         unpoisoned(&self.gate.pauses).insert(
@@ -249,7 +266,9 @@ impl RunManager {
                 settling: false,
                 settled: false,
                 lease_released: false,
+                settle_failed: false,
                 lease_hold_reason: None,
+                revocation_gen: 0,
             },
         );
         self.relay.freeze_pause_retries(run_id, epoch);
@@ -325,46 +344,72 @@ impl RunManager {
     ) -> Result<RunControlOutcome, String> {
         match self.plan_resume(run_id, pause_id) {
             ResumePlan::Stopped(why) => Ok(rebuild(&why)),
+            ResumePlan::Settling => Ok(RunControlOutcome::Refused {
+                detail: "暂停正在结算改动批次与写入归属，请待暂停确认到达边界后再继续".into(),
+            }),
             ResumePlan::AlreadyEnded | ResumePlan::AlreadyResuming => {
                 Ok(RunControlOutcome::Repeated)
             }
             ResumePlan::Immediate {
+                workspace_id,
                 epoch,
+                revocation_gen,
+                planned_settled,
                 scope,
                 recycled_slot,
                 snapshot,
             } => {
                 if !self.claim_or_enqueue_resume_slot(
                     run_id,
+                    &workspace_id,
                     pause_id,
                     epoch,
+                    revocation_gen,
                     scope,
                     false,
                     recycled_slot,
                 )? {
                     return Ok(RunControlOutcome::Applied);
                 }
-                let res = self.finish_immediate_resume(run_id, pause_id, epoch, snapshot);
+                let res = self.finish_immediate_resume(
+                    run_id,
+                    pause_id,
+                    epoch,
+                    revocation_gen,
+                    planned_settled,
+                    snapshot,
+                );
                 self.release_resume_slot_flag(run_id);
                 res
             }
             ResumePlan::NeedLease {
+                workspace_id,
                 epoch,
+                revocation_gen,
                 scope,
                 recycled_slot,
                 snapshot,
             } => {
                 if !self.claim_or_enqueue_resume_slot(
                     run_id,
+                    &workspace_id,
                     pause_id,
                     epoch,
+                    revocation_gen,
                     scope.clone(),
                     true,
                     recycled_slot,
                 )? {
                     return Ok(RunControlOutcome::Applied);
                 }
-                let res = self.resume_with_reservation(run_id, pause_id, epoch, scope, snapshot);
+                let res = self.resume_with_reservation(
+                    run_id,
+                    pause_id,
+                    epoch,
+                    revocation_gen,
+                    scope,
+                    snapshot,
+                );
                 if !matches!(res, Ok(RunControlOutcome::Applied))
                     || !unpoisoned(&self.live)
                         .get(run_id)
@@ -382,21 +427,35 @@ impl RunManager {
         run_id: &str,
         pause_id: &str,
         epoch: u64,
+        revocation_gen: u64,
+        expected_settled: bool,
         snapshot: Option<PauseDiskSnapshot>,
     ) -> Result<RunControlOutcome, String> {
         if let Err(detail) = self.retry_failed_settle_if_any(run_id) {
             return Ok(RunControlOutcome::Refused { detail });
         }
         let drift = self.revalidate_drift_and_approvals(run_id, snapshot.as_ref());
-        self.commit_resume(run_id, pause_id, epoch, None, None, drift)
+        self.commit_resume(
+            run_id,
+            pause_id,
+            epoch,
+            revocation_gen,
+            Some(expected_settled),
+            None,
+            None,
+            drift,
+        )
     }
 
     /// 在 `self.queue` 协调锁内竞争并发槽位：若槽位已回收且当前并发已满，挂入优先恢复队列并返回 `false`。
+    #[allow(clippy::too_many_arguments)]
     fn claim_or_enqueue_resume_slot(
         &self,
         run_id: &str,
+        workspace_id: &str,
         pause_id: &str,
         epoch: u64,
+        revocation_gen: u64,
         scope: crate::write_lease::WriteScope,
         needs_lease: bool,
         recycled_slot: bool,
@@ -414,8 +473,10 @@ impl RunManager {
         if recycled_slot && active >= cap {
             qs.pending_resumes.push(super::queue::PendingResume {
                 run_id: run_id.to_owned(),
+                workspace_id: workspace_id.to_owned(),
                 pause_id: pause_id.to_owned(),
                 epoch,
+                revocation_gen,
                 scope,
                 needs_lease,
             });
@@ -453,9 +514,23 @@ impl RunManager {
             .get(&run_id)
             .and_then(|r| r.pause_snapshot.clone());
         let outcome = if pending.needs_lease {
-            self.resume_with_reservation(&run_id, &pause_id, pending.epoch, pending.scope, snapshot)
+            self.resume_with_reservation(
+                &run_id,
+                &pause_id,
+                pending.epoch,
+                pending.revocation_gen,
+                pending.scope,
+                snapshot,
+            )
         } else {
-            self.finish_immediate_resume(&run_id, &pause_id, pending.epoch, snapshot)
+            self.finish_immediate_resume(
+                &run_id,
+                &pause_id,
+                pending.epoch,
+                pending.revocation_gen,
+                true,
+                snapshot,
+            )
         };
         let has_reservation = unpoisoned(&self.live)
             .get(&run_id)
@@ -493,6 +568,9 @@ impl RunManager {
             let Some(gate) = pauses.get(run_id).filter(|g| g.pause_id == pause_id) else {
                 return ResumePlan::AlreadyEnded;
             };
+            if gate.settling {
+                return ResumePlan::Settling;
+            }
             let live = unpoisoned(&self.live);
             let Some(run) = live.get(run_id) else {
                 return ResumePlan::Stopped("Run 已结束".into());
@@ -505,18 +583,24 @@ impl RunManager {
                 return ResumePlan::AlreadyResuming;
             }
             let epoch = gate.epoch;
+            let revocation_gen = gate.revocation_gen;
             let snapshot = run.pause_snapshot.clone();
             let recycled_slot = gate.settled && gate.lease_hold_reason.is_none();
             if gate.settled && gate.lease_released {
                 ResumePlan::NeedLease {
+                    workspace_id: run.workspace_id.clone(),
                     epoch,
+                    revocation_gen,
                     scope: run.write_scope.clone(),
                     recycled_slot,
                     snapshot,
                 }
             } else {
                 ResumePlan::Immediate {
+                    workspace_id: run.workspace_id.clone(),
                     epoch,
+                    revocation_gen,
+                    planned_settled: gate.settled,
                     scope: run.write_scope.clone(),
                     recycled_slot,
                     snapshot,
@@ -527,10 +611,19 @@ impl RunManager {
 
     /// 尝试重结此前留在 `WriteState::SettleFailed` 的批次；仍失败时拒绝继续并保持持锁。
     fn retry_failed_settle_if_any(&self, run_id: &str) -> Result<(), String> {
+        let must_retry = unpoisoned(&self.gate.pauses)
+            .get(run_id)
+            .is_some_and(|g| g.settle_failed);
         let Some(slot) = unpoisoned(&self.live).get(run_id).map(|r| r.write.clone()) else {
             return Ok(());
         };
         let Ok(mut guard) = slot.try_lock() else {
+            if must_retry {
+                return Err(
+                    "继续前的核对未通过：写入槽位正被占用，无法重结上一改动批次；写入归属继续保留，暂停保持"
+                        .into(),
+                );
+            }
             return Ok(());
         };
         let (batch_id, redactor) = match &*guard {
@@ -552,6 +645,9 @@ impl RunManager {
                 {
                     *guard = WriteState::Bare(bare);
                 }
+                if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id) {
+                    gate.settle_failed = false;
+                }
                 Ok(())
             }
             Err(err) => Err(format!(
@@ -567,6 +663,7 @@ impl RunManager {
         run_id: &str,
         pause_id: &str,
         epoch: u64,
+        revocation_gen: u64,
         scope: crate::write_lease::WriteScope,
         snapshot: Option<PauseDiskSnapshot>,
     ) -> Result<RunControlOutcome, String> {
@@ -577,16 +674,28 @@ impl RunManager {
         match self.writes.reserve(scope, key) {
             ReserveOutcome::Granted(lease) => {
                 let drift = self.revalidate_drift_and_approvals(run_id, snapshot.as_ref());
-                self.commit_resume(run_id, pause_id, epoch, Some(lease), None, drift)
+                self.commit_resume(
+                    run_id,
+                    pause_id,
+                    epoch,
+                    revocation_gen,
+                    None,
+                    Some(lease),
+                    None,
+                    drift,
+                )
             }
             ReserveOutcome::Queued { handle, wait } => {
                 let installed = self.gate.locked(|| {
                     if self.not_running(run_id).is_some() {
                         return false;
                     }
-                    let valid = unpoisoned(&self.gate.pauses)
-                        .get(run_id)
-                        .is_some_and(|g| g.pause_id == pause_id && g.epoch == epoch);
+                    let valid = unpoisoned(&self.gate.pauses).get(run_id).is_some_and(|g| {
+                        g.pause_id == pause_id
+                            && g.epoch == epoch
+                            && !g.settling
+                            && g.revocation_gen == revocation_gen
+                    });
                     if !valid {
                         return false;
                     }
@@ -601,14 +710,23 @@ impl RunManager {
                     handle.cancel();
                     return Ok(match self.not_running(run_id) {
                         Some(why) => rebuild(&why),
-                        None => RunControlOutcome::Repeated,
+                        None => RunControlOutcome::Refused {
+                            detail: "恢复预约已因撤权或状态变更取消，暂停保持".into(),
+                        },
                     });
                 }
                 let manager = self.clone();
                 let (run_id_owned, pause_id_owned) = (run_id.to_owned(), pause_id.to_owned());
                 let task = self.runtime.spawn(async move {
                     manager
-                        .complete_queued_resume(run_id_owned, pause_id_owned, epoch, handle, wait)
+                        .complete_queued_resume(
+                            run_id_owned,
+                            pause_id_owned,
+                            epoch,
+                            revocation_gen,
+                            handle,
+                            wait,
+                        )
                         .await;
                 });
                 self.keep_work("Run 恢复排队等待写入归属", task, true);
@@ -623,6 +741,7 @@ impl RunManager {
         run_id: String,
         pause_id: String,
         epoch: u64,
+        revocation_gen: u64,
         handle: ReservationHandle,
         wait: ReservedLease,
     ) {
@@ -656,17 +775,30 @@ impl RunManager {
             .get(&run_id)
             .and_then(|run| run.pause_snapshot.clone());
         let drift = self.revalidate_drift_and_approvals(&run_id, snapshot.as_ref());
-        match self.commit_resume(&run_id, &pause_id, epoch, Some(lease), Some(&handle), drift) {
-            Ok(RunControlOutcome::Applied) => {}
+        match self.commit_resume(
+            &run_id,
+            &pause_id,
+            epoch,
+            revocation_gen,
+            None,
+            Some(lease),
+            Some(&handle),
+            drift,
+        ) {
+            Ok(RunControlOutcome::Applied) => {
+                self.release_resume_slot_flag(&run_id);
+            }
             Ok(other) => {
+                // 任意非 Applied 结局均立即释放 reservation，避免 run.resume_reservation 永久卡死（票 172）。
+                self.clear_reservation_if_same(&run_id, &handle);
                 self.log_control(&run_id, RunControlKind::Resume, Some(&pause_id), &other);
             }
             Err(err) => {
+                self.clear_reservation_if_same(&run_id, &handle);
                 let refused = RunControlOutcome::Refused { detail: err };
                 self.log_control(&run_id, RunControlKind::Resume, Some(&pause_id), &refused);
             }
         }
-        self.release_resume_slot_flag(&run_id);
         self.wake_tools();
         self.changed(&run_id);
         self.wake_queue_scheduler();
@@ -715,8 +847,24 @@ impl RunManager {
         }
         let detail = "暂停期间磁盘文件已变化，旧批准已失效，需重新核对并审批";
         for approval_id in &to_invalidate {
-            if let Ok(mut store) = self.store() {
-                let _ = store.invalidate_approval_for_disk_change(approval_id, detail);
+            match self.store() {
+                Ok(mut store) => {
+                    if let Err(e) = store.invalidate_approval_for_disk_change(approval_id, detail) {
+                        store.observe_sqlite_error(&e, "暂停恢复期使旧批准失效写入失败");
+                        let problem =
+                            format!("暂停恢复期使旧批准 {approval_id} 失效未能写入核心库：{e}");
+                        eprintln!("[durio] {problem}");
+                        self.completion.record_problem(problem.clone());
+                        self.record_gap(run_id, &problem);
+                    }
+                }
+                Err(lock_err) => {
+                    let problem =
+                        format!("暂停恢复期无法锁定核心库使旧批准 {approval_id} 失效：{lock_err}");
+                    eprintln!("[durio] {problem}");
+                    self.completion.record_problem(problem.clone());
+                    self.record_gap(run_id, &problem);
+                }
             }
             let key = super::source_key(&durio_protocol::app::AccessSource::Approval {
                 approval_id: approval_id.clone(),
@@ -736,13 +884,16 @@ impl RunManager {
             .collect()
     }
 
-    /// 在派发锁内原子提交继续：校验未停止／未取消预约／暂停仍匹配，安装裸 `WriteLease`，提交 `resume_pause`，
-    /// 推进 `dispatch_epoch` 与 Relay 代次，标记受磁盘变化影响的旧工具，然后发送 `HostFrame::ResumeRun`。
+    /// 在派发锁内原子提交继续：校验未停止／未取消预约／暂停仍匹配且未处于结算中，预锁定写入槽以防静默丢租约，
+    /// 提交 `resume_pause`，推进 `dispatch_epoch` 与 Relay 代次，标记受磁盘变化影响的旧工具，然后发送 `HostFrame::ResumeRun`。
+    #[allow(clippy::too_many_arguments)]
     fn commit_resume(
         &self,
         run_id: &str,
         pause_id: &str,
         epoch: u64,
+        revocation_gen: u64,
+        expected_settled_if_immediate: Option<bool>,
         lease: Option<WriteLease>,
         reservation: Option<&ReservationHandle>,
         drift: PauseDiskDrift,
@@ -750,16 +901,51 @@ impl RunManager {
         let replan_note = drift.replan_note();
         let next_epoch = {
             let mut tools = unpoisoned(&self.gate.tools);
-            if let Some(early) = self.validate_resume_commit(run_id, pause_id, epoch, reservation) {
+            if let Some(early) = self.validate_resume_commit(
+                run_id,
+                pause_id,
+                epoch,
+                revocation_gen,
+                expected_settled_if_immediate,
+                lease.is_some(),
+                reservation,
+            ) {
                 drop(lease);
                 return Ok(early);
             }
+            // 若本次恢复携带新获得的裸 WriteLease，须在提交数据库前先锁定写入槽，避免提交后槽忙而静默丢租约（票 172）。
+            let write_slot = lease
+                .as_ref()
+                .and_then(|_| unpoisoned(&self.live).get(run_id).map(|r| r.write.clone()));
+            let mut write_guard = match (&lease, &write_slot) {
+                (Some(_), Some(slot)) => match slot.try_lock() {
+                    Ok(guard) => Some(guard),
+                    Err(_) => {
+                        drop(lease);
+                        return Ok(RunControlOutcome::Refused {
+                            detail:
+                                "写入槽位正被占用，未能安装恢复后的写入归属；暂停保持，请稍后重试"
+                                    .into(),
+                        });
+                    }
+                },
+                (Some(_), None) => {
+                    drop(lease);
+                    return Ok(rebuild("Run 已结束"));
+                }
+                (None, _) => None,
+            };
             if !self.persist_resume_pause(pause_id)? {
+                drop(write_guard);
                 drop(lease);
                 return Ok(RunControlOutcome::Repeated);
             }
             let next_epoch = epoch + 1;
-            self.install_resumed_live_state(run_id, next_epoch, lease);
+            if let (Some(bare), Some(guard)) = (lease, write_guard.as_mut()) {
+                **guard = WriteState::Bare(bare);
+            }
+            drop(write_guard);
+            self.install_resumed_live_state(run_id, next_epoch);
             if let Some(note) = &replan_note {
                 mark_pre_pause_tools_drifted(&mut tools, run_id, note);
             }
@@ -771,11 +957,15 @@ impl RunManager {
         Ok(RunControlOutcome::Applied)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn validate_resume_commit(
         &self,
         run_id: &str,
         pause_id: &str,
         epoch: u64,
+        revocation_gen: u64,
+        expected_settled_if_immediate: Option<bool>,
+        has_lease: bool,
         reservation: Option<&ReservationHandle>,
     ) -> Option<RunControlOutcome> {
         if reservation.is_some_and(ReservationHandle::is_cancelled) {
@@ -786,23 +976,51 @@ impl RunManager {
         if let Some(why) = self.not_running(run_id) {
             return Some(rebuild(&why));
         }
-        let still_same = unpoisoned(&self.gate.pauses)
+        let pauses = unpoisoned(&self.gate.pauses);
+        let Some(gate) = pauses
             .get(run_id)
-            .is_some_and(|g| g.pause_id == pause_id && g.epoch == epoch);
-        (!still_same).then_some(RunControlOutcome::Repeated)
+            .filter(|g| g.pause_id == pause_id && g.epoch == epoch)
+        else {
+            return Some(RunControlOutcome::Repeated);
+        };
+        if gate.revocation_gen != revocation_gen {
+            return Some(RunControlOutcome::Refused {
+                detail: "恢复请求已因审批撤销或规则删除取消，暂停保持".into(),
+            });
+        }
+        if gate.settling {
+            return Some(RunControlOutcome::Refused {
+                detail: "暂停正在结算改动批次与写入归属，请待暂停确认到达边界后再继续".into(),
+            });
+        }
+        if !has_lease {
+            if gate.lease_released {
+                return Some(RunControlOutcome::Refused {
+                    detail:
+                        "暂停已释放写入归属，请重新点击继续以重新排队获取写入归属并核对磁盘变化"
+                            .into(),
+                });
+            }
+            if let Some(expected) = expected_settled_if_immediate
+                && gate.settled != expected
+            {
+                return Some(RunControlOutcome::Refused {
+                    detail: "暂停边界状态刚刚更新，请重新点击继续以完成核对".into(),
+                });
+            }
+        }
+        None
     }
 
     fn persist_resume_pause(&self, pause_id: &str) -> Result<bool, String> {
-        self.store()?.resume_pause(pause_id).map_err(|e| {
-            if let Ok(s) = self.store() {
-                s.storage_full()
-                    .observe_sqlite_error(None, &e, "继续记录写入失败");
-            }
+        let mut store = self.store()?;
+        store.resume_pause(pause_id).map_err(|e| {
+            store.observe_sqlite_error(&e, "继续记录写入失败");
             format!("继续没能记下，未生效：{e}")
         })
     }
 
-    fn install_resumed_live_state(&self, run_id: &str, next_epoch: u64, lease: Option<WriteLease>) {
+    fn install_resumed_live_state(&self, run_id: &str, next_epoch: u64) {
         let mut live = unpoisoned(&self.live);
         let Some(run) = live.get_mut(run_id) else {
             return;
@@ -810,11 +1028,6 @@ impl RunManager {
         run.dispatch_epoch = next_epoch;
         run.resume_reservation = None;
         run.pause_snapshot = None;
-        if let Some(bare) = lease
-            && let Ok(mut slot) = run.write.try_lock()
-        {
-            *slot = WriteState::Bare(bare);
-        }
     }
 
     /// 继续前的核对：原执行仍在（否则需要重建），无全局满盘门禁、隔离与工具链此刻可用、Workspace 目录仍是登记的那一个（否则暂停保持）。
@@ -953,8 +1166,9 @@ impl RunManager {
         self.watch_pause(run_id.to_owned(), pause_id.to_owned(), epoch)
     }
 
-    /// 一次边界与原子释放判定：到达边界后执行「核实无活跃写入者 → 封存结算开放批次（失败持锁）→ 释放裸租约」；
-    /// 在释放 `WriteSlot` 槽锁之后再提交 `Paused` 记录，确保紧随其后的 `resume_run` 不与槽锁竞争。返回是否不必再等。
+    /// 一次边界与原子释放判定：到达边界后执行「核实无活跃写入者 → 封存结算开放批次（失败持锁）→ 持久化 `Paused`
+    /// → 原子更新 `gate` 与 `pause_snapshot` → 最后释放裸 `WriteLease`」。
+    /// 若 `mark_paused_with_lease` 写库失败，裸租约放回 `WriteState::Bare` 绝不释放，消除释放后未落库与绕过重验窗口。
     async fn try_settle_pause(&self, run_id: &str, pause_id: &str, epoch: u64) -> bool {
         let Some(ctx) = self.enter_pause_settlement(run_id, pause_id, epoch) else {
             return !self.is_pause_still_waiting(run_id, pause_id, epoch);
@@ -962,14 +1176,16 @@ impl RunManager {
         let Ok(mut guard) = ctx.write.try_lock() else {
             // 有写入准备步骤停在未保存缓冲或基线门禁并持有写入槽锁：绝不阻塞互锁，如实保留写入归属并落原因。
             let snap = self.capture_pause_snapshot(run_id, &ctx.workspace_root);
-            self.finish_pause_record(
-                run_id,
-                pause_id,
-                epoch,
-                None,
-                Some("仍有写入准备步骤停在未保存缓冲或基线门禁，写入归属暂不释放".into()),
-                Some(snap),
-            );
+            let outcome = PauseSettleOutcome {
+                lease_to_release: None,
+                lease_released_at: None,
+                lease_hold_reason: Some(
+                    "仍有写入准备步骤停在未保存缓冲或基线门禁，写入归属暂不释放".into(),
+                ),
+                snapshot: snap,
+                settle_failed: false,
+            };
+            self.finish_pause_record(run_id, pause_id, epoch, outcome, None);
             return true;
         };
         if !self.is_pause_current(run_id, pause_id, epoch) {
@@ -978,16 +1194,19 @@ impl RunManager {
         let outcome = self
             .settle_slot_for_pause(run_id, pause_id, epoch, &ctx, &mut guard)
             .await;
-        drop(guard);
-        if let Some((lease_released_at, lease_hold_reason, snap)) = outcome {
-            self.finish_pause_record(
-                run_id,
-                pause_id,
-                epoch,
-                lease_released_at,
-                lease_hold_reason,
-                Some(snap),
-            );
+        if let Some(outcome) = outcome {
+            self.finish_pause_record(run_id, pause_id, epoch, outcome, Some(guard));
+        } else {
+            drop(guard);
+            // 暂停在结算期间已被停止／结束时确保清理 settling。
+            self.gate.locked(|| {
+                if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
+                    && gate.pause_id == pause_id
+                    && gate.epoch == epoch
+                {
+                    gate.settling = false;
+                }
+            });
         }
         true
     }
@@ -1076,9 +1295,9 @@ impl RunManager {
             .unwrap_or(false)
     }
 
-    /// 持有 `WriteSlot` 锁期间：封存结算开放批次（失败则留 `SettleFailed` 持锁），成功且无其他占用则释放裸租约；
+    /// 持有 `WriteSlot` 锁期间：封存结算开放批次（失败则留 `SettleFailed` 持锁），成功且无其他占用则交出裸租约
+    /// 由 `finish_pause_record` 在落盘与原子状态切换完成后释放；
     /// 本 Run 从未取得写入归属（`WriteState::None`）时不伪造 `lease_released_at` 或 `lease_hold_reason`。
-    /// 返回需要在释放槽锁后提交给 `finish_pause_record` 的结果；暂停已在结算期间结束时返回 None。
     async fn settle_slot_for_pause(
         &self,
         run_id: &str,
@@ -1086,12 +1305,18 @@ impl RunManager {
         epoch: u64,
         ctx: &BoundaryContext,
         slot: &mut WriteState,
-    ) -> Option<(Option<i64>, Option<String>, PauseDiskSnapshot)> {
+    ) -> Option<PauseSettleOutcome> {
         if matches!(&*slot, WriteState::Open(_) | WriteState::Bare(_))
             && let Some(reason) = self.external_pause_hold_reason(run_id, &ctx.scope)
         {
             let snap = self.capture_pause_snapshot(run_id, &ctx.workspace_root);
-            return Some((None, Some(reason), snap));
+            return Some(PauseSettleOutcome {
+                lease_to_release: None,
+                lease_released_at: None,
+                lease_hold_reason: Some(reason),
+                snapshot: snap,
+                settle_failed: false,
+            });
         }
         let state = std::mem::replace(slot, WriteState::None);
         match state {
@@ -1105,16 +1330,24 @@ impl RunManager {
                     return None;
                 }
                 let snap = self.capture_pause_snapshot(run_id, &ctx.workspace_root);
-                drop(lease);
-                Some((Some(now_millis()), None, snap))
+                Some(PauseSettleOutcome {
+                    lease_to_release: Some(lease),
+                    lease_released_at: Some(now_millis()),
+                    lease_hold_reason: None,
+                    snapshot: snap,
+                    settle_failed: false,
+                })
             }
-            WriteState::None => self.is_pause_current(run_id, pause_id, epoch).then(|| {
-                (
-                    None,
-                    None,
-                    self.capture_pause_snapshot(run_id, &ctx.workspace_root),
-                )
-            }),
+            WriteState::None => {
+                self.is_pause_current(run_id, pause_id, epoch)
+                    .then(|| PauseSettleOutcome {
+                        lease_to_release: None,
+                        lease_released_at: None,
+                        lease_hold_reason: None,
+                        snapshot: self.capture_pause_snapshot(run_id, &ctx.workspace_root),
+                        settle_failed: false,
+                    })
+            }
             WriteState::SettleFailed {
                 lease,
                 batch_id,
@@ -1126,13 +1359,14 @@ impl RunManager {
                     batch_id,
                     detail,
                 };
-                self.is_pause_current(run_id, pause_id, epoch).then(|| {
-                    (
-                        None,
-                        Some(reason),
-                        self.capture_pause_snapshot(run_id, &ctx.workspace_root),
-                    )
-                })
+                self.is_pause_current(run_id, pause_id, epoch)
+                    .then(|| PauseSettleOutcome {
+                        lease_to_release: None,
+                        lease_released_at: None,
+                        lease_hold_reason: Some(reason),
+                        snapshot: self.capture_pause_snapshot(run_id, &ctx.workspace_root),
+                        settle_failed: true,
+                    })
             }
         }
     }
@@ -1145,14 +1379,24 @@ impl RunManager {
         ctx: &BoundaryContext,
         mut held: super::HeldBatch,
         slot: &mut WriteState,
-    ) -> Option<(Option<i64>, Option<String>, PauseDiskSnapshot)> {
+    ) -> Option<PauseSettleOutcome> {
         let Some(settle) = held.0.take() else {
-            return Some((
-                None,
-                None,
-                self.capture_pause_snapshot(run_id, &ctx.workspace_root),
-            ));
+            return Some(PauseSettleOutcome {
+                lease_to_release: None,
+                lease_released_at: None,
+                lease_hold_reason: None,
+                snapshot: self.capture_pause_snapshot(run_id, &ctx.workspace_root),
+                settle_failed: false,
+            });
         };
+        #[cfg(test)]
+        {
+            let seam = unpoisoned(&self.pause_settle_in_flight).take();
+            if let Some((entered, release)) = seam {
+                let _ = entered.send(());
+                let _ = release.await;
+            }
+        }
         let (store, blobs, batch_id, secrets) = (
             settle.store.clone(),
             settle.blobs.clone(),
@@ -1186,13 +1430,14 @@ impl RunManager {
                     batch_id: settle.batch_id,
                     detail: err.detail.clone(),
                 };
-                self.is_pause_current(run_id, pause_id, epoch).then(|| {
-                    (
-                        None,
-                        Some(format!("批次结算失败（{}）", err.detail)),
-                        self.capture_pause_snapshot(run_id, &ctx.workspace_root),
-                    )
-                })
+                self.is_pause_current(run_id, pause_id, epoch)
+                    .then(|| PauseSettleOutcome {
+                        lease_to_release: None,
+                        lease_released_at: None,
+                        lease_hold_reason: Some(format!("批次结算失败（{}）", err.detail)),
+                        snapshot: self.capture_pause_snapshot(run_id, &ctx.workspace_root),
+                        settle_failed: true,
+                    })
             }
         }
     }
@@ -1205,7 +1450,7 @@ impl RunManager {
         ctx: &BoundaryContext,
         lease: WriteLease,
         slot: &mut WriteState,
-    ) -> Option<(Option<i64>, Option<String>, PauseDiskSnapshot)> {
+    ) -> Option<PauseSettleOutcome> {
         if !self.is_pause_current(run_id, pause_id, epoch) {
             *slot = WriteState::Bare(lease);
             return None;
@@ -1213,11 +1458,22 @@ impl RunManager {
         if let Some(reason) = self.external_pause_hold_reason(run_id, &ctx.scope) {
             *slot = WriteState::Bare(lease);
             let snap = self.capture_pause_snapshot(run_id, &ctx.workspace_root);
-            return Some((None, Some(reason), snap));
+            return Some(PauseSettleOutcome {
+                lease_to_release: None,
+                lease_released_at: None,
+                lease_hold_reason: Some(reason),
+                snapshot: snap,
+                settle_failed: false,
+            });
         }
         let snap = self.capture_pause_snapshot(run_id, &ctx.workspace_root);
-        drop(lease);
-        Some((Some(now_millis()), None, snap))
+        Some(PauseSettleOutcome {
+            lease_to_release: Some(lease),
+            lease_released_at: Some(now_millis()),
+            lease_hold_reason: None,
+            snapshot: snap,
+            settle_failed: false,
+        })
     }
 
     fn capture_pause_snapshot(
@@ -1236,22 +1492,133 @@ impl RunManager {
         snapshot::capture(workspace_root, approvals)
     }
 
+    /// 暂停到达边界时尚停在未保存缓冲／基线门禁的未封存写入，在随后回滚并交出 `WriteLease` 后，
+    /// 同步补记暂停的 `lease_released_at`、更新 `gate.lease_released = true` 并回收并发槽位（票 172）。
+    pub(super) fn refresh_pause_lease_after_unsealed_rollback(&self, run_id: &str) {
+        let claim = self.gate.locked(|| {
+            if self.not_running(run_id).is_some() {
+                return None;
+            }
+            let mut pauses = unpoisoned(&self.gate.pauses);
+            let gate = pauses.get_mut(run_id)?;
+            if !gate.settled || gate.settling || gate.lease_released || gate.settle_failed {
+                return None;
+            }
+            let live = unpoisoned(&self.live);
+            let run = live.get(run_id)?;
+            gate.settling = true;
+            Some((
+                gate.pause_id.clone(),
+                gate.epoch,
+                run.write.clone(),
+                run.write_scope.clone(),
+            ))
+        });
+        let Some((pause_id, epoch, write, scope)) = claim else {
+            return;
+        };
+        let mut released_bare = None;
+        let can_release = if self.external_pause_hold_reason(run_id, &scope).is_some() {
+            false
+        } else if let Ok(mut guard) = write.try_lock() {
+            match &*guard {
+                WriteState::None => true,
+                WriteState::Bare(_) => {
+                    if let WriteState::Bare(lease) =
+                        std::mem::replace(&mut *guard, WriteState::None)
+                    {
+                        released_bare = Some((guard, lease));
+                        true
+                    } else {
+                        false
+                    }
+                }
+                WriteState::Open(_) | WriteState::SettleFailed { .. } => false,
+            }
+        } else {
+            false
+        };
+        if !can_release {
+            self.gate.locked(|| {
+                if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
+                    && gate.pause_id == pause_id
+                    && gate.epoch == epoch
+                {
+                    gate.settling = false;
+                }
+            });
+            return;
+        }
+        let now = now_millis();
+        let persisted = self.store().and_then(|mut store| {
+            store
+                .update_paused_lease_released(&pause_id, now)
+                .map_err(|e| {
+                    store.observe_sqlite_error(&e, "暂停补记写入归属释放失败");
+                    e.to_string()
+                })
+        });
+        match persisted {
+            Ok(updated) => {
+                self.gate.locked(|| {
+                    if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
+                        && gate.pause_id == pause_id
+                        && gate.epoch == epoch
+                    {
+                        gate.settling = false;
+                        if updated {
+                            gate.lease_released = true;
+                            gate.lease_hold_reason = None;
+                        }
+                    }
+                });
+                if updated {
+                    drop(released_bare);
+                    self.changed(run_id);
+                    self.wake_queue_scheduler();
+                } else if let Some((mut guard, lease)) = released_bare {
+                    *guard = WriteState::Bare(lease);
+                }
+            }
+            Err(e) => {
+                let problem = format!("Run {run_id} 未封存写入回滚后补记暂停释锁失败：{e}");
+                eprintln!("[durio] {problem}");
+                self.completion.record_problem(problem);
+                if let Some((mut guard, lease)) = released_bare {
+                    *guard = WriteState::Bare(lease);
+                }
+                self.gate.locked(|| {
+                    if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
+                        && gate.pause_id == pause_id
+                        && gate.epoch == epoch
+                    {
+                        gate.settling = false;
+                    }
+                });
+            }
+        }
+    }
+
     fn finish_pause_record(
         &self,
         run_id: &str,
         pause_id: &str,
         epoch: u64,
-        lease_released_at: Option<i64>,
-        lease_hold_reason: Option<String>,
-        snap: Option<PauseDiskSnapshot>,
+        outcome: PauseSettleOutcome,
+        mut write_guard: Option<tokio::sync::MutexGuard<'_, WriteState>>,
     ) {
+        let PauseSettleOutcome {
+            lease_to_release,
+            lease_released_at,
+            lease_hold_reason,
+            snapshot,
+            settle_failed,
+        } = outcome;
         let persisted = self.store().and_then(|mut store| {
             store
                 .mark_paused_with_lease(pause_id, lease_released_at, lease_hold_reason.as_deref())
                 .map_err(|e| {
-                    store
-                        .storage_full()
-                        .observe_sqlite_error(None, &e, "暂停边界状态写入失败");
+                    store.observe_sqlite_error(&e, "暂停边界状态写入失败");
                     e.to_string()
                 })
         });
@@ -1259,7 +1626,40 @@ impl RunManager {
             let problem = format!("Run {run_id} 的暂停边界未能写入核心库：{e}");
             eprintln!("[durio] {problem}");
             self.completion.record_problem(problem);
+            // 写库失败（例如满盘）时绝不释放 WriteLease，放回 WriteState::Bare 并在内存保留真实状态（票 172）。
+            if let Some(lease) = lease_to_release {
+                if let Some(guard) = write_guard.as_mut() {
+                    **guard = WriteState::Bare(lease);
+                } else {
+                    unpoisoned(&self.unsettled_leases).push(lease);
+                }
+            }
+            drop(write_guard);
+            let hold_reason = lease_hold_reason
+                .unwrap_or_else(|| format!("暂停边界状态写入核心库失败，写入归属暂不释放：{e}"));
+            self.gate.locked(|| {
+                if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
+                    && gate.pause_id == pause_id
+                    && gate.epoch == epoch
+                {
+                    gate.settling = false;
+                    gate.settled = false;
+                    gate.lease_released = false;
+                    gate.settle_failed = settle_failed;
+                    gate.lease_hold_reason = Some(hold_reason);
+                }
+                if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
+                    run.pause_snapshot = Some(snapshot);
+                }
+            });
+            self.wake_tools();
+            self.changed(run_id);
+            return;
         }
+        // 先释放写入槽锁，再在派发锁内原子公开 settled/lease_released/pause_snapshot，最后才释放裸租约：
+        // 彻底消除“已 drop(lease) 但 gate.settled/pause_snapshot 尚未公开”的竞态窗口。
+        drop(write_guard);
+        let released_lease = lease_to_release.is_some();
         let slot_recycled = lease_hold_reason.is_none();
         self.gate.locked(|| {
             if let Some(gate) = unpoisoned(&self.gate.pauses).get_mut(run_id)
@@ -1268,13 +1668,15 @@ impl RunManager {
             {
                 gate.settling = false;
                 gate.settled = true;
-                gate.lease_released = lease_released_at.is_some();
+                gate.lease_released = released_lease;
+                gate.settle_failed = settle_failed;
                 gate.lease_hold_reason = lease_hold_reason;
             }
             if let Some(run) = unpoisoned(&self.live).get_mut(run_id) {
-                run.pause_snapshot = snap;
+                run.pause_snapshot = Some(snapshot);
             }
         });
+        drop(lease_to_release);
         self.wake_tools();
         self.changed(run_id);
         if slot_recycled {

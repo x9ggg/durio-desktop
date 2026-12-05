@@ -324,9 +324,7 @@ impl RunManager {
             store
                 .mark_followup_adopted(followup_id, event_seq)
                 .map_err(|e| {
-                    store
-                        .storage_full()
-                        .observe_sqlite_error(None, &e, "追问采纳落盘失败");
+                    store.observe_sqlite_error(&e, "追问采纳落盘失败");
                     format!("追问 {followup_id} 采纳状态写入核心库失败：{e}")
                 })
         });

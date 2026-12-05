@@ -226,6 +226,8 @@ test('run commands missing fields are protocol errors', async () => {
     { type: 'resumeRun', runId: 'run-1', pauseId: 'p-1', nextEpoch: 2, replanNote: 42 },
     { type: 'followUp', runId: 'run-1', followupId: 'fu-1', turnId: 't-2', input: '   ', attachments: [], rules: [] },
     { type: 'followUp', runId: 'run-1', followupId: 'fu-1', input: 'hi', attachments: [], rules: [] },
+    { type: 'followUp', runId: 'run-1', followupId: 'fu-1', turnId: 't-2', input: 'hi', rules: [] },
+    { type: 'followUp', runId: 'run-1', followupId: 'fu-1', turnId: 't-2', input: 'hi', attachments: [] },
     {
       type: 'followUp',
       runId: 'run-1',

@@ -1424,8 +1424,8 @@ fn clean_run_content_on_shared_turn_preserves_uncleaned_sibling_run_fts() {
     };
     seed_tool_call_and_check(&mut store, &blobs, &run_b, "call-shared-b", &check_b);
 
-    // 仅清理 run-shared-a：其自身输出、检查与被清空的共享 turnInput 必须清零，
-    // 但未清理兄弟 Run B 的 runOutput 与 verificationCheck 必须保留可检索！
+    // 仅清理 run-shared-a：其自身输出与检查必须清零，但仍被未清理兄弟 Run B 共享的 turnInput
+    // 以及 Run B 的 runOutput 与 verificationCheck 都必须保留可检索（B11 守卫）。
     let empty_blob = blobs.put(b"", "text/plain").unwrap();
     let cleanup = store
         .clean_run_content(
@@ -1438,20 +1438,25 @@ fn clean_run_content_on_shared_turn_preserves_uncleaned_sibling_run_fts() {
         .unwrap();
     assert_eq!(cleanup.cleared, vec![run_a.id.clone()]);
 
-    for removed in [
-        "SharedTurnPromptMarker",
-        "RunASpecificOutputMarker",
-        "RunASpecificCheckMarker",
-    ] {
+    for removed in ["RunASpecificOutputMarker", "RunASpecificCheckMarker"] {
         assert!(
             store
                 .search_history(&query_text(removed))
                 .unwrap()
                 .hits
                 .is_empty(),
-            "cleaned run/turn text must be removed: {removed}"
+            "cleaned run text must be removed: {removed}"
         );
     }
+    let shared_turn_hits = store
+        .search_history(&query_text("SharedTurnPromptMarker"))
+        .unwrap()
+        .hits;
+    assert_eq!(
+        shared_turn_hits.len(),
+        1,
+        "turnInput shared with uncleaned sibling Run B must remain searchable"
+    );
 
     let b_output_hits = store
         .search_history(&query_text("RunBSiblingOutputMarker"))
@@ -1469,6 +1474,126 @@ fn clean_run_content_on_shared_turn_preserves_uncleaned_sibling_run_fts() {
     assert_eq!(
         b_check_hits[0].entity_kind,
         HistoryEntityKind::VerificationCheck
+    );
+
+    // 清理最后一个持有该共享 Turn 的兄弟 Run B 后，共享 turnInput 随即一并清空。
+    let cleanup_b = store
+        .clean_run_content(
+            &["run-shared-b".to_owned()],
+            &empty_blob,
+            1_730_001_000_000,
+            Cleaning::Clean { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(cleanup_b.cleared, vec!["run-shared-b"]);
+    assert!(
+        store
+            .search_history(&query_text("SharedTurnPromptMarker"))
+            .unwrap()
+            .hits
+            .is_empty(),
+        "once all sibling runs sharing the turn are cleaned, turnInput must be removed"
+    );
+    assert_integrity(&store);
+}
+
+/// 票 173（B11）：追问 TurnInput 的 FTS5 命中必须经 `run_followup` 回填所属 `run_id`，
+/// 且 `delete_for_cleaned_run` 绝不误删仍被活跃 `run_queue` 引用的 `turnInput`。
+#[test]
+fn followup_turn_input_fts_resolves_owning_run_id_and_active_queue_guard_preserves_turn_input() {
+    use crate::store::{CommandReceipt, NewFollowUp, TurnInput};
+
+    let data = tempfile::tempdir().unwrap();
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path().canonicalize().unwrap();
+    let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+    let blobs = BlobStore::new(area.clone());
+    let mut store = CoreStore::open(area).unwrap().0;
+    let ws = store.register_workspace(root.to_str().unwrap()).unwrap();
+
+    let run = store
+        .accept_run(NewRun {
+            run_id: "run-fu-owner",
+            workspace_id: &ws.id,
+            input: "InitialRunPromptMarker",
+            binding: &binding("run-fu-owner"),
+        })
+        .unwrap();
+    let fu_blob = blobs.put(b"followup", "text/plain").unwrap();
+    let fu = store
+        .record_followup_once(
+            NewFollowUp {
+                followup_id: "fu-fts-1",
+                run_id: &run.id,
+                input: "FollowUpUniqueSearchToken 追问正文",
+            },
+            &TurnInput {
+                task: None,
+                prompt: Some(&fu_blob),
+                context: &[],
+                gate_decision: None,
+            },
+            &CommandReceipt {
+                scope: "followUp",
+                key: "k-fts-fu-1",
+                content_sha256: "h-fts-fu-1",
+            },
+        )
+        .unwrap();
+    store
+        .finish_run(&run.id, &RunStatus::Completed, Some("done"))
+        .unwrap();
+
+    let hits = store
+        .search_history(&query_text("FollowUpUniqueSearchToken"))
+        .unwrap()
+        .hits;
+    assert_eq!(hits.len(), 1, "expected 1 FTS hit for follow-up turnInput");
+    assert_eq!(hits[0].entity_kind, HistoryEntityKind::TurnInput);
+    assert_eq!(hits[0].entity_id, fu.turn_id);
+    assert_eq!(
+        hits[0].run_id.as_deref(),
+        Some("run-fu-owner"),
+        "follow-up TurnInput hit MUST resolve its owning run_id via run_followup: {:?}",
+        hits[0]
+    );
+
+    // 模拟活跃 `run_queue` 引用同一 turn_id：清理 run-fu-owner 时必须保留该 turnInput 的 FTS 文档与正文。
+    store
+        .conn
+        .execute(
+            "INSERT INTO run_queue (id, idempotency_key, project_id, workspace_id, workspace_root, turn_id, position, state, created_at, updated_at)
+             VALUES ('q-hold-turn', 'k-hold-turn', ?1, ?2, ?3, ?4, 1, 'queued', 1, 1)",
+            rusqlite::params![ws.project_id, ws.id, ws.root_path, fu.turn_id],
+        )
+        .unwrap();
+    let empty_blob = blobs.put(b"", "text/plain").unwrap();
+    store
+        .clean_run_content(
+            std::slice::from_ref(&run.id),
+            &empty_blob,
+            1_730_002_000_000,
+            Cleaning::Clean { whole: true },
+            |_| Ok(()),
+        )
+        .unwrap();
+    let kept_hits = store
+        .search_history(&query_text("FollowUpUniqueSearchToken"))
+        .unwrap()
+        .hits;
+    assert_eq!(
+        kept_hits.len(),
+        1,
+        "turnInput referenced by active run_queue must be preserved by delete_for_cleaned_run"
+    );
+    assert!(
+        store
+            .search_history(&query_text("InitialRunPromptMarker"))
+            .unwrap()
+            .hits
+            .is_empty(),
+        "unreferenced initial turnInput of cleaned run must still be deleted"
     );
     assert_integrity(&store);
 }

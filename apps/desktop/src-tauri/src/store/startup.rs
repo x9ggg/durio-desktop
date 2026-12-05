@@ -26,6 +26,7 @@ struct Existing {
     version: u32,
 }
 
+#[derive(Debug)]
 enum ProtectError {
     Corrupt(String),
     DiskFull(String),
@@ -357,8 +358,7 @@ fn save_snapshot(
     std::fs::File::open(&partial)
         .and_then(|f| f.sync_all())
         .map_err(|e| io_protect_error(&e, format!("快照 {shown} 无法落盘：{e}")))?;
-    verify_snapshot(&partial, version)
-        .map_err(|e| ProtectError::Snapshot(format!("快照 {shown} 核对失败：{e}")))?;
+    verify_snapshot(&partial, version)?;
     std::fs::rename(&partial, &path)
         .and_then(|()| std::fs::File::open(dir)?.sync_all())
         .map_err(|e| io_protect_error(&e, format!("快照 {shown} 无法完成：{e}")))?;
@@ -372,18 +372,42 @@ fn save_snapshot(
     })
 }
 
-fn verify_snapshot(path: &Path, version: u32) -> Result<(), String> {
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|e| e.to_string())?;
+fn verify_snapshot(path: &Path, version: u32) -> Result<(), ProtectError> {
+    let shown = path.display();
+    let conn =
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
+            if classify_sqlite_error(&e) == StorageErrorKind::DiskFull {
+                ProtectError::DiskFull(format!("快照 {shown} 核对因磁盘空间不足失败：{e}"))
+            } else {
+                ProtectError::Snapshot(format!("快照 {shown} 核对失败：{e}"))
+            }
+        })?;
     let saved: u32 = conn
         .pragma_query_value(None, "user_version", |r| r.get(0))
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            if classify_sqlite_error_on_conn(&conn, &e) == StorageErrorKind::DiskFull {
+                ProtectError::DiskFull(format!("快照 {shown} 核对因磁盘空间不足失败：{e}"))
+            } else {
+                ProtectError::Snapshot(format!("快照 {shown} 核对失败：{e}"))
+            }
+        })?;
     if saved != version {
-        return Err(format!("版本为 {saved}，应为 {version}"));
+        return Err(ProtectError::Snapshot(format!(
+            "快照 {shown} 核对失败：版本为 {saved}，应为 {version}"
+        )));
     }
     match check_integrity(&conn) {
         Ok(()) => Ok(()),
-        Err(_) => Err("完整性核对未通过".into()),
+        Err(StoreStartup::StorageUnavailable {
+            kind: StorageStartupIssue::DiskFull,
+            detail,
+            ..
+        }) => Err(ProtectError::DiskFull(format!(
+            "快照 {shown} 完整性核对因磁盘空间不足未完成：{detail}"
+        ))),
+        Err(_) => Err(ProtectError::Snapshot(format!(
+            "快照 {shown} 核对失败：完整性核对未通过"
+        ))),
     }
 }
 
@@ -411,24 +435,35 @@ fn migrate(
     if from == target {
         return Ok(());
     }
-    let tx = conn
-        .transaction()
-        .map_err(|e| (from + 1, classify_sqlite_error(&e), e))?;
-    for (index, sql) in migrations.iter().enumerate().skip(from as usize) {
-        progress(MigrationProgress::Migrating {
-            step: index as u32 + 1 - from,
-            of: target - from,
-        });
-        tx.execute_batch(sql)
-            .map_err(|e| (index as u32 + 1, classify_sqlite_error_on_conn(&tx, &e), e))?;
-    }
-    if let Err(e) = tx.pragma_update(None, "user_version", target) {
-        return Err((target, classify_sqlite_error_on_conn(&tx, &e), e));
-    }
-    if let Err(e) = tx.commit() {
-        return Err((target, classify_sqlite_error_on_conn(conn, &e), e));
-    }
-    Ok(())
+    let tx_err = match conn.transaction() {
+        Ok(mut tx) => {
+            for (index, sql) in migrations.iter().enumerate().skip(from as usize) {
+                progress(MigrationProgress::Migrating {
+                    step: index as u32 + 1 - from,
+                    of: target - from,
+                });
+                tx.execute_batch(sql)
+                    .map_err(|e| (index as u32 + 1, classify_sqlite_error_on_conn(&tx, &e), e))?;
+            }
+            if let Err(e) = tx.pragma_update(None, "user_version", target) {
+                return Err((target, classify_sqlite_error_on_conn(&tx, &e), e));
+            }
+            if let Err(e) = tx.execute_batch("COMMIT") {
+                let kind = classify_sqlite_error_on_conn(&tx, &e);
+                drop(tx);
+                return Err((target, kind, e));
+            }
+            tx.set_drop_behavior(rusqlite::DropBehavior::Ignore);
+            drop(tx);
+            return Ok(());
+        }
+        Err(e) => e,
+    };
+    Err((
+        from + 1,
+        classify_sqlite_error_on_conn(conn, &tx_err),
+        tx_err,
+    ))
 }
 
 #[cfg(test)]

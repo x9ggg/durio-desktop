@@ -270,6 +270,52 @@ async fn model_service_revocation_under_write_failure_seals_stops_run_and_reconc
     assert!(gone(shell).await);
     fx.finished(&run.id).await;
 
+    // 满盘 / 写失败下对已被隔离撤销的模型服务调用 Enable 绝不可绕过门禁或清掉 RevocationQuarantine（#36 #6）。
+    let gate = fx.store.lock().unwrap().storage_full();
+    gate.record_disk_full(
+        StorageFullSource::SqliteFull,
+        fx.area.root(),
+        StorageVolumeRole::AppData,
+        "simulated full before enable",
+    );
+    let enable_full_err = fx
+        .manager
+        .change_model_service(ModelServiceChange::Enable)
+        .expect_err("Enable must be refused while StorageFullGate is active");
+    assert!(
+        enable_full_err.contains("磁盘空间不足"),
+        "{enable_full_err}"
+    );
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .model_service_state(service_id)
+            .unwrap(),
+        ModelServiceState::Revoked,
+        "failed Enable under StorageFullGate must keep RevocationQuarantine active"
+    );
+
+    // 即使门禁已清除，只要 SQLite 写入 model_service_change 仍失败，Enable 也绝不能靠“DB 仍为 Enabled”走空事务绕过并清掉隔离。
+    assert!(gate.recheck().state.is_none());
+    let enable_write_err = fx
+        .manager
+        .change_model_service(ModelServiceChange::Enable)
+        .expect_err("Enable on quarantined revoked service must force a real durable write");
+    assert!(
+        enable_write_err.contains("injected model service revoke write failure"),
+        "{enable_write_err}"
+    );
+    assert_eq!(
+        fx.store
+            .lock()
+            .unwrap()
+            .model_service_state(service_id)
+            .unwrap(),
+        ModelServiceState::Revoked,
+        "failed durable write during Enable must keep RevocationQuarantine active"
+    );
+
     // 模拟重启：先保留触发器（磁盘仍不可写）时重放失败但隔离仍生效；解除触发器后重放落盘并清除隔离文件。
     let reloaded_still_full = crate::storage_gate::RevocationQuarantine::load(fx.area.clone());
     assert_eq!(
@@ -356,6 +402,8 @@ async fn confirm_process_release_refuses_on_disk_full_and_record_process_reports
     fx.shutdown().await;
 }
 
+/// 票 171（B15）：经真实 `RunManager::start` 崩溃恢复入口触发 `settle_left` 写库失败，
+/// 核实 `recovered_holds` 保留写入占槽（同目录新写入无法抢占）且 `finish_background` 记录收束问题。
 #[tokio::test]
 async fn settle_left_write_failure_retains_recovered_holds_and_records_completion_problem() {
     let fx = fx().await;
@@ -363,27 +411,75 @@ async fn settle_left_write_failure_retains_recovered_holds_and_records_completio
     let detail = fx.finished(&run.id).await;
     let tool_id = detail.tool_calls[0].id.clone();
 
+    // 在核心库中留下一个未收束的崩溃残留 ToolCall（不存在的 PID + started_micros 使 collect_orphan 立即收束并回写 collection），
+    // 并注入仅阻止终态回写 collection 的触发器，再拉起真实的第二个 `RunManager::start` 驱动崩溃恢复链路。
     fx.store.lock().unwrap().inject_failure_for_test(&format!(
-        "UPDATE tool_call SET collection = '{{\"state\":\"pending\",\"running\":[],\"detail\":\"pending\"}}'
+        "UPDATE tool_call
+         SET state = 'running', exit_code = NULL, output_blob = NULL, ended_at = NULL, process_leader = 999999, process_started = 1,
+             collection = '{{\"state\":\"pending\",\"running\":[],\"detail\":\"pending\"}}'
          WHERE id = '{tool_id}';
          CREATE TRIGGER fail_settle_left BEFORE UPDATE OF collection ON tool_call
+         WHEN NEW.id = '{tool_id}' AND json_extract(NEW.collection, '$.state') != 'pending'
          BEGIN SELECT RAISE(ABORT, 'injected settle_left write failure'); END"
     ));
-    let holder = crate::store::Holder::ToolCall(tool_id.clone());
-    let slot = WriteSlot::default();
-    fx.manager.settle_left(
-        crate::store::LeftProcess {
-            holder: holder.clone(),
-            run_id: Some(run.id.clone()),
-            // 不存在的 PID + started_micros：collect_orphan 立即返回无需发信号的终态，再进入 record() 写库。
-            process: Some((999_999, Some(1))),
-        },
-        vec![slot],
-    );
 
-    for _ in 0..100 {
-        if fx
-            .manager
+    let exec_area2 = tempfile::tempdir().unwrap();
+    let tools2 = tempfile::tempdir().unwrap();
+    let home = fx.data.join("synthetic-account-home");
+    let supervisors2 = Arc::new(crate::supervisor::SupervisorHub::start(
+        fx.area.clone(),
+        crate::supervisor::SupervisorLaunch {
+            program: crate::test_support::supervisor_program(),
+            exec_area: exec_area2.path().to_path_buf(),
+        },
+        home.clone(),
+    ));
+    let toolchain2 = crate::test_support::registered_toolchain_with_clt(
+        tools2.path(),
+        &fx.area,
+        exec_area2.path(),
+        &fx.store,
+        tools2.path().join("CommandLineTools"),
+    )
+    .await;
+    let buffers2 = crate::buffers::Buffers::new(fx.store.clone(), Arc::new(|_| {}));
+    let workbench2 = Arc::new(crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&home, fx.area.root()),
+    ));
+    let terminals2 = crate::terminal::Terminals::new(crate::terminal::TerminalDeps {
+        store: fx.store.clone(),
+        supervisors: supervisors2.clone(),
+        toolchain: toolchain2.clone(),
+        workbench: workbench2,
+        notify: Arc::new(|_| {}),
+        open_url: Arc::new(|_| Ok(())),
+    });
+    let blobs2 = Arc::new(BlobStore::new(fx.area.clone()));
+    let gateway2 = crate::gateway::Gateway::start(crate::gateway::GatewayLaunch {
+        program: std::path::PathBuf::from("/usr/bin/false"),
+        ..crate::gateway::GatewayLaunch::development(fx.area.clone())
+    });
+    let recovered = RunManager::start(crate::run_manager::RunDeps {
+        store: fx.store.clone(),
+        blobs: blobs2,
+        supervisors: supervisors2,
+        toolchain: toolchain2,
+        buffers: buffers2,
+        terminals: terminals2,
+        model: Arc::new(crate::model_service::ModelSources::unconfigured()),
+        retry: TEST_RETRY,
+        gateway: gateway2.link(),
+        frames: gateway2.take_frames().unwrap(),
+        tool_reads: gateway2.take_tool_reads().unwrap(),
+        notify: Box::new(|_| {}),
+    })
+    .await
+    .unwrap();
+
+    let holder = crate::store::Holder::ToolCall(tool_id.clone());
+    for _ in 0..150 {
+        if recovered
             .recovered_holds
             .lock()
             .unwrap()
@@ -394,19 +490,60 @@ async fn settle_left_write_failure_retains_recovered_holds_and_records_completio
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     assert!(
-        fx.manager
+        recovered
             .recovered_holds
             .lock()
             .unwrap()
             .contains_key(&holder),
-        "failed settle_left DB write must retain holds in recovered_holds instead of dropping them"
+        "failed settle_left via real RunManager::start must retain holds in recovered_holds"
     );
-    let problems = fx.manager.finish_background(false).await;
+    let problems = recovered.finish_background(false).await;
     assert!(
         problems
             .iter()
             .any(|p| p.contains("injected settle_left write failure")),
-        "settle_left failure must be recorded in completion problems: {problems:?}"
+        "settle_left failure via real RunManager::start must be recorded in completion problems: {problems:?}"
     );
+    gateway2.shutdown().await;
+    drop(recovered);
     fx.shutdown().await;
+}
+
+/// 票 171（B8）：验证 `SQLITE_IOERR_WRITE + ENOSPC` 经 `CoreStore::observe_sqlite_error` 保留真实 `os_errno`、
+/// 正确归类为 `StorageErrorKind::DiskFull` 并激活 `StorageFullGate`（不误触发损坏只读停写）。
+#[test]
+fn sqlite_ioerr_write_with_enospc_classifies_as_disk_full_via_core_store_errno_capture() {
+    let dir = tempfile::tempdir().unwrap();
+    let area = Arc::new(crate::data_area::AppDataArea::acquire(dir.path()).unwrap());
+    let (store, _) = CoreStore::open(area).unwrap();
+    let gate = store.storage_full();
+    let corruption = store.corruption();
+
+    let ioerr_write = rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error {
+            code: rusqlite::ErrorCode::SystemIoFailure,
+            extended_code: rusqlite::ffi::SQLITE_IOERR_WRITE,
+        },
+        Some("disk I/O error".into()),
+    );
+    store.set_last_sqlite_errno_for_test(rusqlite::ffi::SQLITE_IOERR_WRITE, libc::ENOSPC);
+    assert_eq!(
+        store.observe_sqlite_error(&ioerr_write, "测试 IOERR_WRITE + ENOSPC"),
+        crate::storage_gate::StorageErrorKind::DiskFull,
+        "CoreStore must classify SQLITE_IOERR_WRITE + ENOSPC as DiskFull using captured os_errno"
+    );
+    assert!(gate.is_active(), "DiskFull must activate StorageFullGate");
+    assert!(
+        corruption.status().is_none(),
+        "DiskFull must NOT trigger StoreCorruptionGate"
+    );
+
+    // 不带 ENOSPC（如 EIO）的 SQLITE_IOERR_WRITE 绝不可误归类为 DiskFull。
+    assert!(gate.recheck().state.is_none());
+    store.set_last_sqlite_errno_for_test(rusqlite::ffi::SQLITE_IOERR_WRITE, libc::EIO);
+    assert_eq!(
+        store.observe_sqlite_error(&ioerr_write, "测试 IOERR_WRITE + EIO"),
+        crate::storage_gate::StorageErrorKind::IoOther
+    );
+    assert!(!gate.is_active());
 }
