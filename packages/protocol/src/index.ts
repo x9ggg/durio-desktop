@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 export const HEARTBEAT_INTERVAL_MS = 5000;
 export const HEARTBEAT_MAX_MISSED = 3;
 export const WAKE_RECONCILE_WINDOW_MS = 5000;
@@ -1830,12 +1830,20 @@ export type UserProcessRelease = { confirmedAt: number, note: string, applies: b
 /**
  * 原宿主遗留对象的持久快照。原 collection 保留，用户裁定单列；可用性由当前宿主重新核对。
  */
-export type ProcessRecovery = { id: string, runId: string, target: RecoveryTarget, command: string, workspaceRoot: string, processLeader: number | null, processStarted: number | null, collection: ProcessCollection, recordedAt: number, canConfirm: boolean, release: UserProcessRelease | null, };
+export type ProcessRecovery = { id: string, 
+/**
+ * 来源 Run；无来源 Run 的独立后台作业实例（`source_run_id = NULL`）为 None（票 176）。
+ */
+runId: string | null, 
+/**
+ * 关联的后台作业 ID（非后台作业为 None；票 176）。
+ */
+jobId?: string, target: RecoveryTarget, command: string, workspaceRoot: string, processLeader: number | null, processStarted: number | null, collection: ProcessCollection, recordedAt: number, canConfirm: boolean, release: UserProcessRelease | null, };
 
 /**
- * 必须针对展示过的具体恢复身份、Run 与原实例，并明确确认停止和填写说明。
+ * 必须针对展示过的具体恢复身份、Run（若有）与原实例，并明确确认停止和填写说明。
  */
-export type ConfirmProcessRelease = { recoveryId: string, runId: string, target: RecoveryTarget, processesStopped: boolean, note: string, };
+export type ConfirmProcessRelease = { recoveryId: string, runId: string | null, target: RecoveryTarget, processesStopped: boolean, note: string, };
 
 export type QuitPhase = "idle" | "review" | "stopping" | "pending" | "ready" | "committing" | "exiting";
 
@@ -2203,6 +2211,11 @@ restartPending: boolean,
 owner: InstanceOwner, };
 
 /**
+ * 独立后台作业的崩溃脱离存续阶段（票 176）。
+ */
+export type DetachStage = "none" | "staged" | "armed" | "quitDisarmed";
+
+/**
  * 进程实例归属谁（票 65、票 66）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台重启；监听例外与写入
  * 归属都属于该 Run。接管为 Background Job 的实例不再随来源 Run 收束，按作业自己的授权运行，持有原来的写入归属直到
  * 收束确认。
@@ -2231,7 +2244,15 @@ grantExpiresAt: number | null,
 /**
  * 是否为该作业当前的活跃指针实例；按授权重启后的历史旧实例为 false（票 174 1:N）。
  */
-currentInstance: boolean, };
+currentInstance: boolean, 
+/**
+ * 崩溃脱离存续阶段（`none | staged | armed | quitDisarmed`；票 176）。
+ */
+detachStage: DetachStage, 
+/**
+ * 宿主崩溃重启后经两段式验证重连成功的时刻（毫秒）；非重连实例为 None（票 176）。
+ */
+reattachedAt: number | null, };
 
 export type TerminalState = { "state": "starting" } | { "state": "running" } | { "state": "exited", exit: ExecExit | null, } | { "state": "startFailed", detail: string, } | { "state": "lost", detail: string, };
 

@@ -5,6 +5,7 @@ mod buffers;
 mod checkpoint_retention;
 mod clone;
 mod data_area;
+mod detached_jobs;
 mod diagnostics;
 mod editor;
 mod execution_gate;
@@ -1440,6 +1441,14 @@ fn process_recoveries(
 }
 
 #[tauri::command]
+fn instance_process_recovery(
+    host: State<'_, Host>,
+    instance_id: String,
+) -> Result<Option<ProcessRecovery>, String> {
+    host.runs.instance_process_recovery(&instance_id)
+}
+
+#[tauri::command]
 async fn confirm_process_release(
     host: State<'_, Host>,
     request: ConfirmProcessRelease,
@@ -2239,6 +2248,7 @@ fn main() {
             task_runs,
             run_detail,
             process_recoveries,
+            instance_process_recovery,
             confirm_process_release,
             answer_approval,
             pause_run,

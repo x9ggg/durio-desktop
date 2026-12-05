@@ -173,6 +173,18 @@ impl BlockedStartup {
         let backup_path = backup_dir.to_path_buf();
         let outcome = tokio::task::spawn_blocking(move || {
             let _guard = guard;
+            // 票 176：即使 core.db 损坏或不可读，也须经 jobs/live-registry.json 拦截活跃脱离后台作业。
+            let detached_blockers = crate::detached_jobs::live_detached_job_blockers(
+                &area,
+                &durio_platform::current(),
+            )?;
+            if !detached_blockers.is_empty() {
+                return Ok::<_, String>(FullBackupRestoreOutcome::Refused {
+                    reason: FullBackupRestoreRefusal::ActiveExecutions {
+                        blockers: detached_blockers,
+                    },
+                });
+            }
             let blobs = BlobStore::new(area.clone());
             let outcome = crate::full_backup::restore_backup(
                 &area,
@@ -225,6 +237,16 @@ impl BlockedStartup {
         if self.recovered.load(Ordering::SeqCst) {
             return Err("恢复已完成，应用正在重启，请勿重复操作".into());
         }
+        // 票 176：存在活跃脱离后台作业或受损活作业登记时禁止快照恢复。
+        let detached_blockers = crate::detached_jobs::live_detached_job_blockers(
+            &self.area,
+            &durio_platform::current(),
+        )?;
+        if !detached_blockers.is_empty() {
+            return Err(crate::detached_jobs::format_live_job_block_error(
+                &detached_blockers,
+            ));
+        }
         let corrupt_suffix = is_corrupt_startup(&self.report.store);
         let result = crate::snapshot_restore::restore_with_suffix(
             &self.area,
@@ -271,6 +293,16 @@ impl BlockedStartup {
         let recovered = self.recovered.clone();
         let result = tokio::task::spawn_blocking(move || {
             let _guard = guard;
+            // 票 176：存在活跃脱离后台作业或受损活作业登记时禁止新建空库。
+            let detached_blockers = crate::detached_jobs::live_detached_job_blockers(
+                &area,
+                &durio_platform::current(),
+            )?;
+            if !detached_blockers.is_empty() {
+                return Err(crate::detached_jobs::format_live_job_block_error(
+                    &detached_blockers,
+                ));
+            }
             let res = crate::snapshot_restore::sideline_for_fresh_store(&area);
             if res.is_ok() {
                 recovered.store(true, Ordering::SeqCst);
@@ -858,6 +890,29 @@ impl Host {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) async fn simulate_crash_for_test(self: Box<Self>) {
+        // 先将全部存活后台作业的监督器置为崩溃脱离态，避免通道收束杀死已武装的脱离监督器。
+        self.maintenance.abort();
+        self.runs.cancel_wake_reconcile();
+        self.terminals.simulate_crash_detach_all_jobs_for_test();
+        let gateway = crate::shared::unpoisoned(&self.gateway).take();
+        if let Some(gateway) = gateway {
+            let _ = gateway.shutdown().await;
+        }
+        self.runs.close_supervisors();
+        let _ = self.terminals.force_close();
+        let _ = self.runs.supervisor_completion().await;
+        let _ = self.git_panel.wait_completion().await;
+        let _ = self.clone.shutdown().await;
+        let _ = self.runs.relay_completion(true).await;
+        let _ = self.runs.wait_drive(true).await;
+        let _ = self.runs.finish_background(true).await;
+        // 故意不调用 area.exit_cleanly()，使下次启动按异常退出进入崩溃恢复路径。
+        drop(self);
+        tokio::task::yield_now().await;
+    }
+
     /// 第一次确认先受理原有活动的停止；Gateway 与其余控制面继续呈现真实状态。
     pub(crate) async fn confirm_quit(
         &self,
@@ -1225,12 +1280,17 @@ impl Host {
             });
         }
 
-        // 2. 预核查全局 Q6 活跃执行（存在任意阻塞项直接拒绝，零文件改动）。
+        // 2. 预核查全局 Q6 活跃执行与独立脱离活作业登记（存在任意阻塞项直接拒绝，零文件改动）。
         let blockers = {
             let store = CoreStore::lock(self.workbench.store())?;
-            store
+            let core_blockers = store
                 .all_execution_blockers()
-                .map_err(|e| format!("核查活跃执行状态失败：{e}"))?
+                .map_err(|e| format!("核查活跃执行状态失败：{e}"))?;
+            let detached_blockers = crate::detached_jobs::live_detached_job_blockers(
+                &self.area,
+                &durio_platform::current(),
+            )?;
+            crate::detached_jobs::merge_execution_blockers(core_blockers, detached_blockers)
         };
         if !blockers.is_empty() {
             return Ok(FullBackupRestoreOutcome::Refused {
@@ -1271,9 +1331,16 @@ impl Host {
                 ));
             }
             let store = CoreStore::lock(self.workbench.store()).map_err(SealReject::Error)?;
-            let blockers = store
+            let core_blockers = store
                 .all_execution_blockers()
                 .map_err(|e| SealReject::Error(format!("停机前复核活跃执行状态失败：{e}")))?;
+            let detached_blockers = crate::detached_jobs::live_detached_job_blockers(
+                &self.area,
+                &durio_platform::current(),
+            )
+            .map_err(SealReject::Error)?;
+            let blockers =
+                crate::detached_jobs::merge_execution_blockers(core_blockers, detached_blockers);
             if !blockers.is_empty() {
                 return Err(SealReject::Blockers(blockers));
             }

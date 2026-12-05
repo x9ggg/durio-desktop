@@ -587,7 +587,7 @@ fn an_unchecked_or_empty_explanation_wrong_run_and_wrong_instance_never_release_
         long.note = "字".repeat(1001);
         requests.push(long);
         let mut wrong_run = valid.clone();
-        wrong_run.run_id = "another-run".into();
+        wrong_run.run_id = Some("another-run".into());
         requests.push(wrong_run);
         let mut wrong_target = valid.clone();
         wrong_target.target = RecoveryTarget::Instance {

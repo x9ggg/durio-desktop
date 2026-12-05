@@ -96,6 +96,9 @@ pub(super) fn register_live_supervisor(
 
 mod git_environment;
 mod launch;
+mod reattach;
+
+pub(crate) use reattach::{DetachReadyInfo, ReattachOutcome, ReattachRequest, ReattachUnverified};
 
 /// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
 pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
@@ -719,14 +722,40 @@ impl SupervisorHub {
         self.spawn_admitted(run_id, &admission).await
     }
 
+    /// 为可转为独立后台作业的单实例通道拉起支持崩溃脱离的监督器（`kill_on_drop(false)`；普通 Run 工具仍使用 `spawn`）。
+    pub async fn spawn_detachable(&self, run_id: &str) -> Result<Supervisor, String> {
+        let admission = self.lifecycle.enter()?;
+        self.spawn_detachable_admitted(run_id, &admission).await
+    }
+
     /// Terminal 的 ticket 取自用户入口第一次 await 前；重启等旧实例之后也不能换成新一轮受理。
     pub(crate) async fn spawn_admitted(
         &self,
         run_id: &str,
         admission: &crate::lifecycle::Admission,
     ) -> Result<Supervisor, String> {
+        self.spawn_admitted_mode(run_id, admission, false).await
+    }
+
+    /// 为用户终端、开发服务器或后台作业拉起单实例可脱离监督器（票 176）。
+    pub(crate) async fn spawn_detachable_admitted(
+        &self,
+        run_id: &str,
+        admission: &crate::lifecycle::Admission,
+    ) -> Result<Supervisor, String> {
+        self.spawn_admitted_mode(run_id, admission, true).await
+    }
+
+    async fn spawn_admitted_mode(
+        &self,
+        run_id: &str,
+        admission: &crate::lifecycle::Admission,
+        detachable: bool,
+    ) -> Result<Supervisor, String> {
         match self.isolation() {
-            IsolationCheck::Passed => launch::start(self, run_id, admission.clone()).await,
+            IsolationCheck::Passed => {
+                launch::start(self, run_id, admission.clone(), detachable).await
+            }
             IsolationCheck::Pending => Err("隔离自检尚未完成，不执行命令".into()),
             IsolationCheck::Failed { detail } => {
                 Err(format!("隔离自检未通过，不执行命令：{detail}"))
@@ -735,7 +764,7 @@ impl SupervisorHub {
     }
 
     async fn launch_supervisor(&self, run_id: &str) -> Result<Supervisor, String> {
-        launch::start(self, run_id, self.lifecycle.enter()?).await
+        launch::start(self, run_id, self.lifecycle.enter()?, false).await
     }
 }
 
@@ -942,6 +971,10 @@ struct Waiting {
     streams: HashMap<u64, mpsc::UnboundedSender<Interactive>>,
     /// 一次性命令的启动回报交给谁（票 72：宿主在结局之前记下进程身份）。
     started: HashMap<u64, oneshot::Sender<ExecProcess>>,
+    /// 等待 `DetachReady` / `DetachFailed` 应答的单作业脱离请求（票 176）。
+    detach_ready: HashMap<String, oneshot::Sender<Result<DetachReadyInfo, String>>>,
+    /// 等待 `TokenRotationCommitted` 应答的轮换确认（票 176）。
+    token_committed: HashMap<(String, String), oneshot::Sender<Result<(), String>>>,
 }
 
 struct SpawnOp {
@@ -966,6 +999,22 @@ enum HighOp {
     },
     Resume {
         exec_id: u64,
+    },
+    EnableDetachOnCrash {
+        job_id: String,
+        listen_socket: String,
+        token_sha256: String,
+        generation: u64,
+        grant_expires_at_ms: Option<u64>,
+        reply: oneshot::Sender<Result<DetachReadyInfo, String>>,
+    },
+    DisableDetachOnCrash {
+        job_id: String,
+    },
+    CommitTokenRotation {
+        job_id: String,
+        tx_id: String,
+        reply: oneshot::Sender<Result<(), String>>,
     },
 }
 
@@ -998,6 +1047,9 @@ struct SupervisorChannelState {
     awaiting_pong: Option<(u64, u64)>,
     missed: u32,
     closed: bool,
+    /// 测试用模拟崩溃：关闭控制通道时不向已脱离监督器发送收束信号（仅 `#[cfg(test)]` 使用）。
+    #[cfg(test)]
+    simulate_crash_detach: bool,
 }
 
 impl Default for SupervisorChannelState {
@@ -1013,6 +1065,8 @@ impl Default for SupervisorChannelState {
             awaiting_pong: None,
             missed: 0,
             closed: false,
+            #[cfg(test)]
+            simulate_crash_detach: false,
         }
     }
 }
@@ -1243,15 +1297,85 @@ pub struct Supervisor {
     normal_ops: mpsc::Sender<NormalOp>,
 }
 
+/// 监督器进程所有权：当前宿主直接拉起的子进程，或崩溃重启后重连的 PID-1 过继脱离监督器（票 176）。
+pub(super) enum SupervisorProcess {
+    Owned(tokio::process::Child),
+    Reattached(ProcessIdentity),
+}
+
 impl Supervisor {
     fn serve(
         connection: UnixStream,
-        child: tokio::process::Child,
+        process: SupervisorProcess,
         pid: u32,
         identity: Option<ProcessIdentity>,
-        tmp: PathBuf,
+        tmp: Option<PathBuf>,
         execution_gate: Arc<ExecutionGate>,
         heartbeat: SupervisorHeartbeatConfig,
+    ) -> (
+        Self,
+        Weak<SupervisorControl>,
+        tokio::task::JoinHandle<SupervisorExit>,
+    ) {
+        let (read_half, write_half) = connection.into_split();
+        Self::serve_split(
+            BufReader::new(read_half),
+            write_half,
+            process,
+            pid,
+            identity,
+            tmp,
+            execution_gate,
+            heartbeat,
+            1,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn serve_reattached(
+        reader: BufReader<OwnedReadHalf>,
+        write_half: OwnedWriteHalf,
+        process: SupervisorProcess,
+        identity: ProcessIdentity,
+        exec_id: u64,
+        exec_process: ExecProcess,
+        execution_gate: Arc<ExecutionGate>,
+        heartbeat: SupervisorHeartbeatConfig,
+    ) -> (
+        Self,
+        mpsc::UnboundedReceiver<Interactive>,
+        Weak<SupervisorControl>,
+        tokio::task::JoinHandle<SupervisorExit>,
+    ) {
+        let (events_tx, events_rx) = mpsc::unbounded_channel();
+        let (supervisor, weak, task) = Self::serve_split(
+            reader,
+            write_half,
+            process,
+            identity.pid,
+            Some(identity),
+            None,
+            execution_gate,
+            heartbeat,
+            exec_id.saturating_add(1),
+            Some((exec_id, exec_process, events_tx)),
+        );
+        (supervisor, events_rx, weak, task)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn serve_split(
+        reader: BufReader<OwnedReadHalf>,
+        write_half: OwnedWriteHalf,
+        process: SupervisorProcess,
+        pid: u32,
+        identity: Option<ProcessIdentity>,
+        tmp: Option<PathBuf>,
+        execution_gate: Arc<ExecutionGate>,
+        heartbeat: SupervisorHeartbeatConfig,
+        initial_next_exec: u64,
+        reattached_exec: Option<(u64, ExecProcess, mpsc::UnboundedSender<Interactive>)>,
     ) -> (
         Self,
         Weak<SupervisorControl>,
@@ -1263,11 +1387,16 @@ impl Supervisor {
         let (health_tx, _) = watch::channel(SupervisorHealth::Healthy);
         let (pong_tx, _) = watch::channel(None);
         let (ping_tx, ping_rx) = watch::channel(None);
+        let mut initial_state = SupervisorChannelState::default();
+        if let Some((exec_id, exec_process, events_tx)) = reattached_exec {
+            initial_state.started.insert(exec_id, exec_process);
+            initial_state.waiting.streams.insert(exec_id, events_tx);
+        }
         let control = Arc::new(SupervisorControl {
             pid,
             identity,
             execution_gate,
-            state: Mutex::new(SupervisorChannelState::default()),
+            state: Mutex::new(initial_state),
             health_tx,
             pong_tx,
             ping_tx,
@@ -1276,8 +1405,9 @@ impl Supervisor {
         });
         let weak = Arc::downgrade(&control);
         let channel = Channel {
-            connection,
-            child,
+            reader,
+            write_half,
+            process,
             pid,
             tmp,
             control: control.clone(),
@@ -1287,7 +1417,7 @@ impl Supervisor {
         (
             Self {
                 control,
-                next_exec: AtomicU64::new(1),
+                next_exec: AtomicU64::new(initial_next_exec),
                 high_ops,
                 normal_ops,
             },
@@ -1300,10 +1430,73 @@ impl Supervisor {
         self.control.pid
     }
 
-    /// 监督器自身进程身份 `(pid, started_micros)`，用于唤醒核对与 PID 复用防误杀（票 175）。
-    #[cfg(test)]
+    /// 监督器自身进程身份 `(pid, started_micros)`，用于脱离武装、唤醒核对与 PID 复用防误杀（票 175／176）。
     pub fn identity(&self) -> Option<ProcessIdentity> {
         self.control.identity
+    }
+
+    /// 启用崩溃脱离存续（高优控制通道 FIFO；票 176）。
+    pub(crate) fn enable_detach_on_crash(
+        &self,
+        job_id: String,
+        listen_socket: String,
+        token_sha256: String,
+        generation: u64,
+        grant_expires_at_ms: Option<u64>,
+    ) -> oneshot::Receiver<Result<DetachReadyInfo, String>> {
+        let (reply, rx) = oneshot::channel();
+        if self
+            .high_ops
+            .send(HighOp::EnableDetachOnCrash {
+                job_id,
+                listen_socket,
+                token_sha256,
+                generation,
+                grant_expires_at_ms,
+                reply,
+            })
+            .is_err()
+        {
+            let (tx, failed) = oneshot::channel();
+            let _ = tx.send(Err(CHANNEL_ENDED.into()));
+            return failed;
+        }
+        rx
+    }
+
+    /// 主动撤防崩溃脱离存续（高优通道 FIFO，严格排在紧随其后的 `Stop` 之前；票 176）。
+    pub(crate) fn disable_detach_on_crash(&self, job_id: String) {
+        let _ = self.high_ops.send(HighOp::DisableDetachOnCrash { job_id });
+    }
+
+    /// 宿主持久化新令牌后通知脱离监督器退役旧令牌（高优控制通道；票 176）。
+    pub(crate) fn commit_token_rotation(
+        &self,
+        job_id: String,
+        tx_id: String,
+    ) -> oneshot::Receiver<Result<(), String>> {
+        let (reply, rx) = oneshot::channel();
+        if self
+            .high_ops
+            .send(HighOp::CommitTokenRotation {
+                job_id,
+                tx_id,
+                reply,
+            })
+            .is_err()
+        {
+            let (tx, failed) = oneshot::channel();
+            let _ = tx.send(Err(CHANNEL_ENDED.into()));
+            return failed;
+        }
+        rx
+    }
+
+    /// 测试用模拟宿主异常崩溃：断开控制连接且不向已脱离监督器发送收束信号（仅测试）。
+    #[cfg(test)]
+    pub(crate) fn simulate_host_crash_detach_for_test(&self) {
+        unpoisoned(&self.control.state).simulate_crash_detach = true;
+        self.close_for("模拟宿主崩溃断连");
     }
 
     #[cfg(test)]
@@ -1609,10 +1802,11 @@ impl Drop for Supervisor {
 
 /// 一个监督器进程及其控制连接、共享状态与本 Run 的临时目录。
 struct Channel {
-    connection: UnixStream,
-    child: tokio::process::Child,
+    reader: BufReader<OwnedReadHalf>,
+    write_half: OwnedWriteHalf,
+    process: SupervisorProcess,
     pid: u32,
-    tmp: PathBuf,
+    tmp: Option<PathBuf>,
     control: Arc<SupervisorControl>,
     heartbeat: SupervisorHeartbeatConfig,
 }
@@ -1686,7 +1880,7 @@ async fn next_supervisor_command(
             biased;
             _ = cancel.wait_for(|c| *c) => return None,
             Some(high) = high_ops.recv() => {
-                return Some((high_op_to_command(high), None));
+                return Some((high_op_to_command(high, control), None));
             }
             Ok(()) = ping_rx.changed() => {
                 let Some(cmd) = ping_rx.borrow_and_update().clone() else { continue };
@@ -1707,7 +1901,7 @@ async fn next_supervisor_command(
     }
 }
 
-fn high_op_to_command(op: HighOp) -> SupervisorCommand {
+fn high_op_to_command(op: HighOp, control: &SupervisorControl) -> SupervisorCommand {
     match op {
         HighOp::Stop {
             exec_id,
@@ -1720,6 +1914,40 @@ fn high_op_to_command(op: HighOp) -> SupervisorCommand {
         },
         HighOp::Suspend { exec_id } => SupervisorCommand::Suspend { exec_id },
         HighOp::Resume { exec_id } => SupervisorCommand::Resume { exec_id },
+        HighOp::EnableDetachOnCrash {
+            job_id,
+            listen_socket,
+            token_sha256,
+            generation,
+            grant_expires_at_ms,
+            reply,
+        } => {
+            unpoisoned(&control.state)
+                .waiting
+                .detach_ready
+                .insert(job_id.clone(), reply);
+            SupervisorCommand::EnableDetachOnCrash {
+                job_id,
+                listen_socket,
+                token_sha256,
+                generation,
+                grant_expires_at_ms,
+            }
+        }
+        HighOp::DisableDetachOnCrash { job_id } => {
+            SupervisorCommand::DisableDetachOnCrash { job_id }
+        }
+        HighOp::CommitTokenRotation {
+            job_id,
+            tx_id,
+            reply,
+        } => {
+            unpoisoned(&control.state)
+                .waiting
+                .token_committed
+                .insert((job_id.clone(), tx_id.clone()), reply);
+            SupervisorCommand::CommitTokenRotation { job_id, tx_id }
+        }
     }
 }
 
@@ -1816,8 +2044,11 @@ fn prepare_normal_op(
 }
 
 /// 监督器独立读任务：永远不被写阻塞拖死；收到匹配当前 `connection_epoch` 的 `Pong` 时核对状态并通知唤醒核对。
-async fn run_supervisor_reader(read: OwnedReadHalf, control: Arc<SupervisorControl>) -> String {
-    let mut lines = BufReader::new(read).lines();
+async fn run_supervisor_reader(
+    reader: BufReader<OwnedReadHalf>,
+    control: Arc<SupervisorControl>,
+) -> String {
+    let mut lines = reader.lines();
     loop {
         let Ok(Some(line)) = lines.next_line().await else {
             return "执行监督器控制通道已关闭".to_owned();
@@ -1879,16 +2110,16 @@ async fn run_channel(
     mut closed: oneshot::Receiver<String>,
 ) -> SupervisorExit {
     let Channel {
-        connection,
-        mut child,
+        reader,
+        write_half,
+        mut process,
         pid,
         tmp,
         control,
         heartbeat,
     } = channel;
-    let (read_half, write_half) = connection.into_split();
     let (cancel_tx, cancel_rx) = watch::channel(false);
-    let mut reader = tokio::spawn(run_supervisor_reader(read_half, control.clone()));
+    let mut reader = tokio::spawn(run_supervisor_reader(reader, control.clone()));
     let mut writer = tokio::spawn(run_supervisor_writer(
         write_half,
         high_ops,
@@ -1933,13 +2164,34 @@ async fn run_channel(
         }
     };
 
-    unpoisoned(&control.state).closed = true;
+    let simulate_crash = {
+        let mut st = unpoisoned(&control.state);
+        st.closed = true;
+        for (_, reply) in st.waiting.detach_ready.drain() {
+            let _ = reply.send(Err(ended.clone()));
+        }
+        for (_, reply) in st.waiting.token_committed.drain() {
+            let _ = reply.send(Err(ended.clone()));
+        }
+        #[cfg(test)]
+        let sim = st.simulate_crash_detach;
+        #[cfg(not(test))]
+        let sim = false;
+        sim
+    };
     // 还在普通队列里的命令没有交出，记为未启动。
     if let Some(mut normal_rx) = normal_rx_opt.take() {
         reject_queued_ops(&mut normal_rx, &ended);
     }
+    if simulate_crash {
+        return SupervisorExit {
+            pid,
+            collection: Collected::OnTerminate,
+            cleanup: None,
+        };
+    }
     // 读写任务已结束，socket 已释放：监督器读到 EOF 后先终止仍在运行的命令再退出。
-    let collected = collect_supervisor(&mut child, pid).await;
+    let collected = collect_supervisor(&mut process, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
     let (results, streams, started_snapshot) = {
         let mut st = unpoisoned(&control.state);
@@ -1962,7 +2214,7 @@ async fn run_channel(
     for (exec_id, events) in streams {
         let _ = events.send(Interactive::Ended(lost(exec_id).await));
     }
-    let cleanup = cleanup_tmp(&tmp);
+    let cleanup = tmp.as_deref().and_then(cleanup_tmp);
     SupervisorExit {
         pid,
         collection: collected,
@@ -2013,10 +2265,45 @@ fn reject_queued_ops(ops: &mut mpsc::Receiver<NormalOp>, ended: &str) {
     }
 }
 
-async fn collect_supervisor(child: &mut tokio::process::Child, pid: u32) -> Collected {
+async fn collect_supervisor(process: &mut SupervisorProcess, pid: u32) -> Collected {
     let platform = durio_platform::current();
-    let _ = tokio::time::timeout(SELF_EXIT_GRACE, observe_child_exit(&platform, pid)).await;
-    terminate(&platform, child, pid).await
+    match process {
+        SupervisorProcess::Owned(child) => {
+            let _ = tokio::time::timeout(SELF_EXIT_GRACE, observe_child_exit(&platform, pid)).await;
+            terminate(&platform, child, pid).await
+        }
+        SupervisorProcess::Reattached(identity) => {
+            // PID-1 过继的重连监督器不是当前宿主子进程，不能 waitid(ECHILD)：按 (pid, started_micros) 轮询与核验组收束。
+            let deadline = tokio::time::Instant::now() + SELF_EXIT_GRACE;
+            while tokio::time::Instant::now() < deadline {
+                let still_same = platform
+                    .running_process(identity.pid)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|p| p.identity == *identity);
+                if !still_same {
+                    return Collected::OnTerminate;
+                }
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+            match stop_group(
+                &platform,
+                identity.pid,
+                Leader::Recorded(*identity),
+                StopPlan {
+                    grace: STOP_GRACE,
+                    kill_wait: KILL_WAIT,
+                },
+            )
+            .await
+            {
+                durio_platform::GroupStop::Collected { forced: false } => Collected::OnTerminate,
+                durio_platform::GroupStop::Collected { forced: true } => Collected::AfterKill,
+                durio_platform::GroupStop::Lingering(_) => Collected::Lingering,
+                durio_platform::GroupStop::Unconfirmed { kind, .. } => Collected::Unconfirmed(kind),
+            }
+        }
+    }
 }
 
 /// 交付监督器的一帧：记下命令进程的身份，或把结果交给等它的命令。帧不合协议时为原因。
@@ -2048,7 +2335,35 @@ fn deliver(
         } => waiting.event(exec_id, Interactive::Output { stream, data }),
         SupervisorFrame::Suspended { exec_id } => waiting.event(exec_id, Interactive::Suspended),
         SupervisorFrame::Resumed { exec_id } => waiting.event(exec_id, Interactive::Resumed),
-        SupervisorFrame::Hello { .. } | SupervisorFrame::Pong { .. } => {
+        SupervisorFrame::DetachReady {
+            job_id,
+            supervisor_pid,
+            supervisor_started_micros,
+            protocol_version,
+        } => {
+            if let Some(reply) = waiting.detach_ready.remove(&job_id) {
+                let _ = reply.send(Ok(DetachReadyInfo {
+                    supervisor_pid,
+                    supervisor_started_micros,
+                    protocol_version,
+                }));
+            }
+        }
+        SupervisorFrame::DetachFailed { job_id, detail } => {
+            if let Some(reply) = waiting.detach_ready.remove(&job_id) {
+                let _ = reply.send(Err(detail));
+            }
+        }
+        SupervisorFrame::TokenRotationCommitted { job_id, tx_id } => {
+            if let Some(reply) = waiting.token_committed.remove(&(job_id, tx_id)) {
+                let _ = reply.send(Ok(()));
+            }
+        }
+        SupervisorFrame::Hello { .. }
+        | SupervisorFrame::Pong { .. }
+        | SupervisorFrame::DetachHello { .. }
+        | SupervisorFrame::Reattached { .. }
+        | SupervisorFrame::ReattachRejected { .. } => {
             return Err("执行监督器发来不合协议的帧".to_owned());
         }
         result => {
@@ -2335,9 +2650,13 @@ mod tests {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         platform.own_process_group(&mut command);
-        let mut child = command.spawn().unwrap();
+        let child = command.spawn().unwrap();
         let pid = child.id().unwrap();
-        let collection = collect_supervisor(&mut child, pid).await;
+        let mut process = SupervisorProcess::Owned(child);
+        let collection = collect_supervisor(&mut process, pid).await;
+        let SupervisorProcess::Owned(mut child) = process else {
+            unreachable!();
+        };
         assert_eq!(
             platform.exit_cause(child.wait().await.unwrap()),
             durio_platform::ExitCause::Code(7)

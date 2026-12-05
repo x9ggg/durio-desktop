@@ -9,7 +9,7 @@ use core_foundation::url::{CFURL, CFURLRef};
 
 use crate::{
     AccessFailure, DirectoryIdentity, ExitCause, GroupSignal, Identified, Platform,
-    ProcessIdentity, RunningProcess, SystemLocation, Terminal, VolumeSpace,
+    ProcessIdentity, RunningProcess, SystemLocation, Terminal, UnixPeer, VolumeSpace,
 };
 
 #[link(name = "CoreServices", kind = "framework")]
@@ -361,6 +361,84 @@ impl Platform for MacOs {
     fn volume_space(&self, path: &Path) -> io::Result<VolumeSpace> {
         volume_space(path)
     }
+
+    fn unix_peer_identity(&self, fd: std::os::fd::BorrowedFd<'_>) -> io::Result<UnixPeer> {
+        unix_peer_identity(fd)
+    }
+
+    fn boot_id(&self) -> io::Result<String> {
+        boot_id()
+    }
+}
+
+pub(crate) fn unix_peer_identity(fd: std::os::fd::BorrowedFd<'_>) -> io::Result<UnixPeer> {
+    use std::os::fd::AsRawFd;
+    let raw = fd.as_raw_fd();
+    let mut pid: libc::pid_t = 0;
+    let mut len = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
+    // SAFETY: `raw` 是调用方借用的有效 socket fd，`pid` 与 `len` 为合法栈上出参。
+    let rc = unsafe {
+        libc::getsockopt(
+            raw,
+            libc::SOL_LOCAL,
+            libc::LOCAL_PEERPID,
+            (&raw mut pid).cast(),
+            &mut len,
+        )
+    };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    if len as usize != std::mem::size_of::<libc::pid_t>() || pid <= 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("LOCAL_PEERPID 返回无效进程号：{pid}"),
+        ));
+    }
+    let mut uid: libc::uid_t = 0;
+    let mut gid: libc::gid_t = 0;
+    // SAFETY: `raw` 是有效 Unix domain socket fd，`uid`/`gid` 为合法栈上出参。
+    if unsafe { libc::getpeereid(raw, &mut uid, &mut gid) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(UnixPeer {
+        pid: pid as u32,
+        uid,
+        gid,
+    })
+}
+
+pub(crate) fn boot_id() -> io::Result<String> {
+    let mut buf = [0u8; 128];
+    let mut len = buf.len();
+    // SAFETY: 静态 NUL 结尾 sysctl 名称，`buf` 与 `len` 有效且只写入不超长字节。
+    let rc = unsafe {
+        libc::sysctlbyname(
+            c"kern.bootsessionuuid".as_ptr(),
+            buf.as_mut_ptr().cast(),
+            &mut len,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let slice = &buf[..len.min(buf.len())];
+    let trimmed = slice
+        .iter()
+        .position(|&b| b == 0)
+        .map_or(slice, |nul| &slice[..nul]);
+    let text = String::from_utf8(trimmed.to_vec())
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "kern.bootsessionuuid 返回空标识",
+        ));
+    }
+    Ok(trimmed.to_owned())
 }
 
 pub(crate) fn volume_space(path: &Path) -> io::Result<VolumeSpace> {
@@ -1076,5 +1154,65 @@ mod tests {
         let mocked = override_probe.volume_space(dir.path()).unwrap();
         assert_eq!(mocked.available_bytes, 128 * 1024 * 1024);
         assert_eq!(mocked.mount_point, "/Volumes/Mock");
+    }
+
+    #[test]
+    fn unix_peer_identity_reports_connected_pid_and_uid_and_boot_id_is_stable() {
+        use std::os::fd::AsFd;
+        use std::os::unix::net::{UnixListener, UnixStream};
+
+        let dir = tempfile::tempdir().unwrap();
+        let sock = dir.path().join("peer.sock");
+        let listener = UnixListener::bind(&sock).unwrap();
+        let client = UnixStream::connect(&sock).unwrap();
+        let (server, _) = listener.accept().unwrap();
+
+        let expected_pid = std::process::id();
+        let expected_uid = crate::effective_user_id();
+        let server_sees = MacOs.unix_peer_identity(server.as_fd()).unwrap();
+        let client_sees = MacOs.unix_peer_identity(client.as_fd()).unwrap();
+
+        assert_eq!(server_sees.pid, expected_pid);
+        assert_eq!(server_sees.uid, expected_uid);
+        assert_eq!(client_sees.pid, expected_pid);
+        assert_eq!(client_sees.uid, expected_uid);
+
+        let b1 = MacOs.boot_id().unwrap();
+        let b2 = crate::boot_id().unwrap();
+        assert!(!b1.is_empty());
+        assert_eq!(b1, b2, "kern.bootsessionuuid must stay stable across calls");
+    }
+
+    #[test]
+    fn validate_unix_socket_path_checks_raw_utf8_bytes_strictly_under_104_including_nul() {
+        // 102 ASCII bytes + NUL = 103 < 104 -> allowed.
+        let ok_102 = PathBuf::from(format!("/{}", "a".repeat(101)));
+        assert_eq!(ok_102.as_os_str().len(), 102);
+        crate::validate_unix_socket_path(&ok_102).unwrap();
+
+        // 103 ASCII bytes + NUL = 104 -> rejected (must be strictly < 104 including NUL).
+        let bad_103 = PathBuf::from(format!("/{}", "a".repeat(102)));
+        assert_eq!(bad_103.as_os_str().len(), 103);
+        let err = crate::validate_unix_socket_path(&bad_103).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+        assert!(err.to_string().contains("104"));
+
+        // Multibyte CJK HOME: 35 Chinese chars = 105 bytes (> 103) even though char count is 35!
+        let multibyte = PathBuf::from(format!(
+            "/Users/{}/jobs/0123456789abcdef.sock",
+            "中文目录测试".repeat(5)
+        ));
+        assert!(multibyte.to_string_lossy().chars().count() < 104);
+        assert!(multibyte.as_os_str().as_encoded_bytes().len() + 1 >= 104);
+        let err = crate::validate_unix_socket_path(&multibyte).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+
+        // Empty path rejected.
+        assert_eq!(
+            crate::validate_unix_socket_path(Path::new(""))
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
     }
 }

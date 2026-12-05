@@ -79,6 +79,8 @@ test('a user-confirmed lost job releases only its Workspace write hold and keeps
         readOnlyVerified: false,
         grantExpiresAt: null,
         currentInstance: true,
+        detachStage: 'none',
+        reattachedAt: null,
       },
       collection: { state: 'pending', running: [], detail: '身份不明' },
       userRelease: { confirmedAt: 20, note: '人工已确认停止', applies: true },
@@ -614,6 +616,8 @@ const job = (over: Partial<TerminalInstanceView> = {}) =>
       readOnlyVerified: false,
       grantExpiresAt: null,
       currentInstance: true,
+      detachStage: 'none',
+      reattachedAt: null,
     },
     ...over,
   });
@@ -1005,6 +1009,8 @@ test('票 174: suspended process group, user-promoted read-only job, and explici
       readOnlyVerified: true,
       grantExpiresAt: 99999,
       currentInstance: true,
+      detachStage: 'none',
+      reattachedAt: null,
     },
   });
   assert.match(jobStatus(userRoJob)?.detail ?? '', /由用户受管终端转为独立后台作业/);
@@ -1027,6 +1033,8 @@ test('票 174: suspended process group, user-promoted read-only job, and explici
         readOnlyVerified: true,
         grantExpiresAt: null,
         currentInstance: false,
+        detachStage: 'none',
+        reattachedAt: null,
       },
     },
   );
@@ -1094,4 +1102,107 @@ test('票 174: suspended process group, user-promoted read-only job, and explici
   const turnControlsSrc = readFileSync(new URL('./chat/ChatTurnControls.tsx', import.meta.url), 'utf8');
   assert.match(turnControlsSrc, /aria-label="停止当前任务"/);
   assert.match(turnControlsSrc, /aria-label="停止任务及全部关联后台资源"/);
+});
+
+test('票 176: reattached job displays 已重连（崩溃前保留）, controls, and lost+pending job allows restart after per-instance release', () => {
+  const reattachedJob = terminal({
+    owner: {
+      kind: 'job',
+      jobId: 'job-reattached',
+      sourceRunId: null,
+      handedOverAt: 50,
+      access: [],
+      readOnlyVerified: false,
+      grantExpiresAt: null,
+      currentInstance: true,
+      detachStage: 'armed',
+      reattachedAt: 1234,
+    },
+  });
+  assert.match(terminalStatus(reattachedJob).detail, /已重连（崩溃前保留）/);
+  assert.match(jobStatus(reattachedJob)?.detail ?? '', /已重连（崩溃前保留）/);
+  const liveControls = terminalControls(reattachedJob);
+  assert.equal(liveControls.stop, true);
+  assert.equal(liveControls.suspend, true);
+  assert.equal(liveControls.restartJob, false);
+
+  const pidReusedPending = ended(
+    { state: 'lost', detail: 'PID 复用，无法核实监督器身份' },
+    {
+      owner: {
+        kind: 'job',
+        jobId: 'job-reused',
+        sourceRunId: null,
+        handedOverAt: 50,
+        access: [],
+        readOnlyVerified: false,
+        grantExpiresAt: null,
+        currentInstance: true,
+        detachStage: 'none',
+        reattachedAt: null,
+      },
+      collection: { state: 'pending', running: [], detail: '无法核实监督器身份' },
+    },
+  );
+  assert.equal(
+    terminalControls(pidReusedPending).restartJob,
+    false,
+    'lost+pending job holds lock and blocks restart before manual release',
+  );
+
+  const pidReusedReleased = {
+    ...pidReusedPending,
+    instance: {
+      ...pidReusedPending.instance,
+      userRelease: { confirmedAt: 999, note: '已确认旧进程不存在', applies: true },
+    },
+  };
+  assert.equal(
+    terminalControls(pidReusedReleased).restartJob,
+    true,
+    'lost+pending detached job allows restart-with-grant after per-instance manual release',
+  );
+
+  const endedArmedJob = ended(
+    { state: 'exited', exit: { kind: 'code', code: 0 } },
+    {
+      owner: {
+        kind: 'job',
+        jobId: 'job-ended-armed',
+        sourceRunId: null,
+        handedOverAt: 50,
+        access: [],
+        readOnlyVerified: false,
+        grantExpiresAt: null,
+        currentInstance: true,
+        detachStage: 'armed',
+        reattachedAt: null,
+      },
+      collection: null,
+      userRelease: { confirmedAt: 999, note: 'stale release', applies: true },
+    },
+  );
+  assert.doesNotMatch(
+    jobStatus(endedArmedJob)?.detail ?? '',
+    /崩溃脱离保护已就绪/,
+    'ended job must not advertise live detach protection',
+  );
+  assert.equal(
+    terminalControls(endedArmedJob).restartJob,
+    false,
+    'exited job with userRelease must remain blocked when collection is not pending/lost',
+  );
+  const lostNullCollectionReleased = ended(
+    { state: 'lost', detail: 'lost without collection' },
+    {
+      owner: pidReusedReleased.instance.owner,
+      collection: null,
+      userRelease: { confirmedAt: 999, note: 'released', applies: true },
+    },
+  );
+  assert.equal(
+    terminalControls(lostNullCollectionReleased).restartJob,
+    false,
+    'lost job with null collection must not restart via userRelease',
+  );
 });

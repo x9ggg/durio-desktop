@@ -107,6 +107,21 @@ pub fn write_scopes_for(scope: &PersistedWriteScope) -> Vec<WriteScope> {
     scopes
 }
 
+/// 供启动预锁统一解析写入范围（票 176）：优先使用持久化 `write_scope_json`，缺失或历史空对象 `{}` 时回退 Workspace 根。
+pub fn parse_write_scopes_fallback(
+    workspace_root: &str,
+    root_identity: Option<DirectoryIdentity>,
+    write_scope_json: Option<&str>,
+) -> Vec<WriteScope> {
+    if let Some(raw) = write_scope_json
+        && let Ok(persisted) = serde_json::from_str::<PersistedWriteScope>(raw)
+        && !persisted.root_path.is_empty()
+    {
+        return write_scopes_for(&persisted);
+    }
+    vec![WriteScope::new(workspace_root, root_identity)]
+}
+
 /// 严格按实际启动 Seatbelt profile（`ExecutionGrant`）核实该实例对目标 Workspace 及共享 Git 资源是否只读。
 /// 绝不从命令名（如 `dev server`）或暂无输出推断只读；任何路径无法核实或目录身份漂移一律 fail-closed 返回 `false`。
 pub fn verify_read_only_against_workspace(
@@ -319,6 +334,37 @@ pub fn preflight_restart(
 ) -> Result<(), String> {
     let persisted_scope = check_job_grant_status(job)?;
     verify_job_workspace(job, &persisted_scope, store).map(|_| ())
+}
+
+/// 票 176 崩溃重启重连核验：综合核查撤销、到期、`#171` 满盘撤权隔离（含 `keep_approval_id`）、
+/// Workspace 有效性及依赖规则；任一项失效则返回原因，调用方通过已验真监督器执行 `stop_only: true` 收束。
+pub fn check_reattach_grant_valid(
+    job: &StoredBackgroundJob,
+    store: &Arc<Mutex<CoreStore>>,
+    quarantine: &crate::storage_gate::RevocationQuarantine,
+    supervisors: &SupervisorHub,
+) -> Result<PersistedWriteScope, String> {
+    if let Some(reason) = quarantine.blocks_job_access(&job.access) {
+        return Err(reason);
+    }
+    let persisted_scope = check_job_grant_status(job)?;
+    if let Some(approval_id) = persisted_scope.keep_approval_id.as_deref()
+        && quarantine.is_approval_revoked(approval_id)
+    {
+        return Err(format!(
+            "后台作业依赖的保留批准 {approval_id} 已在本地撤权隔离列表中封禁"
+        ));
+    }
+    let _ = verify_job_workspace(job, &persisted_scope, store)?;
+    let denied = supervisors.denied();
+    let s = CoreStore::lock(store)?;
+    let (_, rules) = s
+        .workspace_rules(&job.workspace_id)
+        .map_err(|e| format!("读取 Workspace 规则失败：{e}"))?;
+    for access in &job.access {
+        verify_restart_access(access, &rules, &denied, job.read_only_verified)?;
+    }
+    Ok(persisted_scope)
 }
 
 /// 按持久化独立作业授权重验目录身份、规则、审批、过期时间与工具链，为新实例构造不可静默提权的启动配置。

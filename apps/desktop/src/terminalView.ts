@@ -24,7 +24,11 @@ export type TerminalStatus = { tone: Tone; label: string; detail: string; note?:
 export function terminalStatus(view: TerminalView): TerminalStatus {
   const instance = view.instance;
   const [tone, label, detail] = stateText(instance);
-  const facts = [`实例 #${instance.seq}`, detail, endedStop(instance), unsettled(instance)].filter(Boolean);
+  const reattached =
+    instance.owner.kind === 'job' && instance.owner.reattachedAt !== null && instance.endedAt === null
+      ? '已重连（崩溃前保留）'
+      : '';
+  const facts = [`实例 #${instance.seq}`, reattached, detail, endedStop(instance), unsettled(instance)].filter(Boolean);
   const note = instance.restartPending && instance.endedAt === null ? RESTART_NOTE : undefined;
   return { tone, label, detail: facts.join(' · '), ...(note && { note }) };
 }
@@ -137,6 +141,11 @@ export function jobStatus(view: TerminalView): JobStatus | undefined {
   const origin =
     owner.sourceRunId !== null ? `接管自 Run ${owner.sourceRunId}，不随它结束` : '由用户受管终端转为独立后台作业';
   const parts = [origin, `独立授权：${grant || '默认范围'}`, held];
+  if (owner.reattachedAt !== null) {
+    parts.push('已重连（崩溃前保留）');
+  } else if (owner.detachStage === 'armed' && view.instance.endedAt === null) {
+    parts.push('崩溃脱离保护已就绪');
+  }
   if (owner.grantExpiresAt !== null) {
     parts.push(`授权到期时间戳 ${owner.grantExpiresAt}`);
   }
@@ -194,7 +203,9 @@ function canRestartUser(workspaceRemoved: boolean, instance: TerminalInstanceVie
 function canRestartJob(workspaceRemoved: boolean, instance: TerminalInstanceView): boolean {
   if (workspaceRemoved || instance.endedAt === null) return false;
   if (instance.owner.kind !== 'job' || !instance.owner.currentInstance) return false;
-  if (instance.userRelease?.applies) return false;
+  if (instance.userRelease?.applies) {
+    return instance.state.state === 'lost' && instance.collection?.state === 'pending';
+  }
   return instance.collection?.state === 'collected' || instance.state.state === 'startFailed';
 }
 

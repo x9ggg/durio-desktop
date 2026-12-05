@@ -45,7 +45,7 @@ fn the_store_transaction_rechecks_run_and_target_and_rolls_back_a_capture_failur
     let item = fx.store.process_recoveries("r").unwrap().remove(0);
     let valid = request(&item);
     let mut wrong_run = valid.clone();
-    wrong_run.run_id = "another-run".into();
+    wrong_run.run_id = Some("another-run".into());
     let mut wrong_target = valid.clone();
     wrong_target.target = RecoveryTarget::ToolCall {
         tool_call_id: "another-tool".into(),

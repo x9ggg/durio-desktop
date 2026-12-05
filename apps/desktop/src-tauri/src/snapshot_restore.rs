@@ -185,6 +185,9 @@ pub(crate) fn restore_with_suffix(
     let partial = copy_partial(area, &snapshot).map_err(|e| format!("快照恢复失败：{e}"))?;
     let replaced = replace_core_from_partial(area, &partial, name, corrupt_suffix, false)
         .map_err(|e| format!("快照恢复失败：{e}"))?;
+    if let Err(problem) = crate::detached_jobs::clear_all_jobs_dir(area) {
+        eprintln!("[durio] {problem}");
+    }
     Ok(SnapshotRestored {
         snapshot: chosen.path,
         replaced: replaced.display().to_string(),
@@ -236,6 +239,9 @@ pub fn sideline_for_fresh_store(area: &AppDataArea) -> Result<FreshStoreCreated,
         && e.kind() != std::io::ErrorKind::NotFound
     {
         eprintln!("[durio] 清理残留待处理标记 {} 失败：{e}", pending.display());
+    }
+    if let Err(problem) = crate::detached_jobs::clear_all_jobs_dir(area) {
+        eprintln!("[durio] {problem}");
     }
     sync_dir(area.root())?;
     Ok(FreshStoreCreated { replaced })
@@ -394,6 +400,10 @@ pub fn disable_rules_after_restore(
     store
         .disable_rules_after_snapshot_restore()
         .map_err(|e| format!("快照恢复后停用保存的审批规则失败，未进入主界面：{e}"))?;
+    // 票 176：无论来自迁移前快照还是完整备份，恢复后的首次启动都须清空后台作业运行期脱离字段。
+    store
+        .strip_detached_runtime_fields()
+        .map_err(|e| format!("恢复后剥离后台作业运行期脱离字段失败，未进入主界面：{e}"))?;
     std::fs::remove_file(&marker)
         .map_err(|e| format!("无法清除待处理标记 {}：{e}", marker.display()))?;
     sync_dir(area.root())

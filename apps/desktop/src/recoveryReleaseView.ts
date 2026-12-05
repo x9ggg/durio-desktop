@@ -22,9 +22,10 @@ export function releaseCard(item: ProcessRecovery, opened: boolean) {
     item.target.kind === 'toolCall'
       ? `ToolCall ${item.target.toolCallId}`
       : `实例 ${item.target.instanceId}（终端 ${item.target.sessionId}）`;
+  const scope = item.runId !== null ? `Run ${item.runId}` : item.jobId ? `独立后台作业 ${item.jobId}` : '独立后台作业';
   return {
     title: item.release?.applies ? '用户确认、未经核对' : '原收束记录待核对',
-    subject: `Run ${item.runId} · ${subject}`,
+    subject: `${scope} · ${subject}`,
     canOpen: item.canConfirm && !opened,
     canSubmit: item.canConfirm && opened,
   };

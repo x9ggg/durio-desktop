@@ -460,7 +460,7 @@ fn non_empty_v60_database_migrates_to_v61_preserving_jobs_as_writable_with_clean
     let ws_id = old.workspace_id.clone();
     let g = grant("/w-v60");
     let g_json = serde_json::to_string(&g).unwrap();
-    let previous = crate::store::SCHEMA_VERSION - 1;
+    let previous = 60;
     old.store.inject_failure_for_test(&format!(
         "INSERT INTO terminal_session (id, workspace_id, command, pty, service_port, created_at)
            VALUES ('s-v60', '{ws_id}', 'pnpm dev', 0, 5173, 1000);
@@ -635,4 +635,128 @@ fn job_restart_preserves_1n_instance_history_and_run_erasure_cleans_all_instance
     assert_eq!(fx.store.row_count_for_test("terminal_instance"), 0);
     assert_eq!(fx.store.row_count_for_test("terminal_session"), 0);
     assert!(fx.store.foreign_key_violations_for_test().is_empty());
+}
+
+#[test]
+fn non_empty_v61_database_migrates_to_v62_with_clean_fks_and_detached_defaults() {
+    use durio_protocol::terminal::DetachStage;
+
+    let old = fx();
+    let ws_id = old.workspace_id.clone();
+    let g = grant("/w-v61");
+    let g_json = serde_json::to_string(&g).unwrap();
+    old.store.revert_detached_jobs_v62_for_test();
+    old.store.inject_failure_for_test(&format!(
+        "INSERT INTO terminal_session (id, workspace_id, command, pty, service_port, created_at)
+           VALUES ('s-v61', '{ws_id}', 'pnpm dev', 0, 5173, 1000);
+         INSERT INTO terminal_instance (id, session_id, seq, execution_grant, access_sources, started_at, run_id)
+           VALUES ('i-v61', 's-v61', 1, '{g_json}', '[]', 1001, NULL);
+         INSERT INTO background_job_grant
+           (id, workspace_id, execution_grant, access_sources, write_scope_json, read_only_verified, created_at)
+           VALUES ('grant-v61', '{ws_id}', '{g_json}', '[]', '{{}}', 0, 1002);
+         INSERT INTO background_job
+           (id, current_instance_id, source_run_id, workspace_id, grant_id, command_json, cwd,
+            execution_grant, access_sources, write_scope_json, read_only_verified, handed_over_at)
+           VALUES ('job-v61', 'i-v61', NULL, '{ws_id}', 'grant-v61', '{{\"kind\":\"shell\",\"script\":\"pnpm dev\"}}',
+                   '/w-v61', '{g_json}', '[]', '{{}}', 0, 1002);
+         INSERT INTO background_job_instance (job_id, instance_id, seq, attached_at)
+           VALUES ('job-v61', 'i-v61', 1, 1002);
+         PRAGMA user_version = 61;"
+    ));
+
+    let Fx {
+        _data: data,
+        _project,
+        store,
+        blobs,
+        ..
+    } = old;
+    drop((store, blobs));
+
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::reacquire(data.path()).unwrap());
+    let (mut migrated, _) = CoreStore::open(area).unwrap();
+
+    assert!(
+        migrated.foreign_key_violations_for_test().is_empty(),
+        "v61->v62 migration must leave zero FK violations"
+    );
+    let job = migrated
+        .background_job_record("job-v61")
+        .unwrap()
+        .expect("v61 standalone job survives migration");
+    assert_eq!(job.detach_stage, DetachStage::None);
+    assert_eq!(job.detached_socket, None);
+    assert_eq!(job.reattach_token_sha256, None);
+    assert_eq!(job.pending_token_sha256, None);
+    assert_eq!(job.token_generation, 0);
+    assert_eq!(job.pending_tx_id, None);
+    assert_eq!(job.supervisor_pid, None);
+    assert_eq!(job.supervisor_started_micros, None);
+    assert_eq!(job.boot_id, None);
+    assert_eq!(job.reattached_at, None);
+
+    // Standalone job with source_run_id = NULL that fails verification registers per-instance manual release.
+    assert!(
+        migrated
+            .stage_job_detach(
+                "job-v61",
+                "i-v61",
+                "jobs/deadbeef00112233.sock",
+                "sha-a",
+                1,
+                "boot-1"
+            )
+            .unwrap()
+    );
+    assert!(
+        migrated
+            .arm_job_detach("job-v61", "i-v61", 1, 4242, 99999)
+            .unwrap()
+    );
+    let left = migrated.reconcile_last_run("restarted").unwrap();
+    assert_eq!(left.detached_jobs.len(), 1);
+    assert_eq!(left.detached_jobs[0].job_id, "job-v61");
+    assert!(
+        migrated
+            .terminal("s-v61")
+            .unwrap()
+            .unwrap()
+            .view
+            .instance
+            .ended_at
+            .is_none(),
+        "armed detached job must not be blindly marked lost during reconcile_last_run"
+    );
+    let claims = migrated.startup_write_claims(&left).unwrap();
+    assert_eq!(
+        claims.len(),
+        1,
+        "standalone writable detached job must be pre-locked"
+    );
+
+    migrated
+        .fail_detached_job_verification("job-v61", "i-v61", "PID 复用", "无法核实监督器身份")
+        .unwrap();
+    let rec = migrated
+        .instance_process_recovery("i-v61")
+        .unwrap()
+        .expect("standalone PID-reused job must register per-instance process_recovery");
+    assert_eq!(rec.run_id, None);
+    assert_eq!(rec.job_id.as_deref(), Some("job-v61"));
+    assert!(rec.can_confirm);
+    let confirmed = migrated
+        .confirm_process_release(
+            &durio_protocol::recovery::ConfirmProcessRelease {
+                recovery_id: rec.id.clone(),
+                run_id: None,
+                target: rec.target.clone(),
+                processes_stopped: true,
+                note: "已核实旧进程不存在".into(),
+            },
+            |_| Ok(crate::baseline::Capture::default()),
+        )
+        .unwrap();
+    assert!(confirmed.release.as_ref().is_some_and(|r| r.applies));
+    assert!(!migrated.has_unsettled_processes().unwrap());
+    assert!(migrated.foreign_key_violations_for_test().is_empty());
 }

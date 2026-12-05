@@ -105,3 +105,23 @@ test('visible recorded process clues remain clues and an unavailable object has 
     /没有已存成员 PID/,
   );
 });
+
+test('票 176: standalone background job with runId=null renders job identity and binds null runId cleanly', () => {
+  const standalone: ProcessRecovery = {
+    ...recovery,
+    id: 'rec-standalone',
+    runId: null,
+    jobId: 'job-solo',
+    target: { kind: 'instance', instanceId: 'i-solo', sessionId: 's-solo' },
+  };
+  const card = releaseCard(standalone, false);
+  assert.equal(card.subject, '独立后台作业 job-solo · 实例 i-solo（终端 s-solo）');
+  assert.equal(card.canOpen, true);
+  assert.deepEqual(releaseRequest(standalone, true, '确认旧进程已停止'), {
+    recoveryId: 'rec-standalone',
+    runId: null,
+    target: { kind: 'instance', instanceId: 'i-solo', sessionId: 's-solo' },
+    processesStopped: true,
+    note: '确认旧进程已停止',
+  });
+});

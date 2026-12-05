@@ -305,8 +305,8 @@ pub struct RunManager {
     settling_processes: Arc<Mutex<HashMap<String, usize>>>,
     /// 满盘或任意结算失败导致批次结算／未封存释放未能落盘时保留的写入归属，避免静默释放破坏未决批次隔离（票 171、票 172）。
     unsettled_leases: Arc<Mutex<Vec<WriteLease>>>,
-    /// 原宿主遗留且身份不足的 writer，按具体对象保留占用；只有可靠的用户裁定能逐项移除。
-    recovered_holds: Arc<Mutex<HashMap<crate::store::Holder, Vec<WriteSlot>>>>,
+    /// 原宿主遗留且身份不足／验证失败或收束写库失败的 writer，按具体对象保留占用；只有可靠的用户裁定或收束提交后才能逐项移除（票 171、票 176）。
+    recovered_holds: Arc<Mutex<HashMap<crate::store::Holder, recovery::RecoveryHold>>>,
     /// 测试接缝：排队恢复已取得裸 WriteLease、尚未进入 `commit_resume` 前的同拍停住窗口（票 172）。
     #[cfg(test)]
     pub(super) resume_lease_acquired: Mutex<
@@ -961,7 +961,7 @@ impl RunManager {
             #[cfg(test)]
             wake_reconcile_window: Mutex::new(crate::execution_gate::WAKE_RECONCILE_WINDOW),
         });
-        manager.recover(left);
+        manager.recover(left).await?;
         let drive = tokio::spawn(manager.clone().drive(
             deps.frames,
             deps.tool_reads,
@@ -3292,7 +3292,16 @@ impl RunManager {
             why = self.until_halted(key) => {
                 return Err(self.not_started(key, tool_call_id, redactor, why));
             }
-            spawned = slot.get_or_init(|| async { self.supervisors.spawn(&prepared.spawn_as).await.map(Arc::new) }) => {
+            spawned = slot.get_or_init(|| async {
+                if prepared.spawn_as != *run_id {
+                    self.supervisors
+                        .spawn_detachable(&prepared.spawn_as)
+                        .await
+                        .map(Arc::new)
+                } else {
+                    self.supervisors.spawn(&prepared.spawn_as).await.map(Arc::new)
+                }
+            }) => {
                 spawned.clone()
             }
         };

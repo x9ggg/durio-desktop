@@ -213,11 +213,13 @@ fn a_call_that_was_never_handed_over_did_not_run_and_one_handed_over_is_unknown_
             LeftProcess {
                 holder: Holder::ToolCall(unidentified.clone()),
                 run_id: Some("r1".into()),
+                needs_recovery_hold: true,
                 process: None,
             },
             LeftProcess {
                 holder: Holder::ToolCall(started.clone()),
                 run_id: Some("r1".into()),
+                needs_recovery_hold: true,
                 process: Some((4242, Some(77))),
             },
         ]
@@ -301,6 +303,7 @@ fn instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_j
                     session: "s-job".into(),
                 },
                 run_id: Some("r0".into()),
+                needs_recovery_hold: true,
                 process: Some((12, None)),
             },
             LeftProcess {
@@ -309,6 +312,7 @@ fn instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_j
                     session: "s-run".into(),
                 },
                 run_id: Some("r1".into()),
+                needs_recovery_hold: true,
                 process: None,
             },
             LeftProcess {
@@ -317,6 +321,7 @@ fn instances_left_unended_are_lost_with_their_process_to_check_and_only_run_or_j
                     session: "s-user".into(),
                 },
                 run_id: None,
+                needs_recovery_hold: false,
                 process: Some((11, Some(5))),
             },
         ]

@@ -139,6 +139,17 @@ pub struct TerminalInstanceView {
     pub owner: InstanceOwner,
 }
 
+/// 独立后台作业的崩溃脱离存续阶段（票 176）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum DetachStage {
+    #[default]
+    None,
+    Staged,
+    Armed,
+    QuitDisarmed,
+}
+
 /// 进程实例归属谁（票 65、票 66）。Run 的实例在该 Run 结束且未被接管时随之收束，不能在工作台重启；监听例外与写入
 /// 归属都属于该 Run。接管为 Background Job 的实例不再随来源 Run 收束，按作业自己的授权运行，持有原来的写入归属直到
 /// 收束确认。
@@ -175,6 +186,13 @@ pub enum InstanceOwner {
         /// 是否为该作业当前的活跃指针实例；按授权重启后的历史旧实例为 false（票 174 1:N）。
         #[serde(default = "default_true")]
         current_instance: bool,
+        /// 崩溃脱离存续阶段（`none | staged | armed | quitDisarmed`；票 176）。
+        #[serde(default)]
+        detach_stage: DetachStage,
+        /// 宿主崩溃重启后经两段式验证重连成功的时刻（毫秒）；非重连实例为 None（票 176）。
+        #[serde(default)]
+        #[ts(type = "number | null")]
+        reattached_at: Option<i64>,
     },
 }
 

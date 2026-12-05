@@ -388,7 +388,7 @@ async fn confirm_process_release_refuses_on_disk_full_and_record_process_reports
     let err = fx
         .manager
         .confirm_process_release(&durio_protocol::recovery::ConfirmProcessRelease {
-            run_id: run.id.clone(),
+            run_id: Some(run.id.clone()),
             recovery_id: "rec-any".into(),
             target: durio_protocol::recovery::RecoveryTarget::ToolCall {
                 tool_call_id: "tc-any".into(),

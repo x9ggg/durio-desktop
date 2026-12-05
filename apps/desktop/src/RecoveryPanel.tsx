@@ -31,6 +31,25 @@ export function RecoveryPanel({ runId, revision }: { runId: string; revision: nu
   );
 }
 
+/** 票 176：无来源 Run 或 PID 复用无法核实的独立后台作业逐实例人工释放入口。 */
+export function InstanceRecoveryPanel({ instanceId, revision }: { instanceId: string; revision: number }) {
+  const [item, setItem] = useState<ProcessRecovery | null>(null);
+  const [error, setError] = useState('');
+  const read = useMemo(() => latestOnly<ProcessRecovery | null>(), []);
+  useEffect(() => {
+    void read(() => invoke<ProcessRecovery | null>('instance_process_recovery', { instanceId }), setItem).catch(
+      (e: unknown) => setError(String(e)),
+    );
+  }, [instanceId, revision, read]);
+  if (!item && !error) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {item && <RecoveryCard item={item} onConfirmed={setItem} />}
+      <p className="text-xs text-err empty:hidden">{error}</p>
+    </div>
+  );
+}
+
 function RecoveryCard({ item, onConfirmed }: { item: ProcessRecovery; onConfirmed: (item: ProcessRecovery) => void }) {
   const [opened, setOpened] = useState(false);
   const view = releaseCard(item, opened);

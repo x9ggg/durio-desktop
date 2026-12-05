@@ -21,6 +21,7 @@ import {
 } from '@durio/protocol';
 import { DOT } from './runView.ts';
 import { shownCommand } from './contentCleanupView.ts';
+import { InstanceRecoveryPanel } from './RecoveryPanel.tsx';
 import './editor/editorTerminal.css';
 import { codeFont } from './font.ts';
 import { LITERAL } from './literalInput.ts';
@@ -657,6 +658,17 @@ function TerminalScreen({
       <p role="status" className="shrink-0 border-b border-line bg-subtle px-3 py-1 text-xs text-active empty:hidden">
         {truncated}
       </p>
+
+      {terminal.instance.owner.kind === 'job' &&
+        terminal.instance.endedAt !== null &&
+        terminal.instance.collection?.state === 'pending' && (
+          <div className="shrink-0 border-b border-line bg-subtle px-3 py-2">
+            <InstanceRecoveryPanel
+              instanceId={terminal.instance.instanceId}
+              revision={terminal.instance.userRelease?.confirmedAt ?? 0}
+            />
+          </div>
+        )}
 
       <div className="du-term-viewport">
         <section ref={host} aria-label="终端输出" className="min-h-full min-w-fit" />

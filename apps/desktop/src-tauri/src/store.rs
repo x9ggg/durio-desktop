@@ -100,7 +100,9 @@ pub use projects::{
 pub use queue::{ClaimedQueueItem, NewQueuedRun};
 #[cfg(test)]
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
-pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
+pub use recovery::{
+    Holder, LeftBatch, LeftDetachedJob, LeftProcess, Leftovers, StartupClaimant, StartupWriteClaim,
+};
 pub use replace::{
     BeginUndoOutcome, NewReplaceEntry, NewReplaceOperation, ReplaceRetentionCandidate,
     StoredReplaceEntry, UndoAttemptItem, UndoItemOutcome,
@@ -111,11 +113,11 @@ pub(crate) use review::RecordedAcceptance;
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun, RunScope};
 pub(crate) use startup::{run_quick_check, run_quick_check_on};
-pub(crate) use terminals::workspace_label;
 pub use terminals::{
     NewInstance, NewJob, NewSession, StoredBackgroundJob, TaskJobRecord, TerminalEnd,
     TerminalRecord,
 };
+pub(crate) use terminals::{strip_detached_runtime_fields_on_conn, workspace_label};
 pub use tool_steps::NewToolStep;
 pub use tools::{NewToolCall, RegisterError, ResultRequest, ToolCallBlobs, ToolCallEnd, ToolEnd};
 pub use turns::{ContextOutcome, ContextRecord, Continuation, PriorTurnRecord, TurnInput};
@@ -1845,6 +1847,66 @@ pub(crate) const MIGRATIONS: &[&str] = &["
                  json(CASE WHEN c.eligible AND c.binding = p.binding THEN 'true' ELSE 'false' END)) AS fact
         FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
         WHERE p.confirmed_at IS NOT NULL;
+", "
+    -- 票 176：后台作业崩溃脱离存续状态、两段式 token 轮换摘要、监督器身份与开机标识（严禁在 core.db 存明文 token），
+    -- 以及独立后台作业（source_run_id = NULL）与 PID 复用不可核实实例的逐实例人工释放视图扩展。
+    ALTER TABLE background_job ADD COLUMN detach_stage TEXT NOT NULL DEFAULT 'none'
+        CHECK (detach_stage IN ('none', 'staged', 'armed', 'quit_disarmed'));
+    ALTER TABLE background_job ADD COLUMN detached_socket TEXT;
+    ALTER TABLE background_job ADD COLUMN reattach_token_sha256 TEXT;
+    ALTER TABLE background_job ADD COLUMN pending_token_sha256 TEXT;
+    ALTER TABLE background_job ADD COLUMN token_generation INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE background_job ADD COLUMN pending_tx_id TEXT;
+    ALTER TABLE background_job ADD COLUMN supervisor_pid INTEGER;
+    ALTER TABLE background_job ADD COLUMN supervisor_started_micros INTEGER;
+    ALTER TABLE background_job ADD COLUMN boot_id TEXT;
+    ALTER TABLE background_job ADD COLUMN reattached_at INTEGER;
+    ALTER TABLE terminal_instance ADD COLUMN recovery_unverified INTEGER NOT NULL DEFAULT 0
+        CHECK (recovery_unverified IN (0, 1));
+
+    DROP VIEW IF EXISTS recovery_process_release_fact;
+    DROP VIEW IF EXISTS recovery_process_release;
+    DROP VIEW IF EXISTS recovery_process_current;
+    DROP VIEW IF EXISTS recovery_process_source;
+
+    CREATE VIEW recovery_process_source AS
+        SELECT 'toolCall' AS kind, c.id AS holder_id, c.run_id, NULL AS session_id, NULL AS job_id,
+               c.command, c.workspace_root, c.process_leader, c.process_started, c.collection,
+               c.ended_at, c.handed_over_at, c.requested_at AS registered_at, r.ended_at AS run_ended_at,
+               (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL) AS handed_over,
+               0 AS recovery_unverified
+        FROM tool_call c JOIN run r ON r.id = c.run_id
+        UNION ALL
+        SELECT 'instance', i.id, coalesce(j.source_run_id, i.run_id), i.session_id, j.id,
+               s.command, w.root_path, i.process_leader, i.process_started, i.collection,
+               i.ended_at, i.started_at, i.started_at, r.ended_at, 1,
+               i.recovery_unverified
+        FROM terminal_instance i JOIN terminal_session s ON s.id = i.session_id
+        JOIN workspace w ON w.id = s.workspace_id
+        LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+        LEFT JOIN background_job j ON j.id = bji.job_id
+        LEFT JOIN run r ON r.id = coalesce(j.source_run_id, i.run_id)
+        WHERE j.id IS NOT NULL OR i.run_id IS NOT NULL;
+    CREATE VIEW recovery_process_current AS
+        SELECT *, json_object('run_id', run_id, 'session_id', session_id,
+                   'command', command, 'workspace_root', workspace_root,
+                   'process_leader', process_leader, 'process_started', process_started,
+                   'collection', collection, 'ended_at', ended_at, 'handed_over_at', handed_over_at,
+                   'registered_at', registered_at, 'run_ended_at', run_ended_at) AS binding,
+               ((run_id IS NULL OR run_ended_at IS NOT NULL) AND ended_at IS NOT NULL AND handed_over
+                 AND (process_leader IS NULL OR process_started IS NULL OR recovery_unverified <> 0)
+                 AND json_extract(collection, '$.state') = 'pending') AS eligible
+        FROM recovery_process_source;
+    CREATE VIEW recovery_process_release AS
+        SELECT p.kind, p.holder_id FROM process_recovery p
+        JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+        WHERE p.confirmed_at IS NOT NULL AND c.eligible AND c.binding = p.binding;
+    CREATE VIEW recovery_process_release_fact AS
+        SELECT p.kind, p.holder_id,
+               json_object('confirmedAt', p.confirmed_at, 'note', p.note, 'applies',
+                 json(CASE WHEN c.eligible AND c.binding = p.binding THEN 'true' ELSE 'false' END)) AS fact
+        FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+        WHERE p.confirmed_at IS NOT NULL;
 "];
 
 /// 本构建的核心库版本：迁移条数。
@@ -2749,9 +2811,121 @@ impl CoreStore {
         );
     }
 
+    /// 撤去票 176 的脱离存续列、`terminal_instance.recovery_unverified` 与 v62 视图，恢复 v61 结构（只用于旧库升级测试夹具）。
+    #[cfg(test)]
+    pub(crate) fn revert_detached_jobs_v62_for_test(&self) {
+        self.inject_failure_for_test(
+            "PRAGMA defer_foreign_keys = ON;
+             DROP VIEW IF EXISTS recovery_process_release_fact;
+             DROP VIEW IF EXISTS recovery_process_release;
+             DROP VIEW IF EXISTS recovery_process_current;
+             DROP VIEW IF EXISTS recovery_process_source;
+             CREATE TABLE background_job_v61_rev (
+                 id TEXT PRIMARY KEY,
+                 current_instance_id TEXT NOT NULL UNIQUE REFERENCES terminal_instance(id),
+                 source_run_id TEXT REFERENCES run(id),
+                 workspace_id TEXT NOT NULL REFERENCES workspace(id),
+                 grant_id TEXT NOT NULL REFERENCES background_job_grant(id),
+                 command_json TEXT NOT NULL CHECK (json_valid(command_json)),
+                 cwd TEXT NOT NULL,
+                 execution_grant TEXT NOT NULL CHECK (json_valid(execution_grant)),
+                 access_sources TEXT NOT NULL CHECK (json_valid(access_sources)),
+                 write_scope_json TEXT NOT NULL CHECK (json_valid(write_scope_json)),
+                 read_only_verified INTEGER NOT NULL DEFAULT 0 CHECK (read_only_verified IN (0, 1)),
+                 grant_expires_at INTEGER,
+                 handed_over_at INTEGER NOT NULL
+             ) STRICT;
+             INSERT INTO background_job_v61_rev (
+                 id, current_instance_id, source_run_id, workspace_id, grant_id,
+                 command_json, cwd, execution_grant, access_sources, write_scope_json,
+                 read_only_verified, grant_expires_at, handed_over_at
+             )
+             SELECT id, current_instance_id, source_run_id, workspace_id, grant_id,
+                    command_json, cwd, execution_grant, access_sources, write_scope_json,
+                    read_only_verified, grant_expires_at, handed_over_at
+             FROM background_job;
+             DROP TABLE background_job;
+             ALTER TABLE background_job_v61_rev RENAME TO background_job;
+             CREATE INDEX background_job_workspace ON background_job(workspace_id);
+             CREATE INDEX background_job_source_run ON background_job(source_run_id) WHERE source_run_id IS NOT NULL;
+             CREATE TABLE terminal_instance_v61_rev (
+                 id TEXT PRIMARY KEY,
+                 session_id TEXT NOT NULL REFERENCES terminal_session(id),
+                 seq INTEGER NOT NULL CHECK (seq > 0),
+                 execution_grant TEXT NOT NULL,
+                 access_sources TEXT NOT NULL,
+                 started_at INTEGER NOT NULL,
+                 process_leader INTEGER,
+                 process_started INTEGER,
+                 stop_requested_at INTEGER,
+                 stop_reason TEXT,
+                 ended_at INTEGER,
+                 end_state TEXT CHECK (end_state IS NULL OR end_state IN ('exited', 'startFailed', 'lost')),
+                 exit_code INTEGER,
+                 signal INTEGER,
+                 detail TEXT,
+                 collection TEXT,
+                 service_address TEXT,
+                 service_ready_at INTEGER,
+                 run_id TEXT REFERENCES run(id),
+                 suspended_at INTEGER,
+                 UNIQUE (session_id, seq)
+             ) STRICT;
+             INSERT INTO terminal_instance_v61_rev (
+                 id, session_id, seq, execution_grant, access_sources, started_at,
+                 process_leader, process_started, stop_requested_at, stop_reason,
+                 ended_at, end_state, exit_code, signal, detail, collection,
+                 service_address, service_ready_at, run_id, suspended_at
+             )
+             SELECT id, session_id, seq, execution_grant, access_sources, started_at,
+                    process_leader, process_started, stop_requested_at, stop_reason,
+                    ended_at, end_state, exit_code, signal, detail, collection,
+                    service_address, service_ready_at, run_id, suspended_at
+             FROM terminal_instance;
+             DROP TABLE terminal_instance;
+             ALTER TABLE terminal_instance_v61_rev RENAME TO terminal_instance;
+             CREATE VIEW recovery_process_source AS
+                 SELECT 'toolCall' AS kind, c.id AS holder_id, c.run_id, NULL AS session_id,
+                        c.command, c.workspace_root, c.process_leader, c.process_started, c.collection,
+                        c.ended_at, c.handed_over_at, c.requested_at AS registered_at, r.ended_at AS run_ended_at,
+                        (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL) AS handed_over
+                 FROM tool_call c JOIN run r ON r.id = c.run_id
+                 UNION ALL
+                 SELECT 'instance', i.id, coalesce(j.source_run_id, i.run_id), i.session_id,
+                        s.command, w.root_path, i.process_leader, i.process_started, i.collection,
+                        i.ended_at, i.started_at, i.started_at, r.ended_at, 1
+                 FROM terminal_instance i JOIN terminal_session s ON s.id = i.session_id
+                 JOIN workspace w ON w.id = s.workspace_id
+                 LEFT JOIN background_job_instance bji ON bji.instance_id = i.id
+                 LEFT JOIN background_job j ON j.id = bji.job_id
+                 JOIN run r ON r.id = coalesce(j.source_run_id, i.run_id);
+             CREATE VIEW recovery_process_current AS
+                 SELECT *, json_object('run_id', run_id, 'session_id', session_id,
+                            'command', command, 'workspace_root', workspace_root,
+                            'process_leader', process_leader, 'process_started', process_started,
+                            'collection', collection, 'ended_at', ended_at, 'handed_over_at', handed_over_at,
+                            'registered_at', registered_at, 'run_ended_at', run_ended_at) AS binding,
+                        (run_ended_at IS NOT NULL AND ended_at IS NOT NULL AND handed_over
+                          AND (process_leader IS NULL OR process_started IS NULL)
+                          AND json_extract(collection, '$.state') = 'pending') AS eligible
+                 FROM recovery_process_source;
+             CREATE VIEW recovery_process_release AS
+                 SELECT p.kind, p.holder_id FROM process_recovery p
+                 JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+                 WHERE p.confirmed_at IS NOT NULL AND c.eligible AND c.binding = p.binding;
+             CREATE VIEW recovery_process_release_fact AS
+                 SELECT p.kind, p.holder_id,
+                        json_object('confirmedAt', p.confirmed_at, 'note', p.note, 'applies',
+                          json(CASE WHEN c.eligible AND c.binding = p.binding THEN 'true' ELSE 'false' END)) AS fact
+                 FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+                 WHERE p.confirmed_at IS NOT NULL;",
+        );
+    }
+
     /// 撤去票 174 的 1:N 后台作业授权与实例映射表及 `terminal_instance.suspended_at` 列，恢复 v60 `background_job` 结构与 4 张视图（只用于旧库升级测试夹具）。
     #[cfg(test)]
     pub(crate) fn revert_managed_jobs_v61_for_test(&self) {
+        self.revert_detached_jobs_v62_for_test();
         assert_eq!(self.row_count_for_test("background_job_instance"), 0);
         assert_eq!(self.row_count_for_test("background_job"), 0);
         assert_eq!(self.row_count_for_test("background_job_grant"), 0);

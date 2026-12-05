@@ -18,7 +18,7 @@ use crate::workspace_files::RegisteredRoot;
 /// 快照也保留 SQL binding 内的交出/结局时刻；这里只投影 UI 所需部分，不从缺失字段推造事实。
 #[derive(Deserialize)]
 struct Binding {
-    run_id: String,
+    run_id: Option<String>,
     session_id: Option<String>,
     command: String,
     workspace_root: String,
@@ -43,9 +43,13 @@ pub(super) fn register_unknown(tx: &Transaction<'_>, now: i64) -> rusqlite::Resu
     Ok(())
 }
 
-const SELECT: &str = "SELECT p.id, p.kind, p.holder_id, p.binding, p.recorded_at, p.confirmed_at, p.note,
-       coalesce(c.eligible AND c.binding = p.binding, 0)
-    FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id";
+const SELECT: &str =
+    "SELECT p.id, p.kind, p.holder_id, p.binding, p.recorded_at, p.confirmed_at, p.note,
+       coalesce(c.eligible AND c.binding = p.binding, 0),
+       bji.job_id
+    FROM process_recovery p
+    LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
+    LEFT JOIN background_job_instance bji ON p.kind = 'instance' AND bji.instance_id = p.holder_id";
 
 impl CoreStore {
     pub fn process_recoveries(&self, run_id: &str) -> rusqlite::Result<Vec<ProcessRecovery>> {
@@ -54,6 +58,25 @@ impl CoreStore {
             run_id,
             recovery_row,
         )
+    }
+
+    /// 按终端实例 ID 查询逐实例人工释放记录（支持 `source_run_id = NULL` 的独立后台作业与 PID 复用不可核实实例；票 176）。
+    pub fn instance_process_recovery(
+        &self,
+        instance_id: &str,
+    ) -> rusqlite::Result<Option<ProcessRecovery>> {
+        self.conn
+            .query_row(
+                &format!("{SELECT} WHERE p.kind = 'instance' AND p.holder_id = ?1"),
+                [instance_id],
+                recovery_row,
+            )
+            .optional()
+    }
+
+    /// 按恢复记录 ID 查询单条宿主遗留进程记录（票 176）。
+    pub fn process_recovery_by_id(&self, id: &str) -> rusqlite::Result<Option<ProcessRecovery>> {
+        by_id(&self.conn, id)
     }
 
     /// 没有可靠提交就没有解除：结果捕获或任何 SQL 失败使整个用户裁定事务回滚。
@@ -84,7 +107,9 @@ fn record_confirmation(
     }
     tx.execute("UPDATE process_recovery SET confirmed_at = ?2, note = ?3 WHERE id = ?1 AND confirmed_at IS NULL",
         params![item.id, now_millis(), note]).map_err(unrecorded)?;
-    settle_results(tx, &item.run_id, capture)?;
+    if let Some(run_id) = item.run_id.as_deref() {
+        settle_results(tx, run_id, capture)?;
+    }
     required(tx, &item.id)
 }
 
@@ -167,11 +192,13 @@ fn by_id(conn: &Connection, id: &str) -> rusqlite::Result<Option<ProcessRecovery
 fn recovery_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProcessRecovery> {
     let (id, binding, target, recorded_at) = identity(row)?;
     let current = row.get(7)?;
+    let job_id: Option<String> = row.get(8)?;
     let release = release(row, current)?;
     Ok(ProcessRecovery {
         id,
         target,
         run_id: binding.run_id,
+        job_id,
         command: binding.command,
         workspace_root: binding.workspace_root,
         process_leader: binding.process_leader,
