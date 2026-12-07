@@ -91,12 +91,40 @@ pub(super) fn mark_tool_handoff(
 
 impl CoreStore {
     /// 提出该调用的 ModelRequest；中继尚未保存那次响应时为 None。
+    #[cfg(test)]
     pub fn proposal(&self, run_id: &str, model_call_id: &str) -> rusqlite::Result<Option<String>> {
         self.conn
             .query_row(
                 "SELECT model_request_id FROM tool_call_proposal WHERE run_id = ?1 AND model_call_id = ?2",
                 [run_id, model_call_id],
                 |r| r.get(0),
+            )
+            .optional()
+    }
+
+    /// 该 Run 截至目前已登记的最大 `model_request.seq`（尚无模型请求时为 0；票 172 恢复期漂移边界核对用）。
+    pub fn latest_model_request_seq(&self, run_id: &str) -> rusqlite::Result<i64> {
+        self.conn.query_row(
+            "SELECT coalesce(max(seq), 0) FROM model_request WHERE run_id = ?1",
+            [run_id],
+            |r| r.get(0),
+        )
+    }
+
+    /// 提出该调用的 ModelRequest 及其单调序号；中继尚未保存那次响应时为 None（票 172）。
+    pub fn proposal_with_seq(
+        &self,
+        run_id: &str,
+        model_call_id: &str,
+    ) -> rusqlite::Result<Option<(String, i64)>> {
+        self.conn
+            .query_row(
+                "SELECT p.model_request_id, m.seq
+                 FROM tool_call_proposal p
+                 JOIN model_request m ON m.id = p.model_request_id
+                 WHERE p.run_id = ?1 AND p.model_call_id = ?2",
+                [run_id, model_call_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()
     }

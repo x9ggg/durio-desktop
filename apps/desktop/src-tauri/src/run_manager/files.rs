@@ -188,12 +188,14 @@ impl RunManager {
         }
     }
 
-    /// 该文件工具 ToolCall 已登记的身份（后续步骤）；第一步与 shell 命令为 None。
-    pub(super) fn continued_call(&self, key: &ToolKey) -> Option<String> {
-        unpoisoned(&self.gate.tools)
-            .get(key)
-            .and_then(|tool| tool.file.as_ref())
-            .map(|call| call.tool_call_id.clone())
+    /// 该文件工具 ToolCall 已登记的身份与提议模型请求序号（后续步骤）；第一步与 shell 命令为 None。
+    pub(super) fn continued_call(&self, key: &ToolKey) -> Option<(String, i64)> {
+        let tools = unpoisoned(&self.gate.tools);
+        let tool = tools.get(key)?;
+        Some((
+            tool.file.as_ref()?.tool_call_id.clone(),
+            tool.proposed_model_seq?,
+        ))
     }
 
     /// 第一步登记了 ToolCall：记下它的进度。

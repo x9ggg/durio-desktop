@@ -763,6 +763,7 @@ impl RunManager {
                 dispatch_epoch: 1,
                 resume_reservation: None,
                 pause_snapshot: None,
+                drift_invalidation: None,
                 resuming_slot_claimed: false,
             },
         );

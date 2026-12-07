@@ -1733,3 +1733,358 @@ async fn remove_workspace_rule_and_execution_occupancy_concurrently_do_not_deadl
     fx.finished(&run.id).await;
     fx.shutdown().await;
 }
+
+/// 票 172（S1.3 真实原生验收缺陷回归）：
+/// Run 1（`two-file-writes`）完成 ToolCall #1（写 `first-effect.txt`，开 `ChangeBatch #1`）后进入第 2 次模型流
+/// （`held-gated-write`）；流在途期间用户点击暂停 → 放行流后在 `beforeToolCall` 边界确认 `Paused`、结算 `ChangeBatch #1`
+/// 并释放 `WriteLease` → 同 Workspace 的 Run 2（`git-file-observation`）取得写权并改写 `durio-marker.txt` 为
+/// `DURIO_WORKSPACE_EDITED` → 恢复 Run 1：
+/// - 宿主检测磁盘漂移并登记 `call_synthetic_held-gated-write` 为 `NotStarted`（携带 `replanNote`），零磁盘副作用、零新批次升级；
+/// - 中继收到第 3 次模型请求时核对到真实已落库 ToolCall 结果（零 `trace_gap`、零 HTTP 503）；
+/// - `durio-marker.txt` 保持 Run 2 的改写内容，Run 1 干净完成（`Completed`）。
+#[tokio::test]
+async fn s13_before_tool_call_pause_with_disk_drift_records_refused_tool_and_completes_without_trace_gap()
+ {
+    let fx = fx().await;
+    let run1 = fx.start("durio-fake:two-file-writes");
+
+    // 等待第 1 次写入完成且第 2 次模型请求（held-gated-write）抵达假上游。
+    for _ in 0..400 {
+        if fx.upstream_requests().await >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(fx.upstream_requests().await, 2);
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("first-effect.txt")).unwrap(),
+        "FIRST_AGENT_EFFECT\n"
+    );
+
+    // 模型流在途期间暂停，再放行让模型返回 `call_synthetic_held-gated-write` 并在 `beforeToolCall` 停驻。
+    let pause_id = pausing(fx.pause(&run1.id));
+    fx.still_pausing(&run1.id).await;
+    while fx.upstream.release().await == 0 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let paused = fx.until_paused(&run1.id).await;
+    assert!(
+        matches!(
+            paused,
+            RunPause::Paused {
+                lease_released_at: Some(_),
+                lease_hold_reason: None,
+                resuming: false,
+                ..
+            }
+        ),
+        "S1.3 beforeToolCall pause must settle ChangeBatch #1 and release WriteLease: {paused:?}"
+    );
+    let paused_detail = fx.manager.run_detail(&run1.id).unwrap().unwrap();
+    assert_eq!(paused_detail.change_batches.len(), 1);
+    assert_eq!(
+        paused_detail.change_batches[0].state,
+        durio_protocol::app::ChangeBatchState::Released
+    );
+    assert_eq!(
+        paused_detail.tool_calls.len(),
+        1,
+        "held-gated-write must NOT be dispatched while paused at beforeToolCall"
+    );
+
+    // 同 Workspace 启动 Run 2（git-file-observation），验证 WriteLease 已释放并改写 durio-marker.txt。
+    let RunAcceptance::Accepted { run: run2, .. } = fx
+        .manager
+        .start_run(&new_turn(
+            &fx.workspace_id,
+            "durio-fake:git-file-observation",
+            &key(),
+        ))
+        .unwrap()
+    else {
+        panic!("Run 2 must acquire released WriteLease immediately");
+    };
+    let run2_detail = fx.finished(&run2.id).await;
+    assert_eq!(run2_detail.run.status, RunStatus::Completed);
+    assert_eq!(
+        run2_detail.run.output.as_deref(),
+        Some("SYNTHETIC_GIT_EDIT_DONE")
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+        "DURIO_WORKSPACE_EDITED\n"
+    );
+
+    // 恢复 Run 1：必须把未执行的旧工具调用忠实记入 core.db，零 trace_gap、零 HTTP 503 并完成 Run 1。
+    assert_eq!(
+        fx.resume(&run1.id, &pause_id).outcome,
+        RunControlOutcome::Applied
+    );
+    let detail = fx.finished(&run1.id).await;
+    assert_eq!(
+        detail.run.status,
+        RunStatus::Completed,
+        "S1.3 resumed Run 1 must complete cleanly without HTTP 503 / trace_gap: status={:?}, trace_gap={:?}",
+        detail.run.status,
+        detail.run.trace_gap
+    );
+    assert_eq!(detail.run.trace_gap, None);
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_GATED_WRITE_DONE")
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+        "DURIO_WORKSPACE_EDITED\n",
+        "stale pre-pause write must NOT overwrite Run 2's edit"
+    );
+    assert_eq!(
+        detail.tool_calls.len(),
+        2,
+        "pre-pause refused tool call must be durably recorded in core.db: {:?}",
+        detail.tool_calls
+    );
+    let refused_tool = &detail.tool_calls[1];
+    assert_eq!(
+        refused_tool.model_call_id,
+        "call_synthetic_held-gated-write"
+    );
+    assert!(
+        matches!(
+            &refused_tool.state,
+            ToolCallState::NotStarted { detail }
+                if detail.contains("[durio 暂停恢复磁盘核对]") && detail.contains("durio-marker.txt")
+        ),
+        "refused tool call must be NotStarted with replanNote detail: {refused_tool:?}"
+    );
+    assert!(
+        refused_tool.result_request_id.is_some(),
+        "Model Request #3 must link to the durably recorded NotStarted tool call: {refused_tool:?}"
+    );
+    assert_eq!(
+        detail.change_batches.len(),
+        1,
+        "refusing stale pre-pause write must NOT open ChangeBatch #2: {:?}",
+        detail.change_batches
+    );
+    fx.shutdown().await;
+}
+
+/// 票 172（S1.3 扩展边界矩阵）：
+/// 1. 单助手轮次并行多工具 `[write, edit, bash]` 在 `beforeToolCall` 暂停 + 磁盘漂移：全部三项均以 `NotStarted(replanNote)`
+///    落库且零磁盘副作用、零提前建批次；重规划后的新 `write` 正常执行并原地升级裸 `WriteLease` 打开全新 `ChangeBatch #2`；
+/// 2. `beforeToolCall` 暂停 + **无磁盘漂移**（`replanNote = None`）：恢复后 `held-gated-write` 正常落盘并开 `ChangeBatch #2`；
+/// 3. `OUTSIDE_WRITE` 在 `beforeToolCall` 暂停 + 磁盘漂移：拒绝前绝不登记或复用审批（`approvals.is_empty()`），零副作用完成。
+#[tokio::test]
+async fn before_tool_call_multi_tool_pause_drift_records_all_refused_and_opens_new_batch_on_replan()
+{
+    // ── (1) 多工具 [write, edit, bash] 暂停漂移 + 重规划后新写入开 ChangeBatch #2 ──
+    {
+        let fx = fx().await;
+        let run1 = fx.start("durio-fake:pause-multi-tool-replan");
+        for _ in 0..400 {
+            if fx.upstream_requests().await >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(fx.upstream_requests().await, 2);
+
+        let pause_id = pausing(fx.pause(&run1.id));
+        while fx.upstream.release().await == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        fx.until_paused(&run1.id).await;
+
+        // 暂停期间由 Run 2 改写 durio-marker.txt 触发磁盘漂移。
+        let RunAcceptance::Accepted { run: run2, .. } = fx
+            .manager
+            .start_run(&new_turn(
+                &fx.workspace_id,
+                "durio-fake:git-file-observation",
+                &key(),
+            ))
+            .unwrap()
+        else {
+            panic!("Run 2 must acquire released WriteLease");
+        };
+        assert_eq!(fx.finished(&run2.id).await.run.status, RunStatus::Completed);
+        assert_eq!(
+            std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+            "DURIO_WORKSPACE_EDITED\n"
+        );
+
+        assert_eq!(
+            fx.resume(&run1.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        let detail = fx.finished(&run1.id).await;
+        assert_eq!(
+            detail.run.status,
+            RunStatus::Completed,
+            "multi-tool replan run must complete cleanly: status={:?}, trace_gap={:?}",
+            detail.run.status,
+            detail.run.trace_gap
+        );
+        assert_eq!(detail.run.trace_gap, None);
+        assert_eq!(
+            detail.run.output.as_deref(),
+            Some("SYNTHETIC_MULTI_REPLAN_DONE")
+        );
+        // 三个暂停前过期工具调用必须零副作用，且全部在 core.db 记为 NotStarted(replanNote)。
+        assert!(!fx.workspace.join("stale-multi-write.txt").exists());
+        assert!(!fx.workspace.join("stale-multi-bash.txt").exists());
+        assert_eq!(
+            std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+            "DURIO_WORKSPACE_EDITED\n"
+        );
+        // 重规划后的新 write 必须成功落盘并打开全新 ChangeBatch #2。
+        assert_eq!(
+            std::fs::read_to_string(fx.workspace.join("replanned-fresh.txt")).unwrap(),
+            "FRESH_AFTER_REPLAN\n"
+        );
+        assert_eq!(
+            detail.tool_calls.len(),
+            5,
+            "expected 1 pre-pause write + 3 refused stale calls + 1 fresh post-replan write: {:?}",
+            detail.tool_calls
+        );
+        for stale_id in [
+            "call_synthetic_pause-multi-write",
+            "call_synthetic_pause-multi-edit",
+            "call_synthetic_pause-multi-bash",
+        ] {
+            let tc = detail
+                .tool_calls
+                .iter()
+                .find(|t| t.model_call_id == stale_id)
+                .unwrap_or_else(|| panic!("missing recorded stale tool call {stale_id}"));
+            assert!(
+                matches!(
+                    &tc.state,
+                    ToolCallState::NotStarted { detail }
+                        if detail.contains("[durio 暂停恢复磁盘核对]")
+                            && detail.contains("durio-marker.txt")
+                ),
+                "stale tool call {stale_id} must end as NotStarted with replanNote: {tc:?}"
+            );
+            assert!(
+                tc.result_request_id.is_some(),
+                "stale tool call {stale_id} must link to replan model request"
+            );
+        }
+        let fresh = detail
+            .tool_calls
+            .iter()
+            .find(|t| t.model_call_id == "call_synthetic_pause-multi-tool-fresh")
+            .expect("fresh post-replan write recorded");
+        assert_eq!(
+            fresh.state,
+            ToolCallState::Exited {
+                exit_code: 0,
+                signal: None
+            }
+        );
+        assert_eq!(
+            detail.change_batches.len(),
+            2,
+            "post-replan write must lazily upgrade bare WriteLease into ChangeBatch #2: {:?}",
+            detail.change_batches
+        );
+        assert_eq!(
+            (detail.change_batches[0].seq, detail.change_batches[1].seq),
+            (1, 2)
+        );
+        for batch in &detail.change_batches {
+            assert_eq!(batch.state, durio_protocol::app::ChangeBatchState::Released);
+        }
+        fx.shutdown().await;
+    }
+
+    // ── (2) beforeToolCall 暂停且无磁盘漂移（replanNote = None）：恢复后正常执行并开 ChangeBatch #2 ──
+    {
+        let fx = fx().await;
+        let run = fx.start("durio-fake:two-file-writes");
+        for _ in 0..400 {
+            if fx.upstream_requests().await >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        let pause_id = pausing(fx.pause(&run.id));
+        while fx.upstream.release().await == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        fx.until_paused(&run.id).await;
+
+        assert_eq!(
+            fx.resume(&run.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        let detail = fx.finished(&run.id).await;
+        assert_eq!(detail.run.status, RunStatus::Completed);
+        assert_eq!(detail.run.trace_gap, None);
+        assert_eq!(
+            std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+            "WRITTEN_BY_DURIO\n",
+            "without disk drift, beforeToolCall-paused write must proceed normally after resume"
+        );
+        assert_eq!(detail.change_batches.len(), 2);
+        assert_eq!(
+            (detail.change_batches[0].seq, detail.change_batches[1].seq),
+            (1, 2)
+        );
+        fx.shutdown().await;
+    }
+
+    // ── (3) OUTSIDE_WRITE 在 beforeToolCall 暂停 + 磁盘漂移：零审批弹窗、零命令执行、忠实落库完成 ──
+    {
+        let fx = fx().await;
+        let outside = fx.outside();
+        let run = fx.start_in(&outside, "durio-fake:outside-write-held");
+        fx.model_streaming().await;
+
+        let pause_id = pausing(fx.pause(&run.id));
+        while fx.upstream.release().await == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        fx.until_paused(&run.id).await;
+
+        // 暂停期间改写 workspace 内文件引发磁盘漂移。
+        std::fs::write(
+            outside.workspace.join("durio-marker.txt"),
+            "CHANGED_BEFORE_OUTSIDE_TOOL\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            fx.resume(&run.id, &pause_id).outcome,
+            RunControlOutcome::Applied
+        );
+        let detail = fx.finished(&run.id).await;
+        assert_eq!(
+            detail.run.status,
+            RunStatus::Completed,
+            "outside-write paused at beforeToolCall + drift must complete without trace_gap: {:?}",
+            detail.run
+        );
+        assert_eq!(detail.run.trace_gap, None);
+        assert_eq!(outside.written(), None);
+        assert!(!outside.ran());
+        assert!(
+            detail.approvals.is_empty(),
+            "stale pre-pause outside tool call must NOT create an approval prompt: {:?}",
+            detail.approvals
+        );
+        let tool = fx.only_tool(&run.id);
+        assert!(
+            matches!(
+                &tool.state,
+                ToolCallState::NotStarted { detail }
+                    if detail.contains("[durio 暂停恢复磁盘核对]")
+            ),
+            "stale outside tool call must be recorded as NotStarted with replanNote: {tool:?}"
+        );
+        fx.shutdown().await;
+    }
+}
