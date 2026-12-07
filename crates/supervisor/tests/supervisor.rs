@@ -1559,11 +1559,17 @@ async fn stop_first_racing_with_in_flight_suspend_rejects_suspend_and_collects_c
 #[tokio::test]
 async fn pong_never_omits_exec_id_before_finished_or_exited_is_written_on_wire() {
     let mut host = connected().await;
+    let mut seq = 1u64;
 
-    // 1. 一次性 Exec（含大量输出后以退出码 17 结束）期间高频并发 Ping：
-    //    在收到 Finished { exec_id: 41 } 之前，任何 Pong 绝不得省略 41！
-    host.send(host.exec(41, "yes 'payload-line-0123456789' | head -n 4000; exit 17"))
-        .await;
+    // 1. 一次性 Exec（含大量输出后以退出码 17 结束）在伴随 Output 洪流排队期间高频并发 Ping：
+    //    在收到 Finished { exec_id: 41 } 之前，任何 Pong 绝不得省略 41；
+    //    并在 Finished(41) 写出后确认终态清理生效（后续 Pong 不再包含 41）。
+    let exec_gate = host.work.join("exec-41.go");
+    host.send(host.exec(
+        41,
+        "while [ ! -f exec-41.go ]; do sleep 0.01; done; yes 'payload-line-0123456789' | head -n 4000; exit 17",
+    ))
+    .await;
     let mut saw_started = false;
     while !saw_started {
         match host.next_frame().await {
@@ -1571,25 +1577,77 @@ async fn pong_never_omits_exec_id_before_finished_or_exited_is_written_on_wire()
             other => panic!("expected Started(41), got {other:?}"),
         }
     }
-    let mut seq = 1u64;
+
+    // 先在 Exec(41) 明确存活时核验首个 Pong，确保不会因命令提前结束而退化为 0 次检查。
+    let mut pongs_before_finished = 0usize;
+    let first_ping = seq;
+    seq += 1;
+    host.send(SupervisorCommand::Ping {
+        seq: first_ping,
+        sent_monotonic_ms: first_ping * 10,
+        connection_epoch: 1,
+    })
+    .await;
+    match host.next_frame().await {
+        SupervisorFrame::Pong {
+            seq: pong_seq,
+            active_execs,
+            ..
+        } => {
+            assert_eq!(pong_seq, first_ping);
+            assert!(
+                active_execs.contains(&41),
+                "Pong omitted exec 41 before Finished was written on wire: {active_execs:?}"
+            );
+            pongs_before_finished += 1;
+        }
+        other => panic!("expected initial Pong for exec 41, got {other:?}"),
+    }
+
+    // 启动伴随交互输出洪流（exec 40），确保普通通道 outgoing 存在排队压力，使 Finished(41) 排在 Output 之后。
+    host.send(host.spawn(
+        40,
+        "yes 'bg-flood-0123456789abcdef' | head -n 24000; sleep 30",
+        None,
+    ))
+    .await;
+    let mut saw_flood_output = false;
+    while !saw_flood_output {
+        match host.next_frame().await {
+            SupervisorFrame::Started { exec_id: 40, .. } => {}
+            SupervisorFrame::Output { exec_id: 40, .. } => saw_flood_output = true,
+            other => panic!("unexpected frame while starting background flood: {other:?}"),
+        }
+    }
+
+    // 放行 Exec(41)，使用有界超时 + 轻微节拍让 outgoing 稳定推进，同时高频 Ping 贯穿终态切换。
+    write_file(&exec_gate, "go\n");
     let mut saw_finished = false;
     let mut finished_exit = None;
-    for _ in 0..200 {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+    while tokio::time::Instant::now() < deadline {
+        let ping_seq = seq;
+        seq += 1;
         host.send(SupervisorCommand::Ping {
-            seq,
-            sent_monotonic_ms: seq * 10,
+            seq: ping_seq,
+            sent_monotonic_ms: ping_seq * 10,
             connection_epoch: 1,
         })
         .await;
-        seq += 1;
         loop {
             match host.next_frame().await {
-                SupervisorFrame::Pong { active_execs, .. } => {
+                SupervisorFrame::Pong {
+                    seq: pong_seq,
+                    active_execs,
+                    ..
+                } => {
+                    assert_eq!(pong_seq, ping_seq);
                     if !saw_finished {
                         assert!(
                             active_execs.contains(&41),
                             "Pong omitted exec 41 before Finished was written on wire: {active_execs:?}"
                         );
+                        pongs_before_finished += 1;
                     }
                     break;
                 }
@@ -1599,43 +1657,101 @@ async fn pong_never_omits_exec_id_before_finished_or_exited_is_written_on_wire()
                     saw_finished = true;
                     finished_exit = exit;
                 }
-                SupervisorFrame::Output { .. } => {}
+                SupervisorFrame::Output { exec_id: 40, .. } => {}
                 other => panic!("unexpected frame: {other:?}"),
             }
         }
         if saw_finished {
             break;
         }
+        tokio::time::sleep(Duration::from_millis(2)).await;
     }
     assert!(saw_finished, "must receive real Finished(41)");
+    assert!(
+        pongs_before_finished >= 2,
+        "must verify Pong before Finished(41) across transition, got {pongs_before_finished}"
+    );
     assert_eq!(finished_exit, Some(ExecExit::Code { code: 17 }));
 
-    // 2. 交互式 Spawn（含输出后以退出码 23 结束）同理：收到 Exited(42) 前 Pong 绝不省略 42。
+    // Finished(41) 已落线：再发一次 Ping，确认 running.finish_sent(41) 已移出 41。
+    let post_finished_ping = seq;
+    seq += 1;
+    host.send(SupervisorCommand::Ping {
+        seq: post_finished_ping,
+        sent_monotonic_ms: post_finished_ping * 10,
+        connection_epoch: 1,
+    })
+    .await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Pong {
+                seq: pong_seq,
+                active_execs,
+                ..
+            } => {
+                assert_eq!(pong_seq, post_finished_ping);
+                assert!(
+                    !active_execs.contains(&41),
+                    "Pong still contained exec 41 after Finished was written on wire: {active_execs:?}"
+                );
+                break;
+            }
+            SupervisorFrame::Output { exec_id: 40, .. } => {}
+            other => panic!("unexpected frame waiting for post-Finished Pong: {other:?}"),
+        }
+    }
+
+    // 收束伴随洪流进程 40，确保不向第二阶段泄漏残留帧。
+    host.send(SupervisorCommand::Stop {
+        exec_id: 40,
+        grace_ms: 500,
+        force_if_suspended: true,
+    })
+    .await;
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Exited { exec_id: 40, .. } => break,
+            SupervisorFrame::Output { exec_id: 40, .. } => {}
+            other => panic!("unexpected frame stopping background flood 40: {other:?}"),
+        }
+    }
+
+    // 2. 交互式 Spawn（含输出洪流后以退出码 23 结束）同理：
+    //    收到 Exited(42) 前 Pong 绝不省略 42；收到 Exited(42) 后确认 42 已被移出。
     host.send(host.spawn(
         42,
-        "yes 'spawn-flood-0123456789' | head -n 2000; exit 23",
+        "yes 'spawn-flood-0123456789' | head -n 6000; exit 23",
         None,
     ))
     .await;
     let _ = host.leader_of_next_start().await;
+    let mut pongs_before_exited = 0usize;
     let mut saw_exited = false;
     let mut exited_code = None;
-    for _ in 0..200 {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+    while tokio::time::Instant::now() < deadline {
+        let ping_seq = seq;
+        seq += 1;
         host.send(SupervisorCommand::Ping {
-            seq,
-            sent_monotonic_ms: seq * 10,
+            seq: ping_seq,
+            sent_monotonic_ms: ping_seq * 10,
             connection_epoch: 1,
         })
         .await;
-        seq += 1;
         loop {
             match host.next_frame().await {
-                SupervisorFrame::Pong { active_execs, .. } => {
+                SupervisorFrame::Pong {
+                    seq: pong_seq,
+                    active_execs,
+                    ..
+                } => {
+                    assert_eq!(pong_seq, ping_seq);
                     if !saw_exited {
                         assert!(
                             active_execs.contains(&42),
                             "Pong omitted exec 42 before Exited was written on wire: {active_execs:?}"
                         );
+                        pongs_before_exited += 1;
                     }
                     break;
                 }
@@ -1645,16 +1761,44 @@ async fn pong_never_omits_exec_id_before_finished_or_exited_is_written_on_wire()
                     saw_exited = true;
                     exited_code = exit;
                 }
-                SupervisorFrame::Output { .. } => {}
+                SupervisorFrame::Output { exec_id: 42, .. } => {}
                 other => panic!("unexpected frame: {other:?}"),
             }
         }
         if saw_exited {
             break;
         }
+        tokio::time::sleep(Duration::from_millis(2)).await;
     }
     assert!(saw_exited, "must receive real Exited(42)");
+    assert!(
+        pongs_before_exited >= 1,
+        "must verify at least one Pong before Exited(42)"
+    );
     assert_eq!(exited_code, Some(ExecExit::Code { code: 23 }));
+
+    // Exited(42) 已落线：再发一次 Ping，确认 running.finish_sent(42) 已移出 42。
+    let post_exited_ping = seq;
+    host.send(SupervisorCommand::Ping {
+        seq: post_exited_ping,
+        sent_monotonic_ms: post_exited_ping * 10,
+        connection_epoch: 1,
+    })
+    .await;
+    match host.next_frame().await {
+        SupervisorFrame::Pong {
+            seq: pong_seq,
+            active_execs,
+            ..
+        } => {
+            assert_eq!(pong_seq, post_exited_ping);
+            assert!(
+                !active_execs.contains(&42),
+                "Pong still contained exec 42 after Exited was written on wire: {active_execs:?}"
+            );
+        }
+        other => panic!("expected post-Exited Pong for exec 42, got {other:?}"),
+    }
 
     assert!(host.hang_up().await.success());
 }
