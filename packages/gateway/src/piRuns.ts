@@ -83,6 +83,10 @@ const SETTINGS = {
 /** 本 Run 启用的工具：都经宿主执行。 */
 const HOST_TOOLS = ['bash', 'read', 'write', 'edit', 'ls', 'grep', 'find', 'dev_server'] as const;
 
+function isHostTool(name: string): boolean {
+  return (HOST_TOOLS as readonly string[]).includes(name);
+}
+
 const SYSTEM_PROMPT =
   "You are the durio coding agent working in this run's workspace. Your tools run through the durio host: " +
   '`read`, `write`, `edit` and `ls` work on files, `grep` and `find` search them, and `bash` runs a shell command ' +
@@ -345,7 +349,9 @@ type RunPauseController = {
  * - `pause` 仅记录待停屏障，绝不调用 `session.abort()` 打断在途模型流；
  * - 到达自然安全边界（下一轮 `prepareRequest` 或下一步 `beforeToolCall`）时只回发一次 `pausedAtBoundary` 并等待；
  * - `resume` 推进 `activeEpoch`、携带可选 `replanNote` 并唤醒停驻点；旧 `epoch` 帧一律忽略；
- * - 同一助手轮次的多工具调用共享 `replanNote` 阻断，直到本轮结束或下一轮 `prepareRequest` 才清空，防止漏放后续过期工具调用。
+ * - 同一助手轮次的多工具调用共享 `replanNote` 标记，直到本轮结束或下一轮 `prepareRequest` 才清空：
+ *   宿主工具（`HOST_TOOLS`）交由宿主登记 `ToolCall` 后立即以 `NotStarted(replanNote)` 拒绝（零副作用、零审批、零批次升级），
+ *   确保核心库与中继 Trace 完整性校验一致；`prepareRequest` 不再重复注入同名用户消息。
  */
 class PauseController implements RunPauseController {
   private readonly emit: (event: RunEvent) => void;
@@ -707,7 +713,11 @@ function installBeforeToolCallHook(session: AgentSession, pauseCtrl: RunPauseCon
     const replan = decision.replanNote ?? pauseCtrl.replanNoteForToolCall();
     if (replan) {
       pauseCtrl.markReplanBlockedTool();
-      return { block: true, reason: replan };
+      if (!isHostTool(context.toolCall.name)) {
+        return { block: true, reason: replan };
+      }
+      // 宿主工具调用不在此本地拦截：经正常宿主工具通道交由宿主登记 ToolCall 并立即以 NotStarted(replanNote) 拒绝，
+      // 避免 Pi 合成未落库的 function_call_output 触发中继 BeginError::UnrecordedToolResult（票 172）。
     }
     return previousBeforeToolCall ? previousBeforeToolCall(context, signal) : undefined;
   };

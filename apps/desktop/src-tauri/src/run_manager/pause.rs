@@ -945,17 +945,23 @@ impl RunManager {
                 }
                 (None, _) => None,
             };
-            if !self.persist_resume_pause(pause_id)? {
+            let Some(cutoff_model_seq) =
+                self.persist_resume_pause(run_id, pause_id, replan_note.is_some())?
+            else {
                 drop(write_guard);
                 drop(lease);
                 return Ok(RunControlOutcome::Repeated);
-            }
+            };
             let next_epoch = epoch + 1;
             if let (Some(bare), Some(guard)) = (lease, write_guard.as_mut()) {
                 **guard = WriteState::Bare(bare);
             }
             drop(write_guard);
-            self.install_resumed_live_state(run_id, next_epoch);
+            let drift_invalidation = replan_note.as_ref().map(|note| super::DriftInvalidation {
+                through_model_seq: cutoff_model_seq,
+                note: note.clone(),
+            });
+            self.install_resumed_live_state(run_id, next_epoch, drift_invalidation);
             if let Some(note) = &replan_note {
                 mark_pre_pause_tools_drifted(&mut tools, run_id, note);
             }
@@ -1022,15 +1028,34 @@ impl RunManager {
         None
     }
 
-    fn persist_resume_pause(&self, pause_id: &str) -> Result<bool, String> {
+    fn persist_resume_pause(
+        &self,
+        run_id: &str,
+        pause_id: &str,
+        need_model_seq: bool,
+    ) -> Result<Option<i64>, String> {
         let mut store = self.store()?;
-        store.resume_pause(pause_id).map_err(|e| {
+        let cutoff_seq = if need_model_seq {
+            store.latest_model_request_seq(run_id).map_err(|e| {
+                store.observe_sqlite_error(&e, "读取恢复期模型请求序号失败");
+                format!("继续前的核对未通过，未能读取模型请求序号：{e}")
+            })?
+        } else {
+            0
+        };
+        let resumed = store.resume_pause(pause_id).map_err(|e| {
             store.observe_sqlite_error(&e, "继续记录写入失败");
             format!("继续没能记下，未生效：{e}")
-        })
+        })?;
+        Ok(resumed.then_some(cutoff_seq))
     }
 
-    fn install_resumed_live_state(&self, run_id: &str, next_epoch: u64) {
+    fn install_resumed_live_state(
+        &self,
+        run_id: &str,
+        next_epoch: u64,
+        drift_invalidation: Option<super::DriftInvalidation>,
+    ) {
         let mut live = unpoisoned(&self.live);
         let Some(run) = live.get_mut(run_id) else {
             return;
@@ -1038,6 +1063,18 @@ impl RunManager {
         run.dispatch_epoch = next_epoch;
         run.resume_reservation = None;
         run.pause_snapshot = None;
+        if let Some(inv) = drift_invalidation {
+            let through_model_seq = run
+                .drift_invalidation
+                .as_ref()
+                .map_or(inv.through_model_seq, |prev| {
+                    prev.through_model_seq.max(inv.through_model_seq)
+                });
+            run.drift_invalidation = Some(super::DriftInvalidation {
+                through_model_seq,
+                note: inv.note,
+            });
+        }
     }
 
     /// 继续前的核对：原执行仍在（否则需要重建），无全局满盘门禁、隔离与工具链此刻可用、Workspace 目录仍是登记的那一个（否则暂停保持）。

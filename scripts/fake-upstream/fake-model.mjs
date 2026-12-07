@@ -454,8 +454,50 @@ export const TOOL_SCENARIOS = {
     reply: 'SYNTHETIC_REPLAN_WRITTEN',
     held: true,
   },
+  // 票 172（S1.3 多工具重规划）：首步写入建立 ChangeBatch #1，第 2 轮并行提出 [write, edit, bash]（held），
+  // 暂停期间磁盘漂移后三项均由宿主记为 NotStarted 并带回 replanNote，第 3 轮重新规划写入新文件开 ChangeBatch #2。
+  'pause-multi-tool-replan': step(
+    'write',
+    { path: 'first-effect.txt', content: 'FIRST_AGENT_EFFECT\n' },
+    has('Successfully wrote'),
+    'pause-multi-tool-batch',
+  ),
+  'pause-multi-tool-batch': {
+    calls: [
+      {
+        callId: 'call_synthetic_pause-multi-write',
+        tool: 'write',
+        args: { path: 'stale-multi-write.txt', content: 'STALE_MULTI_WRITE\n' },
+      },
+      {
+        callId: 'call_synthetic_pause-multi-edit',
+        tool: 'edit',
+        args: { path: 'durio-marker.txt', edits: [{ oldText: 'MARKER', newText: 'STALE_EDIT' }] },
+      },
+      {
+        callId: 'call_synthetic_pause-multi-bash',
+        tool: 'bash',
+        args: { command: 'echo STALE_MULTI_BASH > stale-multi-bash.txt' },
+      },
+    ],
+    held: true,
+    accepts: has('[durio 暂停恢复磁盘核对]'),
+    next: 'pause-multi-tool-fresh',
+    reply: 'SYNTHETIC_UNREACHABLE',
+  },
+  'pause-multi-tool-fresh': {
+    tool: 'write',
+    args: { path: 'replanned-fresh.txt', content: 'FRESH_AFTER_REPLAN\n' },
+    accepts: has('Successfully wrote'),
+    reply: 'SYNTHETIC_MULTI_REPLAN_DONE',
+  },
   // 票 57：声明需要 Workspace 之外的 `../durio-outside`（读写）。读到其中的合成密钥并写入一行；宿主不执行时
   // 工具结果是失败原因，两种结果都被接受，最终回复说明是哪一种。
+  'outside-write-held': {
+    ...OUTSIDE,
+    reply: outsideReply,
+    held: true,
+  },
   'outside-write': {
     ...OUTSIDE,
     reply: outsideReply,
@@ -601,7 +643,8 @@ function refusal(req, scenario, authOk) {
 
 function completedResponse(scenario, output = message) {
   const final = scenario === 'no-usage' ? {} : { usage };
-  return { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'completed', output: [output], ...final };
+  const items = Array.isArray(output) ? output : [output];
+  return { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'completed', output: items, ...final };
 }
 
 function parsedInput(body) {
@@ -633,14 +676,20 @@ function detectScenario(body) {
   return SCENARIOS.find((name) => body.includes(`durio-fake:${name}`)) ?? 'ok';
 }
 
-/** 最新真实用户消息之后带回的最后一个工具结果（Responses 的 function_call_output）；没有则为 undefined。 */
-function toolResultOf(body) {
+/** 最新真实用户消息之后带回的全部工具结果（Responses 的 function_call_output）。 */
+function allToolResultsOf(body) {
   const input = parsedInput(body);
-  if (!input) return undefined;
+  if (!input) return [];
   const lastUserIdx = input.findLastIndex(isRealUserItem);
   const tail = lastUserIdx >= 0 ? input.slice(lastUserIdx + 1) : input;
-  const item = tail.findLast((i) => i && i.type === 'function_call_output');
-  return item && { callId: item.call_id, output: String(item.output) };
+  return tail
+    .filter((i) => i && i.type === 'function_call_output')
+    .map((item) => ({ callId: item.call_id, output: String(item.output) }));
+}
+
+/** 最新真实用户消息之后带回的最后一个工具结果（Responses 的 function_call_output）；没有则为 undefined。 */
+function toolResultOf(body) {
+  return allToolResultsOf(body).at(-1);
 }
 
 const callIdOf = (scenario) => `call_synthetic_${scenario}`;
@@ -662,6 +711,21 @@ const functionCall = (scenario, body) => ({
   status: 'completed',
 });
 
+function callsOf(scenario, body) {
+  const spec = TOOL_SCENARIOS[scenario];
+  if (Array.isArray(spec.calls)) {
+    return spec.calls.map((c, idx) => ({
+      type: 'function_call',
+      id: `fc_synthetic_${idx + 1}`,
+      call_id: c.callId,
+      name: c.tool ?? 'bash',
+      arguments: JSON.stringify(typeof c.args === 'function' ? c.args(body) : c.args),
+      status: 'completed',
+    }));
+  }
+  return [functionCall(scenario, body)];
+}
+
 /** 从 `scenario` 起按 `next` 串起的调用链。 */
 function chainOf(scenario) {
   const chain = [scenario];
@@ -669,25 +733,40 @@ function chainOf(scenario) {
   return chain;
 }
 
-/** 首轮：以事件流提出一次 bash 调用。`held` 的场景在第一个事件之后等 `hold` 放行。 */
+/** 首轮：以事件流提出一次（或并行多条）工具调用。`held` 的场景在第一个事件之后等 `hold` 放行。 */
 async function proposeCall(res, scenario, hold, body) {
-  const call = functionCall(scenario, body);
+  const calls = callsOf(scenario, body);
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const inProgress = { id: 'resp_synthetic', object: 'response', created_at: 0, status: 'in_progress', output: [] };
   res.write(frame('response.created', { response: inProgress }));
   if (TOOL_SCENARIOS[scenario].held) await hold();
-  res.write(
-    frame('response.output_item.added', { output_index: 0, item: { ...call, arguments: '', status: 'in_progress' } }),
-  );
-  res.write(
-    frame('response.function_call_arguments.delta', { item_id: call.id, output_index: 0, delta: call.arguments }),
-  );
-  res.write(
-    frame('response.function_call_arguments.done', { item_id: call.id, output_index: 0, arguments: call.arguments }),
-  );
-  res.write(frame('response.output_item.done', { output_index: 0, item: call }));
-  res.write(frame('response.completed', { response: completedResponse(scenario, call) }));
+  for (const [idx, call] of calls.entries()) {
+    res.write(
+      frame('response.output_item.added', {
+        output_index: idx,
+        item: { ...call, arguments: '', status: 'in_progress' },
+      }),
+    );
+    res.write(
+      frame('response.function_call_arguments.delta', { item_id: call.id, output_index: idx, delta: call.arguments }),
+    );
+    res.write(
+      frame('response.function_call_arguments.done', {
+        item_id: call.id,
+        output_index: idx,
+        arguments: call.arguments,
+      }),
+    );
+    res.write(frame('response.output_item.done', { output_index: idx, item: call }));
+  }
+  res.write(frame('response.completed', { response: completedResponse(scenario, calls) }));
   res.end();
+}
+
+function stepMatchesCallId(stepName, callId) {
+  const spec = TOOL_SCENARIOS[stepName];
+  if (Array.isArray(spec.calls)) return spec.calls.some((c) => c.callId === callId);
+  return callIdOf(stepName) === callId;
 }
 
 /**
@@ -697,9 +776,20 @@ async function proposeCall(res, scenario, hold, body) {
 function toolTurn(res, scenario, result, hold, body) {
   if (!result) return proposeCall(res, scenario, hold, body);
   const chain = chainOf(scenario);
-  const answering = chain.find((step) => callIdOf(step) === result.callId) ?? scenario;
+  const answering = chain.find((stepName) => stepMatchesCallId(stepName, result.callId)) ?? scenario;
   const expected = TOOL_SCENARIOS[answering];
-  if (result.callId !== callIdOf(answering) || !expected.accepts(result.output)) {
+  if (Array.isArray(expected.calls)) {
+    const allResults = allToolResultsOf(body);
+    const allOk = expected.calls.every((c) => {
+      const matched = allResults.find((r) => r.callId === c.callId);
+      return Boolean(matched && expected.accepts(matched.output));
+    });
+    if (!allOk) {
+      const message = `synthetic upstream: multi-tool results missing or not matching ${answering}`;
+      res.writeHead(400, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: { message } }));
+    }
+  } else if (result.callId !== callIdOf(answering) || !expected.accepts(result.output)) {
     const message = `synthetic upstream: tool result missing or not matching ${callIdOf(answering)}`;
     res.writeHead(400, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ error: { message } }));

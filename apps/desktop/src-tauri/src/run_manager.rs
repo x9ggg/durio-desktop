@@ -397,6 +397,13 @@ struct Route<'a> {
     provider: &'a AgentProvider,
 }
 
+/// 暂停恢复检测到磁盘漂移后，所有在恢复前（`model_request.seq <= through_model_seq`）提出的待执行工具调用均失效（票 172）。
+#[derive(Debug, Clone)]
+pub(super) struct DriftInvalidation {
+    pub(super) through_model_seq: i64,
+    pub(super) note: String,
+}
+
 /// 执行中的 Run：累计输出、含本 Run token 的脱敏器、Workspace 及其写入范围、本 Run 打开的 Change Batch
 /// 持有的写入归属、按需拉起的执行监督器、工具输出读取 token 与在途的读取。
 struct LiveRun {
@@ -421,6 +428,8 @@ struct LiveRun {
     resume_reservation: Option<ReservationHandle>,
     /// 暂停到达边界时捕获的 Workspace 与已批准资源磁盘指纹（票 172），供恢复后重验磁盘变化。
     pause_snapshot: Option<pause::PauseDiskSnapshot>,
+    /// 恢复期检测到磁盘漂移后的重规划边界：所有由 `seq <= through_model_seq` 提出的工具调用登记后立即以未执行拒绝（票 172）。
+    drift_invalidation: Option<DriftInvalidation>,
     /// 恢复流程已认领并发槽位但 `commit_resume` 尚未移除暂停记录期间为真，防止超发并发槽位（票 173）。
     resuming_slot_claimed: bool,
 }
@@ -712,6 +721,8 @@ struct ToolLife {
     result_recorded: bool,
     /// 暂停期间磁盘版本变化导致该暂停前旧调用失效的说明（票 172）。
     invalidated_by_drift: Option<String>,
+    /// 提出该 ToolCall 的 ModelRequest 单调序号（票 172 恢复重验核对用）。
+    proposed_model_seq: Option<i64>,
 }
 
 impl ToolLife {
@@ -1490,6 +1501,7 @@ impl RunManager {
                     dispatch_epoch: 1,
                     resume_reservation: None,
                     pause_snapshot: None,
+                    drift_invalidation: None,
                     resuming_slot_claimed: false,
                 },
             );
@@ -3179,12 +3191,14 @@ impl RunManager {
     async fn prepare_tool(&self, request: &ToolRequest) -> Result<PreparedTool, ToolExecResult> {
         let (scope, redactor, slot) = self.run_scope(&request.run_id)?;
         let key = (request.run_id.clone(), request.call_id.clone());
-        let tool_call_id = self.call_of(request, &key, &scope, &redactor).await?;
+        let (tool_call_id, proposed_seq) = self.call_of(request, &key, &scope, &redactor).await?;
         self.begin_step(request, &tool_call_id, &redactor)?;
+        let refuse = |why| self.not_started(&key, &tool_call_id, &redactor, why);
+        self.reject_if_pre_replan_or_halted(&key, proposed_seq)
+            .map_err(refuse)?;
         let (declared, approval_id) = self
             .approve_access(request, &tool_call_id, &redactor, &scope)
             .await?;
-        let refuse = |why| self.not_started(&key, &tool_call_id, &redactor, why);
         // 暂停（票 58）：批准之后、取得写入归属之前等用户继续；等审批的操作不因暂停过时。
         self.until_resumed(&key).await.map_err(refuse)?;
         let exec = self
@@ -3206,6 +3220,30 @@ impl RunManager {
             exec,
             file_write,
         })
+    }
+
+    /// 工具步刚登记、尚未进入审批／写入槽／监督器前：若已停止或属于暂停恢复前因磁盘漂移失效的旧提议，立即以未执行拒绝（票 172）。
+    fn reject_if_pre_replan_or_halted(
+        &self,
+        key: &ToolKey,
+        proposed_seq: i64,
+    ) -> Result<(), String> {
+        if let Some(why) = self.halted(&unpoisoned(&self.gate.tools), key) {
+            return Err(why);
+        }
+        if let Some(note) = self.drift_invalidation_for(&key.0, proposed_seq) {
+            return Err(note);
+        }
+        Ok(())
+    }
+
+    /// 若该 ToolCall 由暂停恢复前的模型请求（`seq <= through_model_seq`）提出且期间发生磁盘漂移，返回重规划说明（票 172）。
+    fn drift_invalidation_for(&self, run_id: &str, proposed_seq: i64) -> Option<String> {
+        unpoisoned(&self.live)
+            .get(run_id)
+            .and_then(|run| run.drift_invalidation.as_ref())
+            .filter(|inv| proposed_seq <= inv.through_model_seq)
+            .map(|inv| inv.note.clone())
     }
 
     /// 执行中的 Run 的范围、脱敏器与执行监督器；Run 不在执行中时命令不执行。
@@ -3261,16 +3299,16 @@ impl RunManager {
             .ok_or_else(|| failed("Run 不在执行中，命令未执行"))
     }
 
-    /// 这次请求所属的 ToolCall：文件工具的后续步骤沿用已登记的那一个，否则登记（[`Self::registered`]）。
+    /// 这次请求所属的 ToolCall 及其提议模型请求序号：文件工具的后续步骤沿用已登记的那一个，否则登记（[`Self::registered`]）。
     async fn call_of(
         &self,
         request: &ToolRequest,
         key: &ToolKey,
         scope: &RunScope,
         redactor: &Redactor,
-    ) -> Result<String, ToolExecResult> {
+    ) -> Result<(String, i64), ToolExecResult> {
         match self.continued_call(key) {
-            Some(tool_call_id) => Ok(tool_call_id),
+            Some(continued) => Ok(continued),
             None => self.registered(request, scope, redactor).await,
         }
     }
@@ -3281,15 +3319,22 @@ impl RunManager {
         request: &ToolRequest,
         scope: &RunScope,
         redactor: &Redactor,
-    ) -> Result<String, ToolExecResult> {
-        let proposed_by = self
-            .wait_for_proposal(request)
-            .await
-            .map_err(|wait| match wait {
-                Waited::Halted(why) => failed(&why),
-                Waited::Unrecorded(detail) => self.refuse_for_gap(&request.run_id, &detail),
-            })?;
-        self.register_tool(request, &scope.workspace_root.path, redactor, &proposed_by)
+    ) -> Result<(String, i64), ToolExecResult> {
+        let (proposed_by, proposed_seq) =
+            self.wait_for_proposal(request)
+                .await
+                .map_err(|wait| match wait {
+                    Waited::Halted(why) => failed(&why),
+                    Waited::Unrecorded(detail) => self.refuse_for_gap(&request.run_id, &detail),
+                })?;
+        let id = self.register_tool(
+            request,
+            &scope.workspace_root.path,
+            redactor,
+            &proposed_by,
+            proposed_seq,
+        )?;
+        Ok((id, proposed_seq))
     }
 
     /// 交出前按此刻的有效授权核对（[`Self::authorize_tool`]），得到可以交出的 ToolCall。
@@ -3956,9 +4001,9 @@ impl RunManager {
         }
     }
 
-    /// 等中继记下提出该调用的响应（Provider 可能先于中继落盘拿到响应）。返回提出它的 ModelRequest。
+    /// 等中继记下提出该调用的响应（Provider 可能先于中继落盘拿到响应）。返回提出它的 ModelRequest 与单调序号。
     /// 等待期间该 ToolCall 被取消或 Run 停止时不再等。
-    async fn wait_for_proposal(&self, request: &ToolRequest) -> Result<String, Waited> {
+    async fn wait_for_proposal(&self, request: &ToolRequest) -> Result<(String, i64), Waited> {
         let mut progress = self.progress.subscribe();
         let deadline = tokio::time::Instant::now() + PROPOSAL_WAIT;
         loop {
@@ -3977,18 +4022,18 @@ impl RunManager {
     }
 
     /// 等待的一次核对：已停止、已找到提出它的模型调用，或读取失败时有结论；否则还要等。
-    fn proposal_or_halt(&self, request: &ToolRequest) -> Option<Result<String, Waited>> {
+    fn proposal_or_halt(&self, request: &ToolRequest) -> Option<Result<(String, i64), Waited>> {
         let key = (request.run_id.clone(), request.call_id.clone());
         if let Some(why) = self.halted(&unpoisoned(&self.gate.tools), &key) {
             return Some(Err(Waited::Halted(why)));
         }
         let found = self.store().and_then(|s| {
-            s.proposal(&request.run_id, &request.model_call_id)
+            s.proposal_with_seq(&request.run_id, &request.model_call_id)
                 .map_err(|e| e.to_string())
         });
         match found {
             Ok(None) => None,
-            Ok(Some(model_request_id)) => Some(Ok(model_request_id)),
+            Ok(Some(proposal)) => Some(Ok(proposal)),
             Err(e) => {
                 let detail = format!("无法读取提出该工具调用的模型调用记录：{e}");
                 Some(Err(Waited::Unrecorded(detail)))
@@ -4177,6 +4222,7 @@ impl RunManager {
         workspace_root: &str,
         redactor: &Redactor,
         proposed_by: &str,
+        proposed_seq: i64,
     ) -> Result<String, ToolExecResult> {
         let command = redactor.redact(&request.command);
         let new = NewToolCall {
@@ -4195,6 +4241,10 @@ impl RunManager {
             .register_tool_call(&new);
         let refused = match registered {
             Ok(id) => {
+                let key = (request.run_id.clone(), request.call_id.clone());
+                if let Some(tool) = unpoisoned(&self.gate.tools).get_mut(&key) {
+                    tool.proposed_model_seq = Some(proposed_seq);
+                }
                 self.track_file_call(request, &id);
                 self.changed(&request.run_id);
                 return Ok(id);
