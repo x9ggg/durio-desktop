@@ -203,6 +203,12 @@ function TraceToolbar({ runHost }: { runHost: RunHost }) {
   );
 }
 
+function handleNearBottomScroll(target: HTMLElement, runHost: RunHost) {
+  if (nearBottom(target)) {
+    void runHost.loadMoreTraceRuns();
+  }
+}
+
 function TraceRunTable({ runHost }: { runHost: RunHost }) {
   const rows: TraceDataRow[] = useMemo(() => {
     const projected = projectTraceTableRows(runHost.traceRuns, {
@@ -307,10 +313,7 @@ function TraceRunTable({ runHost }: { runHost: RunHost }) {
   }, [runHost.setTracePick, runHost.showWorkspaceBadge]);
 
   return (
-    <div
-      className="du-trace-list-scroll"
-      onScroll={(e) => nearBottom(e.currentTarget) && void runHost.loadMoreTraceRuns()}
-    >
+    <div className="du-trace-list-scroll" onScroll={(e) => handleNearBottomScroll(e.currentTarget, runHost)}>
       <DataTable
         label="Run 列表"
         className="du-trace-dt-wrap"
@@ -342,7 +345,7 @@ export function TraceView({ runHost }: TraceViewProps) {
 
   return (
     <section className="du-trace-root" aria-label="独立追踪视图">
-      <div className="du-trace-main">
+      <div className="du-trace-main" onScroll={(e) => handleNearBottomScroll(e.currentTarget, runHost)}>
         <TraceToolbar runHost={runHost} />
         <TraceRunTable runHost={runHost} />
       </div>

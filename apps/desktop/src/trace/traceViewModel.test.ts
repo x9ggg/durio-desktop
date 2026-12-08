@@ -367,6 +367,25 @@ test('projectAttemptWaterfall computes relative offsets, marks failed states, an
   assert.equal(oneMs.rows[1]?.leftPct, 96);
   assert.equal(oneMs.rows[1]?.widthPct, 4);
 
+  // Floating-point upper bound (span = 11: 2/11*100 + 9/11*100 === 100.00000000000001) and Infinity endedAt.
+  const floatBound = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [
+        makeAttempt({ id: 'a-f1', attemptNo: 1, sentAt: 1000, endedAt: 1002, state: 'completed' }),
+        makeAttempt({ id: 'a-f2', attemptNo: 2, sentAt: 1002, endedAt: 1011, state: 'completed' }),
+        makeAttempt({ id: 'a-inf', attemptNo: 3, sentAt: 1005, endedAt: Number.POSITIVE_INFINITY, state: 'httpError' }),
+      ],
+    }),
+  ]);
+  for (const row of floatBound.rows) {
+    assert.ok(Number.isFinite(row.widthPct), `${row.id} widthPct must be finite, got ${row.widthPct}`);
+    assert.ok(
+      row.leftPct + row.widthPct <= 100,
+      `${row.id} leftPct + widthPct must be <= 100, got ${row.leftPct} + ${row.widthPct}`,
+    );
+  }
+  assert.equal(floatBound.rows[2]?.widthPct, 4);
+
   const unrecorded = projectAttemptWaterfall([
     makeRequest({
       attempts: [makeAttempt({ id: 'a-gap', sentAt: null, recordedAt: 5000, endedAt: null, state: 'unrecorded' })],
@@ -544,8 +563,9 @@ test('shouldShowRunControls only renders RunControls for active, paused, or cont
   );
 });
 
-test('T185 R1 contracts: tablist/tabpanel ARIA pairing, roleLabel, h4 heading, and narrow-viewport/control CSS rules', () => {
+test('T185 R1/R2 contracts: ARIA pairing, roleLabel, h4 heading, narrow-viewport specificity/scroll, and :has() controls visibility', () => {
   const detailPane = readFileSync(new URL('./TraceDetailPane.tsx', import.meta.url), 'utf8');
+  const traceView = readFileSync(new URL('./TraceView.tsx', import.meta.url), 'utf8');
   const traceCss = readFileSync(new URL('./trace.css', import.meta.url), 'utf8');
 
   assert.match(detailPane, /role="tablist"/, 'TraceDetailPane must render role="tablist"');
@@ -559,17 +579,61 @@ test('T185 R1 contracts: tablist/tabpanel ARIA pairing, roleLabel, h4 heading, a
   assert.match(detailPane, /<h4>模型调用 #\{request\.seq\}<\/h4>/, 'ModelRequest heading must use h4');
   assert.match(detailPane, /shouldShowRunControls\(detail\)/, 'RunControls must be gated by shouldShowRunControls');
 
+  // T185-R2-001: narrow-viewport rules must beat styles.css regardless of Vite CSS bundle order,
+  // and .du-trace-main must also bind nearBottom onScroll for narrow-viewport pagination.
+  const mediaMatch = traceCss.match(/@media\s*\(max-width:\s*1120px\)\s*\{([\s\S]*)\}\s*$/);
+  assert.ok(mediaMatch, 'trace.css must declare @media (max-width: 1120px)');
+  const mediaBody = mediaMatch[1] ?? '';
+  assert.match(mediaBody, /section\.du-trace-root\s*\{/, 'narrow root selector must beat styles.css .du-trace-root');
+  assert.match(
+    mediaBody,
+    /\.du-trace-root\s*>\s*\.du-trace-main\s*\{/,
+    'narrow main selector must beat styles.css .du-trace-main',
+  );
+  assert.match(
+    mediaBody,
+    /\.du-trace-root\s+\.du-trace-list-scroll\s*\{/,
+    'narrow list-scroll selector must beat styles.css .du-trace-list-scroll',
+  );
+  assert.match(
+    mediaBody,
+    /\.du-trace-root\s*>\s*\.du-rd\.du-trace-rd\s*\{/,
+    'narrow detail pane selector must beat base .du-rd.du-trace-rd',
+  );
+  assert.match(
+    mediaBody,
+    /\.du-rd\.du-trace-rd\s*>\s*\.du-trace-rd-controls\s*\{[\s\S]*?max-height:\s*34%/,
+    'narrow controls max-height must be capped at 34%',
+  );
+  assert.match(
+    traceView,
+    /className="du-trace-main"\s+onScroll=/,
+    'du-trace-main must bind onScroll so narrow-viewport scrolling triggers pagination',
+  );
+
+  // T185-R2-002: controls container collapses by default and reveals via :has(), while header/meta/tabs stay flex: none.
+  assert.doesNotMatch(traceCss, /\.du-trace-rd-controls:empty/, 'dead :empty rule must be replaced with :has()');
+  assert.match(
+    traceCss,
+    /\.du-rd\.du-trace-rd\s*>\s*\.du-trace-rd-controls\s*\{[\s\S]*?display:\s*none;[\s\S]*?overflow-y:\s*auto;[\s\S]*?padding:\s*0;/,
+    'controls container must default to display: none and padding: 0 with independent scroll',
+  );
+  assert.match(
+    traceCss,
+    /\.du-rd\.du-trace-rd\s*>\s*\.du-trace-rd-controls:has\(p:not\(:empty\),\s*section,\s*\.du-notice,\s*button,\s*ul,\s*form\)\s*\{[\s\S]*?display:\s*flex;[\s\S]*?padding:\s*0 var\(--space-4\) var\(--space-3\);/,
+    'controls container must reveal via :has() when visible content is present',
+  );
+  assert.match(
+    traceCss,
+    /\.du-rd\.du-trace-rd\s*>\s*\.du-rd-h[\s\S]*?\.du-rd\.du-trace-rd\s*>\s*\.du-rd-meta[\s\S]*?\.du-rd\.du-trace-rd\s*>\s*\.du-rd-tabs[\s\S]*?flex:\s*none;/,
+    'detail header, meta, and tabs must set flex: none',
+  );
+
   assert.match(
     traceCss,
     /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/,
     'narrow viewport must override StatTileGroup inline grid-template-columns',
   );
-  assert.match(
-    traceCss,
-    /\.du-trace-rd-controls[\s\S]*?overflow-y:\s*auto/,
-    'controls container must scroll independently',
-  );
-  assert.match(traceCss, /\.du-trace-rd-controls:empty/, 'empty controls container must collapse padding/border');
   assert.match(
     traceCss,
     /\.du-tag-outline\.du-trace-tag-err[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--ac-err\)/,

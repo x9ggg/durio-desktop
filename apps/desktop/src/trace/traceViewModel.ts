@@ -209,8 +209,8 @@ function waterfallBarGeometry(
   if (inFlight) {
     return { leftPct, widthPct: 100 - leftPct };
   }
-  if (sentAt !== null && end !== null && end > sentAt) {
-    return { leftPct, widthPct: Math.max(4, ((end - sentAt) / span) * 100) };
+  if (sentAt !== null && end !== null && Number.isFinite(end) && end > sentAt) {
+    return { leftPct, widthPct: clamp(((end - sentAt) / span) * 100, 4, 100 - leftPct) };
   }
   return { leftPct, widthPct: 4 };
 }
