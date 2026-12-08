@@ -278,7 +278,7 @@ _Avoid_：子 Agent 最终回复、Git Commit、Change Acceptance、最终验证
 
 **项目归档（Project Archive）**：
 项目从活动入口移除但仍保留历史、请求与用量、审计及项目记忆的组织状态。
-_Avoid_：删除磁盘文件、彻底清除应用内数据
+_Avoid_：从列表里移除、工作目录移除、删除磁盘文件、彻底清除应用内数据
 
 **阶段预览版（Stage Preview）**：
 已通过当前阶段必需验收、可供用户日常试用的 durio 版本；其余 Core 能力仍属于待完成范围。
@@ -414,7 +414,7 @@ _Avoid_：改动恢复、从完整备份恢复、执行重建
 
 **工作台（Workbench）**：
 用户在一个 Project 内打开、切换、浏览与编辑文件并与 Agent 协作的主界面范围。
-_Avoid_：某个具体面板、Workspace、编辑器组件
+_Avoid_：某个具体面板、Workspace、编辑器组件、调用追踪视图
 
 **项目识别（Project Identification）**：
 从 Workspace 的清单与配置文件推导出的语言、框架、依赖、包管理器与 Git 远程等事实陈述，逐项带来源文件与识别时间；未能识别的项显示为未识别。
