@@ -938,55 +938,36 @@ export function Workbench({
           />
         }
         editorPane={
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-sidebar px-2 py-1">
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="sidebar"
-                  aria-expanded={shell.visibility.fileTreeVisible}
-                  onClick={shell.toggleFileTree}
-                >
-                  {shell.visibility.fileTreeVisible ? '收起文件树' : '展开文件树'}
-                </Button>
-                {shell.visibility.isCompactFileTree && (
-                  <span className="text-xs text-muted">窄口模式：文件树可独立展开</span>
-                )}
-              </div>
-              <Button size="sm" variant="ghost" icon="x" onClick={() => shell.setEditor(false)}>
-                收起编辑器
-              </Button>
-            </div>
-            <EditorPanel
-              workspace={currentWorkspace}
-              project={currentProject}
-              visible={shell.visibility.editorVisible}
-              onOpenVerification={() => shell.openRightPanel('verification')}
-              onAddWorkspace={
-                currentProject
-                  ? async () => {
-                      const outcome = await invoke<AddWorkspace>('add_workspace', {
-                        projectId: currentProject.project.id,
-                      });
-                      if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
-                        await projects.refresh();
-                      }
-                      return outcome;
+          <EditorPanel
+            workspace={currentWorkspace}
+            project={currentProject}
+            visible={shell.visibility.editorVisible}
+            fileTreeVisible={shell.visibility.fileTreeVisible}
+            onToggleFileTree={shell.toggleFileTree}
+            onOpenVerification={() => shell.openRightPanel('verification')}
+            onAddWorkspace={
+              currentProject
+                ? async () => {
+                    const outcome = await invoke<AddWorkspace>('add_workspace', {
+                      projectId: currentProject.project.id,
+                    });
+                    if (outcome.outcome === 'added' || outcome.outcome === 'alreadyInProject') {
+                      await projects.refresh();
                     }
-                  : undefined
-              }
-              onSwitchProject={async (projectId) => {
+                    return outcome;
+                  }
+                : undefined
+            }
+            onSwitchProject={async (projectId) => {
+              await projects.switchProject(projectId);
+            }}
+            onUnarchiveProject={async (projectId) => {
+              if (await projects.unarchiveProject(projectId)) {
                 await projects.switchProject(projectId);
-              }}
-              onUnarchiveProject={async (projectId) => {
-                if (await projects.unarchiveProject(projectId)) {
-                  await projects.switchProject(projectId);
-                }
-              }}
-              {...editor}
-            />
-          </div>
+              }
+            }}
+            {...editor}
+          />
         }
         rightPanel={
           <RightPanel

@@ -19,6 +19,7 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import {
+  buildFileTreeMenuItems,
   crossesGitRepositoryBoundary,
   defaultMoveCandidateIndex,
   dialogView,
@@ -31,6 +32,7 @@ import {
   gitRowsForTree,
   isMultiRootTree,
   moveTargetCandidates,
+  nextTreeMenuState,
   normalizeTargetDir,
   noticeText,
   outcomeText,
@@ -2077,4 +2079,126 @@ test('ticket 158: MoveTargetDialog blocks disabled candidates without root fallb
   assert.equal(failBench.last().selectionAnchorKey, 'a.txt');
   await failBench.tree.dropItems(selectedEntries(failBench.last()), 'w1', 'dst');
   assert.equal(failBench.last().selectionAnchorKey, 'a.txt', 'total-failure DnD preserves selectionAnchorKey');
+});
+
+test('票 182: buildFileTreeMenuItems and nextTreeMenuState project file tree action menu cleanly', () => {
+  const entryTarget = {
+    kind: 'entry' as const,
+    key: 'w1:src/app.ts',
+    workspaceId: 'w1',
+    path: 'src/app.ts',
+    absolute: '/repo/src/app.ts',
+  };
+  const singleItems = buildFileTreeMenuItems({
+    target: entryTarget,
+    selectionCount: 1,
+    canSetActiveWorkspace: false,
+    canAttach: true,
+  });
+  assert.deepEqual(
+    singleItems.map((item) => item.id),
+    ['createFile', 'createDirectory', 'rename', 'move', 'delete', 'sep-aux', 'reveal', 'copyPath', 'attach'],
+  );
+  const deleteItem = singleItems.find((item) => item.id === 'delete');
+  assert.ok(deleteItem && deleteItem.kind === 'item' && deleteItem.danger === true);
+  assert.equal(deleteItem.label, '删除');
+  const attachItem = singleItems.find((item) => item.id === 'attach');
+  assert.ok(attachItem && attachItem.kind === 'item' && attachItem.label === '添加到上下文');
+
+  // Non-primary root includes 设为当前工作目录 and omits entry-only rename/move/delete
+  const rootItems = buildFileTreeMenuItems({
+    target: { kind: 'root', key: 'w2:', workspaceId: 'w2', rootPath: '/repo-b', label: 'repo-b' },
+    selectionCount: 0,
+    canSetActiveWorkspace: true,
+    canAttach: false,
+  });
+  assert.deepEqual(
+    rootItems.map((item) => item.id),
+    ['setActiveWorkspace', 'sep-workspace', 'createFile', 'createDirectory', 'sep-aux', 'reveal', 'copyPath'],
+  );
+  assert.equal(rootItems[0]?.kind === 'item' ? rootItems[0].label : '', '设为当前工作目录');
+
+  // Entry without absolute path and without attach omits sep-aux; with attach only includes sep-aux + attach
+  const bareEntryItems = buildFileTreeMenuItems({
+    target: { kind: 'entry', key: 'a.ts', path: 'a.ts' },
+    selectionCount: 1,
+    canSetActiveWorkspace: false,
+    canAttach: false,
+  });
+  assert.deepEqual(
+    bareEntryItems.map((item) => item.id),
+    ['createFile', 'createDirectory', 'rename', 'move', 'delete'],
+  );
+  const attachOnlyEntryItems = buildFileTreeMenuItems({
+    target: { kind: 'entry', key: 'a.ts', path: 'a.ts' },
+    selectionCount: 1,
+    canSetActiveWorkspace: false,
+    canAttach: true,
+  });
+  assert.deepEqual(
+    attachOnlyEntryItems.map((item) => item.id),
+    ['createFile', 'createDirectory', 'rename', 'move', 'delete', 'sep-aux', 'attach'],
+  );
+
+  // Batch multi-selection folds to move + batch delete
+  const batchItems = buildFileTreeMenuItems({
+    target: entryTarget,
+    selectionCount: 3,
+    canSetActiveWorkspace: true,
+    canAttach: true,
+  });
+  assert.deepEqual(batchItems, [
+    { kind: 'item', id: 'move', label: '移动到…' },
+    { kind: 'item', id: 'delete', label: '移到废纸篓（3）', danger: true },
+  ]);
+
+  // nextTreeMenuState clamps to viewport, toggles on repeated more-button click, and blocks when disabled
+  const opened = nextTreeMenuState(null, {
+    target: entryTarget,
+    source: 'more',
+    x: 1260,
+    y: 780,
+    menuWidth: 200,
+    menuHeight: 220,
+    viewport: { width: 1280, height: 800 },
+    disabled: false,
+  });
+  assert.deepEqual(opened, { target: entryTarget, source: 'more', left: 1072, top: 572 });
+  assert.equal(
+    nextTreeMenuState(opened, {
+      target: entryTarget,
+      source: 'more',
+      x: 100,
+      y: 100,
+      menuWidth: 200,
+      menuHeight: 220,
+      viewport: { width: 1280, height: 800 },
+      disabled: false,
+    }),
+    null,
+  );
+  const switched = nextTreeMenuState(opened, {
+    target: { ...entryTarget, key: 'w1:src/other.ts', path: 'src/other.ts' },
+    source: 'more',
+    x: 100,
+    y: 120,
+    menuWidth: 200,
+    menuHeight: 220,
+    viewport: { width: 1280, height: 800 },
+    disabled: false,
+  });
+  assert.equal(switched?.target.key, 'w1:src/other.ts');
+  assert.equal(
+    nextTreeMenuState(opened, {
+      target: entryTarget,
+      source: 'context',
+      x: 100,
+      y: 100,
+      menuWidth: 200,
+      menuHeight: 220,
+      viewport: { width: 1280, height: 800 },
+      disabled: true,
+    }),
+    null,
+  );
 });

@@ -46,7 +46,7 @@ import {
   type SelectedTreeItem,
 } from './fileTreeBatch.ts';
 import { GIT_STATUS_LABEL, gitHeadText, gitMark, gitRows } from './gitTreeView.ts';
-import { primaryWorkspace, workspaceDirName } from './projectView.ts';
+import { clampMenuPosition, primaryWorkspace, workspaceDirName } from './projectView.ts';
 import type { Tone } from './runView.ts';
 import { createWatchCoalescer, type WatchCoalescer } from './watchCoalesce.ts';
 import { describeDirectory } from './workspaceView.ts';
@@ -2323,4 +2323,105 @@ function deleteText(unsaved: string[]): string {
   const base = '会移到废纸篓，可在访达中恢复；不会永久删除。';
   if (unsaved.length === 0) return base;
   return `${base}${unsaved.join('、')} 有未保存的修改：删除后内容仍保留在标签中，标为「已在磁盘删除」，可另存。`;
+}
+
+export type TreeMenuTarget =
+  | { kind: 'root'; key: string; workspaceId: string; rootPath: string; label: string }
+  | { kind: 'entry'; key: string; workspaceId?: string; path: string; absolute?: string };
+
+export type TreeMenuActionId =
+  | 'setActiveWorkspace'
+  | 'createFile'
+  | 'createDirectory'
+  | 'rename'
+  | 'move'
+  | 'delete'
+  | 'reveal'
+  | 'copyPath'
+  | 'attach';
+
+export type TreeMenuItemSpec =
+  { kind: 'item'; id: TreeMenuActionId; label: string; danger?: boolean } | { kind: 'separator'; id: string };
+
+export type FileTreeMenuOptions = {
+  target: TreeMenuTarget;
+  selectionCount: number;
+  canSetActiveWorkspace: boolean;
+  canAttach: boolean;
+};
+
+export type TreeMenuState = {
+  target: TreeMenuTarget;
+  source: 'more' | 'context' | 'keyboard';
+  left: number;
+  top: number;
+};
+
+export type TreeMenuTrigger = {
+  target: TreeMenuTarget;
+  source: 'more' | 'context' | 'keyboard';
+  x: number;
+  y: number;
+  menuWidth: number;
+  menuHeight: number;
+  viewport: { width: number; height: number };
+  disabled: boolean;
+};
+
+/** 投影文件树浮层操作菜单项：多选时收敛为批量移动与批量移到废纸篓，单选/根按权限完整展开。 */
+export function buildFileTreeMenuItems(options: FileTreeMenuOptions): TreeMenuItemSpec[] {
+  if (options.target.kind === 'entry' && options.selectionCount > 1) {
+    return [
+      { kind: 'item', id: 'move', label: '移动到…' },
+      { kind: 'item', id: 'delete', label: `移到废纸篓（${options.selectionCount}）`, danger: true },
+    ];
+  }
+  const items: TreeMenuItemSpec[] = [];
+  if (options.canSetActiveWorkspace) {
+    items.push({ kind: 'item', id: 'setActiveWorkspace', label: '设为当前工作目录' });
+    items.push({ kind: 'separator', id: 'sep-workspace' });
+  }
+  items.push(
+    { kind: 'item', id: 'createFile', label: '新建文件' },
+    { kind: 'item', id: 'createDirectory', label: '新建文件夹' },
+  );
+  if (options.target.kind === 'entry') {
+    items.push(
+      { kind: 'item', id: 'rename', label: '重命名' },
+      { kind: 'item', id: 'move', label: '移动到…' },
+      { kind: 'item', id: 'delete', label: '删除', danger: true },
+    );
+  }
+  const absolute = options.target.kind === 'root' ? options.target.rootPath : options.target.absolute;
+  const aux: TreeMenuItemSpec[] = [];
+  if (absolute) {
+    aux.push(
+      { kind: 'item', id: 'reveal', label: '在访达中显示' },
+      { kind: 'item', id: 'copyPath', label: '复制路径' },
+    );
+  }
+  if (options.canAttach) {
+    aux.push({ kind: 'item', id: 'attach', label: '添加到上下文' });
+  }
+  if (aux.length > 0) {
+    items.push({ kind: 'separator', id: 'sep-aux' }, ...aux);
+  }
+  return items;
+}
+
+/** 文件树浮层菜单状态转移：重复点击同一行 `⋯` 收起，禁用态禁止打开，坐标按视口钳制。 */
+export function nextTreeMenuState(current: TreeMenuState | null, trigger: TreeMenuTrigger): TreeMenuState | null {
+  if (trigger.disabled) return null;
+  if (trigger.source === 'more' && current?.source === 'more' && current.target.key === trigger.target.key) {
+    return null;
+  }
+  const { left, top } = clampMenuPosition(
+    trigger.x,
+    trigger.y,
+    trigger.menuWidth,
+    trigger.menuHeight,
+    trigger.viewport.width,
+    trigger.viewport.height,
+  );
+  return { target: trigger.target, source: trigger.source, left, top };
 }

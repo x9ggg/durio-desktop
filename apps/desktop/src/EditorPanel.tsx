@@ -4,7 +4,7 @@
 // 判断都在 editorView.ts 与 editor/editorLifecycle.ts（已测试的纯函数）；这里只按其结果渲染并接上 Monaco。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   EVENT_BUFFER_GATE,
   EVENT_FILE_WATCH,
@@ -43,23 +43,26 @@ import {
 } from './editorView.ts';
 import {
   buildEditorStatusBar,
+  editorSaveButtonState,
   parseBreadcrumb,
   type CursorPosition,
   type EditorStatusBarView,
 } from './editor/editorLifecycle.ts';
 import { useMonacoContainerLayout, useMonacoCursor, useMonacoThemeSync } from './editor/monacoHost.ts';
 import './editor/editorTerminal.css';
-import { LITERAL } from './literalInput.ts';
 import { MonacoBinding, languages } from './monacoBinding.ts';
 import { ConflictTools } from './ConflictTools.tsx';
 import type { ConflictBuffer } from './conflictView.ts';
 import { useTheme } from './theme/index.ts';
-import { Button, Icon, IconButton, Tag } from './ui/index.ts';
+import { Button, Dialog, Icon, IconButton, Notice, Tag, TextField, type NoticeTone } from './ui/index.ts';
 import { describeAddWorkspaceOutcome, type DuplicateProjectDisclosure } from './workspaceManagementView.ts';
 import type { Notice as WorkspaceNotice } from './workspaceView.ts';
 
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
+
+function toNoticeTone(tone: 'ok' | 'active' | 'err'): NoticeTone {
+  return tone === 'err' ? 'err' : tone === 'active' ? 'warn' : 'ok';
+}
 
 /** 编辑器的控制器、Monaco 接线与状态。按项目隔离标签布局与草稿恢复；工作台持有它供发送门控使用。 */
 export function useEditor(project: ProjectView | null | undefined) {
@@ -147,6 +150,8 @@ export function EditorPanel({
   editor,
   binding,
   visible = true,
+  fileTreeVisible = true,
+  onToggleFileTree,
   onAddWorkspace,
   onSwitchProject,
   onUnarchiveProject,
@@ -158,6 +163,8 @@ export function EditorPanel({
   editor: Editor;
   binding: MonacoBinding;
   visible?: boolean;
+  fileTreeVisible?: boolean;
+  onToggleFileTree?: () => void;
   onAddWorkspace?: () => Promise<AddWorkspace | undefined>;
   onSwitchProject?: (projectId: string) => Promise<void>;
   onUnarchiveProject?: (projectId: string) => Promise<void>;
@@ -192,12 +199,14 @@ export function EditorPanel({
         editor={editor}
         canOpen={canOpen}
         openFormVisible={openFormVisible}
+        fileTreeVisible={fileTreeVisible}
+        onToggleFileTree={onToggleFileTree}
         onToggleOpenForm={() => setOpenFormVisible((open) => !open)}
       />
       {(openFormVisible || state.tabs.length === 0) && (
         <OpenForm state={state} editor={editor} enabled={canOpen} onOpened={() => setOpenFormVisible(false)} />
       )}
-      <Notice notice={state.notice} />
+      <EditorNotice notice={state.notice} />
       <Recovery state={state} editor={editor} />
       <SaveAsForm state={state} editor={editor} binding={binding} />
       <ActiveFile
@@ -271,20 +280,18 @@ function Recovery({ state, editor }: { state: EditorState; editor: Editor }) {
   const view = recoveryView(state);
   if (!view.shown) return null;
   return (
-    <div
-      role="alert"
-      className="flex shrink-0 flex-col gap-1 border-b border-line bg-subtle px-3 py-2 text-xs text-err"
-    >
-      <p className="empty:hidden">{view.error}</p>
-      {view.items.map((item) => (
-        <p key={`${item.workspaceId ?? ''}:${item.target}`} className="flex items-start gap-2">
-          <span className="break-all">{item.text}</span>
-          <Button size="sm" onClick={() => void editor.discardDraft(item.target, item.workspaceId)}>
-            丢弃这份恢复内容
-          </Button>
-        </p>
-      ))}
-    </div>
+    <Notice flat tone="err" title={view.error || '草稿恢复异常'}>
+      <div className="flex flex-col gap-1">
+        {view.items.map((item) => (
+          <p key={`${item.workspaceId ?? ''}:${item.target}`} className="flex flex-wrap items-center gap-2">
+            <span className="break-all">{item.text}</span>
+            <Button size="sm" onClick={() => void editor.discardDraft(item.target, item.workspaceId)}>
+              丢弃这份恢复内容
+            </Button>
+          </p>
+        ))}
+      </div>
+    </Notice>
   );
 }
 
@@ -306,16 +313,17 @@ function External({ tab, editor, binding }: { tab: Tab; editor: Editor; binding:
     recreate: () => void editor.recreate(tab.key, binding.snapshot(tab.key)),
   };
   return (
-    <div role="alert" className="flex flex-col gap-2 border-b border-line bg-subtle px-3 py-2 text-xs text-active">
-      <p className="break-all">{view.text}</p>
-      <div className="flex flex-wrap gap-2">
-        {view.actions.map((action) => (
-          <Button key={action} size="sm" onClick={act[action]}>
-            {EXTERNAL_LABEL[action]}
-          </Button>
-        ))}
-      </div>
-    </div>
+    <Notice
+      flat
+      tone="warn"
+      actions={view.actions.map((action) => (
+        <Button key={action} size="sm" onClick={act[action]}>
+          {EXTERNAL_LABEL[action]}
+        </Button>
+      ))}
+    >
+      <span className="break-all">{view.text}</span>
+    </Notice>
   );
 }
 
@@ -334,14 +342,14 @@ function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Ed
       }}
     >
       <p className="break-all text-primary">把 {savingAs.key} 的内容另存为新文件（不会覆盖已有文件）：</p>
-      <div className="flex gap-2">
-        <input
+      <div className="flex items-center gap-2">
+        <TextField
+          mono
           aria-label="另存为路径"
-          {...LITERAL}
           value={path}
-          onChange={(e) => setPath(e.target.value)}
+          onChange={setPath}
           placeholder="相对当前文件夹的路径，或绝对路径"
-          className="min-w-0 flex-1 rounded-md border border-line bg-base px-2.5 py-1 font-mono text-xs text-primary"
+          className="min-w-0 flex-1"
         />
         <Button type="submit" size="sm" variant="primary">
           另存
@@ -429,61 +437,66 @@ function HostGateChoices({
   editor: Editor;
   binding: MonacoBinding;
 }) {
-  const first = useRef<HTMLButtonElement>(null);
-  useDialogFocus(first);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialogRef.current;
+    if (el && typeof el.showModal === 'function' && !el.open) {
+      el.showModal();
+    }
+    el?.querySelector<HTMLButtonElement>('[data-host-gate-primary]')?.focus();
+    return () => {
+      if (el && typeof el.close === 'function' && el.open) {
+        el.close();
+      }
+    };
+  }, []);
   const choose = (choice: 'save' | 'discard' | 'writeFirst') =>
     void editor.resolveHostGate(choice, (key) => binding.snapshot(key));
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       role="alertdialog"
-      aria-modal="true"
       aria-labelledby="host-gate-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+      className="du-dialog"
+      onCancel={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') e.preventDefault();
+      }}
     >
-      <div className="flex w-[440px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm shadow-pop">
-        <p id="host-gate-title" className="text-primary">
-          {view.run} 要写入你正在编辑的文件，你的修改尚未保存：
-        </p>
+      <h2 id="host-gate-title" className="du-dialog-t">
+        {view.run} 要写入你正在编辑的文件，你的修改尚未保存
+      </h2>
+      <div className="du-dialog-b">
         <ul className="font-mono text-xs text-body">
           {view.files.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
-        <p className="text-err empty:hidden">{view.problem}</p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => choose('writeFirst')} className={BUTTON}>
-            让 durio 先写，我的缓冲保留待合并
-          </button>
-          <button type="button" onClick={() => choose('discard')} className={BUTTON}>
-            放弃我的修改并继续
-          </button>
-          <button
-            ref={first}
-            type="button"
-            onClick={() => choose('save')}
-            className="rounded-md bg-durio px-3 py-1 text-xs font-medium text-on-durio focus-visible:outline-2"
-          >
-            保存并继续
-          </button>
-        </div>
+        {view.problem && <p className="mt-2 text-xs text-err">{view.problem}</p>}
       </div>
-    </div>
+      <div className="du-dialog-f flex-wrap">
+        <Button size="sm" onClick={() => choose('writeFirst')}>
+          让 durio 先写，我的缓冲保留待合并
+        </Button>
+        <Button size="sm" onClick={() => choose('discard')}>
+          放弃我的修改并继续
+        </Button>
+        <Button data-host-gate-primary="true" size="sm" variant="primary" onClick={() => choose('save')}>
+          保存并继续
+        </Button>
+      </div>
+    </dialog>
   );
 }
 
-const TONE_COLOR = { ok: 'text-ok', active: 'text-active', err: 'text-err' };
-
 /** 一行说明；颜色按语气（票 51 的「已重新读取」「已重新同步」不是错误）。 */
-function Notice({ notice }: { notice: EditorState['notice'] }) {
+function EditorNotice({ notice }: { notice: EditorState['notice'] }) {
   const view = noticeView(notice);
   if (!view.text) return null;
   return (
-    <p
-      role="status"
-      className={`shrink-0 border-b border-line bg-subtle px-3 py-1.5 text-xs break-all ${TONE_COLOR[view.tone]}`}
-    >
-      {view.text}
-    </p>
+    <Notice flat tone={toNoticeTone(view.tone)}>
+      <span className="break-all">{view.text}</span>
+    </Notice>
   );
 }
 
@@ -547,14 +560,14 @@ function OpenForm({
         });
       }}
     >
-      <input
+      <TextField
+        mono
         aria-label="文件路径"
-        {...LITERAL}
         value={path}
-        onChange={(e) => setPath(e.target.value)}
+        onChange={setPath}
         placeholder="相对当前文件夹的路径，或绝对路径"
-        className="min-w-0 flex-1 rounded-md border border-line bg-base px-2.5 py-1 font-mono text-xs text-primary"
         disabled={!enabled}
+        className="min-w-0 flex-1"
       />
       <Button type="submit" size="sm" variant="primary" disabled={!enabled || state.opening}>
         打开文件
@@ -568,12 +581,16 @@ function Tabs({
   editor,
   canOpen,
   openFormVisible,
+  fileTreeVisible,
+  onToggleFileTree,
   onToggleOpenForm,
 }: {
   state: EditorState;
   editor: Editor;
   canOpen: boolean;
   openFormVisible: boolean;
+  fileTreeVisible: boolean;
+  onToggleFileTree?: () => void;
   onToggleOpenForm: () => void;
 }) {
   return (
@@ -594,9 +611,7 @@ function Tabs({
               className="flex items-center gap-1.5 bg-transparent py-1 text-left text-inherit"
             >
               <Icon name="file" size={13} className="text-faint" />
-              <span role="img" aria-label="未保存" hidden={!tab.dirty} className="text-[10px] text-active">
-                ●
-              </span>
+              <span role="img" aria-label="未保存" hidden={!tab.dirty} className="du-ed-mod" />
               <span>{tab.name}</span>
               <span hidden={!tab.mark} className="text-[11px] text-active">
                 （{tab.mark}）
@@ -606,14 +621,17 @@ function Tabs({
               type="button"
               aria-label={tab.closeLabel}
               onClick={() => editor.close(tab.key)}
-              className="du-ed-tab-close"
+              className="du-ed-x du-ed-tab-close"
             >
               <Icon name="x" size={12} />
             </button>
           </span>
         ))}
       </div>
-      <div className="mb-1 flex shrink-0 items-center">
+      <div className="mb-1 flex shrink-0 items-center gap-1">
+        {onToggleFileTree && !fileTreeVisible && (
+          <IconButton icon="sidebar" size="sm" label="展开文件树" onClick={onToggleFileTree} />
+        )}
         <IconButton
           icon="plus"
           size="sm"
@@ -718,11 +736,20 @@ function FileHeader({
         </nav>
 
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          {view.editable && (
-            <Button size="sm" variant="primary" disabled={tab.saving} onClick={() => binding.save(tab.key)}>
-              {tab.saving ? '保存中…' : '保存（⌘S）'}
-            </Button>
-          )}
+          {(() => {
+            const saveBtn = editorSaveButtonState(tab, view.editable);
+            if (!saveBtn.shown) return null;
+            return (
+              <Button
+                size="sm"
+                variant={saveBtn.variant}
+                disabled={saveBtn.disabled}
+                onClick={() => binding.save(tab.key)}
+              >
+                {saveBtn.label}
+              </Button>
+            );
+          })()}
           {view.outside ? (
             <>
               <Button size="sm" icon="external" onClick={() => void reveal(tab.file.target, false)}>
@@ -745,30 +772,32 @@ function FileHeader({
       </div>
 
       {addNotice && (
-        <p
-          role="status"
-          className={`border-b border-line bg-subtle px-3 py-1.5 text-xs break-all ${TONE_COLOR[addNotice.tone]}`}
-        >
-          {addNotice.text}
-        </p>
+        <Notice flat tone={toNoticeTone(addNotice.tone)}>
+          <span className="break-all">{addNotice.text}</span>
+        </Notice>
       )}
       {duplicateOwner && (
-        <div role="alert" className="flex flex-col gap-1 border-b border-line bg-subtle px-3 py-2 text-xs text-primary">
-          <p className="font-medium">{duplicateOwner.title}</p>
-          <p className="text-muted">{duplicateOwner.description}</p>
-          <div className="flex gap-2">
-            {duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
-              <Button size="sm" onClick={() => void onSwitchProject(duplicateOwner.ownerProjectId)}>
-                {duplicateOwner.actionLabel}
-              </Button>
-            )}
-            {duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
-              <Button size="sm" onClick={() => void onUnarchiveProject(duplicateOwner.ownerProjectId)}>
-                {duplicateOwner.actionLabel}
-              </Button>
-            )}
-          </div>
-        </div>
+        <Notice
+          flat
+          tone="warn"
+          title={duplicateOwner.title}
+          actions={
+            <>
+              {duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
+                <Button size="sm" onClick={() => void onSwitchProject(duplicateOwner.ownerProjectId)}>
+                  {duplicateOwner.actionLabel}
+                </Button>
+              )}
+              {duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
+                <Button size="sm" onClick={() => void onUnarchiveProject(duplicateOwner.ownerProjectId)}>
+                  {duplicateOwner.actionLabel}
+                </Button>
+              )}
+            </>
+          }
+        >
+          {duplicateOwner.description}
+        </Notice>
       )}
       <Problem tab={tab} problem={view.problem} editor={editor} binding={binding} />
       <External tab={tab} editor={editor} binding={binding} />
@@ -790,21 +819,26 @@ function Problem({
 }) {
   if (!problem) return null;
   return (
-    <div role="alert" className="flex flex-col gap-2 border-b border-line bg-subtle px-3 py-2 text-xs text-err">
-      <p className="break-all">{problem.text}</p>
-      <div className="flex flex-wrap gap-2">
-        {problem.actions.includes('overwrite') && (
-          <Button size="sm" onClick={() => binding.overwrite(tab.key)}>
-            用我的内容覆盖磁盘版本
-          </Button>
-        )}
-        {problem.actions.includes('reload') && (
-          <Button size="sm" onClick={() => void editor.reload(tab.key)}>
-            放弃我的修改，读取磁盘版本
-          </Button>
-        )}
-      </div>
-    </div>
+    <Notice
+      flat
+      tone="err"
+      actions={
+        <>
+          {problem.actions.includes('overwrite') && (
+            <Button size="sm" onClick={() => binding.overwrite(tab.key)}>
+              用我的内容覆盖磁盘版本
+            </Button>
+          )}
+          {problem.actions.includes('reload') && (
+            <Button size="sm" onClick={() => void editor.reload(tab.key)}>
+              放弃我的修改，读取磁盘版本
+            </Button>
+          )}
+        </>
+      }
+    >
+      <span className="break-all">{problem.text}</span>
+    </Notice>
   );
 }
 
@@ -1036,58 +1070,28 @@ export function CloseDialog({
 }
 
 function CloseChoices({ closing, editor, binding }: { closing: string; editor: Editor; binding: MonacoBinding }) {
-  const first = useRef<HTMLButtonElement>(null);
-  const returnTo = useDialogFocus(first);
-  const choose = (choice: 'save' | 'discard' | 'cancel') =>
-    void editor.resolveClose(choice, binding.snapshot(closing)).then(() => refocus(returnTo.current));
+  const choose = (choice: 'save' | 'discard' | 'cancel') => void editor.resolveClose(choice, binding.snapshot(closing));
   const name = closing.slice(closing.lastIndexOf('/') + 1);
   return (
-    <div
+    <Dialog
+      open
       role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="close-dialog-title"
-      onKeyDown={(e) => onEscape(e.key, () => choose('cancel'))}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-    >
-      <div className="flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-xl border border-line bg-raised p-5 shadow-pop">
-        <p id="close-dialog-title" className="text-sm text-primary">
-          {name} 有未保存的修改。关闭前要保存吗？
-        </p>
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => choose('cancel')} className={BUTTON}>
+      title={`保存对 ${name} 的修改？`}
+      maxWidth={380}
+      onClose={() => choose('cancel')}
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => choose('cancel')}>
             取消
-          </button>
-          <button type="button" onClick={() => choose('discard')} className={BUTTON}>
-            不保存
-          </button>
-          <button
-            ref={first}
-            type="button"
-            onClick={() => choose('save')}
-            className="rounded-md bg-durio px-3 py-1 text-sm font-medium text-on-durio focus-visible:outline-2"
-          >
+          </Button>
+          <Button onClick={() => choose('discard')}>不保存</Button>
+          <Button variant="primary" onClick={() => choose('save')}>
             保存
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      {name} 有未保存的修改。关闭前要保存吗？
+    </Dialog>
   );
-}
-
-/** 对话出现时记下原来的焦点并聚焦首选按钮；返回原焦点。 */
-function useDialogFocus(first: React.RefObject<HTMLButtonElement | null>) {
-  const returnTo = useRef<Element | null>(null);
-  useEffect(() => {
-    returnTo.current = document.activeElement;
-    first.current!.focus();
-  }, [first]);
-  return returnTo;
-}
-
-function refocus(element: Element | null) {
-  if (element instanceof HTMLElement) element.focus();
-}
-
-function onEscape(key: string, cancel: () => void) {
-  if (key === 'Escape') cancel();
 }

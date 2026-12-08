@@ -546,6 +546,90 @@ export function screenCaption(view: TerminalView): string {
   return `实例 ${view.instance.instanceId} · ${output}`;
 }
 
+export type TerminalSidebarIndicator = 'running' | 'suspended' | 'failed' | 'ok';
+
+export type TerminalSidebarRow = {
+  readonly indicator: TerminalSidebarIndicator;
+  readonly indicatorLabel: string;
+  readonly isJob: boolean;
+  readonly otherProject: boolean;
+  readonly meta: string;
+  readonly metaFailed: boolean;
+};
+
+function runningSidebarIndicator(instance: TerminalInstanceView): {
+  indicator: TerminalSidebarIndicator;
+  label: string;
+} {
+  if (instance.stopReason !== null) return { indicator: 'running', label: '正在停止' };
+  if (instance.suspendedAt !== null) return { indicator: 'suspended', label: '已挂起' };
+  return { indicator: 'running', label: '运行中' };
+}
+
+function sidebarIndicator(instance: TerminalInstanceView): { indicator: TerminalSidebarIndicator; label: string } {
+  const state = instance.state;
+  if (state.state === 'starting') return { indicator: 'running', label: '运行中' };
+  if (state.state === 'running') return runningSidebarIndicator(instance);
+  if (state.state === 'exited' && state.exit?.kind === 'code' && state.exit.code === 0) {
+    return { indicator: 'ok', label: '已退出' };
+  }
+  return { indicator: 'failed', label: '异常退出' };
+}
+
+function exitedSidebarMeta(exit: Exit): { meta: string; metaFailed: boolean } {
+  if (exit === null) return { meta: '未确认', metaFailed: true };
+  if (exit.kind === 'signal') return { meta: `sig ${exit.signal}`, metaFailed: true };
+  return { meta: `exit ${exit.code}`, metaFailed: exit.code !== 0 };
+}
+
+function hasServiceIssue(service: ServiceView | null): boolean {
+  return service?.state.state === 'unconfirmed' || service?.state.state === 'failed';
+}
+
+function sidebarMeta(view: TerminalView): { meta: string; metaFailed: boolean } {
+  if (view.service) {
+    return { meta: `:${view.service.port}`, metaFailed: hasServiceIssue(view.service) };
+  }
+  const { instance } = view;
+  switch (instance.state.state) {
+    case 'running':
+      return instance.suspendedAt !== null ? { meta: '已挂起', metaFailed: false } : { meta: '', metaFailed: false };
+    case 'exited':
+      return exitedSidebarMeta(instance.state.exit);
+    case 'startFailed':
+    case 'lost':
+      return { meta: '异常', metaFailed: true };
+    default:
+      return { meta: '', metaFailed: false };
+  }
+}
+
+/** 左侧终端抽屉单行会话投影：状态指示、后台作业/跨项目标签与右对齐等宽短元数据（:端口 或 exit N）。 */
+export function terminalSidebarRow(view: TerminalView, options?: { otherProject?: boolean }): TerminalSidebarRow {
+  const { indicator, label: indicatorLabel } = sidebarIndicator(view.instance);
+  const { meta, metaFailed } = sidebarMeta(view);
+  return {
+    indicator,
+    indicatorLabel,
+    isJob: view.instance.owner.kind === 'job',
+    otherProject: Boolean(options?.otherProject),
+    meta,
+    metaFailed,
+  };
+}
+
+function isLiveAttention(instance: TerminalInstanceView): boolean {
+  return instance.endedAt === null && (instance.restartPending || instance.suspendedAt !== null);
+}
+
+/** 右栏作业/服务详情条是否默认展开：存在授权待重启提示、进程挂起、启动/结果异常、收束未确认或服务异常时自动展开。 */
+export function shouldExpandTerminalDetails(view: TerminalView): boolean {
+  const { instance, service } = view;
+  if (isLiveAttention(instance) || hasServiceIssue(service)) return true;
+  if (instance.collection?.state === 'pending') return true;
+  return instance.state.state === 'startFailed' || instance.state.state === 'lost';
+}
+
 /** 终端视图接到的宿主与 xterm 接口（组件只负责创建 xterm 并交出这些）。 */
 export type ScreenDeps = {
   write: (bytes: Uint8Array) => void;

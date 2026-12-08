@@ -24,10 +24,12 @@ import {
   rowLabels,
   screenCaption,
   serviceStatus,
+  shouldExpandTerminalDetails,
   shownTerminal,
   startRequest,
   terminalControls,
   terminalGroups,
+  terminalSidebarRow,
   terminalStatus,
   type ScreenDeps,
   type TerminalDeps,
@@ -1205,4 +1207,113 @@ test('票 176: reattached job displays 已重连（崩溃前保留）, controls,
     false,
     'lost job with null collection must not restart via userRelease',
   );
+});
+
+test('票 182: terminalSidebarRow and shouldExpandTerminalDetails project single-line sidebar rows and detail disclosure', () => {
+  // Running dev server with port
+  const runningSvc: TerminalView = {
+    ...terminal(),
+    service: {
+      port: 5173,
+      state: { state: 'ready', url: 'http://127.0.0.1:5173' },
+      readyAddress: '127.0.0.1:5173',
+    },
+  };
+  assert.deepEqual(terminalSidebarRow(runningSvc), {
+    indicator: 'running',
+    indicatorLabel: '运行中',
+    isJob: false,
+    otherProject: false,
+    meta: ':5173',
+    metaFailed: false,
+  });
+  assert.equal(shouldExpandTerminalDetails(runningSvc), false);
+
+  // Suspended background job from another project
+  const suspendedJob = terminal({
+    suspendedAt: 99,
+    owner: {
+      kind: 'job',
+      jobId: 'job-1',
+      sourceRunId: 'run-1',
+      handedOverAt: 10,
+      access: [],
+      readOnlyVerified: true,
+      grantExpiresAt: null,
+      currentInstance: true,
+      detachStage: 'armed',
+      reattachedAt: null,
+    },
+  });
+  assert.deepEqual(terminalSidebarRow(suspendedJob, { otherProject: true }), {
+    indicator: 'suspended',
+    indicatorLabel: '已挂起',
+    isJob: true,
+    otherProject: true,
+    meta: '已挂起',
+    metaFailed: false,
+  });
+  assert.equal(shouldExpandTerminalDetails(suspendedJob), true);
+
+  // Clean exit 0
+  const exitedOk = ended({ state: 'exited', exit: { kind: 'code', code: 0 } });
+  assert.deepEqual(terminalSidebarRow(exitedOk), {
+    indicator: 'ok',
+    indicatorLabel: '已退出',
+    isJob: false,
+    otherProject: false,
+    meta: 'exit 0',
+    metaFailed: false,
+  });
+  assert.equal(shouldExpandTerminalDetails(exitedOk), false);
+
+  // Non-zero exit code & signal & null exit
+  const exitedFail = ended({ state: 'exited', exit: { kind: 'code', code: 2 } });
+  assert.equal(terminalSidebarRow(exitedFail).indicator, 'failed');
+  assert.equal(terminalSidebarRow(exitedFail).meta, 'exit 2');
+  assert.equal(terminalSidebarRow(exitedFail).metaFailed, true);
+
+  const signaled = ended({ state: 'exited', exit: { kind: 'signal', signal: 9 } });
+  assert.equal(terminalSidebarRow(signaled).indicator, 'failed');
+  assert.equal(terminalSidebarRow(signaled).meta, 'sig 9');
+  assert.equal(terminalSidebarRow(signaled).metaFailed, true);
+
+  const unconfirmedExit = ended({ state: 'exited', exit: null });
+  assert.equal(terminalSidebarRow(unconfirmedExit).meta, '未确认');
+  assert.equal(terminalSidebarRow(unconfirmedExit).metaFailed, true);
+
+  // startFailed / lost / unconfirmed service / restartPending / pending collection auto-expand details
+  const failedStart = ended({ state: 'startFailed', detail: 'spawn error' });
+  assert.equal(terminalSidebarRow(failedStart).indicator, 'failed');
+  assert.equal(terminalSidebarRow(failedStart).meta, '异常');
+  assert.equal(terminalSidebarRow(failedStart).metaFailed, true);
+  assert.equal(shouldExpandTerminalDetails(failedStart), true);
+
+  const unconfirmedSvc: TerminalView = {
+    ...terminal(),
+    service: { port: 3000, state: { state: 'unconfirmed', detail: 'timeout' }, readyAddress: null },
+  };
+  assert.equal(terminalSidebarRow(unconfirmedSvc).meta, ':3000');
+  assert.equal(terminalSidebarRow(unconfirmedSvc).metaFailed, true);
+  assert.equal(shouldExpandTerminalDetails(unconfirmedSvc), true);
+
+  const restartPendingTerm = terminal({ restartPending: true });
+  assert.equal(shouldExpandTerminalDetails(restartPendingTerm), true);
+
+  const pendingCollection = ended(
+    { state: 'exited', exit: { kind: 'code', code: 0 } },
+    { collection: { state: 'pending', running: [], detail: 'child alive' } },
+  );
+  assert.equal(shouldExpandTerminalDetails(pendingCollection), true);
+
+  // Starting, normal running without service, and stopping states
+  const startingTerm = terminal({ state: { state: 'starting' } });
+  assert.equal(terminalSidebarRow(startingTerm).indicator, 'running');
+  assert.equal(terminalSidebarRow(startingTerm).meta, '');
+  assert.equal(terminalSidebarRow(startingTerm).metaFailed, false);
+  const runningPlain = terminal();
+  assert.equal(terminalSidebarRow(runningPlain).meta, '');
+  assert.equal(terminalSidebarRow(runningPlain).metaFailed, false);
+  const stoppingTerm = terminal({ stopReason: '用户停止' });
+  assert.equal(terminalSidebarRow(stoppingTerm).indicatorLabel, '正在停止');
 });

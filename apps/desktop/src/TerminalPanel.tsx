@@ -24,19 +24,19 @@ import { shownCommand } from './contentCleanupView.ts';
 import { InstanceRecoveryPanel } from './RecoveryPanel.tsx';
 import './editor/editorTerminal.css';
 import { codeFont } from './font.ts';
-import { LITERAL } from './literalInput.ts';
 import { createDeferredTerminalScreen, type DeferredTerminalScreen } from './terminal/terminalLifecycle.ts';
 import {
   droppedNotice,
   followScreen,
   followTerminals,
   jobStatus,
-  rowLabels,
   screenCaption,
   serviceStatus,
+  shouldExpandTerminalDetails,
   shownTerminal,
   terminalControls,
   terminalGroups,
+  terminalSidebarRow,
   terminalStatus,
   type JobStatus,
   type ServiceStatus,
@@ -44,7 +44,7 @@ import {
   type TerminalsState,
 } from './terminalView.ts';
 import { useTheme } from './theme/index.ts';
-import { Button, IconButton, Tag } from './ui/index.ts';
+import { Button, cx, Icon, IconButton, Select, StatusDot, Switch, Tag, TextField } from './ui/index.ts';
 import { workspaceLabelFromPath } from './reviewView.ts';
 
 const SIZES: TermSize[] = [
@@ -173,8 +173,7 @@ export function TerminalPanel({
                 key={`${group.otherProject ? 'other' : 'project'}:${group.workspaceId}`}
                 group={group}
                 openSessionId={state.open}
-                size={size}
-                panel={panel}
+                onSelect={(sessionId) => panel.toggle(sessionId)}
               />
             ))
           )}
@@ -248,39 +247,26 @@ export function TerminalPanel({
 function TerminalGroupView({
   group,
   openSessionId,
-  size,
-  panel,
+  onSelect,
 }: {
   group: TerminalGroup;
   openSessionId: string | undefined;
-  size: TermSize;
-  panel: ReturnType<typeof followTerminals>;
+  onSelect: (sessionId: string) => void;
 }) {
   return (
-    <section className="flex flex-col gap-1.5" aria-label={`工作目录终端 · ${group.label}`}>
-      <p className="flex flex-wrap items-center gap-1.5 px-1 text-[11px] text-muted">
-        <span className="font-medium text-primary">{group.label}</span>
-        {group.badge && <Tag tone="outline">{group.badge}</Tag>}
-      </p>
-      <ul className="flex flex-col gap-1.5">
+    <section className="flex flex-col gap-0.5" aria-label={`工作目录终端 · ${group.label}`}>
+      <div className="du-nav-h flex items-center gap-1.5">
+        <span className="truncate">{group.label}</span>
+        {group.removed && <Tag tone="outline">已移除</Tag>}
+      </div>
+      <ul className="flex flex-col gap-0.5">
         {group.terminals.map((terminal) => (
           <TerminalRow
             key={terminal.sessionId}
             terminal={terminal}
+            otherProject={group.otherProject}
             open={terminal.sessionId === openSessionId}
-            onOpen={() => panel.toggle(terminal.sessionId)}
-            onStop={() => void panel.stop(terminal.instance.instanceId)}
-            onRestart={() => void panel.restart(terminal.sessionId, size)}
-            onBrowser={() => void panel.openService(terminal.instance.instanceId)}
-            onKeep={() => void panel.keep(terminal.instance.instanceId)}
-            onPromote={() => void panel.promote(terminal.instance.instanceId)}
-            onSuspend={() => void panel.suspend(terminal.instance.instanceId)}
-            onResume={() => void panel.resume(terminal.instance.instanceId)}
-            onRestartJob={() => {
-              if (terminal.instance.owner.kind === 'job') {
-                void panel.restartJob(terminal.instance.owner.jobId, size);
-              }
-            }}
+            onOpen={() => onSelect(terminal.sessionId)}
           />
         ))}
       </ul>
@@ -321,61 +307,48 @@ function StartForm({
     setCommand('');
   };
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-center gap-1.5 text-xs">
+    <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-xs">
       {showTargetSelector && workspaces.length > 0 && (
-        <select
-          aria-label="目标工作目录"
+        <Select
+          label="目标工作目录"
           value={targetWorkspaceId ?? ''}
-          onChange={(e) => onTargetWorkspace(e.target.value)}
-          className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary"
-        >
-          {workspaces.map((ws) => (
-            <option key={ws.workspace.id} value={ws.workspace.id}>
-              {workspaceLabelFromPath(ws.workspace.rootPath) ?? ws.workspace.rootPath}
-            </option>
-          ))}
-        </select>
-      )}
-      <input
-        aria-label="终端命令"
-        {...LITERAL}
-        value={command}
-        onChange={(e) => setCommand(e.target.value)}
-        placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
-        className="min-w-44 flex-1 rounded-md border border-line bg-base px-2 py-1 font-mono text-xs text-primary"
-      />
-      <input
-        aria-label="开发服务器端口"
-        {...LITERAL}
-        value={port}
-        onChange={(e) => setPort(e.target.value)}
-        placeholder="端口（可选）"
-        inputMode="numeric"
-        className="w-28 rounded-md border border-line bg-base px-2 py-1 font-mono text-xs text-primary"
-      />
-      <label className="flex items-center gap-1 text-muted">
-        <input type="checkbox" checked={pty} onChange={(e) => setPty(e.target.checked)} />
-        伪终端
-      </label>
-      <label className="flex items-center gap-1 text-muted">
-        <input
-          type="checkbox"
-          aria-label="以工作目录只读模式运行"
-          checked={readOnly}
-          onChange={(e) => setReadOnly(e.target.checked)}
+          onChange={onTargetWorkspace}
+          options={workspaces.map((ws) => ({
+            value: ws.workspace.id,
+            label: workspaceLabelFromPath(ws.workspace.rootPath) ?? ws.workspace.rootPath,
+          }))}
         />
-        工作目录只读
-      </label>
-      <select
-        aria-label="终端尺寸"
+      )}
+      <TextField
+        mono
+        aria-label="终端命令"
+        value={command}
+        onChange={setCommand}
+        placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
+        className="min-w-44 flex-1"
+      />
+      <TextField
+        mono
+        aria-label="开发服务器端口"
+        value={port}
+        onChange={setPort}
+        placeholder="端口（可选）"
+        className="w-28"
+      />
+      <span className="inline-flex items-center gap-1.5 text-muted">
+        <Switch checked={pty} onChange={setPty} label="伪终端" />
+        <span>伪终端</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5 text-muted">
+        <Switch checked={readOnly} onChange={setReadOnly} label="以工作目录只读模式运行" />
+        <span>工作目录只读</span>
+      </span>
+      <Select
+        label="终端尺寸"
         value={sizeText(size)}
-        onChange={(e) => onSize(SIZES.find((s) => sizeText(s) === e.target.value)!)}
-        className="rounded-md border border-line bg-base px-1.5 py-1 text-xs text-primary"
-      >
-        {SIZES.map((s) => (
-          <option key={sizeText(s)}>{sizeText(s)}</option>
-        ))}
-      </select>
+        options={SIZES.map(sizeText)}
+        onChange={(value) => onSize(SIZES.find((s) => sizeText(s) === value)!)}
+      />
       <Button type="submit" size="sm" variant="primary" disabled={!command.trim() || !targetWorkspaceId}>
         运行
       </Button>
@@ -385,72 +358,36 @@ function StartForm({
 
 function TerminalRow({
   terminal,
+  otherProject,
   open,
   onOpen,
-  onStop,
-  onRestart,
-  onBrowser,
-  onKeep,
-  onPromote,
-  onSuspend,
-  onResume,
-  onRestartJob,
 }: {
   terminal: TerminalView;
+  otherProject: boolean;
   open: boolean;
   onOpen: () => void;
-  onStop: () => void;
-  onRestart: () => void;
-  onBrowser: () => void;
-  onKeep: () => void;
-  onPromote: () => void;
-  onSuspend: () => void;
-  onResume: () => void;
-  onRestartJob: () => void;
 }) {
-  const status = terminalStatus(terminal);
-  const service = serviceStatus(terminal);
-  const job = jobStatus(terminal);
-  const controls = terminalControls(terminal);
-  const labels = rowLabels(terminal, open);
+  const row = terminalSidebarRow(terminal, { otherProject });
+  const command = shownCommand(terminal.command);
   return (
-    <li
-      className={`rounded-md border px-2 py-1.5 text-xs ${
-        open ? 'border-line-strong bg-selected' : 'border-line bg-raised'
-      }`}
-    >
-      <p className="flex items-start gap-1.5">
-        <span className={`mt-1 size-2 shrink-0 rounded-full ${DOT[status.tone]}`} />
-        <span className="min-w-0 flex-1 font-mono break-all text-primary">{shownCommand(terminal.command)}</span>
-        <span className="shrink-0 text-[10px] text-faint">{labels.mode}</span>
-      </p>
-      <p className="mt-0.5 text-[11px] text-muted">
-        <span className="font-medium text-primary">{status.label}</span> · {status.detail}
-      </p>
-      <p className="mt-0.5 text-[11px] text-active empty:hidden">{status.note}</p>
-      <ServiceLine status={service} />
-      <JobLine status={job} />
-      <div className="mt-1.5 flex flex-wrap gap-1">
-        <Button size="sm" variant={open ? 'primary' : 'default'} onClick={onOpen}>
-          {labels.view}
-        </Button>
-        <Button size="sm" disabled={!controls.stop} onClick={onStop}>
-          停止
-        </Button>
-        <Button size="sm" disabled={!controls.restart} onClick={onRestart}>
-          重启
-        </Button>
-        <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
-        <KeepButton shown={controls.keep} onClick={onKeep} />
-        <PromoteButton shown={controls.promote} onClick={onPromote} />
-        <SuspendResumeButton
-          canSuspend={controls.suspend}
-          canResume={controls.resume}
-          onSuspend={onSuspend}
-          onResume={onResume}
-        />
-        <RestartJobButton shown={controls.restartJob} onClick={onRestartJob} />
-      </div>
+    <li>
+      <button
+        type="button"
+        className={cx('du-term-s', open && 'du-term-s-on')}
+        aria-current={open ? 'true' : undefined}
+        title={command}
+        onClick={onOpen}
+      >
+        {row.indicator === 'suspended' ? (
+          <Icon name="pause" size={12} className="shrink-0 text-active" />
+        ) : (
+          <StatusDot state={row.indicator} label={row.indicatorLabel} showLabel={false} />
+        )}
+        <span className="du-nav-t font-mono">{command}</span>
+        {row.isJob && <Tag tone="brand">后台作业</Tag>}
+        {row.otherProject && <Tag tone="outline">跨项目</Tag>}
+        {row.meta && <span className={cx('du-term-sm', row.metaFailed && 'du-fail')}>{row.meta}</span>}
+      </button>
     </li>
   );
 }
@@ -607,10 +544,12 @@ function TerminalScreen({
   onCollapse?: () => void;
 }) {
   const [dropped, setDropped] = useState(0);
+  const [detailsOpen, setDetailsOpen] = useState(() => shouldExpandTerminalDetails(terminal));
   const { host, view, clear } = useScreen(terminal, size, visible, onNotice, setDropped);
   const truncated = droppedNotice(dropped);
   const status = terminalStatus(terminal);
   const service = serviceStatus(terminal);
+  const job = jobStatus(terminal);
   const controls = terminalControls(terminal);
 
   return (
@@ -622,16 +561,12 @@ function TerminalScreen({
           <span className="du-term-header-caption text-[11px] text-faint">{screenCaption(terminal)}</span>
         </div>
         <div className="du-term-header-actions">
-          <select
-            aria-label="当前终端尺寸"
+          <Select
+            label="当前终端尺寸"
             value={sizeText(size)}
-            onChange={(e) => onSize(SIZES.find((s) => sizeText(s) === e.target.value)!)}
-            className="rounded border border-line bg-base px-1.5 py-0.5 font-mono text-[11px] text-primary"
-          >
-            {SIZES.map((s) => (
-              <option key={sizeText(s)}>{sizeText(s)}</option>
-            ))}
-          </select>
+            options={SIZES.map(sizeText)}
+            onChange={(val) => onSize(SIZES.find((s) => sizeText(s) === val)!)}
+          />
           <Button size="sm" variant="ghost" onClick={clear}>
             清空
           </Button>
@@ -651,9 +586,23 @@ function TerminalScreen({
             onResume={onResume}
           />
           <RestartJobButton shown={controls.restartJob} onClick={onRestartJob} />
-          {onCollapse && <IconButton icon="x" size="sm" label="收起终端抽屉" onClick={onCollapse} />}
+          <Button size="sm" variant="ghost" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
+            {detailsOpen ? '收起详情' : '详情'}
+          </Button>
+          {onCollapse && <IconButton icon="chevron-down" size="sm" label="收起终端抽屉" onClick={onCollapse} />}
         </div>
       </div>
+
+      {detailsOpen && (
+        <section className="du-term-detail" aria-label="终端与后台作业详情">
+          <p className="text-[11px] text-muted">
+            <span className="font-medium text-primary">{status.label}</span> · {status.detail}
+          </p>
+          {status.note && <p className="mt-0.5 text-[11px] text-active">{status.note}</p>}
+          <ServiceLine status={service} />
+          <JobLine status={job} />
+        </section>
+      )}
 
       <p role="status" className="shrink-0 border-b border-line bg-subtle px-3 py-1 text-xs text-active empty:hidden">
         {truncated}
@@ -815,13 +764,13 @@ function LineInput({ onLine, onClose }: { onLine: (line: string) => void; onClos
   };
   return (
     <form onSubmit={submit} className="flex shrink-0 gap-2 border-t border-line bg-sidebar px-3 py-1.5 text-xs">
-      <input
+      <TextField
+        mono
         aria-label="标准输入"
-        {...LITERAL}
         value={line}
-        onChange={(e) => setLine(e.target.value)}
+        onChange={setLine}
         placeholder="输入一行并发送到标准输入"
-        className="min-w-0 flex-1 rounded-md border border-line bg-base px-2 py-1 font-mono text-xs text-primary"
+        className="min-w-0 flex-1"
       />
       <Button type="submit" size="sm" variant="primary">
         发送一行

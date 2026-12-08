@@ -124,3 +124,47 @@ test('TerminalPanel narrows sidebar gracefully and wraps .du-term-header control
     'TerminalPanel header must not lock controls into a non-wrapping shrink-0 row',
   );
 });
+
+test('票 182: FilesPanel removes 8-button TreeToolbar wall and adopts ActionMenu, .du-sres, and native .du-qo dialog', () => {
+  const filesTsx = readDesktop('../FilesPanel.tsx');
+  const css = readDesktop('./editorTerminal.css');
+
+  assert.doesNotMatch(filesTsx, /function TreeToolbar\b/, 'FilesPanel must remove the 8-button TreeToolbar wall');
+  assert.match(filesTsx, /className="du-files-h"/, 'FilesPanel must use compact .du-files-h header');
+  assert.match(filesTsx, /<ActionMenu\b/, 'FilesPanel must render row actions in ActionMenu popover');
+  assert.match(filesTsx, /du-tree-row/, 'FilesPanel must use 28px .du-tree-row items');
+  assert.match(filesTsx, /du-tree-more/, 'FilesPanel must expose keyboard-accessible .du-tree-more trigger');
+  assert.match(filesTsx, /aria-haspopup="menu"/, 'More button must announce menu popup');
+  assert.match(filesTsx, /ContextMenu/, 'FilesPanel tree must support keyboard ContextMenu / Shift+F10');
+  assert.match(filesTsx, /du-sres/, 'SearchPanel must adopt .du-sres result list classes');
+  assert.match(filesTsx, /<dialog\b[\s\S]*?QUICK_OPEN_DIALOG_PROPS/, 'QuickOpen must use native <dialog>');
+  assert.match(filesTsx, /className="du-qo"/, 'QuickOpen must adopt 600px .du-qo layout');
+  assert.doesNotMatch(css, /\.du-tree-more[^}]*display:\s*none/, '.du-tree-more must remain keyboard-focusable');
+});
+
+test('票 182: EditorPanel removes redundant App top bar, uses editorSaveButtonState, flat Notice, .du-cf, and .du-dialog gates', () => {
+  const editorTsx = readDesktop('../EditorPanel.tsx');
+  const conflictTsx = readDesktop('../ConflictTools.tsx');
+  const appTsx = readDesktop('../App.tsx');
+
+  assert.doesNotMatch(appTsx, /收起编辑器/, 'App.tsx must remove redundant editor collapse top bar');
+  assert.match(editorTsx, /editorSaveButtonState\(/, 'EditorPanel must compute Save button state via pure function');
+  assert.match(editorTsx, /du-ed-mod/, 'EditorPanel tabs must use .du-ed-mod dirty indicator');
+  assert.match(editorTsx, /<Notice\b[^>]*flat/, 'EditorPanel alerts/notices must use flat Notice');
+  assert.match(editorTsx, /<Dialog\b/, 'CloseDialog must adopt design-system Dialog');
+  assert.match(editorTsx, /className="du-dialog"/, 'HostGateDialog must adopt native .du-dialog');
+  assert.match(conflictTsx, /className="du-cf"/, 'ConflictTools must adopt .du-cf ConflictView layout');
+  assert.match(conflictTsx, /className="du-cf-h"/, 'ConflictTools must render .du-cf-h header');
+});
+
+test('票 182: TerminalPanel uses single-line .du-term-s sidebar rows and collapsible .du-term-detail header strip', () => {
+  const termTsx = readDesktop('../TerminalPanel.tsx');
+  const css = readDesktop('./editorTerminal.css');
+
+  assert.match(termTsx, /terminalSidebarRow\(/, 'TerminalPanel sidebar must project rows via terminalSidebarRow');
+  assert.match(termTsx, /du-term-s\b/, 'TerminalPanel sidebar must render single-line .du-term-s buttons');
+  assert.match(termTsx, /du-term-sm\b/, 'TerminalPanel sidebar must render right-aligned .du-term-sm metadata');
+  assert.match(termTsx, /du-term-detail\b/, 'TerminalPanel right pane must render collapsible .du-term-detail strip');
+  assert.match(css, /\.du-term-s\s*\{/, 'editorTerminal.css must define .du-term-s');
+  assert.match(css, /\.du-term-detail\s*\{/, 'editorTerminal.css must define .du-term-detail');
+});
