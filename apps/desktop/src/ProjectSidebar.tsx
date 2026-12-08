@@ -2,7 +2,7 @@
 // 排序、路径摘要、目录徽标、项目菜单与归档确认文案全部取自 projectView.ts；会话归并取自 runs/sessionTree.ts，零 N+1 详情请求。
 import './runs/runs.css';
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ProjectActiveResource,
   ProjectView,
@@ -22,13 +22,16 @@ import {
   archivedRunStopResult,
   archivedTerminalStopResult,
   buildProjectMenuItems,
-  clampMenuPosition,
   loadArchivedProjectRuns,
+  nextProjectMenuState,
   projectRowTooltip,
   projectRowView,
+  reconcileProjectMenuState,
   splitProjects,
   validateProjectNameInput,
   type ArchiveConfirmation,
+  type ProjectMenuSource,
+  type ProjectMenuState,
   type ProjectRowView,
   type ProjectsController,
   type ProjectsState,
@@ -198,7 +201,7 @@ function ArchivedSectionDisclosure({
         aria-label="已归档的项目与会话"
         aria-expanded={showArchived}
         onClick={onToggle}
-        className="du-nav-row text-xs text-muted"
+        className="du-nav-row du-nav-archived-row"
       >
         <span className="du-nav-chev">
           <Icon name={showArchived ? 'chevron-down' : 'chevron-right'} size={13} />
@@ -424,22 +427,76 @@ function ActiveProjectItem({
 }) {
   const rowBtnRef = useRef<HTMLButtonElement>(null);
   const menuAnchorRef = useRef<HTMLElement | null>(null);
-  const [menuPos, setMenuPos] = useState<{ left: number; top: number } | null>(null);
+  const wasRenamingRef = useRef(false);
+  const wasBusyRef = useRef(false);
+  const pendingFocusRef = useRef<HTMLElement | null>(null);
+  const [menu, setMenu] = useState<ProjectMenuState | null>(null);
 
-  const openMenuAt = (x: number, y: number, triggerEl: HTMLElement | null) => {
-    if (busy) return;
+  const visibleMenu = reconcileProjectMenuState(menu, { busy, renaming });
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  useEffect(() => {
+    setMenu((prev) => reconcileProjectMenuState(prev, { busy, renaming }));
+  }, [busy, renaming]);
+
+  useLayoutEffect(() => {
+    if (wasRenamingRef.current && !renaming) {
+      if (busy) pendingFocusRef.current = rowBtnRef.current;
+      else rowBtnRef.current?.focus();
+    }
+    wasRenamingRef.current = renaming;
+  }, [renaming, busy]);
+
+  useLayoutEffect(() => {
+    if (wasBusyRef.current && !busy && !renaming && pendingFocusRef.current) {
+      const target = pendingFocusRef.current;
+      pendingFocusRef.current = null;
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const focusLost = !active || active === document.body || active === document.documentElement;
+      if (focusLost) {
+        if (target.isConnected) target.focus();
+        else rowBtnRef.current?.focus();
+      }
+    }
+    wasBusyRef.current = busy;
+  }, [busy, renaming]);
+
+  const openOrToggleMenu = (source: ProjectMenuSource, x: number, y: number, triggerEl: HTMLElement | null) => {
+    const viewport = {
+      width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+      height: typeof window !== 'undefined' ? window.innerHeight : 820,
+    };
     menuAnchorRef.current = triggerEl;
-    const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 820;
-    setMenuPos(clampMenuPosition(x, y, PROJECT_MENU_WIDTH, PROJECT_MENU_EST_HEIGHT, viewportW, viewportH));
+    setMenu((prev) =>
+      nextProjectMenuState(prev, {
+        source,
+        x,
+        y,
+        menuWidth: PROJECT_MENU_WIDTH,
+        menuHeight: PROJECT_MENU_EST_HEIGHT,
+        viewport,
+        busy,
+        renaming,
+      }),
+    );
   };
 
-  const menuItems = buildProjectMenuItems(row, {
-    onOpenProject,
-    onTogglePin,
-    onStartRename,
-    onArchive,
-  });
+  const runMenuAction = (action: () => void, restoreTarget: HTMLElement | null) => {
+    pendingFocusRef.current = restoreTarget;
+    closeMenu();
+    action();
+  };
+
+  const menuItems = buildProjectMenuItems(
+    row,
+    {
+      onOpenProject,
+      onTogglePin: () => runMenuAction(onTogglePin, menuAnchorRef.current ?? rowBtnRef.current),
+      onStartRename,
+      onArchive: () => runMenuAction(onArchive, rowBtnRef.current),
+    },
+    { disabled: busy },
+  );
 
   const collapsedIndicator =
     row.current && !expanded && runHost ? projectCollapsedIndicator(runHost.sessionTree.sessions) : null;
@@ -449,17 +506,20 @@ function ActiveProjectItem({
       {renaming ? (
         <RenameForm initialName={row.name} busy={busy} onSubmit={onRename} onCancel={onCancelRename} />
       ) : (
-        <div className={cx('du-nav-proj-wrap', menuPos && 'du-nav-proj-wrap-menu-open')}>
+        <div className={cx('du-nav-proj-wrap', visibleMenu && 'du-nav-proj-wrap-menu-open')}>
           <button
             ref={rowBtnRef}
             type="button"
             aria-current={row.current ? 'page' : undefined}
-            aria-expanded={row.current && Boolean(runHost) ? expanded : undefined}
+            aria-expanded={row.current && runHost ? expanded : undefined}
             title={projectRowTooltip(row)}
-            onClick={onSwitch}
+            onClick={() => {
+              if (visibleMenu) closeMenu();
+              onSwitch();
+            }}
             onContextMenu={(e) => {
               e.preventDefault();
-              openMenuAt(e.clientX, e.clientY, rowBtnRef.current);
+              openOrToggleMenu('context', e.clientX, e.clientY, rowBtnRef.current);
             }}
             disabled={busy}
             className={cx('du-nav-row du-nav-proj', row.current && 'du-nav-row-on', 'disabled:opacity-60')}
@@ -469,7 +529,11 @@ function ActiveProjectItem({
             </span>
             <Icon name={row.pinned ? 'star' : 'folder'} size={15} className="shrink-0" />
             <span className="du-nav-t">{row.name}</span>
-            {row.badge && <Icon name="alert" size={13} className="shrink-0 text-err" aria-label={row.badge.label} />}
+            {row.badge && (
+              <span className="du-nav-proj-warn" role="img" aria-label={row.badge.label} title={row.badge.label}>
+                <Icon name="alert" size={14} />
+              </span>
+            )}
             {collapsedIndicator && (
               <StatusDot state={collapsedIndicator.state} label={collapsedIndicator.label} showLabel={false} />
             )}
@@ -478,20 +542,22 @@ function ActiveProjectItem({
             icon="more"
             size="sm"
             label={`项目操作：${row.name}`}
+            aria-haspopup="menu"
+            aria-expanded={visibleMenu !== null}
             disabled={busy}
             className="du-nav-proj-more"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
-              openMenuAt(rect.right - PROJECT_MENU_WIDTH, rect.bottom + 4, e.currentTarget);
+              openOrToggleMenu('more', rect.right - PROJECT_MENU_WIDTH, rect.bottom + 4, e.currentTarget);
             }}
           />
         </div>
       )}
-      {menuPos && (
-        <div className="du-nav-menu-portal" style={{ left: menuPos.left, top: menuPos.top }}>
+      {visibleMenu && (
+        <div className="du-nav-menu-portal" style={{ left: visibleMenu.left, top: visibleMenu.top }}>
           <ActionMenu
             open
-            onClose={() => setMenuPos(null)}
+            onClose={closeMenu}
             label={`项目操作：${row.name}`}
             items={menuItems}
             anchorRef={menuAnchorRef}
@@ -707,7 +773,7 @@ function RenameForm({
         void save();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
           e.preventDefault();
           onCancel();
         }
@@ -809,10 +875,14 @@ function ArchivedProjectsSection({
           .join(' · ');
         return (
           <li key={row.id} className="flex flex-col gap-1">
-            <div className="du-nav-row text-xs" title={tooltip}>
+            <div className="du-nav-row du-nav-archived-row" title={tooltip}>
               <Icon name="eye-off" size={13} className="shrink-0 text-faint" />
-              <span className="du-nav-t text-muted">{row.name}</span>
-              {row.badge && <Icon name="alert" size={12} className="shrink-0 text-err" aria-label={row.badge.label} />}
+              <span className="du-nav-t">{row.name}</span>
+              {row.badge && (
+                <span className="du-nav-proj-warn" role="img" aria-label={row.badge.label} title={row.badge.label}>
+                  <Icon name="alert" size={14} />
+                </span>
+              )}
               <button
                 type="button"
                 disabled={busy}

@@ -30,10 +30,12 @@ import {
   clampMenuPosition,
   followProjects,
   loadArchivedProjectRuns,
+  nextProjectMenuState,
   projectDirectoryBadge,
   projectRowTooltip,
   projectRowView,
   projectWorkspaceSummary,
+  reconcileProjectMenuState,
   sortActiveProjects,
   sortArchivedProjects,
   splitProjects,
@@ -755,6 +757,72 @@ test('票 180: projectRowTooltip, buildProjectMenuItems, and clampMenuPosition p
   assert.deepEqual(clampMenuPosition(1250, 790, 184, 160, 1280, 820), { left: 1088, top: 652 });
   assert.deepEqual(clampMenuPosition(-20, -10, 184, 160, 1280, 820), { left: 8, top: 8 });
   assert.deepEqual(clampMenuPosition(50, 50, 184, 160, 150, 120), { left: 8, top: 8 });
+});
+
+test('票 180 Fix Round 1: project action menu toggle, busy/renaming lifecycle, and disabled menu items', () => {
+  const viewport = { width: 1280, height: 820 };
+  const baseTrigger = {
+    x: 120,
+    y: 80,
+    menuWidth: 184,
+    menuHeight: 172,
+    viewport,
+    busy: false,
+    renaming: false,
+  };
+
+  // Opening via ⋯ sets source='more'; clicking ⋯ again toggles it closed.
+  const openedMore = nextProjectMenuState(null, { ...baseTrigger, source: 'more' });
+  assert.deepEqual(openedMore, { source: 'more', left: 120, top: 80 });
+  assert.equal(nextProjectMenuState(openedMore, { ...baseTrigger, source: 'more' }), null);
+
+  // Right-click opens with source='context'; repeated right-click repositions; clicking ⋯ switches to source='more'.
+  const openedContext = nextProjectMenuState(null, { ...baseTrigger, source: 'context', x: 1250, y: 790 });
+  assert.deepEqual(openedContext, { source: 'context', left: 1088, top: 640 });
+  assert.deepEqual(nextProjectMenuState(openedContext, { ...baseTrigger, source: 'context', x: 200, y: 150 }), {
+    source: 'context',
+    left: 200,
+    top: 150,
+  });
+  assert.deepEqual(nextProjectMenuState(openedContext, { ...baseTrigger, source: 'more', x: 140, y: 90 }), {
+    source: 'more',
+    left: 140,
+    top: 90,
+  });
+
+  // busy or renaming prevents opening and reconciles an open menu to null.
+  assert.equal(nextProjectMenuState(null, { ...baseTrigger, source: 'more', busy: true }), null);
+  assert.equal(nextProjectMenuState(null, { ...baseTrigger, source: 'context', renaming: true }), null);
+  assert.equal(reconcileProjectMenuState(null, { busy: false, renaming: false }), null);
+  assert.deepEqual(reconcileProjectMenuState(openedContext, { busy: false, renaming: false }), openedContext);
+  assert.equal(reconcileProjectMenuState(openedContext, { busy: true, renaming: false }), null);
+  assert.equal(reconcileProjectMenuState(openedMore, { busy: false, renaming: true }), null);
+
+  // buildProjectMenuItems reflects disabled: busy on all actionable items.
+  const plainRow = projectRowView(projectView('p2', 'Beta'), 'p1');
+  const busyItems = buildProjectMenuItems(
+    plainRow,
+    {
+      onOpenProject: () => {},
+      onTogglePin: () => {},
+      onStartRename: () => {},
+      onArchive: () => {},
+    },
+    { disabled: true },
+  );
+  assert.deepEqual(
+    busyItems.map((item) => (item.kind === 'separator' ? '---' : item.disabled)),
+    [true, true, true, '---', true],
+  );
+  const idleItems = buildProjectMenuItems(plainRow, {
+    onTogglePin: () => {},
+    onStartRename: () => {},
+    onArchive: () => {},
+  });
+  assert.deepEqual(
+    idleItems.map((item) => (item.kind === 'separator' ? '---' : item.disabled)),
+    [false, false, '---', false],
+  );
 });
 
 test('票 180: production UI never refers to project archiving as 从列表里移除', () => {

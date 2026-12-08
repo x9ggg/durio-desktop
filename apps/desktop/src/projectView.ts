@@ -214,19 +214,57 @@ export type ProjectMenuActions = {
   onArchive: () => void;
 };
 
+export type ProjectMenuSource = 'more' | 'context';
+
+export type ProjectMenuState = {
+  source: ProjectMenuSource;
+  left: number;
+  top: number;
+};
+
+export type ProjectMenuViewport = {
+  width: number;
+  height: number;
+};
+
+export type ProjectMenuTrigger = {
+  source: ProjectMenuSource;
+  x: number;
+  y: number;
+  menuWidth: number;
+  menuHeight: number;
+  viewport: ProjectMenuViewport;
+  busy: boolean;
+  renaming: boolean;
+};
+
 export function buildProjectMenuItems(
   row: Pick<ProjectRowView, 'pinned'>,
   actions: ProjectMenuActions,
+  options?: { disabled?: boolean },
 ): ActionMenuItem[] {
+  const disabled = Boolean(options?.disabled);
   const items: ActionMenuItem[] = [];
   if (actions.onOpenProject) {
-    items.push({ id: 'open-project', label: '打开项目页', icon: 'external', onSelect: actions.onOpenProject });
+    items.push({
+      id: 'open-project',
+      label: '打开项目页',
+      icon: 'external',
+      disabled,
+      onSelect: actions.onOpenProject,
+    });
   }
   items.push(
-    { id: 'toggle-pin', label: row.pinned ? '取消置顶' : '置顶', icon: 'star', onSelect: actions.onTogglePin },
-    { id: 'rename', label: '重命名', icon: 'pencil', onSelect: actions.onStartRename },
+    {
+      id: 'toggle-pin',
+      label: row.pinned ? '取消置顶' : '置顶',
+      icon: 'star',
+      disabled,
+      onSelect: actions.onTogglePin,
+    },
+    { id: 'rename', label: '重命名', icon: 'pencil', disabled, onSelect: actions.onStartRename },
     { kind: 'separator', id: 'sep-archive' },
-    { id: 'archive', label: '归档项目', icon: 'archive', danger: true, onSelect: actions.onArchive },
+    { id: 'archive', label: '归档项目', icon: 'archive', danger: true, disabled, onSelect: actions.onArchive },
   );
   return items;
 }
@@ -249,6 +287,33 @@ export function clampMenuPosition(
     left: clampCoord(x, menuWidth, viewportWidth, margin),
     top: clampCoord(y, menuHeight, viewportHeight, margin),
   };
+}
+
+/** 侧栏项目操作菜单开关与位置状态转移：重复点击 `⋯` 时收起，busy/renaming 时禁止打开。 */
+export function nextProjectMenuState(
+  current: ProjectMenuState | null,
+  trigger: ProjectMenuTrigger,
+): ProjectMenuState | null {
+  if (trigger.busy || trigger.renaming) return null;
+  if (trigger.source === 'more' && current?.source === 'more') return null;
+  const pos = clampMenuPosition(
+    trigger.x,
+    trigger.y,
+    trigger.menuWidth,
+    trigger.menuHeight,
+    trigger.viewport.width,
+    trigger.viewport.height,
+  );
+  return { source: trigger.source, left: pos.left, top: pos.top };
+}
+
+/** 当项目进入 busy 或 renaming 状态时自动关闭已打开的操作菜单。 */
+export function reconcileProjectMenuState(
+  current: ProjectMenuState | null,
+  opts: { busy: boolean; renaming: boolean },
+): ProjectMenuState | null {
+  if (!current || opts.busy || opts.renaming) return null;
+  return current;
 }
 
 export type ArchiveConfirmResourceRow = {

@@ -9,7 +9,7 @@ import {
   projectCollapsedIndicator,
   sessionRowDotState,
 } from './sidebarFooter.ts';
-import type { SessionStatusBadge, SessionSummary } from './sessionTree.ts';
+import type { SessionStatusBadge } from './sessionTree.ts';
 
 test('sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items', () => {
   assert.deepEqual(
@@ -289,7 +289,7 @@ test('票 180: sidebar attention badge, collapsed project indicator, session row
     titleHint: '未读至起始轮（显示已读最早输入）',
     pendingListSync: true,
     hasRemovedWorkspace: true,
-  } as SessionSummary);
+  });
   assert.equal(
     meta.tooltip,
     '内容已清理 — 待审批 · 已暂停 · 未读至起始轮（显示已读最早输入） · 刚受理 · Workspace 已移除 · 4 条',
@@ -306,7 +306,7 @@ test('票 180: sidebar attention badge, collapsed project indicator, session row
     hasStartTurn: true,
     pendingListSync: false,
     hasRemovedWorkspace: false,
-  } as SessionSummary);
+  });
   assert.equal(simpleMeta.tooltip, '普通会话 — 已完成 · 1 条');
   assert.equal(simpleMeta.ariaLabel, '普通会话，已完成，1 条');
 
@@ -318,7 +318,7 @@ test('票 180: sidebar attention badge, collapsed project indicator, session row
     titleHint: undefined,
     pendingListSync: false,
     hasRemovedWorkspace: false,
-  } as SessionSummary);
+  });
   assert.equal(fallbackHintMeta.tooltip, '早期会话 — 已完成 · 未读至起始轮 · 2 条');
 });
 
@@ -436,4 +436,44 @@ test('ApprovalCard delegates ended-state display strictly to describeApproval an
     /workspaceRoot\.split\('\/'\)/,
     'chatStreamModel must not duplicate inline workspaceDirName path splitting',
   );
+});
+
+test('票 180 Fix Round 1: sidebar ActionMenu lifecycle, warning icon a11y/color, CSS cascade, and RenameForm IME/focus', () => {
+  const sidebar = readFileSync(new URL('../ProjectSidebar.tsx', import.meta.url), 'utf8');
+  const runsCss = readFileSync(new URL('./runs.css', import.meta.url), 'utf8');
+
+  // 1. ActionMenu toggle, busy/renaming lifecycle, stable closeMenu, and ARIA attributes on ⋯ button.
+  assert.match(sidebar, /nextProjectMenuState\(/);
+  assert.match(sidebar, /reconcileProjectMenuState\(/);
+  assert.match(sidebar, /useCallback\(/);
+  assert.match(sidebar, /aria-haspopup="menu"/);
+  assert.match(sidebar, /aria-expanded=\{visibleMenu !== null\}/);
+  assert.match(sidebar, /disabled:\s*busy/);
+
+  // 2. Warning icon a11y wrapper & unlayered error color (never pass aria-label directly to <Icon>).
+  assert.doesNotMatch(sidebar, /<Icon\b[^>]*aria-label=/, '<Icon> drops aria-label; wrap with role="img" span');
+  const warnSpans = sidebar.match(/<span className="du-nav-proj-warn" role="img" aria-label=\{row\.badge\.label\}/g);
+  assert.equal(warnSpans?.length, 2, 'both active and archived project rows must use accessible .du-nav-proj-warn');
+  assert.match(runsCss, /\.du-nav-proj\s+\.du-nav-proj-warn\s+\.du-icon\s*\{[^}]*color:\s*var\(--ac-err\)/);
+
+  // 3. CSS cascade: .du-nav-more-btn keeps 12px/16px + focus-visible; archived rows use unlayered .du-nav-archived-row;
+  //    disabled ⋯ stays hidden (opacity: 0; pointer-events: none) when not hovered/focused.
+  const moreBtnBlock = /\.du-nav-more-btn\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
+  assert.doesNotMatch(moreBtnBlock, /\bfont:\s*inherit\b/, '.du-nav-more-btn must not reset font-size/line-height');
+  assert.match(moreBtnBlock, /\bfont-family:\s*inherit\b/);
+  assert.match(runsCss, /\.du-nav-more-btn:focus-visible\s*\{/);
+  assert.match(
+    runsCss,
+    /\.du-nav-row\.du-nav-archived-row\s*\{[^}]*font-size:\s*12px;[^}]*line-height:\s*16px;[^}]*color:\s*var\(--fg-muted\);/,
+  );
+  assert.doesNotMatch(sidebar, /className="du-nav-row text-xs/);
+  assert.match(runsCss, /\.du-nav-proj-more:disabled\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none;/);
+  assert.match(runsCss, /\.du-nav-proj-wrap:hover\s+\.du-nav-proj-more:disabled[\s\S]*?opacity:\s*0\.45;/);
+
+  // 4. RenameForm skips IME composing on Escape and returns focus to rowBtnRef on exit.
+  assert.match(sidebar, /e\.key === 'Escape' && !e\.nativeEvent\.isComposing/);
+  assert.match(sidebar, /rowBtnRef\.current\?\.focus\(\)/);
+
+  // 5. No redundant Boolean(runHost) cast.
+  assert.doesNotMatch(sidebar, /Boolean\(runHost\)/);
 });
