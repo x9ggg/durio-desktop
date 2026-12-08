@@ -186,7 +186,6 @@ export function GitPanelBox({
 
 function GitDiscardDialog({ panel }: { panel: GitPanelControls }) {
   const view = gitDiscardDialogView(panel.state);
-  const dialogNotice = gitPanelNotice(panel.state, 'panel');
   return (
     <Dialog
       open={!view.hidden}
@@ -208,11 +207,6 @@ function GitDiscardDialog({ panel }: { panel: GitPanelControls }) {
       <p id="git-discard-loss" className="break-all text-body">
         {view.text}
       </p>
-      {dialogNotice && (
-        <Notice tone="err" className="mt-2 du-rpanel-notice">
-          {dialogNotice}
-        </Notice>
-      )}
     </Dialog>
   );
 }
@@ -220,7 +214,6 @@ function GitDiscardDialog({ panel }: { panel: GitPanelControls }) {
 /** 中止、仍含冲突标记时的标记为已解决：写明后果，默认焦点在取消。 */
 function GitConfirmDialog({ panel }: { panel: GitPanelControls }) {
   const confirm = panel.state.confirm;
-  const dialogNotice = gitPanelNotice(panel.state, 'panel');
   return (
     <Dialog
       open={Boolean(confirm)}
@@ -242,11 +235,6 @@ function GitConfirmDialog({ panel }: { panel: GitPanelControls }) {
       <p id="git-confirm-text" className="break-all text-body">
         {confirm?.text}
       </p>
-      {dialogNotice && (
-        <Notice tone="err" className="mt-2 du-rpanel-notice">
-          {dialogNotice}
-        </Notice>
-      )}
     </Dialog>
   );
 }

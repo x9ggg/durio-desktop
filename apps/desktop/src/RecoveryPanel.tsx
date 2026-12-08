@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import type { ProcessRecovery } from '@durio/protocol';
 import { shownCommand } from './contentCleanupView.ts';
 import { releaseCard, releaseLines, releaseRequest, savingLabel } from './recoveryReleaseView.ts';
@@ -67,6 +67,7 @@ function RecoveryCard({ item, onConfirmed }: { item: ProcessRecovery; onConfirme
     <Notice tone="warn" title={`遗留进程 · ${view.title}`} className="du-rpanel-notice">
       <div className="mt-1.5 flex flex-col gap-1.5 text-xs">
         <KeyValueGrid
+          sans
           entries={[
             ['命令', shownCommand(item.command)],
             ['工作目录', item.workspaceRoot],
@@ -112,6 +113,7 @@ function ReleaseStep({ available, ...props }: ConfirmationProps & { available: b
 }
 
 function ReleaseConfirmation({ item, onConfirmed, onCancel }: ConfirmationProps) {
+  const noteId = useId();
   const [stopped, setStopped] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -140,12 +142,19 @@ function ReleaseConfirmation({ item, onConfirmed, onCancel }: ConfirmationProps)
         <input type="checkbox" checked={stopped} disabled={busy} onChange={(e) => setStopped(e.target.checked)} />
         我已确认上述具体命令及其相关进程均已停止
       </label>
-      <label className="flex flex-col gap-1 text-body">
-        确认说明（必填）
+      <div className="flex flex-col gap-1 text-body">
+        <label htmlFor={noteId}>确认说明（必填）</label>
         <div className="du-field-box du-field-multi">
-          <textarea value={note} disabled={busy} maxLength={1000} rows={3} onChange={(e) => setNote(e.target.value)} />
+          <textarea
+            id={noteId}
+            value={note}
+            disabled={busy}
+            maxLength={1000}
+            rows={3}
+            onChange={(e) => setNote(e.target.value)}
+          />
         </div>
-      </label>
+      </div>
       {error && <p className="text-err">{error}</p>}
       <div className="du-notice-actions">
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>

@@ -17,11 +17,13 @@ import {
   RIGHT_PANEL_WIDTH_WIDE,
   filterBranchRows,
   isRightPanelWide,
+  nextExpandedStepIdsOnFocus,
   prepareTraceJump,
   projectProcessTab,
   projectUsageTab,
   resolveRightPanelWidth,
   setRightPanelAutoWide,
+  shouldAutoExpandFocusedStep,
   toggleRightPanelWidth,
 } from './rightPanelModel.ts';
 
@@ -617,4 +619,79 @@ test('T184: projectProcessTab projects StepList metadata (stepKind, verb, target
     ['feat/Right-Panel'],
   );
   assert.deepEqual(filterBranchRows(rows, 'nonexistent'), []);
+});
+
+test('T184-R1-001: shouldAutoExpandFocusedStep and nextExpandedStepIdsOnFocus allow manual collapse and re-focus on seq increment', () => {
+  const stepIds = ['tc-1', 'tc-2'];
+
+  // seq=0 (even when handledFocusSeq differs) or missing focusedToolCallId or step not yet loaded -> null
+  assert.equal(
+    shouldAutoExpandFocusedStep({
+      focusedToolCallId: 'tc-1',
+      focusToolCallSeq: 0,
+      handledFocusSeq: 1,
+      stepIds,
+    }),
+    null,
+  );
+  assert.equal(
+    shouldAutoExpandFocusedStep({
+      focusedToolCallId: undefined,
+      focusToolCallSeq: 1,
+      handledFocusSeq: 0,
+      stepIds,
+    }),
+    null,
+  );
+  assert.equal(
+    shouldAutoExpandFocusedStep({
+      focusedToolCallId: 'tc-missing',
+      focusToolCallSeq: 1,
+      handledFocusSeq: 0,
+      stepIds,
+    }),
+    null,
+  );
+
+  // First jump to tc-1 (seq=1, handled=0) -> returns 'tc-1'
+  assert.equal(
+    shouldAutoExpandFocusedStep({
+      focusedToolCallId: 'tc-1',
+      focusToolCallSeq: 1,
+      handledFocusSeq: 0,
+      stepIds,
+    }),
+    'tc-1',
+  );
+
+  // Already handled (seq=1, handled=1) -> returns null so user manual collapse sticks
+  assert.equal(
+    shouldAutoExpandFocusedStep({
+      focusedToolCallId: 'tc-1',
+      focusToolCallSeq: 1,
+      handledFocusSeq: 1,
+      stepIds,
+    }),
+    null,
+  );
+
+  // Same ID jumped again (seq=2, handled=1) -> returns 'tc-1' again
+  assert.equal(
+    shouldAutoExpandFocusedStep({
+      focusedToolCallId: 'tc-1',
+      focusToolCallSeq: 2,
+      handledFocusSeq: 1,
+      stepIds,
+    }),
+    'tc-1',
+  );
+
+  // nextExpandedStepIdsOnFocus preserves reference when null or already expanded
+  const initial = new Set<string>(['tc-2']);
+  assert.equal(nextExpandedStepIdsOnFocus(initial, null), initial);
+  assert.equal(nextExpandedStepIdsOnFocus(initial, 'tc-2'), initial);
+
+  const expanded = nextExpandedStepIdsOnFocus(initial, 'tc-1');
+  assert.notEqual(expanded, initial);
+  assert.deepEqual([...expanded].sort(), ['tc-1', 'tc-2']);
 });

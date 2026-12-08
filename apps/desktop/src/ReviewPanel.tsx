@@ -52,15 +52,18 @@ import {
 import { restorePrecheckFlow } from './restoreGitView.ts';
 import { executeRestore } from './reviewRestore.ts';
 import {
+  acceptDisabledReason,
   acceptNotice,
   batchCard,
   changeRowIcon,
   compactBatchHeader,
   compactFileTags,
   isMultiWorkspaceReview,
+  mergePinnedState,
   noticeAfterDraftChange,
   PREFILLED,
   projectCheckpointTimeline,
+  prunePinnedOverrides,
   REVIEW_NOTE,
   splitFilePath,
   workspaceLabelFromPath,
@@ -253,16 +256,26 @@ export function ReviewPanel({
   const [branchFocus, setBranchFocus] = useState<{ workspaceId?: string; seq: number }>();
   const [focusedBatch, setFocusedBatch] = useState<{ batchId?: string; seq: number }>();
   const [pinnedOverrides, setPinnedOverrides] = useState<Record<string, boolean>>({});
-  const [pinningId, setPinningId] = useState<string | null>(null);
+  const [pinningIds, setPinningIds] = useState<ReadonlySet<string>>(() => new Set());
   const [earliestState, setEarliestState] = useState<EarliestRestorableState>({
     workspaceId: undefined,
     line: '',
     error: undefined,
   });
   const contextPinned = useContext(BatchPinContext);
+  const prevContextPinnedRef = useRef(contextPinned);
   const gitPanelRef = useRef<HTMLElement | null>(null);
   const handledFocusSeqRef = useRef(0);
   const workspaceId = composerTarget(workspace).id;
+  const activeWorkspaceRef = useRef(workspaceId);
+  activeWorkspaceRef.current = workspaceId;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const activeProjectId = projectId ?? workspace?.workspace.projectId;
   const workspaceLabel = workspaceLabelFromPath(workspace?.workspace.rootPath);
   const projectWorkspaceIds = useMemo(
@@ -304,22 +317,53 @@ export function ReviewPanel({
     return () => earliestController.cancel();
   }, [earliestController, workspaceId, batches.length]);
 
+  useEffect(() => {
+    setPinnedOverrides({});
+  }, [activeProjectId, workspaceId, sessionId]);
+
+  useEffect(() => {
+    const prevContext = prevContextPinnedRef.current;
+    prevContextPinnedRef.current = contextPinned;
+    setPinnedOverrides((overrides) => prunePinnedOverrides(overrides, prevContext, contextPinned));
+  }, [contextPinned]);
+
   const pinnedMap = useMemo<Readonly<Record<string, boolean>>>(
-    () => ({ ...contextPinned, ...pinnedOverrides }),
+    () => mergePinnedState(contextPinned, pinnedOverrides),
     [contextPinned, pinnedOverrides],
   );
 
   const togglePin = useCallback(
     (batchId: string, nextPinned: boolean) => {
-      setPinningId(batchId);
+      const targetWorkspaceId = activeWorkspaceRef.current;
+      setPinningIds((prev) => {
+        if (prev.has(batchId)) return prev;
+        const next = new Set(prev);
+        next.add(batchId);
+        return next;
+      });
       void invoke<void>('pin_change_batch', { batchId, pinned: nextPinned })
-        .then(() => {
-          setPinnedOverrides((prev) => ({ ...prev, [batchId]: nextPinned }));
-          if (workspaceId) void earliestController.sync(workspaceId);
-        }, failed)
-        .finally(() => setPinningId((cur) => (cur === batchId ? null : cur)));
+        .then(
+          () => {
+            if (!mountedRef.current || activeWorkspaceRef.current !== targetWorkspaceId) return;
+            setPinnedOverrides((prev) => ({ ...prev, [batchId]: nextPinned }));
+            if (targetWorkspaceId) void earliestController.sync(targetWorkspaceId);
+          },
+          (e: unknown) => {
+            if (!mountedRef.current || activeWorkspaceRef.current !== targetWorkspaceId) return;
+            failed(e);
+          },
+        )
+        .finally(() => {
+          if (!mountedRef.current) return;
+          setPinningIds((prev) => {
+            if (!prev.has(batchId)) return prev;
+            const next = new Set(prev);
+            next.delete(batchId);
+            return next;
+          });
+        });
     },
-    [earliestController, failed, workspaceId],
+    [earliestController, failed],
   );
 
   const open = (batch: BatchReview, path: string) => {
@@ -423,7 +467,7 @@ export function ReviewPanel({
                 <Button
                   size="sm"
                   variant="ghost"
-                  disabled={pinningId === entry.batchId}
+                  disabled={pinningIds.has(entry.batchId!)}
                   onClick={() => togglePin(entry.batchId!, !entry.pinned)}
                 >
                   {entry.pinned ? '取消固定' : '固定'}
@@ -438,7 +482,7 @@ export function ReviewPanel({
           ) : undefined,
       };
     });
-  }, [batches, pinnedMap, pinningId, restore, togglePin]);
+  }, [batches, pinnedMap, pinningIds, restore, togglePin]);
 
   return (
     <section data-project-id={activeProjectId} className="du-rpanel-section">
@@ -750,7 +794,13 @@ function FileRowView(props: {
           </span>
         </button>
         <div className="du-change-acts">
-          <Button size="sm" variant="ghost" disabled={!row.accept} onClick={() => props.accept(row.accept!)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!row.accept}
+            title={!row.accept && file ? acceptDisabledReason(file) : undefined}
+            onClick={() => props.accept(row.accept!)}
+          >
             接受
           </Button>
           <Button
@@ -767,12 +817,12 @@ function FileRowView(props: {
       {(tags.length > 0 || row.workspaceLabel) && (
         <div className="du-change-meta">
           {row.workspaceLabel && (
-            <Tag tone="outline" className={row.workspaceRemoved ? 'du-rp-tag-err' : undefined}>
+            <Tag tone="outline" className={row.workspaceRemoved ? 'du-rp-tag-err du-rp-tag-wrap' : 'du-rp-tag-wrap'}>
               {row.workspaceRemoved ? `${row.workspaceLabel} · 已移除` : row.workspaceLabel}
             </Tag>
           )}
           {tags.map((tag) => (
-            <Tag key={tag.label} tone={tag.tone}>
+            <Tag key={tag.label} tone={tag.tone} className="du-rp-tag-wrap">
               {tag.label}
             </Tag>
           ))}

@@ -11,7 +11,7 @@ import {
   type BranchRead,
 } from './gitBranchView.ts';
 import type { GitPanelControls } from './GitPanelControls.tsx';
-import { gitPanelNotice } from './gitPanelView.ts';
+import { gitPanelNotice, gitPanelSucceeded } from './gitPanelView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
 import { LITERAL } from './literalInput.ts';
 import { filterBranchRows } from './rightPanel/rightPanelModel.ts';
@@ -88,6 +88,13 @@ export function GitBranchPicker({
           <div className="du-pop-search">
             <SearchField value={query} onChange={setQuery} placeholder="搜索分支…" label="搜索分支" />
           </div>
+          {read.error && (
+            <div className="px-2 pt-2">
+              <Notice tone="err" className="du-rpanel-notice">
+                {read.error}
+              </Notice>
+            </div>
+          )}
           {view.reason && (
             <div className="px-2 pt-2">
               <Notice tone="warn" className="du-rpanel-notice">
@@ -120,7 +127,11 @@ export function GitBranchPicker({
                   >
                     <Icon name="branch" size={14} />
                     <span className="du-mp-n font-mono truncate">{row.branch.name}</span>
-                    {meta && <span className="du-mp-m truncate">{meta}</span>}
+                    {meta && (
+                      <span className="du-mp-m truncate" title={meta}>
+                        {meta}
+                      </span>
+                    )}
                     <span className="du-mp-ck">{row.branch.current && <Icon name="check" size={14} />}</span>
                   </button>
                 );
@@ -130,6 +141,13 @@ export function GitBranchPicker({
           <div className="du-pop-sec">
             <CreateBranch panel={panel} disabled={view.disabled} label={view.createLabel} onCreated={closePopover} />
           </div>
+          {branchNotice && (
+            <div className="px-2 pb-2">
+              <Notice tone="info" className="du-rpanel-notice">
+                <pre className="whitespace-pre-wrap break-all font-sans text-xs">{branchNotice}</pre>
+              </Notice>
+            </div>
+          )}
         </Popover>
       </div>
 
@@ -182,7 +200,8 @@ function CreateBranch({
       onSubmit={(e) => {
         e.preventDefault();
         if (!create) return;
-        void panel.control.request(create).then(() => {
+        void panel.control.request(create).then((record) => {
+          if (!gitPanelSucceeded(record?.result?.execution)) return;
           setName('');
           onCreated();
         });

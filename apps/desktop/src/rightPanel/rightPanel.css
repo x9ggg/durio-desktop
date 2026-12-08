@@ -35,6 +35,17 @@
   outline-offset: 1px;
 }
 
+.du-rpanel-batch > .du-nav-h-row {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.du-rpanel-batch > .du-nav-h-row > :first-child {
+  flex: 1 1 120px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
 /* 单行文件改动条目（避免 button 嵌套 button，保证 320px 窄栏零横滚） */
 .du-change-row {
   display: flex;
@@ -87,6 +98,23 @@
   min-width: 0;
 }
 
+.du-dv-h > label {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.du-dv .du-select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.du-dv .du-select select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
 .du-dv-bar {
   display: flex;
   flex-wrap: wrap;
@@ -125,6 +153,14 @@
   box-shadow: var(--shadow-pop);
 }
 
+.du-pop.du-bp .du-mp-m {
+  flex: 0 1 auto;
+  max-width: 45%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .du-bp-create {
   display: flex;
   align-items: center;
@@ -152,6 +188,15 @@
   min-width: 0;
 }
 
+.du-vr .du-vr-body .du-vr-note {
+  margin: 0;
+}
+
+.du-vr .du-vr-body .du-tool-body {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
 .du-vr-form {
   display: flex;
   flex-wrap: wrap;
@@ -163,6 +208,17 @@
 .du-vr-form > .du-field-box {
   flex: 1 1 120px;
   min-width: 0;
+}
+
+.du-vr-form .du-btn,
+.du-notice-actions .du-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding-block: 4px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 /* ProcessTab StepList 扩展：支持可点击展开、焦点环与详情区 */
@@ -192,6 +248,12 @@
   background: var(--bg-hover);
 }
 
+.du-steps .du-step-btn:focus-visible,
+.du-rpanel-card > .du-nav-h-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
 .du-steps .du-step-detail {
   display: flex;
   flex-direction: column;
@@ -204,25 +266,32 @@
   min-width: 0;
 }
 
-/* UsageTab / UsageCard StatList 窄栏换行保护 */
-.du-rpanel .du-stat-r {
+/* UsageTab / UsageCard StatList 窄栏换行保护（同时覆盖 RightPanel 与 TraceDetailPane 宿主） */
+.du-rpanel .du-stat-r,
+.du-rpanel-card .du-stat-r {
   align-items: flex-start;
   gap: var(--space-2);
 }
 
-.du-rpanel .du-stat-l {
+.du-rpanel .du-stat-l,
+.du-rpanel-card .du-stat-l {
   flex: none;
 }
 
-.du-rpanel .du-stat-v {
+.du-rpanel .du-stat-v,
+.du-rpanel-card .du-stat-v {
   text-align: right;
   overflow-wrap: anywhere;
   min-width: 0;
 }
 
-/* Notice 多按钮窄栏防溢出 */
+/* Notice 多按钮窄栏防溢出与窄 KeyValueGrid */
 .du-rpanel-notice .du-notice-a {
   flex-wrap: wrap;
+}
+
+.du-rpanel-notice .du-kv2 {
+  grid-template-columns: 68px minmax(0, 1fr);
 }
 
 .du-notice-actions {
@@ -231,6 +300,16 @@
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+/* 长内容 Tag 换行修饰（高特异性覆盖未分层 .du-tag { height: 20px; white-space: nowrap }） */
+.du-tag.du-rp-tag-wrap {
+  height: auto;
+  min-height: 20px;
+  padding-block: 2px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* 语义强调 Tag 覆盖 */

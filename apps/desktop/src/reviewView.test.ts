@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Acceptance, FileDiff, ObjectVersion, ReviewFile } from '@durio/protocol';
 import type { SessionBatch } from './gitChangesView.ts';
 import {
+  acceptDisabledReason,
   acceptNotice,
   batchCard,
   changeRowIcon,
@@ -11,9 +12,11 @@ import {
   diffPane,
   emptyLine,
   isMultiWorkspaceReview,
+  mergePinnedState,
   noticeAfterDraftChange,
   PREFILLED,
   projectCheckpointTimeline,
+  prunePinnedOverrides,
   REVIEW_NOTE,
   splitFilePath,
   versionText,
@@ -566,4 +569,62 @@ test('T184: projectCheckpointTimeline renders current head plus batch nodes with
   const n3 = timeline[3]!;
   assert.equal(n3.canPin, false);
   assert.equal(n3.canRestore, false);
+});
+
+test('T184-R1-003: mergePinnedState and prunePinnedOverrides prevent stale local pin overrides from shadowing Trace updates', () => {
+  assert.deepEqual(mergePinnedState({ b1: true, b2: false }, { b2: true, b3: true }), {
+    b1: true,
+    b2: true,
+    b3: true,
+  });
+
+  // Unchanged context and unsynced override -> keeps same object reference
+  const overrides = { b1: true, b2: false };
+  assert.equal(prunePinnedOverrides(overrides, { b1: false, b2: true }, { b1: false, b2: true }), overrides);
+
+  // Synced override (nextContext matches override) -> pruned
+  assert.deepEqual(prunePinnedOverrides({ b1: true, b2: false }, { b1: false, b2: true }, { b1: true, b2: true }), {
+    b2: false,
+  });
+
+  // Context changed externally (e.g. Trace unpinned b1 from true -> false while local override was true) -> pruned
+  assert.deepEqual(prunePinnedOverrides({ b1: true }, { b1: true }, { b1: false }), {});
+});
+
+test('T184-R1-006: compactFileTags and acceptDisabledReason surface unconfirmed, unreadable, and renamed reasons', () => {
+  const unconfirmed = reviewFile({
+    change: { kind: 'unconfirmed', reason: { kind: 'secretContent' } },
+    result: null,
+  });
+  assert.ok(compactFileTags(unconfirmed).some((t) => t.label.includes('未确认')));
+  assert.match(acceptDisabledReason(unconfirmed) ?? '', /结果未确认/);
+
+  const unreadable = reviewFile({
+    current: { state: 'unreadable', detail: 'EACCES' },
+    currentObjectIdentity: null,
+  });
+  assert.ok(compactFileTags(unreadable).some((t) => t.label === '读不到：EACCES'));
+  assert.match(acceptDisabledReason(unreadable) ?? '', /EACCES/);
+
+  const renamedOk = reviewFile({
+    path: 'new.ts',
+    change: { kind: 'renamed', from: 'old.ts' },
+    renameSource: { path: 'old.ts', current: { state: 'read', version: { kind: 'absent' } }, objectIdentity: null },
+  });
+  assert.ok(compactFileTags(renamedOk).some((t) => t.label === '重命名自 old.ts'));
+  assert.equal(acceptDisabledReason(renamedOk), undefined);
+
+  const renamedUnreadable = reviewFile({
+    path: 'new.ts',
+    change: { kind: 'renamed', from: 'old.ts' },
+    renameSource: { path: 'old.ts', current: { state: 'unreadable', detail: 'EPERM' }, objectIdentity: null },
+  });
+  assert.ok(compactFileTags(renamedUnreadable).some((t) => t.label === '原路径读不到：EPERM'));
+  assert.match(acceptDisabledReason(renamedUnreadable) ?? '', /EPERM/);
+
+  const accepted = reviewFile({ review: { state: 'accepted', acceptance: acceptance(V2) } });
+  assert.equal(acceptDisabledReason(accepted), '当前版本已接受');
+
+  // Normal acceptable pending file without renameSource -> undefined (guards optional chaining)
+  assert.equal(acceptDisabledReason(reviewFile()), undefined);
 });

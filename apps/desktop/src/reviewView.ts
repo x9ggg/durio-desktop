@@ -410,14 +410,67 @@ function compactReviewTag(review: ReviewState): CompactFileTag {
   return { label: review.superseded ? '待审阅 · 已变更' : '待审阅', tone: 'brand' };
 }
 
-/** 单行文件条目的紧凑审阅态与来源 Tag 列表。 */
+function changeCompactTag(change: ChangeKind): CompactFileTag | null {
+  if (change.kind === 'deleted') return { label: '已移除', tone: 'outline' };
+  if (change.kind === 'renamed') return { label: `重命名自 ${change.from}`, tone: 'outline' };
+  if (change.kind === 'unconfirmed') return { label: `结果未确认：${gapText(change.reason)}`, tone: 'outline' };
+  return null;
+}
+
+/** 单行文件条目的紧凑审阅态、不可接受原因与来源 Tag 列表。 */
 export function compactFileTags(file: ReviewFile): readonly CompactFileTag[] {
   const tags: CompactFileTag[] = [compactReviewTag(file.review)];
-  if (file.change.kind === 'deleted') tags.push({ label: '已移除', tone: 'outline' });
+  const changeTag = changeCompactTag(file.change);
+  if (changeTag) tags.push(changeTag);
+  if (file.current.state === 'unreadable') {
+    tags.push({ label: `读不到：${file.current.detail}`, tone: 'outline' });
+  }
+  if (file.renameSource?.current.state === 'unreadable') {
+    tags.push({ label: `原路径读不到：${file.renameSource.current.detail}`, tone: 'outline' });
+  }
   for (const source of file.sources) {
     tags.push({ label: COMPACT_SOURCE[source], tone: 'outline' });
   }
   return tags;
+}
+
+/** 文件「接受」按钮被禁用时的具体说明，供无障碍与悬浮提示展示。 */
+export function acceptDisabledReason(file: ReviewFile): string | undefined {
+  if (file.review.state === 'accepted') return '当前版本已接受';
+  if (file.change.kind === 'unconfirmed') return `结果未确认（${gapText(file.change.reason)}），不能接受`;
+  if (file.current.state === 'unreadable') return `当前磁盘文件读不到（${file.current.detail}），不能接受`;
+  if (file.renameSource?.current.state === 'unreadable') {
+    return `重命名原路径读不到（${file.renameSource.current.detail}），不能接受`;
+  }
+  return undefined;
+}
+
+/** 合并宿主透传的批次固定态与本地乐观覆盖。 */
+export function mergePinnedState(
+  contextPinned: Readonly<Record<string, boolean>>,
+  overrides: Readonly<Record<string, boolean>>,
+): Readonly<Record<string, boolean>> {
+  return { ...contextPinned, ...overrides };
+}
+
+/** 宿主透传固定态与本地覆盖同步或发生外部变化时清理对应覆盖，避免遮蔽 Trace 页的取消固定。 */
+export function prunePinnedOverrides(
+  overrides: Readonly<Record<string, boolean>>,
+  prevContext: Readonly<Record<string, boolean>>,
+  nextContext: Readonly<Record<string, boolean>>,
+): Readonly<Record<string, boolean>> {
+  let changed = false;
+  const next: Record<string, boolean> = {};
+  for (const [batchId, value] of Object.entries(overrides)) {
+    const synced = nextContext[batchId] === value;
+    const contextChanged = prevContext[batchId] !== nextContext[batchId];
+    if (synced || contextChanged) {
+      changed = true;
+    } else {
+      next[batchId] = value;
+    }
+  }
+  return changed ? next : overrides;
 }
 
 function formatCheckpointMeta(batch: SessionBatch, pinned: boolean): string {

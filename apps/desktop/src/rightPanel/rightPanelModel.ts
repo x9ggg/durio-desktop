@@ -336,3 +336,26 @@ export function filterBranchRows<T extends { readonly branch: { readonly name: s
   if (!needle) return [...rows];
   return rows.filter((row) => row.branch.name.toLowerCase().includes(needle));
 }
+
+/** 仅在新跳转序列（focusToolCallSeq 递增）且目标步骤存在时返回应自动展开的 ToolCall ID，避免阻断用户手动折叠。 */
+export function shouldAutoExpandFocusedStep(input: {
+  readonly focusedToolCallId?: string;
+  readonly focusToolCallSeq: number;
+  readonly handledFocusSeq: number;
+  readonly stepIds: readonly string[];
+}): string | null {
+  const { focusedToolCallId, focusToolCallSeq, handledFocusSeq, stepIds } = input;
+  if (!focusedToolCallId || focusToolCallSeq <= 0 || focusToolCallSeq === handledFocusSeq) return null;
+  return stepIds.includes(focusedToolCallId) ? focusedToolCallId : null;
+}
+
+/** 按新聚焦步骤更新展开集合；无需展开或已展开时保持原引用。 */
+export function nextExpandedStepIdsOnFocus(
+  expanded: ReadonlySet<string>,
+  focusedId: string | null,
+): ReadonlySet<string> {
+  if (!focusedId || expanded.has(focusedId)) return expanded;
+  const next = new Set(expanded);
+  next.add(focusedId);
+  return next;
+}

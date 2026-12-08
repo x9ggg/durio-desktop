@@ -21,7 +21,12 @@ import {
   type IconName,
   type StepKind,
 } from '../ui/index.ts';
-import { projectProcessTab, type ProcessToolStep } from './rightPanelModel.ts';
+import {
+  nextExpandedStepIdsOnFocus,
+  projectProcessTab,
+  shouldAutoExpandFocusedStep,
+  type ProcessToolStep,
+} from './rightPanelModel.ts';
 
 export type ProcessTabProps = {
   readonly runHost: RunHost;
@@ -40,11 +45,13 @@ const STEP_ICONS: Record<StepKind, IconName> = {
 
 function ToolStepItem({
   step,
+  focusSeq,
   expanded,
   onToggle,
   onOpenTrace,
 }: {
   readonly step: ProcessToolStep;
+  readonly focusSeq: number;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly onOpenTrace: () => void;
@@ -52,10 +59,10 @@ function ToolStepItem({
   const itemRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (step.focused) {
+    if (step.focused && focusSeq > 0) {
       revealFocused(true, itemRef.current);
     }
-  }, [step.focused]);
+  }, [step.focused, focusSeq]);
 
   return (
     <div ref={itemRef} data-tool-call-id={step.id} data-focused={step.focused} className="du-step-item">
@@ -86,7 +93,14 @@ function ToolStepItem({
           ) : step.stepState === 'failed' ? (
             <span className="du-fail">
               <Icon name="x" size={12} />
-              {step.durationText ?? '失败'}
+              {step.durationText ? (
+                <>
+                  <span className="du-vh">失败 </span>
+                  {step.durationText}
+                </>
+              ) : (
+                '失败'
+              )}
             </span>
           ) : (
             step.durationText
@@ -97,7 +111,7 @@ function ToolStepItem({
       {step.gitEffectBadges.length > 0 && (
         <div className="du-change-meta">
           {step.gitEffectBadges.map((badge) => (
-            <Tag key={badge} tone="outline" className="max-w-full whitespace-normal break-all">
+            <Tag key={badge} tone="outline" className="du-rp-tag-wrap">
               {badge}
             </Tag>
           ))}
@@ -214,6 +228,7 @@ export function ProcessTab({ runHost, onOpenTrace, onDetailExpandChange }: Proce
   const [expandedSteps, setExpandedSteps] = useState<ReadonlySet<string>>(() => new Set());
   const [showBinding, setShowBinding] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const handledFocusSeqRef = useRef(0);
 
   const view = projectProcessTab({
     detail: runHost.activeDetail,
@@ -223,21 +238,27 @@ export function ProcessTab({ runHost, onOpenTrace, onDetailExpandChange }: Proce
     focusedToolCallId: runHost.focusedToolCallId,
   });
 
+  const focusedStepPresent = view.toolSteps.some((s) => s.focused);
+  const stepIdsRef = useRef<readonly string[]>([]);
+  stepIdsRef.current = view.toolSteps.map((s) => s.id);
+
   useEffect(() => {
     setExpandedSteps(new Set());
     setShowBinding(false);
+    handledFocusSeqRef.current = 0;
   }, [view.runId]);
 
   useEffect(() => {
-    const focused = view.toolSteps.find((s) => s.focused);
-    if (!focused) return;
-    setExpandedSteps((prev) => {
-      if (prev.has(focused.id)) return prev;
-      const next = new Set(prev);
-      next.add(focused.id);
-      return next;
+    const targetId = shouldAutoExpandFocusedStep({
+      focusedToolCallId: runHost.focusedToolCallId,
+      focusToolCallSeq: runHost.focusToolCallSeq,
+      handledFocusSeq: handledFocusSeqRef.current,
+      stepIds: stepIdsRef.current,
     });
-  }, [view.toolSteps]);
+    if (!targetId) return;
+    handledFocusSeqRef.current = runHost.focusToolCallSeq;
+    setExpandedSteps((prev) => nextExpandedStepIdsOnFocus(prev, targetId));
+  }, [runHost.focusedToolCallId, runHost.focusToolCallSeq, focusedStepPresent, view.runId]);
 
   const anyExpanded = expandedSteps.size > 0 || showBinding;
   useEffect(() => {
@@ -292,6 +313,7 @@ export function ProcessTab({ runHost, onOpenTrace, onDetailExpandChange }: Proce
               <ToolStepItem
                 key={step.id}
                 step={step}
+                focusSeq={runHost.focusToolCallSeq}
                 expanded={expandedSteps.has(step.id)}
                 onToggle={() => toggleStep(step.id)}
                 onOpenTrace={openTrace}
