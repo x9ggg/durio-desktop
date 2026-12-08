@@ -57,15 +57,16 @@ test('HostGateDialog and CloseDialog are lifted out of collapsible EditorPanel t
 
 test('票 171: StorageFullBanner is mounted in row-2 GlobalBanners across all five pages with readable aria-label', () => {
   const bannersSource = readText('./GlobalBanners.tsx');
+  const noticeSource = readText('../ui/Notice.tsx');
   const layoutSource = readText('./ShellLayout.tsx');
   const appSource = readText('../App.tsx');
 
   // ShellFrame renders banners below titleBar and above main children (all 5 pages), never inside TitleBar.
   assert.match(layoutSource, /\{titleBar\}\s*\{banners\}\s*<div[^>]*>\{children\}<\/div>/);
-  // GlobalBanners renders StorageFullBanner with role="alert" and readable Chinese aria-label.
+  // GlobalBanners renders StorageFullBanner via flat Notice (tone="warn" -> role="alert") and readable Chinese aria-label.
   assert.match(bannersSource, /function StorageFullBanner\(/);
-  assert.match(bannersSource, /role="alert"/);
-  assert.match(bannersSource, /aria-label=\{banner\.ariaLabel\}/);
+  assert.match(bannersSource, /<Notice[\s\S]*?tone="warn"[\s\S]*?flat[\s\S]*?aria-label=\{banner\.ariaLabel\}/);
+  assert.match(noticeSource, /if \(tone === 'warn' \|\| tone === 'err'\)[\s\S]*?role="alert"/);
   assert.match(bannersSource, /invoke<StorageFullSnapshot>\('recheck_storage_full'\)/);
   // App.tsx wires storageFull state and recheck snapshot updater into GlobalBanners.
   assert.match(appSource, /EVENT_STORAGE_FULL/);
@@ -85,4 +86,36 @@ test('票 175: gateway observation status is subscribed at root ReadyShell and s
   assert.match(bannersSource, /describeGatewayObservation\(gatewayStatus\)/);
   assert.match(runBarSource, /model\.observation\.badge/);
   assert.match(chatSource, /describeGatewayObservation\(gatewayStatus\)/);
+});
+
+test('票 180: TitleBar right toolbar converges to 5 workbench actions with braces editor icon and zero dead props', () => {
+  const titleBarSource = readText('./TitleBar.tsx');
+  const appSource = readText('../App.tsx');
+
+  const actionsBody = /function TitleBarActions\([\s\S]*?^}/m.exec(titleBarSource)?.[0] ?? '';
+  assert.ok(actionsBody.length > 0, 'TitleBarActions must exist');
+  const icons = [...actionsBody.matchAll(/<IconButton[\s\S]*?\bicon="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(icons, ['compose', 'search', 'terminal', 'braces', 'panel-right']);
+  assert.doesNotMatch(actionsBody, /du-shell-titlebar-sep/, 'TitleBarActions must remove old separator');
+
+  for (const deadProp of ['hasCurrentProject', 'onOpenHistory', 'onOpenProject', 'onOpenTrace', 'onOpenSettings']) {
+    assert.ok(!titleBarSource.includes(deadProp), `TitleBar.tsx must remove dead prop ${deadProp}`);
+  }
+  assert.match(titleBarSource, /\bonQuickOpen:\s*\(\)\s*=>\s*void/);
+  assert.match(titleBarSource, /className="du-traffic-safe" data-tauri-drag-region="" aria-hidden="true"/);
+  assert.match(titleBarSource, /icon="arrow-left" label="返回工作台"/);
+  assert.match(appSource, /onQuickOpen:/);
+});
+
+test('票 180: GlobalBanners renders all 4 banners with flat Notice while preserving DEV gate and recovery/recheck actions', () => {
+  const bannersSource = readText('./GlobalBanners.tsx');
+  const notices = [...bannersSource.matchAll(/<Notice\b[\s\S]*?>/g)].map((m) => m[0]);
+  assert.equal(notices.length, 4, 'all 4 banners in GlobalBanners must render via <Notice>');
+  for (const tag of notices) {
+    assert.match(tag, /\bflat\b/, `every GlobalBanners <Notice> must pass flat: ${tag}`);
+    assert.match(tag, /\baria-label=/, `every GlobalBanners <Notice> must pass aria-label: ${tag}`);
+  }
+  assert.match(bannersSource, /import\.meta\.env\.DEV/);
+  assert.match(bannersSource, /invoke\('restart_for_recovery'\)/);
+  assert.match(bannersSource, /invoke<StorageFullSnapshot>\('recheck_storage_full'\)/);
 });

@@ -14,6 +14,7 @@ import type {
   WorkspaceView,
 } from '@durio/protocol';
 import { describeRun, runRow, stopAnswerLine, turnText, type Tone } from './runView.ts';
+import type { ActionMenuItem } from './ui/index.ts';
 import { describeDirectory, openNotice, type Notice } from './workspaceView.ts';
 
 export const ARCHIVE_CONTINUES_NOTE = '归档不会停止这些执行，可在监督入口／已归档视图继续查看与停止。';
@@ -198,6 +199,58 @@ export function projectRowView(
   };
 }
 
+export function projectRowTooltip(row: Pick<ProjectRowView, 'name' | 'workspaceSummary' | 'pinned' | 'badge'>): string {
+  const parts = [row.name];
+  if (row.pinned) parts.push('已置顶');
+  if (row.badge) parts.push(row.badge.label);
+  parts.push(row.workspaceSummary);
+  return parts.join(' · ');
+}
+
+export type ProjectMenuActions = {
+  onOpenProject?: () => void;
+  onTogglePin: () => void;
+  onStartRename: () => void;
+  onArchive: () => void;
+};
+
+export function buildProjectMenuItems(
+  row: Pick<ProjectRowView, 'pinned'>,
+  actions: ProjectMenuActions,
+): ActionMenuItem[] {
+  const items: ActionMenuItem[] = [];
+  if (actions.onOpenProject) {
+    items.push({ id: 'open-project', label: '打开项目页', icon: 'external', onSelect: actions.onOpenProject });
+  }
+  items.push(
+    { id: 'toggle-pin', label: row.pinned ? '取消置顶' : '置顶', icon: 'star', onSelect: actions.onTogglePin },
+    { id: 'rename', label: '重命名', icon: 'pencil', onSelect: actions.onStartRename },
+    { kind: 'separator', id: 'sep-archive' },
+    { id: 'archive', label: '归档项目', icon: 'archive', danger: true, onSelect: actions.onArchive },
+  );
+  return items;
+}
+
+function clampCoord(pos: number, size: number, viewport: number, margin: number): number {
+  const max = Math.max(margin, viewport - size - margin);
+  return Math.min(Math.max(pos, margin), max);
+}
+
+export function clampMenuPosition(
+  x: number,
+  y: number,
+  menuWidth: number,
+  menuHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  margin = 8,
+): { left: number; top: number } {
+  return {
+    left: clampCoord(x, menuWidth, viewportWidth, margin),
+    top: clampCoord(y, menuHeight, viewportHeight, margin),
+  };
+}
+
 export type ArchiveConfirmResourceRow = {
   key: string;
   kindLabel: string;
@@ -217,7 +270,7 @@ export type ArchiveConfirmView = {
 /** 归档活跃资源确认框（Q6）：逐项列出运行中／暂停 Run、终端与后台作业，不暴露内部 UUID。 */
 export function archiveConfirmView(project: Project, activeResources: ProjectActiveResource[]): ArchiveConfirmView {
   return {
-    title: `将项目「${project.name}」从列表里移除？`,
+    title: `归档项目「${project.name}」？`,
     note: ARCHIVE_CONTINUES_NOTE,
     resources: activeResources.map((resource) => ({
       key: `${resource.kind}:${resource.id}`,
@@ -226,7 +279,7 @@ export function archiveConfirmView(project: Project, activeResources: ProjectAct
       workspaceRoot: resource.workspaceRoot,
       detail: resource.detail,
     })),
-    confirmLabel: '确认归档（从列表里移除）',
+    confirmLabel: '确认归档项目',
     cancelLabel: '取消',
   };
 }
@@ -530,7 +583,7 @@ export function followProjects(host: ProjectsHost, render: (state: ProjectsState
       const noticeText =
         outcome.activeResources.length > 0
           ? `已归档项目「${outcome.project.name}」（仍有 ${outcome.activeResources.length} 项执行在运行；${ARCHIVE_CONTINUES_NOTE}）`
-          : `已将项目「${outcome.project.name}」从列表里移除，可在「已归档的项目与会话」中查看或恢复。`;
+          : `已归档项目「${outcome.project.name}」，可在「已归档的项目与会话」中查看或恢复。`;
       update({
         busy: false,
         archiveConfirm: undefined,

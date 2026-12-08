@@ -7,17 +7,13 @@ export type TitleBarWorkbenchControls = {
   readonly editorVisible: boolean;
   readonly rightPanelVisible: boolean;
   readonly terminalVisible: boolean;
-  readonly hasCurrentProject: boolean;
   readonly onToggleSidebar: () => void;
   readonly onBackToWorkbench: () => void;
   readonly onNewSession: () => void;
-  readonly onOpenHistory: () => void;
-  readonly onOpenProject: () => void;
-  readonly onOpenTrace: () => void;
+  readonly onQuickOpen: () => void;
   readonly onToggleTerminal: () => void;
   readonly onToggleEditor: () => void;
   readonly onToggleRightPanel: () => void;
-  readonly onOpenSettings: () => void;
 };
 
 export type TitleBarProps = {
@@ -69,21 +65,7 @@ function TitleBarActions({ controls }: { readonly controls: TitleBarWorkbenchCon
   return (
     <div className="du-shell-titlebar-actions" role="toolbar" aria-label="工作台操作">
       <IconButton icon="compose" label="新建会话" onClick={controls.onNewSession} />
-      <IconButton
-        icon="search"
-        label="历史搜索"
-        active={controls.route === 'history'}
-        onClick={controls.onOpenHistory}
-      />
-      <IconButton
-        icon="folder"
-        label="项目页"
-        active={controls.route === 'project'}
-        disabled={!controls.hasCurrentProject}
-        onClick={controls.onOpenProject}
-      />
-      <IconButton icon="activity" label="追踪视图" active={controls.route === 'trace'} onClick={controls.onOpenTrace} />
-      <span className="du-shell-titlebar-sep" aria-hidden="true" />
+      <IconButton icon="search" label="快速打开" title="快速打开（⌘P）" onClick={controls.onQuickOpen} />
       <IconButton
         icon="terminal"
         label="切换终端抽屉"
@@ -91,7 +73,7 @@ function TitleBarActions({ controls }: { readonly controls: TitleBarWorkbenchCon
         onClick={controls.onToggleTerminal}
       />
       <IconButton
-        icon="file"
+        icon="braces"
         label="切换编辑器分栏"
         active={controls.editorVisible}
         onClick={controls.onToggleEditor}
@@ -101,12 +83,6 @@ function TitleBarActions({ controls }: { readonly controls: TitleBarWorkbenchCon
         label="切换右侧栏"
         active={controls.rightPanelVisible}
         onClick={controls.onToggleRightPanel}
-      />
-      <IconButton
-        icon="settings"
-        label="设置"
-        active={controls.route === 'settings'}
-        onClick={controls.onOpenSettings}
       />
     </div>
   );

@@ -1,7 +1,9 @@
 // 票 143：侧栏项目排序、路径摘要、目录徽标、窗口标题、归档确认（Q6）、已归档恢复（Q2）与多项目控制器。
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import type {
   ArchiveProjectOutcome,
   DirectoryState,
@@ -24,9 +26,12 @@ import {
   archivedRunRow,
   archivedRunStopResult,
   archivedTerminalStopResult,
+  buildProjectMenuItems,
+  clampMenuPosition,
   followProjects,
   loadArchivedProjectRuns,
   projectDirectoryBadge,
+  projectRowTooltip,
   projectRowView,
   projectWorkspaceSummary,
   sortActiveProjects,
@@ -211,7 +216,10 @@ test('archive confirmation lists active runs, paused runs, terminals, and backgr
   ];
 
   const confirm = archiveConfirmView(proj, resources);
-  assert.match(confirm.title, /MyApp/);
+  assert.equal(confirm.title, '归档项目「MyApp」？');
+  assert.equal(confirm.confirmLabel, '确认归档项目');
+  assert.ok(!confirm.title.includes('从列表里移除'));
+  assert.ok(!confirm.confirmLabel.includes('从列表里移除'));
   assert.ok(confirm.note.includes('归档不会停止这些执行，可在监督入口／已归档视图继续查看与停止'));
   assert.equal(confirm.note, ARCHIVE_CONTINUES_NOTE);
   assert.deepEqual(
@@ -398,6 +406,7 @@ test('followProjects handles switch, rename, pin, Q6 archive confirmation, auto-
   // Archive last remaining active project (p2, no active resources) -> auto-switches to welcome state (null).
   const second = await h.controller.requestArchive('p2');
   assert.equal(second, 'archived');
+  assert.equal(h.last().notice?.text, '已归档项目「Beta」，可在「已归档的项目与会话」中查看或恢复。');
   assert.equal(h.last().current, null);
   assert.equal(splitProjects(h.last().projects).active.length, 0);
   assert.equal(splitProjects(h.last().projects).archived.length, 2);
@@ -701,4 +710,67 @@ test('Fix 5: projectView and projectIdentificationView share the single project 
     validateProjectNameInput('a'.repeat(MAX_PROJECT_NAME_CHARS + 1)),
     `项目名称不能超过 ${MAX_PROJECT_NAME_CHARS} 个字符`,
   );
+});
+
+test('票 180: projectRowTooltip, buildProjectMenuItems, and clampMenuPosition project single-line SessionNav actions', () => {
+  const pinnedRow = projectRowView(
+    projectView('p1', 'Alpha', { pinnedAt: 10 }, [
+      wsView('w1', 'p1', '/work/alpha', { state: 'unavailable', problem: { kind: 'missing', detail: 'ENOENT' } }),
+    ]),
+    'p1',
+  );
+  assert.equal(projectRowTooltip(pinnedRow), 'Alpha · 已置顶 · 目录不可用 · /work/alpha');
+
+  const plainRow = projectRowView(projectView('p2', 'Beta'), 'p1');
+  assert.equal(projectRowTooltip(plainRow), 'Beta · /work/p2');
+
+  const called: string[] = [];
+  const withOpen = buildProjectMenuItems(pinnedRow, {
+    onOpenProject: () => called.push('open'),
+    onTogglePin: () => called.push('pin'),
+    onStartRename: () => called.push('rename'),
+    onArchive: () => called.push('archive'),
+  });
+  assert.deepEqual(
+    withOpen.map((item) => (item.kind === 'separator' ? '---' : `${item.label}:${item.icon}:${Boolean(item.danger)}`)),
+    ['打开项目页:external:false', '取消置顶:star:false', '重命名:pencil:false', '---', '归档项目:archive:true'],
+  );
+  for (const item of withOpen) {
+    if (item.kind !== 'separator') item.onSelect();
+  }
+  assert.deepEqual(called, ['open', 'pin', 'rename', 'archive']);
+
+  const withoutOpen = buildProjectMenuItems(plainRow, {
+    onTogglePin: () => {},
+    onStartRename: () => {},
+    onArchive: () => {},
+  });
+  assert.deepEqual(
+    withoutOpen.map((item) => (item.kind === 'separator' ? '---' : item.label)),
+    ['置顶', '重命名', '---', '归档项目'],
+  );
+
+  // Viewport clamping: normal, overflow right/bottom, negative coordinates, and narrow viewport.
+  assert.deepEqual(clampMenuPosition(120, 80, 184, 160, 1280, 820), { left: 120, top: 80 });
+  assert.deepEqual(clampMenuPosition(1250, 790, 184, 160, 1280, 820), { left: 1088, top: 652 });
+  assert.deepEqual(clampMenuPosition(-20, -10, 184, 160, 1280, 820), { left: 8, top: 8 });
+  assert.deepEqual(clampMenuPosition(50, 50, 184, 160, 150, 120), { left: 8, top: 8 });
+});
+
+test('票 180: production UI never refers to project archiving as 从列表里移除', () => {
+  const srcRoot = fileURLToPath(new URL('./', import.meta.url));
+  const hits: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+      } else if ((entry.endsWith('.ts') || entry.endsWith('.tsx')) && !entry.endsWith('.test.ts')) {
+        const text = readFileSync(full, 'utf8');
+        if (text.includes('从列表里移除')) hits.push(full);
+      }
+    }
+  };
+  walk(srcRoot);
+  assert.deepEqual(hits, [], `found obsolete archive wording in production UI: ${hits.join(', ')}`);
 });

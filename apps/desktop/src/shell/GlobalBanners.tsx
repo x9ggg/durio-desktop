@@ -4,7 +4,7 @@ import type { CoreStoreCorruption, GatewayStatus, StorageFullSnapshot, StorageFu
 import { describeStoreCorruption } from '../dataManagementView.ts';
 import { describeGatewayObservation, type GatewayObservationBanner } from '../gatewayView.ts';
 import { describeStorageFull } from '../storageFullView.ts';
-import { Button } from '../ui/index.ts';
+import { Button, Notice, Tag } from '../ui/index.ts';
 
 export type GlobalBannersProps = {
   readonly storeCorruption?: CoreStoreCorruption | null;
@@ -41,20 +41,21 @@ export function GlobalBanners({
 
 function GatewayObservationBannerView({ banner }: { banner: GatewayObservationBanner }) {
   return (
-    <section
-      role="status"
+    <Notice
+      tone="info"
+      icon="alert"
+      flat
       aria-label={banner.ariaLabel}
-      className="flex flex-col gap-0.5 border-b-2 border-active bg-raised px-4 py-2"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded border border-active px-1.5 py-0.5 text-[11px] font-semibold text-active">
-          {banner.badge}
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          <Tag tone="outline">{banner.badge}</Tag>
+          <span>{banner.title}</span>
         </span>
-        <h2 className="text-sm font-semibold text-primary">{banner.title}</h2>
-      </div>
+      }
+    >
       <p className="text-xs text-body">{banner.summary}</p>
       <p className="text-xs text-muted">{banner.detail}</p>
-    </section>
+    </Notice>
   );
 }
 
@@ -104,48 +105,42 @@ function StorageFullBanner({
   }
 
   return (
-    <section
-      role="alert"
+    <Notice
+      tone="warn"
+      flat
       aria-label={banner.ariaLabel}
-      className="flex flex-col gap-2 border-b-2 border-active bg-raised px-4 py-2.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-sm font-semibold text-active">{banner.title}</h2>
-          <p className="text-xs text-body">{banner.summary}</p>
-          <p className="text-xs text-muted">
-            触发来源：{banner.sourceLabel} · {banner.detail}
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={rechecking}
-          onClick={() => void handleRecheck()}
-          className="shrink-0"
-        >
+      title={banner.title}
+      actions={
+        <Button size="sm" variant="primary" disabled={rechecking} onClick={() => void handleRecheck()}>
           {rechecking ? '正在重新检测…' : '重新检测'}
         </Button>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs text-body">{banner.summary}</p>
+        <p className="text-xs text-muted">
+          触发来源：{banner.sourceLabel} · {banner.detail}
+        </p>
+        {banner.volumes.length > 0 && (
+          <ul className="list-disc space-y-0.5 rounded-md border border-line bg-subtle px-3 py-1.5 pl-7 font-mono text-xs text-body">
+            {banner.volumes.map((volume) => (
+              <li key={volume.key} className="break-all">
+                {volume.roleLabel}（{volume.mountPoint}）· {volume.spaceText} · {volume.path}
+              </li>
+            ))}
+          </ul>
+        )}
+        {notice && <p className="text-xs text-active">{notice}</p>}
       </div>
-      {banner.volumes.length > 0 && (
-        <ul className="list-disc space-y-0.5 rounded-md border border-line bg-subtle px-3 py-2 pl-7 font-mono text-xs text-body">
-          {banner.volumes.map((volume) => (
-            <li key={volume.key} className="break-all">
-              {volume.roleLabel}（{volume.mountPoint}）· {volume.spaceText} · {volume.path}
-            </li>
-          ))}
-        </ul>
-      )}
-      {notice && <p className="text-xs text-active">{notice}</p>}
-    </section>
+    </Notice>
   );
 }
 
 function DevelopmentBanner() {
   return (
-    <div className="bg-durio px-4 py-1 text-center text-xs font-medium text-on-durio">
+    <Notice tone="info" flat aria-label="开发模式提示">
       开发模式 · tauri dev 未签名运行，不代表开发构建的 Keychain／TCC 行为
-    </div>
+    </Notice>
   );
 }
 
@@ -182,36 +177,30 @@ function StoreCorruptionBanner({ corruption }: { corruption: CoreStoreCorruption
   }
 
   return (
-    <section
-      role="alert"
+    <Notice
+      tone="err"
+      flat
       aria-label={banner.title}
-      className="flex flex-col gap-2 border-b-2 border-err bg-raised px-4 py-2.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="text-sm font-semibold text-err">{banner.title}</h2>
-          <p className="text-xs text-body">{banner.summary}</p>
-        </div>
-        <Button
-          size="sm"
-          variant="danger"
-          disabled={restarting}
-          onClick={() => void handleRestartForRecovery()}
-          className="shrink-0"
-        >
+      title={banner.title}
+      actions={
+        <Button size="sm" variant="danger" disabled={restarting} onClick={() => void handleRestartForRecovery()}>
           {restarting ? '正在收束并重启…' : '重启并进入恢复页面'}
         </Button>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <p className="text-xs text-body">{banner.summary}</p>
+        {banner.findings.length > 0 && (
+          <ul className="list-disc space-y-0.5 rounded-md border border-line bg-subtle px-3 py-1.5 pl-7 font-mono text-xs text-err">
+            {banner.findings.map((finding) => (
+              <li key={finding} className="break-all">
+                {finding}
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && <p className="text-xs text-err">{error}</p>}
       </div>
-      {banner.findings.length > 0 && (
-        <ul className="list-disc space-y-0.5 rounded-md border border-line bg-subtle px-3 py-2 pl-7 font-mono text-xs text-err">
-          {banner.findings.map((finding) => (
-            <li key={finding} className="break-all">
-              {finding}
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && <p className="text-xs text-err">{error}</p>}
-    </section>
+    </Notice>
   );
 }

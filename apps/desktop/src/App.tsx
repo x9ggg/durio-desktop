@@ -797,7 +797,6 @@ export function Workbench({
             editorVisible: shell.visibility.editorVisible,
             rightPanelVisible: shell.visibility.rightPanelVisible,
             terminalVisible: shell.visibility.terminalVisible,
-            hasCurrentProject: Boolean(currentProject),
             onToggleSidebar: shell.toggleSidebar,
             onBackToWorkbench: () => shell.setRoute('workbench'),
             onNewSession: () => {
@@ -805,16 +804,10 @@ export function Workbench({
               handleSelectedTask(null);
               shell.setRoute('workbench');
             },
-            onOpenHistory: () => shell.requestFocus('history.search'),
-            onOpenProject: () => {
-              if (currentProject) shell.setRoute('project', true);
-            },
-            onOpenTrace: () => shell.setRoute('trace'),
+            onQuickOpen: () => void files.showQuick(currentProject ? '' : '#'),
             onToggleTerminal: shell.toggleTerminal,
             onToggleEditor: shell.toggleEditor,
             onToggleRightPanel: () => shell.toggleRightPanel(),
-            onOpenSettings: () =>
-              shell.state.route === 'settings' ? shell.setRoute('workbench') : shell.openSettings(),
           }}
         />
       }
