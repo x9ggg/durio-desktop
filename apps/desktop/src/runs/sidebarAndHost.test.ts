@@ -189,15 +189,18 @@ test('useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen
     'listen cleanup must attach a rejection handler to avoid unhandled rejections',
   );
 
-  // TraceRunRow keyboard focusability: native <button type="button" onClick={props.onSelect}> without unreachable <li onKeyDown>.
-  const traceRowBody = /function TraceRunRow\([\s\S]*?\n}\n/.exec(traceViewSrc)?.[0] ?? '';
-  assert.ok(traceRowBody.length > 0, 'TraceRunRow must be present');
+  // TraceView uses DataTable with row selection (Enter/Space & focusability handled by ui/DataTable.tsx).
   assert.match(
-    traceRowBody,
-    /<button[\s\S]*?type="button"[\s\S]*?onClick=\{props\.onSelect\}/,
-    'TraceRunRow must select via a natively focusable button',
+    traceViewSrc,
+    /<DataTable\b[\s\S]*?\bonSelect=/,
+    'TraceView must render Run list via DataTable with onSelect',
   );
-  assert.doesNotMatch(traceRowBody, /onKeyDown=/, 'TraceRunRow must not rely on unreachable <li onKeyDown>');
+  assert.match(
+    traceViewSrc,
+    /aria-label="选中此 Run"/,
+    'TraceView DataTable pick column must preserve checkbox aria-label',
+  );
+  assert.doesNotMatch(traceViewSrc, /function TraceRunRow\b/, 'TraceView must remove legacy TraceRunRow card list');
 
   // App.tsx preserves selectedTask override on cross-project erased-run history hit.
   assert.match(

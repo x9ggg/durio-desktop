@@ -584,6 +584,21 @@ test('C-1 + Fix 2 + 票 165: TraceView owns ContentCleanupBar keyed by runScopeI
   assert.doesNotMatch(runsPanel, /<RunPickBar\b/, 'RunsPanel must not hold duplicate or bridge RunPickBar');
 });
 
+test('票 185: ContentCleanupBar renders alertdialog via ui/Dialog and keeps rejection/skipped details inside the dialog', () => {
+  const cleanupBar = readFileSync(new URL('./ContentCleanupBar.tsx', import.meta.url), 'utf8');
+  assert.match(cleanupBar, /<Dialog\b[\s\S]*?role="alertdialog"/, 'ContentCleanupBar must use #179 Dialog alertdialog');
+  assert.match(
+    cleanupBar,
+    /<Dialog\b[\s\S]*?<SkippedList\s+skipped=\{confirm\.skipped\}/,
+    'ContentCleanupBar must render confirm.skipped inside Dialog so Top Layer modal never hides rejection details',
+  );
+  assert.match(
+    cleanupBar,
+    /disabled=\{!confirm\.canConfirm \|\| busy\}/,
+    'Confirm button inside Dialog must stay disabled when canConfirm is false or busy',
+  );
+});
+
 test('Fix 2: followCleanupBar in 全部工作目录 (project scope) includes sibling-workspace runs and isolates filter switches', async () => {
   const { runScopeArgs, runScopeKey } = await import('./runListView.ts');
   const previewCalls: Array<{ projectId: string | null; workspaceId: string | null; selection: RunSelection }> = [];

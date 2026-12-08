@@ -1,7 +1,20 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { RunDetail, RunSummary } from '@durio/protocol';
-import { describeTraceCleanupScope, projectTraceOverview, reconcileTraceDetail } from './traceViewModel.ts';
+import type { AttemptView, ModelRequestView, PriceBook, RunDetail, RunSummary, ToolCallView } from '@durio/protocol';
+import { NO_PICK, pickBefore, togglePick } from '../runListView.ts';
+import {
+  describeTraceCleanupScope,
+  formatDurationMs,
+  formatRunClock,
+  projectAttemptFacts,
+  projectAttemptWaterfall,
+  projectRunDetailMeta,
+  projectTraceOverview,
+  projectTraceTableRows,
+  reconcileTraceDetail,
+  shouldSwitchToContextForToolFocus,
+} from './traceViewModel.ts';
 
 function makeRun(over: Partial<RunSummary> = {}): RunSummary {
   return {
@@ -106,4 +119,333 @@ test('reconcileTraceDetail rejects details from excluded workspaces or mismatche
   assert.equal(reconcileTraceDetail(detailW1, 'r-w2', 'w2'), undefined, 'mismatched Run ID must be cleared');
   assert.equal(reconcileTraceDetail(detailW1, undefined, 'w1'), undefined);
   assert.equal(reconcileTraceDetail(undefined, 'r-w1', 'w1'), undefined);
+});
+
+function makeAttempt(over: Partial<AttemptView> = {}): AttemptView {
+  return {
+    id: 'a1',
+    attemptNo: 1,
+    method: 'POST',
+    path: '/v1/responses',
+    state: 'completed',
+    recordedAt: 1000,
+    sentAt: 1000,
+    credentialVersion: 'cred-v1',
+    priceBookRevision: 1,
+    httpStatus: 200,
+    endedAt: 1500,
+    usage: {
+      finalReport: {
+        inputTokens: 100,
+        cachedInputTokens: 20,
+        outputTokens: 40,
+        reasoningTokens: null,
+        totalTokens: 140,
+        source: 'sse.response.completed',
+        raw: '{}',
+      },
+      snapshot: null,
+      late: null,
+    },
+    error: null,
+    hasResponseRecord: true,
+    ...over,
+  };
+}
+
+function makeRequest(over: Partial<ModelRequestView> = {}): ModelRequestView {
+  return {
+    id: 'req-1',
+    seq: 1,
+    sourceToolCallIds: [],
+    attempts: [makeAttempt()],
+    ...over,
+  };
+}
+
+const EMPTY_BOOK: PriceBook = { rules: [], rates: [] };
+
+test('formatRunClock and formatDurationMs format valid timestamps and refuse to fabricate 0ms for missing bounds', () => {
+  const sample = new Date(2026, 11, 8, 9, 5, 3).getTime();
+  assert.equal(formatRunClock(sample), '12-08 09:05:03');
+  assert.equal(formatRunClock(null), '—');
+  assert.equal(formatRunClock(Number.NaN), '—');
+
+  assert.equal(formatDurationMs(1000, 1450), '450 ms');
+  assert.equal(formatDurationMs(1000, 3500), '2.5 s');
+  assert.equal(formatDurationMs(0, 125_000), '2m 5s');
+  assert.equal(formatDurationMs(1000, null, true), '进行中');
+  assert.equal(formatDurationMs(null, 2000, false), '未知');
+  assert.equal(formatDurationMs(1000, null, false), '未知');
+  assert.equal(formatDurationMs(2000, 1000, false), '未知');
+});
+
+test('projectTraceTableRows hides cleared text, maps status dot, followups, workspace badge, pick state, and snippets', () => {
+  const clearedRun = makeRun({
+    id: 'r-cleared',
+    turnSeq: 2,
+    input: 'secret prompt',
+    output: 'secret reply',
+    contentClearedAt: 9000,
+    workspaceRemoved: true,
+    followupCount: 2,
+    pendingFollowupCount: 0,
+    modelRequestCount: 3,
+  });
+  const pendingRun = makeRun({
+    id: 'r-running',
+    turnSeq: 3,
+    status: { state: 'running' },
+    input: 'active task',
+    output: null,
+    pendingFollowupCount: 1,
+    traceGap: '连接中断',
+    acceptedAt: new Date(2026, 0, 1, 0, 0, 0).getTime(),
+    endedAt: null,
+  });
+  const failedRun = makeRun({
+    id: 'r-failed',
+    turnSeq: 4,
+    status: { state: 'failed', stage: 'model', detail: 'bad upstream' },
+    input: 'broken',
+    output: null,
+    reconciledAt: 4000,
+  });
+
+  const pickById = togglePick(NO_PICK, 'r-cleared');
+  const rows = projectTraceTableRows([clearedRun, pendingRun, failedRun], {
+    live: { 'r-running': 'streaming delta' },
+    pick: pickById,
+    activeDetailRunId: 'r-failed',
+    showWorkspaceBadge: true,
+  });
+
+  assert.equal(rows.length, 3);
+  const [first, second, third] = rows;
+  assert.ok(first && second && third);
+  assert.equal(first.picked, true);
+  assert.equal(first.input, '内容已清理');
+  assert.doesNotMatch(first.snippetLines.join(' '), /secret/);
+  assert.equal(first.followupBadge, '追问 +2');
+  assert.deepEqual(first.workspaceBadge, { label: 'repo-a', removed: true });
+  assert.equal(first.dotState, 'ok');
+  assert.equal(first.turnLabel, '第 2 轮');
+
+  assert.equal(second.picked, false);
+  assert.equal(second.dotState, 'running');
+  assert.equal(second.canStop, true);
+  assert.equal(second.followupBadge, '追问待处理 1');
+  assert.ok(second.snippetLines.some((line) => line.includes('streaming delta')));
+  assert.ok(second.snippetLines.some((line) => line.includes('Trace 记录缺口：连接中断')));
+
+  assert.equal(third.selected, true);
+  assert.equal(third.dotState, 'failed');
+  assert.ok(third.snippetLines.some((line) => line.includes('bad upstream')));
+
+  const beforePick = pickBefore('2026-01-02');
+  const [pickedFirst] = projectTraceTableRows([pendingRun], {
+    live: {},
+    pick: beforePick,
+    activeDetailRunId: undefined,
+    showWorkspaceBadge: false,
+  });
+  assert.ok(pickedFirst);
+  assert.equal(pickedFirst.picked, true);
+  assert.equal(pickedFirst.workspaceBadge, undefined);
+});
+
+test('projectAttemptWaterfall computes relative offsets, marks failed states, and stays honest when timestamps are missing', () => {
+  const empty = projectAttemptWaterfall([]);
+  assert.deepEqual(empty, { rows: [], totalDurationLabel: '—' });
+
+  const requests: ModelRequestView[] = [
+    makeRequest({
+      id: 'req-1',
+      seq: 1,
+      attempts: [
+        makeAttempt({ id: 'a1', attemptNo: 1, sentAt: 1000, endedAt: 1500, state: 'httpError', httpStatus: 502 }),
+        makeAttempt({ id: 'a2', attemptNo: 2, sentAt: 1500, endedAt: 3000, state: 'completed', httpStatus: 200 }),
+      ],
+    }),
+    makeRequest({
+      id: 'req-2',
+      seq: 2,
+      attempts: [
+        makeAttempt({ id: 'a3', attemptNo: 1, sentAt: null, recordedAt: 3000, endedAt: null, state: 'inFlight' }),
+      ],
+    }),
+  ];
+
+  const wf = projectAttemptWaterfall(requests);
+  assert.equal(wf.rows.length, 3);
+  const [wf0, wf1, wf2] = wf.rows;
+  assert.ok(wf0 && wf1 && wf2);
+  assert.equal(wf.totalDurationLabel, '2.0 s');
+  assert.equal(wf0.label, '#1 · Attempt 1');
+  assert.equal(wf0.failed, true);
+  assert.equal(wf0.leftPct, 0);
+  assert.equal(wf0.widthPct, 25);
+  assert.equal(wf0.durationLabel, '500 ms');
+
+  assert.equal(wf1.failed, false);
+  assert.equal(wf1.leftPct, 25);
+  assert.equal(wf1.widthPct, 75);
+  assert.equal(wf1.durationLabel, '1.5 s');
+
+  assert.equal(wf2.inFlight, true);
+  assert.equal(wf2.failed, false);
+  assert.equal(wf2.durationLabel, '进行中');
+
+  const unrecorded = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [makeAttempt({ id: 'a-gap', sentAt: null, recordedAt: 5000, endedAt: null, state: 'unrecorded' })],
+    }),
+  ]);
+  const [unrecRow] = unrecorded.rows;
+  assert.ok(unrecRow);
+  assert.equal(unrecRow.failed, true);
+  assert.equal(unrecRow.durationLabel, '未知');
+  assert.equal(unrecorded.totalDurationLabel, '未知');
+});
+
+test('projectAttemptFacts preserves missing != 0 and explicitly reports missing final event and response gaps', () => {
+  const scope = { serviceId: 1, modelService: 'svc', modelId: 'm1', protocol: 'openai' };
+  const gapAttempt = makeAttempt({
+    state: 'streamInterrupted',
+    credentialVersion: null,
+    hasResponseRecord: false,
+    usage: {
+      finalReport: null,
+      snapshot: {
+        inputTokens: 80,
+        cachedInputTokens: null,
+        outputTokens: 12,
+        reasoningTokens: null,
+        totalTokens: null,
+        source: 'sse.delta',
+        raw: '{}',
+      },
+      late: {
+        inputTokens: 90,
+        cachedInputTokens: null,
+        outputTokens: 20,
+        reasoningTokens: null,
+        totalTokens: 110,
+        source: 'sse.late',
+        raw: '{"total":110}',
+      },
+    },
+  });
+
+  const facts = new Map(projectAttemptFacts(gapAttempt, scope, EMPTY_BOOK));
+  assert.equal(facts.get('凭证观察版本'), '未记录');
+  assert.equal(facts.get('输入'), '80（部分）');
+  assert.equal(facts.get('其中缓存'), '未返回');
+  assert.equal(facts.get('合计'), '未返回');
+  assert.match(facts.get('迟到报告') ?? '', /迟到报告/);
+  assert.match(facts.get('参考费用') ?? '', /未知/);
+  assert.equal(facts.get('采集缺口'), '无 final 事件（采集缺口）；响应记录未保存');
+
+  const inFlightAttempt = makeAttempt({
+    state: 'inFlight',
+    endedAt: null,
+    hasResponseRecord: false,
+    usage: { finalReport: null, snapshot: null, late: null },
+  });
+  const inFlightFacts = new Map(projectAttemptFacts(inFlightAttempt, scope, EMPTY_BOOK));
+  assert.equal(
+    inFlightFacts.has('采集缺口'),
+    false,
+    'inFlight attempt must not be falsely flagged as a collection gap',
+  );
+
+  const completeFacts = new Map(projectAttemptFacts(makeAttempt(), scope, EMPTY_BOOK));
+  assert.equal(completeFacts.get('凭证观察版本'), 'cred-v1');
+  assert.equal(completeFacts.get('输入'), '100');
+  assert.equal(completeFacts.get('其中推理'), '未返回');
+  assert.equal(completeFacts.has('采集缺口'), false);
+  assert.equal(completeFacts.has('迟到报告'), false);
+});
+
+test('projectRunDetailMeta summarizes title, traceState, workspace status, duration, and counts', () => {
+  const detail = {
+    run: makeRun({
+      id: 'r1',
+      turnSeq: 5,
+      workspaceLabel: 'durio',
+      workspaceRemoved: true,
+      acceptedAt: 1000,
+      endedAt: 4200,
+      modelRequestCount: 1,
+    }),
+    binding: {} as RunDetail['binding'],
+    modelRequests: [makeRequest()],
+    toolCalls: [{ id: 'tc1' } as ToolCallView, { id: 'tc2' } as ToolCallView],
+    changeBatches: [],
+    turn: { id: 'u1', gateChoice: null, context: null },
+    approvals: [],
+    controls: [],
+    followups: [],
+  } as RunDetail;
+
+  const meta = projectRunDetailMeta(detail);
+  assert.equal(meta.title, '第 5 轮 · durio');
+  assert.equal(meta.subtitle, '已记录 1 次模型调用');
+  assert.equal(meta.dotState, 'ok');
+  assert.equal(meta.statusLabel, '已完成');
+  assert.equal(meta.workspaceLabel, 'durio · 已移除');
+  assert.equal(meta.durationLabel, '3.2 s');
+  assert.equal(meta.requestCount, 1);
+  assert.equal(meta.toolCallCount, 2);
+
+  const activeMeta = projectRunDetailMeta({
+    ...detail,
+    run: makeRun({
+      id: 'r2',
+      turnSeq: 1,
+      workspaceLabel: '',
+      workspaceRemoved: false,
+      status: { state: 'accepted' },
+      endedAt: null,
+      modelRequestCount: 0,
+    }),
+    modelRequests: [],
+    toolCalls: [],
+  });
+  assert.equal(activeMeta.title, '第 1 轮 · Run');
+  assert.equal(activeMeta.dotState, 'running');
+  assert.equal(activeMeta.workspaceLabel, 'a');
+  assert.equal(activeMeta.durationLabel, '进行中');
+});
+
+test('shouldSwitchToContextForToolFocus only switches when a new focus sequence matches a toolCall in the loaded detail', () => {
+  const detail = {
+    run: makeRun(),
+    binding: {} as RunDetail['binding'],
+    modelRequests: [],
+    toolCalls: [{ id: 'tc-hit' } as ToolCallView],
+    changeBatches: [],
+    turn: { id: 'u1', gateChoice: null, context: null },
+    approvals: [],
+    controls: [],
+    followups: [],
+  } as RunDetail;
+
+  assert.equal(shouldSwitchToContextForToolFocus(detail, 'tc-hit', 0, 0), false);
+  assert.equal(shouldSwitchToContextForToolFocus(detail, 'tc-hit', 2, 2), false);
+  assert.equal(shouldSwitchToContextForToolFocus(undefined, 'tc-hit', 2, 0), false);
+  assert.equal(shouldSwitchToContextForToolFocus(detail, undefined, 2, 0), false);
+  assert.equal(shouldSwitchToContextForToolFocus(detail, 'tc-other', 2, 0), false);
+  assert.equal(shouldSwitchToContextForToolFocus(detail, 'tc-hit', 2, 1), true);
+});
+
+test('trace.css only references CSS custom properties declared in tokens.css', () => {
+  const tokensCss = readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
+  const traceCss = readFileSync(new URL('./trace.css', import.meta.url), 'utf8');
+  const declared = new Set(Array.from(tokensCss.matchAll(/(--[a-z0-9-]+)\s*:/g), (m) => m[1]));
+  const used = Array.from(traceCss.matchAll(/var\((--[a-z0-9-]+)\)/g), (m) => m[1]);
+  assert.ok(used.length > 0, 'trace.css must use design tokens from tokens.css');
+  for (const token of used) {
+    assert.ok(declared.has(token), `trace.css references undeclared token ${token}`);
+  }
 });

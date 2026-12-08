@@ -1,4 +1,4 @@
-// Run 列表上的「清除…」：内容清理（票 129）与彻底清除（票 130）。宿主预演后在页面内确认，确认后执行。
+// Run 列表上的「清除…」：内容清理（票 129）与彻底清除（票 130）。宿主预演后在 #179 Dialog 内确认，确认后执行。
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContentCleanup, TraceErasure } from '@durio/protocol';
@@ -9,6 +9,7 @@ import {
   type CleanupBarState,
 } from './contentCleanupView.ts';
 import { runScopeArgs, runScopeKey, selectionOf, type RunPick } from './runListView.ts';
+import { Button, Dialog, Notice } from './ui/index.ts';
 
 export function ContentCleanupBar(props: {
   projectId?: string | null;
@@ -69,87 +70,91 @@ export function ContentCleanupBar(props: {
       ? confirmContentCleanup(asked.plan, asked.selection.kind)
       : confirmTraceErasure(asked.plan, asked.selection.kind));
   const copies = asked?.plan.copies ?? [];
+  const dialogOpen = Boolean(asked && confirm);
+
   return (
-    <div className="mt-2 flex flex-col gap-2 text-xs text-body">
+    <div className="du-trace-cleanup">
       {selection && !asked && !choosing && (
-        <button
-          type="button"
-          onClick={() => bar.openChoices()}
-          className="self-start rounded-md border border-line px-2 py-0.5"
-        >
-          清除…
-        </button>
+        <div className="du-trace-cleanup-row">
+          <Button size="sm" icon="trash" onClick={() => bar.openChoices()}>
+            清除…
+          </Button>
+        </div>
       )}
       {selection && !asked && choosing && (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => void bar.ask('content', selection)}
-            className="rounded-md border border-line px-2 py-0.5"
-          >
+        <div className="du-trace-cleanup-row">
+          <Button size="sm" onClick={() => void bar.ask('content', selection)}>
             内容清理：删内容、留骨架和用量
-          </button>
-          <button
-            type="button"
-            onClick={() => void bar.ask('erase', selection)}
-            className="rounded-md border border-line px-2 py-0.5"
-          >
+          </Button>
+          <Button size="sm" variant="danger" onClick={() => void bar.ask('erase', selection)}>
             彻底清除：连同用量与改动批次一起删除
-          </button>
-          <button
-            type="button"
-            onClick={() => bar.closeChoices()}
-            className="rounded-md border border-line px-2 py-0.5"
-          >
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => bar.closeChoices()}>
             取消
-          </button>
+          </Button>
         </div>
       )}
-      {asked && confirm && (
-        <div
-          role="dialog"
-          aria-label={asked.kind === 'content' ? '确认内容清理' : '确认彻底清除'}
-          className="rounded-md border border-line bg-base p-3"
-        >
-          <p className="font-medium text-primary">{confirm.title}</p>
-          <ul className="mt-1 list-disc pl-4">
-            {confirm.lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <SkippedList skipped={confirm.skipped} />
-          {copies.map((copy) => (
-            <label key={copy.path} className="mt-2 flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={ticked.includes(copy.path)}
-                onChange={(e) => bar.toggleCopy(copy.path, e.target.checked)}
-              />
-              删除整份副本 {copy.path}
-            </label>
-          ))}
-          <div className="mt-2 flex gap-2">
-            <button
-              type="button"
-              disabled={!confirm.canConfirm || busy}
-              onClick={() => void bar.confirm(asked)}
-              className="rounded-md border border-line px-2 py-0.5 disabled:opacity-50"
-            >
-              {asked.kind === 'content' ? '确认清理' : '确认彻底清除'}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => bar.cancelAsked()}
-              className="rounded-md border border-line px-2 py-0.5 disabled:opacity-50"
-            >
-              取消
-            </button>
-          </div>
-        </div>
+      <Dialog
+        open={dialogOpen}
+        title={confirm?.title ?? ''}
+        role="alertdialog"
+        danger={asked?.kind === 'erase'}
+        onClose={() => {
+          if (!busy) bar.cancelAsked();
+        }}
+        footer={
+          asked && confirm ? (
+            <>
+              <Button variant="ghost" disabled={busy} onClick={() => bar.cancelAsked()}>
+                取消
+              </Button>
+              <Button
+                variant={asked.kind === 'erase' ? 'danger' : 'primary'}
+                disabled={!confirm.canConfirm || busy}
+                onClick={() => void bar.confirm(asked)}
+              >
+                {asked.kind === 'content' ? '确认清理' : '确认彻底清除'}
+              </Button>
+            </>
+          ) : null
+        }
+      >
+        {asked && confirm && (
+          <>
+            {!confirm.canConfirm && (
+              <Notice tone="warn" flat className="du-trace-notice">
+                当前选择无法执行清理，请先查看下方原因与跳过项。
+              </Notice>
+            )}
+            <ul className="du-trace-dialog-list">
+              {confirm.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <SkippedList skipped={confirm.skipped} />
+            {copies.length > 0 && (
+              <div className="du-trace-dialog-copies">
+                {copies.map((copy) => (
+                  <label key={copy.path} className="du-trace-dialog-copy">
+                    <input
+                      type="checkbox"
+                      checked={ticked.includes(copy.path)}
+                      onChange={(e) => bar.toggleCopy(copy.path, e.target.checked)}
+                    />
+                    <span>删除整份副本 {copy.path}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </Dialog>
+      {notice && (
+        <Notice tone={notice.error ? 'err' : 'info'} flat className="du-trace-notice">
+          <p>{notice.text}</p>
+          {notice.skipped && <SkippedList skipped={notice.skipped} />}
+        </Notice>
       )}
-      {notice && <p className={notice.error ? 'text-err' : 'text-muted'}>{notice.text}</p>}
-      {notice?.skipped && <SkippedList skipped={notice.skipped} />}
     </div>
   );
 }
@@ -158,7 +163,7 @@ export function ContentCleanupBar(props: {
 function SkippedList({ skipped }: { skipped: string[] }) {
   if (skipped.length === 0) return null;
   const items = (
-    <ul className="mt-1 list-disc pl-4">
+    <ul className="du-trace-dialog-list">
       {skipped.map((line) => (
         <li key={line}>{line}</li>
       ))}
