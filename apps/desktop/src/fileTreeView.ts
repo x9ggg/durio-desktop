@@ -2329,6 +2329,13 @@ export type TreeMenuTarget =
   | { kind: 'root'; key: string; workspaceId: string; rootPath: string; label: string }
   | { kind: 'entry'; key: string; workspaceId?: string; path: string; absolute?: string };
 
+export type TreeMenuGitActionKind = 'stage' | 'unstage' | 'discard';
+
+export type TreeMenuGitAction = {
+  kind: TreeMenuGitActionKind;
+  label: string;
+};
+
 export type TreeMenuActionId =
   | 'setActiveWorkspace'
   | 'createFile'
@@ -2338,16 +2345,22 @@ export type TreeMenuActionId =
   | 'delete'
   | 'reveal'
   | 'copyPath'
-  | 'attach';
+  | 'attach'
+  | 'gitStage'
+  | 'gitUnstage'
+  | 'gitDiscard';
 
 export type TreeMenuItemSpec =
-  { kind: 'item'; id: TreeMenuActionId; label: string; danger?: boolean } | { kind: 'separator'; id: string };
+  | { kind: 'item'; id: TreeMenuActionId; label: string; danger?: boolean; disabled?: boolean }
+  | { kind: 'separator'; id: string };
 
 export type FileTreeMenuOptions = {
   target: TreeMenuTarget;
   selectionCount: number;
   canSetActiveWorkspace: boolean;
   canAttach: boolean;
+  gitActions?: ReadonlyArray<TreeMenuGitAction>;
+  gitWorking?: boolean;
 };
 
 export type TreeMenuState = {
@@ -2368,7 +2381,42 @@ export type TreeMenuTrigger = {
   disabled: boolean;
 };
 
-/** 投影文件树浮层操作菜单项：多选时收敛为批量移动与批量移到废纸篓，单选/根按权限完整展开。 */
+const GIT_ACTION_ID: Record<TreeMenuGitActionKind, 'gitStage' | 'gitUnstage' | 'gitDiscard'> = {
+  stage: 'gitStage',
+  unstage: 'gitUnstage',
+  discard: 'gitDiscard',
+};
+
+function auxMenuItems(target: TreeMenuTarget, canAttach: boolean): TreeMenuItemSpec[] {
+  const absolute = target.kind === 'root' ? target.rootPath : target.absolute;
+  const aux: TreeMenuItemSpec[] = [];
+  if (absolute) {
+    aux.push(
+      { kind: 'item', id: 'reveal', label: '在访达中显示' },
+      { kind: 'item', id: 'copyPath', label: '复制路径' },
+    );
+  }
+  if (canAttach) {
+    aux.push({ kind: 'item', id: 'attach', label: '添加到上下文' });
+  }
+  return aux.length > 0 ? [{ kind: 'separator', id: 'sep-aux' }, ...aux] : [];
+}
+
+function gitMenuItems(actions: ReadonlyArray<TreeMenuGitAction> | undefined, working: boolean): TreeMenuItemSpec[] {
+  if (!actions || actions.length === 0) return [];
+  return [
+    { kind: 'separator', id: 'sep-git' },
+    ...actions.map((action): TreeMenuItemSpec => ({
+      kind: 'item',
+      id: GIT_ACTION_ID[action.kind],
+      label: action.label,
+      ...(action.kind === 'discard' ? { danger: true } : {}),
+      ...(working ? { disabled: true } : {}),
+    })),
+  ];
+}
+
+/** 投影文件树浮层操作菜单项：多选时收敛为批量移动与批量移到废纸篓，单选/根按权限完整展开并合并可用 Git 文件动作。 */
 export function buildFileTreeMenuItems(options: FileTreeMenuOptions): TreeMenuItemSpec[] {
   if (options.target.kind === 'entry' && options.selectionCount > 1) {
     return [
@@ -2392,21 +2440,23 @@ export function buildFileTreeMenuItems(options: FileTreeMenuOptions): TreeMenuIt
       { kind: 'item', id: 'delete', label: '删除', danger: true },
     );
   }
-  const absolute = options.target.kind === 'root' ? options.target.rootPath : options.target.absolute;
-  const aux: TreeMenuItemSpec[] = [];
-  if (absolute) {
-    aux.push(
-      { kind: 'item', id: 'reveal', label: '在访达中显示' },
-      { kind: 'item', id: 'copyPath', label: '复制路径' },
-    );
-  }
-  if (options.canAttach) {
-    aux.push({ kind: 'item', id: 'attach', label: '添加到上下文' });
-  }
-  if (aux.length > 0) {
-    items.push({ kind: 'separator', id: 'sep-aux' }, ...aux);
-  }
+  items.push(...auxMenuItems(options.target, options.canAttach));
+  items.push(...gitMenuItems(options.gitActions, Boolean(options.gitWorking)));
   return items;
+}
+
+/** 键盘 ContextMenu / Shift+F10 解析目标行：优先匹配当前 DOM 聚焦行，再回退到状态焦点行。 */
+export function resolveContextMenuRow<T extends Row>(
+  rows: ReadonlyArray<T>,
+  state: TreeState,
+  domRowKey?: string,
+): Extract<T, { kind: 'entry' | 'root' }> | undefined {
+  const isActionable = (r: T): r is Extract<T, { kind: 'entry' | 'root' }> => r.kind !== 'note';
+  if (domRowKey) {
+    const byDom = rows.find((r): r is Extract<T, { kind: 'entry' | 'root' }> => isActionable(r) && r.key === domRowKey);
+    if (byDom) return byDom;
+  }
+  return rows.find((r): r is Extract<T, { kind: 'entry' | 'root' }> => isActionable(r) && isRowFocused(state, r));
 }
 
 /** 文件树浮层菜单状态转移：重复点击同一行 `⋯` 收起，禁用态禁止打开，坐标按视口钳制。 */

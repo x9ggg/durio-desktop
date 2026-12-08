@@ -54,6 +54,7 @@ import { MonacoBinding, languages } from './monacoBinding.ts';
 import { ConflictTools } from './ConflictTools.tsx';
 import type { ConflictBuffer } from './conflictView.ts';
 import { useTheme } from './theme/index.ts';
+import { createDialogFocusState, readActiveFocusableElement, syncNativeDialog } from './ui/dialogLifecycle.ts';
 import { Button, Dialog, Icon, IconButton, Notice, Tag, TextField, type NoticeTone } from './ui/index.ts';
 import { describeAddWorkspaceOutcome, type DuplicateProjectDisclosure } from './workspaceManagementView.ts';
 import type { Notice as WorkspaceNotice } from './workspaceView.ts';
@@ -313,16 +314,19 @@ function External({ tab, editor, binding }: { tab: Tab; editor: Editor; binding:
     recreate: () => void editor.recreate(tab.key, binding.snapshot(tab.key)),
   };
   return (
-    <Notice
-      flat
-      tone="warn"
-      actions={view.actions.map((action) => (
-        <Button key={action} size="sm" onClick={act[action]}>
-          {EXTERNAL_LABEL[action]}
-        </Button>
-      ))}
-    >
-      <span className="break-all">{view.text}</span>
+    <Notice flat tone="warn">
+      <div className="flex flex-col gap-1.5">
+        <span className="break-all">{view.text}</span>
+        {view.actions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {view.actions.map((action) => (
+              <Button key={action} size="sm" onClick={act[action]}>
+                {EXTERNAL_LABEL[action]}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
     </Notice>
   );
 }
@@ -438,17 +442,12 @@ function HostGateChoices({
   binding: MonacoBinding;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const primaryBtnRef = useRef<HTMLButtonElement>(null);
+  const focusStateRef = useRef(createDialogFocusState());
   useLayoutEffect(() => {
-    const el = dialogRef.current;
-    if (el && typeof el.showModal === 'function' && !el.open) {
-      el.showModal();
-    }
-    el?.querySelector<HTMLButtonElement>('[data-host-gate-primary]')?.focus();
-    return () => {
-      if (el && typeof el.close === 'function' && el.open) {
-        el.close();
-      }
-    };
+    const cleanup = syncNativeDialog(dialogRef.current, true, focusStateRef.current, readActiveFocusableElement);
+    primaryBtnRef.current?.focus();
+    return cleanup;
   }, []);
   const choose = (choice: 'save' | 'discard' | 'writeFirst') =>
     void editor.resolveHostGate(choice, (key) => binding.snapshot(key));
@@ -460,7 +459,10 @@ function HostGateChoices({
       className="du-dialog"
       onCancel={(e) => e.preventDefault()}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') e.preventDefault();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }}
     >
       <h2 id="host-gate-title" className="du-dialog-t">
@@ -472,7 +474,11 @@ function HostGateChoices({
             <li key={f}>{f}</li>
           ))}
         </ul>
-        {view.problem && <p className="mt-2 text-xs text-err">{view.problem}</p>}
+        {view.problem && (
+          <div role="alert" className="mt-2 text-xs text-err">
+            {view.problem}
+          </div>
+        )}
       </div>
       <div className="du-dialog-f flex-wrap">
         <Button size="sm" onClick={() => choose('writeFirst')}>
@@ -481,9 +487,14 @@ function HostGateChoices({
         <Button size="sm" onClick={() => choose('discard')}>
           放弃我的修改并继续
         </Button>
-        <Button data-host-gate-primary="true" size="sm" variant="primary" onClick={() => choose('save')}>
+        <button
+          ref={primaryBtnRef}
+          type="button"
+          className="du-btn du-btn-primary du-btn-sm"
+          onClick={() => choose('save')}
+        >
           保存并继续
-        </Button>
+        </button>
       </div>
     </dialog>
   );
@@ -819,25 +830,24 @@ function Problem({
 }) {
   if (!problem) return null;
   return (
-    <Notice
-      flat
-      tone="err"
-      actions={
-        <>
-          {problem.actions.includes('overwrite') && (
-            <Button size="sm" onClick={() => binding.overwrite(tab.key)}>
-              用我的内容覆盖磁盘版本
-            </Button>
-          )}
-          {problem.actions.includes('reload') && (
-            <Button size="sm" onClick={() => void editor.reload(tab.key)}>
-              放弃我的修改，读取磁盘版本
-            </Button>
-          )}
-        </>
-      }
-    >
-      <span className="break-all">{problem.text}</span>
+    <Notice flat tone="err">
+      <div className="flex flex-col gap-1.5">
+        <span className="break-all">{problem.text}</span>
+        {problem.actions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {problem.actions.includes('overwrite') && (
+              <Button size="sm" onClick={() => binding.overwrite(tab.key)}>
+                用我的内容覆盖磁盘版本
+              </Button>
+            )}
+            {problem.actions.includes('reload') && (
+              <Button size="sm" onClick={() => void editor.reload(tab.key)}>
+                放弃我的修改，读取磁盘版本
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </Notice>
   );
 }

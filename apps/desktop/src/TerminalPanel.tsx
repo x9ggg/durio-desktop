@@ -5,7 +5,7 @@
 // 判断都在 terminalView.ts 与 terminal/terminalLifecycle.ts。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import {
@@ -30,6 +30,7 @@ import {
   followScreen,
   followTerminals,
   jobStatus,
+  nextTerminalDetailsOpen,
   screenCaption,
   serviceStatus,
   shouldExpandTerminalDetails,
@@ -301,6 +302,8 @@ function StartForm({
   const [pty, setPty] = useState(true);
   const [port, setPort] = useState('');
   const [readOnly, setReadOnly] = useState(false);
+  const ptyId = useId();
+  const readOnlyId = useId();
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     onSubmit(targetWorkspaceId, command, pty ? { kind: 'pty', size } : { kind: 'pipes' }, port, readOnly);
@@ -336,12 +339,16 @@ function StartForm({
         className="w-28"
       />
       <span className="inline-flex items-center gap-1.5 text-muted">
-        <Switch checked={pty} onChange={setPty} label="伪终端" />
-        <span>伪终端</span>
+        <Switch id={ptyId} checked={pty} onChange={setPty} label="伪终端" />
+        <label htmlFor={ptyId} className="cursor-pointer">
+          伪终端
+        </label>
       </span>
       <span className="inline-flex items-center gap-1.5 text-muted">
-        <Switch checked={readOnly} onChange={setReadOnly} label="以工作目录只读模式运行" />
-        <span>工作目录只读</span>
+        <Switch id={readOnlyId} checked={readOnly} onChange={setReadOnly} label="以工作目录只读模式运行" />
+        <label htmlFor={readOnlyId} className="cursor-pointer">
+          工作目录只读
+        </label>
       </span>
       <Select
         label="终端尺寸"
@@ -379,7 +386,9 @@ function TerminalRow({
         onClick={onOpen}
       >
         {row.indicator === 'suspended' ? (
-          <Icon name="pause" size={12} className="shrink-0 text-active" />
+          <span role="img" aria-label={row.indicatorLabel} title={row.indicatorLabel} className="inline-flex shrink-0">
+            <Icon name="pause" size={12} className="text-active" />
+          </span>
         ) : (
           <StatusDot state={row.indicator} label={row.indicatorLabel} showLabel={false} />
         )}
@@ -415,26 +424,6 @@ function JobLine({ status }: { status: JobStatus | undefined }) {
   );
 }
 
-/** Run 的服务仍在运行时才有：保留为后台作业，Run 结束后按作业自己的授权继续运行（票 66）。 */
-function KeepButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
-  if (!shown) return null;
-  return (
-    <Button size="sm" aria-label="保留为后台作业" onClick={onClick}>
-      保留为后台作业
-    </Button>
-  );
-}
-
-/** 用户受管终端运行时可将当前实例原地提升为独立后台作业（票 174）。 */
-function PromoteButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
-  if (!shown) return null;
-  return (
-    <Button size="sm" aria-label="转为后台作业" onClick={onClick}>
-      转为后台作业
-    </Button>
-  );
-}
-
 /** 进程组挂起（SIGSTOP）／继续（SIGCONT）：保留既有资源与写锁，明确区别于 Agent 暂停（票 174）。 */
 function SuspendResumeButton({
   canSuspend,
@@ -467,16 +456,6 @@ function SuspendResumeButton({
     );
   }
   return null;
-}
-
-/** 已收束的独立后台作业按持久化作业授权显式重启（票 174）。 */
-function RestartJobButton({ shown, onClick }: { shown: boolean; onClick: () => void }) {
-  if (!shown) return null;
-  return (
-    <Button size="sm" aria-label="按作业授权重启" onClick={onClick}>
-      按作业授权重启
-    </Button>
-  );
 }
 
 /** 开发服务器才有：就绪时由宿主在外部浏览器打开实际地址。 */
@@ -544,7 +523,19 @@ function TerminalScreen({
   onCollapse?: () => void;
 }) {
   const [dropped, setDropped] = useState(0);
-  const [detailsOpen, setDetailsOpen] = useState(() => shouldExpandTerminalDetails(terminal));
+  const autoExpand = shouldExpandTerminalDetails(terminal);
+  const instanceId = terminal.instance.instanceId;
+  const [detailsOpen, setDetailsOpen] = useState(() => autoExpand);
+  const prevDetailRef = useRef({ instanceId, autoExpand });
+  useEffect(() => {
+    const prev = prevDetailRef.current;
+    prevDetailRef.current = { instanceId, autoExpand };
+    if (prev.instanceId !== instanceId) {
+      setDetailsOpen(autoExpand);
+      return;
+    }
+    setDetailsOpen((open) => nextTerminalDetailsOpen(open, prev.autoExpand, autoExpand));
+  }, [instanceId, autoExpand]);
   const { host, view, clear } = useScreen(terminal, size, visible, onNotice, setDropped);
   const truncated = droppedNotice(dropped);
   const status = terminalStatus(terminal);
@@ -577,15 +568,27 @@ function TerminalScreen({
             停止
           </Button>
           <BrowserButton shown={service !== undefined} enabled={controls.browser} onClick={onBrowser} />
-          <KeepButton shown={controls.keep} onClick={onKeep} />
-          <PromoteButton shown={controls.promote} onClick={onPromote} />
+          {controls.keep && (
+            <Button size="sm" aria-label="保留为后台作业" onClick={onKeep}>
+              保留为后台作业
+            </Button>
+          )}
+          {controls.promote && (
+            <Button size="sm" aria-label="转为后台作业" onClick={onPromote}>
+              转为后台作业
+            </Button>
+          )}
           <SuspendResumeButton
             canSuspend={controls.suspend}
             canResume={controls.resume}
             onSuspend={onSuspend}
             onResume={onResume}
           />
-          <RestartJobButton shown={controls.restartJob} onClick={onRestartJob} />
+          {controls.restartJob && (
+            <Button size="sm" aria-label="按作业授权重启" onClick={onRestartJob}>
+              按作业授权重启
+            </Button>
+          )}
           <Button size="sm" variant="ghost" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
             {detailsOpen ? '收起详情' : '详情'}
           </Button>

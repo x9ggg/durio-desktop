@@ -33,6 +33,7 @@ import {
   isMultiRootTree,
   moveTargetCandidates,
   nextTreeMenuState,
+  resolveContextMenuRow,
   normalizeTargetDir,
   noticeText,
   outcomeText,
@@ -2201,4 +2202,137 @@ test('票 182: buildFileTreeMenuItems and nextTreeMenuState project file tree ac
     }),
     null,
   );
+});
+
+test('票 182 R1: buildFileTreeMenuItems merges Git file actions with separator and working disabled state, and resolveContextMenuRow prefers DOM row key', () => {
+  const entryTarget = {
+    kind: 'entry' as const,
+    key: 'w1:src/app.ts',
+    workspaceId: 'w1',
+    path: 'src/app.ts',
+    absolute: '/repo/src/app.ts',
+  };
+  const withGit = buildFileTreeMenuItems({
+    target: entryTarget,
+    selectionCount: 1,
+    canSetActiveWorkspace: false,
+    canAttach: false,
+    gitActions: [
+      { kind: 'stage', label: '暂存整个文件' },
+      { kind: 'unstage', label: '取消暂存整个文件' },
+      { kind: 'discard', label: '放弃更改…' },
+    ],
+    gitWorking: false,
+  });
+  assert.deepEqual(
+    withGit.map((item) => item.id),
+    [
+      'createFile',
+      'createDirectory',
+      'rename',
+      'move',
+      'delete',
+      'sep-aux',
+      'reveal',
+      'copyPath',
+      'sep-git',
+      'gitStage',
+      'gitUnstage',
+      'gitDiscard',
+    ],
+  );
+  const gitDiscard = withGit.find((item) => item.id === 'gitDiscard');
+  assert.ok(gitDiscard && gitDiscard.kind === 'item');
+  assert.equal(gitDiscard.danger, true);
+  assert.equal(gitDiscard.disabled, undefined);
+
+  const gitWorking = buildFileTreeMenuItems({
+    target: entryTarget,
+    selectionCount: 1,
+    canSetActiveWorkspace: false,
+    canAttach: false,
+    gitActions: [{ kind: 'stage', label: '暂存整个文件' }],
+    gitWorking: true,
+  });
+  const stageWorking = gitWorking.find((item) => item.id === 'gitStage');
+  assert.ok(stageWorking && stageWorking.kind === 'item');
+  assert.equal(stageWorking.disabled, true);
+  assert.equal(stageWorking.danger, undefined);
+
+  // Empty gitActions omits sep-git
+  const noGit = buildFileTreeMenuItems({
+    target: entryTarget,
+    selectionCount: 1,
+    canSetActiveWorkspace: false,
+    canAttach: false,
+    gitActions: [],
+    gitWorking: false,
+  });
+  assert.equal(
+    noGit.some((item) => item.id === 'sep-git'),
+    false,
+  );
+
+  // Multi-selection omits Git actions even if passed
+  const batchWithGit = buildFileTreeMenuItems({
+    target: entryTarget,
+    selectionCount: 2,
+    canSetActiveWorkspace: false,
+    canAttach: false,
+    gitActions: [{ kind: 'stage', label: '暂存整个文件' }],
+    gitWorking: false,
+  });
+  assert.deepEqual(
+    batchWithGit.map((item) => item.id),
+    ['move', 'delete'],
+  );
+
+  // resolveContextMenuRow prefers DOM-focused row key (e.g. after Tab navigation), falling back to isRowFocused
+  const rows: Row[] = [
+    {
+      kind: 'note',
+      key: 'note-1',
+      depth: 0,
+      text: 'note',
+      mark: '',
+      tone: 'faint',
+      selected: false,
+      expanded: undefined,
+      busy: false,
+    },
+    {
+      kind: 'entry',
+      key: 'a.ts',
+      path: 'a.ts',
+      name: 'a.ts',
+      entry: entry('a.ts'),
+      depth: 0,
+      text: 'a.ts',
+      mark: '',
+      tone: 'primary',
+      selected: true,
+      expanded: undefined,
+      busy: false,
+    },
+    {
+      kind: 'entry',
+      key: 'b.ts',
+      path: 'b.ts',
+      name: 'b.ts',
+      entry: entry('b.ts'),
+      depth: 0,
+      text: 'b.ts',
+      mark: '',
+      tone: 'primary',
+      selected: false,
+      expanded: undefined,
+      busy: false,
+    },
+  ];
+  const state: TreeState = { listings: {}, expanded: [''], working: false, busy: [], focusedKey: 'b.ts' };
+  assert.equal(resolveContextMenuRow(rows, state, 'a.ts')?.key, 'a.ts');
+  assert.equal(resolveContextMenuRow(rows, state, 'note-1')?.key, 'b.ts');
+  assert.equal(resolveContextMenuRow(rows, state, undefined)?.key, 'b.ts');
+  const noteFocused: TreeState = { listings: {}, expanded: [''], working: false, busy: [], focusedKey: 'note-1' };
+  assert.equal(resolveContextMenuRow(rows, noteFocused, undefined), undefined);
 });

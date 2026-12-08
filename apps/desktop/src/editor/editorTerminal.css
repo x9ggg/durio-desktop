@@ -14,10 +14,10 @@
 .du-files-h {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   min-height: 40px;
   flex: none;
-  padding: 6px var(--space-2);
+  padding: 6px var(--space-1);
   border-bottom: 1px solid var(--line);
 }
 
@@ -82,9 +82,21 @@
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
-  font: inherit;
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.du-tree-root {
+  font-weight: 600;
+}
+
+.du-tag-outline.du-tag-err {
+  color: var(--ac-err);
+}
+
+.du-tag-outline.du-tag-active {
+  color: var(--ac-active);
 }
 
 .du-tree-main:hover {
@@ -150,6 +162,11 @@
   z-index: 60;
 }
 
+.du-pop.du-ft-menu {
+  width: 204px;
+  max-width: min(204px, calc(100vw - 16px));
+}
+
 dialog.du-qo-dialog {
   margin: 0 auto;
   padding: 96px 16px 16px;
@@ -162,7 +179,17 @@ dialog.du-qo-dialog {
 }
 
 dialog.du-qo-dialog::backdrop {
-  background: var(--scrim, rgba(17, 17, 15, 0.32));
+  background: rgba(30, 26, 15, 0.38);
+}
+
+[data-theme='dark'] dialog.du-qo-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.56);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) dialog.du-qo-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.56);
+  }
 }
 
 /* ---------- Full-Height Monaco Editor & Status Bar ---------- */
@@ -380,8 +407,10 @@ dialog.du-qo-dialog::backdrop {
 .du-term-s {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   min-height: 32px;
   padding: 0 var(--space-2);
   border: 0;
@@ -392,6 +421,11 @@ dialog.du-qo-dialog::backdrop {
   color: var(--fg-body);
   text-align: left;
   cursor: pointer;
+}
+
+.du-term-s:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .du-term-s:hover {

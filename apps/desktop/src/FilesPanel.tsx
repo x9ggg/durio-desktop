@@ -47,6 +47,7 @@ import {
   moveTargetCandidates,
   nextTreeMenuState,
   noticeText,
+  resolveContextMenuRow,
   resolveMoveDialogSubmission,
   selectedEntries,
   selectedTarget,
@@ -78,7 +79,8 @@ import {
   type IconName,
 } from './ui/index.ts';
 import { followGitTree, gitHeader, gitHeadText, type GitTreeView } from './gitTreeView.ts';
-import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
+import { gitFileMenuView } from './gitPanelView.ts';
+import { useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
 import { primaryWorkspace } from './projectView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import { treeAttachment } from './turnContextView.ts';
@@ -451,7 +453,7 @@ export function FilesPanel({
 type Attach = (attachment: AttachmentRequest) => void;
 
 const TREE_MENU_WIDTH = 204;
-const TREE_MENU_HEIGHT = 280;
+const TREE_MENU_HEIGHT = 324;
 
 const TREE_MENU_ICONS: Record<TreeMenuActionId, IconName> = {
   setActiveWorkspace: 'check',
@@ -463,6 +465,9 @@ const TREE_MENU_ICONS: Record<TreeMenuActionId, IconName> = {
   reveal: 'external',
   copyPath: 'copy',
   attach: 'plus',
+  gitStage: 'plus',
+  gitUnstage: 'undo',
+  gitDiscard: 'trash',
 };
 
 function targetForRow(state: TreeState, row: Extract<Row, { kind: 'entry' | 'root' }>): TreeMenuTarget {
@@ -521,6 +526,7 @@ function FileTree({
     y: number,
     anchor: HTMLElement | null,
   ) => {
+    if (state.working) return;
     if (row.kind === 'root' && !row.available) return;
     tree.contextSelectRow(row);
     menuAnchorRef.current = anchor;
@@ -539,15 +545,17 @@ function FileTree({
     );
   };
 
-  // GitFileMenu 的 panel 绑定到当前主 Workspace（git.workspaceId），绝不能把其他根的 Git 状态喂给它，
+  // Git 动作的 panel 绑定到当前主 Workspace（git.workspaceId），绝不能把其他根的 Git 状态喂给它，
   // 否则右键非主根的暂存／放弃会误改主 Workspace 的同名路径（票 146）。
-  const menuTarget = menu?.target;
+  const visibleMenu = state.working ? null : menu;
+  const menuTarget = visibleMenu?.target;
   const menuEntry = menuTarget?.kind === 'entry' ? menuTarget : undefined;
   const menuMatchesPrimaryGit =
     !!menuEntry &&
     selection.length <= 1 &&
     !!git.workspaceId &&
     (menuEntry.workspaceId ?? state.workspaceId) === git.workspaceId;
+  const gitFileView = menuMatchesPrimaryGit ? gitFileMenuView(git, git.workspaceId, menuEntry.path) : undefined;
   const rows = gitRowsForTree(treeRows(state), state, git.status);
 
   const attachment = selection.length <= 1 ? treeAttachment(state) : undefined;
@@ -567,9 +575,15 @@ function FileTree({
         selectionCount: selection.length,
         canSetActiveWorkspace,
         canAttach: !!attachment,
+        gitActions: gitFileView?.actions,
+        gitWorking: panel.state.working,
       }).map((spec): ActionMenuItem => {
         if (spec.kind === 'separator') return spec;
         const absolute = menuTarget.kind === 'root' ? menuTarget.rootPath : menuTarget.absolute;
+        const runGitAction = (kind: 'stage' | 'unstage' | 'discard') => {
+          const action = gitFileView?.actions.find((a) => a.kind === kind);
+          if (action) void panel.control.request(action);
+        };
         const handlers: Record<TreeMenuActionId, () => void> = {
           // 设为当前工作目录（多根切换活动 Workspace）
           setActiveWorkspace: () => {
@@ -589,12 +603,16 @@ function FileTree({
           attach: () => {
             if (attachment) onAttach(attachment);
           },
+          gitStage: () => runGitAction('stage'),
+          gitUnstage: () => runGitAction('unstage'),
+          gitDiscard: () => runGitAction('discard'),
         };
         return {
           id: spec.id,
           label: spec.label,
           icon: TREE_MENU_ICONS[spec.id],
           danger: spec.danger,
+          disabled: state.working || spec.disabled,
           onSelect: handlers[spec.id],
         };
       })
@@ -626,24 +644,18 @@ function FileTree({
           </div>
         </section>
       )}
-      {menu && (
-        <div className="du-ft-menu-portal" style={{ left: menu.left, top: menu.top }}>
+      {visibleMenu && (
+        <div className="du-ft-menu-portal" style={{ left: visibleMenu.left, top: visibleMenu.top }}>
           <ActionMenu
             open
             onClose={closeMenu}
             label={`${menuTargetLabel} 文件操作`}
             items={actionMenuItems}
             anchorRef={menuAnchorRef}
+            className="du-ft-menu"
           />
         </div>
       )}
-      <GitFileMenu
-        panel={panel}
-        git={git}
-        workspaceId={git.workspaceId}
-        path={menuMatchesPrimaryGit ? menuEntry.path : undefined}
-        close={closeMenu}
-      />
       {notice && (
         <Notice flat tone={state.notice?.tone === 'err' ? 'err' : state.notice?.tone === 'active' ? 'warn' : 'ok'}>
           {notice}
@@ -681,10 +693,8 @@ function FileTree({
         onKeyDown={(e) => {
           const target = e.target as HTMLElement | null;
           if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-            const focusedRow = rows.find(
-              (r): r is Extract<DecoratedRow, { kind: 'entry' | 'root' }> =>
-                r.kind !== 'note' && isRowFocused(state, r),
-            );
+            const domRowKey = target?.closest<HTMLElement>('[data-tree-row-key]')?.dataset.treeRowKey;
+            const focusedRow = resolveContextMenuRow(rows, state, domRowKey);
             if (focusedRow && !(focusedRow.kind === 'root' && !focusedRow.available)) {
               e.preventDefault();
               const anchor = rowBtnRefs.current.get(focusedRow.key) ?? target;
@@ -732,7 +742,8 @@ function FileTree({
             activeWorkspaceId={activeWorkspaceId}
             dragging={!!dragItems}
             isDropTarget={dropKey === row.key}
-            menuOpen={menu?.target.key === row.key}
+            menuOpen={visibleMenu?.target.key === row.key}
+            onCloseMenu={closeMenu}
             registerRowBtn={(el) => {
               if (el) rowBtnRefs.current.set(row.key, el);
               else rowBtnRefs.current.delete(row.key);
@@ -803,6 +814,7 @@ function TreeRow({
   dragging,
   isDropTarget,
   menuOpen,
+  onCloseMenu,
   registerRowBtn,
   onDragStartRow,
   onDragEndRow,
@@ -818,6 +830,7 @@ function TreeRow({
   dragging: boolean;
   isDropTarget: boolean;
   menuOpen: boolean;
+  onCloseMenu: () => void;
   registerRowBtn: (el: HTMLButtonElement | null) => void;
   onDragStartRow: (row: Extract<Row, { kind: 'entry' }>) => void;
   onDragEndRow: () => void;
@@ -843,6 +856,7 @@ function TreeRow({
     <div
       role="treeitem"
       tabIndex={-1}
+      data-tree-row-key={row.key}
       aria-selected={row.selected}
       aria-expanded={row.expanded}
       draggable={row.kind === 'entry'}
@@ -879,7 +893,10 @@ function TreeRow({
         type="button"
         style={{ paddingLeft: `${row.depth * 14 + 4}px` }}
         title={title}
-        onClick={(e) => void tree.clickRow(row, { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })}
+        onClick={(e) => {
+          onCloseMenu();
+          void tree.clickRow(row, { metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey });
+        }}
         onContextMenu={(event) => {
           if (row.kind === 'note') return;
           if (row.kind === 'root' && !row.available) return;
@@ -888,7 +905,7 @@ function TreeRow({
         }}
         className={cx(
           'du-tree-main',
-          row.kind === 'root' && 'font-semibold',
+          row.kind === 'root' && 'du-tree-root',
           row.selected && 'du-ft-row-sel',
           focused && 'ring-1 ring-line',
           TONE[row.tone],
@@ -916,7 +933,7 @@ function TreeRow({
           />
         )}
         {row.kind === 'root' && !row.available && row.unavailableLabel && (
-          <Tag tone="outline" className="text-err">
+          <Tag tone="outline" className="du-tag-err">
             {row.unavailableLabel}
           </Tag>
         )}
@@ -1612,9 +1629,13 @@ function ReplaceMatchList({
         >
           <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} />
           <span className="du-change-p">
-            {group.showWorkspace && <Tag tone="outline">{group.workspaceLabel}</Tag>}
+            {group.showWorkspace && (
+              <>
+                <Tag tone="outline">{group.workspaceLabel}</Tag>{' '}
+              </>
+            )}
+            {dir && <span className="du-change-dir">{dir}/</span>}
             <span className="du-change-name">{name}</span>
-            {dir && <span className="du-change-dir">{dir}</span>}
           </span>
           <span className="du-sres-n">{group.count}</span>
         </button>
@@ -1625,12 +1646,12 @@ function ReplaceMatchList({
       {(group.source === 'dirtyBuffer' || group.busy || group.readOnly) && (
         <div className="flex flex-wrap items-center gap-1 pl-7 pb-1">
           {group.source === 'dirtyBuffer' && (
-            <Tag tone="outline" className="text-active">
+            <Tag tone="outline" className="du-tag-active">
               未保存缓冲（单次 ⌘Z 撤销）
             </Tag>
           )}
           {group.busy && (
-            <Tag tone="outline" className="text-active">
+            <Tag tone="outline" className="du-tag-active">
               活跃执行写入中
             </Tag>
           )}
@@ -1696,9 +1717,13 @@ function MatchList({ group, editor }: { group: MatchGroup; editor: Editor }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="du-change du-sres-f">
         <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} />
         <span className="du-change-p">
-          {group.showWorkspace && <Tag tone="outline">{group.workspaceLabel}</Tag>}
+          {group.showWorkspace && (
+            <>
+              <Tag tone="outline">{group.workspaceLabel}</Tag>{' '}
+            </>
+          )}
+          {dir && <span className="du-change-dir">{dir}/</span>}
           <span className="du-change-name">{name}</span>
-          {dir && <span className="du-change-dir">{dir}</span>}
         </span>
         <span className="du-sres-n">{group.count}</span>
       </button>
@@ -1754,26 +1779,40 @@ export function QuickOpenDialog({
 }) {
   const focusTracker = useMemo(() => createQuickOpenFocusTracker<HTMLElement>(), []);
   const closeReasonRef = useRef<QuickOpenCloseReason>('reset');
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const prevShownRef = useRef(false);
 
   useLayoutEffect(() => {
-    if (state.shown && !prevShownRef.current) {
-      prevShownRef.current = true;
-      closeReasonRef.current = 'reset';
-      focusTracker.onOpen(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const el = dialogRef.current;
+    if (state.shown) {
+      if (!prevShownRef.current) {
+        prevShownRef.current = true;
+        closeReasonRef.current = 'reset';
+        focusTracker.onOpen(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      }
+      if (el && typeof el.showModal === 'function' && !el.open) {
+        el.showModal();
+      }
       const input = inputRef.current;
       if (input) {
         input.focus();
         const end = input.value.length;
         input.setSelectionRange(end, end);
       }
-    } else if (!state.shown && prevShownRef.current) {
+      return () => {
+        if (el && typeof el.close === 'function' && el.open) {
+          el.close();
+        }
+      };
+    }
+    if (prevShownRef.current) {
       prevShownRef.current = false;
       const reason = closeReasonRef.current;
       closeReasonRef.current = 'reset';
       focusTracker.onClose(reason);
     }
+    return undefined;
   }, [focusTracker, state.shown]);
 
   const cancel = useCallback(() => {
@@ -1792,6 +1831,7 @@ export function QuickOpenDialog({
       state={state}
       files={files}
       editor={editor}
+      dialogRef={dialogRef}
       inputRef={inputRef}
       currentProjectId={currentProjectId}
       commands={commands}
@@ -1811,6 +1851,7 @@ function QuickOpenBody({
   state,
   files,
   editor,
+  dialogRef,
   inputRef,
   currentProjectId,
   commands,
@@ -1824,6 +1865,7 @@ function QuickOpenBody({
   state: QuickOpenState;
   files: Files;
   editor: Editor;
+  dialogRef: RefObject<HTMLDialogElement | null>;
   inputRef: RefObject<HTMLInputElement | null>;
   currentProjectId?: string;
   commands?: WorkbenchCommandItem[];
@@ -1879,18 +1921,6 @@ function QuickOpenBody({
     if (!activeOptionId) return;
     optionNodesRef.current.get(activeOptionId)?.scrollIntoView({ block: 'nearest' });
   }, [activeOptionId]);
-
-  useEffect(() => {
-    const onWindowKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing || composingRef.current) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onWindowKeyDown);
-    return () => window.removeEventListener('keydown', onWindowKeyDown);
-  }, [onCancel]);
 
   const openFile = (path: string, workspaceId?: string) => {
     onCloseForExecute();
@@ -1953,21 +1983,6 @@ function QuickOpenBody({
     view.mode === 'command'
       ? `${matchedCommands.length} 条匹配命令（可用 ${matchedCommands.filter((c) => c.enabled).length} 条）· ${view.status}`
       : view.status;
-
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useLayoutEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    if (typeof el.showModal === 'function' && !el.open) {
-      el.showModal();
-    }
-    return () => {
-      if (typeof el.close === 'function' && el.open) {
-        el.close();
-      }
-    };
-  }, []);
 
   const modePrefix = view.mode === 'command' ? '>' : view.mode === 'project' ? '#' : '';
 
@@ -2118,7 +2133,7 @@ function QuickOpenBody({
                       {project.current && <Tag tone="brand">当前</Tag>}
                       {project.branch && <Tag mono>{project.branch}</Tag>}
                       {project.badge && (
-                        <Tag tone="outline" className="text-err">
+                        <Tag tone="outline" className="du-tag-err">
                           {project.badge.label}
                         </Tag>
                       )}

@@ -25,6 +25,7 @@ import {
   screenCaption,
   serviceStatus,
   shouldExpandTerminalDetails,
+  nextTerminalDetailsOpen,
   shownTerminal,
   startRequest,
   terminalControls,
@@ -1316,4 +1317,27 @@ test('票 182: terminalSidebarRow and shouldExpandTerminalDetails project single
   assert.equal(terminalSidebarRow(runningPlain).metaFailed, false);
   const stoppingTerm = terminal({ stopReason: '用户停止' });
   assert.equal(terminalSidebarRow(stoppingTerm).indicatorLabel, '正在停止');
+});
+
+test('票 182 R1: nextTerminalDetailsOpen auto-expands on false->true transition while preserving manual collapse', () => {
+  assert.equal(nextTerminalDetailsOpen(false, false, true), true, 'false->true edge forces details open');
+  assert.equal(nextTerminalDetailsOpen(true, false, true), true, 'already open stays open on false->true');
+  assert.equal(
+    nextTerminalDetailsOpen(false, true, true),
+    false,
+    'manual collapse is preserved while autoExpand stays true',
+  );
+  assert.equal(nextTerminalDetailsOpen(true, true, true), true, 'stays open while autoExpand stays true');
+  assert.equal(nextTerminalDetailsOpen(false, false, false), false, 'stays closed when autoExpand stays false');
+  assert.equal(
+    nextTerminalDetailsOpen(true, false, false),
+    true,
+    'manual open is preserved when autoExpand stays false',
+  );
+  assert.equal(nextTerminalDetailsOpen(true, true, false), true, 'open stays open when autoExpand drops true->false');
+  assert.equal(
+    nextTerminalDetailsOpen(false, true, false),
+    false,
+    'closed stays closed when autoExpand drops true->false',
+  );
 });

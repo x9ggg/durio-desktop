@@ -630,6 +630,15 @@ export function shouldExpandTerminalDetails(view: TerminalView): boolean {
   return instance.state.state === 'startFailed' || instance.state.state === 'lost';
 }
 
+/** 运行期详情条展开状态转移：自动展开条件发生 false -> true 跃迁时强制展开，其余情况保留用户当前展开/收起选择。 */
+export function nextTerminalDetailsOpen(
+  currentOpen: boolean,
+  prevAutoExpand: boolean,
+  nextAutoExpand: boolean,
+): boolean {
+  return !prevAutoExpand && nextAutoExpand ? true : currentOpen;
+}
+
 /** 终端视图接到的宿主与 xterm 接口（组件只负责创建 xterm 并交出这些）。 */
 export type ScreenDeps = {
   write: (bytes: Uint8Array) => void;
