@@ -41,6 +41,7 @@ import { ChatComposer } from './ChatComposer.tsx';
 import './chat.css';
 import {
   computeStreamBottomClearance,
+  nextAttemptedKeyOnCleanup,
   projectChatTurns,
   projectFloatingRunBar,
   projectTurnTools,
@@ -147,6 +148,8 @@ function ChatToolStepRow({
   useEffect(() => {
     if (step.cleared) {
       lastAttemptedKeyRef.current = null;
+      loadingRef.current = false;
+      setLoading(false);
       return;
     }
     if (
@@ -161,11 +164,13 @@ function ChatToolStepRow({
       return;
     }
     let cancelled = false;
+    let settled = false;
     lastAttemptedKeyRef.current = fetchKey;
     loadingRef.current = true;
     setLoading(true);
     loadRecordsRef.current(() =>
       invoke<ToolCallRecords>('tool_call_records', { toolCallId: step.id }).finally(() => {
+        settled = true;
         if (cancelled) return;
         loadingRef.current = false;
         setLoading(false);
@@ -174,6 +179,8 @@ function ChatToolStepRow({
     return () => {
       cancelled = true;
       loadingRef.current = false;
+      setLoading(false);
+      lastAttemptedKeyRef.current = nextAttemptedKeyOnCleanup(lastAttemptedKeyRef.current, fetchKey, settled);
     };
   }, [open, step.cleared, step.id, fetchKey, retrySeq]);
 

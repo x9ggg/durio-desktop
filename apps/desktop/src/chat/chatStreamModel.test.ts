@@ -18,6 +18,7 @@ import {
   findAutoConfirmQueueIds,
   formatRunBarCounts,
   groupChatToolSteps,
+  nextAttemptedKeyOnCleanup,
   projectChatTurns,
   projectComposerModelChip,
   projectFloatingRunBar,
@@ -1202,4 +1203,62 @@ test('T181-R1-006: FloatingRunBar, ChatComposer, ChatStreamView, ChatTurnControl
   for (const token of usedTokens) {
     assert.ok(definedTokens.has(token), `chat.css references undefined token ${token}`);
   }
+});
+
+test('T181-R2-001 & R2-002: unsettled cleanup resets attempted key/loading without looping settled fetches, and readonly chip hover beats base .du-chip', () => {
+  const keyA = toolRecordFetchKey('tc-1', null);
+  const keyB = toolRecordFetchKey('tc-1', 256);
+
+  // StrictMode Pass 1 cleanup / mid-flight collapse: unsettled request with matching key resets to null so Pass 2 / re-expand refetches.
+  const afterUnsettled = nextAttemptedKeyOnCleanup(keyA, keyA, false);
+  assert.equal(afterUnsettled, null);
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: keyA,
+      lastAttemptedKey: afterUnsettled,
+    }),
+    true,
+    'StrictMode Pass 2 or re-expand after mid-flight cancel must refetch',
+  );
+
+  // Unsettled cleanup for an older fetchKey must not clobber a newer key.
+  assert.equal(nextAttemptedKeyOnCleanup(keyB, keyA, false), keyB);
+  assert.equal(nextAttemptedKeyOnCleanup(null, keyA, false), null);
+
+  // Settled request (success or IPC error): cleanup preserves lastAttemptedKey so re-expanding does not auto-loop.
+  const afterSettled = nextAttemptedKeyOnCleanup(keyA, keyA, true);
+  assert.equal(afterSettled, keyA);
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: keyA,
+      lastAttemptedKey: afterSettled,
+    }),
+    false,
+    'settled request must remain recorded across cleanup to avoid retry loops',
+  );
+  assert.equal(nextAttemptedKeyOnCleanup(keyB, keyA, true), keyB);
+
+  // Source contracts for ChatStreamView loader cleanup & chat.css readonly hover specificity.
+  const streamSrc = readFileSync(new URL('./ChatStreamView.tsx', import.meta.url), 'utf8');
+  const chatCss = readFileSync(new URL('./chat.css', import.meta.url), 'utf8');
+
+  assert.match(streamSrc, /let settled = false/);
+  assert.match(streamSrc, /settled = true/);
+  assert.match(streamSrc, /nextAttemptedKeyOnCleanup\(lastAttemptedKeyRef\.current,\s*fetchKey,\s*settled\)/);
+  assert.match(
+    streamSrc,
+    /return \(\) => \{\s*cancelled = true;\s*loadingRef\.current = false;\s*setLoading\(false\);\s*lastAttemptedKeyRef\.current = nextAttemptedKeyOnCleanup\(/,
+  );
+  assert.match(
+    streamSrc,
+    /if \(step\.cleared\) \{\s*lastAttemptedKeyRef\.current = null;\s*loadingRef\.current = false;\s*setLoading\(false\);\s*return;\s*\}/,
+  );
+
+  assert.match(chatCss, /\.du-chip\.du-chip-readonly:hover:not\(:disabled\)\s*\{/);
 });

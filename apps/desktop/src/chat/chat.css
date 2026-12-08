@@ -15,7 +15,7 @@
   cursor: default;
 }
 
-.du-chip.du-chip-readonly:hover {
+.du-chip.du-chip-readonly:hover:not(:disabled) {
   background: transparent;
   color: var(--fg-body);
 }

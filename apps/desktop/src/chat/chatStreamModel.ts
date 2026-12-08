@@ -638,6 +638,15 @@ export function shouldFetchToolRecord(input: {
   return input.lastAttemptedKey !== input.fetchKey;
 }
 
+export function nextAttemptedKeyOnCleanup(
+  lastAttemptedKey: string | null,
+  activeFetchKey: string,
+  settled: boolean,
+): string | null {
+  if (!settled && lastAttemptedKey === activeFetchKey) return null;
+  return lastAttemptedKey;
+}
+
 export function shouldRestoreRunBarFocus<TNode>(
   activeElement: TNode | null | undefined,
   popover: ContainsNodeLike<TNode> | null,
