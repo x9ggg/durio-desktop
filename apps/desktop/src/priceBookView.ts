@@ -67,6 +67,44 @@ function priceIdentity(serviceId: number | null): string {
   return serviceId === null ? '旧规则服务身份未绑定，不参与估算；请选择服务保存新规则' : `服务 #${serviceId}`;
 }
 
+export type PriceRuleTableRow = {
+  readonly version: string;
+  readonly service: string;
+  readonly modelProtocol: string;
+  readonly pricing: string;
+  readonly effectiveAt: string;
+  readonly note: string;
+};
+
+export type ExchangeRateTableRow = {
+  readonly version: string;
+  readonly pair: string;
+  readonly rate: string;
+  readonly effectiveAt: string;
+  readonly note: string;
+};
+
+export function priceBookRuleRows(book: PriceBook): PriceRuleTableRow[] {
+  return book.rules.map((r) => ({
+    version: `v${r.version}`,
+    service: `${r.modelService}（${priceIdentity(r.serviceId)}）`,
+    modelProtocol: `${r.modelId} · ${r.protocol}`,
+    pricing: `${r.inputPerMtok} / ${r.cachedInputPerMtok} / ${r.outputPerMtok} ${r.currency}`,
+    effectiveAt: iso(r.effectiveAt),
+    note: r.note || '用户配置',
+  }));
+}
+
+export function priceBookRateRows(book: PriceBook): ExchangeRateTableRow[] {
+  return book.rates.map((r) => ({
+    version: `v${r.version}`,
+    pair: `1 ${r.fromCurrency} → ${r.toCurrency}`,
+    rate: r.rate,
+    effectiveAt: iso(r.effectiveAt),
+    note: r.note || '—',
+  }));
+}
+
 export function answerNotice(answer: PriceBookAnswer): { ok: boolean; text: string } {
   return answer.kind === 'saved'
     ? { ok: true, text: '已记下新版本；旧版本保持不变' }
