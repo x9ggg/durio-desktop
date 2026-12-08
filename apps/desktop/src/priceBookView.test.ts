@@ -4,6 +4,8 @@ import type { PriceBook, SavedModelSettings } from '@durio/protocol';
 import {
   answerNotice,
   priceBookLines,
+  priceBookRateRows,
+  priceBookRuleRows,
   priceRuleRequest,
   rateRequest,
   RULE_FORM,
@@ -150,4 +152,61 @@ test('票 75: a form is sent only when it parses; the answer, the new book or th
     book: null,
   });
   assert.deepEqual(calls[1], ['save_exchange_rate', { rate: 'request' in rate && rate.request }]);
+});
+
+test('priceBookRuleRows and priceBookRateRows project table cells with fallbacks', () => {
+  assert.deepEqual(priceBookRuleRows({ rules: [], rates: [] }), []);
+  assert.deepEqual(priceBookRateRows({ rules: [], rates: [] }), []);
+
+  const book: PriceBook = {
+    rules: [
+      {
+        version: 2,
+        serviceId: 7,
+        modelService: 'OpenDesign',
+        modelId: 'gpt-5',
+        protocol: 'openai-responses',
+        currency: 'USD',
+        inputPerMtok: '2.5',
+        cachedInputPerMtok: '0.5',
+        outputPerMtok: '10',
+        effectiveAt: Date.parse('2026-11-06T10:00:00Z'),
+        savedAt: 1,
+        priceBookRevision: 1,
+        note: '',
+      },
+    ],
+    rates: [
+      {
+        version: 1,
+        fromCurrency: 'USD',
+        toCurrency: 'CNY',
+        rate: '7.2',
+        effectiveAt: Date.parse('2026-11-06T10:00:00Z'),
+        savedAt: 1,
+        priceBookRevision: 1,
+        note: '',
+      },
+    ],
+  };
+
+  assert.deepEqual(priceBookRuleRows(book), [
+    {
+      version: 'v2',
+      service: 'OpenDesign（服务 #7）',
+      modelProtocol: 'gpt-5 · openai-responses',
+      pricing: '2.5 / 0.5 / 10 USD',
+      effectiveAt: '2026-11-06T10:00:00.000Z',
+      note: '用户配置',
+    },
+  ]);
+  assert.deepEqual(priceBookRateRows(book), [
+    {
+      version: 'v1',
+      pair: '1 USD → CNY',
+      rate: '7.2',
+      effectiveAt: '2026-11-06T10:00:00.000Z',
+      note: '—',
+    },
+  ]);
 });

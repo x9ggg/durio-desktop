@@ -1,7 +1,7 @@
-// 全局「数据管理」面板（票 151／152；规格 150 §1–2、D2、D3）：提供「创建完整备份」「从完整备份恢复」
+// 全局「数据管理」面板（票 151／152／183；规格 150 §1–2、D2、D3）：提供「创建完整备份」「从完整备份恢复」
 // 与「核心库完整性核对」入口。判断、互斥状态与文案投影全部位于 dataManagementView.ts。
 import { invoke } from '@tauri-apps/api/core';
-import { Fragment, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import type {
   CoreStoreCorruption,
   FullBackupCreated,
@@ -16,9 +16,130 @@ import {
   initialDataManagementState,
   isDataManagementBusy,
   reduceDataManagement,
+  type BackupInspectionView,
 } from './dataManagementView.ts';
-import { Line as StatusRow } from './ToolchainPanel.tsx';
-import { Button, Notice } from './ui/index.ts';
+import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
+import {
+  Button,
+  Dialog,
+  KeyValueGrid,
+  Notice,
+  ResourceList,
+  StatusDot,
+  TONE_TO_DOT,
+  type ResourceItem,
+} from './ui/index.ts';
+
+const BACKUP_SCOPE_ENTRIES = [
+  ['包含', '核心库一致快照、全部当前引用对象（Blob）与 SHA-256 校验清单'],
+  [
+    '不包含',
+    '登录钥匙串凭证、Provider 私有状态（providers.noindex/）、索引（index.noindex/）、临时副本（copies/）、账本（ledger/）、旧备份（backups/）、移旁副本（replaced/）、日志（logs/）、作业（jobs/）与 Workspace 源码',
+  ],
+] as const;
+
+export type BackupInspectionDialogProps = {
+  readonly view: BackupInspectionView | undefined;
+  readonly busy: boolean;
+  readonly confirmDisabled?: boolean;
+  readonly confirmingLabel?: string;
+  readonly confirmLabel?: string;
+  readonly onConfirm: () => void;
+  readonly onClose: () => void;
+};
+
+/** 完整备份恢复校验与二次确认弹窗（DataManagementPanel 与 StartupRecoveryPanel 共用）。 */
+export function BackupInspectionDialog({
+  view,
+  busy,
+  confirmDisabled = false,
+  confirmingLabel = '正在恢复并重启…',
+  confirmLabel = '确认恢复并重启',
+  onConfirm,
+  onClose,
+}: BackupInspectionDialogProps) {
+  const credentialItems: ResourceItem[] = view
+    ? view.credentials.map((cred) => ({
+        id: cred.credentialName,
+        icon: 'key',
+        title: `${cred.label}（${cred.serviceStateLabel}）`,
+        tags: [{ label: cred.missing ? '需补录' : '可用', tone: cred.missing ? 'brand' : 'outline' }],
+        description: cred.statusText,
+      }))
+    : [];
+
+  return (
+    <Dialog
+      open={Boolean(view)}
+      role="alertdialog"
+      title={view?.title ?? '完整备份校验'}
+      maxWidth={580}
+      className="max-h-[85vh] overflow-y-auto"
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      footer={
+        <>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
+            {view?.canConfirm ? '取消' : '关闭'}
+          </Button>
+          {view?.canConfirm && (
+            <Button variant="primary" size="sm" disabled={busy || confirmDisabled} onClick={onConfirm}>
+              {busy ? confirmingLabel : confirmLabel}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {view && (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start gap-2 text-sm">
+            <StatusDot
+              state={TONE_TO_DOT[view.tone]}
+              label={view.title}
+              className="shrink-0 font-medium text-primary"
+            />
+            <span className="text-muted">{view.summary}</span>
+          </div>
+
+          <KeyValueGrid entries={view.facts} />
+
+          {credentialItems.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs font-medium text-primary">本机钥匙串凭证引用核查</p>
+              <div className="du-sset-card">
+                <ResourceList dense items={credentialItems} />
+              </div>
+            </div>
+          )}
+
+          {view.missingBlobs.length > 0 && (
+            <Notice
+              tone="warn"
+              title={`备份清单记录了 ${view.missingBlobs.length} 份缺失或损坏对象（恢复后保持缺失，不伪装完整）`}
+            >
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
+                {view.missingBlobs.map((gap) => (
+                  <li key={gap.id} className="break-all">
+                    {gap.id} · {gap.reason}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          )}
+
+          {view.confirmLines.length > 0 && (
+            <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
+              {view.confirmLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Dialog>
+  );
+}
 
 export type DataManagementPanelProps = {
   /** 运行中已触发损坏停写保护态时由上层传入，锁定主界面备份／恢复入口并引导走顶部重启横幅（D2）。 */
@@ -116,22 +237,12 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
   }
 
   return (
-    <section
-      ref={panelRef}
-      id="data-management-panel"
-      aria-label="数据管理"
-      tabIndex={-1}
-      className="rounded-xl border border-line bg-raised p-5 outline-none focus:ring-2 focus:ring-brand/40"
-    >
-      <h2 className="mb-3 text-[15px] font-semibold text-primary">数据管理</h2>
-
-      <div className="flex flex-col gap-3">
-        <p className="text-xs text-muted">
-          完整备份包含核心库一致快照、全部当前引用对象（Blob）与 SHA-256 校验清单；绝不含登录钥匙串凭证、
-          providers.noindex/、index.noindex/、copies/、ledger/、backups/、replaced/、logs/ 与 jobs/。
-        </p>
-
-        <div className="flex flex-wrap items-center gap-2.5">
+    <>
+      <SettingsSection title="完整备份与恢复" sectionRef={panelRef} id="data-management-panel" ariaLabel="数据管理">
+        <SettingRow
+          title="创建与恢复完整备份"
+          description="创建含 SHA-256 校验清单的一致快照，或检验并从既有完整备份恢复（移旁保留原库并按账本重放撤权与清除）。"
+        >
           <Button
             variant="primary"
             size="sm"
@@ -149,39 +260,46 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
           >
             {state.inspectingBackup ? '正在检验备份…' : '从完整备份恢复…'}
           </Button>
+        </SettingRow>
+
+        <div className="du-sset-body">
+          <KeyValueGrid sans entries={BACKUP_SCOPE_ENTRIES} />
         </div>
 
         {haltedByCorruption && (
-          <Notice tone="err">
-            核心库已进入损坏停写保护态，当前已禁用备份与内嵌恢复；请点击页面顶部横幅「重启并进入恢复页面」。
-          </Notice>
+          <div className="du-sset-body">
+            <Notice tone="err">
+              核心库已进入损坏停写保护态，当前已禁用备份与内嵌恢复；请点击页面顶部横幅「重启并进入恢复页面」。
+            </Notice>
+          </div>
         )}
 
-        {state.backupNotice && <StatusRow {...state.backupNotice} />}
+        {state.backupNotice && (
+          <div className="du-sset-body">
+            <Notice
+              tone={state.backupNotice.tone === 'ok' ? 'ok' : state.backupNotice.tone === 'err' ? 'err' : 'warn'}
+              title={state.backupNotice.label}
+            >
+              {state.backupNotice.detail}
+            </Notice>
+          </div>
+        )}
 
         {createdView && (
-          <div className="flex flex-col gap-2 rounded-md bg-subtle p-3 text-xs">
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-muted">
-              {createdView.facts.map(([term, value]) => (
-                <Fragment key={term}>
-                  <dt>{term}</dt>
-                  <dd className="break-all text-primary">{value}</dd>
-                </Fragment>
-              ))}
-            </dl>
+          <div className="du-sset-body flex flex-col gap-3">
+            <KeyValueGrid entries={createdView.facts} />
             {createdView.missingWarning && (
-              <div className="rounded border border-line bg-raised p-2 text-active">
-                <p className="font-medium">{createdView.missingWarning}</p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono">
+              <Notice tone="warn" title={createdView.missingWarning}>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
                   {createdView.missingBlobs.map((gap) => (
                     <li key={gap.id} className="break-all">
                       {gap.id} · {gap.reason}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Notice>
             )}
-            <details className="text-muted">
+            <details className="text-xs text-muted">
               <summary className="cursor-pointer">明确排除项（共 {createdView.excluded.length} 项）</summary>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {createdView.excluded.map((item) => (
@@ -192,128 +310,90 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
           </div>
         )}
 
-        {state.restoreNotice && <StatusRow {...state.restoreNotice} />}
+        {state.restoreNotice && (
+          <div className="du-sset-body">
+            <Notice
+              tone={state.restoreNotice.tone === 'ok' ? 'ok' : state.restoreNotice.tone === 'err' ? 'err' : 'warn'}
+              title={state.restoreNotice.label}
+            >
+              {state.restoreNotice.detail}
+            </Notice>
+          </div>
+        )}
 
         {state.restoreMissingWarning && state.restoreMissingBlobs.length > 0 && (
-          <div className="rounded border border-line bg-subtle p-3 text-xs text-active">
-            <p className="font-medium">{state.restoreMissingWarning}</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono">
-              {state.restoreMissingBlobs.map((gap) => (
-                <li key={gap.id} className="break-all">
-                  {gap.id} · {gap.reason}
-                </li>
-              ))}
-            </ul>
+          <div className="du-sset-body">
+            <Notice tone="warn" title={state.restoreMissingWarning}>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
+                {state.restoreMissingBlobs.map((gap) => (
+                  <li key={gap.id} className="break-all">
+                    {gap.id} · {gap.reason}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
           </div>
         )}
 
         {state.restoreBlockers.length > 0 && (
-          <ul className="rounded-md border border-line bg-subtle p-3 text-xs text-err">
-            {state.restoreBlockers.map((blocker) => (
-              <li key={blocker.key} className="break-all">
-                {blocker.summaryLine}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {inspectionView && (
-          <div
-            role="alertdialog"
-            aria-label={inspectionView.title}
-            className="mt-1 flex flex-col gap-3 rounded-md border border-line bg-subtle p-4 text-sm"
-          >
-            <StatusRow tone={inspectionView.tone} label={inspectionView.title} detail={inspectionView.summary} />
-
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
-              {inspectionView.facts.map(([term, value]) => (
-                <Fragment key={term}>
-                  <dt>{term}</dt>
-                  <dd className="break-all text-primary">{value}</dd>
-                </Fragment>
-              ))}
-            </dl>
-
-            {inspectionView.credentials.length > 0 && (
-              <div className="flex flex-col gap-1 rounded border border-line bg-raised p-3 text-xs">
-                <p className="font-medium text-primary">本机钥匙串凭证引用核查</p>
-                <ul className="flex flex-col gap-1">
-                  {inspectionView.credentials.map((cred) => (
-                    <li key={cred.credentialName} className={cred.missing ? 'text-active' : 'text-muted'}>
-                      {cred.label}（{cred.serviceStateLabel}）· {cred.statusText}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {inspectionView.missingBlobs.length > 0 && (
-              <div className="flex flex-col gap-1 rounded border border-line bg-raised p-3 text-xs text-active">
-                <p className="font-medium">
-                  备份清单记录了 {inspectionView.missingBlobs.length} 份缺失或损坏对象（恢复后保持缺失，不伪装完整）
-                </p>
-                <ul className="list-disc space-y-0.5 pl-4 font-mono">
-                  {inspectionView.missingBlobs.map((gap) => (
-                    <li key={gap.id} className="break-all">
-                      {gap.id} · {gap.reason}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {inspectionView.confirmLines.length > 0 && (
-              <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
-                {inspectionView.confirmLines.map((line) => (
-                  <li key={line}>{line}</li>
+          <div className="du-sset-body">
+            <Notice tone="err" title="当前存在活跃阻塞项，无法恢复">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                {state.restoreBlockers.map((blocker) => (
+                  <li key={blocker.key} className="break-all">
+                    {blocker.summaryLine}
+                  </li>
                 ))}
               </ul>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              {inspectionView.canConfirm && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={busy || haltedByCorruption}
-                  onClick={() => void handleConfirmRestore()}
-                >
-                  {state.restoringBackup ? '正在恢复并重启…' : '确认恢复并重启'}
-                </Button>
-              )}
-              <Button size="sm" disabled={busy} onClick={() => dispatch({ type: 'closeInspection' })}>
-                {inspectionView.canConfirm ? '取消' : '关闭'}
-              </Button>
-            </div>
+            </Notice>
           </div>
         )}
-      </div>
+      </SettingsSection>
 
-      <div className="mt-4 border-t border-line pt-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-medium text-primary">核心库完整性核对</h3>
-              <p className="mt-0.5 text-xs text-muted">
-                以只读连接执行 PRAGMA quick_check 核对核心库结构；若发现损坏会立即停写并引导重启进入恢复页面。
-              </p>
-            </div>
-            <Button size="sm" icon="shield" disabled={busy} onClick={() => void handleCheckIntegrity()}>
-              {state.checkingIntegrity ? '正在核对完整性…' : '核对核心库完整性'}
-            </Button>
+      <SettingsSection title="核心库完整性核对">
+        <SettingRow
+          title="只读完整性检查"
+          description="以只读连接执行 PRAGMA quick_check 核对核心库结构；若发现损坏会立即停写并引导重启进入恢复页面。"
+        >
+          <Button size="sm" icon="shield" disabled={busy} onClick={() => void handleCheckIntegrity()}>
+            {state.checkingIntegrity ? '正在核对完整性…' : '核对核心库完整性'}
+          </Button>
+        </SettingRow>
+
+        {state.integrityNotice && (
+          <div className="du-sset-body">
+            <Notice
+              tone={state.integrityNotice.tone === 'ok' ? 'ok' : state.integrityNotice.tone === 'err' ? 'err' : 'warn'}
+              title={state.integrityNotice.label}
+            >
+              {state.integrityNotice.detail}
+            </Notice>
           </div>
-          {state.integrityNotice && <StatusRow {...state.integrityNotice} />}
-          {integrityView && integrityView.findings.length > 0 && (
-            <ul className="list-disc space-y-0.5 rounded-md border border-err bg-subtle p-3 pl-7 font-mono text-xs text-err">
-              {integrityView.findings.map((finding) => (
-                <li key={finding} className="break-all">
-                  {finding}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </section>
+        )}
+
+        {integrityView && integrityView.findings.length > 0 && (
+          <div className="du-sset-body">
+            <Notice tone="err" title="检测到核心库结构问题">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono text-xs">
+                {integrityView.findings.map((finding) => (
+                  <li key={finding} className="break-all">
+                    {finding}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          </div>
+        )}
+      </SettingsSection>
+
+      <BackupInspectionDialog
+        view={inspectionView}
+        busy={busy}
+        confirmDisabled={haltedByCorruption}
+        confirmingLabel={state.restoringBackup ? '正在恢复并重启…' : '正在处理…'}
+        onConfirm={() => void handleConfirmRestore()}
+        onClose={() => dispatch({ type: 'closeInspection' })}
+      />
+    </>
   );
 }

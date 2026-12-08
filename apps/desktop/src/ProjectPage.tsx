@@ -53,18 +53,25 @@ import {
   watchStatusesFromProjectWatch,
 } from './projectIdentificationView.ts';
 import './settings/settings.css';
+import { SettingRow } from './settings/SettingsSection.tsx';
 import {
   Button,
+  Dialog,
   EmptyState,
   Icon,
+  KeyValueGrid,
   Notice,
+  ResourceList,
+  Select,
   StatusDot,
   Switch,
   TONE_TO_DOT,
   Tag,
   TextField,
   type IconName,
+  type KeyValueEntry,
   type NoticeTone,
+  type ResourceItem,
 } from './ui/index.ts';
 import {
   describeInstructionsToggle,
@@ -448,49 +455,36 @@ export function ProjectPage({
       {renameNotice && <Notice tone={TONE_TO_NOTICE[renameNotice.tone]}>{renameNotice.text}</Notice>}
 
       {/* 项目识别摘要 */}
-      <section aria-label="项目识别摘要" className="du-sset-card p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-primary">项目识别</h2>
-          {view.identifiedAtText && <span className="text-xs text-muted">最近识别：{view.identifiedAtText}</span>}
-        </div>
-        <p className="mt-1 text-xs text-muted">{view.readOnlyNote}</p>
-        <div className="mt-3">
+      <section aria-label="项目识别摘要" className="du-sset-card">
+        <SettingRow title="项目识别" description={view.readOnlyNote}>
+          {view.identifiedAtText && <Tag tone="outline">最近识别：{view.identifiedAtText}</Tag>}
+        </SettingRow>
+        <div className="du-sset-body flex flex-col gap-3">
           <Notice tone="info">{view.packageManagerNote}</Notice>
+          {loadError && <Notice tone="err">{loadError}</Notice>}
+          {view.emptyMessage && <p className="text-sm text-muted">{view.emptyMessage}</p>}
         </div>
-        <p role="alert" className="mt-2 text-xs break-all text-err empty:hidden">
-          {loadError}
-        </p>
-        {view.emptyMessage && <p className="mt-3 text-sm text-muted">{view.emptyMessage}</p>}
-        <div className="mt-3 flex flex-col gap-4">
-          {view.workspaces.map((ws) => (
-            <WorkspaceIdentificationCard key={ws.workspaceId} workspace={ws} />
-          ))}
-        </div>
+        {view.workspaces.map((ws) => (
+          <WorkspaceIdentificationCard key={ws.workspaceId} workspace={ws} />
+        ))}
       </section>
 
       {/* 验证命令分节入口（票 167 收敛双 VerificationPanel：唯一实例位于工作台右侧栏） */}
-      <section aria-label="验证命令" data-section="verification" className="du-sset-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-semibold text-primary">验证命令</h2>
-            <p className="mt-1 text-xs text-muted">
-              与工作台右侧栏唯一 Verification 面板共用同一份发现与调整结果，包管理器判断同源，避免重复监听与作用域漂移。
-            </p>
-          </div>
+      <section aria-label="验证命令" data-section="verification" className="du-sset-card">
+        <SettingRow
+          title="验证命令"
+          description="与工作台右侧栏唯一 Verification 面板共用同一份发现与调整结果，包管理器判断同源；点击直接切回工作台并展开右侧栏「验证」标签页。"
+        >
           {onOpenVerification && (
             <Button variant="primary" size="sm" icon="check" onClick={onOpenVerification}>
               打开 Verification 面板
             </Button>
           )}
-        </div>
-        <p className="mt-3 rounded-md bg-subtle px-3 py-2 text-xs text-muted">
-          点击「打开 Verification
-          面板」将直接切回工作台并展开右侧栏「验证」标签页，查看与调整当前任务的验证计划、命令及证据。
-        </p>
+        </SettingRow>
       </section>
 
       {/* 说明文件与规则管理分节（票 155）：全局指令直达、Workspace 总开关、根说明文件优先级与按文件启停、按需说明文件及票 156 规则子区 */}
-      <section aria-label="说明文件与规则" data-section="instructions" className="du-sset-card p-5">
+      <section aria-label="说明文件与规则" data-section="instructions" className="du-sset-card">
         <ProjectInstructionsSection
           key={project.project.id}
           project={project}
@@ -501,12 +495,12 @@ export function ProjectPage({
       </section>
 
       {/* 工作目录分节（票 145、148、149）：添加／重复归属切换／重定位（Q3）／说明文件开关／移除（Q6） */}
-      <section aria-label="工作目录" data-section="workspaces" className="du-sset-card p-5">
+      <section aria-label="工作目录" data-section="workspaces" className="du-sset-card">
         {workspacesSection ? (
-          <>
+          <div className="du-sset-body">
             <h2 className="text-[15px] font-semibold text-primary">工作目录</h2>
             {workspacesSection}
-          </>
+          </div>
         ) : (
           <ProjectWorkspacesSection
             key={project.project.id}
@@ -524,12 +518,12 @@ export function ProjectPage({
       </section>
 
       {/* 危险区分节（票 149、Q4／Q6）：存储占用分解与彻底清除项目应用内数据 */}
-      <section aria-label="危险区" data-section="danger-zone" className="du-sset-card p-5">
+      <section aria-label="危险区" data-section="danger-zone" className="flex flex-col gap-4">
         {dangerZoneSection ? (
-          <>
+          <div className="du-sset-card du-sset-card-danger p-5">
             <h2 className="text-[15px] font-semibold text-primary">危险区</h2>
             {dangerZoneSection}
-          </>
+          </div>
         ) : (
           <ProjectDangerZoneSection
             key={project.project.id}
@@ -776,165 +770,299 @@ function ProjectWorkspacesSection({
     }
   };
 
-  return (
-    <div ref={sectionRef} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-[15px] font-semibold text-primary">工作目录</h3>
-          <p className="mt-0.5 text-xs text-muted">
-            管理本项目下的全部活动工作目录；移除工作目录会保留历史记录且绝不触碰磁盘文件。
-          </p>
+  const workspaceItems: ResourceItem[] = state.workspaces.map((item) => {
+    const row = describeProjectWorkspace(item);
+    const available = item.directory.state === 'available';
+    const gitEntry = gitByWorkspace[row.id];
+    const gitSummary = describeWorkspaceGitSummary(available, gitEntry?.status, gitEntry?.error);
+    const watchBadge = describeWorkspaceWatchState(available, watchStatusesByWorkspace[row.id]);
+    const instructions = describeInstructionsToggle(row.instructionsDisabled);
+    const selectingThis = state.busy === 'selectingWorkspace' && state.selectingWorkspaceId === row.id;
+    const togglingThis = state.busy === 'togglingInstructions' && state.togglingWorkspaceId === row.id;
+
+    const tags = [
+      ...(row.active ? [{ label: '当前选定', tone: 'brand' as const }] : []),
+      { label: row.status.label, tone: 'outline' as const },
+      ...(row.relocationBadge ? [{ label: row.relocationBadge.label, tone: 'outline' as const }] : []),
+    ];
+
+    return {
+      id: row.id,
+      icon: 'folder',
+      title: (
+        <span className="inline-flex items-center gap-1.5">
+          <StatusDot state={TONE_TO_DOT[row.status.tone]} label={row.status.label} showLabel={false} />
+          <span>{row.name}</span>
+        </span>
+      ),
+      tags,
+      description: (
+        <div className="flex flex-col gap-1">
+          <span className="font-mono break-all text-muted">{row.rootPath}</span>
+          {row.status.detail && <span>{row.status.detail}</span>}
+          {row.relocationBadge && <span>{row.relocationBadge.detail}</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" size="sm" icon="plus" disabled={busyAny} onClick={() => void handleAddWorkspace()}>
-            {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
-          </Button>
-          {onCloneRepository && (
-            <Button size="sm" icon="copy" disabled={busyAny} onClick={onCloneRepository}>
-              克隆仓库…
+      ),
+      meta: (
+        <div className="mt-1.5 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name={workspaceGitIcon(gitEntry?.status)} size={13} className="shrink-0 text-muted" />
+              <span className="text-muted">Git：</span>
+              <span className="font-mono text-primary">{gitSummary}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <StatusDot state={TONE_TO_DOT[watchBadge.tone]} label={`文件监听：${watchBadge.label}`} />
+              {(watchBadge.tone === 'err' || watchBadge.tone === 'active') && (
+                <span className="text-muted">· {watchBadge.detail}</span>
+              )}
+            </span>
+          </div>
+          <div className="flex items-start gap-2.5 text-xs">
+            <Switch
+              id={`workspace-instructions-switch-${row.id}`}
+              label={`${row.name} ${instructions.label}`}
+              checked={instructions.enabled}
+              disabled={busyAny}
+              onChange={(enabled) => void handleToggleInstructions(row.id, enabled)}
+              className="mt-0.5"
+            />
+            <label htmlFor={`workspace-instructions-switch-${row.id}`} className="flex cursor-pointer flex-col">
+              <span className="font-medium text-primary">
+                {instructions.label}
+                {togglingThis ? '（保存中…）' : ''}
+              </span>
+              <span className="text-muted">{instructions.detail}</span>
+            </label>
+          </div>
+        </div>
+      ),
+      control: (
+        <>
+          {!row.active && (
+            <Button size="sm" disabled={busyAny} onClick={() => void handleSelectWorkspace(row.id, row.name)}>
+              {selectingThis ? '切换中…' : '设为当前目录'}
             </Button>
           )}
-          <Button size="sm" icon="refresh" disabled={loading} onClick={() => void refreshWorkspaces()}>
-            刷新列表
+          {row.canRelocate && (
+            <Button size="sm" disabled={busyAny} onClick={() => void handleRelocatePreview(row.id)}>
+              重新定位…
+            </Button>
+          )}
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={busyAny}
+            onClick={() => dispatch({ type: 'openRemoveConfirm', workspace: item })}
+          >
+            移除…
           </Button>
-        </div>
-      </div>
+        </>
+      ),
+    };
+  });
 
-      {listError && (
-        <p role="alert" className="text-xs break-all text-err">
-          {listError}
-        </p>
-      )}
-      {state.notice && (
-        <p role="status" className={`text-xs break-all ${TONE_TEXT[state.notice.tone]}`}>
-          {state.notice.text}
-        </p>
-      )}
-      {state.removeWarnings && state.removeWarnings.length > 0 && (
-        <div role="status" className="rounded-md border border-line bg-subtle px-3 py-2 text-xs text-active">
-          <p className="font-medium">移除后目录清理提示</p>
-          <ul className="mt-1 list-disc pl-4">
-            {state.removeWarnings.map((warning) => (
-              <li key={warning} className="break-all">
-                {warning}
-              </li>
-            ))}
-          </ul>
+  return (
+    <div ref={sectionRef}>
+      <SettingRow
+        title="工作目录"
+        description="管理本项目下的全部活动工作目录；移除工作目录会保留历史记录且绝不触碰磁盘文件。"
+      >
+        <Button variant="primary" size="sm" icon="plus" disabled={busyAny} onClick={() => void handleAddWorkspace()}>
+          {state.busy === 'adding' ? '正在选择目录…' : '添加工作目录'}
+        </Button>
+        {onCloneRepository && (
+          <Button size="sm" icon="copy" disabled={busyAny} onClick={onCloneRepository}>
+            克隆仓库…
+          </Button>
+        )}
+        <Button size="sm" icon="refresh" disabled={loading} onClick={() => void refreshWorkspaces()}>
+          刷新列表
+        </Button>
+      </SettingRow>
+
+      {(listError ||
+        state.notice ||
+        (state.removeWarnings && state.removeWarnings.length > 0) ||
+        state.duplicateOwner) && (
+        <div className="du-sset-body flex flex-col gap-3">
+          {listError && <Notice tone="err">{listError}</Notice>}
+          {state.notice && <Notice tone={TONE_TO_NOTICE[state.notice.tone]}>{state.notice.text}</Notice>}
+          {state.removeWarnings && state.removeWarnings.length > 0 && (
+            <Notice tone="warn" title="移除后目录清理提示">
+              <ul className="mt-1 list-disc pl-4 text-xs">
+                {state.removeWarnings.map((warning) => (
+                  <li key={warning} className="break-all">
+                    {warning}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          )}
+          {state.duplicateOwner && (
+            <Notice
+              tone="warn"
+              title={state.duplicateOwner.title}
+              actions={
+                <div className="flex flex-wrap gap-2">
+                  {state.duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        const id = state.duplicateOwner?.ownerProjectId;
+                        dispatch({ type: 'dismissDuplicateOwner' });
+                        if (id) void onSwitchProject(id);
+                      }}
+                    >
+                      {state.duplicateOwner.actionLabel}
+                    </Button>
+                  )}
+                  {state.duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        const id = state.duplicateOwner?.ownerProjectId;
+                        dispatch({ type: 'dismissDuplicateOwner' });
+                        if (id) void onUnarchiveProject(id);
+                      }}
+                    >
+                      {state.duplicateOwner.actionLabel}
+                    </Button>
+                  )}
+                  <Button size="sm" onClick={() => dispatch({ type: 'dismissDuplicateOwner' })}>
+                    关闭提示
+                  </Button>
+                </div>
+              }
+            >
+              {state.duplicateOwner.description}
+            </Notice>
+          )}
         </div>
       )}
 
-      {/* 目录已归属其他项目的披露卡片（票 145） */}
-      {state.duplicateOwner && (
-        <div role="alert" className="rounded-lg border border-line bg-subtle p-3 text-xs">
-          <p className="font-medium text-primary">{state.duplicateOwner.title}</p>
-          <p className="mt-1 text-body">{state.duplicateOwner.description}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {state.duplicateOwner.actionKind === 'switchProject' && onSwitchProject && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  const id = state.duplicateOwner?.ownerProjectId;
-                  dispatch({ type: 'dismissDuplicateOwner' });
-                  if (id) void onSwitchProject(id);
-                }}
-              >
-                {state.duplicateOwner.actionLabel}
-              </Button>
-            )}
-            {state.duplicateOwner.actionKind === 'unarchiveAndSwitch' && onUnarchiveProject && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  const id = state.duplicateOwner?.ownerProjectId;
-                  dispatch({ type: 'dismissDuplicateOwner' });
-                  if (id) void onUnarchiveProject(id);
-                }}
-              >
-                {state.duplicateOwner.actionLabel}
-              </Button>
-            )}
-            <Button size="sm" onClick={() => dispatch({ type: 'dismissDuplicateOwner' })}>
-              关闭提示
-            </Button>
-          </div>
+      {loading && state.workspaces.length === 0 ? (
+        <div className="du-sset-body">
+          <p className="text-xs text-muted">正在读取项目工作目录…</p>
         </div>
-      )}
-
-      {/* 活跃执行拒绝移除对话框（票 149、Q6） */}
-      {state.removeBlockers && (
-        <div
-          role="alertdialog"
-          aria-label={`无法移除工作目录「${state.removeBlockers.workspaceName}」`}
-          className="rounded-lg border border-err/50 bg-subtle p-4 text-xs"
-        >
-          <p className="font-medium text-err">
-            无法移除工作目录「{state.removeBlockers.workspaceName}」：存在 {state.removeBlockers.blockers.length}{' '}
-            项活跃执行资源
+      ) : state.workspaces.length === 0 ? (
+        <div className="du-sset-body">
+          <p className="text-xs text-muted">
+            当前项目尚未登记活动的工作目录。你可以点击「添加工作目录」重新加入文件夹。
           </p>
-          <p className="mt-1 text-muted">请先停止或收束以下资源后再重新尝试移除，当前未做任何修改：</p>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-primary">
-            {state.removeBlockers.blockers.map((blocker) => (
-              <li key={blocker.key} className="break-all">
-                {blocker.summaryLine}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3">
-            <Button size="sm" onClick={() => dispatch({ type: 'dismissRemoveBlockers' })}>
-              知道了
-            </Button>
-          </div>
         </div>
+      ) : (
+        <ResourceList items={workspaceItems} />
       )}
 
-      {/* 重新定位确认对话框（票 145、Q3） */}
-      {state.relocateDialog && (
-        <div
-          role="dialog"
-          aria-label={`确认重新定位工作目录「${state.relocateDialog.workspaceName}」`}
-          className="rounded-lg border border-line bg-base p-4 text-xs"
-        >
-          <p className="font-medium text-primary">确认重新定位工作目录「{state.relocateDialog.workspaceName}」</p>
-          <dl className="mt-2 grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1">
-            <dt className="text-muted">原路径</dt>
-            <dd className="font-mono break-all text-body">{state.relocateDialog.oldPath}</dd>
-            <dt className="text-muted">新路径</dt>
-            <dd className="font-mono break-all text-primary">{state.relocateDialog.newPath}</dd>
-            <dt className="text-muted">目录身份</dt>
-            <dd className="font-medium text-primary">{state.relocateDialog.identityBadge}</dd>
-          </dl>
-          <p className="mt-2 text-muted">{state.relocateDialog.continuityNote}</p>
-          <p className="mt-1 text-body">{state.relocateDialog.restoreSemanticsNote}</p>
-          <div className="mt-3 flex gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={state.relocateDialog.confirming}
-              onClick={() => void handleRelocateConfirm()}
-            >
-              {state.relocateDialog.confirming ? '正在重新定位…' : state.relocateDialog.confirmLabel}
-            </Button>
-            <Button
-              size="sm"
-              disabled={state.relocateDialog.confirming}
-              onClick={() => dispatch({ type: 'cancelRelocateDialog' })}
-            >
-              {state.relocateDialog.cancelLabel}
-            </Button>
+      <Dialog
+        open={Boolean(state.removeBlockers)}
+        role="alertdialog"
+        title={state.removeBlockers ? `无法移除工作目录「${state.removeBlockers.workspaceName}」` : '无法移除工作目录'}
+        onClose={() => dispatch({ type: 'dismissRemoveBlockers' })}
+        footer={
+          <Button variant="primary" size="sm" onClick={() => dispatch({ type: 'dismissRemoveBlockers' })}>
+            知道了
+          </Button>
+        }
+      >
+        {state.removeBlockers && (
+          <div className="flex flex-col gap-3">
+            <Notice tone="err" title={`存在 ${state.removeBlockers.blockers.length} 项活跃执行资源`}>
+              请先停止或收束以下资源后再重新尝试移除，当前未做任何修改：
+            </Notice>
+            <ul className="list-disc space-y-1 pl-4 text-xs text-primary">
+              {state.removeBlockers.blockers.map((blocker) => (
+                <li key={blocker.key} className="break-all">
+                  {blocker.summaryLine}
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
 
-      {/* 移除工作目录确认对话框（票 149） */}
-      {state.removeDialog && (
-        <div
-          role="dialog"
-          aria-label={state.removeDialog.title}
-          className="rounded-lg border border-line bg-base p-4 text-xs"
-        >
-          <p className="font-medium text-primary">{state.removeDialog.title}</p>
-          <p className="mt-1 font-mono break-all text-muted">{state.removeDialog.rootPath}</p>
-          <div className="mt-2 space-y-2">
+      <Dialog
+        open={Boolean(state.relocateDialog)}
+        title={
+          state.relocateDialog
+            ? `确认重新定位工作目录「${state.relocateDialog.workspaceName}」`
+            : '确认重新定位工作目录'
+        }
+        onClose={() => {
+          if (!state.relocateDialog?.confirming) dispatch({ type: 'cancelRelocateDialog' });
+        }}
+        footer={
+          state.relocateDialog && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={state.relocateDialog.confirming}
+                onClick={() => dispatch({ type: 'cancelRelocateDialog' })}
+              >
+                {state.relocateDialog.cancelLabel}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={state.relocateDialog.confirming}
+                onClick={() => void handleRelocateConfirm()}
+              >
+                {state.relocateDialog.confirming ? '正在重新定位…' : state.relocateDialog.confirmLabel}
+              </Button>
+            </>
+          )
+        }
+      >
+        {state.relocateDialog && (
+          <div className="flex flex-col gap-3 text-xs">
+            <KeyValueGrid
+              entries={[
+                ['原路径', state.relocateDialog.oldPath],
+                ['新路径', state.relocateDialog.newPath],
+                ['目录身份', state.relocateDialog.identityBadge],
+              ]}
+            />
+            <p className="text-muted">{state.relocateDialog.continuityNote}</p>
+            <p className="text-body">{state.relocateDialog.restoreSemanticsNote}</p>
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog
+        open={Boolean(state.removeDialog)}
+        role="alertdialog"
+        title={state.removeDialog?.title ?? '移除工作目录'}
+        onClose={() => {
+          if (!state.removeDialog?.removing) dispatch({ type: 'cancelRemoveDialog' });
+        }}
+        footer={
+          state.removeDialog && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={state.removeDialog.removing}
+                onClick={() => dispatch({ type: 'cancelRemoveDialog' })}
+              >
+                {state.removeDialog.cancelLabel}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={state.removeDialog.removing}
+                onClick={() => void handleRemoveConfirm()}
+              >
+                {state.removeDialog.removing ? '正在移除…' : state.removeDialog.confirmLabel}
+              </Button>
+            </>
+          )
+        }
+      >
+        {state.removeDialog && (
+          <div className="flex flex-col gap-3 text-xs">
+            <p className="font-mono break-all text-muted">{state.removeDialog.rootPath}</p>
             <div>
               <p className="font-medium text-primary">将清理以下内容：</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-body">
@@ -952,129 +1080,8 @@ function ProjectWorkspacesSection({
               </ul>
             </div>
           </div>
-          <div className="mt-3 flex gap-2">
-            <Button
-              variant="danger"
-              size="sm"
-              disabled={state.removeDialog.removing}
-              onClick={() => void handleRemoveConfirm()}
-            >
-              {state.removeDialog.removing ? '正在移除…' : state.removeDialog.confirmLabel}
-            </Button>
-            <Button
-              size="sm"
-              disabled={state.removeDialog.removing}
-              onClick={() => dispatch({ type: 'cancelRemoveDialog' })}
-            >
-              {state.removeDialog.cancelLabel}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* 工作目录列表 */}
-      {loading && state.workspaces.length === 0 ? (
-        <p className="text-xs text-muted">正在读取项目工作目录…</p>
-      ) : state.workspaces.length === 0 ? (
-        <p className="text-xs text-muted">当前项目尚未登记活动的工作目录。你可以点击「添加工作目录」重新加入文件夹。</p>
-      ) : (
-        <ul className="flex flex-col gap-3 text-xs">
-          {state.workspaces.map((item) => {
-            const row = describeProjectWorkspace(item);
-            const available = item.directory.state === 'available';
-            const gitEntry = gitByWorkspace[row.id];
-            const gitSummary = describeWorkspaceGitSummary(available, gitEntry?.status, gitEntry?.error);
-            const watchBadge = describeWorkspaceWatchState(available, watchStatusesByWorkspace[row.id]);
-            const instructions = describeInstructionsToggle(row.instructionsDisabled);
-            const selectingThis = state.busy === 'selectingWorkspace' && state.selectingWorkspaceId === row.id;
-            const togglingThis = state.busy === 'togglingInstructions' && state.togglingWorkspaceId === row.id;
-
-            return (
-              <li key={row.id} className="rounded-lg border border-line bg-subtle p-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusDot state={TONE_TO_DOT[row.status.tone]} label={row.status.label} showLabel={false} />
-                    <span className="text-sm font-medium text-primary">{row.name}</span>
-                    {row.active ? (
-                      <Tag tone="brand">当前选定</Tag>
-                    ) : (
-                      <Button size="sm" disabled={busyAny} onClick={() => void handleSelectWorkspace(row.id, row.name)}>
-                        {selectingThis ? '切换中…' : '设为当前目录'}
-                      </Button>
-                    )}
-                    <span className={`font-medium ${TONE_TEXT[row.status.tone]}`}>{row.status.label}</span>
-                    {row.relocationBadge && (
-                      <Tag
-                        tone="outline"
-                        title={row.relocationBadge.detail}
-                        className={TONE_TEXT[row.relocationBadge.tone]}
-                      >
-                        {row.relocationBadge.label}
-                      </Tag>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {row.canRelocate && (
-                      <Button size="sm" disabled={busyAny} onClick={() => void handleRelocatePreview(row.id)}>
-                        重新定位…
-                      </Button>
-                    )}
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      disabled={busyAny}
-                      onClick={() => dispatch({ type: 'openRemoveConfirm', workspace: item })}
-                    >
-                      移除…
-                    </Button>
-                  </div>
-                </div>
-
-                <p className="mt-1 font-mono break-all text-muted">{row.rootPath}</p>
-                {row.status.detail && <p className="mt-1 text-muted">{row.status.detail}</p>}
-                {row.relocationBadge && <p className="mt-1 text-muted">{row.relocationBadge.detail}</p>}
-
-                <div className="mt-2 grid grid-cols-1 gap-2 rounded-md bg-raised px-3 py-2 sm:grid-cols-2">
-                  <div className="flex items-center gap-1.5">
-                    <Icon name={workspaceGitIcon(gitEntry?.status)} size={13} className="shrink-0 text-muted" />
-                    <span className="text-muted">Git 状态：</span>
-                    <span className="font-mono text-primary">{gitSummary}</span>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <StatusDot state={TONE_TO_DOT[watchBadge.tone]} label={watchBadge.label} showLabel={false} />
-                      <span className="text-muted">文件监听：</span>
-                      <span className={`font-medium ${TONE_TEXT[watchBadge.tone]}`}>{watchBadge.label}</span>
-                    </div>
-                    {(watchBadge.tone === 'err' || watchBadge.tone === 'active') && (
-                      <span className="text-muted">{watchBadge.detail}</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* 按 Workspace 持久化说明文件开关（票 148／149） */}
-                <div className="mt-2.5 flex items-start gap-2.5">
-                  <Switch
-                    id={`workspace-instructions-switch-${row.id}`}
-                    label={`${row.name} ${instructions.label}`}
-                    checked={instructions.enabled}
-                    disabled={busyAny}
-                    onChange={(enabled) => void handleToggleInstructions(row.id, enabled)}
-                    className="mt-0.5"
-                  />
-                  <label htmlFor={`workspace-instructions-switch-${row.id}`} className="flex cursor-pointer flex-col">
-                    <span className="font-medium text-primary">
-                      {instructions.label}
-                      {togglingThis ? '（保存中…）' : ''}
-                    </span>
-                    <span className="text-muted">{instructions.detail}</span>
-                  </label>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 }
@@ -1162,87 +1169,84 @@ function ProjectDangerZoneSection({
   const dialog = useMemo(() => (state.preview ? confirmProjectErasure(state.preview) : undefined), [state.preview]);
   const displayedBlockers = state.refusalBlockers.length > 0 ? state.refusalBlockers : (dialog?.blockers ?? []);
 
+  const projectUsageEntries: KeyValueEntry[] = usageView
+    ? usageView.projectRows.map((row) => [
+        row.label,
+        <span key={row.label} className="flex flex-col gap-0.5">
+          <span className="font-medium text-primary">{row.value}</span>
+          <span className="font-sans text-[11px] text-muted">{row.detail}</span>
+        </span>,
+      ])
+    : [];
+  const globalUsageEntries: KeyValueEntry[] = usageView
+    ? usageView.globalRows.map((row) => [
+        row.label,
+        <span key={row.label} className="flex flex-col gap-0.5">
+          <span className="font-medium text-primary">{row.value}</span>
+          <span className="break-all text-[11px] text-muted">{row.detail}</span>
+        </span>,
+      ])
+    : [];
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-[15px] font-semibold text-primary">危险区</h3>
-          <p className="mt-0.5 text-xs text-muted">
-            查看本项目与应用数据区的存储占用，或在确认边界后彻底清除本项目在 durio 内的全部应用数据。
-          </p>
-        </div>
-        <Button
-          size="sm"
-          icon="refresh"
-          disabled={state.loadingUsage || state.erasing}
-          onClick={() => void loadStorageUsage()}
-        >
-          {state.loadingUsage ? '正在统计…' : '刷新占用'}
-        </Button>
+    <>
+      <div className="du-sset-card">
+        <SettingRow title="存储占用分解" description="查看本项目与应用数据区的存储占用。">
+          <Button
+            size="sm"
+            icon="refresh"
+            disabled={state.loadingUsage || state.erasing}
+            onClick={() => void loadStorageUsage()}
+          >
+            {state.loadingUsage ? '正在统计…' : '刷新占用'}
+          </Button>
+        </SettingRow>
+
+        {state.usageError && (
+          <div className="du-sset-body">
+            <Notice tone="err">{state.usageError}</Notice>
+          </div>
+        )}
+
+        {usageView ? (
+          <>
+            <div className="du-sset-body flex flex-col gap-2">
+              <p className="text-xs font-medium text-primary">本项目存储占用（{usageView.projectName}）</p>
+              <KeyValueGrid entries={projectUsageEntries} />
+            </div>
+            <div className="du-sset-body flex flex-col gap-2">
+              <p className="text-xs font-medium text-primary">应用数据区全局占用</p>
+              <KeyValueGrid entries={globalUsageEntries} />
+            </div>
+            {usageView.warnings.length > 0 && (
+              <div className="du-sset-body">
+                <Notice tone="warn" title="统计告警">
+                  <ul className="mt-1 list-disc pl-4 text-xs">
+                    {usageView.warnings.map((w) => (
+                      <li key={w} className="break-all">
+                        {w}
+                      </li>
+                    ))}
+                  </ul>
+                </Notice>
+              </div>
+            )}
+          </>
+        ) : (
+          !state.usageError && (
+            <div className="du-sset-body">
+              <p className="text-xs text-muted">正在统计本项目与应用数据区存储占用…</p>
+            </div>
+          )
+        )}
       </div>
 
-      {/* 存储占用统计（票 149 AC2） */}
-      {state.usageError && (
-        <p role="alert" className="text-xs break-all text-err">
-          {state.usageError}
-        </p>
-      )}
-      {usageView ? (
-        <div className="grid grid-cols-1 gap-3 text-xs lg:grid-cols-2">
-          <div className="rounded-lg border border-line bg-subtle p-3.5">
-            <p className="font-medium text-primary">本项目存储占用（{usageView.projectName}）</p>
-            <dl className="mt-2 flex flex-col gap-2">
-              {usageView.projectRows.map((row) => (
-                <div key={row.label} className="flex flex-col gap-0.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-body">{row.label}</dt>
-                    <dd className="shrink-0 font-mono font-medium text-primary">{row.value}</dd>
-                  </div>
-                  <p className="text-[11px] text-muted">{row.detail}</p>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="rounded-lg border border-line bg-subtle p-3.5">
-            <p className="font-medium text-primary">应用数据区全局占用</p>
-            <dl className="mt-2 flex flex-col gap-2">
-              {usageView.globalRows.map((row) => (
-                <div key={row.label} className="flex flex-col gap-0.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-body">{row.label}</dt>
-                    <dd className="shrink-0 font-mono font-medium text-primary">{row.value}</dd>
-                  </div>
-                  <p className="font-mono text-[11px] break-all text-muted">{row.detail}</p>
-                </div>
-              ))}
-            </dl>
-          </div>
-          {usageView.warnings.length > 0 && (
-            <div className="rounded-md border border-line bg-subtle p-3 text-active lg:col-span-2">
-              <p className="font-medium">统计告警</p>
-              <ul className="mt-1 list-disc pl-4">
-                {usageView.warnings.map((w) => (
-                  <li key={w} className="break-all">
-                    {w}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      ) : (
-        !state.usageError && <p className="text-xs text-muted">正在统计本项目与应用数据区存储占用…</p>
-      )}
-
-      {/* 彻底清除项目应用内数据入口（票 149 AC3／AC4） */}
-      <div className="rounded-lg border border-err/40 bg-subtle p-4 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-medium text-primary">彻底清除项目应用内数据</p>
-            <p className="mt-0.5 text-muted">
-              删除该项目在核心库、独占附件与派生目录中的全部记录并写入账本防止复活；绝不删除磁盘上的项目代码与全局配置。
-            </p>
-          </div>
+      {/* 彻底清除项目应用内数据入口（红色警示描边卡片） */}
+      <div className="du-sset-card du-sset-card-danger">
+        <SettingRow
+          title="彻底清除项目应用内数据"
+          description="删除该项目在核心库、独占附件与派生目录中的全部记录并写入账本防止复活；绝不删除磁盘上的项目代码与全局配置。"
+        >
           <Button
             variant="danger"
             size="sm"
@@ -1252,55 +1256,78 @@ function ProjectDangerZoneSection({
           >
             {state.loadingPreview ? '正在生成清除预演…' : '彻底清除项目应用内数据'}
           </Button>
-        </div>
+        </SettingRow>
 
         {state.previewError && (
-          <p role="alert" className="mt-2 break-all text-err">
-            {state.previewError}
-          </p>
-        )}
-
-        {state.notice && (
-          <div
-            role={state.notice.tone === 'err' ? 'alert' : 'status'}
-            className="mt-3 rounded-md border border-line bg-raised p-3"
-          >
-            <p className={`font-medium ${TONE_TEXT[state.notice.tone]}`}>{state.notice.text}</p>
-            {state.notice.details && state.notice.details.length > 0 && (
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted">
-                {state.notice.details.map((line) => (
-                  <li key={line} className="break-all">
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div className="du-sset-body">
+            <Notice tone="err">{state.previewError}</Notice>
           </div>
         )}
 
-        {/* 彻底清除确认对话框 */}
-        {dialog && (
-          <div
-            role="alertdialog"
-            aria-label={dialog.title}
-            className="mt-3 flex flex-col gap-3 rounded-lg border border-err/50 bg-base p-4"
-          >
-            <p className="text-sm font-semibold text-primary">{dialog.title}</p>
+        {state.notice && (
+          <div className="du-sset-body">
+            <Notice tone={TONE_TO_NOTICE[state.notice.tone]} title={state.notice.text}>
+              {state.notice.details && state.notice.details.length > 0 && (
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                  {state.notice.details.map((line) => (
+                    <li key={line} className="break-all">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Notice>
+          </div>
+        )}
+      </div>
 
-            {/* Q6 活跃执行阻塞清单 */}
+      <Dialog
+        open={Boolean(dialog)}
+        role="alertdialog"
+        title={dialog?.title ?? '彻底清除项目应用内数据'}
+        maxWidth={600}
+        className="max-h-[85vh] overflow-y-auto"
+        onClose={() => {
+          if (!state.erasing) dispatch({ type: 'cancelDialog' });
+        }}
+        footer={
+          dialog && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={state.erasing}
+                onClick={() => dispatch({ type: 'cancelDialog' })}
+              >
+                {dialog.cancelLabel}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={!dialog.canConfirm || state.erasing}
+                onClick={() => void handleConfirmErase()}
+              >
+                {state.erasing ? '正在彻底清除…' : dialog.confirmLabel}
+              </Button>
+            </>
+          )
+        }
+      >
+        {dialog && (
+          <div className="flex flex-col gap-3 text-xs">
             {displayedBlockers.length > 0 && (
-              <div role="alert" className="rounded-md border border-err/50 bg-subtle p-3">
-                <p className="font-medium text-err">
-                  检测到 {displayedBlockers.length} 项活跃执行资源，已禁止清除（未修改任何数据）：
-                </p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-primary">
+              <Notice
+                tone="err"
+                title={`检测到 ${displayedBlockers.length} 项活跃执行资源，已禁止清除（未修改任何数据）`}
+              >
+                <ul className="mt-1 list-disc space-y-1 pl-4">
                   {displayedBlockers.map((blocker) => (
                     <li key={blocker.key} className="break-all">
                       {blocker.summaryLine}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Notice>
             )}
 
             <div>
@@ -1321,11 +1348,10 @@ function ProjectDangerZoneSection({
               </ul>
             </div>
 
-            <p className="rounded-md bg-subtle px-3 py-2 text-body">{dialog.sharedBlobNotice}</p>
+            <Notice tone="info">{dialog.sharedBlobNotice}</Notice>
 
             {dialog.warnings.length > 0 && (
-              <div role="alert" className="rounded-md border border-line bg-subtle p-3 text-active">
-                <p className="font-medium">预演统计告警（部分派生目录未能读取）</p>
+              <Notice tone="warn" title="预演统计告警（部分派生目录未能读取）">
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                   {dialog.warnings.map((warning) => (
                     <li key={warning} className="break-all">
@@ -1333,17 +1359,16 @@ function ProjectDangerZoneSection({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Notice>
             )}
 
-            {/* 应用内副本逐份勾选（默认一律不勾选） */}
-            <div className="rounded-md border border-line bg-subtle p-3">
+            <div className="du-sset-card p-3">
               <p className="font-medium text-primary">应用内副本处理（默认全部保留、不勾选）</p>
               {dialog.copiesNote && <p className="mt-1 text-muted">{dialog.copiesNote}</p>}
               {dialog.copiesUnverified && (
-                <p role="alert" className="mt-1 text-active">
-                  {dialog.copiesUnverified}
-                </p>
+                <div className="mt-2">
+                  <Notice tone="warn">{dialog.copiesUnverified}</Notice>
+                </div>
               )}
               {dialog.copies.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1.5">
@@ -1363,220 +1388,199 @@ function ProjectDangerZoneSection({
               )}
             </div>
 
-            {/* 诚实披露：外部副本／Time Machine 与普通文件删除边界 */}
-            <div className="rounded-md bg-subtle px-3 py-2 text-muted">
-              <p className="font-medium text-body">范围边界说明</p>
+            <Notice tone="info" title="范围边界说明">
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {dialog.honestDisclosures.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={!dialog.canConfirm || state.erasing}
-                onClick={() => void handleConfirmErase()}
-              >
-                {state.erasing ? '正在彻底清除…' : dialog.confirmLabel}
-              </Button>
-              <Button size="sm" disabled={state.erasing} onClick={() => dispatch({ type: 'cancelDialog' })}>
-                {dialog.cancelLabel}
-              </Button>
-            </div>
+            </Notice>
           </div>
         )}
-      </div>
-    </div>
+      </Dialog>
+    </>
   );
 }
 
 function WorkspaceIdentificationCard({ workspace }: { workspace: WorkspaceIdentificationView }) {
   if (!workspace.available) {
     return (
-      <div className="rounded-lg border border-line bg-subtle p-4 text-xs">
+      <div className="du-sset-body flex flex-col gap-2 text-xs">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="font-medium text-primary">{workspace.label}</span>
-          <span className="text-err">{workspace.unavailableTitle}</span>
+          <span className="text-sm font-medium text-primary">{workspace.label}</span>
+          <Tag tone="outline" className="text-err">
+            {workspace.unavailableTitle}
+          </Tag>
         </div>
-        <p className="mt-1 font-mono break-all text-muted">{workspace.rootPath}</p>
-        <p className="mt-2 text-err">{workspace.unavailableDetail}</p>
+        <p className="font-mono break-all text-muted">{workspace.rootPath}</p>
+        <Notice tone="err">{workspace.unavailableDetail}</Notice>
       </div>
     );
   }
 
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line bg-subtle p-4 text-xs">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <span className="text-sm font-medium text-primary">{workspace.label}</span>
-          <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[11px] text-body">
-            {workspace.ecosystemLabel}
-          </span>
-        </div>
-        <span className="font-mono break-all text-muted">{workspace.rootPath}</span>
-      </div>
-
-      {/* 解析／读取失败提示 */}
-      {workspace.issues.length > 0 && (
-        <div role="alert" className="rounded-md border border-line bg-raised p-3">
-          <p className="font-medium text-err">清单与配置读取问题</p>
-          <ul className="mt-1 flex flex-col gap-1">
-            {workspace.issues.map((issue) => (
-              <li key={`${issue.sourceFile}-${issue.reason}`} className="text-err">
-                <span className="font-mono">{issue.sourceFile}</span>：{issue.reason}
-                <span className="ml-2 text-muted">（{issue.identifiedAtText}）</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* 核心事实：包名、包管理器、框架 */}
-      <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2">
-        {workspace.packageName && (
-          <>
-            <dt className="text-muted">包名称</dt>
-            <dd className="text-primary">
+  const entries: KeyValueEntry[] = [
+    ...(workspace.packageName
+      ? [
+          [
+            '包名称',
+            <span key="pkg" className="text-primary">
               <span className="font-mono">{workspace.packageName.value}</span>
               <ProvenanceMeta
                 sourceFile={workspace.packageName.sourceFile}
                 identifiedAtText={workspace.packageName.identifiedAtText}
               />
-            </dd>
-          </>
+            </span>,
+          ] as const,
+        ]
+      : []),
+    [
+      '包管理器',
+      <span key="pm" className="font-sans">
+        {workspace.packageManager.tone === 'muted' && (
+          <Icon name="circle-dashed" size={13} className="mr-1 inline text-faint" />
         )}
-
-        <dt className="text-muted">包管理器</dt>
-        <dd>
-          {workspace.packageManager.tone === 'muted' && (
-            <Icon name="circle-dashed" size={13} className="mr-1 text-faint" />
-          )}
-          <span className={`font-medium ${TONE_TEXT[workspace.packageManager.tone]}`}>
-            {workspace.packageManager.label}
-          </span>
-          <span className="ml-2 text-muted">{workspace.packageManager.detail}</span>
-          <ProvenanceMeta
-            sourceFile={workspace.packageManager.sourceFile}
-            identifiedAtText={workspace.packageManager.identifiedAtText}
-          />
-        </dd>
-
-        <dt className="text-muted">框架</dt>
-        <dd>
-          {workspace.frameworks.length === 0 ? (
-            <div className="inline-flex flex-wrap items-center gap-1.5">
-              <Icon name="circle-dashed" size={13} className="shrink-0 text-faint" />
-              <span className="text-muted">{workspace.frameworksEmptyLabel}</span>
-              {workspace.frameworksNote && <span className="ml-1 text-muted">{workspace.frameworksNote}</span>}
-            </div>
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {workspace.frameworks.map((fw) => (
-                <li key={fw.value} className="rounded border border-line bg-raised px-2 py-0.5 text-primary">
-                  {fw.value}
-                  <ProvenanceMeta sourceFile={fw.sourceFile} identifiedAtText={fw.identifiedAtText} />
+        <span className={`font-medium ${TONE_TEXT[workspace.packageManager.tone]}`}>
+          {workspace.packageManager.label}
+        </span>
+        <span className="ml-2 text-muted">{workspace.packageManager.detail}</span>
+        <ProvenanceMeta
+          sourceFile={workspace.packageManager.sourceFile}
+          identifiedAtText={workspace.packageManager.identifiedAtText}
+        />
+      </span>,
+    ],
+    [
+      '框架',
+      workspace.frameworks.length === 0 ? (
+        <span key="fw-empty" className="inline-flex flex-wrap items-center gap-1.5 font-sans text-muted">
+          <Icon name="circle-dashed" size={13} className="shrink-0 text-faint" />
+          <span>{workspace.frameworksEmptyLabel}</span>
+          {workspace.frameworksNote && <span>{workspace.frameworksNote}</span>}
+        </span>
+      ) : (
+        <ul key="fw" className="flex flex-wrap gap-2 font-sans">
+          {workspace.frameworks.map((fw) => (
+            <li key={fw.value} className="inline-flex items-center gap-1">
+              <Tag tone="outline">{fw.value}</Tag>
+              <ProvenanceMeta sourceFile={fw.sourceFile} identifiedAtText={fw.identifiedAtText} />
+            </li>
+          ))}
+        </ul>
+      ),
+    ],
+    ...(workspace.jsConfigs.length > 0
+      ? [
+          [
+            '语言配置',
+            <ul key="jscfg" className="flex flex-col gap-1 font-sans">
+              {workspace.jsConfigs.map((cfg) => (
+                <li key={cfg.sourceFile} className="text-primary">
+                  {cfg.value}
+                  <ProvenanceMeta sourceFile={cfg.sourceFile} identifiedAtText={cfg.identifiedAtText} />
                 </li>
               ))}
-            </ul>
-          )}
-        </dd>
-
-        {workspace.jsConfigs.length > 0 && (
-          <>
-            <dt className="text-muted">语言配置</dt>
-            <dd>
-              <ul className="flex flex-col gap-1">
-                {workspace.jsConfigs.map((cfg) => (
-                  <li key={cfg.sourceFile} className="text-primary">
-                    {cfg.value}
-                    <ProvenanceMeta sourceFile={cfg.sourceFile} identifiedAtText={cfg.identifiedAtText} />
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </>
-        )}
-
-        {workspace.runtimeConstraints.length > 0 && (
-          <>
-            <dt className="text-muted">运行时约束</dt>
-            <dd>
-              <ul className="flex flex-col gap-1">
-                {workspace.runtimeConstraints.map((item) => (
-                  <li key={`${item.sourceFile}-${item.value}`} className="font-mono text-primary">
-                    {item.value}
-                    <ProvenanceMeta sourceFile={item.sourceFile} identifiedAtText={item.identifiedAtText} />
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </>
-        )}
-
-        <dt className="text-muted">Git 远端</dt>
-        <dd>
-          {workspace.gitRemotes.length === 0 ? (
-            <span className="inline-flex items-center gap-1.5 text-muted">
-              <Icon name="circle-dashed" size={13} className="shrink-0 text-faint" />
-              未检测到 Git 远端
-            </span>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {workspace.gitRemotes.map((remote) => (
-                <li key={`${remote.name}-${remote.value}`} className="break-all text-primary">
-                  <span className="font-medium">{remote.name}</span>{' '}
-                  <span className="font-mono text-body">{remote.value}</span>
-                  <ProvenanceMeta sourceFile={remote.sourceFile} identifiedAtText={remote.identifiedAtText} />
+            </ul>,
+          ] as const,
+        ]
+      : []),
+    ...(workspace.runtimeConstraints.length > 0
+      ? [
+          [
+            '运行时约束',
+            <ul key="rt" className="flex flex-col gap-1">
+              {workspace.runtimeConstraints.map((item) => (
+                <li key={`${item.sourceFile}-${item.value}`} className="text-primary">
+                  {item.value}
+                  <ProvenanceMeta sourceFile={item.sourceFile} identifiedAtText={item.identifiedAtText} />
                 </li>
               ))}
-            </ul>
-          )}
-        </dd>
-
-        <dt className="text-muted">语言占比</dt>
-        <dd className="flex flex-col gap-1">
-          <p className="text-muted">{workspace.languages.summaryText}</p>
-          {workspace.languages.truncationNotice && (
-            <p className="font-medium text-active">{workspace.languages.truncationNotice}</p>
-          )}
-          {workspace.languages.unreadableNotice && (
-            <p className="text-active">{workspace.languages.unreadableNotice}</p>
-          )}
-          {workspace.languages.items.length > 0 && (
-            <ul className="mt-1 flex flex-wrap gap-2">
-              {workspace.languages.items.map((lang) => (
-                <li key={lang.value} className="rounded border border-line bg-raised px-2 py-0.5 text-primary">
-                  {lang.value} {lang.percentText}
-                  <span className="ml-1 text-muted">（{lang.files}）</span>
+            </ul>,
+          ] as const,
+        ]
+      : []),
+    [
+      'Git 远端',
+      workspace.gitRemotes.length === 0 ? (
+        <span key="git-empty" className="inline-flex items-center gap-1.5 font-sans text-muted">
+          <Icon name="circle-dashed" size={13} className="shrink-0 text-faint" />
+          未检测到 Git 远端
+        </span>
+      ) : (
+        <ul key="git" className="flex flex-col gap-1">
+          {workspace.gitRemotes.map((remote) => (
+            <li key={`${remote.name}-${remote.value}`} className="break-all text-primary">
+              <span className="font-sans font-medium">{remote.name}</span>{' '}
+              <span className="text-body">{remote.value}</span>
+              <ProvenanceMeta sourceFile={remote.sourceFile} identifiedAtText={remote.identifiedAtText} />
+            </li>
+          ))}
+        </ul>
+      ),
+    ],
+    [
+      '语言占比',
+      <div key="langs" className="flex flex-col gap-1 font-sans">
+        <p className="text-muted">{workspace.languages.summaryText}</p>
+        {workspace.languages.truncationNotice && (
+          <p className="font-medium text-active">{workspace.languages.truncationNotice}</p>
+        )}
+        {workspace.languages.unreadableNotice && <p className="text-active">{workspace.languages.unreadableNotice}</p>}
+        {workspace.languages.items.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {workspace.languages.items.map((lang) => (
+              <Tag key={lang.value} tone="outline">
+                {lang.value} {lang.percentText}（{lang.files}）
+              </Tag>
+            ))}
+          </div>
+        )}
+        <ProvenanceMeta
+          sourceFile={workspace.languages.sourceFile}
+          identifiedAtText={workspace.languages.identifiedAtText}
+        />
+      </div>,
+    ],
+    ...(workspace.scripts.length > 0
+      ? [
+          [
+            'package 脚本',
+            <ul key="scripts" className="flex flex-col gap-1">
+              {workspace.scripts.map((script) => (
+                <li key={script.name} className="break-all text-body">
+                  <span className="text-primary">{script.name}</span>: {script.value}
+                  <ProvenanceMeta sourceFile={script.sourceFile} identifiedAtText={script.identifiedAtText} />
                 </li>
               ))}
-            </ul>
-          )}
-          <ProvenanceMeta
-            sourceFile={workspace.languages.sourceFile}
-            identifiedAtText={workspace.languages.identifiedAtText}
-          />
-        </dd>
+            </ul>,
+          ] as const,
+        ]
+      : []),
+  ];
 
-        {workspace.scripts.length > 0 && (
-          <>
-            <dt className="text-muted">package 脚本</dt>
-            <dd>
-              <ul className="flex flex-col gap-1 font-mono">
-                {workspace.scripts.map((script) => (
-                  <li key={script.name} className="break-all text-body">
-                    <span className="text-primary">{script.name}</span>: {script.value}
-                    <ProvenanceMeta sourceFile={script.sourceFile} identifiedAtText={script.identifiedAtText} />
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </>
-        )}
-      </dl>
+  return (
+    <div className="du-sset-body flex flex-col gap-3 text-xs">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-primary">{workspace.label}</span>
+          <Tag tone="outline">{workspace.ecosystemLabel}</Tag>
+        </div>
+        <span className="font-mono break-all text-muted">{workspace.rootPath}</span>
+      </div>
+
+      {workspace.issues.length > 0 && (
+        <Notice tone="err" title="清单与配置读取问题">
+          <ul className="mt-1 flex flex-col gap-1">
+            {workspace.issues.map((issue) => (
+              <li key={`${issue.sourceFile}-${issue.reason}`}>
+                <span className="font-mono">{issue.sourceFile}</span>：{issue.reason}
+                <span className="ml-2 text-muted">（{issue.identifiedAtText}）</span>
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+
+      <KeyValueGrid entries={entries} />
     </div>
   );
 }
@@ -1777,251 +1781,222 @@ function ProjectInstructionsSection({
 
   const view = useMemo(() => (rawView ? projectWorkspaceInstructions(rawView) : undefined), [rawView]);
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-[15px] font-semibold text-primary">说明文件与规则</h3>
-          <p className="mt-0.5 text-xs text-muted">
-            与 Turn 上下文准备、Verification Plan 共享同一说明文件解析入口；展示加载顺序、覆盖关系、截断与预览估算。
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {project.workspaces.length > 1 && (
-            <label className="flex items-center gap-1.5 text-xs text-body">
-              <span>工作目录：</span>
-              <select
-                aria-label="选择说明文件管理工作目录"
-                value={effectiveWorkspaceId}
-                disabled={Boolean(busyKey)}
-                onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary disabled:opacity-40"
-              >
-                {project.workspaces.map((ws) => (
-                  <option key={ws.workspace.id} value={ws.workspace.id}>
-                    {workspaceLabels.get(ws.workspace.id) ?? ws.workspace.rootPath}
-                  </option>
-                ))}
-              </select>
+  const workspaceOptions = project.workspaces.map((ws) => ({
+    value: ws.workspace.id,
+    label: workspaceLabels.get(ws.workspace.id) ?? ws.workspace.rootPath,
+  }));
+
+  const rootFileItems: ResourceItem[] = view
+    ? view.rootFiles.map((file) => ({
+        id: file.relPath,
+        icon: 'file',
+        mono: true,
+        title: (
+          <span data-instruction-file={file.relPath} className="inline-flex items-center gap-1.5">
+            <StatusDot state={TONE_TO_DOT[file.tone]} label={file.stateLabel} showLabel={false} />
+            <span>{file.relPath}</span>
+          </span>
+        ),
+        tags: [
+          { label: file.loadOrderLabel, tone: 'outline' },
+          { label: file.stateLabel, tone: file.tone === 'active' ? 'brand' : 'outline' },
+          ...(file.truncatedBadge ? [{ label: file.truncatedBadge, tone: 'brand' as const }] : []),
+        ],
+        description: file.reason,
+        meta: file.sizeSummary ? <span className="font-mono text-xs text-muted">{file.sizeSummary}</span> : undefined,
+        control: (
+          <div className="flex items-center gap-2 text-xs text-body">
+            <Switch
+              id={`instruction-file-switch-${file.relPath}`}
+              label={`启用 ${file.relPath}`}
+              checked={file.enabled}
+              disabled={!file.canToggle || Boolean(busyKey)}
+              onChange={(enabled) => void handleToggleFile(file.relPath, enabled)}
+            />
+            <label htmlFor={`instruction-file-switch-${file.relPath}`} className="cursor-pointer">
+              {file.enabled ? '单文件已启用' : '单文件已停用'}
+              {busyKey === file.relPath ? '（保存中…）' : ''}
             </label>
-          )}
-          <Button size="sm" icon="refresh" disabled={loading || Boolean(busyKey)} onClick={() => void refresh()}>
-            {loading ? '正在刷新…' : '刷新清单'}
-          </Button>
-        </div>
-      </div>
+          </div>
+        ),
+      }))
+    : [];
+
+  const onDemandItems: ResourceItem[] = view
+    ? view.onDemandFiles.map((file) => ({
+        id: file.relPath,
+        icon: 'file',
+        mono: true,
+        title: file.relPath,
+        description: `${file.note}${file.sizeText ? ` · ${file.sizeText}` : ''}`,
+      }))
+    : [];
+
+  const ruleItems: ResourceItem[] = view
+    ? view.rulesSlot.files.map((rule) => ({
+        id: rule.relPath,
+        icon: 'book',
+        mono: true,
+        title: (
+          <span
+            data-rule-file={rule.relPath}
+            data-rule-state={rule.effectiveState}
+            className="inline-flex items-center gap-1.5"
+          >
+            <StatusDot state={TONE_TO_DOT[rule.tone]} label={rule.stateLabel} showLabel={false} />
+            <span>{rule.relPath}</span>
+          </span>
+        ),
+        tags: [
+          { label: rule.stateLabel, tone: rule.tone === 'active' ? 'brand' : 'outline' },
+          ...(rule.truncatedBadge ? [{ label: rule.truncatedBadge, tone: 'brand' as const }] : []),
+          ...rule.patterns.map((pattern) => ({ label: pattern, tone: 'outline' as const, mono: true })),
+        ],
+        description: rule.reason,
+        meta: rule.sizeSummary ? <span className="font-mono text-xs text-muted">{rule.sizeSummary}</span> : undefined,
+        control: rule.toggleable ? (
+          <div className="flex items-center gap-2 text-xs text-body">
+            <Switch
+              id={`rule-file-switch-${rule.relPath}`}
+              label={`启用 ${rule.relPath}`}
+              checked={rule.enabled}
+              disabled={!rule.canToggle || Boolean(busyKey)}
+              onChange={(enabled) => void handleToggleFile(rule.relPath, enabled)}
+            />
+            <label htmlFor={`rule-file-switch-${rule.relPath}`} className="cursor-pointer">
+              {rule.enabled ? '单文件已启用' : '单文件已停用'}
+              {busyKey === rule.relPath ? '（保存中…）' : ''}
+            </label>
+          </div>
+        ) : (
+          <Tag tone="outline">不可启用</Tag>
+        ),
+      }))
+    : [];
+
+  return (
+    <div>
+      <SettingRow
+        title="说明文件与规则"
+        description="与 Turn 上下文准备、Verification Plan 共享同一说明文件解析入口；展示加载顺序、覆盖关系、截断与预览估算。"
+      >
+        {project.workspaces.length > 1 && (
+          <Select
+            label="选择说明文件管理工作目录"
+            value={effectiveWorkspaceId}
+            options={workspaceOptions}
+            disabled={Boolean(busyKey)}
+            onChange={setSelectedWorkspaceId}
+          />
+        )}
+        <Button size="sm" icon="refresh" disabled={loading || Boolean(busyKey)} onClick={() => void refresh()}>
+          {loading ? '正在刷新…' : '刷新清单'}
+        </Button>
+      </SettingRow>
 
       {error && (
-        <p role="alert" className="text-xs break-all text-err">
-          {error}
-        </p>
+        <div className="du-sset-body">
+          <Notice tone="err">{error}</Notice>
+        </div>
       )}
 
       {!effectiveWorkspaceId ? (
-        <p className="text-xs text-muted">当前项目没有活动的工作目录；添加工作目录后可管理其说明文件。</p>
+        <div className="du-sset-body">
+          <p className="text-xs text-muted">当前项目没有活动的工作目录；添加工作目录后可管理其说明文件。</p>
+        </div>
       ) : !view ? (
-        <p className="text-xs text-muted">正在读取说明文件清单…</p>
+        <div className="du-sset-body">
+          <p className="text-xs text-muted">正在读取说明文件清单…</p>
+        </div>
       ) : (
-        <div className="flex flex-col gap-3 text-xs">
-          {/* 1. 全局指令摘要与直达入口 */}
-          <div className="rounded-lg border border-line bg-subtle p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusDot
-                  state={TONE_TO_DOT[view.globalInstructions.tone]}
-                  label={view.globalInstructions.badge}
-                  showLabel={false}
-                />
-                <span className="font-medium text-primary">全局指令（应用顶层）</span>
-                <span className={`font-medium ${TONE_TEXT[view.globalInstructions.tone]}`}>
-                  {view.globalInstructions.badge}
-                </span>
-              </div>
-              {onOpenGlobalInstructions && (
-                <Button size="sm" icon="book" onClick={onOpenGlobalInstructions}>
-                  前往全局指令设置
-                </Button>
-              )}
-            </div>
-            <p className="mt-1 text-body">{view.globalInstructions.statusNote}</p>
-            {view.globalInstructions.estimateText && (
-              <p className="mt-1 font-mono text-muted">{view.globalInstructions.estimateText}</p>
+        <>
+          <SettingRow
+            title="全局指令（应用顶层）"
+            description={
+              <span className="flex flex-col gap-1">
+                <span>{view.globalInstructions.statusNote}</span>
+                {view.globalInstructions.estimateText && (
+                  <span className="font-mono text-xs text-muted">{view.globalInstructions.estimateText}</span>
+                )}
+              </span>
+            }
+          >
+            <StatusDot state={TONE_TO_DOT[view.globalInstructions.tone]} label={view.globalInstructions.badge} />
+            {onOpenGlobalInstructions && (
+              <Button size="sm" icon="book" onClick={onOpenGlobalInstructions}>
+                前往全局指令设置
+              </Button>
             )}
-            {view.globalInstructions.secretWarning && (
-              <p role="alert" className="mt-1.5 font-medium text-err">
+          </SettingRow>
+
+          {view.globalInstructions.secretWarning && (
+            <div className="du-sset-body">
+              <Notice tone="err" icon="eye-off" title="已知秘密告警">
                 {view.globalInstructions.secretWarning}
-              </p>
-            )}
-          </div>
-
-          {/* 2. Workspace 总开关与根说明文件列表 */}
-          <div className="rounded-lg border border-line bg-subtle p-3.5">
-            <div className="flex items-start gap-2.5">
-              <Switch
-                id="workspace-instructions-master-switch"
-                label={`切换 ${view.workspaceLabel} 说明文件总开关`}
-                checked={view.masterEnabled}
-                disabled={Boolean(busyKey)}
-                onChange={(enabled) => void handleToggleMaster(enabled)}
-                className="mt-0.5"
-              />
-              <label htmlFor="workspace-instructions-master-switch" className="flex cursor-pointer flex-col">
-                <span className="font-medium text-primary">
-                  {view.masterStatusText}
-                  {busyKey === 'master' ? '（保存中…）' : ''}
-                </span>
-                <span className="text-muted">{view.masterDetailText}</span>
-              </label>
+              </Notice>
             </div>
+          )}
 
-            <ul className="mt-3 flex flex-col gap-2">
-              {view.rootFiles.map((file) => (
-                <li
-                  key={file.relPath}
-                  data-instruction-file={file.relPath}
-                  className="rounded-md border border-line bg-raised p-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusDot state={TONE_TO_DOT[file.tone]} label={file.stateLabel} showLabel={false} />
-                      <Tag tone="outline">{file.loadOrderLabel}</Tag>
-                      <span className="font-mono font-medium text-primary">{file.relPath}</span>
-                      <span className={`font-medium ${TONE_TEXT[file.tone]}`}>{file.stateLabel}</span>
-                      {file.truncatedBadge && (
-                        <Tag tone="outline" className="text-active">
-                          {file.truncatedBadge}
-                        </Tag>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-body">
-                      <Switch
-                        id={`instruction-file-switch-${file.relPath}`}
-                        label={`启用 ${file.relPath}`}
-                        checked={file.enabled}
-                        disabled={!file.canToggle || Boolean(busyKey)}
-                        onChange={(enabled) => void handleToggleFile(file.relPath, enabled)}
-                      />
-                      <label htmlFor={`instruction-file-switch-${file.relPath}`} className="cursor-pointer">
-                        {file.enabled ? '单文件已启用' : '单文件已停用'}
-                        {busyKey === file.relPath ? '（保存中…）' : ''}
-                      </label>
-                    </div>
-                  </div>
-                  <p className="mt-1 text-body">{file.reason}</p>
-                  {file.sizeSummary && <p className="mt-1 font-mono text-muted">{file.sizeSummary}</p>}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SettingRow
+            title={
+              <span>
+                {view.masterStatusText}
+                {busyKey === 'master' ? '（保存中…）' : ''}
+              </span>
+            }
+            description={view.masterDetailText}
+          >
+            <Switch
+              id="workspace-instructions-master-switch"
+              label={`切换 ${view.workspaceLabel} 说明文件总开关`}
+              checked={view.masterEnabled}
+              disabled={Boolean(busyKey)}
+              onChange={(enabled) => void handleToggleMaster(enabled)}
+            />
+          </SettingRow>
 
-          {/* 3. 按需说明文件列表（根 README.md 与子目录 AGENTS.md / CLAUDE.md） */}
-          <div className="rounded-lg border border-line bg-subtle p-3.5">
-            <p className="font-medium text-primary">按需说明文件（不自动注入每轮 Turn）</p>
-            {view.onDemandFiles.length === 0 ? (
-              <p className="mt-1 text-muted">未发现根 README.md 或子目录说明文件。</p>
+          {rootFileItems.length > 0 && <ResourceList items={rootFileItems} />}
+
+          <div className="du-sset-body flex flex-col gap-2">
+            <p className="text-xs font-medium text-primary">按需说明文件（不自动注入每轮 Turn）</p>
+            {onDemandItems.length === 0 ? (
+              <p className="text-xs text-muted">未发现根 README.md 或子目录说明文件。</p>
             ) : (
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {view.onDemandFiles.map((file) => (
-                  <li
-                    key={file.relPath}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2.5 py-1.5"
-                  >
-                    <span className="font-mono break-all text-primary">{file.relPath}</span>
-                    <span className="text-muted">
-                      {file.note}
-                      {file.sizeText ? ` · ${file.sizeText}` : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <ResourceList dense items={onDemandItems} />
             )}
-            {view.onDemandTruncated && (
-              <p className="mt-1.5 text-active">目录规模较大，按需说明文件列表已按上限截断。</p>
-            )}
+            {view.onDemandTruncated && <Notice tone="warn">目录规模较大，按需说明文件列表已按上限截断。</Notice>}
             {view.scanWarnings.length > 0 && (
-              <ul className="mt-1.5 list-disc pl-4 text-active">
-                {view.scanWarnings.map((warning) => (
-                  <li key={warning} className="break-all">
-                    {warning}
-                  </li>
-                ))}
-              </ul>
+              <Notice tone="warn" title="目录扫描提示">
+                <ul className="mt-1 list-disc pl-4 text-xs">
+                  {view.scanWarnings.map((warning) => (
+                    <li key={warning} className="break-all">
+                      {warning}
+                    </li>
+                  ))}
+                </ul>
+              </Notice>
             )}
           </div>
 
-          {/* 4. 规则文件子区（票 156：顶层 .durio/rules/*.md 列表、路径模式、单文件启停与预算估算） */}
-          <div data-subsection="rules-slot" className="rounded-lg border border-line bg-subtle p-3.5">
+          <div data-subsection="rules-slot" className="du-sset-body flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium text-primary">{view.rulesSlot.title}</p>
+              <p className="text-xs font-medium text-primary">{view.rulesSlot.title}</p>
               <span className="font-mono text-[11px] text-muted">{view.rulesSlot.budgetSummary}</span>
             </div>
-            <p className="mt-1 text-muted">{view.rulesSlot.description}</p>
+            <p className="text-xs text-muted">{view.rulesSlot.description}</p>
             {view.rulesSlot.truncated && (
-              <p role="status" className="mt-2 font-medium text-active">
+              <Notice tone="warn">
                 顶层 .durio/rules/ 候选文件或目录项超过上限（候选上限 {view.rulesSlot.candidateLimit}{' '}
                 份），超限文件已记为未加载且不会自动注入。
-              </p>
+              </Notice>
             )}
-            {view.rulesSlot.files.length === 0 ? (
-              <p className="mt-2 text-muted">未在工作目录顶层 .durio/rules/ 下发现 .md 规则文件。</p>
+            {ruleItems.length === 0 ? (
+              <p className="text-xs text-muted">未在工作目录顶层 .durio/rules/ 下发现 .md 规则文件。</p>
             ) : (
-              <ul className="mt-2.5 flex flex-col gap-2">
-                {view.rulesSlot.files.map((rule) => (
-                  <li
-                    key={rule.relPath}
-                    data-rule-file={rule.relPath}
-                    data-rule-state={rule.effectiveState}
-                    className="rounded-md border border-line bg-raised p-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusDot state={TONE_TO_DOT[rule.tone]} label={rule.stateLabel} showLabel={false} />
-                        <span className="font-mono font-medium break-all text-primary">{rule.relPath}</span>
-                        <span className={`font-medium ${TONE_TEXT[rule.tone]}`}>{rule.stateLabel}</span>
-                        {rule.truncatedBadge && (
-                          <Tag tone="outline" className="text-active">
-                            {rule.truncatedBadge}
-                          </Tag>
-                        )}
-                      </div>
-                      {rule.toggleable ? (
-                        <div className="flex items-center gap-2 text-body">
-                          <Switch
-                            id={`rule-file-switch-${rule.relPath}`}
-                            label={`启用 ${rule.relPath}`}
-                            checked={rule.enabled}
-                            disabled={!rule.canToggle || Boolean(busyKey)}
-                            onChange={(enabled) => void handleToggleFile(rule.relPath, enabled)}
-                          />
-                          <label htmlFor={`rule-file-switch-${rule.relPath}`} className="cursor-pointer">
-                            {rule.enabled ? '单文件已启用' : '单文件已停用'}
-                            {busyKey === rule.relPath ? '（保存中…）' : ''}
-                          </label>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-muted">不可启用</span>
-                      )}
-                    </div>
-                    {rule.patterns.length > 0 && (
-                      <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${rule.relPath} 匹配路径模式`}>
-                        {rule.patterns.map((pattern) => (
-                          <li
-                            key={pattern}
-                            className="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-body"
-                          >
-                            {pattern}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <p className="mt-1 text-body">{rule.reason}</p>
-                    {rule.sizeSummary && <p className="mt-1 font-mono text-muted">{rule.sizeSummary}</p>}
-                  </li>
-                ))}
-              </ul>
+              <ResourceList items={ruleItems} />
             )}
           </div>
-        </div>
+        </>
       )}
     </div>
   );

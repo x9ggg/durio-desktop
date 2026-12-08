@@ -175,6 +175,23 @@
   border-radius: var(--radius-md);
 }
 
+.du-sset-card-danger {
+  border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+}
+
+.du-sset-body {
+  padding: 14px var(--space-4);
+}
+
+.du-sset-table-wrap {
+  overflow-x: auto;
+}
+
+.du-sset-card > .du-sset-table-wrap .du-table {
+  border: 0;
+  border-radius: 0;
+}
+
 .du-srow {
   display: flex;
   align-items: center;
@@ -184,7 +201,16 @@
   padding: 14px 0;
 }
 
-.du-srow + .du-srow {
+.du-srow + .du-srow,
+.du-srow + .du-sset-body,
+.du-sset-body + .du-srow,
+.du-reslist + .du-sset-body,
+.du-sset-body + .du-reslist,
+.du-sset-body + .du-sset-body,
+.du-srow + .du-sset-table-wrap,
+.du-sset-table-wrap + .du-srow,
+.du-sset-body + .du-sset-table-wrap,
+.du-sset-table-wrap + .du-sset-body {
   border-top: 1px solid var(--line);
 }
 

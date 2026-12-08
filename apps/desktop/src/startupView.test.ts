@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { PreMigrationSnapshot, StartupReport, StoreStartup } from '@durio/protocol';
-import { exportNotice, viewStartup, viewStartupProgress, type StepState } from './startupView.ts';
+import { exportNotice, flattenStartupSteps, viewStartup, viewStartupProgress, type StepState } from './startupView.ts';
 
 const snapshot: PreMigrationSnapshot = {
   path: '/data/backups/core-v6-0190.db',
@@ -446,4 +446,30 @@ test('票 171: storageUnavailable startup blocks cleanly with retry guidance and
   assert.match(ioView.title, /存储不可写或读取失败/);
   assert.match(detail(ioErr, '完整性核对'), /quick_check 通过/);
   assert.match(detail(ioErr, '核心库版本'), /disk I\/O error/);
+});
+
+test('flattenStartupSteps flattens nested startup steps preserving order and depth', () => {
+  assert.deepEqual(flattenStartupSteps([]), []);
+
+  const rows = flattenStartupSteps([
+    { label: '单实例', state: 'done', detail: '已独占' },
+    {
+      label: '数据目录与迁移',
+      state: 'done',
+      detail: '/data',
+      children: [
+        { label: '上次退出', state: 'done', detail: '正常退出' },
+        { label: '完整性核对', state: 'skipped', detail: '未执行', children: [] },
+      ],
+    },
+    { label: 'Gateway', state: 'failed', detail: '超时' },
+  ]);
+
+  assert.deepEqual(rows, [
+    { label: '单实例', state: 'done', detail: '已独占', depth: 0 },
+    { label: '数据目录与迁移', state: 'done', detail: '/data', depth: 0 },
+    { label: '上次退出', state: 'done', detail: '正常退出', depth: 1 },
+    { label: '完整性核对', state: 'skipped', detail: '未执行', depth: 1 },
+    { label: 'Gateway', state: 'failed', detail: '超时', depth: 0 },
+  ]);
 });

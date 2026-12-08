@@ -88,3 +88,83 @@ test('SettingsView mounts all 7 real sections with PriceBookPanel, diagnosticsSl
   assert.match(settingsView, /panelRef=\{props\.sectionRefs\?\.toolchain\}/);
   assert.match(settingsView, /panelRef=\{props\.sectionRefs\?\.data\}/);
 });
+
+test('all 7 embedded settings panels are de-nested onto SettingsSection with zero bare text inputs', () => {
+  const panelFiles = [
+    '../ModelServicePanel.tsx',
+    '../PriceBookPanel.tsx',
+    '../GlobalInstructionsPanel.tsx',
+    '../ToolchainPanel.tsx',
+    '../DataManagementPanel.tsx',
+    '../GatewayPanel.tsx',
+    '../StartupPanel.tsx',
+  ];
+
+  for (const file of panelFiles) {
+    const src = readSrc(file);
+    assert.match(src, /<SettingsSection\b/, `${file} must render flat SettingsSection(s)`);
+    assert.doesNotMatch(
+      src,
+      /rounded-xl\s+border\s+border-line\s+bg-raised\s+p-5/,
+      `${file} must remove legacy nested rounded-xl card wrapper`,
+    );
+    assert.doesNotMatch(
+      src,
+      /<input\b(?![^>]*type=["'](?:checkbox|radio)["'])/,
+      `${file} must use ui/TextField instead of bare text/password <input>`,
+    );
+  }
+
+  const appSrc = readSrc('../App.tsx');
+  assert.match(appSrc, /from\s*'\.\/GatewayPanel\.tsx'/);
+  assert.match(appSrc, /from\s*'\.\/StartupPanel\.tsx'/);
+
+  const modelService = readSrc('../ModelServicePanel.tsx');
+  assert.match(modelService, /<TextField\b/);
+  assert.match(modelService, /type:\s*'secret'|type="secret"/);
+
+  const priceBook = readSrc('../PriceBookPanel.tsx');
+  assert.match(priceBook, /<Table\b/);
+  assert.match(priceBook, /<TextField\b/);
+
+  const startupPanel = readSrc('../StartupPanel.tsx');
+  assert.match(startupPanel, /<Table\b/);
+  assert.match(startupPanel, /<SettingRow\b/);
+});
+
+test('ProjectPage and HistorySearchPanel align to 920px .du-page primitives, .du-hl, and danger card', () => {
+  const projectPage = readSrc('../ProjectPage.tsx');
+  assert.doesNotMatch(projectPage, /<select\b/, 'ProjectPage must use ui/Select instead of raw <select>');
+  assert.match(projectPage, /<Select\b/);
+  assert.match(projectPage, /<KeyValueGrid\b/);
+  assert.match(projectPage, /<ResourceList\b/);
+  assert.match(projectPage, /du-sset-card-danger/);
+  assert.match(projectPage, /<Dialog\b/);
+
+  const historyPanel = readSrc('../HistorySearchPanel.tsx');
+  assert.match(historyPanel, /<mark[^>]*className="du-hl"/);
+});
+
+test('CloneDialog, QuitPanel, and StartupRecoveryPanel unify onto ui/Dialog, ResourceList, and Notice', () => {
+  const cloneDialog = readSrc('../CloneDialog.tsx');
+  assert.match(cloneDialog, /<Notice\b/);
+  assert.match(cloneDialog, /<KeyValueGrid\b/);
+  assert.match(cloneDialog, /<ResourceList\b/);
+  assert.match(cloneDialog, /<StatusDot\b/);
+
+  const quitPanel = readSrc('../QuitPanel.tsx');
+  assert.match(quitPanel, /<Dialog\b/);
+  assert.match(quitPanel, /role="alertdialog"/);
+  assert.match(quitPanel, /<ResourceList\b/);
+  assert.match(quitPanel, /\bdense\b/);
+  assert.doesNotMatch(quitPanel, /<dialog\b/, 'QuitPanel must use ui/Dialog instead of hand-rolled <dialog>');
+  assert.doesNotMatch(quitPanel, /\bautoFocus\b/, 'QuitPanel must not use autoFocus');
+
+  const startupRecovery = readSrc('../StartupRecoveryPanel.tsx');
+  assert.match(startupRecovery, /<SettingsSection\b/);
+  assert.match(startupRecovery, /<Dialog\b/);
+  assert.match(startupRecovery, /role="alertdialog"/);
+  assert.match(startupRecovery, /<ResourceList\b/);
+  assert.match(startupRecovery, /<KeyValueGrid\b/);
+  assert.match(startupRecovery, /visibleRecoveryCards\(/);
+});

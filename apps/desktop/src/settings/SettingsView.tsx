@@ -192,44 +192,34 @@ const SECTION_RENDERERS: Readonly<Record<SettingsSectionId, (props: SettingsView
       onChangeMaxConcurrentRuns={props.onChangeMaxConcurrentRuns}
     />
   ),
-  model: (props) => (
-    <div className="mt-5 flex flex-col gap-5">
-      <ModelServicePanel panelRef={props.sectionRefs?.model} onChanged={props.onModelSettingsChanged} />
-    </div>
-  ),
+  model: (props) => <ModelServicePanel panelRef={props.sectionRefs?.model} onChanged={props.onModelSettingsChanged} />,
   instructions: (props) => (
-    <div className="mt-5 flex flex-col gap-2">
+    <>
       <GlobalInstructionsPanel
         panelRef={props.sectionRefs?.instructions}
         recheckRevision={props.modelSettingsRevision ?? 0}
         onChanged={props.onGlobalInstructionsChanged}
       />
       <InstructionsTerminologySection />
-    </div>
+    </>
   ),
-  toolchain: (props) => (
-    <div className="mt-5">
-      <ToolchainPanel panelRef={props.sectionRefs?.toolchain} />
-    </div>
-  ),
-  data: (props) => (
-    <div className="mt-5">
-      <DataManagementPanel panelRef={props.sectionRefs?.data} storeCorruption={props.storeCorruption} />
-    </div>
-  ),
+  toolchain: (props) => <ToolchainPanel panelRef={props.sectionRefs?.toolchain} />,
+  data: (props) => <DataManagementPanel panelRef={props.sectionRefs?.data} storeCorruption={props.storeCorruption} />,
   diagnostics: (props) => (
     <div
       ref={props.sectionRefs?.diagnostics as RefObject<HTMLDivElement | null>}
       id="diagnostics-settings-panel"
       tabIndex={-1}
-      className="mt-5 flex flex-col gap-4 outline-none"
+      className="outline-none"
     >
       {props.diagnosticsSlot ?? (
-        <EmptyState
-          icon="shield"
-          title="暂无诊断内容"
-          description="等待宿主传入 Gateway 连接、启动诊断与诊断包导出视图。"
-        />
+        <div className="mt-5">
+          <EmptyState
+            icon="shield"
+            title="暂无诊断内容"
+            description="等待宿主传入 Gateway 连接、启动诊断与诊断包导出视图。"
+          />
+        </div>
       )}
     </div>
   ),

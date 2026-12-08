@@ -1,7 +1,8 @@
+// 退出协调弹窗（票 172、173、176、183）：统一使用 ui/Dialog（alertdialog）+ ResourceList dense + Notice + Button。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { EVENT_QUIT_CHANGED, type QuitPhase, type QuitView } from '@durio/protocol';
+import { useEffect, useMemo, useState } from 'react';
+import { EVENT_QUIT_CHANGED, type QuitPhase, type QuitResource, type QuitView } from '@durio/protocol';
 import { isDirty, quitChoice, type Editor, type EditorState, type Tab } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
@@ -13,8 +14,17 @@ import {
   type QuitBuffers,
   type QuitClientState,
 } from './quitController.ts';
+import {
+  Button,
+  Dialog,
+  Notice,
+  ResourceList,
+  type ButtonVariant,
+  type IconName,
+  type ResourceItem,
+  type TagTone,
+} from './ui/index.ts';
 
-const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50';
 const TITLE: Record<QuitPhase, string> = {
   idle: '退出 durio',
   review: '退出 durio',
@@ -24,6 +34,37 @@ const TITLE: Record<QuitPhase, string> = {
   committing: '正在完成退出记录',
   exiting: '正在退出',
 };
+
+const RESOURCE_ICON: Record<QuitResource['kind'], IconName> = {
+  run: 'play',
+  queuedRun: 'clock',
+  toolCall: 'terminal',
+  modelAttempt: 'sparkle',
+  terminal: 'terminal',
+  backgroundJob: 'terminal',
+  gateway: 'shield',
+  supervisor: 'shield',
+  recording: 'clock',
+};
+
+function quitResourceTagTone(state: QuitResource['state']): TagTone {
+  if (state === 'paused') return 'brand';
+  if (state === 'unresolved') return 'default';
+  return 'outline';
+}
+
+function toQuitResourceItem(resource: QuitResource): ResourceItem {
+  return {
+    id: `${resource.kind}:${resource.id}`,
+    icon: RESOURCE_ICON[resource.kind] ?? 'terminal',
+    title: resource.label,
+    tags: [{ label: quitResourceStateLabel(resource.state), tone: quitResourceTagTone(resource.state) }],
+    description: resource.detail,
+    meta: resource.workspaceRoot ? (
+      <span className="font-mono text-xs text-muted">{resource.workspaceRoot}</span>
+    ) : undefined,
+  };
+}
 
 type QuitEditor = {
   state: EditorState;
@@ -97,129 +138,120 @@ function QuitDialog({
   editorState: EditorState | undefined;
   client: Client;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const shown = !!state.view.id;
-  useEffect(() => {
-    synchronizeDialog(dialog.current!, shown);
-  }, [shown]);
+  const shown = Boolean(state.view.id);
   const phase = state.view.phase;
   const cancelable = canCancelQuit(state.view);
   const { activeResources, queuedResources } = partitionQuitResources(state.view.resources);
+  const allProblems = [problem, state.problem, ...state.view.problems].filter((item): item is string => Boolean(item));
+
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="quit-title"
-      className="m-auto max-h-[85vh] w-[560px] overflow-y-auto rounded-xl border border-line bg-raised p-5 text-body backdrop:bg-black/30"
-      onCancel={(event) => {
-        event.preventDefault();
+    <Dialog
+      open={shown}
+      role="alertdialog"
+      title={TITLE[phase]}
+      maxWidth={560}
+      className="max-h-[85vh] overflow-y-auto"
+      onClose={() => {
         if (cancelable) void client.cancel();
       }}
+      footer={<QuitActions phase={phase} busy={state.busy} client={client} />}
     >
-      <h2 id="quit-title" className="text-base font-semibold text-primary">
-        {TITLE[phase]}
-      </h2>
-      <p className="mt-2 text-sm">
-        确认退出后会先冻结队列调度、取消尚未启动的排队任务，再停止各 Workspace 的运行中及已暂停 Run、终端和 Background
-        Job。请逐项处理未保存的内容。
-      </p>
-      <QuitFiles state={editorState} client={client} disabled={state.busy} />
-      {activeResources.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-2 text-sm">
-          {activeResources.map((resource) => (
-            <li key={`${resource.kind}:${resource.id}`} className="rounded-md bg-subtle p-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="break-all font-medium text-primary">{resource.label}</p>
-                <span
-                  className={
-                    resource.state === 'paused'
-                      ? 'rounded border border-line px-1.5 py-0.5 text-[11px] font-medium text-active'
-                      : 'rounded border border-line px-1.5 py-0.5 text-[11px] text-muted'
-                  }
-                >
-                  {quitResourceStateLabel(resource.state)}
-                </span>
-              </div>
-              <p className="break-all text-xs text-muted">{resource.workspaceRoot}</p>
-              <p className="break-words">{resource.detail}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {queuedResources.length > 0 && (
-        <section aria-label="排队中的 Run" className="mt-3 rounded-md border border-line p-2.5">
-          <h3 className="text-xs font-medium text-primary">
-            排队中的任务（{queuedResources.length} 项 · 退出时直接取消，不会启动）
-          </h3>
-          <ul className="mt-2 flex flex-col gap-1.5 text-sm">
-            {queuedResources.map((resource) => (
-              <li key={`${resource.kind}:${resource.id}`} className="rounded bg-subtle p-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="break-all font-medium text-primary">{resource.label}</p>
-                  <span className="rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">
-                    {quitResourceStateLabel(resource.state)}
-                  </span>
-                </div>
-                <p className="break-all text-xs text-muted">{resource.workspaceRoot}</p>
-                <p className="break-words text-xs text-muted">{resource.detail}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <PendingNote phase={phase} />
-      <div role="alert" className="mt-3 text-sm text-err">
-        <p>{problem}</p>
-        <p>{state.problem}</p>
-        {state.view.problems.map((error) => (
-          <p key={error}>{error}</p>
-        ))}
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-body">
+          确认退出后会先冻结队列调度、取消尚未启动的排队任务，再停止各 Workspace 的运行中及已暂停 Run、终端和 Background
+          Job。请逐项处理未保存的内容。
+        </p>
+
+        <QuitFiles state={editorState} client={client} disabled={state.busy} />
+
+        {activeResources.length > 0 && (
+          <div className="du-sset-card">
+            <ResourceList dense items={activeResources.map(toQuitResourceItem)} />
+          </div>
+        )}
+
+        {queuedResources.length > 0 && (
+          <section aria-label="排队中的 Run" className="flex flex-col gap-1.5">
+            <h3 className="text-xs font-medium text-primary">
+              排队中的任务（{queuedResources.length} 项 · 退出时直接取消，不会启动）
+            </h3>
+            <div className="du-sset-card">
+              <ResourceList dense items={queuedResources.map(toQuitResourceItem)} />
+            </div>
+          </section>
+        )}
+
+        {phase === 'pending' && (
+          <Notice tone="warn">
+            这些对象的结局尚未确认。返回会保留真实状态，已经停止的活动不会重新启动；选择“仍然退出”后，下次启动继续核对未决事实。
+          </Notice>
+        )}
+
+        {allProblems.length > 0 && (
+          <Notice tone="err">
+            <div className="flex flex-col gap-1">
+              {allProblems.map((error) => (
+                <p key={error} className="break-all">
+                  {error}
+                </p>
+              ))}
+            </div>
+          </Notice>
+        )}
       </div>
-      <QuitActions phase={phase} busy={state.busy} client={client} />
-    </dialog>
+    </Dialog>
   );
 }
 
 function QuitFiles({ state, client, disabled }: { state: EditorState | undefined; client: Client; disabled: boolean }) {
   if (!state) return null;
+  const dirtyTabs = state.tabs.filter(isDirty);
+  if (dirtyTabs.length === 0) return null;
+
+  const items: ResourceItem[] = dirtyTabs.map((tab) => ({
+    id: tab.key,
+    icon: 'file',
+    mono: true,
+    title: tab.file.path,
+    description: bufferChoiceText(state, tab),
+    error: bufferProblem(tab) || undefined,
+    control: (
+      <>
+        <Button size="sm" disabled={disabled} onClick={() => void client.choose(tab.key, 'save')}>
+          保存
+        </Button>
+        <Button size="sm" variant="ghost" disabled={disabled} onClick={() => void client.choose(tab.key, 'discard')}>
+          不保存
+        </Button>
+      </>
+    ),
+  }));
+
   return (
-    <ul className="mt-3 flex flex-col gap-2">
-      {state.tabs.filter(isDirty).map((tab) => (
-        <QuitBuffer key={tab.key} tab={tab} state={state} client={client} disabled={disabled} />
-      ))}
-    </ul>
-  );
-}
-
-function synchronizeDialog(element: HTMLDialogElement, shown: boolean) {
-  if (element.open !== shown) setDialogShown(element, shown);
-}
-
-function setDialogShown(element: HTMLDialogElement, shown: boolean) {
-  return shown ? element.showModal() : element.close();
-}
-
-function PendingNote({ phase }: { phase: QuitPhase }) {
-  if (phase !== 'pending') return null;
-  return (
-    <p className="mt-3 text-sm text-active">
-      这些对象的结局尚未确认。返回会保留真实状态，已经停止的活动不会重新启动；选择“仍然退出”后，下次启动继续核对未决事实。
-    </p>
+    <div className="du-sset-card">
+      <ResourceList dense items={items} />
+    </div>
   );
 }
 
 type QuitAction = 'cancel' | 'confirm' | 'force';
-type Button = { action: QuitAction; label: string; enabled: 'always' | 'idle' | 'never' };
-const RETURN: Button = { action: 'cancel', label: '返回应用', enabled: 'always' };
-const LOCKED_RETURN: Button = { ...RETURN, enabled: 'never' };
-const ACTIONS: Record<QuitPhase, Button[]> = {
+type QuitButtonSpec = {
+  action: QuitAction;
+  label: string;
+  enabled: 'always' | 'idle' | 'never';
+  variant: ButtonVariant;
+};
+const RETURN: QuitButtonSpec = { action: 'cancel', label: '返回应用', enabled: 'always', variant: 'ghost' };
+const LOCKED_RETURN: QuitButtonSpec = { ...RETURN, enabled: 'never' };
+const ACTIONS: Record<QuitPhase, QuitButtonSpec[]> = {
   idle: [],
   review: [
-    { action: 'cancel', label: '取消', enabled: 'always' },
-    { action: 'confirm', label: '确认退出并停止活动', enabled: 'idle' },
+    { action: 'cancel', label: '取消', enabled: 'always', variant: 'ghost' },
+    { action: 'confirm', label: '确认退出并停止活动', enabled: 'idle', variant: 'primary' },
   ],
   stopping: [RETURN],
-  pending: [RETURN, { action: 'force', label: '仍然退出', enabled: 'idle' }],
-  ready: [RETURN, { action: 'confirm', label: '完成退出', enabled: 'idle' }],
+  pending: [RETURN, { action: 'force', label: '仍然退出', enabled: 'idle', variant: 'danger' }],
+  ready: [RETURN, { action: 'confirm', label: '完成退出', enabled: 'idle', variant: 'primary' }],
   committing: [LOCKED_RETURN],
   exiting: [LOCKED_RETURN],
 };
@@ -227,58 +259,19 @@ const ACTIONS: Record<QuitPhase, Button[]> = {
 function QuitActions({ phase, busy, client }: { phase: QuitPhase; busy: boolean; client: Client }) {
   const disabled = { always: false, idle: busy, never: true };
   return (
-    <div className="mt-4 flex justify-end gap-2">
+    <>
       {ACTIONS[phase].map((button) => (
-        <button
+        <Button
           key={button.action}
-          type="button"
-          className={BUTTON}
+          variant={button.variant}
+          size="sm"
           disabled={disabled[button.enabled]}
           onClick={() => void client[button.action]()}
-          autoFocus={button.action === 'cancel'}
         >
           {button.label}
-        </button>
+        </Button>
       ))}
-    </div>
-  );
-}
-
-function QuitBuffer({
-  tab,
-  state,
-  client,
-  disabled,
-}: {
-  tab: Tab;
-  state: EditorState;
-  client: Client;
-  disabled: boolean;
-}) {
-  return (
-    <li className="rounded-md border border-line p-2 text-sm">
-      <p className="break-all text-primary">{tab.file.path}</p>
-      <p className="text-xs text-muted">{bufferChoiceText(state, tab)}</p>
-      <p className="text-xs text-err">{bufferProblem(tab)}</p>
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={disabled}
-          onClick={() => void client.choose(tab.key, 'save')}
-        >
-          保存
-        </button>
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={disabled}
-          onClick={() => void client.choose(tab.key, 'discard')}
-        >
-          不保存
-        </button>
-      </div>
-    </li>
+    </>
   );
 }
 
