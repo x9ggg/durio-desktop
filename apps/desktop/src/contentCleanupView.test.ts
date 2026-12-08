@@ -584,8 +584,9 @@ test('C-1 + Fix 2 + 票 165: TraceView owns ContentCleanupBar keyed by runScopeI
   assert.doesNotMatch(runsPanel, /<RunPickBar\b/, 'RunsPanel must not hold duplicate or bridge RunPickBar');
 });
 
-test('票 185: ContentCleanupBar renders alertdialog via ui/Dialog and keeps rejection/skipped details inside the dialog', () => {
+test('票 185: ContentCleanupBar renders alertdialog via ui/Dialog, hides when idle, and keeps rejection/skipped details inside the dialog', () => {
   const cleanupBar = readFileSync(new URL('./ContentCleanupBar.tsx', import.meta.url), 'utf8');
+  const traceCss = readFileSync(new URL('./trace/trace.css', import.meta.url), 'utf8');
   assert.match(cleanupBar, /<Dialog\b[\s\S]*?role="alertdialog"/, 'ContentCleanupBar must use #179 Dialog alertdialog');
   assert.match(
     cleanupBar,
@@ -596,6 +597,16 @@ test('票 185: ContentCleanupBar renders alertdialog via ui/Dialog and keeps rej
     cleanupBar,
     /disabled=\{!confirm\.canConfirm \|\| busy\}/,
     'Confirm button inside Dialog must stay disabled when canConfirm is false or busy',
+  );
+  assert.match(
+    cleanupBar,
+    /<div\s+className="du-trace-cleanup"\s+hidden=\{!selection && !asked && !notice\}/,
+    'ContentCleanupBar must hide container when idle so flex gap is not occupied',
+  );
+  assert.match(
+    traceCss,
+    /\.du-trace-cleanup\[hidden\]\s*\{[\s\S]*?display:\s*none;/,
+    'trace.css must explicitly hide .du-trace-cleanup[hidden] over display: flex',
   );
 });
 

@@ -66,7 +66,7 @@ export function ContentCleanupBar(props: {
   const notice = sameScope ? state.notice : undefined;
 
   return (
-    <div className="du-trace-cleanup">
+    <div className="du-trace-cleanup" hidden={!selection && !asked && !notice}>
       {selection && !asked && !choosing && (
         <div className="du-trace-cleanup-row">
           <Button size="sm" icon="trash" onClick={() => bar.openChoices()}>

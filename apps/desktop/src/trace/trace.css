@@ -71,6 +71,10 @@
   color: var(--fg-body);
 }
 
+.du-trace-cleanup[hidden] {
+  display: none;
+}
+
 .du-trace-cleanup-row {
   display: flex;
   flex-wrap: wrap;
@@ -340,11 +344,20 @@
     width: 100%;
     max-width: 100%;
     max-height: 46%;
+    overflow-y: auto;
     border-left: 0;
     border-top: 1px solid var(--line);
   }
 
   .du-trace-root > .du-rd.du-trace-rd > .du-trace-rd-controls {
-    max-height: 34%;
+    flex: none;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .du-trace-root > .du-rd.du-trace-rd > .du-rd-b {
+    flex: 1 0 auto;
+    min-height: 120px;
+    overflow: visible;
   }
 }

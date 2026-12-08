@@ -578,6 +578,11 @@ test('T185 R1/R2 contracts: ARIA pairing, roleLabel, h4 heading, narrow-viewport
   assert.match(detailPane, /meta\?\.roleLabel \?\? '上下文'/, 'ContextRowView must render Chinese roleLabel');
   assert.match(detailPane, /<h4>模型调用 #\{request\.seq\}<\/h4>/, 'ModelRequest heading must use h4');
   assert.match(detailPane, /shouldShowRunControls\(detail\)/, 'RunControls must be gated by shouldShowRunControls');
+  assert.match(
+    detailPane,
+    /<RecoveryPanel\b[^>]*\bkey=\{detail\.run\.id\}/,
+    'RecoveryPanel must be keyed by detail.run.id so stale error state resets on run switch',
+  );
 
   // T185-R2-001: narrow-viewport rules must beat styles.css regardless of Vite CSS bundle order,
   // and .du-trace-main must also bind nearBottom onScroll for narrow-viewport pagination.
@@ -597,13 +602,23 @@ test('T185 R1/R2 contracts: ARIA pairing, roleLabel, h4 heading, narrow-viewport
   );
   assert.match(
     mediaBody,
-    /\.du-trace-root\s*>\s*\.du-rd\.du-trace-rd\s*\{/,
-    'narrow detail pane selector must beat base .du-rd.du-trace-rd',
+    /\.du-trace-root\s*>\s*\.du-rd\.du-trace-rd\s*\{[\s\S]*?overflow-y:\s*auto;/,
+    'narrow detail pane must be a single vertical scroll host with overflow-y: auto',
   );
   assert.match(
     mediaBody,
-    /\.du-rd\.du-trace-rd\s*>\s*\.du-trace-rd-controls\s*\{[\s\S]*?max-height:\s*34%/,
-    'narrow controls max-height must be capped at 34%',
+    /\.du-trace-root\s*>\s*\.du-rd\.du-trace-rd\s*>\s*\.du-trace-rd-controls\s*\{[\s\S]*?flex:\s*none;[\s\S]*?max-height:\s*none;[\s\S]*?overflow-y:\s*visible;/,
+    'narrow controls must release nested scroll constraint (flex: none; max-height: none; overflow-y: visible)',
+  );
+  assert.match(
+    mediaBody,
+    /\.du-trace-root\s*>\s*\.du-rd\.du-trace-rd\s*>\s*\.du-rd-b\s*\{[\s\S]*?flex:\s*1 0 auto;[\s\S]*?min-height:\s*120px;[\s\S]*?overflow:\s*visible;/,
+    'narrow detail body must expand naturally inside single scroll host and beat styles.css .du-rd-b',
+  );
+  assert.match(
+    traceCss,
+    /\.du-rd\.du-trace-rd\s*>\s*\.du-trace-rd-controls\s*\{[\s\S]*?max-height:\s*45%;/,
+    'wide-screen controls must preserve max-height: 45% independent scrolling',
   );
   assert.match(
     traceView,
