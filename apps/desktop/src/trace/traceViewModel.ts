@@ -198,16 +198,21 @@ export function projectTraceTableRows(
 
 function waterfallBarGeometry(
   start: number,
+  sentAt: number | null,
   end: number | null,
   minStart: number,
   span: number,
   inFlight: boolean,
 ): { leftPct: number; widthPct: number } {
-  const leftPct = span > 0 ? clamp(((start - minStart) / span) * 100, 0, 96) : 0;
-  if (span > 0 && end !== null && end >= start) {
-    return { leftPct, widthPct: clamp(((end - start) / span) * 100, 4, 100 - leftPct) };
+  const maxLeft = inFlight ? 92 : 96;
+  const leftPct = span > 0 ? clamp(((start - minStart) / span) * 100, 0, maxLeft) : 0;
+  if (inFlight) {
+    return { leftPct, widthPct: 100 - leftPct };
   }
-  return { leftPct, widthPct: inFlight ? Math.max(8, 100 - leftPct) : 4 };
+  if (sentAt !== null && end !== null && end > sentAt) {
+    return { leftPct, widthPct: Math.max(4, ((end - sentAt) / span) * 100) };
+  }
+  return { leftPct, widthPct: 4 };
 }
 
 /** 投影 `.du-wf` 尝试时间线瀑布；按真实 `sentAt`/`endedAt` 计算偏移，不伪造缺失耗时。 */
@@ -225,12 +230,20 @@ export function projectAttemptWaterfall(requests: readonly ModelRequestView[]): 
   const endedValues = items
     .map((item) => item.attempt.endedAt)
     .filter((ms): ms is number => ms !== null && Number.isFinite(ms));
-  const maxEnd = endedValues.length > 0 ? Math.max(minStart, ...endedValues) : minStart;
-  const span = Math.max(maxEnd - minStart, 0);
+  const maxEnd = endedValues.length > 0 ? Math.max(minStart, ...endedValues) : null;
+  const maxTime = Math.max(minStart, ...items.map((item) => item.start), ...endedValues);
+  const span = maxTime - minStart;
 
   const rows: AttemptWaterfallRow[] = items.map(({ requestSeq, attempt, start }) => {
     const inFlight = attempt.state === 'inFlight';
-    const { leftPct, widthPct } = waterfallBarGeometry(start, attempt.endedAt, minStart, span, inFlight);
+    const { leftPct, widthPct } = waterfallBarGeometry(
+      start,
+      attempt.sentAt,
+      attempt.endedAt,
+      minStart,
+      span,
+      inFlight,
+    );
     return {
       id: attempt.id,
       label: `#${requestSeq} · Attempt ${attempt.attemptNo}`,
@@ -243,7 +256,7 @@ export function projectAttemptWaterfall(requests: readonly ModelRequestView[]): 
   });
 
   const anyInFlight = items.some((item) => item.attempt.state === 'inFlight');
-  const totalDurationLabel = span > 0 ? formatDurationMs(minStart, maxEnd) : anyInFlight ? '进行中' : '未知';
+  const totalDurationLabel = maxEnd !== null ? formatDurationMs(minStart, maxEnd) : anyInFlight ? '进行中' : '未知';
   return { rows, totalDurationLabel };
 }
 
@@ -289,6 +302,12 @@ export function projectRunDetailMeta(detail: RunDetail): RunDetailMeta {
     requestCount: detail.modelRequests.length,
     toolCallCount: detail.toolCalls.length,
   };
+}
+
+/** 仅当存在活跃 Run、暂停态或历史控制记录时渲染 RunControls，避免已结束 Run 出现空框。 */
+export function shouldShowRunControls(detail: Pick<RunDetail, 'run' | 'controls'>): boolean {
+  const state = detail.run.status.state;
+  return state === 'accepted' || state === 'running' || detail.run.pause !== null || detail.controls.length > 0;
 }
 
 /** 仅当新的聚焦序号在当前已加载 RunDetail 中真实命中目标 ToolCall 时，才自动切到「上下文与工具」分段。 */

@@ -13,6 +13,7 @@ import {
   projectTraceOverview,
   projectTraceTableRows,
   reconcileTraceDetail,
+  shouldShowRunControls,
   shouldSwitchToContextForToolFocus,
 } from './traceViewModel.ts';
 
@@ -296,6 +297,76 @@ test('projectAttemptWaterfall computes relative offsets, marks failed states, an
   assert.equal(wf2.failed, false);
   assert.equal(wf2.durationLabel, '进行中');
 
+  for (const row of wf.rows) {
+    assert.ok(row.leftPct >= 0, `${row.id} leftPct must be >= 0, got ${row.leftPct}`);
+    assert.ok(row.widthPct > 0, `${row.id} widthPct must be > 0, got ${row.widthPct}`);
+    assert.ok(
+      row.leftPct + row.widthPct <= 100,
+      `${row.id} leftPct + widthPct must be <= 100, got ${row.leftPct} + ${row.widthPct}`,
+    );
+  }
+  assert.equal(wf2.leftPct, 92);
+  assert.equal(wf2.widthPct, 8);
+
+  // All 0ms completed attempts must report "0 ms" instead of "未知".
+  const zeroMs = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [makeAttempt({ id: 'a-zero', sentAt: 1000, endedAt: 1000, state: 'completed' })],
+    }),
+  ]);
+  assert.equal(zeroMs.totalDurationLabel, '0 ms');
+  assert.equal(zeroMs.rows[0]?.durationLabel, '0 ms');
+  assert.equal(zeroMs.rows[0]?.leftPct, 0);
+  assert.equal(zeroMs.rows[0]?.widthPct, 4);
+
+  // When sentAt is null even if endedAt is set, bar must be minimal placeholder (not fake full width).
+  const missingSentAt = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [makeAttempt({ id: 'a-nosent', sentAt: null, recordedAt: 1000, endedAt: 2000, state: 'httpError' })],
+    }),
+  ]);
+  assert.equal(missingSentAt.rows[0]?.durationLabel, '未知');
+  assert.equal(missingSentAt.rows[0]?.leftPct, 0);
+  assert.equal(missingSentAt.rows[0]?.widthPct, 4);
+
+  // Standalone inFlight attempt with span === 0 keeps bounds within [0, 100].
+  const singleInFlight = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [makeAttempt({ id: 'a-live', sentAt: 1000, endedAt: null, state: 'inFlight' })],
+    }),
+  ]);
+  assert.equal(singleInFlight.totalDurationLabel, '进行中');
+  assert.equal(singleInFlight.rows[0]?.leftPct, 0);
+  assert.equal(singleInFlight.rows[0]?.widthPct, 100);
+
+  // Later inFlight attempt starting after earlier endedAt is included in total span.
+  const laterInFlight = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [
+        makeAttempt({ id: 'a-early', sentAt: 1000, endedAt: 1500, state: 'completed' }),
+        makeAttempt({ id: 'a-late', attemptNo: 2, sentAt: 2500, endedAt: null, state: 'inFlight' }),
+      ],
+    }),
+  ]);
+  assert.equal(laterInFlight.rows[1]?.leftPct, 92);
+  assert.equal(laterInFlight.rows[1]?.widthPct, 8);
+  assert.ok((laterInFlight.rows[0]?.widthPct ?? 0) < 50);
+
+  // 1ms span, sentAt === 0 (falsy), and non-finite endedAt boundary checks.
+  const oneMs = projectAttemptWaterfall([
+    makeRequest({
+      attempts: [
+        makeAttempt({ id: 'a-0', sentAt: 0, recordedAt: 500, endedAt: 1, state: 'completed' }),
+        makeAttempt({ id: 'a-1', attemptNo: 2, sentAt: 1, recordedAt: 500, endedAt: Number.NaN, state: 'httpError' }),
+      ],
+    }),
+  ]);
+  assert.equal(oneMs.totalDurationLabel, '1 ms');
+  assert.equal(oneMs.rows[0]?.leftPct, 0);
+  assert.equal(oneMs.rows[0]?.widthPct, 100);
+  assert.equal(oneMs.rows[1]?.leftPct, 96);
+  assert.equal(oneMs.rows[1]?.widthPct, 4);
+
   const unrecorded = projectAttemptWaterfall([
     makeRequest({
       attempts: [makeAttempt({ id: 'a-gap', sentAt: null, recordedAt: 5000, endedAt: null, state: 'unrecorded' })],
@@ -448,4 +519,60 @@ test('trace.css only references CSS custom properties declared in tokens.css', (
   for (const token of used) {
     assert.ok(declared.has(token), `trace.css references undeclared token ${token}`);
   }
+});
+
+test('shouldShowRunControls only renders RunControls for active, paused, or control-history runs', () => {
+  assert.equal(shouldShowRunControls({ run: makeRun({ status: { state: 'completed' } }), controls: [] }), false);
+  assert.equal(shouldShowRunControls({ run: makeRun({ status: { state: 'accepted' } }), controls: [] }), true);
+  assert.equal(shouldShowRunControls({ run: makeRun({ status: { state: 'running' } }), controls: [] }), true);
+  assert.equal(
+    shouldShowRunControls({
+      run: makeRun({
+        status: { state: 'completed' },
+        pause: { state: 'pausing', pauseId: 'p1', requestedAt: 1500 },
+      }),
+      controls: [],
+    }),
+    true,
+  );
+  assert.equal(
+    shouldShowRunControls({
+      run: makeRun({ status: { state: 'completed' } }),
+      controls: [{ kind: 'pause', pauseId: 'p1', requestedAt: 1500, outcome: { kind: 'applied' } }],
+    }),
+    true,
+  );
+});
+
+test('T185 R1 contracts: tablist/tabpanel ARIA pairing, roleLabel, h4 heading, and narrow-viewport/control CSS rules', () => {
+  const detailPane = readFileSync(new URL('./TraceDetailPane.tsx', import.meta.url), 'utf8');
+  const traceCss = readFileSync(new URL('./trace.css', import.meta.url), 'utf8');
+
+  assert.match(detailPane, /role="tablist"/, 'TraceDetailPane must render role="tablist"');
+  assert.match(detailPane, /role="tabpanel"/, 'TraceDetailPane must pair tablist with role="tabpanel"');
+  assert.match(
+    detailPane,
+    /aria-label=\{TRACE_DETAIL_TAB_LABELS\[activeTab\]\}/,
+    'tabpanel must carry aria-label matching active tab',
+  );
+  assert.match(detailPane, /meta\?\.roleLabel \?\? '上下文'/, 'ContextRowView must render Chinese roleLabel');
+  assert.match(detailPane, /<h4>模型调用 #\{request\.seq\}<\/h4>/, 'ModelRequest heading must use h4');
+  assert.match(detailPane, /shouldShowRunControls\(detail\)/, 'RunControls must be gated by shouldShowRunControls');
+
+  assert.match(
+    traceCss,
+    /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/,
+    'narrow viewport must override StatTileGroup inline grid-template-columns',
+  );
+  assert.match(
+    traceCss,
+    /\.du-trace-rd-controls[\s\S]*?overflow-y:\s*auto/,
+    'controls container must scroll independently',
+  );
+  assert.match(traceCss, /\.du-trace-rd-controls:empty/, 'empty controls container must collapse padding/border');
+  assert.match(
+    traceCss,
+    /\.du-tag-outline\.du-trace-tag-err[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--ac-err\)/,
+    'error outline tag must override box-shadow',
+  );
 });

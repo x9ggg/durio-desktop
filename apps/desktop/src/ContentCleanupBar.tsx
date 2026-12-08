@@ -6,6 +6,7 @@ import {
   confirmContentCleanup,
   confirmTraceErasure,
   followCleanupBar,
+  type AskedCleanup,
   type CleanupBarState,
 } from './contentCleanupView.ts';
 import { runScopeArgs, runScopeKey, selectionOf, type RunPick } from './runListView.ts';
@@ -64,14 +65,6 @@ export function ContentCleanupBar(props: {
   const busy = sameScope && state.busy;
   const notice = sameScope ? state.notice : undefined;
 
-  const confirm =
-    asked &&
-    (asked.kind === 'content'
-      ? confirmContentCleanup(asked.plan, asked.selection.kind)
-      : confirmTraceErasure(asked.plan, asked.selection.kind));
-  const copies = asked?.plan.copies ?? [];
-  const dialogOpen = Boolean(asked && confirm);
-
   return (
     <div className="du-trace-cleanup">
       {selection && !asked && !choosing && (
@@ -94,61 +87,17 @@ export function ContentCleanupBar(props: {
           </Button>
         </div>
       )}
-      <Dialog
-        open={dialogOpen}
-        title={confirm?.title ?? ''}
-        role="alertdialog"
-        danger={asked?.kind === 'erase'}
+      <CleanupConfirmDialog
+        asked={asked}
+        ticked={ticked}
+        busy={busy}
         onClose={() => {
           if (!busy) bar.cancelAsked();
         }}
-        footer={
-          asked && confirm ? (
-            <>
-              <Button variant="ghost" disabled={busy} onClick={() => bar.cancelAsked()}>
-                取消
-              </Button>
-              <Button
-                variant={asked.kind === 'erase' ? 'danger' : 'primary'}
-                disabled={!confirm.canConfirm || busy}
-                onClick={() => void bar.confirm(asked)}
-              >
-                {asked.kind === 'content' ? '确认清理' : '确认彻底清除'}
-              </Button>
-            </>
-          ) : null
-        }
-      >
-        {asked && confirm && (
-          <>
-            {!confirm.canConfirm && (
-              <Notice tone="warn" flat className="du-trace-notice">
-                当前选择无法执行清理，请先查看下方原因与跳过项。
-              </Notice>
-            )}
-            <ul className="du-trace-dialog-list">
-              {confirm.lines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <SkippedList skipped={confirm.skipped} />
-            {copies.length > 0 && (
-              <div className="du-trace-dialog-copies">
-                {copies.map((copy) => (
-                  <label key={copy.path} className="du-trace-dialog-copy">
-                    <input
-                      type="checkbox"
-                      checked={ticked.includes(copy.path)}
-                      onChange={(e) => bar.toggleCopy(copy.path, e.target.checked)}
-                    />
-                    <span>删除整份副本 {copy.path}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </Dialog>
+        onCancel={() => bar.cancelAsked()}
+        onConfirm={(snapshot) => void bar.confirm(snapshot)}
+        onToggleCopy={(path, checked) => bar.toggleCopy(path, checked)}
+      />
       {notice && (
         <Notice tone={notice.error ? 'err' : 'info'} flat className="du-trace-notice">
           <p>{notice.text}</p>
@@ -156,6 +105,88 @@ export function ContentCleanupBar(props: {
         </Notice>
       )}
     </div>
+  );
+}
+
+function CleanupConfirmDialog({
+  asked,
+  ticked,
+  busy,
+  onClose,
+  onCancel,
+  onConfirm,
+  onToggleCopy,
+}: {
+  asked: AskedCleanup | undefined;
+  ticked: string[];
+  busy: boolean;
+  onClose: () => void;
+  onCancel: () => void;
+  onConfirm: (snapshot: AskedCleanup) => void;
+  onToggleCopy: (path: string, checked: boolean) => void;
+}) {
+  const confirm =
+    asked &&
+    (asked.kind === 'content'
+      ? confirmContentCleanup(asked.plan, asked.selection.kind)
+      : confirmTraceErasure(asked.plan, asked.selection.kind));
+  const copies = asked?.plan.copies ?? [];
+  const open = Boolean(asked && confirm);
+
+  return (
+    <Dialog
+      open={open}
+      title={confirm?.title ?? ''}
+      role="alertdialog"
+      danger={asked?.kind === 'erase'}
+      onClose={onClose}
+      footer={
+        asked && confirm ? (
+          <>
+            <Button variant="ghost" disabled={busy} onClick={onCancel}>
+              取消
+            </Button>
+            <Button
+              variant={asked.kind === 'erase' ? 'danger' : 'primary'}
+              disabled={!confirm.canConfirm || busy}
+              onClick={() => onConfirm(asked)}
+            >
+              {asked.kind === 'content' ? '确认清理' : '确认彻底清除'}
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      {asked && confirm && (
+        <>
+          {!confirm.canConfirm && (
+            <Notice tone="warn" flat className="du-trace-notice">
+              当前选择无法执行清理，请先查看下方原因与跳过项。
+            </Notice>
+          )}
+          <ul className="du-trace-dialog-list">
+            {confirm.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <SkippedList skipped={confirm.skipped} />
+          {copies.length > 0 && (
+            <div className="du-trace-dialog-copies">
+              {copies.map((copy) => (
+                <label key={copy.path} className="du-trace-dialog-copy">
+                  <input
+                    type="checkbox"
+                    checked={ticked.includes(copy.path)}
+                    onChange={(e) => onToggleCopy(copy.path, e.target.checked)}
+                  />
+                  <span>删除整份副本 {copy.path}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </Dialog>
   );
 }
 

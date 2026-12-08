@@ -58,10 +58,17 @@ import {
   projectAttemptFacts,
   projectAttemptWaterfall,
   projectRunDetailMeta,
+  shouldShowRunControls,
   shouldSwitchToContextForToolFocus,
   type TraceDetailTab,
 } from './traceViewModel.ts';
 import './trace.css';
+
+const TRACE_DETAIL_TAB_LABELS: Readonly<Record<TraceDetailTab, string>> = {
+  requests: '请求与尝试',
+  context: '上下文与工具',
+  binding: '绑定与规则',
+};
 
 export type TraceDetailPaneProps = {
   detail?: RunDetail;
@@ -159,7 +166,9 @@ export function TraceDetailPane(props: TraceDetailPaneProps) {
 
       <div className="du-trace-rd-controls">
         <ErrorLine error={error ?? bookError} />
-        <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} />
+        {shouldShowRunControls(detail) && (
+          <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} />
+        )}
         <RecoveryPanel runId={detail.run.id} revision={revision} />
       </div>
 
@@ -171,14 +180,14 @@ export function TraceDetailPane(props: TraceDetailPaneProps) {
           value={activeTab}
           onChange={setActiveTab}
           options={[
-            { value: 'requests', label: '请求与尝试', count: detail.modelRequests.length },
-            { value: 'context', label: '上下文与工具', count: detail.toolCalls.length },
-            { value: 'binding', label: '绑定与规则' },
+            { value: 'requests', label: TRACE_DETAIL_TAB_LABELS.requests, count: detail.modelRequests.length },
+            { value: 'context', label: TRACE_DETAIL_TAB_LABELS.context, count: detail.toolCalls.length },
+            { value: 'binding', label: TRACE_DETAIL_TAB_LABELS.binding },
           ]}
         />
       </div>
 
-      <div className="du-rd-b">
+      <div className="du-rd-b" role="tabpanel" aria-label={TRACE_DETAIL_TAB_LABELS[activeTab]}>
         <div className="du-rd-stack">
           {activeTab === 'requests' && (
             <>
@@ -194,7 +203,7 @@ export function TraceDetailPane(props: TraceDetailPaneProps) {
                 detail.modelRequests.map((request) => (
                   <div key={request.id} className="du-rd-stack">
                     <div className="du-obs-sec-h">
-                      <span>模型调用 #{request.seq}</span>
+                      <h4>模型调用 #{request.seq}</h4>
                       <span>{requestSources(request, detail.toolCalls)}</span>
                     </div>
                     <UsageCard summary={requestUsage(request, scope, book)} />
@@ -387,7 +396,7 @@ function ContextRowView({
     content.load(() =>
       invoke<string | null>('turn_context_content', { runId, ordinal: row.ordinal }).then(contentText),
     );
-  const roleLabel = meta?.role ?? row.tone;
+  const roleLabel = meta?.roleLabel ?? '上下文';
   return (
     <li className="du-pm-row" data-role={meta?.role} data-trigger-path={meta?.triggerPath}>
       <button
