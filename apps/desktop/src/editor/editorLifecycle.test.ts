@@ -7,6 +7,7 @@ import {
   MONACO_SEVERITY_WARNING,
   buildEditorStatusBar,
   createMonacoLayoutGate,
+  editorSaveButtonState,
   formatCursorPosition,
   isPositiveRect,
   layoutMonacoInContainer,
@@ -426,4 +427,44 @@ test('resolveTabEditability, toggleLineEnding, and named Monaco severity constan
   assert.equal(infoOnlyBar.diagnostics.warnings, 0);
   assert.equal(infoOnlyBar.diagnostics.tone, 'muted');
   assert.equal(infoOnlyBar.diagnostics.label, '诊断 1');
+});
+
+test('票 182: editorSaveButtonState highlights Save as primary only when dirty and keeps clean tabs subtle/disabled', () => {
+  // Non-editable (read-only or binary) hides save button
+  assert.deepEqual(editorSaveButtonState(makeTab(), false), {
+    shown: false,
+    variant: 'ghost',
+    disabled: true,
+    label: '保存（⌘S）',
+  });
+
+  // Clean editable tab renders ghost + disabled
+  assert.deepEqual(editorSaveButtonState(makeTab(), true), {
+    shown: true,
+    variant: 'ghost',
+    disabled: true,
+    label: '保存（⌘S）',
+  });
+
+  // Dirty editable tab renders primary + enabled
+  const dirtyTab = makeTab({ saved: { revision: 1, eol: 'lf' }, current: { revision: 2, eol: 'lf' } });
+  assert.deepEqual(editorSaveButtonState(dirtyTab, true), {
+    shown: true,
+    variant: 'primary',
+    disabled: false,
+    label: '保存（⌘S）',
+  });
+
+  // Dirty saving tab stays primary but disabled with saving label
+  const savingTab = makeTab({
+    saved: { revision: 1, eol: 'lf' },
+    current: { revision: 2, eol: 'lf' },
+    saving: true,
+  });
+  assert.deepEqual(editorSaveButtonState(savingTab, true), {
+    shown: true,
+    variant: 'primary',
+    disabled: true,
+    label: '保存中…',
+  });
 });

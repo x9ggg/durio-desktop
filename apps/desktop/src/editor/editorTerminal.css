@@ -11,14 +11,34 @@
   color: var(--fg-body);
 }
 
-.du-ft-head {
+.du-files-h {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  flex: none;
+  padding: 6px var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.du-ft-gitbar {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
-  flex: none;
-  padding: 6px var(--space-2);
-  border-bottom: 1px solid var(--line);
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  font-size: 11.5px;
+}
+
+.du-tree-batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
 }
 
 .du-ft-body {
@@ -43,30 +63,43 @@
   line-height: 20px;
 }
 
-.du-ft-row {
+.du-tree-row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
   min-height: 28px;
   border-radius: var(--radius-xs);
 }
 
-.du-ft-row-btn {
+.du-tree-main {
   display: flex;
   align-items: center;
   gap: 5px;
+  width: 100%;
   min-width: 0;
   min-height: 28px;
-  padding: 2px 6px;
+  padding: 2px 30px 2px 4px;
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
-  font: inherit;
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.du-ft-row-btn:hover {
+.du-tree-root {
+  font-weight: 600;
+}
+
+.du-tag-outline.du-tag-err {
+  color: var(--ac-err);
+}
+
+.du-tag-outline.du-tag-active {
+  color: var(--ac-active);
+}
+
+.du-tree-main:hover {
   background: var(--bg-hover);
 }
 
@@ -78,6 +111,16 @@
   background: var(--bg-selected);
 }
 
+.du-tree-sp {
+  display: inline-block;
+  width: 12px;
+  flex: none;
+}
+
+.du-ft-ign {
+  color: var(--fg-faint);
+}
+
 .du-ft-git {
   flex: none;
   margin-left: auto;
@@ -86,6 +129,67 @@
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
+}
+
+.du-tree-more {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.du-tree-more:focus-visible,
+.du-tree-row-menu-open .du-tree-more,
+.du-tree-row:hover .du-tree-more,
+.du-tree-row:focus-within .du-tree-more {
+  opacity: 1;
+}
+
+.du-tree-row .du-tree-more:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.du-tree-row:hover .du-tree-more:disabled,
+.du-tree-row:focus-within .du-tree-more:disabled {
+  opacity: 0.45;
+}
+
+.du-ft-menu-portal {
+  position: fixed;
+  z-index: 60;
+}
+
+.du-pop.du-ft-menu {
+  width: 204px;
+  max-width: min(204px, calc(100vw - 16px));
+}
+
+dialog.du-qo-dialog {
+  margin: 0 auto;
+  padding: 96px 16px 16px;
+  width: min(632px, 100vw);
+  max-width: 100vw;
+  max-height: 100vh;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+dialog.du-qo-dialog::backdrop {
+  background: rgba(30, 26, 15, 0.38);
+}
+
+[data-theme='dark'] dialog.du-qo-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.56);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) dialog.du-qo-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.56);
+  }
 }
 
 /* ---------- Full-Height Monaco Editor & Status Bar ---------- */
@@ -141,6 +245,15 @@
   color: var(--fg-primary);
 }
 
+.du-ed-mod {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--ac-active);
+  flex: none;
+}
+
+.du-ed-x,
 .du-ed-tab-close {
   width: 20px;
   height: 20px;
@@ -155,6 +268,7 @@
   cursor: pointer;
 }
 
+.du-ed-x:hover,
 .du-ed-tab-close:hover {
   background: var(--bg-hover);
   color: var(--fg-primary);
@@ -285,9 +399,63 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: 8px;
+  gap: 6px;
   padding: var(--space-2);
   overflow-y: auto;
+}
+
+.du-term-s {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--fg-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-term-s:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.du-term-s:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+.du-term-s-on {
+  background: var(--bg-selected);
+  color: var(--fg-primary);
+}
+
+.du-term-s-on:hover {
+  background: var(--bg-selected);
+}
+
+.du-term-sm {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+
+.du-term-detail {
+  flex: none;
+  padding: 6px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
 }
 
 .du-term-main {

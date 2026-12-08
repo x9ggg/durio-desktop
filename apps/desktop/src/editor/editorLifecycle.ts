@@ -324,3 +324,24 @@ export function parseBreadcrumb(tab: Tab, project?: ProjectView | null): EditorB
   const via = file.path === file.target ? '' : `（经链接 ${file.path} 打开）`;
   return { workspaceLabel, segments, parts, outside, via };
 }
+
+export type EditorSaveButtonState = {
+  readonly shown: boolean;
+  readonly variant: 'primary' | 'ghost';
+  readonly disabled: boolean;
+  readonly label: string;
+};
+
+/** 编辑器顶栏保存按钮投影：仅在文件脏态时采用品牌主色，干净态保持低调禁用。 */
+export function editorSaveButtonState(tab: Tab, editable: boolean): EditorSaveButtonState {
+  if (!editable) {
+    return { shown: false, variant: 'ghost', disabled: true, label: '保存（⌘S）' };
+  }
+  const dirty = isDirty(tab);
+  return {
+    shown: true,
+    variant: dirty ? 'primary' : 'ghost',
+    disabled: !dirty || tab.saving,
+    label: tab.saving ? '保存中…' : '保存（⌘S）',
+  };
+}
