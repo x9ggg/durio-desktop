@@ -1,8 +1,8 @@
 // 共享基础展示原语（Facts、SendGate、Buffers）。
 // 对话主流与悬浮 RunBar／Composer 归属 `apps/desktop/src/chat/`，独立追踪视图与清理导出归属 `apps/desktop/src/trace/`。
-import { Fragment } from 'react';
 import { sendGateView, type Editor, type EditorState, type GatePurpose } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
+import { Button, Icon, KeyValueGrid } from './ui/index.ts';
 
 /** 发送任务前的未保存门控所需的编辑器（票 51）。 */
 export type Buffers = { state: EditorState; editor: Editor; binding: MonacoBinding };
@@ -19,49 +19,40 @@ export function SendGate({
 }) {
   const view = sendGateView(buffers.state, purpose);
   if (!view) return null;
-  const button = 'rounded-md border border-line px-2 py-1 text-xs';
   return (
-    <div
-      role="alertdialog"
-      aria-label="未保存的文件"
-      className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
-    >
-      <p className="text-primary">{view.text}</p>
-      <ul className="flex flex-col gap-1 font-mono text-xs">
-        {view.files.map((f) => (
-          <li key={f.key} className="flex items-center gap-2">
-            <span className="break-all">{f.name}</span>
-            <button type="button" onClick={() => void buffers.editor.gateSaveAs(f.key)} className={button}>
-              另存为…
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="text-err empty:hidden">{view.problem}</p>
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => choose('cancel')} className={button}>
-          {view.choices.cancel}
-        </button>
-        <button type="button" onClick={() => choose('diskOnly')} className={button}>
-          {view.choices.diskOnly}
-        </button>
-        <button type="button" onClick={() => choose('save')} className={button}>
-          {view.choices.save}
-        </button>
+    <div role="alertdialog" aria-label="未保存的文件" className="du-notice du-notice-warn">
+      <span className="du-notice-ic">
+        <Icon name="alert" size={16} />
+      </span>
+      <div className="du-notice-t flex flex-col gap-2">
+        <p className="du-notice-h m-0">{view.text}</p>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 font-mono text-xs">
+          {view.files.map((f) => (
+            <li key={f.key} className="flex items-center gap-2">
+              <span className="break-all">{f.name}</span>
+              <Button size="sm" variant="ghost" onClick={() => void buffers.editor.gateSaveAs(f.key)}>
+                另存为…
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 text-err empty:hidden">{view.problem}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={() => choose('cancel')}>
+            {view.choices.cancel}
+          </Button>
+          <Button size="sm" onClick={() => choose('diskOnly')}>
+            {view.choices.diskOnly}
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => choose('save')}>
+            {view.choices.save}
+          </Button>
+        </div>
       </div>
     </div>
   );
 }
 
-export function Facts({ facts }: { facts: [string, string][] }) {
-  return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
-      {facts.map(([term, value]) => (
-        <Fragment key={term}>
-          <dt>{term}</dt>
-          <dd className="break-keep [overflow-wrap:anywhere]">{value}</dd>
-        </Fragment>
-      ))}
-    </dl>
-  );
+export function Facts({ facts }: { facts: readonly (readonly [string, string])[] }) {
+  return <KeyValueGrid entries={facts} />;
 }
