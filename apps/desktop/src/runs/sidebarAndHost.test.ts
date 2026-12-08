@@ -1,7 +1,15 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DEFAULT_SIDEBAR_VERSION, SIDEBAR_FOOTER_ENTRIES } from './sidebarFooter.ts';
+import {
+  DEFAULT_SIDEBAR_VERSION,
+  SIDEBAR_FOOTER_ENTRIES,
+  formatSessionRowMeta,
+  hasSidebarPendingAttention,
+  projectCollapsedIndicator,
+  sessionRowDotState,
+} from './sidebarFooter.ts';
+import type { SessionStatusBadge } from './sessionTree.ts';
 
 test('sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史搜索) with zero placeholder items', () => {
   assert.deepEqual(
@@ -30,17 +38,28 @@ test('sidebar footer exposes strictly 3 real entries (设置 / 追踪 / 历史�
   assert.doesNotMatch(footerSrc, /['"]v0\.1\.0['"]/, 'sidebarFooter.ts must not hardcode app version');
 });
 
-test('ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified tree, + 新会话, 加载更早记录, and 3-entry footer', () => {
+test('ProjectSidebar has zero N+1 run_detail/task_runs calls and wires unified SessionNav tree, ActionMenu, TextField, and 3-entry compact footer', () => {
   const sidebar = readFileSync(new URL('../ProjectSidebar.tsx', import.meta.url), 'utf8');
+  const runsCss = readFileSync(new URL('./runs.css', import.meta.url), 'utf8');
   assert.doesNotMatch(sidebar, /['"]run_detail['"]/, 'ProjectSidebar must never invoke run_detail per row');
   assert.doesNotMatch(sidebar, /['"]task_runs['"]/, 'ProjectSidebar must never invoke task_runs per row');
   assert.match(sidebar, /ProjectSessionSubtree/);
   assert.match(sidebar, /\+ 新会话/);
   assert.match(sidebar, /加载更早记录/);
   assert.match(sidebar, /du-tree-sessions-scroll/);
+  assert.match(sidebar, /du-nav-row du-nav-proj/);
+  assert.match(sidebar, /du-nav-row du-nav-in/);
+  assert.match(sidebar, /<ActionMenu\b/);
+  assert.match(sidebar, /<TextField\b/);
+  assert.match(sidebar, /icon="more"/);
+  assert.match(sidebar, /du-side-foot/);
+  assert.match(sidebar, /du-badge/);
+  assert.match(sidebar, /hasSidebarPendingAttention/);
   assert.match(sidebar, /ProjectSidebarFooter/);
   assert.match(sidebar, /SIDEBAR_FOOTER_ENTRIES/);
   assert.match(sidebar, /aria-current=\{active \? 'page' : undefined\}/);
+  assert.doesNotMatch(runsCss, /\.du-nav-proj-more[^}]*display:\s*none/, 'more button must stay keyboard-focusable');
+  assert.doesNotMatch(runsCss, /^\.du-side-foot\s*\{/m, 'runs.css must not duplicate styles.css .du-side-foot');
 });
 
 test('useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persistent host, plain-text replies, and zero placeholders', () => {
@@ -186,47 +205,121 @@ test('useRunHost, TraceView, and App.tsx enforce history-jump ref safety, listen
   );
 });
 
-test('sidebar footer compact width budget fits all 3 buttons and version inside 280px sidebar with zero overflow', () => {
-  const runsCss = readFileSync(new URL('./runs.css', import.meta.url), 'utf8');
-  const footBlock = /\.du-tree-foot\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
-  const footBtnBlock = /\.du-tree-foot\s+\.du-btn-sm\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
-  const verBlock = /\.du-tree-ver\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
+test('sidebar footer compact width budget fits 3 IconButtons, attention badge, and version inside 280px sidebar with zero overflow', () => {
+  const stylesCss = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const footBlock = /\.du-side-foot\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  const ibBlock = /\.du-ib\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  const verBlock = /\.du-side-ver\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
+  const badgeDotBlock = /\.du-badge\s*>\s*\.du-ring-dot\s*\{([^}]*)\}/.exec(stylesCss)?.[1] ?? '';
 
-  assert.ok(footBlock.length > 0, '.du-tree-foot rule must exist in runs.css');
-  assert.ok(footBtnBlock.length > 0, '.du-tree-foot .du-btn-sm compact override must exist in runs.css');
-  assert.match(footBlock, /min-width:\s*0\b/, '.du-tree-foot must set min-width: 0');
-  assert.match(footBlock, /box-sizing:\s*border-box\b/, '.du-tree-foot must use border-box');
+  assert.ok(footBlock.length > 0, '.du-side-foot rule must exist in styles.css');
+  assert.ok(ibBlock.length > 0, '.du-ib rule must exist in styles.css');
+  assert.ok(verBlock.length > 0, '.du-side-ver rule must exist in styles.css');
+  assert.ok(badgeDotBlock.length > 0, '.du-badge > .du-ring-dot rule must exist in styles.css');
 
   const footGap = Number(/gap:\s*(\d+)px/.exec(footBlock)?.[1] ?? Number.NaN);
-  const footPadH = Number(/padding:\s*(?:\d+px\s+)?(\d+)px/.exec(footBlock)?.[1] ?? Number.NaN);
-  const btnPadH = Number(/padding:\s*0\s+(\d+)px/.exec(footBtnBlock)?.[1] ?? Number.NaN);
-  const btnGap = Number(/gap:\s*(\d+)px/.exec(footBtnBlock)?.[1] ?? Number.NaN);
-  const btnFont = Number(/font-size:\s*(\d+)px/.exec(footBtnBlock)?.[1] ?? Number.NaN);
-  const verPadH = Number(/padding:\s*0\s+(\d+)px/.exec(verBlock)?.[1] ?? Number.NaN);
+  const ibWidth = Number(/width:\s*(\d+)px/.exec(ibBlock)?.[1] ?? Number.NaN);
+  assert.ok(Number.isFinite(footGap) && footGap <= 4, `expected compact footer gap <= 4px, got ${footGap}`);
+  assert.ok(Number.isFinite(ibWidth) && ibWidth <= 32, `expected IconButton width <= 32px, got ${ibWidth}`);
 
-  assert.ok(Number.isFinite(footGap) && footGap <= 3, `expected compact footer gap <= 3px, got ${footGap}`);
+  // 3 IconButtons (3×32px) + 2 gaps + horizontal padding (8px+12px) + v0.1.0 (~46px) must stay well within 279px inner sidebar.
+  const estimatedWidth = 20 + 3 * ibWidth + 2 * footGap + 46;
   assert.ok(
-    Number.isFinite(footPadH) && footPadH <= 6,
-    `expected compact footer horizontal padding <= 6px, got ${footPadH}`,
-  );
-  assert.ok(Number.isFinite(btnPadH) && btnPadH <= 7, `expected compact footer button padding <= 7px, got ${btnPadH}`);
-  assert.ok(Number.isFinite(btnGap) && btnGap <= 4, `expected compact footer button gap <= 4px, got ${btnGap}`);
-  assert.ok(
-    Number.isFinite(btnFont) && btnFont <= 12,
-    `expected compact footer button font-size <= 12px, got ${btnFont}`,
-  );
-  assert.ok(
-    Number.isFinite(verPadH) && verPadH <= 4,
-    `expected compact version horizontal padding <= 4px, got ${verPadH}`,
-  );
-
-  // Worst-case horizontal budget for 3 buttons (设置 + 追踪 + 历史搜索 = 8 CJK chars, 3×14px icons, 3×2px borders) + v0.1.0 (~42px) inside 279px inner sidebar.
-  const estimatedWidth =
-    2 * footPadH + 3 * (2 * btnPadH + 2 + 14 + btnGap) + 8 * btnFont + (2 * verPadH + 42) + 3 * footGap;
-  assert.ok(
-    estimatedWidth <= 270,
+    estimatedWidth <= 200,
     `sidebar footer horizontal budget (${estimatedWidth}px) must stay well within 279px inner sidebar width`,
   );
+});
+
+test('票 180: sidebar attention badge, collapsed project indicator, session row dot state, and metadata formatting', () => {
+  const makeStatus = (partial: Partial<SessionStatusBadge>): SessionStatusBadge => ({
+    kind: 'completed',
+    dotState: 'ok',
+    hasPendingApproval: false,
+    hasUnsettledStop: false,
+    pauseState: null,
+    label: '已完成',
+    secondaryLabels: [],
+    ...partial,
+  });
+
+  const completed = { status: makeStatus({}) };
+  const running = { status: makeStatus({ kind: 'running', dotState: 'running', label: '运行中' }) };
+  const pausing = {
+    status: makeStatus({ kind: 'pausing', dotState: 'running', pauseState: 'pausing', label: '正在暂停' }),
+  };
+  const approval = {
+    status: makeStatus({ kind: 'pendingApproval', dotState: 'waiting', hasPendingApproval: true, label: '待审批' }),
+  };
+  const unsettled = {
+    status: makeStatus({ kind: 'stopPending', dotState: 'waiting', hasUnsettledStop: true, label: '停止未决' }),
+  };
+
+  assert.equal(hasSidebarPendingAttention([]), false);
+  assert.equal(hasSidebarPendingAttention([completed, running]), false);
+  assert.equal(hasSidebarPendingAttention([completed, approval]), true);
+  assert.equal(hasSidebarPendingAttention([running, unsettled]), true);
+
+  assert.equal(projectCollapsedIndicator([]), null);
+  assert.equal(projectCollapsedIndicator([completed]), null);
+  assert.deepEqual(projectCollapsedIndicator([completed, running]), { state: 'running', label: '运行中' });
+  assert.deepEqual(projectCollapsedIndicator([pausing]), { state: 'running', label: '运行中' });
+  assert.deepEqual(projectCollapsedIndicator([running, approval]), { state: 'waiting', label: '有待处理事项' });
+  assert.deepEqual(projectCollapsedIndicator([running, unsettled]), { state: 'waiting', label: '有待处理事项' });
+
+  assert.equal(sessionRowDotState({ kind: 'pendingApproval' }), 'waiting');
+  assert.equal(sessionRowDotState({ kind: 'stopPending' }), 'waiting');
+  assert.equal(sessionRowDotState({ kind: 'running' }), 'running');
+  assert.equal(sessionRowDotState({ kind: 'pausing' }), 'running');
+  assert.equal(sessionRowDotState({ kind: 'failed' }), 'failed');
+  assert.equal(sessionRowDotState({ kind: 'aborted' }), 'failed');
+  assert.equal(sessionRowDotState({ kind: 'paused' }), 'idle');
+  assert.equal(sessionRowDotState({ kind: 'completed' }), null);
+
+  const meta = formatSessionRowMeta({
+    title: '内容已清理',
+    loadedRunCount: 4,
+    status: makeStatus({
+      kind: 'pendingApproval',
+      dotState: 'waiting',
+      hasPendingApproval: true,
+      label: '待审批',
+      secondaryLabels: ['已暂停'],
+    }),
+    hasStartTurn: false,
+    titleHint: '未读至起始轮（显示已读最早输入）',
+    pendingListSync: true,
+    hasRemovedWorkspace: true,
+  });
+  assert.equal(
+    meta.tooltip,
+    '内容已清理 — 待审批 · 已暂停 · 未读至起始轮（显示已读最早输入） · 刚受理 · Workspace 已移除 · 4 条',
+  );
+  assert.equal(
+    meta.ariaLabel,
+    '内容已清理，待审批，已暂停，未读至起始轮（显示已读最早输入），刚受理，Workspace 已移除，4 条',
+  );
+
+  const simpleMeta = formatSessionRowMeta({
+    title: '普通会话',
+    loadedRunCount: 1,
+    status: makeStatus({}),
+    hasStartTurn: true,
+    pendingListSync: false,
+    hasRemovedWorkspace: false,
+  });
+  assert.equal(simpleMeta.tooltip, '普通会话 — 已完成 · 1 条');
+  assert.equal(simpleMeta.ariaLabel, '普通会话，已完成，1 条');
+
+  const fallbackHintMeta = formatSessionRowMeta({
+    title: '早期会话',
+    loadedRunCount: 2,
+    status: makeStatus({}),
+    hasStartTurn: false,
+    titleHint: undefined,
+    pendingListSync: false,
+    hasRemovedWorkspace: false,
+  });
+  assert.equal(fallbackHintMeta.tooltip, '早期会话 — 已完成 · 未读至起始轮 · 2 条');
 });
 
 test('FloatingRunBar and ChatComposer wrap actions cleanly inside narrow 252px cards without right-edge overflow', () => {
@@ -343,4 +436,44 @@ test('ApprovalCard delegates ended-state display strictly to describeApproval an
     /workspaceRoot\.split\('\/'\)/,
     'chatStreamModel must not duplicate inline workspaceDirName path splitting',
   );
+});
+
+test('票 180 Fix Round 1: sidebar ActionMenu lifecycle, warning icon a11y/color, CSS cascade, and RenameForm IME/focus', () => {
+  const sidebar = readFileSync(new URL('../ProjectSidebar.tsx', import.meta.url), 'utf8');
+  const runsCss = readFileSync(new URL('./runs.css', import.meta.url), 'utf8');
+
+  // 1. ActionMenu toggle, busy/renaming lifecycle, stable closeMenu, and ARIA attributes on ⋯ button.
+  assert.match(sidebar, /nextProjectMenuState\(/);
+  assert.match(sidebar, /reconcileProjectMenuState\(/);
+  assert.match(sidebar, /useCallback\(/);
+  assert.match(sidebar, /aria-haspopup="menu"/);
+  assert.match(sidebar, /aria-expanded=\{visibleMenu !== null\}/);
+  assert.match(sidebar, /disabled:\s*busy/);
+
+  // 2. Warning icon a11y wrapper & unlayered error color (never pass aria-label directly to <Icon>).
+  assert.doesNotMatch(sidebar, /<Icon\b[^>]*aria-label=/, '<Icon> drops aria-label; wrap with role="img" span');
+  const warnSpans = sidebar.match(/<span className="du-nav-proj-warn" role="img" aria-label=\{row\.badge\.label\}/g);
+  assert.equal(warnSpans?.length, 2, 'both active and archived project rows must use accessible .du-nav-proj-warn');
+  assert.match(runsCss, /\.du-nav-proj\s+\.du-nav-proj-warn\s+\.du-icon\s*\{[^}]*color:\s*var\(--ac-err\)/);
+
+  // 3. CSS cascade: .du-nav-more-btn keeps 12px/16px + focus-visible; archived rows use unlayered .du-nav-archived-row;
+  //    disabled ⋯ stays hidden (opacity: 0; pointer-events: none) when not hovered/focused.
+  const moreBtnBlock = /\.du-nav-more-btn\s*\{([^}]*)\}/.exec(runsCss)?.[1] ?? '';
+  assert.doesNotMatch(moreBtnBlock, /\bfont:\s*inherit\b/, '.du-nav-more-btn must not reset font-size/line-height');
+  assert.match(moreBtnBlock, /\bfont-family:\s*inherit\b/);
+  assert.match(runsCss, /\.du-nav-more-btn:focus-visible\s*\{/);
+  assert.match(
+    runsCss,
+    /\.du-nav-row\.du-nav-archived-row\s*\{[^}]*font-size:\s*12px;[^}]*line-height:\s*16px;[^}]*color:\s*var\(--fg-muted\);/,
+  );
+  assert.doesNotMatch(sidebar, /className="du-nav-row text-xs/);
+  assert.match(runsCss, /\.du-nav-proj-more:disabled\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none;/);
+  assert.match(runsCss, /\.du-nav-proj-wrap:hover\s+\.du-nav-proj-more:disabled[\s\S]*?opacity:\s*0\.45;/);
+
+  // 4. RenameForm skips IME composing on Escape and returns focus to rowBtnRef on exit.
+  assert.match(sidebar, /e\.key === 'Escape' && !e\.nativeEvent\.isComposing/);
+  assert.match(sidebar, /rowBtnRef\.current\?\.focus\(\)/);
+
+  // 5. No redundant Boolean(runHost) cast.
+  assert.doesNotMatch(sidebar, /Boolean\(runHost\)/);
 });

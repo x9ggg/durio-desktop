@@ -527,13 +527,12 @@ function collectUsedIconsOutsideUi(
 
 // Wave 1 (T179) 预置复合原语与新图标，供 Wave 2–4（T180–T185）消费，Wave 5（T186）验收时清空。
 const WAVE_1_PLANNED_EXPORTS = new Set<string>([
-  'ActionMenu', // T180/T181
   'CheckpointList', // T184
   'CodeBlock', // T181/T182/T185
   'ContextRing', // T181/T182
   'DataTable', // T182/T185
   'EventLine', // T181/T184
-  'Popover', // T180/T181/T184
+  'Popover', // T181/T184
   'ResourceList', // T183/T185
   'RichText', // T181
   'Select', // T183/T184/T185
@@ -545,9 +544,7 @@ const WAVE_1_PLANNED_EXPORTS = new Set<string>([
 ]);
 
 const WAVE_1_PLANNED_ICONS = new Set<IconName>([
-  'braces', // T182/T185
   'sparkle', // T181/T184
-  'more', // T180
 ]);
 
 test('every value export from src/ui/index.ts and all 49 icons in ICON_NAMES are used in production code outside src/ui/', () => {

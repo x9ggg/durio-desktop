@@ -1,8 +1,8 @@
-// 侧栏「项目／会话融合树」与「已归档的项目与会话」只读视图（票 143、票 164；规格 141 §1.3、Q2、Q6）。
-// 排序、路径摘要、目录徽标与归档确认文案全部取自 projectView.ts 纯函数；会话归并取自 runs/sessionTree.ts，零 N+1 详情请求。
+// 侧栏「项目／会话融合树」（SessionNav 单行树）与「已归档的项目与会话」只读视图。
+// 排序、路径摘要、目录徽标、项目菜单与归档确认文案全部取自 projectView.ts；会话归并取自 runs/sessionTree.ts，零 N+1 详情请求。
 import './runs/runs.css';
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ProjectActiveResource,
   ProjectView,
@@ -11,7 +11,6 @@ import type {
   StopAnswer,
   TerminalAnswer,
 } from '@durio/protocol';
-import { LITERAL } from './literalInput.ts';
 import type { Tone } from './runView.ts';
 import { describeDirectory } from './workspaceView.ts';
 import {
@@ -22,27 +21,39 @@ import {
   archivedRunRow,
   archivedRunStopResult,
   archivedTerminalStopResult,
+  buildProjectMenuItems,
   loadArchivedProjectRuns,
+  nextProjectMenuState,
+  projectRowTooltip,
   projectRowView,
+  reconcileProjectMenuState,
   splitProjects,
   validateProjectNameInput,
   type ArchiveConfirmation,
+  type ProjectMenuSource,
+  type ProjectMenuState,
   type ProjectRowView,
   type ProjectsController,
   type ProjectsState,
 } from './projectView.ts';
 import type { ShellRoute } from './shell/index.ts';
-import { Button, Dialog, Icon, IconButton, StatusDot, Tag, cx } from './ui/index.ts';
+import { ActionMenu, Button, Dialog, Icon, IconButton, StatusDot, TextField, cx } from './ui/index.ts';
 import {
   DEFAULT_SIDEBAR_VERSION,
   SIDEBAR_FOOTER_ENTRIES,
+  formatSessionRowMeta,
+  hasSidebarPendingAttention,
+  projectCollapsedIndicator,
+  sessionRowDotState,
   type RunHost,
   type SessionSummary,
   type SidebarFooterRoute,
 } from './runs/index.ts';
 
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs text-primary disabled:opacity-50';
+const COMPACT_ACTION_BTN = 'rounded-md border border-line px-1.5 py-0.5 text-[11px] text-primary disabled:opacity-50';
 const TONE_TEXT = { ok: 'text-ok', err: 'text-err', active: 'text-active' } as const;
+const PROJECT_MENU_WIDTH = 184;
+const PROJECT_MENU_EST_HEIGHT = 172;
 
 export type ProjectSidebarRunHost = Pick<
   RunHost,
@@ -55,6 +66,7 @@ export type ProjectSidebarFooterProps = {
   onOpenTrace: () => void;
   onOpenHistory: () => void;
   versionLabel?: string;
+  hasPendingAttention?: boolean;
 };
 
 export type ProjectSidebarProps = {
@@ -106,6 +118,8 @@ export function ProjectSidebar({
     archivedSectionRef.current?.focus();
   }, [archivedFocusSeq]);
 
+  const hasPendingAttention = runHost ? hasSidebarPendingAttention(runHost.sessionTree.sessions) : false;
+
   return (
     <aside aria-label="项目列表" className="du-tree-sidebar">
       <ProjectSidebarHeader
@@ -143,7 +157,9 @@ export function ProjectSidebar({
         />
       </div>
 
-      {footer && <ProjectSidebarFooter {...footer} />}
+      {footer && (
+        <ProjectSidebarFooter {...footer} hasPendingAttention={footer.hasPendingAttention ?? hasPendingAttention} />
+      )}
 
       {state.archiveConfirm && (
         <ArchiveConfirmDialog
@@ -178,20 +194,20 @@ function ArchivedSectionDisclosure({
     <div
       ref={sectionRef}
       tabIndex={-1}
-      className="mt-1 rounded-md border-t border-line pt-2 outline-none focus:ring-2 focus:ring-brand/40"
+      className="mt-2 border-t border-line pt-1 outline-none focus:ring-2 focus:ring-brand/40"
     >
       <button
         type="button"
+        aria-label="已归档的项目与会话"
         aria-expanded={showArchived}
         onClick={onToggle}
-        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted hover:bg-hover hover:text-primary"
+        className="du-nav-row du-nav-archived-row"
       >
-        <span className="flex items-center gap-1.5">
+        <span className="du-nav-chev">
           <Icon name={showArchived ? 'chevron-down' : 'chevron-right'} size={13} />
-          <Icon name="archive" size={13} />
-          <span>已归档的项目与会话（{archived.length}）</span>
         </span>
-        <span>{showArchived ? '收起' : '查看'}</span>
+        <Icon name="archive" size={14} className="shrink-0" />
+        <span className="du-nav-t">已归档（{archived.length}）</span>
       </button>
       {showArchived && (
         <ArchivedProjectsSection
@@ -217,22 +233,20 @@ function ProjectSidebarHeader({
   onOpenFolder: () => void;
 }) {
   return (
-    <div className="du-tree-head">
-      <h2 className="du-tree-title">项目与会话</h2>
-      <div className="flex items-center gap-1">
+    <div className="du-nav-h du-nav-h-row">
+      <span>项目</span>
+      <div className="flex items-center gap-0.5">
         <button
           type="button"
           onClick={onQuickSwitch}
           aria-label="快速切换项目"
           title="快速切换项目（⌘P 后键入 #）"
-          className={BUTTON}
+          className="du-nav-add font-mono text-xs"
         >
-          # 切换
+          #
         </button>
         {onCloneRepository && (
-          <button type="button" aria-label="克隆仓库" title="克隆仓库…" onClick={onCloneRepository} className={BUTTON}>
-            克隆…
-          </button>
+          <IconButton icon="download" size="sm" label="克隆仓库" title="克隆仓库…" onClick={onCloneRepository} />
         )}
         <IconButton
           icon="plus"
@@ -299,7 +313,7 @@ function ActiveProjectsList({
     );
   }
   return (
-    <ul aria-label="活动项目" className="flex flex-col gap-1.5">
+    <ul aria-label="活动项目" className="du-nav">
       {active.map((item) => {
         const row = projectRowView(item, currentId);
         const expanded = row.current && collapsedProjectId !== row.id;
@@ -334,13 +348,14 @@ function ActiveProjectsList({
   );
 }
 
-/** 票 164 侧栏固定底栏：仅暴露「设置」「追踪」「历史搜索」3 个真实入口＋精简版本标识，零占位按钮。 */
+/** 侧栏紧凑底栏：仅暴露「设置」「追踪」「历史搜索」3 个真实入口＋等宽版本标识，待处理时在「追踪」右上角叠加空心橙环。 */
 export function ProjectSidebarFooter({
   route,
   onOpenSettings,
   onOpenTrace,
   onOpenHistory,
   versionLabel = DEFAULT_SIDEBAR_VERSION,
+  hasPendingAttention = false,
 }: ProjectSidebarFooterProps) {
   const handlers: Record<SidebarFooterRoute, () => void> = {
     settings: onOpenSettings,
@@ -348,24 +363,31 @@ export function ProjectSidebarFooter({
     history: onOpenHistory,
   };
   return (
-    <nav aria-label="侧栏底栏导航" className="du-tree-foot">
+    <nav aria-label="侧栏底栏导航" className="du-side-foot du-tree-foot-sep">
       {SIDEBAR_FOOTER_ENTRIES.map((entry) => {
         const active = route === entry.route;
-        return (
-          <Button
+        const showAttention = entry.route === 'trace' && hasPendingAttention;
+        const button = (
+          <IconButton
             key={entry.route}
-            size="sm"
-            variant={active ? 'default' : 'ghost'}
             icon={entry.icon}
-            aria-label={entry.ariaLabel}
+            label={showAttention ? `${entry.ariaLabel}（有待处理事项）` : entry.ariaLabel}
+            active={active}
             aria-current={active ? 'page' : undefined}
             onClick={handlers[entry.route]}
-          >
-            {entry.label}
-          </Button>
+          />
         );
+        if (showAttention) {
+          return (
+            <span key={entry.route} className="du-badge">
+              {button}
+              <span className="du-ring-dot" aria-hidden="true" />
+            </span>
+          );
+        }
+        return button;
       })}
-      <span className="du-tree-ver" title={`应用版本 ${versionLabel}`}>
+      <span className="du-side-ver" title={`应用版本 ${versionLabel}`}>
         {versionLabel}
       </span>
     </nav>
@@ -403,22 +425,146 @@ function ActiveProjectItem({
   onSessionSelected?: () => void;
   onNewSession?: () => void;
 }) {
+  const rowBtnRef = useRef<HTMLButtonElement>(null);
+  const menuAnchorRef = useRef<HTMLElement | null>(null);
+  const wasRenamingRef = useRef(false);
+  const wasBusyRef = useRef(false);
+  const pendingFocusRef = useRef<HTMLElement | null>(null);
+  const [menu, setMenu] = useState<ProjectMenuState | null>(null);
+
+  const visibleMenu = reconcileProjectMenuState(menu, { busy, renaming });
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  useEffect(() => {
+    setMenu((prev) => reconcileProjectMenuState(prev, { busy, renaming }));
+  }, [busy, renaming]);
+
+  useLayoutEffect(() => {
+    if (wasRenamingRef.current && !renaming) {
+      if (busy) pendingFocusRef.current = rowBtnRef.current;
+      else rowBtnRef.current?.focus();
+    }
+    wasRenamingRef.current = renaming;
+  }, [renaming, busy]);
+
+  useLayoutEffect(() => {
+    if (wasBusyRef.current && !busy && !renaming && pendingFocusRef.current) {
+      const target = pendingFocusRef.current;
+      pendingFocusRef.current = null;
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const focusLost = !active || active === document.body || active === document.documentElement;
+      if (focusLost) {
+        if (target.isConnected) target.focus();
+        else rowBtnRef.current?.focus();
+      }
+    }
+    wasBusyRef.current = busy;
+  }, [busy, renaming]);
+
+  const openOrToggleMenu = (source: ProjectMenuSource, x: number, y: number, triggerEl: HTMLElement | null) => {
+    const viewport = {
+      width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+      height: typeof window !== 'undefined' ? window.innerHeight : 820,
+    };
+    menuAnchorRef.current = triggerEl;
+    setMenu((prev) =>
+      nextProjectMenuState(prev, {
+        source,
+        x,
+        y,
+        menuWidth: PROJECT_MENU_WIDTH,
+        menuHeight: PROJECT_MENU_EST_HEIGHT,
+        viewport,
+        busy,
+        renaming,
+      }),
+    );
+  };
+
+  const runMenuAction = (action: () => void, restoreTarget: HTMLElement | null) => {
+    pendingFocusRef.current = restoreTarget;
+    closeMenu();
+    action();
+  };
+
+  const menuItems = buildProjectMenuItems(
+    row,
+    {
+      onOpenProject,
+      onTogglePin: () => runMenuAction(onTogglePin, menuAnchorRef.current ?? rowBtnRef.current),
+      onStartRename,
+      onArchive: () => runMenuAction(onArchive, rowBtnRef.current),
+    },
+    { disabled: busy },
+  );
+
+  const collapsedIndicator =
+    row.current && !expanded && runHost ? projectCollapsedIndicator(runHost.sessionTree.sessions) : null;
+
   return (
-    <li className={cx('du-tree-project p-1.5 text-xs', row.current && 'du-tree-project-on border border-line')}>
+    <li className="du-nav-proj-item">
       {renaming ? (
         <RenameForm initialName={row.name} busy={busy} onSubmit={onRename} onCancel={onCancelRename} />
       ) : (
-        <ProjectRowButton row={row} expanded={expanded} hasTree={Boolean(runHost)} busy={busy} onClick={onSwitch} />
+        <div className={cx('du-nav-proj-wrap', visibleMenu && 'du-nav-proj-wrap-menu-open')}>
+          <button
+            ref={rowBtnRef}
+            type="button"
+            aria-current={row.current ? 'page' : undefined}
+            aria-expanded={row.current && runHost ? expanded : undefined}
+            title={projectRowTooltip(row)}
+            onClick={() => {
+              if (visibleMenu) closeMenu();
+              onSwitch();
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              openOrToggleMenu('context', e.clientX, e.clientY, rowBtnRef.current);
+            }}
+            disabled={busy}
+            className={cx('du-nav-row du-nav-proj', row.current && 'du-nav-row-on', 'disabled:opacity-60')}
+          >
+            <span className="du-nav-chev">
+              <Icon name={row.current && expanded ? 'chevron-down' : 'chevron-right'} size={14} />
+            </span>
+            <Icon name={row.pinned ? 'star' : 'folder'} size={15} className="shrink-0" />
+            <span className="du-nav-t">{row.name}</span>
+            {row.badge && (
+              <span className="du-nav-proj-warn" role="img" aria-label={row.badge.label} title={row.badge.label}>
+                <Icon name="alert" size={14} />
+              </span>
+            )}
+            {collapsedIndicator && (
+              <StatusDot state={collapsedIndicator.state} label={collapsedIndicator.label} showLabel={false} />
+            )}
+          </button>
+          <IconButton
+            icon="more"
+            size="sm"
+            label={`项目操作：${row.name}`}
+            aria-haspopup="menu"
+            aria-expanded={visibleMenu !== null}
+            disabled={busy}
+            className="du-nav-proj-more"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              openOrToggleMenu('more', rect.right - PROJECT_MENU_WIDTH, rect.bottom + 4, e.currentTarget);
+            }}
+          />
+        </div>
       )}
-      <ProjectRowActions
-        row={row}
-        busy={busy}
-        renaming={renaming}
-        onTogglePin={onTogglePin}
-        onStartRename={onStartRename}
-        onOpenProject={onOpenProject}
-        onArchive={onArchive}
-      />
+      {visibleMenu && (
+        <div className="du-nav-menu-portal" style={{ left: visibleMenu.left, top: visibleMenu.top }}>
+          <ActionMenu
+            open
+            onClose={closeMenu}
+            label={`项目操作：${row.name}`}
+            items={menuItems}
+            anchorRef={menuAnchorRef}
+            className="du-nav-menu"
+          />
+        </div>
+      )}
       {row.current && expanded && runHost && (
         <ProjectSessionSubtree
           projectId={row.id}
@@ -428,93 +574,6 @@ function ActiveProjectItem({
         />
       )}
     </li>
-  );
-}
-
-function ProjectRowButton({
-  row,
-  expanded,
-  hasTree,
-  busy,
-  onClick,
-}: {
-  row: ProjectRowView;
-  expanded: boolean;
-  hasTree: boolean;
-  busy: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-current={row.current ? 'page' : undefined}
-      aria-expanded={row.current && hasTree ? expanded : undefined}
-      onClick={onClick}
-      disabled={busy}
-      className={cx('du-tree-row', row.current && 'du-tree-row-on', 'disabled:opacity-60')}
-    >
-      {hasTree && <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={13} className="shrink-0 text-faint" />}
-      <Icon name={row.pinned ? 'star' : 'folder'} size={14} className="shrink-0 text-muted" />
-      <ProjectRowMeta row={row} />
-    </button>
-  );
-}
-
-function ProjectRowMeta({ row }: { row: ProjectRowView }) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className="flex flex-wrap items-center gap-1">
-        <span className="truncate font-medium text-primary">{row.name}</span>
-        {row.pinned && <Tag tone="brand">置顶</Tag>}
-        {row.badge && (
-          <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-err">{row.badge.label}</span>
-        )}
-      </span>
-      <span className="block truncate font-mono text-[11px] text-muted">{row.workspaceSummary}</span>
-    </span>
-  );
-}
-
-function ProjectRowActions({
-  row,
-  busy,
-  renaming,
-  onTogglePin,
-  onStartRename,
-  onOpenProject,
-  onArchive,
-}: {
-  row: ProjectRowView;
-  busy: boolean;
-  renaming: boolean;
-  onTogglePin: () => void;
-  onStartRename: () => void;
-  onOpenProject?: () => void;
-  onArchive: () => void;
-}) {
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-1 px-1">
-      <button type="button" disabled={busy} onClick={onTogglePin} className={BUTTON}>
-        {row.pinned ? '取消置顶' : '置顶'}
-      </button>
-      <button type="button" disabled={busy || renaming} onClick={onStartRename} className={BUTTON}>
-        重命名
-      </button>
-      {onOpenProject && (
-        <button
-          type="button"
-          disabled={busy}
-          aria-label={`打开 ${row.name} 的项目页`}
-          onClick={onOpenProject}
-          className={BUTTON}
-        >
-          项目页
-        </button>
-      )}
-      <button type="button" disabled={busy} onClick={onArchive} className={BUTTON}>
-        从列表里移除
-      </button>
-    </div>
   );
 }
 
@@ -556,14 +615,13 @@ function ProjectSessionSubtree({
         aria-label="新建会话"
         aria-current={isNewSession ? 'true' : undefined}
         onClick={handleNewSession}
-        className={cx('du-tree-row', isNewSession && 'du-tree-row-on')}
+        className={cx('du-nav-row du-nav-in', isNewSession && 'du-nav-row-on')}
       >
-        <Icon name="compose" size={14} className="shrink-0 text-brand" />
-        <span className="truncate font-medium">+ 新会话</span>
+        <span className="du-nav-t text-muted">+ 新会话</span>
       </button>
 
       {sessionTree.error && (
-        <p role="alert" className="break-all px-2 py-1 text-[11px] text-err">
+        <p role="alert" className="break-all px-3 py-1 text-[11px] text-err">
           {sessionTree.error}
         </p>
       )}
@@ -603,13 +661,13 @@ function ProjectSessionListBody({
   onSelectSession: (session: SessionSummary) => void;
 }) {
   if (loading && sessions.length === 0) {
-    return <p className="px-2 py-1.5 text-[11px] text-muted">正在读取会话记录…</p>;
+    return <p className="du-nav-sub">正在读取会话记录…</p>;
   }
   if (sessions.length === 0) {
-    return <p className="px-2 py-1.5 text-[11px] text-muted">暂无会话记录。</p>;
+    return <p className="du-nav-sub">暂无会话记录。</p>;
   }
   return (
-    <ul aria-label="当前项目会话列表" className="flex flex-col gap-0.5">
+    <ul aria-label="当前项目会话列表" className="du-nav">
       {sessions.map((session) => (
         <SessionTreeRow
           key={session.key}
@@ -637,14 +695,9 @@ function SessionLoadMoreBar({
 }) {
   if (!hasMore) return null;
   return (
-    <div className="mt-1 flex flex-col gap-1 px-1">
-      {zeroNewSessions && <p className="text-[11px] text-muted">本页记录均归属已有会话，可继续加载更早记录</p>}
-      <button
-        type="button"
-        disabled={!canLoadMore}
-        onClick={onLoadMore}
-        className="w-full rounded-md border border-line bg-raised px-2 py-1 text-center text-[11px] text-body hover:bg-hover disabled:opacity-50"
-      >
+    <div className="flex flex-col gap-0.5">
+      {zeroNewSessions && <p className="du-nav-sub">本页记录均归属已有会话，可继续加载更早记录</p>}
+      <button type="button" disabled={!canLoadMore} onClick={onLoadMore} className="du-nav-more du-nav-more-btn">
         {loadingMore ? '正在加载更早记录…' : '加载更早记录'}
       </button>
     </div>
@@ -660,52 +713,24 @@ function SessionTreeRow({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const { status } = session;
+  const dotState = sessionRowDotState(session.status);
+  const meta = formatSessionRowMeta(session);
   return (
     <li>
       <button
         type="button"
         data-session-key={session.key}
         aria-current={selected ? 'true' : undefined}
+        aria-label={meta.ariaLabel}
+        title={meta.tooltip}
         onClick={onSelect}
-        className={cx('du-tree-session-row', selected && 'du-tree-session-row-on')}
+        className={cx('du-nav-row du-nav-in', selected && 'du-nav-row-on')}
       >
-        <span className="flex items-center gap-1.5">
-          <SessionStatusIndicator status={status} />
-          <span className={cx('min-w-0 flex-1 truncate', session.titleCleared ? 'italic text-muted' : 'text-primary')}>
-            {session.title}
-          </span>
-        </span>
-        <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted">
-          <span>{status.label}</span>
-          {status.secondaryLabels.map((extra) => (
-            <Tag key={extra} tone="outline">
-              {extra}
-            </Tag>
-          ))}
-          {!session.hasStartTurn && (
-            <Tag tone="outline" title={session.titleHint}>
-              未读至起始轮
-            </Tag>
-          )}
-          {session.pendingListSync && <Tag tone="brand">刚受理</Tag>}
-          {session.hasRemovedWorkspace && <Tag tone="outline">Workspace 已移除</Tag>}
-          <span className="ml-auto font-mono text-[10px] text-faint">{session.loadedRunCount} 条</span>
-        </span>
+        {dotState && <StatusDot state={dotState} label={session.status.label} showLabel={false} />}
+        <span className={cx('du-nav-t', session.titleCleared && 'italic text-muted')}>{session.title}</span>
       </button>
     </li>
   );
-}
-
-/** 暂停、停止未决与已读待审批空心橙环（.du-ring-dot）语义各自独立，配合文本标签，不只靠颜色表达。 */
-function SessionStatusIndicator({ status }: { status: SessionSummary['status'] }) {
-  if (status.kind === 'paused' || status.kind === 'pausing') {
-    return <Icon name="pause" size={12} className="shrink-0 text-active" aria-hidden="true" />;
-  }
-  if (status.kind === 'stopPending') {
-    return <Icon name="alert" size={12} className="shrink-0 text-err" aria-hidden="true" />;
-  }
-  return <StatusDot state={status.dotState} label={status.label} showLabel={false} />;
 }
 
 function RenameForm({
@@ -721,6 +746,12 @@ function RenameForm({
 }) {
   const [name, setName] = useState(initialName);
   const [problem, setProblem] = useState<string>();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
 
   async function save() {
     const invalid = validateProjectNameInput(name);
@@ -736,40 +767,26 @@ function RenameForm({
   return (
     <form
       aria-label="重命名项目"
-      className="flex flex-col gap-1.5"
+      className="du-nav-proj-rename"
       onSubmit={(e) => {
         e.preventDefault();
         void save();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') onCancel();
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          onCancel();
+        }
       }}
     >
-      <input
-        {...LITERAL}
+      <TextField
+        inputRef={inputRef}
         aria-label="项目名称"
-        autoFocus
         value={name}
-        onChange={(e) => setName(e.target.value)}
-        className="rounded-md border border-line bg-base px-2 py-1 text-xs text-primary"
+        onChange={setName}
+        error={problem}
+        disabled={busy}
       />
-      <div className="flex gap-1.5">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-md bg-durio px-2 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
-        >
-          保存名称
-        </button>
-        <button type="button" onClick={onCancel} className={BUTTON}>
-          取消
-        </button>
-      </div>
-      {problem && (
-        <p role="alert" className="text-xs text-err">
-          {problem}
-        </p>
-      )}
     </form>
   );
 }
@@ -849,34 +866,37 @@ function ArchivedProjectsSection({
   }
 
   return (
-    <ul aria-label="已归档的项目与会话" className="mt-2 flex flex-col gap-2">
+    <ul aria-label="已归档的项目与会话" className="mt-1 flex flex-col gap-1">
       {archived.map((item) => {
         const row = projectRowView(item, undefined);
         const inspecting = inspectingId === row.id;
+        const tooltip = [projectRowTooltip(row), row.archivedAt ? `归档于：${row.archivedAt}` : undefined]
+          .filter(Boolean)
+          .join(' · ');
         return (
-          <li key={row.id} className="flex flex-col gap-2 rounded-lg border border-line bg-base p-2.5 text-xs">
-            <div className="flex flex-col gap-0.5">
-              <span className="flex flex-wrap items-center gap-1.5">
-                <span className="break-all font-medium text-primary">{row.name}</span>
-                <Tag icon="eye-off">已归档</Tag>
-                {row.badge && (
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-err">{row.badge.label}</span>
-                )}
-              </span>
-              <span className="break-all font-mono text-[11px] text-muted">{row.workspaceSummary}</span>
-              {row.archivedAt && <span className="text-[11px] text-faint">归档于：{row.archivedAt}</span>}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
+          <li key={row.id} className="flex flex-col gap-1">
+            <div className="du-nav-row du-nav-archived-row" title={tooltip}>
+              <Icon name="eye-off" size={13} className="shrink-0 text-faint" />
+              <span className="du-nav-t">{row.name}</span>
+              {row.badge && (
+                <span className="du-nav-proj-warn" role="img" aria-label={row.badge.label} title={row.badge.label}>
+                  <Icon name="alert" size={14} />
+                </span>
+              )}
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void controller.unarchiveProject(row.id)}
-                className="rounded-md bg-durio px-2.5 py-1 text-xs font-medium text-on-durio disabled:opacity-50"
+                className="shrink-0 rounded-md bg-durio px-1.5 py-0.5 text-[11px] font-medium text-on-durio disabled:opacity-50"
               >
                 恢复
               </button>
-              <button type="button" onClick={() => setInspectingId(inspecting ? undefined : row.id)} className={BUTTON}>
-                {inspecting ? '收起历史' : '查看历史'}
+              <button
+                type="button"
+                onClick={() => setInspectingId(inspecting ? undefined : row.id)}
+                className={COMPACT_ACTION_BTN}
+              >
+                {inspecting ? '收起' : '历史'}
               </button>
             </div>
             {inspecting && (
@@ -1055,7 +1075,12 @@ function ArchivedActiveResourcesList({
                   {ACTIVE_RESOURCE_KIND_LABEL[resource.kind]} · {resource.label}
                 </span>
                 {action.canStop && (
-                  <button type="button" disabled={stopping} onClick={() => onStop(resource)} className={BUTTON}>
+                  <button
+                    type="button"
+                    disabled={stopping}
+                    onClick={() => onStop(resource)}
+                    className={COMPACT_ACTION_BTN}
+                  >
                     {stopping ? '停止中…' : '停止'}
                   </button>
                 )}

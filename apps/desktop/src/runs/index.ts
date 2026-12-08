@@ -65,6 +65,10 @@ export {
 export {
   DEFAULT_SIDEBAR_VERSION,
   SIDEBAR_FOOTER_ENTRIES,
+  formatSessionRowMeta,
+  hasSidebarPendingAttention,
+  projectCollapsedIndicator,
+  sessionRowDotState,
   type SidebarFooterEntry,
   type SidebarFooterRoute,
 } from './sidebarFooter.ts';
