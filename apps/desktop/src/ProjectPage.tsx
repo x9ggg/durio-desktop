@@ -1017,6 +1017,7 @@ function ProjectWorkspacesSection({
       >
         {state.relocateDialog && (
           <div className="flex flex-col gap-3 text-xs">
+            {state.notice && <Notice tone={TONE_TO_NOTICE[state.notice.tone]}>{state.notice.text}</Notice>}
             <KeyValueGrid
               entries={[
                 ['原路径', state.relocateDialog.oldPath],
@@ -1062,6 +1063,7 @@ function ProjectWorkspacesSection({
       >
         {state.removeDialog && (
           <div className="flex flex-col gap-3 text-xs">
+            {state.notice && <Notice tone={TONE_TO_NOTICE[state.notice.tone]}>{state.notice.text}</Notice>}
             <p className="font-mono break-all text-muted">{state.removeDialog.rootPath}</p>
             <div>
               <p className="font-medium text-primary">将清理以下内容：</p>
@@ -1315,10 +1317,27 @@ function ProjectDangerZoneSection({
       >
         {dialog && (
           <div className="flex flex-col gap-3 text-xs">
+            {state.notice && displayedBlockers.length === 0 && (
+              <Notice tone={TONE_TO_NOTICE[state.notice.tone]} title={state.notice.text}>
+                {state.notice.details && state.notice.details.length > 0 && (
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                    {state.notice.details.map((line) => (
+                      <li key={line} className="break-all">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Notice>
+            )}
+
             {displayedBlockers.length > 0 && (
               <Notice
                 tone="err"
-                title={`检测到 ${displayedBlockers.length} 项活跃执行资源，已禁止清除（未修改任何数据）`}
+                title={
+                  state.notice?.text ??
+                  `检测到 ${displayedBlockers.length} 项活跃执行资源，已禁止清除（未修改任何数据）`
+                }
               >
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   {displayedBlockers.map((blocker) => (

@@ -6,8 +6,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ModelServiceChange, ModelServiceChanged, ModelSettingsView, SaveModelSettings } from '@durio/protocol';
 import { PriceBookPanel } from './PriceBookPanel.tsx';
 import { followModelSettings, modelServicePanel, type Draft, type ModelSettingsState } from './modelServiceView.ts';
+import { toneToNoticeTone } from './settings/settingsModel.ts';
 import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
 import { Button, Notice, StatusDot, TextField, TONE_TO_DOT } from './ui/index.ts';
+import type { Notice as DomainNotice } from './workspaceView.ts';
 
 type Shown = ReturnType<typeof modelServicePanel>;
 
@@ -70,7 +72,7 @@ export function ModelServicePanel({
           </div>
         )}
       </SettingsSection>
-      <SettingsForm form={shown.form} onEdit={panel.edit} onSave={() => void panel.save()} />
+      <SettingsForm form={shown.form} notice={state?.notice} onEdit={panel.edit} onSave={() => void panel.save()} />
       <PriceBookPanel saved={shown.priceService} />
     </>
   );
@@ -78,16 +80,12 @@ export function ModelServicePanel({
 
 function SettingsForm(props: {
   form: Shown['form'];
+  notice: DomainNotice | undefined;
   onEdit: (field: keyof Draft, value: string) => void;
   onSave: () => void;
 }) {
-  const { form } = props;
+  const { form, notice } = props;
   if (!form) return null;
-  const noticeTone = form.notice.className.includes('text-err')
-    ? 'err'
-    : form.notice.className.includes('text-ok')
-      ? 'ok'
-      : 'info';
 
   return (
     <SettingsSection
@@ -120,7 +118,7 @@ function SettingsForm(props: {
             {form.save.label}
           </Button>
         </div>
-        {form.notice.text && <Notice tone={noticeTone}>{form.notice.text}</Notice>}
+        {notice && <Notice tone={toneToNoticeTone(notice.tone)}>{notice.text}</Notice>}
       </form>
     </SettingsSection>
   );

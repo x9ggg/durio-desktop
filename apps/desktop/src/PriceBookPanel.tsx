@@ -71,16 +71,31 @@ function applySaved(setNotice: (n: PriceNotice) => void, setBook: (b: PriceBook)
 
 export function PriceBookPanel({ saved }: { saved: SavedModelSettings | null | undefined }) {
   const [book, setBook] = useState<PriceBook>({ rules: [], rates: [] });
-  const [notice, setNotice] = useState<PriceNotice>({ ok: true, text: '' });
+  const [loadError, setLoadError] = useState<string>();
+  const [ruleNotice, setRuleNotice] = useState<PriceNotice>();
+  const [rateNotice, setRateNotice] = useState<PriceNotice>();
   useEffect(() => {
-    invoke<PriceBook>('price_book').then(setBook, (e) => setNotice({ ok: false, text: String(e) }));
+    invoke<PriceBook>('price_book').then(
+      (next) => {
+        setBook(next);
+        setLoadError(undefined);
+      },
+      (e) => setLoadError(String(e)),
+    );
   }, []);
-  const apply = applySaved(setNotice, setBook);
+  const applyRule = applySaved(setRuleNotice, setBook);
+  const applyRate = applySaved(setRateNotice, setBook);
   const ruleRows = priceBookRuleRows(book);
   const rateRows = priceBookRateRows(book);
 
   return (
     <div data-settings-subsection="price-book">
+      {loadError && (
+        <div className="mt-4">
+          <Notice tone="err">{loadError}</Notice>
+        </div>
+      )}
+
       <SettingsSection
         title="参考价格规则"
         description="由你维护的参考价格，只用于估算，不是服务商账单或实际扣款；订阅月费不分摊到请求。每次保存都追加新版本，旧版本不改写；每次调用按发送时刻生效的版本计价，之后改价不重估。"
@@ -92,7 +107,7 @@ export function PriceBookPanel({ saved }: { saved: SavedModelSettings | null | u
         ) : (
           <SettingRow title="暂无价格规则" description="还没有价格规则：参考费用显示为未知。" />
         )}
-        <RuleEntry saved={saved} apply={apply} />
+        <RuleEntry saved={saved} apply={applyRule} notice={ruleNotice} />
       </SettingsSection>
 
       <SettingsSection title="参考汇率换算" description="只追加历史版本；未配置汇率时不做跨币种换算。">
@@ -108,9 +123,9 @@ export function PriceBookPanel({ saved }: { saved: SavedModelSettings | null | u
             fields={RATE_FIELDS}
             initial={RATE_FORM}
             submit="保存汇率"
-            onSubmit={(form) => savePrice(invoke, 'save_exchange_rate', rateRequest(form)).then(apply)}
+            onSubmit={(form) => savePrice(invoke, 'save_exchange_rate', rateRequest(form)).then(applyRate)}
           />
-          {notice.text && <Notice tone={notice.ok ? 'ok' : 'err'}>{notice.text}</Notice>}
+          {rateNotice?.text && <Notice tone={rateNotice.ok ? 'ok' : 'err'}>{rateNotice.text}</Notice>}
         </div>
       </SettingsSection>
     </div>
@@ -120,15 +135,18 @@ export function PriceBookPanel({ saved }: { saved: SavedModelSettings | null | u
 function RuleEntry({
   saved,
   apply,
+  notice,
 }: {
   saved: SavedModelSettings | null | undefined;
   apply: (saved: Awaited<ReturnType<typeof savePrice>>) => void;
+  notice?: PriceNotice;
 }) {
   const target = priceTarget(saved);
   if (!target) {
     return (
-      <div className="du-sset-body">
+      <div className="du-sset-body flex flex-col gap-3">
         <Notice tone="info">请先保存模型服务，再为该服务维护价格规则。</Notice>
+        {notice?.text && <Notice tone={notice.ok ? 'ok' : 'err'}>{notice.text}</Notice>}
       </div>
     );
   }
@@ -145,6 +163,7 @@ function RuleEntry({
         submit="保存价格规则"
         onSubmit={(form) => savePrice(invoke, 'save_price_rule', priceRuleRequest(form, target)).then(apply)}
       />
+      {notice?.text && <Notice tone={notice.ok ? 'ok' : 'err'}>{notice.text}</Notice>}
     </div>
   );
 }

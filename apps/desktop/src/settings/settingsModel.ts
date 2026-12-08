@@ -1,8 +1,10 @@
 // 独立设置视图纯模型（票 167）：以 `SETTINGS_SECTIONS` 为单一真相组织 7 个真实分组、
 // 分组导航键盘切换、`panel.*` 命令映射、外观主题状态描述与全局指令术语区分。
+import type { Tone } from '../runView.ts';
 import { SETTINGS_SECTIONS, type SettingsSectionId, type ShellFocusTarget } from '../shell/shellState.ts';
 import { THEME_OPTIONS, type ThemeState } from '../theme/theme.ts';
 import type { IconName } from '../ui/icons.ts';
+import type { NoticeTone } from '../ui/Notice.tsx';
 import type { SegmentedOption } from '../ui/Segmented.tsx';
 import type { WorkbenchCommandId } from '../workbenchCommandView.ts';
 
@@ -186,4 +188,16 @@ export function describeAppearanceTheme(state: ThemeState): AppearanceSummary {
     effectiveLabel,
     summary: `${modeNote}；界面、macOS 原生窗口、Monaco 编辑器与内置终端同步切换。`,
   };
+}
+
+const TONE_TO_NOTICE_MAP: Readonly<Record<Tone | 'muted', NoticeTone>> = {
+  ok: 'ok',
+  err: 'err',
+  active: 'warn',
+  muted: 'info',
+};
+
+/** 将领域语义 tone 单源映射为 ui/Notice 语义色，禁止从样式类名字符串反解。 */
+export function toneToNoticeTone(tone: Tone | 'muted'): NoticeTone {
+  return TONE_TO_NOTICE_MAP[tone];
 }

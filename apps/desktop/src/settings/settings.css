@@ -176,7 +176,7 @@
 }
 
 .du-sset-card-danger {
-  border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--ac-err) 45%, var(--line));
 }
 
 .du-sset-body {

@@ -17,7 +17,10 @@ import {
   isDataManagementBusy,
   reduceDataManagement,
   type BackupInspectionView,
+  type NoticeLine,
 } from './dataManagementView.ts';
+import type { FormattedBlocker } from './projectErasureView.ts';
+import { toneToNoticeTone } from './settings/settingsModel.ts';
 import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
 import {
   Button,
@@ -44,6 +47,8 @@ export type BackupInspectionDialogProps = {
   readonly confirmDisabled?: boolean;
   readonly confirmingLabel?: string;
   readonly confirmLabel?: string;
+  readonly notice?: NoticeLine;
+  readonly blockers?: readonly FormattedBlocker[];
   readonly onConfirm: () => void;
   readonly onClose: () => void;
 };
@@ -55,6 +60,8 @@ export function BackupInspectionDialog({
   confirmDisabled = false,
   confirmingLabel = '正在恢复并重启…',
   confirmLabel = '确认恢复并重启',
+  notice,
+  blockers,
   onConfirm,
   onClose,
 }: BackupInspectionDialogProps) {
@@ -93,6 +100,24 @@ export function BackupInspectionDialog({
     >
       {view && (
         <div className="flex flex-col gap-3">
+          {notice && (
+            <Notice tone={toneToNoticeTone(notice.tone)} title={notice.label}>
+              {notice.detail}
+            </Notice>
+          )}
+
+          {blockers && blockers.length > 0 && (
+            <Notice tone="err" title={`存在 ${blockers.length} 项活跃阻塞项，无法恢复`}>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                {blockers.map((blocker) => (
+                  <li key={blocker.key} className="break-all">
+                    {blocker.summaryLine}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          )}
+
           <div className="flex items-start gap-2 text-sm">
             <StatusDot
               state={TONE_TO_DOT[view.tone]}
@@ -276,10 +301,7 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
 
         {state.backupNotice && (
           <div className="du-sset-body">
-            <Notice
-              tone={state.backupNotice.tone === 'ok' ? 'ok' : state.backupNotice.tone === 'err' ? 'err' : 'warn'}
-              title={state.backupNotice.label}
-            >
+            <Notice tone={toneToNoticeTone(state.backupNotice.tone)} title={state.backupNotice.label}>
               {state.backupNotice.detail}
             </Notice>
           </div>
@@ -312,10 +334,7 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
 
         {state.restoreNotice && (
           <div className="du-sset-body">
-            <Notice
-              tone={state.restoreNotice.tone === 'ok' ? 'ok' : state.restoreNotice.tone === 'err' ? 'err' : 'warn'}
-              title={state.restoreNotice.label}
-            >
+            <Notice tone={toneToNoticeTone(state.restoreNotice.tone)} title={state.restoreNotice.label}>
               {state.restoreNotice.detail}
             </Notice>
           </div>
@@ -362,10 +381,7 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
 
         {state.integrityNotice && (
           <div className="du-sset-body">
-            <Notice
-              tone={state.integrityNotice.tone === 'ok' ? 'ok' : state.integrityNotice.tone === 'err' ? 'err' : 'warn'}
-              title={state.integrityNotice.label}
-            >
+            <Notice tone={toneToNoticeTone(state.integrityNotice.tone)} title={state.integrityNotice.label}>
               {state.integrityNotice.detail}
             </Notice>
           </div>
@@ -391,6 +407,8 @@ export function DataManagementPanel({ storeCorruption, panelRef }: DataManagemen
         busy={busy}
         confirmDisabled={haltedByCorruption}
         confirmingLabel={state.restoringBackup ? '正在恢复并重启…' : '正在处理…'}
+        notice={state.restoreNotice}
+        blockers={state.restoreBlockers}
         onConfirm={() => void handleConfirmRestore()}
         onClose={() => dispatch({ type: 'closeInspection' })}
       />

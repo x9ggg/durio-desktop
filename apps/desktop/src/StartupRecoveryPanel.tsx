@@ -12,6 +12,7 @@ import type {
   SnapshotRestored,
 } from '@durio/protocol';
 import { BackupInspectionDialog } from './DataManagementPanel.tsx';
+import { toneToNoticeTone } from './settings/settingsModel.ts';
 import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
 import { viewSnapshotChoices } from './snapshotRestoreView.ts';
 import {
@@ -190,10 +191,7 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
             </SettingRow>
             {state.backupNotice && (
               <div className="du-sset-body">
-                <Notice
-                  tone={state.backupNotice.tone === 'ok' ? 'ok' : state.backupNotice.tone === 'err' ? 'err' : 'warn'}
-                  title={state.backupNotice.label}
-                >
+                <Notice tone={toneToNoticeTone(state.backupNotice.tone)} title={state.backupNotice.label}>
                   {state.backupNotice.detail}
                 </Notice>
               </div>
@@ -242,12 +240,7 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
             )}
             {state.snapshotNotice && (
               <div className="du-sset-body">
-                <Notice
-                  tone={
-                    state.snapshotNotice.tone === 'ok' ? 'ok' : state.snapshotNotice.tone === 'err' ? 'err' : 'warn'
-                  }
-                  title={state.snapshotNotice.label}
-                >
+                <Notice tone={toneToNoticeTone(state.snapshotNotice.tone)} title={state.snapshotNotice.label}>
                   {state.snapshotNotice.detail}
                 </Notice>
               </div>
@@ -278,12 +271,7 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
             </SettingRow>
             {state.freshStoreNotice && (
               <div className="du-sset-body">
-                <Notice
-                  tone={
-                    state.freshStoreNotice.tone === 'ok' ? 'ok' : state.freshStoreNotice.tone === 'err' ? 'err' : 'warn'
-                  }
-                  title={state.freshStoreNotice.label}
-                >
+                <Notice tone={toneToNoticeTone(state.freshStoreNotice.tone)} title={state.freshStoreNotice.label}>
                   {state.freshStoreNotice.detail}
                 </Notice>
               </div>
@@ -296,6 +284,8 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
         view={backupInspectionView}
         busy={busy}
         confirmingLabel={state.restoringBackup ? '正在恢复并重启…' : '正在处理…'}
+        notice={state.backupNotice}
+        blockers={state.backupBlockers}
         onConfirm={() => void handleConfirmBackupRestore()}
         onClose={() => dispatch({ type: 'closeBackupInspection' })}
       />
@@ -362,6 +352,11 @@ export function StartupRecoveryPanel({ capabilities }: StartupRecoveryPanelProps
       >
         {freshConfirm && (
           <div className="flex flex-col gap-3 text-xs">
+            {state.freshStoreNotice && (
+              <Notice tone={toneToNoticeTone(state.freshStoreNotice.tone)} title={state.freshStoreNotice.label}>
+                {state.freshStoreNotice.detail}
+              </Notice>
+            )}
             <KeyValueGrid entries={[['应用数据区', capabilities.dataArea]]} />
             <ul className="list-disc space-y-1 pl-4 text-body">
               {freshConfirm.lines.map((line) => (

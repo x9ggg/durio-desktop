@@ -686,7 +686,7 @@ function ActiveCloneCard({
           <pre
             role="log"
             aria-label="克隆输出进度"
-            className="du-out max-h-40 overflow-auto whitespace-pre-wrap break-all"
+            className="max-h-40 overflow-auto rounded-sm border border-line bg-subtle p-2 font-mono text-xs whitespace-pre-wrap break-all text-primary"
           >
             {progressLines.join('\n')}
           </pre>

@@ -168,3 +168,112 @@ test('CloneDialog, QuitPanel, and StartupRecoveryPanel unify onto ui/Dialog, Res
   assert.match(startupRecovery, /<KeyValueGrid\b/);
   assert.match(startupRecovery, /visibleRecoveryCards\(/);
 });
+
+test('T183-R1-001: every var(--...) token referenced in settings.css is declared in tokens.css', () => {
+  const settingsCss = readSrc('./settings.css');
+  const tokensCss = readSrc('../tokens.css');
+
+  const declaredTokens = new Set<string>();
+  for (const match of tokensCss.matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+    declaredTokens.add(match[1]!);
+  }
+
+  const missingTokens: string[] = [];
+  for (const match of settingsCss.matchAll(/var\(\s*(--[a-z0-9-]+)\s*(?:,|\))/gi)) {
+    const token = match[1]!;
+    if (!declaredTokens.has(token)) {
+      missingTokens.push(token);
+    }
+  }
+
+  assert.deepEqual(missingTokens, [], `settings.css references undeclared CSS variables: ${missingTokens.join(', ')}`);
+  assert.match(settingsCss, /\.du-sset-card-danger\s*\{[^}]*var\(--ac-err\)/);
+});
+
+test('T183-R1-002: modal dialogs render refusal/error notices and active blockers inside the Dialog', () => {
+  const dataPanel = readSrc('../DataManagementPanel.tsx');
+  const startupRecovery = readSrc('../StartupRecoveryPanel.tsx');
+  const projectPage = readSrc('../ProjectPage.tsx');
+
+  // 1. BackupInspectionDialog accepts notice and blockers props and renders them inside its <Dialog>.
+  const backupDialogBody = dataPanel.slice(
+    dataPanel.indexOf('export function BackupInspectionDialog'),
+    dataPanel.indexOf('export type DataManagementPanelProps'),
+  );
+  assert.match(backupDialogBody, /\bnotice\b/);
+  assert.match(backupDialogBody, /\bblockers\b/);
+  assert.match(backupDialogBody, /blockers\.map\(/);
+  assert.match(
+    dataPanel,
+    /<BackupInspectionDialog[\s\S]*notice=\{state\.restoreNotice\}[\s\S]*blockers=\{state\.restoreBlockers\}/,
+  );
+  assert.match(
+    startupRecovery,
+    /<BackupInspectionDialog[\s\S]*notice=\{state\.backupNotice\}[\s\S]*blockers=\{state\.backupBlockers\}/,
+  );
+
+  // 2. StartupRecoveryPanel fresh-store confirmation <Dialog> renders state.freshStoreNotice inside the dialog.
+  const freshDialogStart = startupRecovery.indexOf('open={Boolean(freshConfirm)}');
+  assert.ok(freshDialogStart > 0);
+  const freshDialogBody = startupRecovery.slice(freshDialogStart);
+  assert.match(freshDialogBody, /state\.freshStoreNotice/);
+
+  // 3. ProjectPage relocate, remove, and erase confirmation <Dialog>s each render state.notice inside the dialog.
+  const relocateStart = projectPage.indexOf('open={Boolean(state.relocateDialog)}');
+  const removeStart = projectPage.indexOf('open={Boolean(state.removeDialog)}');
+  const eraseStart = projectPage.indexOf('open={Boolean(dialog)}');
+  assert.ok(relocateStart > 0 && removeStart > relocateStart && eraseStart > removeStart);
+
+  const relocateDialogBody = projectPage.slice(relocateStart, removeStart);
+  const removeDialogBody = projectPage.slice(removeStart, projectPage.indexOf('function ProjectDangerZoneSection'));
+  const eraseDialogBody = projectPage.slice(eraseStart, projectPage.indexOf('function WorkspaceIdentificationCard'));
+
+  assert.match(relocateDialogBody, /state\.notice/);
+  assert.match(removeDialogBody, /state\.notice/);
+  assert.match(eraseDialogBody, /state\.notice/);
+});
+
+test('T183-R1-003: ToolchainPanel and ModelServicePanel map semantic tone directly without className.includes reverse-parsing', () => {
+  const toolchainPanel = readSrc('../ToolchainPanel.tsx');
+  const modelServicePanel = readSrc('../ModelServicePanel.tsx');
+
+  assert.doesNotMatch(toolchainPanel, /\.className\.includes\(/, 'ToolchainPanel must not reverse-parse className');
+  assert.doesNotMatch(
+    modelServicePanel,
+    /\.className\.includes\(/,
+    'ModelServicePanel must not reverse-parse className',
+  );
+  assert.match(toolchainPanel, /\btoneToNoticeTone\b/);
+  assert.match(modelServicePanel, /\btoneToNoticeTone\b/);
+});
+
+test('T183-R1-004: PriceBookPanel separates loadError, ruleNotice, and rateNotice into their respective sections', () => {
+  const priceBook = readSrc('../PriceBookPanel.tsx');
+  const rulesSectionIdx = priceBook.indexOf('title="参考价格规则"');
+  const ratesSectionIdx = priceBook.indexOf('title="参考汇率换算"');
+  assert.ok(rulesSectionIdx > 0 && ratesSectionIdx > rulesSectionIdx);
+
+  const beforeRules = priceBook.slice(priceBook.indexOf('data-settings-subsection="price-book"'), rulesSectionIdx);
+  const rulesSection = priceBook.slice(rulesSectionIdx, ratesSectionIdx);
+  const ratesSection = priceBook.slice(ratesSectionIdx, priceBook.indexOf('function RuleEntry'));
+
+  assert.match(beforeRules, /loadError/);
+  assert.match(rulesSection, /ruleNotice/);
+  assert.match(ratesSection, /rateNotice/);
+});
+
+test('T183-R1-005: CloneDialog progress log <pre> avoids conflicting du-out class and uses monospace wrapping container', () => {
+  const cloneDialog = readSrc('../CloneDialog.tsx');
+  const logStart = cloneDialog.indexOf('role="log"');
+  assert.ok(logStart > 0);
+  const logSnippet = cloneDialog.slice(logStart, cloneDialog.indexOf('</pre>', logStart));
+
+  assert.doesNotMatch(
+    logSnippet,
+    /\bdu-out\b/,
+    'CloneDialog log <pre> must not combine unlayered du-out with wrap utilities',
+  );
+  assert.match(logSnippet, /\bfont-mono\b/);
+  assert.match(logSnippet, /\bwhitespace-pre-wrap\b/);
+  assert.match(logSnippet, /\bbreak-all\b/);
+});

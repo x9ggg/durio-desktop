@@ -2,6 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
 import type { RegisterToolchain, ToolchainDiscovery, ToolchainView } from '@durio/protocol';
+import { toneToNoticeTone } from './settings/settingsModel.ts';
 import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
 import {
   candidateFacts,
@@ -10,6 +11,7 @@ import {
   executionFacts,
   followToolchain,
   INSTALL_GUIDE,
+  loginPathText,
   problemText,
   PURPOSE,
   TOOL_NAME,
@@ -28,7 +30,6 @@ import {
   TONE_TO_DOT,
   type ResourceItem,
 } from './ui/index.ts';
-import { noticeView } from './workspaceView.ts';
 
 export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLElement | null> } = {}) {
   const [state, setState] = useState<ToolchainState>({ view: undefined, selection: [], busy: false });
@@ -61,11 +62,6 @@ export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLEl
 
   const shown = toolchainPanel(state);
   const summary = state.view ? toolchainSummary(state.view) : undefined;
-  const noticeTone = shown.notice.className.includes('text-err')
-    ? 'err'
-    : shown.notice.className.includes('text-ok')
-      ? 'ok'
-      : 'info';
 
   return (
     <>
@@ -98,9 +94,9 @@ export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLEl
           </div>
         )}
 
-        {shown.notice.text && (
+        {state.notice && (
           <div className="du-sset-body">
-            <Notice tone={noticeTone}>{shown.notice.text}</Notice>
+            <Notice tone={toneToNoticeTone(state.notice.tone)}>{state.notice.text}</Notice>
           </div>
         )}
 
@@ -113,8 +109,7 @@ export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLEl
 }
 
 function Registered({ view }: { view: ToolchainView }) {
-  const clt = noticeView(commandLineToolsText(view.commandLineTools));
-  const cltTone = clt.className.includes('text-err') ? 'err' : clt.className.includes('text-ok') ? 'ok' : 'warn';
+  const clt = commandLineToolsText(view.commandLineTools);
 
   const items: ResourceItem[] = view.tools.map((tool) => {
     const check = describeCheck(tool.check);
@@ -144,7 +139,7 @@ function Registered({ view }: { view: ToolchainView }) {
       {items.length > 0 && <ResourceList items={items} />}
       {clt.text && (
         <div className="du-sset-body">
-          <Notice tone={cltTone}>{clt.text}</Notice>
+          <Notice tone={toneToNoticeTone(clt.tone)}>{clt.text}</Notice>
         </div>
       )}
       {view.execution && (
@@ -163,8 +158,8 @@ function Discovery(props: {
   onConfirm: () => void;
 }) {
   if (!props.view) return null;
-  const { discovery, selection, probe, confirm } = props.view;
-  const probeTone = probe.className.includes('text-err') ? 'err' : probe.className.includes('text-ok') ? 'ok' : 'info';
+  const { discovery, selection, confirm } = props.view;
+  const probe = loginPathText(discovery);
 
   const candidateItems: ResourceItem[] = discovery.candidates.map((candidate) => {
     const checked = selection.includes(candidate.command);
@@ -197,7 +192,7 @@ function Discovery(props: {
     <SettingsSection title="扫描发现的候选工具" description="勾选确认后以只读路径登记到受控执行边界。">
       {probe.text && (
         <div className="du-sset-body">
-          <Notice tone={probeTone}>{probe.text}</Notice>
+          <Notice tone={toneToNoticeTone(probe.tone)}>{probe.text}</Notice>
         </div>
       )}
 
