@@ -67,9 +67,9 @@ test('cx joins truthy class tokens cleanly', () => {
   assert.equal(cx(false, null, undefined), '');
 });
 
-test('icon catalog defines exactly 46 single-color SVG icons covering all desktop workbench domains', () => {
-  assert.equal(ICON_NAMES.length, 46, 'expected 46 icons in ICON_NAMES');
-  assert.equal(new Set(ICON_NAMES).size, 46, 'icon names must be unique');
+test('icon catalog defines exactly 49 single-color SVG icons covering all desktop workbench domains', () => {
+  assert.equal(ICON_NAMES.length, 49, 'expected 49 icons in ICON_NAMES');
+  assert.equal(new Set(ICON_NAMES).size, 49, 'icon names must be unique');
   for (const name of ICON_NAMES) {
     const d = ICON_PATHS[name];
     assert.equal(typeof d, 'string', `missing path for ${name}`);
@@ -96,6 +96,9 @@ test('icon catalog defines exactly 46 single-color SVG icons covering all deskto
     'alert',
     'check',
     'x',
+    'braces',
+    'sparkle',
+    'more',
   ];
   for (const required of requiredIcons) {
     assert.ok(ICON_NAMES.includes(required), `missing required icon ${required}`);
@@ -522,14 +525,40 @@ function collectUsedIconsOutsideUi(
   return used;
 }
 
-test('every value export from src/ui/index.ts and all 46 icons in ICON_NAMES are used in production code outside src/ui/', () => {
+// Wave 1 (T179) 预置复合原语与新图标，供 Wave 2–4（T180–T185）消费，Wave 5（T186）验收时清空。
+const WAVE_1_PLANNED_EXPORTS = new Set<string>([
+  'ActionMenu', // T180/T181
+  'CheckpointList', // T184
+  'CodeBlock', // T181/T182/T185
+  'ContextRing', // T181/T182
+  'DataTable', // T182/T185
+  'EventLine', // T181/T184
+  'Popover', // T180/T181/T184
+  'ResourceList', // T183/T185
+  'RichText', // T181
+  'Select', // T183/T184/T185
+  'StatList', // T182
+  'StepList', // T182
+  'Table', // T182/T185
+  'toggleAllChecked', // T182/T185
+  'toggleRowChecked', // T182/T185
+]);
+
+const WAVE_1_PLANNED_ICONS = new Set<IconName>([
+  'braces', // T182/T185
+  'sparkle', // T181/T184
+  'more', // T180
+]);
+
+test('every value export from src/ui/index.ts and all 49 icons in ICON_NAMES are used in production code outside src/ui/', () => {
   const barrel = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
   const prodFiles = collectProdSourcesOutsideUi(desktopSrcDir);
 
   const exportedValues = extractBarrelValueExports(barrel);
-  assert.ok(exportedValues.length >= 15, 'src/ui/index.ts must export all 15 Durio primitives');
+  assert.ok(exportedValues.length >= 28, 'src/ui/index.ts must export all base and Wave 1 composite Durio primitives');
   const unusedExports = exportedValues.filter(
-    (symbol) => !prodFiles.some(({ source }) => fileImportsValueFromUi(source, symbol)),
+    (symbol) =>
+      !WAVE_1_PLANNED_EXPORTS.has(symbol) && !prodFiles.some(({ source }) => fileImportsValueFromUi(source, symbol)),
   );
   assert.deepEqual(
     unusedExports,
@@ -539,7 +568,7 @@ test('every value export from src/ui/index.ts and all 46 icons in ICON_NAMES are
 
   const iconSet = new Set<string>(ICON_NAMES);
   const usedIcons = collectUsedIconsOutsideUi(prodFiles, iconSet);
-  const unusedIcons = ICON_NAMES.filter((name) => !usedIcons.has(name));
+  const unusedIcons = ICON_NAMES.filter((name) => !WAVE_1_PLANNED_ICONS.has(name) && !usedIcons.has(name));
   assert.deepEqual(
     unusedIcons,
     [],
