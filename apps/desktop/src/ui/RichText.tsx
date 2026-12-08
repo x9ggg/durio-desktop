@@ -2,7 +2,8 @@ import { Fragment, useMemo } from 'react';
 import { CodeBlock, useCopyFeedback } from './CodeBlock.tsx';
 import { cx } from './cx.ts';
 import { IconButton } from './IconButton.tsx';
-import { parseRichTextBlocks, type InlineNode, type RichTextBlock } from './richTextModel.ts';
+import { blockKeyPrefix, parseRichTextBlocks, type InlineNode, type RichTextBlock } from './richTextModel.ts';
+import { assignStableKeys } from './stableKeys.ts';
 
 export type RichTextProps = {
   text: string;
@@ -12,22 +13,8 @@ export type RichTextProps = {
   onCopyAll?: (text: string) => void;
 };
 
-function makeKeyed<T>(items: readonly T[], baseKey: (item: T) => string): Array<{ key: string; item: T }> {
-  const counts = new Map<string, number>();
-  return items.map((item) => {
-    const base = baseKey(item);
-    const seen = (counts.get(base) ?? 0) + 1;
-    counts.set(base, seen);
-    return { key: `${base}#${seen}`, item };
-  });
-}
-
-function inlineSignature(nodes: readonly InlineNode[]): string {
-  return nodes.map((n) => `${n.kind}:${n.text}`).join('|');
-}
-
 function renderInlines(nodes: readonly InlineNode[]) {
-  return makeKeyed(nodes, (node) => `${node.kind}:${node.text}`).map(({ key, item }) => {
+  return assignStableKeys(nodes, (node) => node.kind).map(({ key, item }) => {
     if (item.kind === 'code') {
       return (
         <code key={key} className="du-code">
@@ -42,12 +29,6 @@ function renderInlines(nodes: readonly InlineNode[]) {
   });
 }
 
-function blockSignature(block: RichTextBlock): string {
-  if (block.kind === 'code-block') return `code:${block.language}:${block.code}`;
-  if (block.kind === 'paragraph') return `p:${inlineSignature(block.inlines)}`;
-  return `${block.kind}:${block.items.map(inlineSignature).join('\n')}`;
-}
-
 function renderBlock(block: RichTextBlock, key: string) {
   if (block.kind === 'code-block') {
     return <CodeBlock key={key} code={block.code} label={block.language || '代码'} />;
@@ -55,7 +36,7 @@ function renderBlock(block: RichTextBlock, key: string) {
   if (block.kind === 'unordered-list') {
     return (
       <ul key={key}>
-        {makeKeyed(block.items, inlineSignature).map(({ key: liKey, item }) => (
+        {assignStableKeys(block.items, () => 'li').map(({ key: liKey, item }) => (
           <li key={liKey}>{renderInlines(item)}</li>
         ))}
       </ul>
@@ -64,7 +45,7 @@ function renderBlock(block: RichTextBlock, key: string) {
   if (block.kind === 'ordered-list') {
     return (
       <ol key={key}>
-        {makeKeyed(block.items, inlineSignature).map(({ key: liKey, item }) => (
+        {assignStableKeys(block.items, () => 'li').map(({ key: liKey, item }) => (
           <li key={liKey}>{renderInlines(item)}</li>
         ))}
       </ol>
@@ -97,7 +78,7 @@ export function RichText({
           />
         </div>
       )}
-      {makeKeyed(blocks, blockSignature).map(({ key, item }) => renderBlock(item, key))}
+      {assignStableKeys(blocks, blockKeyPrefix).map(({ key, item }) => renderBlock(item, key))}
     </div>
   );
 }

@@ -57,7 +57,14 @@ export function StepList({ steps, summary, onOpenTrace, openTraceLabel = '查看
             ) : step.state === 'failed' ? (
               <span className="du-fail">
                 <Icon name="x" size={12} />
-                {step.duration ? ` ${step.duration}` : ''}
+                {step.duration ? (
+                  <>
+                    <span className="du-vh">失败 </span>
+                    {step.duration}
+                  </>
+                ) : (
+                  ' 失败'
+                )}
               </span>
             ) : (
               (step.badge ?? step.duration)

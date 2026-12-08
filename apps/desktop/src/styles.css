@@ -96,6 +96,7 @@ body {
   .du-nav-add,
   .du-send,
   .du-tool-head,
+  .du-think-head,
   .du-fold-head,
   .du-change,
   .du-welcome-row,
@@ -692,6 +693,12 @@ dialog.du-dialog::backdrop {
   background: rgba(0, 0, 0, 0.56);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) dialog.du-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.56);
+  }
+}
+
 .du-dialog-t {
   margin: 0 0 var(--space-2);
   font-size: 15px;
@@ -794,20 +801,6 @@ dialog.du-dialog::backdrop {
   font-size: 12px;
   line-height: 16px;
   color: var(--fg-faint);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .du-dot-running,
-  .du-tool-run .du-dot,
-  .du-vr-ic .du-dot,
-  .du-runbar-main > .du-dot,
-  .du-think-run .du-think-head .du-icon:first-child {
-    animation: none;
-  }
-  .du-switch,
-  .du-switch-k {
-    transition: none;
-  }
 }
 
 /* ---------- Full-Screen Overlay Shell (ticket 163) ---------- */
@@ -1517,16 +1510,23 @@ dialog.du-dialog::backdrop {
 }
 
 /* ChatMessage RichText & Actions */
-.du-msg-ai p,
-.du-richtext p {
+.du-msg-ai p {
   margin: 0 0 10px;
 }
 
+.du-richtext p {
+  margin: 0;
+}
+
 .du-msg-ai ul,
-.du-msg-ai ol,
+.du-msg-ai ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
 .du-richtext ul,
 .du-richtext ol {
-  margin: 0 0 10px;
+  margin: 0;
   padding-left: 20px;
 }
 
@@ -1542,10 +1542,7 @@ dialog.du-dialog::backdrop {
 
 .du-msg-ai p:last-child,
 .du-msg-ai ul:last-child,
-.du-msg-ai ol:last-child,
-.du-richtext p:last-child,
-.du-richtext ul:last-child,
-.du-richtext ol:last-child {
+.du-msg-ai ol:last-child {
   margin-bottom: 0;
 }
 
@@ -1602,13 +1599,15 @@ dialog.du-dialog::backdrop {
 .du-msg-acts {
   display: flex;
   gap: 2px;
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .du-msg:hover .du-msg-acts,
 .du-msg:focus-within .du-msg-acts,
 .du-msg-acts.du-msg-acts-on {
-  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .du-ok-ic {
@@ -3498,14 +3497,17 @@ dialog.du-dialog::backdrop {
 }
 
 .du-cp-a {
-  display: none;
+  display: flex;
   gap: 2px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .du-cp-i:hover .du-cp-a,
 .du-cp-i:focus-within .du-cp-a,
 .du-cp-on .du-cp-a {
-  display: flex;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .du-cp-on {
@@ -4128,4 +4130,18 @@ dialog.du-dialog::backdrop {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .du-dot-running,
+  .du-tool-run .du-dot,
+  .du-vr-ic .du-dot,
+  .du-runbar-main > .du-dot,
+  .du-think-run .du-think-head .du-icon:first-child {
+    animation: none;
+  }
+  .du-switch,
+  .du-switch-k {
+    transition: none;
+  }
 }

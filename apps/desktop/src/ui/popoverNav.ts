@@ -11,8 +11,11 @@ export type MenuNavItem = {
   readonly disabled?: boolean;
 };
 
+export type PopoverCloseReason = 'escape' | 'outside' | 'programmatic';
+
 export type PopoverFocusState = {
   previousTrigger: FocusableElementLike | null;
+  closeReason: PopoverCloseReason;
 };
 
 export type ContainsNodeLike<TNode = unknown> = {
@@ -20,7 +23,7 @@ export type ContainsNodeLike<TNode = unknown> = {
 };
 
 export function createPopoverFocusState(): PopoverFocusState {
-  return { previousTrigger: null };
+  return { previousTrigger: null, closeReason: 'programmatic' };
 }
 
 function isNavigableItem(item: MenuNavItem | undefined): boolean {
@@ -58,9 +61,25 @@ export function capturePopoverTrigger(
   getActiveElement: () => FocusableElementLike | null = () => readActiveFocusableElement(),
 ): void {
   state.previousTrigger = anchor ?? getActiveElement();
+  state.closeReason = 'programmatic';
 }
 
-export function restorePopoverFocus(state: PopoverFocusState): boolean {
+export function markPopoverCloseReason(state: PopoverFocusState, reason: PopoverCloseReason): void {
+  state.closeReason = reason;
+}
+
+export function shouldRestorePopoverFocus(reason: PopoverCloseReason, focusInsidePopover: boolean): boolean {
+  if (reason === 'outside') return false;
+  return reason === 'escape' || focusInsidePopover;
+}
+
+export function restorePopoverFocus(state: PopoverFocusState, focusInsidePopover = true): boolean {
+  const allow = shouldRestorePopoverFocus(state.closeReason, focusInsidePopover);
+  state.closeReason = 'programmatic';
+  if (!allow) {
+    state.previousTrigger = null;
+    return false;
+  }
   return restoreDialogFocus(state);
 }
 

@@ -7,6 +7,7 @@ import {
   createPopoverFocusState,
   handlePopoverKeyDown,
   isOutsidePopover,
+  markPopoverCloseReason,
   nextMenuIndex,
   restorePopoverFocus,
 } from './popoverNav.ts';
@@ -39,7 +40,9 @@ export function Popover({
     if (!open) return;
     capturePopoverTrigger(focusStateRef.current, anchorRef?.current ?? null);
     return () => {
-      restorePopoverFocus(focusStateRef.current);
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const focusInside = Boolean(active && popRef.current?.contains(active));
+      restorePopoverFocus(focusStateRef.current, focusInside);
     };
   }, [open, anchorRef]);
 
@@ -48,17 +51,21 @@ export function Popover({
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target instanceof Node ? event.target : null;
       if (isOutsidePopover(target, popRef.current, anchorRef?.current ?? null)) {
+        markPopoverCloseReason(focusStateRef.current, 'outside');
         onClose();
       }
     };
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      handlePopoverKeyDown(event, onClose);
+    const onDocKeyDown = (event: globalThis.KeyboardEvent) => {
+      handlePopoverKeyDown(event, () => {
+        markPopoverCloseReason(focusStateRef.current, 'escape');
+        onClose();
+      });
     };
     document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onDocKeyDown);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onDocKeyDown);
     };
   }, [open, onClose, anchorRef]);
 
@@ -114,17 +121,27 @@ export type ActionMenuProps = {
 
 export function ActionMenu({ open, onClose, label, items, anchorRef, className }: ActionMenuProps) {
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const itemsRef = useRef(items);
+
+  useLayoutEffect(() => {
+    itemsRef.current = items;
+    itemRefs.current.length = items.length;
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i]?.kind === 'separator') {
+        itemRefs.current[i] = null;
+      }
+    }
+  }, [items]);
 
   useLayoutEffect(() => {
     if (!open) return;
-    const first = nextMenuIndex(items, -1, 'ArrowDown');
+    const first = nextMenuIndex(itemsRef.current, -1, 'ArrowDown');
     if (first >= 0) itemRefs.current[first]?.focus();
-  }, [open, items]);
+  }, [open]);
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (handlePopoverKeyDown(event, onClose)) return;
-    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
-    const currentIndex = itemRefs.current.findIndex((el) => el === activeEl);
+    const activeEl = typeof document !== 'undefined' ? (document.activeElement as HTMLButtonElement | null) : null;
+    const currentIndex = activeEl ? itemRefs.current.indexOf(activeEl) : -1;
     const nextIdx = nextMenuIndex(items, currentIndex, event.key);
     if (nextIdx >= 0) {
       event.preventDefault();
@@ -145,7 +162,6 @@ export function ActionMenu({ open, onClose, label, items, anchorRef, className }
       <div className="du-pop-b">
         {items.map((item, idx) => {
           if (item.kind === 'separator') {
-            itemRefs.current[idx] = null;
             return <hr key={item.id} className="du-pop-sep" />;
           }
           return (

@@ -13,25 +13,38 @@ export type CodeBlockProps = {
 export function useCopyFeedback(onCopy?: (value: string) => void): { copied: boolean; copy: (value: string) => void } {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (timerRef.current !== null) clearTimeout(timerRef.current);
     };
   }, []);
 
-  const copy = (value: string) => {
-    if (onCopy) {
-      onCopy(value);
-    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(value);
-    }
+  const markCopied = () => {
+    if (!mountedRef.current) return;
     setCopied(true);
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       setCopied(false);
       timerRef.current = null;
     }, 1500);
+  };
+
+  const copy = (value: string) => {
+    if (onCopy) {
+      onCopy(value);
+      markCopied();
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(value).then(
+        () => markCopied(),
+        () => {},
+      );
+    }
   };
 
   return { copied, copy };

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { assignStableKeys } from './stableKeys.ts';
 
 export type TableColumn = {
   key: string;
@@ -16,13 +17,7 @@ export type TableProps = {
 };
 
 export function Table({ columns, rows, caption, className }: TableProps) {
-  const seenKeys = new Map<string, number>();
-  const keyedRows = rows.map((row) => {
-    const base = columns.map((col) => String(row[col.key] ?? '')).join('\0');
-    const count = (seenKeys.get(base) ?? 0) + 1;
-    seenKeys.set(base, count);
-    return { key: `${base}#${count}`, row };
-  });
+  const keyedRows = assignStableKeys(rows, (row) => columns.map((col) => String(row[col.key] ?? '')).join('\0'));
 
   return (
     <table className={cx('du-table', className)}>
@@ -42,7 +37,7 @@ export function Table({ columns, rows, caption, className }: TableProps) {
         </tr>
       </thead>
       <tbody>
-        {keyedRows.map(({ key, row }) => (
+        {keyedRows.map(({ key, item: row }) => (
           <tr key={key}>
             {columns.map((col) => (
               <td key={col.key} className={col.num ? 'du-num' : undefined}>

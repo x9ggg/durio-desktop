@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseInlineNodes, parseRichTextBlocks } from './richTextModel.ts';
+import { blockKeyPrefix, parseInlineNodes, parseRichTextBlocks } from './richTextModel.ts';
+import { assignStableKeys } from './stableKeys.ts';
 
 test('parseRichTextBlocks returns empty list for empty or whitespace-only input', () => {
   assert.deepEqual(parseRichTextBlocks(''), []);
@@ -85,6 +86,46 @@ test('parseRichTextBlocks parses closed and streaming unclosed fenced code block
 
   const noLang = ['```', 'plain'].join('\n');
   assert.deepEqual(parseRichTextBlocks(noLang), [{ kind: 'code-block', language: '', code: 'plain', closed: false }]);
+});
+
+test('REV-7: CommonMark backtick fence rules reject backticks in info string and require closing fence >= opening length', () => {
+  // Single-line ```code``` has backticks in info string -> not a fenced code block.
+  const singleLine = parseRichTextBlocks('```code```');
+  assert.equal(singleLine.length, 1);
+  assert.equal(singleLine[0]!.kind, 'paragraph');
+
+  // 4-backtick fence wraps inner 3-backtick fence verbatim until matching >=4 closing fence.
+  const nested = ['````md', '```ts', 'const x = 1;', '```', '````', '段落'].join('\n');
+  assert.deepEqual(parseRichTextBlocks(nested), [
+    {
+      kind: 'code-block',
+      language: 'md',
+      code: '```ts\nconst x = 1;\n```',
+      closed: true,
+    },
+    { kind: 'paragraph', inlines: [{ kind: 'text', text: '段落' }] },
+  ]);
+
+  // 5-backtick closing fence closes a 4-backtick opening fence.
+  const longerClose = ['````', 'hello', '`````'].join('\n');
+  assert.deepEqual(parseRichTextBlocks(longerClose), [
+    { kind: 'code-block', language: '', code: 'hello', closed: true },
+  ]);
+});
+
+test('REV-4: streaming updates keep structural RichText block keys stable without remounting', () => {
+  const chunk1 = parseRichTextBlocks('说明\n\n```ts\nconst a = 1');
+  const chunk2 = parseRichTextBlocks('说明（已追加）\n\n```ts\nconst a = 1;\nconst b = 2;\n```');
+  const keys1 = assignStableKeys(chunk1, blockKeyPrefix).map((entry) => entry.key);
+  const keys2 = assignStableKeys(chunk2, blockKeyPrefix).map((entry) => entry.key);
+  assert.deepEqual(keys1, ['p-0', 'code-0']);
+  assert.deepEqual(keys2, ['p-0', 'code-0']);
+
+  const mixed = parseRichTextBlocks('段一\n\n- 项\n\n1. 有序\n\n段二');
+  assert.deepEqual(
+    assignStableKeys(mixed, blockKeyPrefix).map((entry) => entry.key),
+    ['p-0', 'ul-0', 'ol-0', 'p-1'],
+  );
 });
 
 test('security regression: raw HTML tags and script/link payloads stay plain literal text and RichText forbids unsafe HTML', () => {

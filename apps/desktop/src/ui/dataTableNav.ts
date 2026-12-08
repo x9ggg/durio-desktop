@@ -10,6 +10,22 @@ export type SelectionSummary = {
   someChecked: boolean;
 };
 
+export type EventTargetLike = {
+  tagName?: string;
+  closest?: (selector: string) => unknown;
+};
+
+const INTERACTIVE_TAGS = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA']);
+const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea';
+
+export function isInteractiveCellTarget(target: EventTargetLike | null | undefined): boolean {
+  if (!target) return false;
+  if (typeof target.closest === 'function') {
+    return Boolean(target.closest(INTERACTIVE_SELECTOR));
+  }
+  return typeof target.tagName === 'string' && INTERACTIVE_TAGS.has(target.tagName.toUpperCase());
+}
+
 export function isDataTableActivateKey(event: DataTableKeyEventLike): boolean {
   if (event.altKey || event.ctrlKey || event.metaKey) return false;
   return event.key === 'Enter' || event.key === ' ';

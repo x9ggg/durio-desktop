@@ -4,6 +4,7 @@ export { CodeBlock, type CodeBlockProps } from './CodeBlock.tsx';
 export { ContextRing, type ContextRingProps } from './ContextRing.tsx';
 export { cx } from './cx.ts';
 export { DataTable, type DataTableColumn, type DataTableProps, type DataTableRow } from './DataTable.tsx';
+export { toggleAllChecked, toggleRowChecked } from './dataTableNav.ts';
 export { Dialog, type DialogProps } from './Dialog.tsx';
 export { EmptyState, type EmptyStateProps } from './EmptyState.tsx';
 export { EventLine, type EventLineAction, type EventLineProps, type EventLineTone } from './EventLine.tsx';

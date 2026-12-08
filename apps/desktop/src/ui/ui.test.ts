@@ -540,6 +540,8 @@ const WAVE_1_PLANNED_EXPORTS = new Set<string>([
   'StatList', // T182
   'StepList', // T182
   'Table', // T182/T185
+  'toggleAllChecked', // T182/T185
+  'toggleRowChecked', // T182/T185
 ]);
 
 const WAVE_1_PLANNED_ICONS = new Set<IconName>([

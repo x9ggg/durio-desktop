@@ -8,10 +8,17 @@ export type RichTextBlock =
   | { kind: 'code-block'; language: string; code: string; closed: boolean };
 
 const INLINE_TOKEN_RE = /(`[^`\n]+`|\*\*[^*\n]+?\*\*)/g;
-const FENCE_OPEN_RE = /^[ ]{0,3}```(.*)$/;
-const FENCE_CLOSE_RE = /^[ ]{0,3}```\s*$/;
+const FENCE_OPEN_RE = /^[ ]{0,3}(`{3,})([^`]*)$/;
+const FENCE_CLOSE_RE = /^[ ]{0,3}(`{3,})\s*$/;
 const UNORDERED_ITEM_RE = /^[-*]\s+(.*)$/;
 const ORDERED_ITEM_RE = /^\d+\.\s+(.*)$/;
+
+/** 返回块级节点的稳定结构键前缀（用于流式增量渲染时原地更新 DOM）。 */
+export function blockKeyPrefix(block: RichTextBlock): string {
+  if (block.kind === 'code-block') return 'code';
+  if (block.kind === 'paragraph') return 'p';
+  return block.kind === 'unordered-list' ? 'ul' : 'ol';
+}
 
 export function parseInlineNodes(text: string): InlineNode[] {
   if (!text) return [];
@@ -40,12 +47,14 @@ export function parseInlineNodes(text: string): InlineNode[] {
 
 function readFenceBlock(lines: readonly string[], startIndex: number): { block: RichTextBlock; nextIndex: number } {
   const openMatch = FENCE_OPEN_RE.exec(lines[startIndex]!);
-  const info = openMatch ? openMatch[1]!.trim() : '';
+  const fenceLen = openMatch ? openMatch[1]!.length : 3;
+  const info = openMatch ? openMatch[2]!.trim() : '';
   const language = info ? info.split(/\s+/)[0]! : '';
   const body: string[] = [];
 
   for (let i = startIndex + 1; i < lines.length; i += 1) {
-    if (FENCE_CLOSE_RE.test(lines[i]!)) {
+    const closeMatch = FENCE_CLOSE_RE.exec(lines[i]!);
+    if (closeMatch && closeMatch[1]!.length >= fenceLen) {
       return {
         block: { kind: 'code-block', language, code: body.join('\n'), closed: true },
         nextIndex: i + 1,

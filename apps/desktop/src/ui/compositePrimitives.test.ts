@@ -4,15 +4,24 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compile } from 'tailwindcss';
-import { computeSelectionState, isDataTableActivateKey, toggleAllChecked, toggleRowChecked } from './dataTableNav.ts';
+import {
+  computeSelectionState,
+  isDataTableActivateKey,
+  isInteractiveCellTarget,
+  toggleAllChecked,
+  toggleRowChecked,
+} from './dataTableNav.ts';
 import {
   capturePopoverTrigger,
   createPopoverFocusState,
   handlePopoverKeyDown,
   isOutsidePopover,
+  markPopoverCloseReason,
   nextMenuIndex,
   restorePopoverFocus,
+  shouldRestorePopoverFocus,
 } from './popoverNav.ts';
+import { assignStableKeys } from './stableKeys.ts';
 
 const desktopSrcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stylesCss = readFileSync(path.join(desktopSrcDir, 'styles.css'), 'utf8');
@@ -70,6 +79,38 @@ test('styles.css isolates Tailwind rounded-* utilities via @theme inline while p
   assert.match(stylesCss, /\.du-mp-row/);
   assert.match(stylesCss, /\.du-dt\s+tbody\s+tr:focus-visible/);
   assert.match(stylesCss, /\.du-tool-run\s+\.du-dot/);
+
+  // REV-1: prefers-reduced-motion must appear strictly after all animation: rules and :focus-visible must include .du-think-head.
+  const reducedMotionIdx = stylesCss.indexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(reducedMotionIdx > 0, 'styles.css must define @media (prefers-reduced-motion: reduce)');
+  const afterReducedMotion = stylesCss.slice(reducedMotionIdx);
+  const reducedMotionEnd = reducedMotionIdx + afterReducedMotion.indexOf('\n}\n') + 3;
+  const beforeReducedMotion = stylesCss.slice(0, reducedMotionIdx);
+  const tailAfterReducedMotion = stylesCss.slice(reducedMotionEnd);
+  assert.ok(beforeReducedMotion.includes('animation:'), 'animation rules should precede reduced-motion block');
+  assert.doesNotMatch(
+    tailAfterReducedMotion,
+    /\banimation\s*:/,
+    'no animation: declarations may appear after @media (prefers-reduced-motion: reduce)',
+  );
+  const focusVisibleBlock = /:where\(([\s\S]*?)\):focus-visible/.exec(stylesCss)?.[1] ?? '';
+  assert.match(focusVisibleBlock, /\.du-think-head\b/, ':focus-visible list must include .du-think-head');
+
+  // REV-3: .du-cp-a and .du-msg-acts must stay keyboard-reachable (no display:none / visibility:hidden).
+  const cpActionsRule = /\.du-cp-a\s*\{[^}]*\}/.exec(stylesCss)?.[0] ?? '';
+  assert.doesNotMatch(cpActionsRule, /display\s*:\s*none/, '.du-cp-a must not use display: none');
+  assert.match(cpActionsRule, /opacity\s*:\s*0/, '.du-cp-a should hide visually with opacity: 0');
+  assert.match(stylesCss, /\.du-cp-i:focus-within\s+\.du-cp-a/);
+  const msgActsRule = /\.du-msg-acts\s*\{[^}]*\}/.exec(stylesCss)?.[0] ?? '';
+  assert.doesNotMatch(msgActsRule, /visibility\s*:\s*hidden/, '.du-msg-acts must not use visibility: hidden');
+
+  // REV-5: system dark mode dialog backdrop and .du-richtext zero bottom margin.
+  assert.match(
+    stylesCss,
+    /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{[\s\S]*?:root:not\(\[data-theme='light'\]\)\s+dialog\.du-dialog::backdrop/,
+  );
+  const richTextPRule = /\.du-richtext\s+p\s*\{[^}]*\}/.exec(stylesCss)?.[0] ?? '';
+  assert.match(richTextPRule, /margin\s*:\s*0\s*;/, '.du-richtext p should use margin: 0 so gap controls spacing');
 });
 
 test('popoverNav navigates menu items with ArrowDown/ArrowUp/Home/End while skipping disabled and separator rows', () => {
@@ -170,6 +211,39 @@ test('popoverNav captures trigger, handles Esc without IME interference, detects
   assert.equal(isOutsidePopover(outsideNode, pop, anc), true);
   assert.equal(isOutsidePopover(outsideNode, pop, null), true);
   assert.equal(isOutsidePopover(null, pop, anc), false);
+
+  // REV-2: shouldRestorePopoverFocus & closeReason prevent focus hijack on outside click / background programmatic close.
+  assert.equal(shouldRestorePopoverFocus('escape', false), true);
+  assert.equal(shouldRestorePopoverFocus('escape', true), true);
+  assert.equal(shouldRestorePopoverFocus('outside', true), false);
+  assert.equal(shouldRestorePopoverFocus('outside', false), false);
+  assert.equal(shouldRestorePopoverFocus('programmatic', true), true);
+  assert.equal(shouldRestorePopoverFocus('programmatic', false), false);
+
+  // Outside pointer close must not hijack focus even if focus was inside popover on mousedown.
+  capturePopoverTrigger(state, anchor, () => null);
+  markPopoverCloseReason(state, 'outside');
+  assert.equal(restorePopoverFocus(state, true), false);
+  assert.equal(anchorFocused, 1);
+  assert.equal(state.previousTrigger, null);
+  assert.equal(state.closeReason, 'programmatic');
+
+  // Escape close restores focus even if focus wasn't inside popover.
+  capturePopoverTrigger(state, anchor, () => null);
+  markPopoverCloseReason(state, 'escape');
+  assert.equal(restorePopoverFocus(state, false), true);
+  assert.equal(anchorFocused, 2);
+  assert.equal(state.closeReason, 'programmatic');
+
+  // Programmatic close only restores focus when focus is currently inside popover.
+  capturePopoverTrigger(state, anchor, () => null);
+  assert.equal(restorePopoverFocus(state, false), false);
+  assert.equal(anchorFocused, 2);
+  assert.equal(state.previousTrigger, null);
+
+  capturePopoverTrigger(state, anchor, () => null);
+  assert.equal(restorePopoverFocus(state, true), true);
+  assert.equal(anchorFocused, 3);
 });
 
 test('dataTableNav handles keyboard row activation and checkbox selection state cleanly', () => {
@@ -189,6 +263,36 @@ test('dataTableNav handles keyboard row activation and checkbox selection state 
   assert.deepEqual([...toggleRowChecked(new Set(['a', 'b']), 'a', false)], ['b']);
   assert.deepEqual([...toggleAllChecked(['a', 'b'], true)], ['a', 'b']);
   assert.deepEqual([...toggleAllChecked(['a', 'b'], false)], []);
+
+  // REV-6: ignore keydown bubbling from interactive controls inside DataTable cells.
+  assert.equal(isInteractiveCellTarget(null), false);
+  assert.equal(isInteractiveCellTarget(undefined), false);
+  assert.equal(isInteractiveCellTarget({ tagName: 'button' }), true);
+  assert.equal(isInteractiveCellTarget({ tagName: 'A' }), true);
+  assert.equal(isInteractiveCellTarget({ tagName: 'INPUT' }), true);
+  assert.equal(isInteractiveCellTarget({ tagName: 'SELECT' }), true);
+  assert.equal(isInteractiveCellTarget({ tagName: 'TEXTAREA' }), true);
+  assert.equal(isInteractiveCellTarget({ tagName: 'TD' }), false);
+  assert.equal(
+    isInteractiveCellTarget({ tagName: 'SPAN', closest: (sel) => (sel.includes('button') ? {} : null) }),
+    true,
+  );
+  assert.equal(isInteractiveCellTarget({ tagName: 'SPAN', closest: () => null }), false);
+
+  // REV-8: shared assignStableKeys produces sequential collision-free keys.
+  assert.deepEqual(
+    assignStableKeys([], () => 'x'),
+    [],
+  );
+  assert.deepEqual(
+    assignStableKeys(['sep', 'a', 'sep', 'a'], (x) => x),
+    [
+      { key: 'sep-0', item: 'sep' },
+      { key: 'a-0', item: 'a' },
+      { key: 'sep-1', item: 'sep' },
+      { key: 'a-1', item: 'a' },
+    ],
+  );
 });
 
 test('composite primitives export required components with accessible roles and RunsPanel upgrades Facts and SendGate', () => {
@@ -267,4 +371,32 @@ test('composite primitives export required components with accessible roles and 
   assert.match(runsPanelSrc, /aria-label="未保存的文件"/);
   assert.match(runsPanelSrc, /du-notice-warn/);
   assert.match(runsPanelSrc, /<Button\b/);
+
+  // REV-2: ActionMenu must not depend on items for initial focus reset or mutate refs during render.
+  assert.doesNotMatch(popoverSrc, /itemRefs\.current\[idx\]\s*=\s*null;/);
+  assert.match(popoverSrc, /itemRefs\.current\.indexOf\(/);
+  assert.match(popoverSrc, /markPopoverCloseReason\(/);
+
+  // REV-5: settings.css scopes .du-kbd and .du-nav-* inside .du-settings-shell.
+  const settingsCss = readFileSync(path.join(desktopSrcDir, 'settings/settings.css'), 'utf8');
+  assert.doesNotMatch(settingsCss, /^\.du-kbd\s*\{/m, 'settings.css must scope .du-kbd under .du-settings-shell');
+  assert.doesNotMatch(
+    settingsCss,
+    /^\.du-nav-row\s*\{/m,
+    'settings.css must scope .du-nav-row under .du-settings-shell',
+  );
+
+  // REV-6: StatList finite ratio guard, StepList failed accessible text, DataTable indeterminate & aria-sort.
+  assert.match(statSrc, /Number\.isFinite\(/);
+  assert.match(stepSrc, /失败/);
+  assert.match(dataTableSrc, /indeterminate\s*=/);
+  assert.match(dataTableSrc, /aria-sort=/);
+  assert.match(dataTableSrc, /isInteractiveCellTarget\(/);
+
+  // REV-7: CodeBlock handles clipboard promise rejection without unhandled rejection.
+  assert.match(codeBlockSrc, /\.writeText\(value\)\.then\(/);
+
+  // REV-8: toggleRowChecked and toggleAllChecked are exported from src/ui/index.ts.
+  assert.match(barrel, /\btoggleRowChecked\b/);
+  assert.match(barrel, /\btoggleAllChecked\b/);
 });
