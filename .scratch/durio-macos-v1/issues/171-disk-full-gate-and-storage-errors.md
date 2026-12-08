@@ -3,16 +3,17 @@
 ID: 171
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 170
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 复审硬化，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 父规格：[170：执行生命周期全量闭环与跨模块接管（P2）](170-p2-execution-lifecycle-closing.md)（Wave 1，与 [172](172-pause-boundary-and-write-lease-handover.md) 共享最终派发／退出边界，推荐顺序集成 `171 → 172`；**无 Schema 迁移、无 Wire `PROTOCOL_VERSION` 变更**，仅增 Tauri `app.rs` DTO）。依据：[票 10 Answer](10-execution-lifecycle.md#answer)、[票 19 Answer](19-storage.md#answer)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)、[GLOSSARY.md](../../../GLOSSARY.md) 与 [测试约定](../../../docs/agents/testing.md)。
 
@@ -66,3 +67,4 @@ None (can start immediately; Wave 1 与 `172` 先定派发／错误接口边界�
 - 2026-12-05：从[父规格 170](170-p2-execution-lifecycle-closing.md)拆出（Wave 1，无 Schema／无 Wire Protocol 变更），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。
 - 2026-12-05：经 Codex 只读源码复审（P0-1 与重要硬化 #1）修订：补全 `store/startup.rs` 满盘防误报损坏、修复 `terminal.rs` 停止与 `run_manager.rs` 撤权遇满盘被拦、区分三类独立控制结果、扩展多卷（含外部备份卷）预检与全部静默吞错点清扫。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-05：Wave 1 实现分支 `feat/171-disk-full-gate`（`db1d7ddbd`）已 `--no-ff` 并入集成分支 `int/p2-execution-lifecycle-170`（产品合并提交 `aed025e2a`，`main` 保持在 `95674f638` 未改动）。主 checkout 真实 `.githooks/pre-commit`（`scripts/agent-checks/heavy.sh pnpm check`）全量通过（exit 0，0 失败，**2,830 通过／26 ignored**：`@durio/desktop` 974、`@durio/gateway` 65、`test:fixtures` 155、`durio-desktop` 1,498／22 ignored、`durio-platform` 95／4 ignored、`durio-protocol` 5、`durio-supervisor` 38；`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，`pnpm protocol:check` 通过）。实现与度量证据目录（3 组 RED→GREEN、3/3 变异 `KILLED`、CRAP 报告）：`/Users/nineofour/.gemini/antigravity-cli/brain/a4ee83dc-cfb0-4f6a-b74a-5bb11d6fb32d/scratch/evidence/171/`。保持 `State: open`，未改 `docs/acceptance/stages/p2.md`，未推送、未写 GitHub。
+- 2026-12-08，用户接受并本地合入 `main`：用户显式确认接受规格 `170` 及子票 `171`–`177`（最终产品提交 `fbeb75f3b`，完整 `pnpm check` **2,979/0/27**，3 卷真实 `hdiutil` 磁盘满与双轴复审全绿，详见[交付报告](../deliveries/170-p2-execution-lifecycle/README.md)）。`main` 从 `95674f638` 快进至 `int/p2-execution-lifecycle-170`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

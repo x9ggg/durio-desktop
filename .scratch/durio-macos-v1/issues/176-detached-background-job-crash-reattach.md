@@ -3,16 +3,17 @@
 ID: 176
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: 174, 175
 Parent: 170
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 复审硬化，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 父规格：[170：执行生命周期全量闭环与跨模块接管（P2）](170-p2-execution-lifecycle-closing.md)（Wave 5，Blocked by [174](174-task-stop-caps-managed-jobs-and-suspend.md)、[175](175-heartbeat-disconnect-and-macos-sleep-wake.md)；**Schema `v61 → v62`**，**Wire `PROTOCOL_VERSION 18 → 19`**）。依据：[票 10 Answer](10-execution-lifecycle.md#answer)（Q2、Q5、Q6）、[票 19 Answer](19-storage.md#answer)（Q12 完整备份不含凭证）、[票 21 Answer](21-macos-deployment.md#answer)、[票 23 Answer](23-quality-and-acceptance.md#answer)、[票 25 Answer](25-isolation-route.md#answer) 与 [CODING_STANDARDS.md](../../../CODING_STANDARDS.md)。
 
@@ -84,3 +85,4 @@ Updated: 2026-12-05（经 Codex 复审硬化修订）
 - 2026-12-05：从[父规格 170](170-p2-execution-lifecycle-closing.md)拆出（Wave 5，Blocked by `174, 175`，Schema `v61 → v62`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。
 - 2026-12-05：经 Codex 只读源码复审（P0-6、P0-7、P0-9 与重要硬化 #6）修订：Wire 调整为 `PROTOCOL_VERSION 18 → 19`；确立 `staged → armed` 接管、`prepare/commit/finalize` 双 token 轮换事务、离线授权到期自停边界、先验 Supervisor 身份再查组长状态（修复自然退出不可达）、启动先全量占锁再开写入入口（覆盖 `source_run_id = NULL` 与多作业防自互锁）、备份导入剥离运行态＋活作业全局 blocker、原始 `sun_path` 字节核对及旧协议活作业兼容只停止通道。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-05：Wave 5 实现分支 `feat/176-detached-job-crash-reattach`（`eea2f73bd`）已 `--no-ff` 并入集成分支 `int/p2-execution-lifecycle-170`（产品合并提交 `eaed0ba18`，`main` 保持在 `95674f638` 未改动）。主 checkout 真实 `.githooks/pre-commit`（`scripts/agent-checks/heavy.sh pnpm check`）全量通过（exit 0，0 失败，**2,955 通过／27 ignored**：`@durio/desktop` 991、`@durio/gateway` 75、`test:fixtures` 155、`durio-desktop` 1,576／23 ignored [新增 1 项为真实 SIGKILL 子进程辅助 `sigkill_host_with_armed_detached_job_child`，由父测试拉起，零既有测试被新忽略]、`durio-platform` 104／4 ignored、`durio-protocol` 5、`durio-supervisor` 49；`SCHEMA_VERSION = 62`、`PROTOCOL_VERSION = 19`，`pnpm protocol:check` 通过）。实现与度量证据目录（3 组 RED→GREEN、CC ≤ 12、变异报告）：`/Users/nineofour/.gemini/antigravity-cli/brain/9da7d915-037a-4dcd-aca8-02e9d81f6482/scratch/evidence/176/`。保持 `State: open`，未改 `docs/acceptance/stages/p2.md`，未推送、未写 GitHub。
+- 2026-12-08，用户接受并本地合入 `main`：用户显式确认接受规格 `170` 及子票 `171`–`177`（最终产品提交 `fbeb75f3b`，完整 `pnpm check` **2,979/0/27**，原生验收 S4 精确 `kill -9` 崩溃脱离／双 token 轮换重连与 S5 干净撤防全绿，详见[交付报告](../deliveries/170-p2-execution-lifecycle/README.md)与[原生验收报告](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)）。`main` 从 `95674f638` 快进至 `int/p2-execution-lifecycle-170`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

@@ -3,16 +3,17 @@
 ID: 170
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 01
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 只读源码评审硬化收口，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main，同步登记 P2 执行生命周期全部与跨模块接管两道门槛行通过；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 只读架构复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 地图：[durio macOS 初版](../map.md)。本票是 [P2 阶段清单](../../../docs/acceptance/stages/p2.md)中最后两组核心执行门槛行——**「执行生命周期全部（票 10）」**与**「跨模块：宿主崩溃、休眠、Background Job 接管（票 23）」**——的专项实施规格，基于 `main`（`983f7b1a5`，产品代码 `4ffd8370d`，`SCHEMA_VERSION = 58`、`PROTOCOL_VERSION = 14`，既有自动检查 **2,809 通过** [Desktop TS 969、Gateway TS 65、Fixtures 155、Rust workspace 1,620]／26 ignored）。依据来自[票 10 Answer](10-execution-lifecycle.md#answer)、[票 08 Answer](08-security-boundaries.md#answer)、[票 09 Answer](09-file-git-recovery.md#answer)、[票 19 Answer](19-storage.md#answer)、[票 20 Answer](20-workbench-prototype.md#answer)、[票 21 Answer](21-macos-deployment.md#answer)、[票 23 Answer](23-quality-and-acceptance.md#answer)、[票 25 Answer](25-isolation-route.md#answer)、[票 40 收口](40-scope-and-acceptance-consolidation.md#answer)、[执行生命周期参考研究](../../../docs/research/execution-lifecycle-reference.md)、[GLOSSARY.md](../../../GLOSSARY.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md)、[测试约定](../../../docs/agents/testing.md)，以及 2026-12-05 用户全按推荐确认的 Q1–Q6 决议与经 `pat&mat` 派发 Codex（`durio-desktop-codex`）只读源码对照复审后的全部 P0-1–P0-9 与硬化终审裁定（见 Comments）。前置工作台 P2（[154](154-workbench-p2-closing.md)）、持久化 P2（[150](150-persistence-p2-closing.md)）与 UI 壳层对齐（[161](161-desktop-ui-shell-alignment.md)）均已合入 `main`，本票无阻塞。
 
@@ -181,3 +182,4 @@ Updated: 2026-12-05（经 Codex 只读架构复审硬化修订）
 - 2026-12-05：完成 `#170`–`#177` 硬化修订并通过 `pnpm docs:check`（均维持 `Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施）。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-06：Wave 1–6 实现、独立双轴复审（Wave 2 / Wave 5 均 0 Blocking）、轨道 A 真实 OS 多卷 `hdiutil` + 进程／信号故障注入与轨道 B Playwright WebKit 11/11 回归全部完成并集成至 `int/p2-execution-lifecycle-170` @ `793a84d8236f82652070424c6891e78d258cc2ec`（`SCHEMA_VERSION = 62`、`PROTOCOL_VERSION = 19`、全量 `pnpm check` **2,976 通过 / 0 失败 / 27 ignored**）。结构化交付报告已产出至 [deliveries/170-p2-execution-lifecycle/README.md](../deliveries/170-p2-execution-lifecycle/README.md)，外部产物校验清单归档于 `~/Durio-artifacts/170-p2-execution-lifecycle/SHA256SUMS.txt`（93 文件、`sha256: 94d364b4…`）。尚待 cmux 原生 `.app` 实测与用户在场真机休眠／唤醒手动确认及显式接受；`#170`–`#177` 全员维持 `State: open`，`main` 与 `docs/acceptance/stages/p2.md` 均未改动。
 - 2026-12-08：完成两轮 cmux 原生 `.app` 验收与用户在场真机 142s 休眠／唤醒手动验证并归档至 [deliveries/170-p2-execution-lifecycle/native-20261208/README.md](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)。Round 1（`7071e2fb6`，65/65 校验通过）通过 S0/S1.1/S1.2/S2/S3/S4/S5 并捕获 `#172` S1.3 缺陷；修复已合入 `int/p2-execution-lifecycle-170` @ `fbeb75f3b8ddf7706ab0262b6d614d89a70b9503`（含 `4370deecb` 测试稳定性修复，独立双轴复审 0 Blocking，真实 `.githooks/pre-commit` + 全量 `heavy.sh pnpm check` **2,979 通过 / 0 失败 / 27 ignored**，`SCHEMA_VERSION = 62`、`PROTOCOL_VERSION = 19`、`relay.rs` 未改动）；Round 2（`fbeb75f3b`，34/34 校验通过）定向复验 `R2-S0`/`S1.1`/`S1.2`/`S1.3`/`S1.3b`/`S5` 全部 6/6 PASS；用户在场真机休眠／唤醒（`sleep-sha256.txt` 19/19 校验通过）验证 142s 真实休眠与三态保活 PASS。`#170`–`#177` 维持 `State: open`，`main`（`95674f638`）与 `docs/acceptance/stages/p2.md` 均未改动，等待用户最终审阅与签收。
+- 2026-12-08，用户接受并本地合入 `main`：用户显式确认接受父规格 `170` 与全部 7 张子票 `171`–`177`（最终候选产品提交 `fbeb75f3b`，`SCHEMA_VERSION = 62`、`PROTOCOL_VERSION = 19`，完整 `pnpm check` exit 0 共 **2,979 通过**／0 失败／27 ignored，四轮独立双轴 `code-review` 均 0 Blocking，自动化／OS 故障／WebKit、`cmux` 原生 R1+R2 与 142s 真机休眠手动验证全部通过，详见[交付报告](../deliveries/170-p2-execution-lifecycle/README.md)与[原生验收报告](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)）。`main` 从 `95674f638` 以 `git merge --ff-only` 快进至 `int/p2-execution-lifecycle-170`（保留 `int/p2-execution-lifecycle-170`，清理已合并的 `feat/171..177` 与 `fix/*` 分支）；`170`–`177` 本地置为 `closed`／`completed`；[P2 阶段清单](../../../docs/acceptance/stages/p2.md)登记「责任：执行生命周期全部（票 10）」与「跨模块：宿主崩溃、休眠、Background Job 接管（票 23）」两道门槛行通过（同时补齐票 09 G5）。未推送、未写 GitHub。

@@ -3,16 +3,17 @@
 ID: 174
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: 171, 173
 Parent: 170
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 复审硬化，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 父规格：[170：执行生命周期全量闭环与跨模块接管（P2）](170-p2-execution-lifecycle-closing.md)（Wave 3，Blocked by [171](171-disk-full-gate-and-storage-errors.md)、[173](173-run-queue-concurrency-and-followup-turns.md)；**Schema `v60 → v61`**，**Wire `PROTOCOL_VERSION 16 → 17`**）。依据：[票 10 Answer](10-execution-lifecycle.md#answer)（Q2、Q4、Q11）、[票 08 Answer](08-security-boundaries.md#answer)、[票 25 Answer](25-isolation-route.md#answer)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 与 [GLOSSARY.md](../../../GLOSSARY.md)。
 
@@ -76,3 +77,4 @@ Updated: 2026-12-05（经 Codex 复审硬化修订）
 - 2026-12-05：从[父规格 170](170-p2-execution-lifecycle-closing.md)拆出（Wave 3，Blocked by `171, 173`，Schema `v60 → v61`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。
 - 2026-12-05：经 Codex 只读源码复审（P0-6、P0-7 与重要硬化 #3、#4）修订：Wire 调整为 `PROTOCOL_VERSION 16 → 17`；将单作业专属监督器拓扑与 1:N `terminal_instance` 历史关系前移至本票；明确独立授权事实源与 `read_only_verified` 严格基于启动 Seatbelt profile 等价性；补齐 POSIX「挂起后停止」双策略与四态并发上限抢位负对照。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-05：Wave 3 实现分支 `feat/174-task-stop-caps-managed-jobs-suspend`（`764541cfd`）已 `--no-ff` 并入集成分支 `int/p2-execution-lifecycle-170`（产品合并提交 `7ac5c3c55`，`main` 保持在 `95674f638` 未改动）。主 checkout 真实 `.githooks/pre-commit`（`scripts/agent-checks/heavy.sh pnpm check`）全量通过（exit 0，0 失败，**2,903 通过／26 ignored**：`@durio/desktop` 986、`@durio/gateway` 72、`test:fixtures` 155、`durio-desktop` 1,542／22 ignored、`durio-platform` 102／4 ignored、`durio-protocol` 5、`durio-supervisor` 41；`SCHEMA_VERSION = 61`、`PROTOCOL_VERSION = 17`，`pnpm protocol:check` 通过）。实现与度量证据目录（RED/GREEN、CC ≤ 15、74/74 变异 `KILLED`）：`/Users/nineofour/.gemini/antigravity-cli/brain/177d4ea5-b08d-4668-af4e-00084ef3e655/scratch/evidence/174/`。保持 `State: open`，未改 `docs/acceptance/stages/p2.md`，未推送、未写 GitHub。
+- 2026-12-08，用户接受并本地合入 `main`：用户显式确认接受规格 `170` 及子票 `171`–`177`（最终产品提交 `fbeb75f3b`，完整 `pnpm check` **2,979/0/27**，原生验收 S3 全项 PASS，详见[交付报告](../deliveries/170-p2-execution-lifecycle/README.md)与[原生验收报告](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)）。`main` 从 `95674f638` 快进至 `int/p2-execution-lifecycle-170`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

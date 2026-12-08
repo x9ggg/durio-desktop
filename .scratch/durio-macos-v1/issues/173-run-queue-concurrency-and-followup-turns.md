@@ -3,16 +3,17 @@
 ID: 173
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: 171, 172
 Parent: 170
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 复审硬化，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 父规格：[170：执行生命周期全量闭环与跨模块接管（P2）](170-p2-execution-lifecycle-closing.md)（Wave 2，Blocked by [171](171-disk-full-gate-and-storage-errors.md)、[172](172-pause-boundary-and-write-lease-handover.md)；**Schema `v59 → v60`**，**Wire `PROTOCOL_VERSION 15 → 16`**）。依据：[票 10 Answer](10-execution-lifecycle.md#answer)（Q10）、[票 09 Answer](09-file-git-recovery.md#answer)（G5）、[票 20 Answer](20-workbench-prototype.md#answer)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 与 [测试约定](../../../docs/agents/testing.md)。
 
@@ -75,3 +76,4 @@ Updated: 2026-12-05（经 Codex 复审硬化修订）
 - 2026-12-05：从[父规格 170](170-p2-execution-lifecycle-closing.md)拆出（Wave 2，Blocked by `171, 172`，Schema `v59 → v60`），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。
 - 2026-12-05：经 Codex 只读源码复审（P0-4、P0-5 与重要硬化 #2、#3）修订：Wire 调整为 `PROTOCOL_VERSION 15 → 16`；按本机 Pi SDK 1.4.0 真实空闲点语义确立 one-at-a-time 串行身份关联协议并补齐附件／规则载荷；固化 `queued → claiming → starting → dispatched | cancelled | reconcile_needed` 原子认领、并发名额口径与崩溃不自动重放规则；补齐独立 `Turn` 的清理／FTS5／彻底清除清单与票 09 G5 双场景。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-05：Wave 2 实现分支 `feat/173-run-queue-and-followup`（`d996a720f`，含合并 pre-commit 发现的 `tests/followup.rs` 异步同步竞态修复）已 `--no-ff` 并入集成分支 `int/p2-execution-lifecycle-170`（产品合并提交 `dfab570c4`，`main` 保持在 `95674f638` 未改动）。主 checkout 真实 `.githooks/pre-commit`（`scripts/agent-checks/heavy.sh pnpm check`）全量通过（exit 0，0 失败，**2,863 通过／26 ignored**：`@durio/desktop` 980、`@durio/gateway` 69、`test:fixtures` 155、`durio-desktop` 1,521／22 ignored、`durio-platform` 95／4 ignored、`durio-protocol` 5、`durio-supervisor` 38；`SCHEMA_VERSION = 60`、`PROTOCOL_VERSION = 16`，`pnpm protocol:check` 通过）。实现与度量证据目录（3 组 RED→GREEN、3/3 变异 `KILLED`、CRAP 报告）：`/Users/nineofour/.gemini/antigravity-cli/brain/c7a21372-b638-4947-8d53-f5e3053feea7/scratch/evidence/173/`。保持 `State: open`，未改 `docs/acceptance/stages/p2.md`，未推送、未写 GitHub。
+- 2026-12-08，用户接受并本地合入 `main`：用户显式确认接受规格 `170` 及子票 `171`–`177`（最终产品提交 `fbeb75f3b`，完整 `pnpm check` **2,979/0/27**，原生验收 S2.1 并发与队列及 S2.2 Pi `followUp()` 三态与票 09 G5 全绿，详见[交付报告](../deliveries/170-p2-execution-lifecycle/README.md)与[原生验收报告](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)）。`main` 从 `95674f638` 快进至 `int/p2-execution-lifecycle-170`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

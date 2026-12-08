@@ -3,16 +3,17 @@
 ID: 177
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: 171, 172, 173, 174, 175, 176
 Parent: 170
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 复审硬化，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 父规格：[170：执行生命周期全量闭环与跨模块接管（P2）](170-p2-execution-lifecycle-closing.md)（Wave 6，最终故障注入、WebKit 回归与原生／手动双轨验收闭环；**无 Schema／无 Protocol 变更**）。依据：[P2 阶段清单](../../../docs/acceptance/stages/p2.md)、[票 10 Answer](10-execution-lifecycle.md#answer)、[票 09 Answer](09-file-git-recovery.md#answer)（G5）、[票 23 Answer](23-quality-and-acceptance.md#answer)、[测试约定](../../../docs/agents/testing.md)、[子代理编排](../../../docs/agents/orchestration.md) 与 [本地环境](../../../docs/agents/environment.md)。
 
@@ -74,3 +75,4 @@ Updated: 2026-12-05（经 Codex 复审硬化修订）
 - 2026-12-05：经 Codex 只读源码复审（重要硬化 #1、#4、#5、#6 与次要澄清 #2）修订：补齐按 17 场景 + G5 + 两道 P2 行的结构化证据表要求、多卷真小卷（含穿过预检写满）、`SIGSTOP` 冻结旧派发拦截、挂起后停止双路径、二次崩溃轮换、组长自然退出、过期只停与长 `HOME` 校验，并同步最终版本号为 Schema `v62`、Protocol `v19`。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-06：Wave 6 轨道 A（真实 OS 故障注入）与轨道 B（Playwright WebKit UI 回归）执行完成，候选产品提交固定为 `int/p2-execution-lifecycle-170` @ `793a84d8236f82652070424c6891e78d258cc2ec`（`SCHEMA_VERSION = 62`、`PROTOCOL_VERSION = 19`、全量 `pnpm check` exit 0：**2,976 通过 / 0 失败 / 27 ignored**；3 卷真实 `hdiutil` 磁盘满含穿过预检写满 3/3 PASS、20 组 OS 故障注入 `check:evidence` 416/0/8 PASS、Playwright WebKit 11/11 PASS 并最小修复 3 处 UI 布局缺陷，全部 93 份外部产物归档于 `~/Durio-artifacts/170-p2-execution-lifecycle/SHA256SUMS.txt` [`sha256: 94d364b4…`] 且零残留）。交付报告已落盘 [deliveries/170-p2-execution-lifecycle/README.md](../deliveries/170-p2-execution-lifecycle/README.md)；cmux 原生 `.app` 实测因当前会话未挂载 `mcp__cmux-cua__*` 诚实标「未验证」，用户在场真机休眠／唤醒手动确认标「待用户在场执行」。本票保持 `State: open`，`docs/acceptance/stages/p2.md` 未改动。
 - 2026-12-08：接缝 ④（cmux 原生 `.app` 两轮组合验收）与用户在场真机 142s 休眠／唤醒手动验证全部完成并归档至 [deliveries/170-p2-execution-lifecycle/native-20261208/README.md](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)（同步更新交付总览 [deliveries/170-p2-execution-lifecycle/README.md](../deliveries/170-p2-execution-lifecycle/README.md)）。最终候选产品提交升级至 `int/p2-execution-lifecycle-170` @ `fbeb75f3b8ddf7706ab0262b6d614d89a70b9503`（合入 `#175` 测试稳定性修复 `4370deecb` 与 `#172` S1.3 漂移重规划修复 `fbeb75f3b`，全量 `heavy.sh pnpm check` **2,979/0/27**）；四份外部校验清单全绿：`SHA256SUMS.txt`（93/93 OK）、`native/evidence-sha256.txt`（65/65 OK）、`native/sleep-manual/sleep-sha256.txt`（19/19 OK）、`native-r2/evidence-sha256.txt`（34/34 OK）。本票保持 `State: open`，`main` 与 `docs/acceptance/stages/p2.md` 未改动，等待用户签收。
+- 2026-12-08，用户接受并本地合入 `main`：用户显式确认接受规格 `170` 及子票 `171`–`177`，[P2 阶段清单](../../../docs/acceptance/stages/p2.md)登记「责任：执行生命周期全部（票 10）」与「跨模块：宿主崩溃、休眠、Background Job 接管（票 23）」两道门槛行通过，`main` 从 `95674f638` 快进至 `int/p2-execution-lifecycle-170`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。

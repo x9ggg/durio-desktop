@@ -3,16 +3,17 @@
 ID: 175
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-12-08 用户接受）
 Assignee: none
 Blocked by: 172, 173, 174
 Parent: 170
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-12-05 本地新建并经 Codex 复审硬化，尚未批准实施；远端恢复并获授权后创建真实映射并回读）
+Sync: pending（2026-12-08 用户接受、本地 closed／completed 并快进合入 main；远端恢复并获授权后创建真实映射并回读）
 Implementation baseline: 983f7b1a5
-Updated: 2026-12-05（经 Codex 复审硬化修订）
+Updated: 2026-12-08（用户接受并快进合入 main）
 
 父规格：[170：执行生命周期全量闭环与跨模块接管（P2）](170-p2-execution-lifecycle-closing.md)（Wave 4，Blocked by [172](172-pause-boundary-and-write-lease-handover.md)、[173](173-run-queue-concurrency-and-followup-turns.md)、[174](174-task-stop-caps-managed-jobs-and-suspend.md)；**无 Schema 迁移**，**Wire `PROTOCOL_VERSION 17 → 18`**）。依据：[票 10 Answer](10-execution-lifecycle.md#answer)（Q7、默认值段）、[票 20 Answer](20-workbench-prototype.md#answer)、[ADR 0003](../../../docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md)、[CODING_STANDARDS.md](../../../CODING_STANDARDS.md) 与 [测试约定](../../../docs/agents/testing.md)。
 
@@ -76,3 +77,4 @@ Updated: 2026-12-05（经 Codex 复审硬化修订）
 - 2026-12-05：从[父规格 170](170-p2-execution-lifecycle-closing.md)拆出（Wave 4，Blocked by `172, 173, 174`，无 Schema 迁移），`Status: ready-for-agent`、`State: open`、`Sync: pending`，尚未批准实施。
 - 2026-12-05：经 Codex 只读源码复审（P0-8 与重要硬化 #5）修订：Wire 调整为 `PROTOCOL_VERSION 17 → 18`；分离失联观测态与 EOF 终结、明确高优控制／心跳队列与单向 `Ping`/`Pong`（含事件上界核对与 `TraceGap`）、加入 `connection_epoch`/`power_epoch` 封堵旧派发、明确 `native_power.rs` observer 所有权与 teardown、保留 `runEvents.ts` 数量与写背压独立有界，并补齐漏收 Sleeping／二次睡眠／核对中 stop 等竞态验收。未修改产品代码、未提交、未推送、未写 GitHub。
 - 2026-12-05：Wave 4 实现分支 `feat/175-heartbeat-disconnect-sleep-wake`（`162d1a133`，含合并 pre-commit 发现的 4 项并行测试同步与通道 EOF teardown 加固）已 `--no-ff` 并入集成分支 `int/p2-execution-lifecycle-170`（产品合并提交 `5cea65843`，`main` 保持在 `95674f638` 未改动）。主 checkout 真实 `.githooks/pre-commit`（`scripts/agent-checks/heavy.sh pnpm check`）全量通过（exit 0，0 失败，**2,926 通过／26 ignored**：`@durio/desktop` 989、`@durio/gateway` 75、`test:fixtures` 155、`durio-desktop` 1,558／22 ignored、`durio-platform` 102／4 ignored、`durio-protocol` 5、`durio-supervisor` 42；`SCHEMA_VERSION = 61`、`PROTOCOL_VERSION = 18`，`pnpm protocol:check` 通过）。实现与度量证据目录（2 组 RED→GREEN、CC ≤ 15、TS+Rust 变异 `KILLED`）：`/Users/nineofour/.gemini/antigravity-cli/brain/86628174-8fbe-4f58-a0de-405461132764/scratch/evidence/175/`。保持 `State: open`，未改 `docs/acceptance/stages/p2.md`，未推送、未写 GitHub。
+- 2026-12-08，用户接受并本地合入 `main`：用户在场真机 142s 休眠／唤醒手动验证 PASS（`sleep-sha256.txt` 19/19 OK）且已合入 `4370deecb` 修复 `supervisor.rs` 高频 Pong 测试排空稳定性（20/20 连续通过、3/3 变异全杀）；用户显式确认接受规格 `170` 及子票 `171`–`177`（最终产品提交 `fbeb75f3b`，完整 `pnpm check` **2,979/0/27**，详见[交付报告](../deliveries/170-p2-execution-lifecycle/README.md)与[原生验收报告](../deliveries/170-p2-execution-lifecycle/native-20261208/README.md)）。`main` 从 `95674f638` 快进至 `int/p2-execution-lifecycle-170`，本票本地置为 `closed`／`completed`；未推送、未写 GitHub。
