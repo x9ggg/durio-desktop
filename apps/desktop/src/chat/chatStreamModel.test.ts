@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type {
   ApprovalView,
@@ -15,6 +16,7 @@ import {
   composerPlaceholderState,
   computeStreamBottomClearance,
   findAutoConfirmQueueIds,
+  formatRunBarCounts,
   groupChatToolSteps,
   projectChatTurns,
   projectComposerModelChip,
@@ -22,7 +24,10 @@ import {
   projectTurnTools,
   projectVerificationStrip,
   resolveComposerPrimaryButton,
+  shouldFetchToolRecord,
   shouldFoldTurnTools,
+  shouldRestoreRunBarFocus,
+  toolRecordFetchKey,
 } from './chatStreamModel.ts';
 
 function makeRun(over: Partial<RunSummary> = {}): RunSummary {
@@ -969,4 +974,232 @@ test('T181: projectVerificationStrip exposes single-source passed/failed/unverif
   assert.equal(strip.shown, true);
   assert.deepEqual(strip.counts, { passed: 1, failed: 1, unverified: 1 });
   assert.deepEqual(projectVerificationStrip(null, 'task-1').counts, { passed: 0, failed: 0, unverified: 0 });
+});
+
+test('T181-R1-001: toolRecordFetchKey & shouldFetchToolRecord prevent failure loops and refetch once when outputBytes arrives', () => {
+  const pendingKey = toolRecordFetchKey('tc-1', null);
+  const readyKey = toolRecordFetchKey('tc-1', 128);
+  assert.equal(pendingKey, 'tc-1:pending');
+  assert.equal(readyKey, 'tc-1:128');
+
+  assert.equal(
+    shouldFetchToolRecord({
+      open: false,
+      cleared: false,
+      loading: false,
+      fetchKey: pendingKey,
+      lastAttemptedKey: null,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldFetchToolRecord({ open: true, cleared: true, loading: false, fetchKey: pendingKey, lastAttemptedKey: null }),
+    false,
+  );
+  assert.equal(
+    shouldFetchToolRecord({ open: true, cleared: false, loading: true, fetchKey: pendingKey, lastAttemptedKey: null }),
+    false,
+  );
+  assert.equal(
+    shouldFetchToolRecord({ open: true, cleared: false, loading: false, fetchKey: pendingKey, lastAttemptedKey: null }),
+    true,
+    'first open triggers fetch',
+  );
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: pendingKey,
+      lastAttemptedKey: pendingKey,
+    }),
+    false,
+    'same key after failure or null-output cache must not auto-loop when loading resets',
+  );
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: readyKey,
+      lastAttemptedKey: pendingKey,
+    }),
+    true,
+    'when tool finishes and outputBytes becomes non-null, must refetch once',
+  );
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: readyKey,
+      lastAttemptedKey: readyKey,
+    }),
+    false,
+    'after refetching with readyKey, must stay idle',
+  );
+});
+
+test('T181-R1-007: summarizeToolGroup counts each cleared read step distinctly instead of deduplicating CLEARED text', () => {
+  const proj = projectTurnTools({
+    run: makeRun({ status: { state: 'running' }, endedAt: null }),
+    toolCalls: [
+      makeToolCall({ id: 'tc-c1', seq: 1, tool: 'read', command: 'src/a.ts' }),
+      makeToolCall({ id: 'tc-c2', seq: 2, tool: 'read', command: 'src/b.ts' }),
+      makeToolCall({ id: 'tc-c3', seq: 3, tool: 'read', command: 'src/c.ts' }),
+    ],
+    approvals: [],
+    cleared: true,
+  });
+
+  assert.equal(proj.exposedEntries.length, 1);
+  const entry = proj.exposedEntries[0]!;
+  assert.equal(entry.kind, 'group');
+  if (entry.kind === 'group') {
+    assert.equal(entry.summary, '读取了 3 个文件');
+  }
+});
+
+test('T181-R1-009: projectTurnTools does not merge non-contiguous regular steps across an exempt step when folding', () => {
+  const completedRun = makeRun({ status: { state: 'completed' }, acceptedAt: 1000, endedAt: 4000 });
+  const proj = projectTurnTools({
+    run: completedRun,
+    toolCalls: [
+      makeToolCall({ id: 't1', seq: 1, tool: 'read', command: 'a.ts' }),
+      makeToolCall({ id: 't2', seq: 2, tool: 'read', command: 'b.ts' }),
+      makeToolCall({
+        id: 't3',
+        seq: 3,
+        tool: 'bash',
+        command: 'pnpm test',
+        state: { state: 'exited', exitCode: 1, signal: null },
+      }),
+      makeToolCall({ id: 't4', seq: 4, tool: 'read', command: 'c.ts' }),
+      makeToolCall({ id: 't5', seq: 5, tool: 'read', command: 'd.ts' }),
+    ],
+    approvals: [],
+    cleared: false,
+  });
+
+  assert.equal(proj.folded, true);
+  assert.equal(proj.foldedEntries.length, 2, 'regular segments separated by an exempt step must remain distinct');
+  assert.equal(proj.foldedEntries[0]!.kind, 'group');
+  assert.equal(proj.foldedEntries[1]!.kind, 'group');
+  if (proj.foldedEntries[0]!.kind === 'group' && proj.foldedEntries[1]!.kind === 'group') {
+    assert.deepEqual(
+      proj.foldedEntries[0]!.steps.map((s) => s.id),
+      ['t1', 't2'],
+    );
+    assert.deepEqual(
+      proj.foldedEntries[1]!.steps.map((s) => s.id),
+      ['t4', 't5'],
+    );
+  }
+  assert.deepEqual(
+    proj.exposedSteps.map((s) => s.id),
+    ['t3'],
+  );
+
+  // When all steps in a completed turn are exempt, folded must stay false.
+  const allExemptProj = projectTurnTools({
+    run: completedRun,
+    toolCalls: [
+      makeToolCall({
+        id: 't-only-fail',
+        seq: 1,
+        tool: 'bash',
+        command: 'pnpm test',
+        state: { state: 'exited', exitCode: 1, signal: null },
+      }),
+    ],
+    approvals: [],
+    cleared: false,
+  });
+  assert.equal(allExemptProj.folded, false);
+  assert.equal(allExemptProj.exposedEntries.length, 1);
+});
+
+test('T181-R1-003 & R1-009: shouldRestoreRunBarFocus and formatRunBarCounts enforce focus-return and counter formatting contracts', () => {
+  const insideNode = { id: 'inside' };
+  const triggerNode = { id: 'trigger' };
+  const outsideNode = { id: 'outside' };
+  const pop = { contains: (n: { id: string }) => n === insideNode };
+  const trigger = { contains: (n: { id: string }) => n === triggerNode };
+
+  assert.equal(shouldRestoreRunBarFocus(insideNode, pop, trigger), true);
+  assert.equal(shouldRestoreRunBarFocus(triggerNode, pop, trigger), true);
+  assert.equal(shouldRestoreRunBarFocus(outsideNode, pop, trigger), false);
+  assert.equal(shouldRestoreRunBarFocus(null, pop, trigger), false);
+  assert.equal(shouldRestoreRunBarFocus(triggerNode, null, trigger), true);
+  assert.equal(shouldRestoreRunBarFocus(insideNode, pop, null), true);
+  assert.equal(shouldRestoreRunBarFocus(outsideNode, null, null), false);
+
+  assert.equal(formatRunBarCounts({ occupancy: undefined, queuedCount: 0, pendingFollowupCount: 0 }), '');
+  assert.equal(formatRunBarCounts({ occupancy: undefined, queuedCount: 1, pendingFollowupCount: 0 }), '排队 1');
+  assert.equal(
+    formatRunBarCounts({ occupancy: { active: 1, max: 2 }, queuedCount: 3, pendingFollowupCount: 1 }),
+    '并发 1/2 · 排队 3 · 追问待生效 1',
+  );
+});
+
+test('T181-R1-006: FloatingRunBar, ChatComposer, ChatStreamView, ChatTurnControls, and chat.css uphold UI & token contracts', () => {
+  const runBarSrc = readFileSync(new URL('./FloatingRunBar.tsx', import.meta.url), 'utf8');
+  const composerSrc = readFileSync(new URL('./ChatComposer.tsx', import.meta.url), 'utf8');
+  const streamSrc = readFileSync(new URL('./ChatStreamView.tsx', import.meta.url), 'utf8');
+  const controlsSrc = readFileSync(new URL('./ChatTurnControls.tsx', import.meta.url), 'utf8');
+  const chatCss = readFileSync(new URL('./chat.css', import.meta.url), 'utf8');
+  const tokensCss = readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
+
+  // FloatingRunBar contracts: single row, popover, popoverNav reuse, aria-controls, queue actions, note modifier
+  assert.match(runBarSrc, /du-runbar-row/);
+  assert.match(runBarSrc, /du-runbar-pop/);
+  assert.match(runBarSrc, /findAutoConfirmQueueIds/);
+  assert.match(runBarSrc, /isOutsidePopover/);
+  assert.match(runBarSrc, /handlePopoverKeyDown/);
+  assert.match(runBarSrc, /aria-controls=/);
+  assert.match(runBarSrc, /onConfirm\(item\.id\)/);
+  assert.match(runBarSrc, /onReorder\(item\.id,\s*'up'\)/);
+  assert.match(runBarSrc, /onReorder\(item\.id,\s*'down'\)/);
+  assert.match(runBarSrc, /onCancel\(item\.id\)/);
+  assert.match(runBarSrc, /du-runbar-qi-note/);
+
+  // ChatComposer contracts: no legacy bar/native controls, ActionMenu width/focus/aria-haspopup, instructions aria-pressed, 3-state placeholder & send/stop
+  assert.doesNotMatch(composerSrc, /ComposerWorkspaceBar/);
+  assert.doesNotMatch(composerSrc, /<select\b/);
+  assert.doesNotMatch(composerSrc, /type="checkbox"/);
+  assert.match(composerSrc, /du-composer-ws-menu/);
+  assert.match(composerSrc, /du-chip-readonly/);
+  assert.match(composerSrc, /du-chip-active/);
+  assert.match(composerSrc, /aria-haspopup="menu"/);
+  assert.match(composerSrc, /e\.currentTarget/);
+  assert.match(composerSrc, /useCallback/);
+  assert.match(composerSrc, /aria-pressed=\{instructionsToggle\.enabled\}/);
+  assert.match(composerSrc, /composerPlaceholderState/);
+  assert.match(composerSrc, /resolveComposerPrimaryButton/);
+  assert.match(composerSrc, /du-send du-send-stop/);
+
+  // ChatStreamView contracts: warningText outside collapsible body, no overridden du-out text-err/text-muted, trace .du-link, followup .du-meta-wrap, tool loader guard
+  assert.match(streamSrc, /du-tool-warn/);
+  assert.doesNotMatch(streamSrc, /du-out\s+text-(err|muted)/);
+  assert.match(streamSrc, /className="du-link"/);
+  assert.match(streamSrc, /du-meta\s+du-meta-wrap/);
+  assert.match(streamSrc, /shouldFetchToolRecord/);
+  assert.match(streamSrc, /let cancelled = false/);
+  const warnIdx = streamSrc.indexOf('du-tool-warn');
+  const bodyIdx = streamSrc.indexOf('du-tool-body');
+  assert.ok(
+    warnIdx > 0 && bodyIdx > 0 && warnIdx < bodyIdx,
+    'warningText must render above/outside collapsible .du-tool-body',
+  );
+
+  // ChatTurnControls contracts: ApprovalCard footer wraps on narrow screens
+  assert.match(controlsSrc, /du-perm-f\s+du-perm-f-wrap/);
+
+  // chat.css contracts: every var(--...) used in chat.css must be defined in tokens.css
+  const definedTokens = new Set([...tokensCss.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]!));
+  const usedTokens = [...chatCss.matchAll(/var\((--[a-z0-9-]+)\)/gi)].map((m) => m[1]!);
+  assert.ok(usedTokens.length > 0, 'chat.css should reference design tokens from tokens.css');
+  for (const token of usedTokens) {
+    assert.ok(definedTokens.has(token), `chat.css references undefined token ${token}`);
+  }
 });

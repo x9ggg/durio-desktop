@@ -37,6 +37,7 @@ import {
   type Tone,
 } from '../runView.ts';
 import type { IconName, NoticeTone, StatusDotState } from '../ui/index.ts';
+import type { ContainsNodeLike } from '../ui/popoverNav.ts';
 import { REPORT_NOTE, reportView } from '../verificationView.ts';
 
 export type ChatTurnNotice = {
@@ -528,7 +529,7 @@ function summarizeToolGroup(steps: readonly ChatToolStep[]): { icon: IconName; s
       targets.set(step.category, new Set());
     }
     counts.set(step.category, (counts.get(step.category) ?? 0) + 1);
-    targets.get(step.category)!.add(step.target || step.id);
+    targets.get(step.category)!.add(step.cleared || !step.target ? step.id : step.target);
   }
 
   const parts = order.map((cat) => {
@@ -591,22 +592,24 @@ export function projectTurnTools(input: {
     }),
   );
   const exposedSteps = steps.filter((step) => step.exemptFromFold);
+  const grouped = groupChatToolSteps(steps);
   if (!shouldFoldTurnTools(input.run, input.approvals)) {
     return {
       folded: false,
       foldTitle: '',
       foldedEntries: [],
-      exposedEntries: groupChatToolSteps(steps),
+      exposedEntries: grouped,
       exposedSteps,
     };
   }
-  const nonExempt = steps.filter((step) => !step.exemptFromFold);
-  if (nonExempt.length === 0) {
+  const foldedEntries = grouped.filter((entry) => entry.kind === 'group' || !entry.step.exemptFromFold);
+  const exposedEntries = grouped.filter((entry) => entry.kind === 'single' && entry.step.exemptFromFold);
+  if (foldedEntries.length === 0) {
     return {
       folded: false,
       foldTitle: '',
       foldedEntries: [],
-      exposedEntries: exposedSteps.map((step) => ({ kind: 'single', step })),
+      exposedEntries,
       exposedSteps,
     };
   }
@@ -614,10 +617,46 @@ export function projectTurnTools(input: {
   return {
     folded: true,
     foldTitle: duration ? `用时 ${duration}` : '过程步骤',
-    foldedEntries: groupChatToolSteps(nonExempt),
-    exposedEntries: exposedSteps.map((step) => ({ kind: 'single', step })),
+    foldedEntries,
+    exposedEntries,
     exposedSteps,
   };
+}
+
+export function toolRecordFetchKey(stepId: string, outputBytes: number | null): string {
+  return `${stepId}:${outputBytes === null ? 'pending' : outputBytes}`;
+}
+
+export function shouldFetchToolRecord(input: {
+  open: boolean;
+  cleared: boolean;
+  loading: boolean;
+  fetchKey: string;
+  lastAttemptedKey: string | null;
+}): boolean {
+  if (!input.open || input.cleared || input.loading) return false;
+  return input.lastAttemptedKey !== input.fetchKey;
+}
+
+export function shouldRestoreRunBarFocus<TNode>(
+  activeElement: TNode | null | undefined,
+  popover: ContainsNodeLike<TNode> | null,
+  trigger: ContainsNodeLike<TNode> | null,
+): boolean {
+  if (!activeElement) return false;
+  return Boolean(popover?.contains(activeElement) || trigger?.contains(activeElement));
+}
+
+export function formatRunBarCounts(input: {
+  occupancy?: ExecutionOccupancy;
+  queuedCount: number;
+  pendingFollowupCount: number;
+}): string {
+  const parts: string[] = [];
+  if (input.occupancy) parts.push(`并发 ${input.occupancy.active}/${input.occupancy.max}`);
+  if (input.queuedCount > 0) parts.push(`排队 ${input.queuedCount}`);
+  if (input.pendingFollowupCount > 0) parts.push(`追问待生效 ${input.pendingFollowupCount}`);
+  return parts.join(' · ');
 }
 
 export function findAutoConfirmQueueIds(queuedRuns: readonly QueuedRunView[], seenIds: ReadonlySet<string>): string[] {

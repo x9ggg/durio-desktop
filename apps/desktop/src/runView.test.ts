@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
+  ApprovalView,
   AttemptRecords,
   AttemptView,
   BaselineView,
@@ -1231,4 +1232,33 @@ test('T181: projectChatToolStep computes state, exemptFromFold, drift warning, r
   assert.equal(unknownStep.state, 'failed');
   assert.equal(unknownStep.statusMeta, '结果未知');
   assert.equal(unknownStep.warningText, '宿主重启时失联');
+
+  const approvedNew = { id: 'appr-new', state: { state: 'approved' } } as unknown as ApprovalView;
+  const approvedExisting = { id: 'appr-old', state: { state: 'approved' } } as unknown as ApprovalView;
+  const widenedRunningStep = projectChatToolStep(
+    baseTool({
+      id: 'tc-widened',
+      state: { state: 'running' },
+      endedAt: null,
+      collection: null,
+      access: [{ path: '/other', action: 'read', source: { kind: 'approval', approvalId: 'appr-old' } }],
+    }),
+    { approvals: [approvedExisting, approvedNew], cleared: false, focused: false },
+  );
+  assert.equal(widenedRunningStep.state, 'running');
+  assert.match(widenedRunningStep.warningText ?? '', /授权在此命令启动后扩大.*待重启生效/);
+  assert.equal(widenedRunningStep.exemptFromFold, true);
+
+  const nonWidenedRunningStep = projectChatToolStep(
+    baseTool({
+      id: 'tc-not-widened',
+      state: { state: 'running' },
+      endedAt: null,
+      collection: null,
+      access: [{ path: '/other', action: 'read', source: { kind: 'approval', approvalId: 'appr-old' } }],
+    }),
+    { approvals: [approvedExisting], cleared: false, focused: false },
+  );
+  assert.equal(nonWidenedRunningStep.warningText, null);
+  assert.equal(nonWidenedRunningStep.exemptFromFold, true);
 });

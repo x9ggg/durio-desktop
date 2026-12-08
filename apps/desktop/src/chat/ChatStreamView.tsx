@@ -38,12 +38,15 @@ import {
 } from '../ui/index.ts';
 import type { CurrentView } from '../workspaceView.ts';
 import { ChatComposer } from './ChatComposer.tsx';
+import './chat.css';
 import {
   computeStreamBottomClearance,
   projectChatTurns,
   projectFloatingRunBar,
   projectTurnTools,
   projectVerificationStrip,
+  shouldFetchToolRecord,
+  toolRecordFetchKey,
   type ChatChangeBatchSummary,
   type ChatToolGroupEntry,
   type ChatTurnItem,
@@ -125,10 +128,14 @@ function ChatToolStepRow({
 }) {
   const [open, setOpen] = useState(step.focused);
   const [loading, setLoading] = useState(false);
+  const [retrySeq, setRetrySeq] = useState(0);
   const stepRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef(false);
+  const lastAttemptedKeyRef = useRef<string | null>(null);
   const records = useClearableContent<ToolCallRecords>(step.cleared);
   const loadRecordsRef = useRef(records.load);
   loadRecordsRef.current = records.load;
+  const fetchKey = toolRecordFetchKey(step.id, step.tool.outputBytes);
 
   useEffect(() => {
     if (step.focused) {
@@ -138,14 +145,43 @@ function ChatToolStepRow({
   }, [step.focused, focusSeq]);
 
   useEffect(() => {
-    if (!open || step.cleared || records.value || loading) return;
+    if (step.cleared) {
+      lastAttemptedKeyRef.current = null;
+      return;
+    }
+    if (
+      !shouldFetchToolRecord({
+        open,
+        cleared: step.cleared,
+        loading: loadingRef.current,
+        fetchKey,
+        lastAttemptedKey: lastAttemptedKeyRef.current,
+      })
+    ) {
+      return;
+    }
+    let cancelled = false;
+    lastAttemptedKeyRef.current = fetchKey;
+    loadingRef.current = true;
     setLoading(true);
     loadRecordsRef.current(() =>
-      invoke<ToolCallRecords>('tool_call_records', { toolCallId: step.id }).finally(() => setLoading(false)),
+      invoke<ToolCallRecords>('tool_call_records', { toolCallId: step.id }).finally(() => {
+        if (cancelled) return;
+        loadingRef.current = false;
+        setLoading(false);
+      }),
     );
-  }, [open, step.cleared, step.id, records.value, loading]);
+    return () => {
+      cancelled = true;
+      loadingRef.current = false;
+    };
+  }, [open, step.cleared, step.id, fetchKey, retrySeq]);
 
   const toggle = () => setOpen((v) => !v);
+  const retryLoad = () => {
+    lastAttemptedKeyRef.current = null;
+    setRetrySeq((n) => n + 1);
+  };
 
   const openProtocolTrace = () => {
     onOpenTrace(run);
@@ -174,13 +210,17 @@ function ChatToolStepRow({
         {step.hasGitEffect && <Tag tone="outline">Git 效果</Tag>}
         <Icon name={open ? 'chevron-down' : 'chevron-right'} size={13} className="du-tool-chev shrink-0" />
       </button>
+      {step.warningText && (
+        <div role="alert" className="du-tool-warn">
+          {step.warningText}
+        </div>
+      )}
       {open && (
         <div className="du-tool-body">
-          {step.warningText && <div className="du-out text-err">{step.warningText}</div>}
           {step.cleared ? (
-            <div className="du-out text-muted">{CLEARED}</div>
+            <div className="du-tool-note">{CLEARED}</div>
           ) : loading && !records.value ? (
-            <div className="du-out text-muted">正在加载输出…</div>
+            <div className="du-tool-note">正在加载输出…</div>
           ) : (
             <ToolRecordsList
               records={records.value}
@@ -190,9 +230,16 @@ function ChatToolStepRow({
               variant="stream"
             />
           )}
-          <ErrorLine error={records.error} />
+          {records.error && (
+            <div className="du-tool-err">
+              <span>{records.error}</span>
+              <Button size="sm" variant="ghost" onClick={retryLoad}>
+                重试加载
+              </Button>
+            </div>
+          )}
           <div className="flex items-center justify-end border-t border-line px-3 py-1.5 font-sans text-xs">
-            <button type="button" onClick={openProtocolTrace} className="text-muted underline hover:text-primary">
+            <button type="button" onClick={openProtocolTrace} className="du-link">
               在追踪中查看协议记录
             </button>
           </div>
@@ -545,7 +592,7 @@ function ChatTurnBlock({
               >
                 <div className="du-msg-col">
                   <div className="du-bubble whitespace-pre-wrap">{item.text}</div>
-                  <div className="du-meta justify-end">
+                  <div className="du-meta du-meta-wrap justify-end">
                     <StatusDot state={TONE_TO_DOT[item.tone]} label={item.label} showLabel={false} />
                     <span>{item.label}</span>
                     {item.reason && <span className="text-err">{item.reason}</span>}

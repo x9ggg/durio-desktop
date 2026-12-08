@@ -1,7 +1,8 @@
 // 对话主流底部居中 800px 悬浮 Composer（票 165）：
 // 集成目标工作目录选择、说明文件开关、下一步附件芯片、只读当前模型服务芯片（直达设置）、自然语言输入框与未保存门禁 SendGate。
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import './chat.css';
 import type {
   FollowUpAcceptance,
   FollowUpSubmission,
@@ -178,11 +179,12 @@ function WorkspaceChipControl({
   onSelectWorkspace: (workspaceId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setOpen(false), []);
 
   if (!selector.visible) {
     return (
-      <span className="du-chip cursor-default" title={target.line}>
+      <span className="du-chip du-chip-readonly" title={target.line}>
         <Icon name="folder" size={14} />
         <span className="du-chip-v">{shortLabel}</span>
       </span>
@@ -199,21 +201,25 @@ function WorkspaceChipControl({
   }));
 
   return (
-    <span ref={anchorRef} className="relative inline-flex">
+    <span className="relative inline-flex">
       <SelectChip
         icon="folder"
         label={shortLabel}
         title={target.line}
         aria-label="下一 Run 的目标工作目录"
+        aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={(e) => {
+          triggerRef.current = e.currentTarget;
+          setOpen((v) => !v);
+        }}
       />
       <ActionMenu
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={closeMenu}
         label="选择目标工作目录"
-        anchorRef={anchorRef}
-        className="absolute bottom-full left-0 z-20 mb-1.5 w-64 max-w-[calc(100vw-2rem)]"
+        anchorRef={triggerRef}
+        className="du-composer-ws-menu"
         items={items}
       />
     </span>
@@ -259,7 +265,7 @@ function ComposerSingleBar({
       {instructionsToggle.shown && instructionsToggle.workspaceId && (
         <button
           type="button"
-          className={cx('du-chip', instructionsToggle.enabled && 'text-primary')}
+          className={cx('du-chip', instructionsToggle.enabled && 'du-chip-active')}
           aria-pressed={instructionsToggle.enabled}
           aria-label={`为工作目录 ${instructionsToggle.label} 加载说明文件`}
           disabled={instructionsToggle.busy}

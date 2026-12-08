@@ -1,9 +1,16 @@
 // 底部悬浮 RunBar（恒定 38px 单行主条 + 上浮 .du-runbar-pop 队列与追问弹层，票 181）。
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import type { QueueReorderDirection, QueuedRunView } from '@durio/protocol';
 import { queueItemStatusLine } from '../runView.ts';
 import { Button, cx, Icon, StatusDot, Tag } from '../ui/index.ts';
-import { findAutoConfirmQueueIds, type FloatingRunBarModel } from './chatStreamModel.ts';
+import { handlePopoverKeyDown, isOutsidePopover } from '../ui/popoverNav.ts';
+import './chat.css';
+import {
+  findAutoConfirmQueueIds,
+  formatRunBarCounts,
+  shouldRestoreRunBarFocus,
+  type FloatingRunBarModel,
+} from './chatStreamModel.ts';
 import { RunControls, StopButton } from './ChatTurnControls.tsx';
 
 export type FloatingRunBarProps = {
@@ -45,12 +52,16 @@ function RunBarBlockingButtons({ model, onFocusBlocking }: { model: ActiveRunBar
 }
 
 function RunBarQueuePopover({
+  id,
+  popRef,
   queuedRuns,
   pendingFollowupCount,
   onReorder,
   onCancel,
   onConfirm,
 }: {
+  id: string;
+  popRef: RefObject<HTMLDivElement | null>;
   queuedRuns: readonly QueuedRunView[];
   pendingFollowupCount: number;
   onReorder?: (queueId: string, direction: QueueReorderDirection) => void;
@@ -58,9 +69,9 @@ function RunBarQueuePopover({
   onConfirm?: (queueId: string) => void;
 }) {
   return (
-    <div role="dialog" aria-label="排队与追问详情" className="du-runbar-pop">
+    <div id={id} ref={popRef} role="dialog" aria-label="排队与追问详情" className="du-runbar-pop">
       {pendingFollowupCount > 0 && (
-        <div className="du-runbar-qi text-xs text-muted">
+        <div className="du-runbar-qi du-runbar-qi-note">
           <Icon name="activity" size={13} className="shrink-0" />
           <span>当前有 {pendingFollowupCount} 条追问等待安全边界生效</span>
         </div>
@@ -124,21 +135,12 @@ function RunBarQueuePopover({
   );
 }
 
-export function FloatingRunBar({
-  model,
-  onFocusBlocking,
-  onSelectRun,
-  onReorderQueued,
-  onCancelQueued,
-  onConfirmQueued,
-}: FloatingRunBarProps) {
+function useRunBarPopover(queuedRuns: readonly QueuedRunView[], hasPopContent: boolean) {
   const [popOpen, setPopOpen] = useState(false);
   const seenConfirmIdsRef = useRef<Set<string>>(new Set());
   const triggerRef = useRef<HTMLButtonElement>(null);
-
-  const queuedRuns = model.visible ? model.queuedRuns : EMPTY_QUEUED;
-  const pendingFollowupCount = model.visible ? model.pendingFollowupCount : 0;
-  const hasPopContent = model.visible && (queuedRuns.length > 0 || pendingFollowupCount > 0);
+  const popRef = useRef<HTMLDivElement>(null);
+  const popoverId = useId();
 
   useEffect(() => {
     const newConfirmIds = findAutoConfirmQueueIds(queuedRuns, seenConfirmIdsRef.current);
@@ -154,16 +156,42 @@ export function FloatingRunBar({
 
   useEffect(() => {
     if (!popOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target instanceof Node ? event.target : null;
+      if (isOutsidePopover(target, popRef.current, triggerRef.current)) {
         setPopOpen(false);
-        triggerRef.current?.focus();
       }
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    const onDocKeyDown = (event: globalThis.KeyboardEvent) => {
+      handlePopoverKeyDown(event, () => {
+        const shouldRestore = shouldRestoreRunBarFocus(document.activeElement, popRef.current, triggerRef.current);
+        setPopOpen(false);
+        if (shouldRestore) triggerRef.current?.focus();
+      });
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onDocKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onDocKeyDown);
+    };
   }, [popOpen]);
+
+  return { popOpen, setPopOpen, triggerRef, popRef, popoverId };
+}
+
+export function FloatingRunBar({
+  model,
+  onFocusBlocking,
+  onSelectRun,
+  onReorderQueued,
+  onCancelQueued,
+  onConfirmQueued,
+}: FloatingRunBarProps) {
+  const queuedRuns = model.visible ? model.queuedRuns : EMPTY_QUEUED;
+  const pendingFollowupCount = model.visible ? model.pendingFollowupCount : 0;
+  const hasPopContent = model.visible && (queuedRuns.length > 0 || pendingFollowupCount > 0);
+  const { popOpen, setPopOpen, triggerRef, popRef, popoverId } = useRunBarPopover(queuedRuns, hasPopContent);
 
   if (!model.visible) return null;
   const detail = model.matchedDetail;
@@ -175,16 +203,18 @@ export function FloatingRunBar({
       primaryClick?.();
     }
   };
-
-  const countParts: string[] = [];
-  if (model.occupancy) countParts.push(`并发 ${model.occupancy.active}/${model.occupancy.max}`);
-  if (model.queuedRuns.length > 0) countParts.push(`排队 ${model.queuedRuns.length}`);
-  if (model.pendingFollowupCount > 0) countParts.push(`追问待生效 ${model.pendingFollowupCount}`);
+  const countText = formatRunBarCounts({
+    occupancy: model.occupancy,
+    queuedCount: model.queuedRuns.length,
+    pendingFollowupCount: model.pendingFollowupCount,
+  });
 
   return (
     <section aria-label="当前执行控制条" className={`du-runbar du-runbar-${model.state}`}>
       {popOpen && hasPopContent && (
         <RunBarQueuePopover
+          id={popoverId}
+          popRef={popRef}
           queuedRuns={model.queuedRuns}
           pendingFollowupCount={model.pendingFollowupCount}
           onReorder={onReorderQueued}
@@ -198,6 +228,7 @@ export function FloatingRunBar({
           type="button"
           className="du-runbar-main"
           aria-expanded={hasPopContent ? popOpen : undefined}
+          aria-controls={hasPopContent && popOpen ? popoverId : undefined}
           onClick={handleMainClick}
           disabled={!model.run && !hasPopContent}
         >
@@ -206,7 +237,7 @@ export function FloatingRunBar({
             <strong>{model.label}</strong>
             {model.detail ? <span className="text-muted"> · {model.detail}</span> : null}
           </span>
-          {countParts.length > 0 && <span className="du-runbar-m">{countParts.join(' · ')}</span>}
+          {countText && <span className="du-runbar-m">{countText}</span>}
           {hasPopContent && (
             <Icon name="chevron-down" size={14} className={cx('du-runbar-chev', !popOpen && 'du-flip')} />
           )}

@@ -24,6 +24,7 @@ import { followClearableContent, type ClearableContentState } from '../runsPanel
 import { DOT, stopAnswerLine } from '../runView.ts';
 import { summarizeTaskStopReport, taskStopKindLabel } from '../taskStopView.ts';
 import { Button, Notice, Tag } from '../ui/index.ts';
+import './chat.css';
 
 export function ErrorLine({ error }: { error?: string }) {
   return error ? <p className="mt-2 text-xs text-err">{error}</p> : null;
@@ -385,7 +386,7 @@ export function ApprovalCard({
         </div>
         {reply.text && <p className={`mt-1 text-xs ${TEXT[reply.tone]}`}>{reply.text}</p>}
       </div>
-      <div className="du-perm-f">
+      <div className="du-perm-f du-perm-f-wrap">
         <Button size="sm" variant="ghost" onClick={() => answer('deny', false)}>
           拒绝
         </Button>
