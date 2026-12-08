@@ -41,7 +41,7 @@
   color: var(--fg-primary);
 }
 
-.du-nav {
+.du-settings-shell .du-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;

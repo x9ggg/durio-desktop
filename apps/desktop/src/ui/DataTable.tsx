@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type MouseEvent, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import {
   computeSelectionState,
@@ -115,13 +115,17 @@ function DataTableBodyRow<T extends DataTableRow>({
   onToggleCheck,
 }: BodyRowProps<T>) {
   const hasSnippet = Boolean(row.snippet);
+  const handleRowClick = (event: MouseEvent<HTMLTableRowElement>) => {
+    if (!onSelect || isInteractiveCellTarget(event.target as EventTargetLike)) return;
+    onSelect(row);
+  };
   return (
     <Fragment>
       <tr
         tabIndex={onSelect ? 0 : undefined}
         aria-selected={onSelect ? selected : undefined}
         className={cx(selected && 'du-dt-on', hasSnippet && 'du-dt-has-snip')}
-        onClick={() => onSelect?.(row)}
+        onClick={handleRowClick}
         onKeyDown={(event) => {
           if (!onSelect || isInteractiveCellTarget(event.target as EventTargetLike) || !isDataTableActivateKey(event)) {
             return;
@@ -149,7 +153,7 @@ function DataTableBodyRow<T extends DataTableRow>({
         ))}
       </tr>
       {hasSnippet && (
-        <tr className={cx('du-dt-snip', selected && 'du-dt-on')} onClick={() => onSelect?.(row)}>
+        <tr className={cx('du-dt-snip', selected && 'du-dt-on')} onClick={handleRowClick}>
           <td colSpan={colSpan}>{row.snippet}</td>
         </tr>
       )}

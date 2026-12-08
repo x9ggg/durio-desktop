@@ -9,6 +9,8 @@ import {
   isOutsidePopover,
   markPopoverCloseReason,
   nextMenuIndex,
+  recordPopoverFocusIn,
+  recordPopoverFocusOut,
   restorePopoverFocus,
 } from './popoverNav.ts';
 
@@ -38,11 +40,37 @@ export function Popover({
 
   useLayoutEffect(() => {
     if (!open) return;
-    capturePopoverTrigger(focusStateRef.current, anchorRef?.current ?? null);
+    const popEl = popRef.current;
+    const focusState = focusStateRef.current;
+    capturePopoverTrigger(focusState, anchorRef?.current ?? null);
+
+    const onFocusIn = () => recordPopoverFocusIn(focusState);
+    const onFocusOut = (event: FocusEvent) => {
+      const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+      recordPopoverFocusOut(focusState, related, popEl);
+    };
+
+    if (popEl) {
+      const initialActive = typeof document !== 'undefined' ? document.activeElement : null;
+      if (initialActive && popEl.contains(initialActive)) {
+        recordPopoverFocusIn(focusState);
+      }
+      popEl.addEventListener('focusin', onFocusIn);
+      popEl.addEventListener('focusout', onFocusOut);
+    }
+
     return () => {
-      const active = typeof document !== 'undefined' ? document.activeElement : null;
-      const focusInside = Boolean(active && popRef.current?.contains(active));
-      restorePopoverFocus(focusStateRef.current, focusInside);
+      if (popEl) {
+        popEl.removeEventListener('focusin', onFocusIn);
+        popEl.removeEventListener('focusout', onFocusOut);
+      }
+      const doc = typeof document !== 'undefined' ? document : null;
+      restorePopoverFocus(focusState, {
+        activeElement: doc?.activeElement ?? null,
+        body: doc?.body ?? null,
+        documentElement: doc?.documentElement ?? null,
+        popoverElement: popEl,
+      });
     };
   }, [open, anchorRef]);
 

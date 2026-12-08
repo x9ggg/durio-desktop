@@ -15,9 +15,12 @@ import {
   capturePopoverTrigger,
   createPopoverFocusState,
   handlePopoverKeyDown,
+  isActiveFocusOutsidePopover,
   isOutsidePopover,
   markPopoverCloseReason,
   nextMenuIndex,
+  recordPopoverFocusIn,
+  recordPopoverFocusOut,
   restorePopoverFocus,
   shouldRestorePopoverFocus,
 } from './popoverNav.ts';
@@ -155,12 +158,14 @@ test('popoverNav captures trigger, handles Esc without IME interference, detects
   const state = createPopoverFocusState();
   capturePopoverTrigger(state, anchor, () => active);
   assert.equal(state.previousTrigger, anchor);
+  recordPopoverFocusIn(state);
   assert.equal(restorePopoverFocus(state), true);
   assert.equal(anchorFocused, 1);
   assert.equal(state.previousTrigger, null);
 
   capturePopoverTrigger(state, null, () => active);
   assert.equal(state.previousTrigger, active);
+  recordPopoverFocusIn(state);
   assert.equal(restorePopoverFocus(state), true);
   assert.equal(activeFocused, 1);
 
@@ -171,6 +176,7 @@ test('popoverNav captures trigger, handles Esc without IME interference, detects
     },
   };
   capturePopoverTrigger(state, detached, () => null);
+  recordPopoverFocusIn(state);
   assert.equal(restorePopoverFocus(state), false);
   assert.equal(state.previousTrigger, null);
 
@@ -222,8 +228,9 @@ test('popoverNav captures trigger, handles Esc without IME interference, detects
 
   // Outside pointer close must not hijack focus even if focus was inside popover on mousedown.
   capturePopoverTrigger(state, anchor, () => null);
+  recordPopoverFocusIn(state);
   markPopoverCloseReason(state, 'outside');
-  assert.equal(restorePopoverFocus(state, true), false);
+  assert.equal(restorePopoverFocus(state), false);
   assert.equal(anchorFocused, 1);
   assert.equal(state.previousTrigger, null);
   assert.equal(state.closeReason, 'programmatic');
@@ -231,19 +238,174 @@ test('popoverNav captures trigger, handles Esc without IME interference, detects
   // Escape close restores focus even if focus wasn't inside popover.
   capturePopoverTrigger(state, anchor, () => null);
   markPopoverCloseReason(state, 'escape');
-  assert.equal(restorePopoverFocus(state, false), true);
+  assert.equal(restorePopoverFocus(state), true);
   assert.equal(anchorFocused, 2);
   assert.equal(state.closeReason, 'programmatic');
 
-  // Programmatic close only restores focus when focus is currently inside popover.
+  // Programmatic close only restores focus when focus had been inside popover.
   capturePopoverTrigger(state, anchor, () => null);
-  assert.equal(restorePopoverFocus(state, false), false);
+  assert.equal(restorePopoverFocus(state), false);
   assert.equal(anchorFocused, 2);
   assert.equal(state.previousTrigger, null);
 
   capturePopoverTrigger(state, anchor, () => null);
-  assert.equal(restorePopoverFocus(state, true), true);
+  recordPopoverFocusIn(state);
+  assert.equal(restorePopoverFocus(state), true);
   assert.equal(anchorFocused, 3);
+});
+
+test('popoverNav restores focus across React 19 controlled unmount timing without stealing deliberate external focus', () => {
+  let triggerFocused = 0;
+  const trigger = {
+    isConnected: true,
+    focus() {
+      triggerFocused += 1;
+    },
+  };
+  const body = { tag: 'BODY' };
+  const docEl = { tag: 'HTML' };
+  const menuItem = { tag: 'BUTTON' };
+  const secondItem = { tag: 'BUTTON' };
+  const externalInput = { tag: 'INPUT' };
+
+  const livePopover = { contains: (node: unknown) => node === menuItem || node === secondItem };
+  const detachedPopover = { contains: () => false };
+
+  // Direct branch coverage for isActiveFocusOutsidePopover & shouldRestorePopoverFocus.
+  assert.equal(isActiveFocusOutsidePopover({ activeElement: null, body, documentElement: docEl }), false);
+  assert.equal(isActiveFocusOutsidePopover({ activeElement: body, body, documentElement: docEl }), false);
+  assert.equal(isActiveFocusOutsidePopover({ activeElement: docEl, body, documentElement: docEl }), false);
+  assert.equal(
+    isActiveFocusOutsidePopover({
+      activeElement: menuItem,
+      body,
+      documentElement: docEl,
+      popoverElement: livePopover,
+    }),
+    false,
+  );
+  assert.equal(
+    isActiveFocusOutsidePopover({
+      activeElement: externalInput,
+      body,
+      documentElement: docEl,
+      popoverElement: livePopover,
+    }),
+    true,
+  );
+  assert.equal(
+    isActiveFocusOutsidePopover({
+      activeElement: externalInput,
+      body,
+      documentElement: docEl,
+      popoverElement: null,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldRestorePopoverFocus('programmatic', true, {
+      activeElement: externalInput,
+      body,
+      documentElement: docEl,
+      popoverElement: detachedPopover,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRestorePopoverFocus('programmatic', true, {
+      activeElement: body,
+      body,
+      documentElement: docEl,
+      popoverElement: detachedPopover,
+    }),
+    true,
+  );
+
+  // Path 1: Menu item click -> React 19 detaches ref & removes menuitem (focusout relatedTarget=null, activeElement=body) -> restores trigger.
+  const state = createPopoverFocusState();
+  assert.equal(state.hadFocusInside, false);
+  capturePopoverTrigger(state, trigger, () => null);
+  recordPopoverFocusIn(state);
+  // Moving focus between items inside popover keeps hadFocusInside=true.
+  recordPopoverFocusOut(state, secondItem, livePopover);
+  assert.equal(state.hadFocusInside, true);
+  // React 19 removes menuitem from DOM -> focusout has relatedTarget=null, must NOT clear hadFocusInside.
+  recordPopoverFocusOut(state, null, livePopover);
+  assert.equal(state.hadFocusInside, true);
+  // Cleanup runs after DOM removal with popRef.current === null and document.activeElement === body.
+  assert.equal(
+    restorePopoverFocus(state, {
+      activeElement: body,
+      body,
+      documentElement: docEl,
+      popoverElement: null,
+    }),
+    true,
+  );
+  assert.equal(triggerFocused, 1);
+  assert.equal(state.hadFocusInside, false);
+
+  // Path 2a: Menu item onSelect synchronously moves focus to an external input (focusout delivers relatedTarget=externalInput).
+  capturePopoverTrigger(state, trigger, () => null);
+  recordPopoverFocusIn(state);
+  recordPopoverFocusOut(state, externalInput, null);
+  assert.equal(state.hadFocusInside, false);
+  recordPopoverFocusIn(state);
+  recordPopoverFocusOut(state, externalInput, livePopover);
+  assert.equal(state.hadFocusInside, false);
+  assert.equal(
+    restorePopoverFocus(state, {
+      activeElement: externalInput,
+      body,
+      documentElement: docEl,
+      popoverElement: detachedPopover,
+    }),
+    false,
+  );
+  assert.equal(triggerFocused, 1);
+
+  // Path 2b: Even if focusout was not observed before unmount, activeElement on externalInput prevents focus hijack.
+  capturePopoverTrigger(state, trigger, () => null);
+  recordPopoverFocusIn(state);
+  assert.equal(
+    restorePopoverFocus(state, {
+      activeElement: externalInput,
+      body,
+      documentElement: docEl,
+      popoverElement: detachedPopover,
+    }),
+    false,
+  );
+  assert.equal(triggerFocused, 1);
+
+  // Path 3: Outside pointer click closes popover -> never steals focus even if activeElement reset to body.
+  capturePopoverTrigger(state, trigger, () => null);
+  recordPopoverFocusIn(state);
+  markPopoverCloseReason(state, 'outside');
+  assert.equal(
+    restorePopoverFocus(state, {
+      activeElement: body,
+      body,
+      documentElement: docEl,
+      popoverElement: detachedPopover,
+    }),
+    false,
+  );
+  assert.equal(triggerFocused, 1);
+
+  // Path 4: Escape closes popover -> always restores focus to trigger.
+  capturePopoverTrigger(state, trigger, () => null);
+  markPopoverCloseReason(state, 'escape');
+  assert.equal(
+    restorePopoverFocus(state, {
+      activeElement: externalInput,
+      body,
+      documentElement: docEl,
+      popoverElement: detachedPopover,
+    }),
+    true,
+  );
+  assert.equal(triggerFocused, 2);
 });
 
 test('dataTableNav handles keyboard row activation and checkbox selection state cleanly', () => {
@@ -372,26 +534,35 @@ test('composite primitives export required components with accessible roles and 
   assert.match(runsPanelSrc, /du-notice-warn/);
   assert.match(runsPanelSrc, /<Button\b/);
 
-  // REV-2: ActionMenu must not depend on items for initial focus reset or mutate refs during render.
+  // REV-2 & REV2-1: ActionMenu/Popover focus tracking across React 19 controlled unmount.
   assert.doesNotMatch(popoverSrc, /itemRefs\.current\[idx\]\s*=\s*null;/);
   assert.match(popoverSrc, /itemRefs\.current\.indexOf\(/);
   assert.match(popoverSrc, /markPopoverCloseReason\(/);
+  assert.match(popoverSrc, /addEventListener\('focusin'/);
+  assert.match(popoverSrc, /addEventListener\('focusout'/);
+  assert.doesNotMatch(popoverSrc, /popRef\.current\?\.contains\(/);
 
-  // REV-5: settings.css scopes .du-kbd and .du-nav-* inside .du-settings-shell.
+  // REV-5 & REV2-3: settings.css scopes .du-kbd, .du-nav, and .du-nav-* inside .du-settings-shell.
   const settingsCss = readFileSync(path.join(desktopSrcDir, 'settings/settings.css'), 'utf8');
   assert.doesNotMatch(settingsCss, /^\.du-kbd\s*\{/m, 'settings.css must scope .du-kbd under .du-settings-shell');
+  assert.doesNotMatch(settingsCss, /^\.du-nav\s*\{/m, 'settings.css must scope .du-nav under .du-settings-shell');
   assert.doesNotMatch(
     settingsCss,
     /^\.du-nav-row\s*\{/m,
     'settings.css must scope .du-nav-row under .du-settings-shell',
   );
 
-  // REV-6: StatList finite ratio guard, StepList failed accessible text, DataTable indeterminate & aria-sort.
+  // REV-6 & REV2-2: StatList finite ratio guard, StepList failed accessible text, DataTable indeterminate, aria-sort & click guard.
   assert.match(statSrc, /Number\.isFinite\(/);
   assert.match(stepSrc, /失败/);
   assert.match(dataTableSrc, /indeterminate\s*=/);
   assert.match(dataTableSrc, /aria-sort=/);
   assert.match(dataTableSrc, /isInteractiveCellTarget\(/);
+  assert.doesNotMatch(
+    dataTableSrc,
+    /onClick=\{\(\)\s*=>\s*onSelect\?\.\(row\)\}/,
+    'DataTable row onClick must guard interactive cell targets',
+  );
 
   // REV-7: CodeBlock handles clipboard promise rejection without unhandled rejection.
   assert.match(codeBlockSrc, /\.writeText\(value\)\.then\(/);
