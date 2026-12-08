@@ -575,3 +575,66 @@ function resultScope({ tasks, judgedAt, projectId }: TaskResults): string {
     `时间：受理于 ${at(Math.min(...times))} 至 ${at(Math.max(...times))} · 判断于 ${at(judgedAt)}`
   );
 }
+
+// —— 票 184：VerifyReport (.du-vr) 汇总与分节纯投影 ——
+
+export type VerifyReportSummary = {
+  readonly passed: number;
+  readonly failed: number;
+  readonly unverified: number;
+  readonly hasPlan: boolean;
+  readonly planVersion: number | null;
+  readonly verdictLabel: string;
+  readonly verdictTone: Tone;
+};
+
+function countJudgments(items: readonly ItemJudgment[]): { passed: number; failed: number; unverified: number } {
+  let passed = 0;
+  let failed = 0;
+  let unverified = 0;
+  for (const item of items) {
+    if (item.conclusion === 'passed') passed += 1;
+    else if (item.conclusion === 'failed') failed += 1;
+    else unverified += 1;
+  }
+  return { passed, failed, unverified };
+}
+
+/** 基于单源 `report.items`（ItemJudgment）统计通过／失败／未验证计数，不重算业务结论。 */
+export function verifyReportSummary(view: VerificationView | null): VerifyReportSummary {
+  if (!view?.report) {
+    const plan = view ? view.plan : null;
+    return {
+      passed: 0,
+      failed: 0,
+      unverified: 0,
+      hasPlan: plan !== null,
+      planVersion: plan ? plan.version : null,
+      verdictLabel: view ? '没有计划，无法判断完成' : '还没有 Run',
+      verdictTone: 'muted',
+    };
+  }
+  const counts = countJudgments(view.report.items);
+  const [verdictLabel, verdictTone] = VERDICT[view.report.conclusion];
+  return {
+    ...counts,
+    hasPlan: true,
+    planVersion: view.report.planVersion,
+    verdictLabel,
+    verdictTone,
+  };
+}
+
+/** 将验证条目拆分为「自动检查项」与「需求关联项」两节，供 `.du-vr-sec` 渲染。 */
+export function splitVerificationItems(rows: readonly ItemRow[]): {
+  readonly checks: readonly ItemRow[];
+  readonly requirements: readonly ItemRow[];
+} {
+  const checks: ItemRow[] = [];
+  const requirements: ItemRow[] = [];
+  for (const row of rows) {
+    if (row.kind === KIND.requirement) requirements.push(row);
+    else checks.push(row);
+  }
+  return { checks, requirements };
+}

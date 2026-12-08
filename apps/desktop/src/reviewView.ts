@@ -17,9 +17,11 @@ import type {
   ShownFile,
   StaleFile,
 } from '@durio/protocol';
+import { restoreAll } from './restoreView.ts';
 import type { SessionBatch } from './gitChangesView.ts';
 import { gapText, turnText, type Tone } from './runView.ts';
 import type { TurnDraft } from './turnContextView.ts';
+import type { IconName, TagTone } from './ui/index.ts';
 import type { Notice } from './workspaceView.ts';
 
 export const REVIEW_NOTE =
@@ -334,4 +336,183 @@ export const PREFILLED: Notice = { tone: 'ok', text: '已填入当前会话的�
 export function noticeAfterDraftChange(notice: Notice | undefined, draft: TurnDraft): Notice | undefined {
   const empty = draft.input === '' && draft.attachments.length === 0;
   return notice === PREFILLED && empty ? undefined : notice;
+}
+
+// —— 票 184：设计系统单行文件列表与检查点时间轴纯投影 ——
+
+export type CompactFileTag = {
+  readonly label: string;
+  readonly tone: TagTone;
+};
+
+export type CompactBatchHeader = {
+  readonly title: string;
+  readonly countLabel: string;
+  readonly tone: Tone;
+  readonly workspaceLabel?: string;
+  readonly workspaceRemoved: boolean;
+};
+
+export type CheckpointTimelineEntry = {
+  readonly id: string;
+  readonly kind: 'current' | 'checkpoint';
+  readonly label: string;
+  readonly meta: string;
+  readonly active: boolean;
+  readonly batchId?: string;
+  readonly pinned: boolean;
+  readonly canPin: boolean;
+  readonly canRestore: boolean;
+};
+
+/** 拆分文件路径为目录前缀（含尾部 `/`）与文件名，供 `.du-change-dir` + `.du-change-name` 渲染。 */
+export function splitFilePath(filePath: string): { dir: string; name: string } {
+  const idx = filePath.lastIndexOf('/');
+  if (idx < 0) return { dir: '', name: filePath };
+  return { dir: filePath.slice(0, idx + 1), name: filePath.slice(idx + 1) };
+}
+
+/** 改动类型映射到已登记的设计系统图标名。 */
+export function changeRowIcon(change: ChangeKind): IconName {
+  if (change.kind === 'created') return 'file';
+  if (change.kind === 'deleted') return 'trash';
+  return 'pencil';
+}
+
+/** 批次紧凑组头：省略 runId/baselineId/ckpt 等调试字段，仅保留批次序、轮次、来源工作目录与审阅计数。 */
+export function compactBatchHeader(batch: SessionBatch, multiWorkspace: boolean): CompactBatchHeader {
+  const status = batchStatus(batch);
+  const title = batch.turnSeq !== undefined ? `第 ${batch.seq} 批 · 第 ${batch.turnSeq} 轮` : `第 ${batch.seq} 批`;
+  const showWorkspace = multiWorkspace || batch.workspaceRemoved;
+  const label = batch.workspaceLabel || workspaceLabelFromPath(batch.rootPath) || batch.workspaceId;
+  return {
+    title,
+    countLabel: status.label,
+    tone: status.tone,
+    ...(showWorkspace ? { workspaceLabel: label } : {}),
+    workspaceRemoved: batch.workspaceRemoved,
+  };
+}
+
+const COMPACT_SOURCE: Record<ChangeSource, string> = {
+  includesYourEdits: '含你的修改',
+  attributionUncertain: '归属不确定',
+  outsideAgentReach: '范围外',
+  restored: '已恢复',
+};
+
+function compactReviewTag(review: ReviewState): CompactFileTag {
+  if (review.state === 'accepted') {
+    const version = review.acceptance.version;
+    const label = version.kind === 'file' ? `已接受 v${version.sha256.slice(0, 6)}` : '已接受';
+    return { label, tone: 'default' };
+  }
+  return { label: review.superseded ? '待审阅 · 已变更' : '待审阅', tone: 'brand' };
+}
+
+function changeCompactTag(change: ChangeKind): CompactFileTag | null {
+  if (change.kind === 'deleted') return { label: '已移除', tone: 'outline' };
+  if (change.kind === 'renamed') return { label: `重命名自 ${change.from}`, tone: 'outline' };
+  if (change.kind === 'unconfirmed') return { label: `结果未确认：${gapText(change.reason)}`, tone: 'outline' };
+  return null;
+}
+
+/** 单行文件条目的紧凑审阅态、不可接受原因与来源 Tag 列表。 */
+export function compactFileTags(file: ReviewFile): readonly CompactFileTag[] {
+  const tags: CompactFileTag[] = [compactReviewTag(file.review)];
+  const changeTag = changeCompactTag(file.change);
+  if (changeTag) tags.push(changeTag);
+  if (file.current.state === 'unreadable') {
+    tags.push({ label: `读不到：${file.current.detail}`, tone: 'outline' });
+  }
+  if (file.renameSource?.current.state === 'unreadable') {
+    tags.push({ label: `原路径读不到：${file.renameSource.current.detail}`, tone: 'outline' });
+  }
+  for (const source of file.sources) {
+    tags.push({ label: COMPACT_SOURCE[source], tone: 'outline' });
+  }
+  return tags;
+}
+
+/** 文件「接受」按钮被禁用时的具体说明，供无障碍与悬浮提示展示。 */
+export function acceptDisabledReason(file: ReviewFile): string | undefined {
+  if (file.review.state === 'accepted') return '当前版本已接受';
+  if (file.change.kind === 'unconfirmed') return `结果未确认（${gapText(file.change.reason)}），不能接受`;
+  if (file.current.state === 'unreadable') return `当前磁盘文件读不到（${file.current.detail}），不能接受`;
+  if (file.renameSource?.current.state === 'unreadable') {
+    return `重命名原路径读不到（${file.renameSource.current.detail}），不能接受`;
+  }
+  return undefined;
+}
+
+/** 合并宿主透传的批次固定态与本地乐观覆盖。 */
+export function mergePinnedState(
+  contextPinned: Readonly<Record<string, boolean>>,
+  overrides: Readonly<Record<string, boolean>>,
+): Readonly<Record<string, boolean>> {
+  return { ...contextPinned, ...overrides };
+}
+
+/** 宿主透传固定态与本地覆盖同步或发生外部变化时清理对应覆盖，避免遮蔽 Trace 页的取消固定。 */
+export function prunePinnedOverrides(
+  overrides: Readonly<Record<string, boolean>>,
+  prevContext: Readonly<Record<string, boolean>>,
+  nextContext: Readonly<Record<string, boolean>>,
+): Readonly<Record<string, boolean>> {
+  let changed = false;
+  const next: Record<string, boolean> = {};
+  for (const [batchId, value] of Object.entries(overrides)) {
+    const synced = nextContext[batchId] === value;
+    const contextChanged = prevContext[batchId] !== nextContext[batchId];
+    if (synced || contextChanged) {
+      changed = true;
+    } else {
+      next[batchId] = value;
+    }
+  }
+  return changed ? next : overrides;
+}
+
+function formatCheckpointMeta(batch: SessionBatch, pinned: boolean): string {
+  const parts: string[] = [batch.result ? new Date(batch.result.capturedAt).toISOString().slice(11, 19) : '尚未记录'];
+  if (pinned) parts.push('已固定');
+  if (batch.checkpointClearedAt !== null) parts.push('已清理');
+  return parts.join(' · ');
+}
+
+/** 将可见批次投影为 CheckpointList 时间轴节点（首节点固定为「现在」）。 */
+export function projectCheckpointTimeline(
+  batches: readonly SessionBatch[],
+  pinnedMap: Readonly<Record<string, boolean>>,
+): readonly CheckpointTimelineEntry[] {
+  const head: CheckpointTimelineEntry = {
+    id: 'current',
+    kind: 'current',
+    label: '现在',
+    meta: '当前工作区状态',
+    active: false,
+    pinned: false,
+    canPin: false,
+    canRestore: false,
+  };
+  const nodes = batches.map<CheckpointTimelineEntry>((batch) => {
+    const pinned = Boolean(pinnedMap[batch.batchId]);
+    const canPin =
+      batch.checkpointClearedAt === null &&
+      !batch.workspaceRemoved &&
+      !batch.relocationReadOnly &&
+      batch.result !== null;
+    return {
+      id: batch.batchId,
+      kind: 'checkpoint',
+      label: `第 ${batch.seq} 批 · ${batch.files.length} 个文件`,
+      meta: formatCheckpointMeta(batch, pinned),
+      active: pinned,
+      batchId: batch.batchId,
+      pinned,
+      canPin,
+      canRestore: Boolean(restoreAll(batch)),
+    };
+  });
+  return [head, ...nodes];
 }

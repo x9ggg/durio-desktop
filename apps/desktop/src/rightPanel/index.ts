@@ -18,6 +18,7 @@ export {
   INITIAL_RIGHT_PANEL_WIDTH,
   RIGHT_PANEL_WIDTH_STANDARD,
   RIGHT_PANEL_WIDTH_WIDE,
+  filterBranchRows,
   isRightPanelWide,
   prepareTraceJump,
   projectProcessTab,

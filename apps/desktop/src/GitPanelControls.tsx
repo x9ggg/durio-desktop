@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { GitDiscardPreview, GitPanelRecord, GitTreeStatus, OpenFile, ToolchainView } from '@durio/protocol';
+import type { Editor } from './editorView.ts';
+import { openedText } from './gitOperationView.ts';
 import {
   followGitPanel,
   gitDiscardButtonView,
@@ -13,11 +15,8 @@ import {
   type GitPanelState,
 } from './gitPanelView.ts';
 import { followWindowFocus, type GitTreeView } from './gitTreeView.ts';
-import { openedText } from './gitOperationView.ts';
-import type { Editor } from './editorView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
-
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+import { Button, Dialog, EmptyState, IconButton, Notice } from './ui/index.ts';
 
 export function useGitPanel(
   workspaceId: string | undefined,
@@ -76,16 +75,15 @@ type FileControls = { panel: GitPanelControls; git: GitTreeView; workspaceId: st
 
 export function GitDiscardButton(props: FileControls) {
   const view = gitDiscardButtonView(props.git, props.workspaceId, props.path);
+  if (view.hidden) return null;
   return (
-    <button
-      type="button"
-      hidden={view.hidden}
-      className={`${BUTTON} shrink-0`}
+    <IconButton
+      icon="undo"
+      size="sm"
+      label={view.label ?? '放弃更改'}
       disabled={props.panel.state.working}
       onClick={() => void props.panel.control.request(view.action)}
-    >
-      {view.label}
-    </button>
+    />
   );
 }
 
@@ -96,14 +94,14 @@ export function GitFileMenu(props: Omit<FileControls, 'path'> & { path?: string;
       hidden={view.hidden}
       role="menu"
       aria-label={`Git ${props.path}`}
-      className="flex flex-wrap gap-2 rounded-md border border-line bg-base p-2 text-xs"
+      className="flex flex-wrap gap-1.5 rounded-md border border-line bg-base p-2 text-xs"
     >
       {view.actions.map((action) => (
-        <button
+        <Button
           key={action.kind}
-          type="button"
+          size="sm"
+          variant="ghost"
           role="menuitem"
-          className={BUTTON}
           disabled={props.panel.state.working}
           onClick={() => {
             props.close();
@@ -111,11 +109,11 @@ export function GitFileMenu(props: Omit<FileControls, 'path'> & { path?: string;
           }}
         >
           {action.label}
-        </button>
+        </Button>
       ))}
-      <button type="button" role="menuitem" className={BUTTON} onClick={props.close}>
+      <Button size="sm" variant="ghost" role="menuitem" onClick={props.close}>
         关闭
-      </button>
+      </Button>
     </div>
   );
 }
@@ -151,82 +149,92 @@ export function GitPanelBox({
   panelRef?: React.RefObject<HTMLElement | null>;
 }) {
   const view = gitPanelView(git, workspaceId);
+  const panelNotice = gitPanelNotice(panel.state, 'panel');
   return (
     <section
       ref={panelRef}
       tabIndex={-1}
-      className="mt-3 flex flex-col gap-2 rounded-md outline-none focus:ring-2 focus:ring-brand/40"
+      className="du-rpanel-section outline-none focus:ring-2 focus:ring-brand/40"
       aria-label="Git 操作"
     >
-      <button
-        type="button"
-        hidden={view.hidden}
-        className={`${BUTTON} self-start`}
-        disabled={panel.state.working}
-        onClick={() => void panel.control.request({ kind: 'init' })}
-      >
-        {view.initialize}
-      </button>
+      {!view.hidden && (
+        <EmptyState
+          icon="branch"
+          title="当前目录尚未初始化 Git"
+          action={
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={panel.state.working}
+              onClick={() => void panel.control.request({ kind: 'init' })}
+            >
+              {view.initialize}
+            </Button>
+          }
+        />
+      )}
       <GitDiscardDialog panel={panel} />
       <GitConfirmDialog panel={panel} />
-      <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(panel.state, 'panel')}
-      </pre>
+      {panelNotice && (
+        <Notice tone="info" className="du-rpanel-notice">
+          <pre className="whitespace-pre-wrap break-all font-sans text-xs">{panelNotice}</pre>
+        </Notice>
+      )}
     </section>
   );
 }
 
 function GitDiscardDialog({ panel }: { panel: GitPanelControls }) {
   const view = gitDiscardDialogView(panel.state);
-  return view.hidden ? null : (
-    <div
+  return (
+    <Dialog
+      open={!view.hidden}
       role="alertdialog"
-      aria-modal="true"
-      aria-label="确认放弃更改"
-      aria-describedby="git-discard-loss"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-    >
-      <div className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm">
-        <p id="git-discard-loss" className="break-all text-body">
-          {view.text}
-        </p>
-        <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} autoFocus onClick={panel.control.cancel}>
+      title="确认放弃更改"
+      onClose={panel.control.cancel}
+      maxWidth={440}
+      footer={
+        <>
+          <Button variant="ghost" autoFocus onClick={panel.control.cancel}>
             取消
-          </button>
-          <button type="button" className={`${BUTTON} text-err`} onClick={() => void panel.control.continue()}>
+          </Button>
+          <Button variant="danger" disabled={panel.state.working} onClick={() => void panel.control.continue()}>
             放弃更改
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <p id="git-discard-loss" className="break-all text-body">
+        {view.text}
+      </p>
+    </Dialog>
   );
 }
 
 /** 中止、仍含冲突标记时的标记为已解决：写明后果，默认焦点在取消。 */
 function GitConfirmDialog({ panel }: { panel: GitPanelControls }) {
   const confirm = panel.state.confirm;
-  return confirm ? (
-    <div
+  return (
+    <Dialog
+      open={Boolean(confirm)}
       role="alertdialog"
-      aria-modal="true"
-      aria-label={confirm.label}
-      aria-describedby="git-confirm-text"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-    >
-      <div className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm">
-        <p id="git-confirm-text" className="break-all text-body">
-          {confirm.text}
-        </p>
-        <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} autoFocus onClick={panel.control.cancel}>
+      title={confirm?.label ?? '确认操作'}
+      onClose={panel.control.cancel}
+      maxWidth={440}
+      footer={
+        <>
+          <Button variant="ghost" autoFocus onClick={panel.control.cancel}>
             取消
-          </button>
-          <button type="button" className={`${BUTTON} text-err`} onClick={() => void panel.control.continue()}>
-            {confirm.label}
-          </button>
-        </div>
-      </div>
-    </div>
-  ) : null;
+          </Button>
+          <Button variant="danger" disabled={panel.state.working} onClick={() => void panel.control.continue()}>
+            {confirm?.label ?? '确认'}
+          </Button>
+        </>
+      }
+    >
+      <p id="git-confirm-text" className="break-all text-body">
+        {confirm?.text}
+      </p>
+    </Dialog>
+  );
 }
