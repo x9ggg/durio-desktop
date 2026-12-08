@@ -135,66 +135,70 @@ export function HistorySearchPanel({
         />
       </header>
 
-      <div className="du-sset-card p-5">
-        <form
-          ref={searchFormRef}
-          className="du-filters"
-          onSubmit={(event) => {
-            event.preventDefault();
-            controller.submitNow();
-          }}
-        >
-          <SearchField
-            label="搜索历史关键词"
-            value={state.query}
-            onChange={(value) => controller.setQuery(value)}
-            onClear={() => controller.setQuery('')}
-            placeholder="搜索项目名、用户输入、模型回复或验证结论…"
+      <div className="du-sset-card">
+        <div className="du-sset-body">
+          <form
+            ref={searchFormRef}
+            className="du-filters"
+            onSubmit={(event) => {
+              event.preventDefault();
+              controller.submitNow();
+            }}
+          >
+            <SearchField
+              label="搜索历史关键词"
+              value={state.query}
+              onChange={(value) => controller.setQuery(value)}
+              onClear={() => controller.setQuery('')}
+              placeholder="搜索项目名、用户输入、模型回复或验证结论…"
+            />
+            <Button type="submit" variant="primary" disabled={!state.query.trim() || state.loading}>
+              {state.loading ? '搜索中…' : '搜索'}
+            </Button>
+          </form>
+
+          <HistoryFilterChips
+            selectedChips={state.selectedChips}
+            onClear={() => controller.clearChips()}
+            onToggle={(id) => controller.toggleChip(id)}
           />
-          <Button type="submit" variant="primary" disabled={!state.query.trim() || state.loading}>
-            {state.loading ? '搜索中…' : '搜索'}
-          </Button>
-        </form>
 
-        <HistoryFilterChips
-          selectedChips={state.selectedChips}
-          onClear={() => controller.clearChips()}
-          onToggle={(id) => controller.toggleChip(id)}
-        />
+          {modeNotice && (
+            <div className="mt-3">
+              <Notice tone="info">{modeNotice}</Notice>
+            </div>
+          )}
 
-        {modeNotice && (
-          <div className="mt-3">
-            <Notice tone="info">{modeNotice}</Notice>
-          </div>
-        )}
+          {state.error && (
+            <div className="mt-3">
+              <Notice tone="err">{state.error}</Notice>
+            </div>
+          )}
+          {jumpError && (
+            <div className="mt-3">
+              <Notice tone="err">{jumpError}</Notice>
+            </div>
+          )}
 
-        {state.error && (
-          <div className="mt-3">
-            <Notice tone="err">{state.error}</Notice>
-          </div>
-        )}
-        {jumpError && (
-          <div className="mt-3">
-            <Notice tone="err">{jumpError}</Notice>
-          </div>
-        )}
+          {summary && !state.loading && !state.error && (
+            <p role="status" className="mt-3 text-xs text-muted">
+              {summary}
+            </p>
+          )}
+        </div>
 
         {!state.query.trim() && !state.loading && (
-          <EmptyState
-            icon="search"
-            title="输入关键词开始检索"
-            description="支持按项目名、用户输入、模型回复或验证结论定位历史记录，点击结果即可切回目标上下文。"
-          />
-        )}
-
-        {summary && !state.loading && !state.error && (
-          <p role="status" className="mt-4 text-xs text-muted">
-            {summary}
-          </p>
+          <div className="du-sset-body">
+            <EmptyState
+              icon="search"
+              title="输入关键词开始检索"
+              description="支持按项目名、用户输入、模型回复或验证结论定位历史记录，点击结果即可切回目标上下文。"
+            />
+          </div>
         )}
 
         {state.result && state.result.hits.length > 0 && (
-          <ul className="mt-3 flex flex-col gap-2.5">
+          <ul className="divide-y divide-line border-t border-line">
             {state.result.hits.map((hit) => (
               <HistoryHitItem
                 key={`${hit.entityKind}:${hit.entityId}`}
@@ -259,7 +263,7 @@ function HistoryHitItem({
   const segments = splitSnippetSegments(hit.snippet, hit.matches);
   const timestamp = formatHitTimestamp(hit.recordedAt);
   return (
-    <li className="rounded-lg border border-line bg-base p-3.5">
+    <li className="px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <Tag tone="brand">{source.kindLabel}</Tag>
@@ -285,7 +289,7 @@ function HistoryHitItem({
       <p className="mt-2 break-words text-sm leading-relaxed text-body">
         {segments.map((segment) =>
           segment.highlight ? (
-            <mark key={`${key}-${segment.start}`} className="rounded bg-durio-soft px-0.5 text-primary">
+            <mark key={`${key}-${segment.start}`} className="du-hl">
               {segment.text}
             </mark>
           ) : (

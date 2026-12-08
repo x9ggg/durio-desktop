@@ -15,6 +15,25 @@ export type StepState = 'done' | 'warn' | 'failed' | 'skipped' | 'notReached';
 
 export type StartupStep = { label: string; state: StepState; detail: string; children?: StartupStep[] };
 
+export type FlatStartupStepRow = {
+  readonly label: string;
+  readonly state: StepState;
+  readonly detail: string;
+  readonly depth: number;
+};
+
+/** 将五步启动序列及其子步骤按深度优先平铺为表格行。 */
+export function flattenStartupSteps(steps: readonly StartupStep[], depth = 0): FlatStartupStepRow[] {
+  const rows: FlatStartupStepRow[] = [];
+  for (const step of steps) {
+    rows.push({ label: step.label, state: step.state, detail: step.detail, depth });
+    if (step.children) {
+      rows.push(...flattenStartupSteps(step.children, depth + 1));
+    }
+  }
+  return rows;
+}
+
 export type StartupView = {
   /** 核心库未就绪：只显示本诊断，不进入主界面。 */
   blocked: boolean;
@@ -208,6 +227,12 @@ function checked(integrity: IntegrityCheck, previousExit: PreviousExit): Startup
   return { label: '完整性核对', state: 'skipped', detail: `${why}，未执行` };
 }
 
+function storageUnavailableVersionDetail(store: Extract<StoreStartup, { state: 'storageUnavailable' }>): StartupStep {
+  return store.integrity === 'passed'
+    ? { label: '核心库版本', state: 'failed', detail: store.detail }
+    : { label: '核心库版本', state: 'notReached', detail: NOT_REACHED };
+}
+
 function versionStep(store: StoreStartup): StartupStep {
   const label = '核心库版本';
   switch (store.state) {
@@ -215,9 +240,7 @@ function versionStep(store: StoreStartup): StartupStep {
     case 'versionUnreadable':
       return { label, state: 'failed', detail: store.detail };
     case 'storageUnavailable':
-      return store.integrity === 'passed'
-        ? { label, state: 'failed', detail: store.detail }
-        : { label, state: 'notReached', detail: NOT_REACHED };
+      return storageUnavailableVersionDetail(store);
     case 'newerSchema':
       return {
         label,

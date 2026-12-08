@@ -30,13 +30,25 @@ import {
   type ClonePlacementMode,
   type CloneViewTone,
 } from './cloneView.ts';
-import { Button, Dialog, Icon, TextField } from './ui/index.ts';
+import {
+  Button,
+  Dialog,
+  Icon,
+  KeyValueGrid,
+  Notice,
+  ResourceList,
+  StatusDot,
+  TextField,
+  TONE_TO_DOT,
+  type NoticeTone,
+  type ResourceItem,
+} from './ui/index.ts';
 
-const TONE_TEXT: Record<CloneViewTone, string> = {
-  ok: 'text-ok',
-  err: 'text-err',
-  active: 'text-active',
-  muted: 'text-muted',
+const CLONE_TONE_TO_NOTICE: Record<CloneViewTone, NoticeTone> = {
+  ok: 'ok',
+  err: 'err',
+  active: 'warn',
+  muted: 'info',
 };
 
 export type CloneDialogProps = {
@@ -437,8 +449,8 @@ export function CloneDialog({
             error={fieldErrors.folderName}
           />
 
-          <fieldset className="flex flex-col gap-1.5 rounded-lg border border-line bg-base p-3">
-            <legend className="px-1 text-xs font-medium text-primary">克隆完成后的落位</legend>
+          <fieldset className="flex flex-col gap-1.5 border-0 border-t border-line pt-3">
+            <legend className="text-xs font-medium text-primary">克隆完成后的落位</legend>
             <label className="flex items-center gap-2 text-xs text-primary">
               <input
                 type="radio"
@@ -471,33 +483,22 @@ export function CloneDialog({
                   : '加入当前项目作为工作目录（需先打开一个未归档项目）'}
               </span>
             </label>
-            {fieldErrors.placement && (
-              <p role="alert" className="text-xs text-err">
-                {fieldErrors.placement}
-              </p>
-            )}
+            {fieldErrors.placement && <Notice tone="err">{fieldErrors.placement}</Notice>}
           </fieldset>
 
-          {fieldErrors.git && (
-            <p role="alert" className="text-xs text-err">
-              {fieldErrors.git}
-            </p>
-          )}
+          {fieldErrors.git && <Notice tone="err">{fieldErrors.git}</Notice>}
           {state.error && (
-            <p role="alert" className="break-all rounded-md border border-err/40 bg-subtle px-3 py-2 text-xs text-err">
-              {state.error}
-            </p>
+            <Notice tone="err">
+              <span className="break-all">{state.error}</span>
+            </Notice>
           )}
         </form>
 
         {/* 当前无活动卡片时仍可见的状态通知 */}
         {!activeOp && state.notice && (
-          <p
-            role="status"
-            className={`break-all rounded-md bg-subtle px-3 py-2 text-xs ${TONE_TEXT[state.notice.tone]}`}
-          >
-            {state.notice.text}
-          </p>
+          <Notice tone={CLONE_TONE_TO_NOTICE[state.notice.tone]}>
+            <span className="break-all">{state.notice.text}</span>
+          </Notice>
         )}
 
         {/* 当前克隆进度与终态操作区 */}
@@ -517,59 +518,64 @@ export function CloneDialog({
         {/* 待处理历史记录（如上次中断的 unknown 或待重试登记的 published） */}
         {actionableRecent.length > 0 && (
           <section aria-label="待核对或待重试的克隆记录" className="border-t border-line pt-3">
-            <h3 className="text-xs font-medium text-primary">
+            <h3 className="mb-2 text-xs font-medium text-primary">
               待核对或待重试登记的克隆记录（{actionableRecent.length}）
             </h3>
-            <ul className="mt-2 flex flex-col gap-2">
-              {actionableRecent.map((item) => {
-                const statusView = describeCloneStatus(item.status);
-                const retrying = state.retryingRegistrationId === item.id;
-                return (
-                  <li key={item.id} className="flex flex-col gap-1.5 rounded-lg border border-line bg-base p-3 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="break-all font-mono text-primary">{item.targetPath}</span>
-                      <span className={`font-medium ${TONE_TEXT[statusView.tone]}`}>{statusView.label}</span>
-                    </div>
-                    {item.detail && <p className="break-all text-muted">{item.detail}</p>}
-                    {item.stagingRetained && (
-                      <p className="break-all font-mono text-[11px] text-err">
-                        保留的暂存目录（未自动删除）：{item.stagingDir}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      {item.status === 'published' && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            disabled={formLocked || Boolean(state.retryingRegistrationId)}
-                            onClick={() => void handleRetryRegistration(item.id, null)}
-                          >
-                            {retrying ? '正在重试登记…' : '重试登记'}
-                          </Button>
-                          {item.placement.mode === 'addToProject' && (
+            <div className="du-sset-card">
+              <ResourceList
+                dense
+                items={actionableRecent.map((item): ResourceItem => {
+                  const statusView = describeCloneStatus(item.status);
+                  const retrying = state.retryingRegistrationId === item.id;
+                  return {
+                    id: item.id,
+                    icon: 'folder',
+                    mono: true,
+                    title: item.targetPath,
+                    tags: [
+                      {
+                        label: statusView.label,
+                        tone: statusView.tone === 'active' ? 'brand' : 'outline',
+                      },
+                    ],
+                    description: item.detail ?? undefined,
+                    error: item.stagingRetained ? `保留的暂存目录（未自动删除）：${item.stagingDir}` : undefined,
+                    control: (
+                      <>
+                        {item.status === 'published' && (
+                          <>
                             <Button
                               size="sm"
+                              variant="primary"
                               disabled={formLocked || Boolean(state.retryingRegistrationId)}
-                              onClick={() => void handleRetryRegistration(item.id, { mode: 'newProject' })}
+                              onClick={() => void handleRetryRegistration(item.id, null)}
                             >
-                              改为打开为新项目
+                              {retrying ? '正在重试登记…' : '重试登记'}
                             </Button>
-                          )}
-                        </>
-                      )}
-                      <Button
-                        size="sm"
-                        disabled={formLocked}
-                        onClick={() => dispatch({ type: 'selectRecentOperation', operation: item })}
-                      >
-                        查看详情
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                            {item.placement.mode === 'addToProject' && (
+                              <Button
+                                size="sm"
+                                disabled={formLocked || Boolean(state.retryingRegistrationId)}
+                                onClick={() => void handleRetryRegistration(item.id, { mode: 'newProject' })}
+                              >
+                                改为打开为新项目
+                              </Button>
+                            )}
+                          </>
+                        )}
+                        <Button
+                          size="sm"
+                          disabled={formLocked}
+                          onClick={() => dispatch({ type: 'selectRecentOperation', operation: item })}
+                        >
+                          查看详情
+                        </Button>
+                      </>
+                    ),
+                  };
+                })}
+              />
+            </div>
           </section>
         )}
       </div>
@@ -587,40 +593,42 @@ function GitReadinessBanner({
   onRecheck: () => void;
 }) {
   if (readiness === undefined) {
-    return <p className="rounded-md bg-subtle px-3 py-2 text-xs text-muted">正在检查系统 Git 可用性…</p>;
+    return <Notice tone="info">正在检查系统 Git 可用性…</Notice>;
   }
   if (error) {
     return (
-      <div
-        role="alert"
-        className="flex items-center justify-between gap-2 rounded-md border border-err/40 bg-subtle px-3 py-2 text-xs text-err"
+      <Notice
+        tone="err"
+        actions={
+          <Button size="sm" onClick={onRecheck}>
+            重试检查
+          </Button>
+        }
       >
         <span className="break-all">{error}</span>
-        <Button size="sm" onClick={onRecheck}>
-          重试检查
-        </Button>
-      </div>
+      </Notice>
     );
   }
   if (readiness === null) return null;
   if (readiness.state === 'missing') {
     return (
-      <div role="alert" className="flex flex-col gap-2 rounded-md border border-err/50 bg-subtle p-3 text-xs">
-        <p className="font-medium text-err">未检测到系统 Git（Command Line Tools）</p>
-        <p className="break-all text-body">{readiness.detail}</p>
-        <div>
+      <Notice
+        tone="err"
+        title="未检测到系统 Git（Command Line Tools）"
+        actions={
           <Button size="sm" onClick={onRecheck}>
             重新检查系统 Git
           </Button>
-        </div>
-      </div>
+        }
+      >
+        <span className="break-all">{readiness.detail}</span>
+      </Notice>
     );
   }
   return (
-    <p className="break-all rounded-md bg-subtle px-3 py-2 text-xs text-muted">
-      <span className="font-medium text-ok">系统 Git 已就绪</span> ·{' '}
-      <span className="font-mono">{readiness.gitPath}</span>（不依赖 Node 工具链）
-    </p>
+    <Notice tone="ok" title="系统 Git 已就绪">
+      <span className="break-all font-mono">{readiness.gitPath}</span>（不依赖 Node 工具链）
+    </Notice>
   );
 }
 
@@ -645,64 +653,66 @@ function ActiveCloneCard({
 }) {
   const statusView = describeCloneStatus(operation.status);
   return (
-    <section
-      aria-label="克隆进度与结果"
-      className="flex flex-col gap-2.5 rounded-lg border border-line bg-base p-3.5 text-xs"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={`font-semibold ${TONE_TEXT[statusView.tone]}`}>{statusView.label}</span>
-        <span className="text-muted">{describeClonePlacement(operation.placement, projects)}</span>
-      </div>
-      <dl className="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1">
-        <dt className="text-muted">仓库地址</dt>
-        <dd className="break-all font-mono text-body">{operation.sourceUrl}</dd>
-        <dt className="text-muted">目标路径</dt>
-        <dd className="break-all font-mono text-primary">{operation.targetPath}</dd>
-      </dl>
-
-      {notice && (
-        <p role="status" className={`break-all ${TONE_TEXT[notice.tone]}`}>
-          {notice.text}
-        </p>
-      )}
-
-      {operation.stagingRetained && (
-        <div role="alert" className="rounded-md border border-err/50 bg-subtle p-2.5 text-xs">
-          <p className="font-medium text-err">暂存目录仍保留在磁盘（未自动删除）</p>
-          <p className="mt-0.5 break-all font-mono text-[11px] text-body">{operation.stagingDir}</p>
+    <section aria-label="克隆进度与结果" className="du-sset-card p-3.5 text-xs">
+      <div className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <StatusDot
+            state={TONE_TO_DOT[statusView.tone === 'muted' ? 'muted' : statusView.tone]}
+            label={statusView.label}
+          />
+          <span className="text-muted">{describeClonePlacement(operation.placement, projects)}</span>
         </div>
-      )}
 
-      {progressLines.length > 0 && (
-        <pre
-          role="log"
-          aria-label="克隆输出进度"
-          className="max-h-40 overflow-auto rounded-md border border-line bg-subtle p-2.5 font-mono text-[11px] whitespace-pre-wrap break-all text-body"
-        >
-          {progressLines.join('\n')}
-        </pre>
-      )}
+        <KeyValueGrid
+          entries={[
+            ['仓库地址', operation.sourceUrl],
+            ['目标路径', operation.targetPath],
+          ]}
+        />
 
-      {operation.status === 'published' && (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button size="sm" variant="primary" disabled={retrying} onClick={onRetryOriginal}>
-            {retrying ? '正在重试登记…' : '重试登记（不重新克隆）'}
-          </Button>
-          {operation.placement.mode === 'addToProject' && (
-            <Button size="sm" disabled={retrying} onClick={onRetryAsNewProject}>
-              改为打开为新项目
+        {notice && (
+          <Notice tone={CLONE_TONE_TO_NOTICE[notice.tone]}>
+            <span className="break-all">{notice.text}</span>
+          </Notice>
+        )}
+
+        {operation.stagingRetained && (
+          <Notice tone="err" title="暂存目录仍保留在磁盘（未自动删除）">
+            <span className="break-all font-mono">{operation.stagingDir}</span>
+          </Notice>
+        )}
+
+        {progressLines.length > 0 && (
+          <pre
+            role="log"
+            aria-label="克隆输出进度"
+            className="max-h-40 overflow-auto rounded-sm border border-line bg-subtle p-2 font-mono text-xs whitespace-pre-wrap break-all text-primary"
+          >
+            {progressLines.join('\n')}
+          </pre>
+        )}
+
+        {operation.status === 'published' && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button size="sm" variant="primary" disabled={retrying} onClick={onRetryOriginal}>
+              {retrying ? '正在重试登记…' : '重试登记（不重新克隆）'}
             </Button>
-          )}
-        </div>
-      )}
+            {operation.placement.mode === 'addToProject' && (
+              <Button size="sm" disabled={retrying} onClick={onRetryAsNewProject}>
+                改为打开为新项目
+              </Button>
+            )}
+          </div>
+        )}
 
-      {operation.status === 'registered' && (
-        <div className="flex justify-end pt-1">
-          <Button size="sm" variant="primary" onClick={onDoneClose}>
-            完成并进入工作台
-          </Button>
-        </div>
-      )}
+        {operation.status === 'registered' && (
+          <div className="flex justify-end pt-1">
+            <Button size="sm" variant="primary" onClick={onDoneClose}>
+              完成并进入工作台
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
