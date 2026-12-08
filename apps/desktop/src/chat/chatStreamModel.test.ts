@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type {
   ApprovalView,
@@ -12,11 +13,22 @@ import type {
 } from '@durio/protocol';
 import { CLEARED } from '../contentCleanupView.ts';
 import {
+  composerPlaceholderState,
   computeStreamBottomClearance,
+  findAutoConfirmQueueIds,
+  formatRunBarCounts,
+  groupChatToolSteps,
+  nextAttemptedKeyOnCleanup,
   projectChatTurns,
   projectComposerModelChip,
   projectFloatingRunBar,
+  projectTurnTools,
   projectVerificationStrip,
+  resolveComposerPrimaryButton,
+  shouldFetchToolRecord,
+  shouldFoldTurnTools,
+  shouldRestoreRunBarFocus,
+  toolRecordFetchKey,
 } from './chatStreamModel.ts';
 
 function makeRun(over: Partial<RunSummary> = {}): RunSummary {
@@ -710,4 +722,543 @@ test('票 175: projectFloatingRunBar surfaces 失联观测态 / 唤醒核对中 
     assert.equal(recheckingBar.state, 'stopPending');
     assert.equal(recheckingBar.observation?.badge, '唤醒核对中');
   }
+});
+
+function makeToolCall(over: Partial<RunDetail['toolCalls'][number]> = {}): RunDetail['toolCalls'][number] {
+  return {
+    id: 'tc-1',
+    seq: 1,
+    tool: 'read',
+    command: 'src/a.ts',
+    workspaceRoot: '/work/app',
+    executor: 'seatbelt',
+    supervisorPid: 100,
+    processLeader: 100,
+    grant: { readWrite: ['/work/app'], readOnly: [], denied: [], home: '/home', machServices: [], listen: [] },
+    access: [],
+    providerCallId: 'p1',
+    modelCallId: 'm1',
+    proposedBy: 'mr-1',
+    resultRequestId: 'mr-2',
+    requestedAt: 1000,
+    endedAt: 1500,
+    outputBytes: 64,
+    state: { state: 'exited', exitCode: 0, signal: null },
+    stopRequested: false,
+    hostStop: null,
+    collection: { state: 'collected', forced: false },
+    userRelease: undefined,
+    gitEffects: undefined,
+    ...over,
+  };
+}
+
+test('T181: groupChatToolSteps aggregates consecutive non-exempt ok steps with file target deduplication and breaks on exempt steps', () => {
+  const proj = projectTurnTools({
+    run: makeRun({ status: { state: 'running' }, endedAt: null }),
+    toolCalls: [
+      makeToolCall({ id: 't1', seq: 1, tool: 'read', command: 'src/a.ts' }),
+      makeToolCall({ id: 't2', seq: 2, tool: 'read', command: 'src/a.ts' }),
+      makeToolCall({ id: 't3', seq: 3, tool: 'read', command: 'src/b.ts' }),
+      makeToolCall({ id: 't4', seq: 4, tool: 'bash', command: 'pnpm test' }),
+      makeToolCall({
+        id: 't5',
+        seq: 5,
+        tool: 'bash',
+        command: 'pnpm lint',
+        state: { state: 'exited', exitCode: 2, signal: null },
+      }),
+      makeToolCall({ id: 't6', seq: 6, tool: 'edit', command: 'src/c.ts' }),
+    ],
+    approvals: [],
+    cleared: false,
+  });
+
+  assert.equal(proj.folded, false);
+  assert.equal(proj.exposedEntries.length, 3);
+  const first = proj.exposedEntries[0]!;
+  assert.equal(first.kind, 'group');
+  if (first.kind === 'group') {
+    assert.equal(first.icon, 'activity');
+    assert.equal(first.summary, '读取了 2 个文件，运行了 1 条命令');
+    assert.equal(first.steps.length, 4);
+  }
+  const second = proj.exposedEntries[1]!;
+  assert.equal(second.kind, 'single');
+  if (second.kind === 'single') {
+    assert.equal(second.step.id, 't5');
+    assert.equal(second.step.exemptFromFold, true);
+  }
+  const third = proj.exposedEntries[2]!;
+  assert.equal(third.kind, 'single');
+  if (third.kind === 'single') {
+    assert.equal(third.step.id, 't6');
+  }
+});
+
+test('T181: projectTurnTools folds completed unblocked turn into TurnFold while exposing running, failed, drift-replan, and focused steps outside', () => {
+  const completedRun = makeRun({ status: { state: 'completed' }, acceptedAt: 1000, endedAt: 3400 });
+  assert.equal(shouldFoldTurnTools(completedRun, []), true);
+  assert.equal(shouldFoldTurnTools(makeRun({ status: { state: 'running' } }), []), false);
+  assert.equal(shouldFoldTurnTools(makeRun({ unsettledProcesses: 1 }), []), false);
+  assert.equal(
+    shouldFoldTurnTools(completedRun, [{ id: 'a1', state: { state: 'pending' } } as ApprovalView]),
+    false,
+    'pending approval must prevent TurnFold',
+  );
+  assert.equal(
+    shouldFoldTurnTools(completedRun, [{ id: 'a2', state: { state: 'denied' } } as ApprovalView]),
+    true,
+    'non-pending approval allows TurnFold',
+  );
+
+  const focusedProj = projectTurnTools({
+    run: completedRun,
+    toolCalls: [
+      makeToolCall({ id: 't1', seq: 1, tool: 'read', command: 'a.ts' }),
+      makeToolCall({ id: 't2', seq: 2, tool: 'read', command: 'b.ts' }),
+      makeToolCall({ id: 't3', seq: 3, tool: 'edit', command: 'c.ts' }),
+      makeToolCall({
+        id: 't4',
+        seq: 4,
+        tool: 'bash',
+        command: 'pnpm test',
+        state: { state: 'notStarted', detail: '暂停恢复磁盘变化重规划' },
+        collection: null,
+      }),
+    ],
+    approvals: [],
+    cleared: false,
+    focusedToolCallId: 't3',
+  });
+
+  assert.equal(focusedProj.folded, true);
+  assert.equal(focusedProj.foldTitle, '用时 2.4s');
+  assert.equal(focusedProj.foldedEntries.length, 1);
+  assert.equal(focusedProj.foldedEntries[0]!.kind, 'group');
+  assert.deepEqual(
+    focusedProj.exposedSteps.map((s) => s.id),
+    ['t3', 't4'],
+    'focused step and drift-replan failed step must stay exposed outside TurnFold',
+  );
+
+  // Single-category group reuses that category icon
+  const singleCatGroup = groupChatToolSteps(
+    focusedProj.foldedEntries[0]!.kind === 'group' ? focusedProj.foldedEntries[0]!.steps : [],
+  );
+  assert.equal(singleCatGroup[0]!.kind, 'group');
+  if (singleCatGroup[0]!.kind === 'group') {
+    assert.equal(singleCatGroup[0]!.icon, 'file');
+    assert.equal(singleCatGroup[0]!.summary, '读取了 2 个文件');
+  }
+});
+
+test('T181: findAutoConfirmQueueIds triggers once for newly seen needsUserConfirm items', () => {
+  const q1 = { id: 'q-1', needsUserConfirm: false } as QueuedRunView;
+  const q2 = { id: 'q-2', needsUserConfirm: true } as QueuedRunView;
+  const q3 = { id: 'q-3', needsUserConfirm: true } as QueuedRunView;
+  assert.deepEqual(findAutoConfirmQueueIds([q1, q2, q3], new Set()), ['q-2', 'q-3']);
+  assert.deepEqual(findAutoConfirmQueueIds([q1, q2, q3], new Set(['q-2'])), ['q-3']);
+  assert.deepEqual(findAutoConfirmQueueIds([q1, q2], new Set(['q-2'])), []);
+});
+
+test('T181: composerPlaceholderState and resolveComposerPrimaryButton cover all 3 placeholder states and send/stop button matrix', () => {
+  assert.deepEqual(composerPlaceholderState(false, false), {
+    placeholder: '说说你想做什么',
+    ariaLabel: '说说你想做什么',
+  });
+  assert.deepEqual(composerPlaceholderState(false, true), {
+    placeholder: '继续这个任务，或说一个新目标',
+    ariaLabel: '继续这个任务，或说一个新目标',
+  });
+  assert.deepEqual(composerPlaceholderState(true, true), {
+    placeholder: '补充说明，或排一个后续请求',
+    ariaLabel: '补充说明，或排一个后续请求',
+  });
+
+  const liveRun = makeRun({ status: { state: 'running' }, stopRequest: null, unsettledProcesses: 0 });
+  const stoppingRun = makeRun({
+    status: { state: 'running' },
+    stopRequest: { requestedAt: 100, reason: '用户停止' },
+    unsettledProcesses: 0,
+  });
+
+  assert.deepEqual(resolveComposerPrimaryButton({ activeRun: liveRun, input: '', sendEnabled: false }), {
+    mode: 'stop',
+    ariaLabel: '停止当前执行',
+    disabled: false,
+  });
+  assert.deepEqual(resolveComposerPrimaryButton({ activeRun: liveRun, input: '   \n ', sendEnabled: false }), {
+    mode: 'stop',
+    ariaLabel: '停止当前执行',
+    disabled: false,
+  });
+  assert.deepEqual(resolveComposerPrimaryButton({ activeRun: liveRun, input: '请加个单测', sendEnabled: true }), {
+    mode: 'send',
+    ariaLabel: '追加指示',
+    disabled: false,
+  });
+  assert.deepEqual(resolveComposerPrimaryButton({ activeRun: stoppingRun, input: '', sendEnabled: false }), {
+    mode: 'send',
+    ariaLabel: '追加指示',
+    disabled: true,
+  });
+  assert.deepEqual(resolveComposerPrimaryButton({ activeRun: undefined, input: '开始', sendEnabled: true }), {
+    mode: 'send',
+    ariaLabel: '发送',
+    disabled: false,
+  });
+  assert.deepEqual(resolveComposerPrimaryButton({ activeRun: undefined, input: '', sendEnabled: false }), {
+    mode: 'send',
+    ariaLabel: '发送',
+    disabled: true,
+  });
+});
+
+test('T181: projectVerificationStrip exposes single-source passed/failed/unverified counts from reportView', () => {
+  const view = {
+    taskId: 'task-1',
+    workspaceId: 'ws-1',
+    workspaceLabel: 'app',
+    workspaceRemoved: false,
+    plan: { version: 1, origin: { kind: 'discovered', turnId: 't1' }, items: [] },
+    selection: [],
+    latest: [],
+    problems: [],
+    acceptances: [],
+    repair: {
+      startedAt: null,
+      limit: { rounds: 3, minutes: 30, modelRequests: 20 },
+      used: { rounds: 0, minutes: 0, modelRequests: 0 },
+      stalled: 0,
+      stop: null,
+      grants: [],
+    },
+    report: {
+      planVersion: 1,
+      conclusion: 'failed',
+      gaps: ['test'],
+      unsaved: [],
+      items: [
+        {
+          itemKey: 'lint',
+          kind: 'lint',
+          necessity: 'required',
+          conclusion: 'passed',
+          basis: 'ok',
+          stale: [],
+          held: null,
+        },
+        {
+          itemKey: 'test',
+          kind: 'test',
+          necessity: 'required',
+          conclusion: 'failed',
+          basis: 'err',
+          stale: [],
+          held: null,
+        },
+        {
+          itemKey: 'req',
+          kind: 'requirement',
+          necessity: 'required',
+          conclusion: 'unverified',
+          basis: 'wait',
+          stale: [],
+          held: null,
+        },
+      ],
+    },
+  } as unknown as VerificationView;
+
+  const strip = projectVerificationStrip(view, 'task-1');
+  assert.equal(strip.shown, true);
+  assert.deepEqual(strip.counts, { passed: 1, failed: 1, unverified: 1 });
+  assert.deepEqual(projectVerificationStrip(null, 'task-1').counts, { passed: 0, failed: 0, unverified: 0 });
+});
+
+test('T181-R1-001: toolRecordFetchKey & shouldFetchToolRecord prevent failure loops and refetch once when outputBytes arrives', () => {
+  const pendingKey = toolRecordFetchKey('tc-1', null);
+  const readyKey = toolRecordFetchKey('tc-1', 128);
+  assert.equal(pendingKey, 'tc-1:pending');
+  assert.equal(readyKey, 'tc-1:128');
+
+  assert.equal(
+    shouldFetchToolRecord({
+      open: false,
+      cleared: false,
+      loading: false,
+      fetchKey: pendingKey,
+      lastAttemptedKey: null,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldFetchToolRecord({ open: true, cleared: true, loading: false, fetchKey: pendingKey, lastAttemptedKey: null }),
+    false,
+  );
+  assert.equal(
+    shouldFetchToolRecord({ open: true, cleared: false, loading: true, fetchKey: pendingKey, lastAttemptedKey: null }),
+    false,
+  );
+  assert.equal(
+    shouldFetchToolRecord({ open: true, cleared: false, loading: false, fetchKey: pendingKey, lastAttemptedKey: null }),
+    true,
+    'first open triggers fetch',
+  );
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: pendingKey,
+      lastAttemptedKey: pendingKey,
+    }),
+    false,
+    'same key after failure or null-output cache must not auto-loop when loading resets',
+  );
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: readyKey,
+      lastAttemptedKey: pendingKey,
+    }),
+    true,
+    'when tool finishes and outputBytes becomes non-null, must refetch once',
+  );
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: readyKey,
+      lastAttemptedKey: readyKey,
+    }),
+    false,
+    'after refetching with readyKey, must stay idle',
+  );
+});
+
+test('T181-R1-007: summarizeToolGroup counts each cleared read step distinctly instead of deduplicating CLEARED text', () => {
+  const proj = projectTurnTools({
+    run: makeRun({ status: { state: 'running' }, endedAt: null }),
+    toolCalls: [
+      makeToolCall({ id: 'tc-c1', seq: 1, tool: 'read', command: 'src/a.ts' }),
+      makeToolCall({ id: 'tc-c2', seq: 2, tool: 'read', command: 'src/b.ts' }),
+      makeToolCall({ id: 'tc-c3', seq: 3, tool: 'read', command: 'src/c.ts' }),
+    ],
+    approvals: [],
+    cleared: true,
+  });
+
+  assert.equal(proj.exposedEntries.length, 1);
+  const entry = proj.exposedEntries[0]!;
+  assert.equal(entry.kind, 'group');
+  if (entry.kind === 'group') {
+    assert.equal(entry.summary, '读取了 3 个文件');
+  }
+});
+
+test('T181-R1-009: projectTurnTools does not merge non-contiguous regular steps across an exempt step when folding', () => {
+  const completedRun = makeRun({ status: { state: 'completed' }, acceptedAt: 1000, endedAt: 4000 });
+  const proj = projectTurnTools({
+    run: completedRun,
+    toolCalls: [
+      makeToolCall({ id: 't1', seq: 1, tool: 'read', command: 'a.ts' }),
+      makeToolCall({ id: 't2', seq: 2, tool: 'read', command: 'b.ts' }),
+      makeToolCall({
+        id: 't3',
+        seq: 3,
+        tool: 'bash',
+        command: 'pnpm test',
+        state: { state: 'exited', exitCode: 1, signal: null },
+      }),
+      makeToolCall({ id: 't4', seq: 4, tool: 'read', command: 'c.ts' }),
+      makeToolCall({ id: 't5', seq: 5, tool: 'read', command: 'd.ts' }),
+    ],
+    approvals: [],
+    cleared: false,
+  });
+
+  assert.equal(proj.folded, true);
+  assert.equal(proj.foldedEntries.length, 2, 'regular segments separated by an exempt step must remain distinct');
+  assert.equal(proj.foldedEntries[0]!.kind, 'group');
+  assert.equal(proj.foldedEntries[1]!.kind, 'group');
+  if (proj.foldedEntries[0]!.kind === 'group' && proj.foldedEntries[1]!.kind === 'group') {
+    assert.deepEqual(
+      proj.foldedEntries[0]!.steps.map((s) => s.id),
+      ['t1', 't2'],
+    );
+    assert.deepEqual(
+      proj.foldedEntries[1]!.steps.map((s) => s.id),
+      ['t4', 't5'],
+    );
+  }
+  assert.deepEqual(
+    proj.exposedSteps.map((s) => s.id),
+    ['t3'],
+  );
+
+  // When all steps in a completed turn are exempt, folded must stay false.
+  const allExemptProj = projectTurnTools({
+    run: completedRun,
+    toolCalls: [
+      makeToolCall({
+        id: 't-only-fail',
+        seq: 1,
+        tool: 'bash',
+        command: 'pnpm test',
+        state: { state: 'exited', exitCode: 1, signal: null },
+      }),
+    ],
+    approvals: [],
+    cleared: false,
+  });
+  assert.equal(allExemptProj.folded, false);
+  assert.equal(allExemptProj.exposedEntries.length, 1);
+});
+
+test('T181-R1-003 & R1-009: shouldRestoreRunBarFocus and formatRunBarCounts enforce focus-return and counter formatting contracts', () => {
+  const insideNode = { id: 'inside' };
+  const triggerNode = { id: 'trigger' };
+  const outsideNode = { id: 'outside' };
+  const pop = { contains: (n: { id: string }) => n === insideNode };
+  const trigger = { contains: (n: { id: string }) => n === triggerNode };
+
+  assert.equal(shouldRestoreRunBarFocus(insideNode, pop, trigger), true);
+  assert.equal(shouldRestoreRunBarFocus(triggerNode, pop, trigger), true);
+  assert.equal(shouldRestoreRunBarFocus(outsideNode, pop, trigger), false);
+  assert.equal(shouldRestoreRunBarFocus(null, pop, trigger), false);
+  assert.equal(shouldRestoreRunBarFocus(triggerNode, null, trigger), true);
+  assert.equal(shouldRestoreRunBarFocus(insideNode, pop, null), true);
+  assert.equal(shouldRestoreRunBarFocus(outsideNode, null, null), false);
+
+  assert.equal(formatRunBarCounts({ occupancy: undefined, queuedCount: 0, pendingFollowupCount: 0 }), '');
+  assert.equal(formatRunBarCounts({ occupancy: undefined, queuedCount: 1, pendingFollowupCount: 0 }), '排队 1');
+  assert.equal(
+    formatRunBarCounts({ occupancy: { active: 1, max: 2 }, queuedCount: 3, pendingFollowupCount: 1 }),
+    '并发 1/2 · 排队 3 · 追问待生效 1',
+  );
+});
+
+test('T181-R1-006: FloatingRunBar, ChatComposer, ChatStreamView, ChatTurnControls, and chat.css uphold UI & token contracts', () => {
+  const runBarSrc = readFileSync(new URL('./FloatingRunBar.tsx', import.meta.url), 'utf8');
+  const composerSrc = readFileSync(new URL('./ChatComposer.tsx', import.meta.url), 'utf8');
+  const streamSrc = readFileSync(new URL('./ChatStreamView.tsx', import.meta.url), 'utf8');
+  const controlsSrc = readFileSync(new URL('./ChatTurnControls.tsx', import.meta.url), 'utf8');
+  const chatCss = readFileSync(new URL('./chat.css', import.meta.url), 'utf8');
+  const tokensCss = readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
+
+  // FloatingRunBar contracts: single row, popover, popoverNav reuse, aria-controls, queue actions, note modifier
+  assert.match(runBarSrc, /du-runbar-row/);
+  assert.match(runBarSrc, /du-runbar-pop/);
+  assert.match(runBarSrc, /findAutoConfirmQueueIds/);
+  assert.match(runBarSrc, /isOutsidePopover/);
+  assert.match(runBarSrc, /handlePopoverKeyDown/);
+  assert.match(runBarSrc, /aria-controls=/);
+  assert.match(runBarSrc, /onConfirm\(item\.id\)/);
+  assert.match(runBarSrc, /onReorder\(item\.id,\s*'up'\)/);
+  assert.match(runBarSrc, /onReorder\(item\.id,\s*'down'\)/);
+  assert.match(runBarSrc, /onCancel\(item\.id\)/);
+  assert.match(runBarSrc, /du-runbar-qi-note/);
+
+  // ChatComposer contracts: no legacy bar/native controls, ActionMenu width/focus/aria-haspopup, instructions aria-pressed, 3-state placeholder & send/stop
+  assert.doesNotMatch(composerSrc, /ComposerWorkspaceBar/);
+  assert.doesNotMatch(composerSrc, /<select\b/);
+  assert.doesNotMatch(composerSrc, /type="checkbox"/);
+  assert.match(composerSrc, /du-composer-ws-menu/);
+  assert.match(composerSrc, /du-chip-readonly/);
+  assert.match(composerSrc, /du-chip-active/);
+  assert.match(composerSrc, /aria-haspopup="menu"/);
+  assert.match(composerSrc, /e\.currentTarget/);
+  assert.match(composerSrc, /useCallback/);
+  assert.match(composerSrc, /aria-pressed=\{instructionsToggle\.enabled\}/);
+  assert.match(composerSrc, /composerPlaceholderState/);
+  assert.match(composerSrc, /resolveComposerPrimaryButton/);
+  assert.match(composerSrc, /du-send du-send-stop/);
+
+  // ChatStreamView contracts: warningText outside collapsible body, no overridden du-out text-err/text-muted, trace .du-link, followup .du-meta-wrap, tool loader guard
+  assert.match(streamSrc, /du-tool-warn/);
+  assert.doesNotMatch(streamSrc, /du-out\s+text-(err|muted)/);
+  assert.match(streamSrc, /className="du-link"/);
+  assert.match(streamSrc, /du-meta\s+du-meta-wrap/);
+  assert.match(streamSrc, /shouldFetchToolRecord/);
+  assert.match(streamSrc, /let cancelled = false/);
+  const warnIdx = streamSrc.indexOf('du-tool-warn');
+  const bodyIdx = streamSrc.indexOf('du-tool-body');
+  assert.ok(
+    warnIdx > 0 && bodyIdx > 0 && warnIdx < bodyIdx,
+    'warningText must render above/outside collapsible .du-tool-body',
+  );
+
+  // ChatTurnControls contracts: ApprovalCard footer wraps on narrow screens
+  assert.match(controlsSrc, /du-perm-f\s+du-perm-f-wrap/);
+
+  // chat.css contracts: every var(--...) used in chat.css must be defined in tokens.css
+  const definedTokens = new Set([...tokensCss.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]!));
+  const usedTokens = [...chatCss.matchAll(/var\((--[a-z0-9-]+)\)/gi)].map((m) => m[1]!);
+  assert.ok(usedTokens.length > 0, 'chat.css should reference design tokens from tokens.css');
+  for (const token of usedTokens) {
+    assert.ok(definedTokens.has(token), `chat.css references undefined token ${token}`);
+  }
+});
+
+test('T181-R2-001 & R2-002: unsettled cleanup resets attempted key/loading without looping settled fetches, and readonly chip hover beats base .du-chip', () => {
+  const keyA = toolRecordFetchKey('tc-1', null);
+  const keyB = toolRecordFetchKey('tc-1', 256);
+
+  // StrictMode Pass 1 cleanup / mid-flight collapse: unsettled request with matching key resets to null so Pass 2 / re-expand refetches.
+  const afterUnsettled = nextAttemptedKeyOnCleanup(keyA, keyA, false);
+  assert.equal(afterUnsettled, null);
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: keyA,
+      lastAttemptedKey: afterUnsettled,
+    }),
+    true,
+    'StrictMode Pass 2 or re-expand after mid-flight cancel must refetch',
+  );
+
+  // Unsettled cleanup for an older fetchKey must not clobber a newer key.
+  assert.equal(nextAttemptedKeyOnCleanup(keyB, keyA, false), keyB);
+  assert.equal(nextAttemptedKeyOnCleanup(null, keyA, false), null);
+
+  // Settled request (success or IPC error): cleanup preserves lastAttemptedKey so re-expanding does not auto-loop.
+  const afterSettled = nextAttemptedKeyOnCleanup(keyA, keyA, true);
+  assert.equal(afterSettled, keyA);
+  assert.equal(
+    shouldFetchToolRecord({
+      open: true,
+      cleared: false,
+      loading: false,
+      fetchKey: keyA,
+      lastAttemptedKey: afterSettled,
+    }),
+    false,
+    'settled request must remain recorded across cleanup to avoid retry loops',
+  );
+  assert.equal(nextAttemptedKeyOnCleanup(keyB, keyA, true), keyB);
+
+  // Source contracts for ChatStreamView loader cleanup & chat.css readonly hover specificity.
+  const streamSrc = readFileSync(new URL('./ChatStreamView.tsx', import.meta.url), 'utf8');
+  const chatCss = readFileSync(new URL('./chat.css', import.meta.url), 'utf8');
+
+  assert.match(streamSrc, /let settled = false/);
+  assert.match(streamSrc, /settled = true/);
+  assert.match(streamSrc, /nextAttemptedKeyOnCleanup\(lastAttemptedKeyRef\.current,\s*fetchKey,\s*settled\)/);
+  assert.match(
+    streamSrc,
+    /return \(\) => \{\s*cancelled = true;\s*loadingRef\.current = false;\s*setLoading\(false\);\s*lastAttemptedKeyRef\.current = nextAttemptedKeyOnCleanup\(/,
+  );
+  assert.match(
+    streamSrc,
+    /if \(step\.cleared\) \{\s*lastAttemptedKeyRef\.current = null;\s*loadingRef\.current = false;\s*setLoading\(false\);\s*return;\s*\}/,
+  );
+
+  assert.match(chatCss, /\.du-chip\.du-chip-readonly:hover:not\(:disabled\)\s*\{/);
 });

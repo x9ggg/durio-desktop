@@ -1,0 +1,83 @@
+/* 对话主流、悬浮 RunBar、Composer 与审批卡的局部修饰样式（票 181 Fix R1）。
+ * 全部自定义属性均引用 tokens.css 已声明变量；未分层修饰类确保不被 styles.css 中未分层 .du-* 静默覆盖。 */
+
+.du-pop.du-composer-ws-menu {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 20;
+  margin-bottom: 6px;
+  width: 260px;
+  max-width: min(260px, calc(100vw - 2rem));
+}
+
+.du-chip.du-chip-readonly {
+  cursor: default;
+}
+
+.du-chip.du-chip-readonly:hover:not(:disabled) {
+  background: transparent;
+  color: var(--fg-body);
+}
+
+.du-chip.du-chip-active {
+  color: var(--fg-primary);
+}
+
+.du-chip.du-chip-active .du-icon {
+  color: var(--ac-brand);
+}
+
+.du-runbar-qi.du-runbar-qi-note {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-muted);
+}
+
+.du-perm-f.du-perm-f-wrap {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.du-meta.du-meta-wrap {
+  flex-wrap: wrap;
+}
+
+.du-tool-warn {
+  margin: 4px 0 4px 24px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--ac-err);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.du-tool-note {
+  padding: var(--space-2) var(--space-3);
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.du-tool-err {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--ac-err);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

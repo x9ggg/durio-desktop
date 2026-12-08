@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type {
+  ApprovalView,
   AttemptRecords,
   AttemptView,
   BaselineView,
@@ -20,6 +21,7 @@ import {
   attemptLabel,
   bindingFacts,
   canSend,
+  classifyToolCategory,
   composerTarget,
   credentialVersionLine,
   describeChangeBatch,
@@ -27,9 +29,12 @@ import {
   describeRun,
   describeToolCall,
   followUpStateMeta,
+  formatDurationMs,
   latestOnly,
+  parseToolOutputLines,
   prettyBody,
   isolationLine,
+  projectChatToolStep,
   queueItemStatusLine,
   readinessLine,
   recordsText,
@@ -39,6 +44,7 @@ import {
   stopAnswerLine,
   stopView,
   submission,
+  summarizeToolTarget,
   toolRecordsText,
   traceFor,
   traceState,
@@ -1062,4 +1068,197 @@ test('票 148: runRow hides Workspace badge in single-root active view and shows
     'removed Workspace badge must remain visible even when only one active Workspace remains',
   );
   assert.deepEqual(runRow(removedRun, undefined, true, true).workspaceBadge, { label: 'repo-gone', removed: true });
+});
+
+test('T181: classifyToolCategory maps known tools to registered icons and verbs and falls back safely', () => {
+  assert.equal(classifyToolCategory('read').icon, 'file');
+  assert.equal(classifyToolCategory('read').verb, '读取');
+  assert.equal(classifyToolCategory('read').deduplicateTarget, true);
+  assert.equal(classifyToolCategory('read').formatGroupCount(3), '读取了 3 个文件');
+
+  assert.equal(classifyToolCategory('write').icon, 'file');
+  assert.equal(classifyToolCategory('write').verb, '写入');
+  assert.equal(classifyToolCategory('write').deduplicateTarget, true);
+
+  assert.equal(classifyToolCategory('edit').icon, 'pencil');
+  assert.equal(classifyToolCategory('edit').verb, '编辑');
+  assert.equal(classifyToolCategory('edit').deduplicateTarget, true);
+
+  assert.equal(classifyToolCategory('bash').icon, 'terminal');
+  assert.equal(classifyToolCategory('bash').verb, '运行');
+  assert.equal(classifyToolCategory('bash').deduplicateTarget, false);
+  assert.equal(classifyToolCategory('bash').formatGroupCount(2), '运行了 2 条命令');
+
+  assert.equal(classifyToolCategory('dev_server').icon, 'activity');
+  assert.equal(classifyToolCategory('dev_server').verb, '后台服务');
+  assert.equal(classifyToolCategory('dev_server').formatGroupCount(1), '启动了 1 项后台服务');
+
+  assert.equal(classifyToolCategory('custom_mcp').category, 'other');
+  assert.equal(classifyToolCategory('custom_mcp').icon, 'terminal');
+  assert.equal(classifyToolCategory('custom_mcp').verb, '调用');
+  assert.equal(classifyToolCategory('custom_mcp').formatGroupCount(4), '调用了 4 次工具');
+});
+
+test('T181: summarizeToolTarget, formatDurationMs, and parseToolOutputLines project clean stream data', () => {
+  assert.equal(summarizeToolTarget('\n  pnpm   test   --watch \nsecond line'), 'pnpm test --watch');
+  assert.equal(summarizeToolTarget('a'.repeat(130), 20), `${'a'.repeat(19)}…`);
+  assert.equal(summarizeToolTarget('   '), '');
+
+  assert.equal(formatDurationMs(null), null);
+  assert.equal(formatDurationMs(-5), null);
+  assert.equal(formatDurationMs(450), '<1s');
+  assert.equal(formatDurationMs(1400), '1.4s');
+  assert.equal(formatDurationMs(60_000), '1m');
+  assert.equal(formatDurationMs(72_000), '1m 12s');
+
+  const plain = parseToolOutputLines('hello\nworld');
+  assert.equal(plain.isDiff, false);
+  assert.deepEqual(plain.lines, []);
+
+  const diff = parseToolOutputLines('--- a/f.ts\n+++ b/f.ts\n@@ -1,2 +1,2 @@\n-old\n+new\n ctx');
+  assert.equal(diff.isDiff, true);
+  assert.deepEqual(
+    diff.lines.map((l) => [l.kind, l.prefix, l.text]),
+    [
+      ['plain', '', '--- a/f.ts'],
+      ['plain', '', '+++ b/f.ts'],
+      ['plain', '', '@@ -1,2 +1,2 @@'],
+      ['del', '-', 'old'],
+      ['add', '+', 'new'],
+      ['context', ' ', 'ctx'],
+    ],
+  );
+});
+
+test('T181: projectChatToolStep computes state, exemptFromFold, drift warning, restart note, and cleared target', () => {
+  const baseTool = (over: Partial<ToolCallView> = {}): ToolCallView => ({
+    id: 'tc-1',
+    seq: 1,
+    tool: 'read',
+    command: 'src/App.tsx',
+    workspaceRoot: '/ws',
+    executor: 'seatbelt',
+    supervisorPid: 42,
+    processLeader: 42,
+    grant: { readWrite: ['/ws'], readOnly: [], denied: [], home: '/home', machServices: [], listen: [] },
+    access: [],
+    providerCallId: 'p1',
+    modelCallId: 'm1',
+    proposedBy: 'mr-1',
+    resultRequestId: 'mr-2',
+    requestedAt: 1000,
+    endedAt: 2400,
+    outputBytes: 120,
+    state: { state: 'exited', exitCode: 0, signal: null },
+    stopRequested: false,
+    hostStop: null,
+    collection: { state: 'collected', forced: false },
+    userRelease: undefined,
+    gitEffects: undefined,
+    ...over,
+  });
+
+  const okStep = projectChatToolStep(baseTool(), { approvals: [], cleared: false, focused: false });
+  assert.equal(okStep.state, 'ok');
+  assert.equal(okStep.statusMeta, null);
+  assert.equal(okStep.durationText, '1.4s');
+  assert.equal(okStep.exemptFromFold, false);
+  assert.equal(okStep.target, 'src/App.tsx');
+
+  const runningStep = projectChatToolStep(
+    baseTool({ id: 'tc-run', state: { state: 'running' }, endedAt: null, collection: null }),
+    { approvals: [], cleared: false, focused: false },
+  );
+  assert.equal(runningStep.state, 'running');
+  assert.equal(runningStep.exemptFromFold, true);
+  assert.equal(runningStep.durationText, null);
+
+  const failedExit = projectChatToolStep(
+    baseTool({
+      id: 'tc-fail',
+      tool: 'bash',
+      command: 'pnpm test',
+      state: { state: 'exited', exitCode: 1, signal: null },
+    }),
+    { approvals: [], cleared: false, focused: false },
+  );
+  assert.equal(failedExit.state, 'failed');
+  assert.equal(failedExit.statusMeta, 'exit 1');
+  assert.equal(failedExit.exemptFromFold, true);
+
+  const driftNotStarted = projectChatToolStep(
+    baseTool({
+      id: 'tc-drift',
+      state: { state: 'notStarted', detail: '暂停期间磁盘文件已变化，需要重规划' },
+      collection: null,
+    }),
+    { approvals: [], cleared: false, focused: false },
+  );
+  assert.equal(driftNotStarted.state, 'failed');
+  assert.equal(driftNotStarted.statusMeta, '未执行');
+  assert.equal(driftNotStarted.warningText, '暂停期间磁盘文件已变化，需要重规划');
+  assert.equal(driftNotStarted.exemptFromFold, true);
+
+  const focusedOk = projectChatToolStep(baseTool(), { approvals: [], cleared: false, focused: true });
+  assert.equal(focusedOk.exemptFromFold, true);
+
+  const clearedStep = projectChatToolStep(baseTool(), { approvals: [], cleared: true, focused: false });
+  assert.equal(clearedStep.target, '内容已清理');
+  assert.equal(clearedStep.cleared, true);
+
+  const signaledStep = projectChatToolStep(
+    baseTool({ id: 'tc-sig', state: { state: 'exited', exitCode: 137, signal: 9 } }),
+    { approvals: [], cleared: false, focused: false },
+  );
+  assert.equal(signaledStep.state, 'failed');
+  assert.equal(signaledStep.statusMeta, '信号 9');
+  assert.equal(signaledStep.exemptFromFold, true);
+
+  const pendingCollectionStep = projectChatToolStep(
+    baseTool({
+      id: 'tc-pend',
+      collection: { state: 'pending', detail: '子进程尚未退出', running: [123] },
+    }),
+    { approvals: [], cleared: false, focused: false },
+  );
+  assert.equal(pendingCollectionStep.state, 'failed');
+  assert.equal(pendingCollectionStep.statusMeta, '进程未收束');
+  assert.equal(pendingCollectionStep.warningText, '子进程尚未退出');
+
+  const unknownStep = projectChatToolStep(
+    baseTool({ id: 'tc-unk', state: { state: 'unknown', detail: '宿主重启时失联' }, collection: null }),
+    { approvals: [], cleared: false, focused: false },
+  );
+  assert.equal(unknownStep.state, 'failed');
+  assert.equal(unknownStep.statusMeta, '结果未知');
+  assert.equal(unknownStep.warningText, '宿主重启时失联');
+
+  const approvedNew = { id: 'appr-new', state: { state: 'approved' } } as unknown as ApprovalView;
+  const approvedExisting = { id: 'appr-old', state: { state: 'approved' } } as unknown as ApprovalView;
+  const widenedRunningStep = projectChatToolStep(
+    baseTool({
+      id: 'tc-widened',
+      state: { state: 'running' },
+      endedAt: null,
+      collection: null,
+      access: [{ path: '/other', action: 'read', source: { kind: 'approval', approvalId: 'appr-old' } }],
+    }),
+    { approvals: [approvedExisting, approvedNew], cleared: false, focused: false },
+  );
+  assert.equal(widenedRunningStep.state, 'running');
+  assert.match(widenedRunningStep.warningText ?? '', /授权在此命令启动后扩大.*待重启生效/);
+  assert.equal(widenedRunningStep.exemptFromFold, true);
+
+  const nonWidenedRunningStep = projectChatToolStep(
+    baseTool({
+      id: 'tc-not-widened',
+      state: { state: 'running' },
+      endedAt: null,
+      collection: null,
+      access: [{ path: '/other', action: 'read', source: { kind: 'approval', approvalId: 'appr-old' } }],
+    }),
+    { approvals: [approvedExisting], cleared: false, focused: false },
+  );
+  assert.equal(nonWidenedRunningStep.warningText, null);
+  assert.equal(nonWidenedRunningStep.exemptFromFold, true);
 });

@@ -20,11 +20,11 @@ import {
   pauseLine,
   type ControlButton,
 } from '../pauseView.ts';
-import { Facts } from '../RunsPanel.tsx';
 import { followClearableContent, type ClearableContentState } from '../runsPanelView.ts';
 import { DOT, stopAnswerLine } from '../runView.ts';
 import { summarizeTaskStopReport, taskStopKindLabel } from '../taskStopView.ts';
-import { Button } from '../ui/index.ts';
+import { Button, Notice, Tag } from '../ui/index.ts';
+import './chat.css';
 
 export function ErrorLine({ error }: { error?: string }) {
   return error ? <p className="mt-2 text-xs text-err">{error}</p> : null;
@@ -312,37 +312,7 @@ function sendAnswer(approvalId: string, kind: 'approve' | 'deny', save: boolean)
   );
 }
 
-function SaveAsRule(props: { shown: boolean; save: boolean; onSave: (save: boolean) => void }) {
-  if (!props.shown) return null;
-  return (
-    <label className="flex items-center gap-1.5 text-xs text-muted">
-      <input type="checkbox" checked={props.save} onChange={(e) => props.onSave(e.target.checked)} />
-      同时保存为 Workspace 规则（之后的 Run 按实际资源重验后复用）
-    </label>
-  );
-}
-
-function ApprovalActions(props: {
-  open: boolean;
-  savable: boolean;
-  onAnswer: (kind: 'approve' | 'deny', save: boolean) => void;
-}) {
-  const [save, setSave] = useState(false);
-  if (!props.open) return null;
-  return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-      <Button size="sm" variant="primary" onClick={() => props.onAnswer('approve', save)}>
-        批准
-      </Button>
-      <Button size="sm" onClick={() => props.onAnswer('deny', save)}>
-        拒绝
-      </Button>
-      <SaveAsRule shown={props.savable} save={save} onSave={setSave} />
-    </div>
-  );
-}
-
-/** 一次越界审批（票 57）：实际资源、用途、Run、期限与规则版本；支持内联批准/拒绝/保存为规则与撤销。 */
+/** 一次越界审批（票 57 / 票 181）：待确认对齐 .du-perm；已结束/失效转为不可操作 .du-notice。 */
 export function ApprovalCard({
   approval,
   tools,
@@ -360,26 +330,75 @@ export function ApprovalCard({
       .then(revokeLine, (e: unknown) => ({ tone: 'err' as const, text: String(e) }))
       .then(setReply);
 
+  const commandFact = shown.facts.find(([k]) => k === '命令')?.[1];
+  const detailFacts = shown.facts.filter(([k]) => k !== '命令');
+  const revocable = canRevoke(approval, run.status);
+
+  if (!shown.open) {
+    const noticeTone = shown.tone === 'err' ? 'err' : shown.tone === 'ok' ? 'ok' : 'info';
+    return (
+      <Notice
+        tone={noticeTone}
+        aria-label={`越界审批：${shown.label}`}
+        title={shown.label}
+        actions={
+          revocable ? (
+            <Button size="sm" variant="danger" onClick={revoke}>
+              撤销批准（依赖它的在途命令会被停止）
+            </Button>
+          ) : undefined
+        }
+      >
+        {shown.resources.length > 0 && <p className="font-mono text-[11px] break-all">{shown.resources.join('；')}</p>}
+        <p className="mt-0.5 text-muted">{shown.purpose}</p>
+        {reply.text && <p className={`mt-1 ${TEXT[reply.tone]}`}>{reply.text}</p>}
+      </Notice>
+    );
+  }
+
   return (
-    <section
-      data-approval-open={shown.open}
-      aria-label={`越界审批：${shown.label}`}
-      className="rounded-lg border border-line bg-raised p-3 text-xs"
-    >
-      <p className="flex items-center gap-2 font-medium text-primary">
-        <span className={shown.open ? 'du-ring-dot' : `size-2 rounded-full ${DOT[shown.tone]}`} />
-        {shown.label}
-      </p>
-      <PathList title="需要批准的资源（实际路径）" lines={shown.resources} />
-      <p className="mt-2 text-body">{shown.purpose}</p>
-      <Facts facts={shown.facts} />
-      <ApprovalActions open={shown.open} savable={shown.savable} onAnswer={answer} />
-      {canRevoke(approval, run.status) ? (
-        <Button size="sm" variant="danger" className="mt-2" onClick={revoke}>
-          撤销批准（依赖它的在途命令会被停止）
+    <section data-approval-open={shown.open} aria-label={`越界审批：${shown.label}`} className="du-perm">
+      <div className="du-perm-h">
+        <Tag tone="outline">{shown.savable ? '越界访问' : '保留为后台作业'}</Tag>
+        <span className="du-perm-who">在等你确认</span>
+      </div>
+      <div className="du-perm-b">
+        <div className="du-perm-t">{shown.label}</div>
+        {commandFact && <pre className="du-perm-cmd">{commandFact}</pre>}
+        <p className="du-perm-r">{shown.purpose}</p>
+        {shown.resources.length > 0 && (
+          <div className="du-perm-d">
+            <b>需要批准的资源（实际路径）</b>
+            <ul className="mt-0.5 font-mono text-[11px] break-all">
+              {shown.resources.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="du-perm-d">
+          {detailFacts.map(([k, v]) => (
+            <div key={k}>
+              <b>{k}：</b>
+              <span>{v}</span>
+            </div>
+          ))}
+        </div>
+        {reply.text && <p className={`mt-1 text-xs ${TEXT[reply.tone]}`}>{reply.text}</p>}
+      </div>
+      <div className="du-perm-f du-perm-f-wrap">
+        <Button size="sm" variant="ghost" onClick={() => answer('deny', false)}>
+          拒绝
         </Button>
-      ) : null}
-      <p className={`mt-1 empty:hidden ${TEXT[reply.tone]}`}>{reply.text}</p>
+        {shown.savable && (
+          <Button size="sm" onClick={() => answer('approve', true)}>
+            允许并保存本工作目录规则
+          </Button>
+        )}
+        <Button size="sm" variant="primary" onClick={() => answer('approve', false)}>
+          允许一次
+        </Button>
+      </div>
     </section>
   );
 }
