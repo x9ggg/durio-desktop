@@ -1,12 +1,14 @@
-// 工作台右侧可折叠 4 Tab 面板（票 168）：
+// 工作台右侧可折叠 4 Tab 面板（票 168／184）：
 // 严格承接 4 个真实 Tab（改动 / 验证 / 过程 / 用量），语义 role="tablist"/"tab"/"tabpanel"，
 // 标准 320px / 详情与 Diff 自动或手动加宽至 440px，顶栏关闭按钮，零占位 Tab。
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { RunSummary } from '@durio/protocol';
 import type { RunHost } from '../runs/index.ts';
 import { RIGHT_PANEL_TABS, type RightPanelTab } from '../shell/index.ts';
 import { IconButton, Segmented } from '../ui/index.ts';
+import { BatchPinContext } from './batchPinContext.ts';
 import { ProcessTab } from './ProcessTab.tsx';
+import './rightPanel.css';
 import { resolveRightPanelWidth, type RightPanelWidthState } from './rightPanelModel.ts';
 import { UsageTab } from './UsageTab.tsx';
 
@@ -36,6 +38,13 @@ export function RightPanel({
   verificationSlot,
 }: RightPanelProps) {
   const width = resolveRightPanelWidth(widthState);
+  const pinnedBatches = useMemo<Readonly<Record<string, boolean>>>(() => {
+    const map: Record<string, boolean> = {};
+    for (const batch of runHost.activeDetail?.changeBatches ?? []) {
+      map[batch.id] = batch.pinned;
+    }
+    return map;
+  }, [runHost.activeDetail?.changeBatches]);
 
   return (
     <div className="du-rpanel" data-right-panel-width={width.widthPx}>
@@ -61,7 +70,7 @@ export function RightPanel({
 
       <div className="du-rpanel-b">
         <div role="tabpanel" aria-label="改动" hidden={activeTab !== 'changes'}>
-          {reviewSlot}
+          <BatchPinContext.Provider value={pinnedBatches}>{reviewSlot}</BatchPinContext.Provider>
         </div>
         <div role="tabpanel" aria-label="验证" hidden={activeTab !== 'verification'}>
           {verificationSlot}

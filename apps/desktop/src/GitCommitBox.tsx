@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { afterCommit, gitCommitView, type CommitInput } from './gitCommitView.ts';
 import type { GitPanelControls } from './GitPanelControls.tsx';
 import { LITERAL } from './literalInput.ts';
-
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+import { Button, SelectChip, Tag } from './ui/index.ts';
 
 export function GitCommitBox(
   props: Omit<CommitInput, 'message' | 'working'> & {
@@ -26,25 +25,48 @@ export function GitCommitBox(
     target?.focus();
   }, [focusSeq, view.hidden]);
 
+  const upstream =
+    props.git.status?.state === 'ready' && props.git.workspaceId === props.workspaceId
+      ? props.git.status.repository.upstream
+      : null;
+
   return (
     <section
       ref={sectionRef}
       tabIndex={-1}
       hidden={view.hidden}
       aria-label="提交已暂存改动"
-      className="mt-3 flex flex-col gap-2 rounded-md text-xs outline-none focus:ring-2 focus:ring-brand/40"
+      className="du-rpanel-card du-commit text-xs outline-none focus:ring-2 focus:ring-brand/40"
     >
-      <h3 className="font-medium break-all text-primary">提交 · {view.scopeLabel}</h3>
-      <p className="text-muted">将提交的文件</p>
-      <CommitFiles files={view.files} />
+      <div className="du-commit-h">
+        <SelectChip
+          icon="branch"
+          value={view.branch ?? view.scopeLabel}
+          disabled
+          aria-label={`当前分支 ${view.branch ?? view.scopeLabel ?? ''}`}
+        />
+        {upstream && (
+          <span className="du-commit-ab">
+            ↑{upstream.ahead} ↓{upstream.behind}
+          </span>
+        )}
+      </div>
+      {view.files.length > 0 && (
+        <div className="flex flex-col gap-1 min-w-0">
+          <p className="text-muted">将提交的文件（{view.files.length}）</p>
+          <CommitFiles files={view.files} />
+        </div>
+      )}
       <p className="text-muted">{view.note}</p>
       <p role="status" className="text-active empty:hidden">
         {view.pending}
       </p>
-      <p hidden={view.noUnsaved} className="text-muted">
-        未保存的缓冲
-      </p>
-      <CommitFiles files={view.unsaved} />
+      {!view.noUnsaved && (
+        <div className="flex flex-col gap-1 min-w-0">
+          <p className="text-muted">未保存的缓冲</p>
+          <CommitFiles files={view.unsaved} />
+        </div>
+      )}
       <label htmlFor="git-commit-message" className="text-muted">
         提交信息（必填）
       </label>
@@ -53,33 +75,38 @@ export function GitCommitBox(
         id="git-commit-message"
         {...LITERAL}
         required
-        rows={4}
+        rows={3}
+        placeholder="输入提交信息…"
         value={view.message}
         disabled={props.panel.state.working}
         onChange={(event) => setMessage(event.target.value)}
-        className="rounded-md border border-line bg-base p-2 text-sm text-primary"
+        className="du-commit-msg"
       />
       <p role="status" className="text-muted empty:hidden">
         {view.reason}
       </p>
-      <button
-        type="button"
-        className={`${BUTTON} self-start`}
-        disabled={view.disabled}
-        onClick={() => void afterCommit(props.panel.control.request(view.action), setMessage)}
-      >
-        提交已暂存改动
-      </button>
+      <div className="du-commit-f flex items-center justify-between gap-2">
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={view.disabled}
+          onClick={() => void afterCommit(props.panel.control.request(view.action), setMessage)}
+        >
+          提交已暂存改动
+        </Button>
+      </div>
     </section>
   );
 }
 
 function CommitFiles({ files }: { files: string[] }) {
   return (
-    <ul className="list-inside list-disc break-all text-body">
+    <div className="flex flex-wrap gap-1 min-w-0">
       {files.map((file) => (
-        <li key={file}>{file}</li>
+        <Tag key={file} tone="outline" className="max-w-full truncate font-mono">
+          {file}
+        </Tag>
       ))}
-    </ul>
+    </div>
   );
 }

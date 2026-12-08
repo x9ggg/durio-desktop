@@ -25,10 +25,12 @@ import {
   resultRate,
   REPORT_NOTE,
   reportView,
+  splitVerificationItems,
   submitAdjust,
   submitDecision,
   VERIFICATION_NOTE,
   verificationProblems,
+  verifyReportSummary,
   type ReportRow as ReportRowT,
 } from './verificationView.ts';
 
@@ -886,4 +888,41 @@ test('票 148: cross-workspace VerificationView surfaces workspace labels, sibli
   });
   assert.equal(projectRate.heading, 'Task 结果率：1 / 1（100%）');
   assert.match(projectRate.scope, /^对象：当前项目（跨工作目录）的 1 个 Task/);
+});
+
+test('T184: verifyReportSummary counts directly from single-source report.items and splitVerificationItems separates checks from requirements', () => {
+  const noRun = verifyReportSummary(null);
+  assert.deepEqual(noRun, {
+    passed: 0,
+    failed: 0,
+    unverified: 0,
+    hasPlan: false,
+    planVersion: null,
+    verdictLabel: '还没有 Run',
+    verdictTone: 'muted',
+  });
+
+  const noReport = verifyReportSummary(view({ report: null }));
+  assert.equal(noReport.hasPlan, true);
+  assert.equal(noReport.planVersion, 2);
+  assert.equal(noReport.verdictTone, 'muted');
+
+  const mixed = verifyReportSummary(view({ report: stale }));
+  assert.equal(mixed.passed, 0);
+  assert.equal(mixed.failed, 1);
+  assert.equal(mixed.unverified, 2);
+  assert.equal(mixed.hasPlan, true);
+  assert.equal(mixed.planVersion, 2);
+  assert.equal(mixed.verdictTone, 'active');
+
+  const allPassed = verifyReportSummary(view({ report: report() }));
+  assert.equal(allPassed.passed, 2);
+  assert.equal(allPassed.failed, 0);
+  assert.equal(allPassed.unverified, 0);
+  assert.equal(allPassed.verdictTone, 'ok');
+
+  const split = splitVerificationItems(itemRows(view({ report: stale })));
+  assert.equal(split.requirements.length, 1);
+  assert.equal(split.requirements[0]?.key, 'requirement');
+  assert.equal(split.checks.length, 3);
 });

@@ -15,6 +15,7 @@ import {
   INITIAL_RIGHT_PANEL_WIDTH,
   RIGHT_PANEL_WIDTH_STANDARD,
   RIGHT_PANEL_WIDTH_WIDE,
+  filterBranchRows,
   isRightPanelWide,
   prepareTraceJump,
   projectProcessTab,
@@ -550,4 +551,70 @@ test('rightPanelModel inspects tool.gitEffects and attemptCost structurally with
   assert.match(usage.requests[0]?.costVersionLines[0] ?? '', /^价格规则 v1（/);
   assert.equal(usage.requests[0]?.costVersionLines[1], '此后价格已修订为 v2，未重估');
   assert.deepEqual(usage.requests[1]?.costVersionLines, []);
+});
+
+test('T184: projectProcessTab projects StepList metadata (stepKind, verb, target, stepState, durationText) and filterBranchRows filters case-insensitively', () => {
+  const detail = makeDetail({
+    toolCalls: [
+      makeToolCall({ id: 'tc-read', seq: 1, tool: 'read', command: 'src/index.ts', requestedAt: 1000, endedAt: 1200 }),
+      makeToolCall({ id: 'tc-write', seq: 2, tool: 'write', command: 'src/out.ts', requestedAt: 1000, endedAt: 2500 }),
+      makeToolCall({
+        id: 'tc-edit',
+        seq: 3,
+        tool: 'edit',
+        command: 'src/app.ts',
+        requestedAt: 1000,
+        endedAt: null,
+        state: { state: 'running' },
+      }),
+      makeToolCall({
+        id: 'tc-bash',
+        seq: 4,
+        tool: 'bash',
+        command: 'pnpm test',
+        requestedAt: 1000,
+        endedAt: 3000,
+        state: { state: 'exited', exitCode: 1, signal: null },
+      }),
+      makeToolCall({ id: 'tc-srv', seq: 5, tool: 'dev_server', command: 'pnpm dev', requestedAt: 1000, endedAt: 1500 }),
+      makeToolCall({
+        id: 'tc-other',
+        seq: 6,
+        tool: 'custom_mcp',
+        command: 'fetch docs',
+        requestedAt: 1000,
+        endedAt: 1500,
+      }),
+    ],
+  });
+  const proc = projectProcessTab({ detail, loading: false });
+  assert.deepEqual(
+    proc.toolSteps.map((s) => [s.stepKind, s.verb, s.stepState, s.durationText]),
+    [
+      ['read', '读取', 'done', '<1s'],
+      ['write', '写入', 'done', '1.5s'],
+      ['edit', '编辑', 'running', null],
+      ['bash', '运行', 'failed', '2.0s'],
+      ['tool', '后台服务', 'done', '<1s'],
+      ['tool', '调用', 'done', '<1s'],
+    ],
+  );
+  assert.equal(proc.toolSteps[0]?.target, 'src/index.ts');
+
+  const rows = [
+    { branch: { name: 'main' } },
+    { branch: { name: 'feat/Right-Panel' } },
+    { branch: { name: 'origin/main' } },
+  ];
+  assert.equal(filterBranchRows(rows, '').length, 3);
+  assert.equal(filterBranchRows(rows, '   ').length, 3);
+  assert.deepEqual(
+    filterBranchRows(rows, 'MAIN').map((r) => r.branch.name),
+    ['main', 'origin/main'],
+  );
+  assert.deepEqual(
+    filterBranchRows(rows, 'right-panel').map((r) => r.branch.name),
+    ['feat/Right-Panel'],
+  );
+  assert.deepEqual(filterBranchRows(rows, 'nonexistent'), []);
 });

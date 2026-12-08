@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { AttemptView, ModelRequestView, PriceBook, PriceRule, ReportedUsage } from '@durio/protocol';
 import type { CostScope } from './costView.ts';
-import { readTaskUsage, requestUsage, taskUsage } from './usageView.ts';
+import { readTaskUsage, requestUsage, taskUsage, usageSummaryToStatItems } from './usageView.ts';
 
 const reported = (over: Partial<ReportedUsage>): ReportedUsage => ({
   raw: '{}',
@@ -234,4 +234,62 @@ test('票 130: a task some of whose runs were erased reads its totals as incompl
   const summary = await readTaskUsage('t1', call, NO_BOOK);
   assert.equal(summary.history, '历史不完整：这个 Task 有 Run 已彻底清除（2 次），合计不含它们');
   assert.equal(row(summary, '合计'), '3', 'what remains is still summed');
+});
+
+test('T184: usageSummaryToStatItems projects StatList items while strictly preserving missing != 0', () => {
+  const missingSummary = requestUsage(
+    request([attempt({ state: 'upstreamUnreachable', httpStatus: null, sentAt: null })]),
+    SCOPE,
+    NO_BOOK,
+  );
+  const missingItems = usageSummaryToStatItems(missingSummary);
+  const statRows = missingItems.filter((item) => item.kind !== 'sep');
+  for (const item of statRows) {
+    assert.notEqual(item.value, '0', `missing metric ${item.label} must never be coerced to 0`);
+  }
+  assert.ok(
+    missingItems.some((item) => item.kind === 'sep'),
+    'must insert separator between counts and coverage/cost',
+  );
+  assert.ok(statRows.some((item) => item.label === '已知输入 tokens' && item.value === '未知'));
+  assert.ok(statRows.some((item) => item.label === '用量覆盖与缺失' && String(item.value).includes('服务商未返回')));
+
+  const noRecordSummary = taskUsage([run([])], NO_BOOK);
+  const noRecordItems = usageSummaryToStatItems(noRecordSummary);
+  assert.ok(noRecordItems.some((item) => item.kind !== 'sep' && item.label === '已知合计' && item.value === '无记录'));
+
+  const partialSummary = taskUsage(
+    [
+      run([request([attempt({ id: 'a1', usage: { finalReport: full(5, 1), snapshot: null, late: full(9, 9) } })], 1)]),
+      run([request([attempt({ id: 'b1', state: 'upstreamUnreachable', httpStatus: null, sentAt: null })], 1)]),
+    ],
+    { rules: [usdRule()], rates: [] },
+    [{ workspaceId: 'w1', taskIds: ['t1'], from: 1, to: 2, erasedAt: 3 }],
+  );
+  const partialItems = usageSummaryToStatItems(partialSummary, ['价格规则 v1（2026-01-01）']);
+  const partialStats = partialItems.filter((item) => item.kind !== 'sep');
+  assert.ok(partialStats.some((item) => item.label === '已知输入 tokens' && String(item.value).includes('已知小计 5')));
+  assert.ok(partialStats.some((item) => item.label === '迟到报告' && String(item.value).includes('迟到报告')));
+  assert.ok(
+    partialStats.some((item) => item.label === '参考费用' && item.hint === '价格规则 v1（2026-01-01）'),
+    'must attach extra cost version lines as hint',
+  );
+  assert.ok(partialStats.some((item) => item.label === '历史缺口' && String(item.value).includes('历史不完整')));
+  assert.ok(
+    partialStats.some((item) => item.label === '其中缓存'),
+    'unmapped labels pass through unchanged',
+  );
+
+  const multiCostItems = usageSummaryToStatItems({ ...partialSummary, cost: ['USD 0.01', 'CNY 0.07'] }, [
+    '价格规则 v1',
+  ]).filter((item) => item.kind !== 'sep');
+  const cost1 = multiCostItems.find((item) => item.id === 'cost-0');
+  const cost2 = multiCostItems.find((item) => item.id === 'cost-1');
+  assert.equal(cost1?.label, '参考费用');
+  assert.equal(cost1?.hint, '价格规则 v1');
+  assert.equal(cost2?.label, '参考费用 (2)');
+  assert.equal(cost2?.hint, undefined);
+
+  const emptyHintCost = usageSummaryToStatItems(partialSummary, []).find((item) => item.id === 'cost-0');
+  assert.equal(emptyHintCost && emptyHintCost.kind !== 'sep' ? emptyHintCost.hint : 'bad', undefined);
 });

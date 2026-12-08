@@ -5,12 +5,17 @@ import type { SessionBatch } from './gitChangesView.ts';
 import {
   acceptNotice,
   batchCard,
+  changeRowIcon,
+  compactBatchHeader,
+  compactFileTags,
   diffPane,
   emptyLine,
   isMultiWorkspaceReview,
   noticeAfterDraftChange,
   PREFILLED,
+  projectCheckpointTimeline,
   REVIEW_NOTE,
+  splitFilePath,
   versionText,
   workspaceLabelFromPath,
 } from './reviewView.ts';
@@ -441,4 +446,124 @@ test('票 147: multi-workspace batches attribute source Workspace on batch and f
   });
   assert.equal(q3Card.restoreDisabledReason, q3Reason);
   assert.ok(q3Card.facts.some(([k, v]) => k === '只读审阅' && v === q3Reason));
+});
+
+test('T184: splitFilePath and changeRowIcon project compact single-line file rows', () => {
+  assert.deepEqual(splitFilePath('src/rightPanel/RightPanel.tsx'), {
+    dir: 'src/rightPanel/',
+    name: 'RightPanel.tsx',
+  });
+  assert.deepEqual(splitFilePath('README.md'), { dir: '', name: 'README.md' });
+  assert.deepEqual(splitFilePath('/root.ts'), { dir: '/', name: 'root.ts' });
+
+  assert.equal(changeRowIcon({ kind: 'created' }), 'file');
+  assert.equal(changeRowIcon({ kind: 'deleted' }), 'trash');
+  assert.equal(changeRowIcon({ kind: 'modified' }), 'pencil');
+  assert.equal(changeRowIcon({ kind: 'renamed', from: 'old.ts' }), 'pencil');
+  assert.equal(changeRowIcon({ kind: 'unconfirmed', reason: { kind: 'secretContent' } }), 'pencil');
+});
+
+test('T184: compactBatchHeader and compactFileTags omit raw ids while preserving review and source badges', () => {
+  const b = batch({ seq: 3, turnSeq: 2, workspaceLabel: 'demo' });
+  const single = compactBatchHeader(b, false);
+  assert.equal(single.title, '第 3 批 · 第 2 轮');
+  assert.equal(single.workspaceLabel, undefined);
+  assert.equal(single.workspaceRemoved, false);
+  assert.match(single.countLabel, /1 项改动/);
+
+  const multi = compactBatchHeader(
+    batch({ seq: 4, turnSeq: undefined, workspaceLabel: 'api', workspaceRemoved: true }),
+    false,
+  );
+  assert.equal(multi.title, '第 4 批');
+  assert.equal(multi.workspaceLabel, 'api');
+  assert.equal(multi.workspaceRemoved, true);
+
+  const fallbackWs = compactBatchHeader(
+    batch({ seq: 5, workspaceId: 'ws-fallback', workspaceLabel: '', rootPath: '' }),
+    true,
+  );
+  assert.equal(fallbackWs.workspaceLabel, 'ws-fallback');
+
+  const pendingFile = b.files[0]!;
+  assert.deepEqual(compactFileTags(pendingFile), [{ label: '待审阅', tone: 'brand' }]);
+
+  const supersededFile = {
+    ...pendingFile,
+    change: { kind: 'deleted' as const },
+    sources: [
+      'includesYourEdits' as const,
+      'attributionUncertain' as const,
+      'outsideAgentReach' as const,
+      'restored' as const,
+    ],
+    review: { state: 'pending' as const, superseded: acceptance(V1) },
+  };
+  assert.deepEqual(
+    compactFileTags(supersededFile).map((t) => t.label),
+    ['待审阅 · 已变更', '已移除', '含你的修改', '归属不确定', '范围外', '已恢复'],
+  );
+
+  const acceptedFile = {
+    ...pendingFile,
+    review: {
+      state: 'accepted' as const,
+      acceptance: acceptance(V2),
+    },
+  };
+  assert.deepEqual(compactFileTags(acceptedFile), [{ label: '已接受 vbbbb22', tone: 'default' }]);
+
+  const acceptedAbsent = {
+    ...pendingFile,
+    review: {
+      state: 'accepted' as const,
+      acceptance: acceptance({ kind: 'absent' }),
+    },
+  };
+  assert.deepEqual(compactFileTags(acceptedAbsent), [{ label: '已接受', tone: 'default' }]);
+});
+
+test('T184: projectCheckpointTimeline renders current head plus batch nodes with pin and restore gates', () => {
+  const empty = projectCheckpointTimeline([], {});
+  assert.equal(empty.length, 1);
+  assert.deepEqual(empty[0], {
+    id: 'current',
+    kind: 'current',
+    label: '现在',
+    meta: '当前工作区状态',
+    active: false,
+    pinned: false,
+    canPin: false,
+    canRestore: false,
+  });
+
+  const normal = batch({
+    batchId: 'b1',
+    seq: 2,
+    result: { checkpointId: 'cp1', capturedAt: Date.UTC(2026, 11, 8, 9, 30, 0) },
+  });
+  const cleared = batch({ batchId: 'b2', seq: 1, checkpointClearedAt: 500, files: [] });
+  const readonly = batch({ batchId: 'b3', seq: 3, relocationReadOnly: true });
+
+  const timeline = projectCheckpointTimeline([normal, cleared, readonly], { b1: true });
+  assert.equal(timeline.length, 4);
+
+  const n1 = timeline[1]!;
+  assert.equal(n1.batchId, 'b1');
+  assert.equal(n1.pinned, true);
+  assert.equal(n1.active, true);
+  assert.equal(n1.canPin, true);
+  assert.equal(n1.canRestore, true);
+  assert.match(n1.label, /第 2 批 · 1 个文件/);
+  assert.match(n1.meta, /09:30:00.*已固定/);
+
+  const n2 = timeline[2]!;
+  assert.equal(n2.pinned, false);
+  assert.equal(n2.canPin, false);
+  assert.equal(n2.canRestore, false);
+  assert.match(n2.meta, /已清理/);
+
+  const n3 = timeline[3]!;
+  assert.equal(n3.canPin, false);
+  assert.equal(n3.canRestore, false);
 });

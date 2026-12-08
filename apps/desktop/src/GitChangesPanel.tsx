@@ -3,7 +3,9 @@ import type { GitChangeGroup, GitChangeRow } from './gitChangesView.ts';
 import { GitDiscardButton, GitStagingCheckbox, type GitPanelControls } from './GitPanelControls.tsx';
 import { gitPanelNotice } from './gitPanelView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
+import { splitFilePath } from './reviewView.ts';
 import type { TurnDraft } from './turnContextView.ts';
+import { Button, Icon, Notice, Tag } from './ui/index.ts';
 
 type Controls = { panel: GitPanelControls; git: GitTreeView; workspaceId: string | undefined };
 
@@ -14,11 +16,14 @@ export function GitChangesPanel(
     resolve: (draft: TurnDraft) => void;
   } & Controls,
 ) {
+  const panelNotice = gitPanelNotice(props.panel.state, 'changes');
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(props.panel.state, 'changes')}
-      </pre>
+    <div className="du-rpanel-section">
+      {panelNotice && (
+        <Notice tone="info" className="du-rpanel-notice">
+          <pre className="whitespace-pre-wrap break-all font-sans text-xs">{panelNotice}</pre>
+        </Notice>
+      )}
       {props.groups.map((group) => (
         <ChangeGroup
           key={group.label}
@@ -48,39 +53,32 @@ function ChangeGroup({
 } & Controls) {
   const comparison = group.comparison;
   return (
-    <section className="rounded-md bg-subtle p-3 text-xs" aria-label={group.label}>
-      <h3 className="font-medium text-primary">
-        {group.label} · {group.rows.length}
-      </h3>
-      <p className="mt-1 text-muted">{group.compared}</p>
-      <ResolutionButton draft={group.resolve} prepare={resolve} />
-      <ul className="mt-2 flex flex-col gap-2">
+    <section className="du-rpanel-card text-xs" aria-label={group.label}>
+      <div className="du-nav-h du-nav-h-row">
+        <span className="truncate">
+          {group.label} · {group.rows.length}
+        </span>
+        {group.resolve && (
+          <Button size="sm" variant="ghost" onClick={() => resolve(group.resolve!)}>
+            让 durio 解决
+          </Button>
+        )}
+      </div>
+      <p className="text-xs text-muted">{group.compared}</p>
+      <ul className="flex flex-col gap-1 min-w-0">
         {group.rows.map((row) => (
-          <li key={row.path} className="flex items-center gap-2">
+          <li key={row.path} className="min-w-0">
             {comparison ? (
-              <>
-                <GitStagingCheckbox
-                  panel={panel}
-                  git={git}
-                  workspaceId={workspaceId}
-                  path={row.path}
-                  comparison={comparison}
-                />
-                <button
-                  type="button"
-                  onClick={() => open(row.path, comparison)}
-                  className="flex w-full items-center gap-2 rounded bg-base px-2 py-1.5 text-left"
-                >
-                  <ChangeRow row={row} />
-                  <span className="ml-auto shrink-0 text-body">查看 Diff</span>
-                </button>
-                <GitDiscardButton panel={panel} git={git} workspaceId={workspaceId} path={row.path} />
-              </>
+              <StagedOrUnstagedRow
+                row={row}
+                comparison={comparison}
+                open={open}
+                panel={panel}
+                git={git}
+                workspaceId={workspaceId}
+              />
             ) : (
-              <div className="flex flex-wrap items-center gap-2 rounded bg-base px-2 py-1.5">
-                <ChangeRow row={row} />
-                <MarkResolved row={row} panel={panel} />
-              </div>
+              <ConflictRow row={row} panel={panel} />
             )}
           </li>
         ))}
@@ -89,43 +87,89 @@ function ChangeGroup({
   );
 }
 
-function ResolutionButton({ draft, prepare }: { draft: TurnDraft | undefined; prepare: (draft: TurnDraft) => void }) {
-  if (!draft) return null;
-  return (
-    <button type="button" className="mt-2 rounded-md border border-line px-2 py-1" onClick={() => prepare(draft)}>
-      让 durio 解决
-    </button>
-  );
-}
-
-function ChangeRow({ row }: { row: GitChangeRow }) {
+function StagedOrUnstagedRow({
+  row,
+  comparison,
+  open,
+  panel,
+  git,
+  workspaceId,
+}: {
+  row: GitChangeRow;
+  comparison: 'indexToHead' | 'worktreeToIndex';
+  open: (path: string, comparison: GitComparison) => void;
+} & Controls) {
+  const { dir, name } = splitFilePath(row.path);
   return (
     <>
-      <span className="text-muted">{row.status}</span>
-      <span className="font-mono break-all text-primary">{row.path}</span>
-      {row.badges.map((badge) => (
-        <span key={badge} className="rounded bg-subtle px-1 text-active">
-          {badge}
-        </span>
-      ))}
+      <div className="du-change-row">
+        <GitStagingCheckbox panel={panel} git={git} workspaceId={workspaceId} path={row.path} comparison={comparison} />
+        <button
+          type="button"
+          onClick={() => open(row.path, comparison)}
+          className="du-change"
+          title={`${row.path}（查看 Diff）`}
+        >
+          <Icon name="file" size={14} />
+          <span className="du-change-p">
+            {dir && <span className="du-change-dir">{dir}</span>}
+            <span className="du-change-name">{name}</span>
+          </span>
+          <span className="du-change-n">{row.status}</span>
+        </button>
+        <div className="du-change-acts">
+          <GitDiscardButton panel={panel} git={git} workspaceId={workspaceId} path={row.path} />
+        </div>
+      </div>
+      {row.badges.length > 0 && (
+        <div className="du-change-meta">
+          {row.badges.map((badge) => (
+            <Tag key={badge} tone="outline" className="du-rp-tag-active">
+              {badge}
+            </Tag>
+          ))}
+        </div>
+      )}
     </>
   );
 }
 
-function MarkResolved({ row, panel }: { row: GitChangeRow; panel: GitPanelControls }) {
-  if (!row.resolve) return null;
-  const { action, hint } = row.resolve;
+function ConflictRow({ row, panel }: { row: GitChangeRow; panel: GitPanelControls }) {
+  const { dir, name } = splitFilePath(row.path);
   return (
-    <>
-      <button
-        type="button"
-        className="ml-auto shrink-0 rounded-md border border-line px-2 py-1 disabled:opacity-40"
-        disabled={panel.state.working}
-        onClick={() => void panel.control.request(action)}
-      >
-        标记为已解决
-      </button>
-      <span className="basis-full text-muted empty:hidden">{hint}</span>
-    </>
+    <div className="flex flex-col gap-1 min-w-0">
+      <div className="du-change-row">
+        <div className="du-change flex-1 min-w-0">
+          <Icon name="alert" size={14} />
+          <span className="du-change-p">
+            {dir && <span className="du-change-dir">{dir}</span>}
+            <span className="du-change-name">{name}</span>
+          </span>
+          <span className="du-change-n">{row.status}</span>
+        </div>
+        {row.resolve && (
+          <div className="du-change-acts">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={panel.state.working}
+              onClick={() => void panel.control.request(row.resolve!.action)}
+            >
+              标记为已解决
+            </Button>
+          </div>
+        )}
+      </div>
+      {(row.badges.length > 0 || row.resolve?.hint) && (
+        <div className="du-change-meta">
+          {row.badges.map((badge) => (
+            <Tag key={badge} tone="outline" className="du-rp-tag-active">
+              {badge}
+            </Tag>
+          ))}
+          {row.resolve?.hint && <span className="text-xs text-muted">{row.resolve.hint}</span>}
+        </div>
+      )}
+    </div>
   );
 }

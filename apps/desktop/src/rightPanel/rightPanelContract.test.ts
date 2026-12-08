@@ -112,3 +112,52 @@ test('App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub,
     'App.tsx must pass rightPanelWide directly from rightWidthState to WorkbenchShellBody',
   );
 });
+
+test('T184: rightPanel.css is imported and references only CSS custom properties declared in tokens.css', () => {
+  const rightPanelSource = readFileSync(path.join(srcDir, 'rightPanel', 'RightPanel.tsx'), 'utf8');
+  assert.match(rightPanelSource, /import\s+['"]\.\/rightPanel\.css['"]/, 'RightPanel.tsx must import rightPanel.css');
+
+  const cssSource = readFileSync(path.join(srcDir, 'rightPanel', 'rightPanel.css'), 'utf8');
+  const tokensSource = readFileSync(path.join(srcDir, 'tokens.css'), 'utf8');
+  const declared = new Set([...tokensSource.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
+  const used = [...cssSource.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!);
+
+  assert.ok(used.length > 0, 'rightPanel.css should reference design system tokens');
+  for (const token of used) {
+    assert.ok(declared.has(token), `rightPanel.css references undeclared token ${token}`);
+  }
+});
+
+test('T184: 4 tabs align to design system components (CheckpointList, .du-dv, .du-vr, .du-steps, StatList, Popover, Dialog)', () => {
+  const reviewSource = readFileSync(path.join(srcDir, 'ReviewPanel.tsx'), 'utf8');
+  const diffSource = readFileSync(path.join(srcDir, 'DiffView.tsx'), 'utf8');
+  const branchSource = readFileSync(path.join(srcDir, 'GitBranchPicker.tsx'), 'utf8');
+  const controlsSource = readFileSync(path.join(srcDir, 'GitPanelControls.tsx'), 'utf8');
+  const verifySource = readFileSync(path.join(srcDir, 'VerificationPanel.tsx'), 'utf8');
+  const processSource = readFileSync(path.join(srcDir, 'rightPanel', 'ProcessTab.tsx'), 'utf8');
+  const usageCardSource = readFileSync(path.join(srcDir, 'UsageCard.tsx'), 'utf8');
+  const usageTabSource = readFileSync(path.join(srcDir, 'rightPanel', 'UsageTab.tsx'), 'utf8');
+
+  assert.doesNotMatch(reviewSource, /<Facts\b/, 'ReviewPanel must not render raw debug <Facts> tables');
+  assert.match(reviewSource, /<CheckpointList\b/, 'ReviewPanel must render CheckpointList timeline');
+  assert.match(reviewSource, /pin_change_batch/, 'ReviewPanel must wire pin_change_batch');
+  assert.match(reviewSource, /earliest_restorable/, 'ReviewPanel must wire earliest_restorable');
+  assert.match(reviewSource, /du-change/, 'ReviewPanel must render .du-change single-line file items');
+
+  assert.match(diffSource, /du-dv/, 'DiffView must use .du-dv container styling');
+
+  assert.match(branchSource, /<Popover\b/, 'GitBranchPicker must use Popover');
+  assert.match(branchSource, /anchorRef/, 'GitBranchPicker must pass anchorRef to Popover');
+  assert.match(branchSource, /du-bp/, 'GitBranchPicker must use .du-bp class');
+
+  assert.match(controlsSource, /<Dialog\b/, 'GitPanelControls must use Dialog for destructive confirmations');
+
+  assert.match(verifySource, /du-vr/, 'VerificationPanel must use .du-vr VerifyReport styling');
+
+  assert.match(processSource, /du-steps/, 'ProcessTab must use .du-steps StepList layout');
+  assert.match(processSource, /<KeyValueGrid\b/, 'ProcessTab must use KeyValueGrid instead of legacy Facts');
+
+  assert.match(usageCardSource, /<StatList\b/, 'UsageCard must use StatList');
+  assert.match(usageCardSource, /usageSummaryToStatItems/, 'UsageCard must project via usageSummaryToStatItems');
+  assert.match(usageTabSource, /du-step-link/, 'UsageTab must render .du-step-link to open Trace');
+});
