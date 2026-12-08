@@ -1,9 +1,9 @@
-// 改动审阅（票 62）：当前 Workspace 的 Change Batch 按批次倒序列出改动，逐文件或整批接受「磁盘现在」的版本，
+// 改动审阅（票 62／184）：当前 Workspace 的 Change Batch 按批次倒序列出改动，逐文件或整批接受「磁盘现在」的版本，
 // 查看批次基线对磁盘现在的 Inline Diff；逐文件或整批拒绝即按检查点恢复（票 63）。展示的一切都经宿主读回；
 // 判断都在 reviewView／restoreView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_RUN_CHANGED,
@@ -14,20 +14,19 @@ import {
   type GitComparison,
   type GitTreeStatus,
   type RestoreChanges,
-  type RestoreOutcome,
   type RestoreGitCheck,
+  type RestoreOutcome,
+  type ReviewFile,
   type WorkspaceView,
 } from '@durio/protocol';
 import { ComparisonPanel } from './DiffView.tsx';
-import { GitChangesPanel } from './GitChangesPanel.tsx';
-import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
-import { GitRecords } from './GitOperationLog.tsx';
-import { GitCommitBox } from './GitCommitBox.tsx';
 import { GitBranchPicker } from './GitBranchPicker.tsx';
+import { GitChangesPanel } from './GitChangesPanel.tsx';
+import { GitCommitBox } from './GitCommitBox.tsx';
 import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
+import { GitRecords } from './GitOperationLog.tsx';
+import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
 import type { Buffers } from './RunsPanel.tsx';
-import { historyWorkspaces } from './gitHistoryView.ts';
-import { revealFocused } from './gitOperationLogView.ts';
 import {
   changesPresentation,
   projectSessionBatches,
@@ -37,17 +36,9 @@ import {
   type SessionBatch,
 } from './gitChangesView.ts';
 import { activeComparison, fileComparison, type FileComparison } from './gitDiffView.ts';
+import { historyWorkspaces } from './gitHistoryView.ts';
+import { revealFocused } from './gitOperationLogView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
-import {
-  acceptNotice,
-  batchCard,
-  isMultiWorkspaceReview,
-  noticeAfterDraftChange,
-  PREFILLED,
-  REVIEW_NOTE,
-  workspaceLabelFromPath,
-  type FileRow,
-} from './reviewView.ts';
 import {
   NO_RESTORE,
   restoreAll,
@@ -58,17 +49,45 @@ import {
   restoreNoticeUnplaced,
   type RestoreNotice,
 } from './restoreView.ts';
-import { Facts } from './RunsPanel.tsx';
-import { composerTarget, DOT } from './runView.ts';
+import { restorePrecheckFlow } from './restoreGitView.ts';
 import { executeRestore } from './reviewRestore.ts';
+import {
+  acceptDisabledReason,
+  acceptNotice,
+  batchCard,
+  changeRowIcon,
+  compactBatchHeader,
+  compactFileTags,
+  isMultiWorkspaceReview,
+  mergePinnedState,
+  noticeAfterDraftChange,
+  PREFILLED,
+  projectCheckpointTimeline,
+  prunePinnedOverrides,
+  REVIEW_NOTE,
+  splitFilePath,
+  workspaceLabelFromPath,
+  type FileRow,
+} from './reviewView.ts';
+import { BatchPinContext } from './rightPanel/batchPinContext.ts';
+import { resolveReviewFocusScope, type ReviewFocusTarget } from './rightPanel/commandPipeline.ts';
+import { composerTarget } from './runView.ts';
+import { followEarliestRestorable, type EarliestRestorableState } from './runsPanelView.ts';
+import type { TurnDraft } from './turnContextView.ts';
+import {
+  Button,
+  CheckpointList,
+  Icon,
+  IconButton,
+  Notice as UiNotice,
+  Segmented,
+  StatusDot,
+  TONE_TO_DOT,
+  Tag,
+  type CheckpointItem,
+} from './ui/index.ts';
 import { createWatchCoalescer } from './watchCoalesce.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
-import { restorePrecheckFlow } from './restoreGitView.ts';
-import { resolveReviewFocusScope, type ReviewFocusTarget } from './rightPanel/commandPipeline.ts';
-import type { TurnDraft } from './turnContextView.ts';
-import { Button, cx } from './ui/index.ts';
-
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
 /** 当前 Workspace 的可审阅批次（供 CommitBox 标示待审阅文件）；Run／文件变化与回到窗口时合流重读。 */
 function useReviews(workspaceId: string | undefined, onError: (e: unknown) => void) {
@@ -236,9 +255,27 @@ export function ReviewPanel({
   const [commitFocus, setCommitFocus] = useState<{ workspaceId?: string; seq: number }>();
   const [branchFocus, setBranchFocus] = useState<{ workspaceId?: string; seq: number }>();
   const [focusedBatch, setFocusedBatch] = useState<{ batchId?: string; seq: number }>();
+  const [pinnedOverrides, setPinnedOverrides] = useState<Record<string, boolean>>({});
+  const [pinningIds, setPinningIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [earliestState, setEarliestState] = useState<EarliestRestorableState>({
+    workspaceId: undefined,
+    line: '',
+    error: undefined,
+  });
+  const contextPinned = useContext(BatchPinContext);
+  const prevContextPinnedRef = useRef(contextPinned);
   const gitPanelRef = useRef<HTMLElement | null>(null);
   const handledFocusSeqRef = useRef(0);
   const workspaceId = composerTarget(workspace).id;
+  const activeWorkspaceRef = useRef(workspaceId);
+  activeWorkspaceRef.current = workspaceId;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const activeProjectId = projectId ?? workspace?.workspace.projectId;
   const workspaceLabel = workspaceLabelFromPath(workspace?.workspace.rootPath);
   const projectWorkspaceIds = useMemo(
@@ -261,6 +298,74 @@ export function ReviewPanel({
   const batches = projectSessionBatches(hostSessionBatches, session);
   const multiWorkspace = isMultiWorkspaceReview(batches, workspaces?.length ?? 0, workspaceId);
   const view = changesPresentation(git, workspaceId, batches, scope, workspaceLabel);
+
+  const earliestController = useMemo(
+    () =>
+      followEarliestRestorable(
+        (wsId) => invoke<number | null>('earliest_restorable', { workspaceId: wsId }),
+        setEarliestState,
+      ),
+    [],
+  );
+  useEffect(() => {
+    if (!workspaceId) {
+      earliestController.cancel();
+      setEarliestState({ workspaceId: undefined, line: '', error: undefined });
+      return;
+    }
+    void earliestController.sync(workspaceId);
+    return () => earliestController.cancel();
+  }, [earliestController, workspaceId, batches.length]);
+
+  useEffect(() => {
+    setPinnedOverrides({});
+  }, [activeProjectId, workspaceId, sessionId]);
+
+  useEffect(() => {
+    const prevContext = prevContextPinnedRef.current;
+    prevContextPinnedRef.current = contextPinned;
+    setPinnedOverrides((overrides) => prunePinnedOverrides(overrides, prevContext, contextPinned));
+  }, [contextPinned]);
+
+  const pinnedMap = useMemo<Readonly<Record<string, boolean>>>(
+    () => mergePinnedState(contextPinned, pinnedOverrides),
+    [contextPinned, pinnedOverrides],
+  );
+
+  const togglePin = useCallback(
+    (batchId: string, nextPinned: boolean) => {
+      const targetWorkspaceId = activeWorkspaceRef.current;
+      setPinningIds((prev) => {
+        if (prev.has(batchId)) return prev;
+        const next = new Set(prev);
+        next.add(batchId);
+        return next;
+      });
+      void invoke<void>('pin_change_batch', { batchId, pinned: nextPinned })
+        .then(
+          () => {
+            if (!mountedRef.current || activeWorkspaceRef.current !== targetWorkspaceId) return;
+            setPinnedOverrides((prev) => ({ ...prev, [batchId]: nextPinned }));
+            if (targetWorkspaceId) void earliestController.sync(targetWorkspaceId);
+          },
+          (e: unknown) => {
+            if (!mountedRef.current || activeWorkspaceRef.current !== targetWorkspaceId) return;
+            failed(e);
+          },
+        )
+        .finally(() => {
+          if (!mountedRef.current) return;
+          setPinningIds((prev) => {
+            if (!prev.has(batchId)) return prev;
+            const next = new Set(prev);
+            next.delete(batchId);
+            return next;
+          });
+        });
+    },
+    [earliestController, failed],
+  );
+
   const open = (batch: BatchReview, path: string) => {
     setDiff(fileComparison(batch.workspaceId || workspaceId, path, 'batch', batch));
   };
@@ -312,7 +417,10 @@ export function ReviewPanel({
     [performRestore],
   );
   useEffect(() => precheck.cancel, [precheck, workspaceId, sessionId]);
-  const restore = (request: RestoreChanges) => void precheck.request(request).catch(failed);
+  const restore = useCallback(
+    (request: RestoreChanges) => void precheck.request(request).catch(failed),
+    [precheck, failed],
+  );
   const merge = (batchId: string, path: string) => {
     const batch = batches.find((b) => b.batchId === batchId);
     if (batch) open(batch, path);
@@ -338,36 +446,68 @@ export function ReviewPanel({
   }, [focusRequest, view.git, workbenchVisible, workspaceId]);
   const shown = noticeView(notice);
 
+  const timelineItems = useMemo<CheckpointItem[]>(() => {
+    const entries = projectCheckpointTimeline(batches, pinnedMap);
+    return entries.map((entry) => {
+      if (entry.kind === 'current' || !entry.batchId) {
+        return { id: entry.id, kind: 'current', label: entry.label, meta: entry.meta };
+      }
+      const batch = batches.find((b) => b.batchId === entry.batchId);
+      const restoreReq = batch ? restoreAll(batch) : undefined;
+      return {
+        id: entry.id,
+        kind: 'checkpoint',
+        label: entry.label,
+        meta: entry.meta,
+        active: entry.active,
+        actions:
+          entry.canPin || (entry.canRestore && restoreReq) ? (
+            <>
+              {entry.canPin && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pinningIds.has(entry.batchId!)}
+                  onClick={() => togglePin(entry.batchId!, !entry.pinned)}
+                >
+                  {entry.pinned ? '取消固定' : '固定'}
+                </Button>
+              )}
+              {entry.canRestore && restoreReq && (
+                <Button size="sm" variant="ghost" onClick={() => restore(restoreReq)}>
+                  回到这里
+                </Button>
+              )}
+            </>
+          ) : undefined,
+      };
+    });
+  }, [batches, pinnedMap, pinningIds, restore, togglePin]);
+
   return (
-    <section data-project-id={activeProjectId} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="du-seg flex-1" role="tablist" aria-label="改动范围">
-          {view.scopes.map((label) => {
-            const selected = view.scope === label;
-            return (
-              <button
-                key={label}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setScope(label)}
-                className={cx('du-seg-b flex-1', selected && 'du-seg-on')}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <Button size="sm" variant="ghost" icon="refresh" onClick={() => void refreshGit()}>
-          刷新 Git
-        </Button>
+    <section data-project-id={activeProjectId} className="du-rpanel-section">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <Segmented
+          role="tablist"
+          stretch
+          label="改动范围"
+          value={view.scope ?? '本会话批次改动'}
+          onChange={setScope}
+          options={view.scopes.map((label) => ({ value: label, label }))}
+          className="flex-1 min-w-0"
+        />
+        <IconButton icon="refresh" size="sm" label="刷新 Git" onClick={() => void refreshGit()} />
       </div>
-      <p role="status" className="text-xs break-all text-muted empty:hidden">
-        {view.header}
-      </p>
-      <p role="status" className={`text-sm break-all empty:hidden ${shown.className}`}>
-        {shown.text}
-      </p>
+      {view.header && (
+        <p role="status" className="text-xs break-all text-muted">
+          {view.header}
+        </p>
+      )}
+      {shown.text && (
+        <UiNotice tone={notice?.tone === 'err' ? 'err' : 'ok'} className="du-rpanel-notice">
+          {shown.text}
+        </UiNotice>
+      )}
       <RestoreGitPrecheckView text={precheckText} cancel={precheck.cancel} proceed={precheck.continue} />
       <SelectedComparison
         selection={activeDiffSelection}
@@ -379,11 +519,11 @@ export function ReviewPanel({
         accept={accept}
         close={() => setDiff(undefined)}
       />
-      <div role="tabpanel" hidden={view.scope !== '本会话批次改动'}>
+      <div role="tabpanel" hidden={view.scope !== '本会话批次改动'} className="du-rpanel-section">
         <p className="text-xs text-muted">{REVIEW_NOTE}</p>
         <RestoreNoticeView notice={restoreNoticeUnplaced(restored, batches)} restore={restore} merge={merge} />
-        <p className="mt-2 text-sm text-muted empty:hidden">{sessionEmptyLine(session, batches)}</p>
-        <div className="mt-3 flex flex-col gap-3">
+        <p className="text-xs text-muted empty:hidden">{sessionEmptyLine(session, batches)}</p>
+        <div className="flex flex-col gap-2 min-w-0">
           {batches.map((batch) => (
             <BatchCardView
               key={batch.batchId}
@@ -399,8 +539,22 @@ export function ReviewPanel({
             />
           ))}
         </div>
+        {batches.length > 0 && (
+          <div className="du-cp-timeline">
+            <div className="du-nav-h du-nav-h-row">
+              <span>检查点时间轴</span>
+            </div>
+            {earliestState.workspaceId === workspaceId && earliestState.line && (
+              <p className="text-xs text-muted">{earliestState.line}</p>
+            )}
+            {earliestState.workspaceId === workspaceId && earliestState.error && (
+              <p className="text-xs text-err">{earliestState.error}</p>
+            )}
+            <CheckpointList items={timelineItems} label="批次检查点时间轴" />
+          </div>
+        )}
       </div>
-      <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
+      <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'} className="du-rpanel-section">
         <GitChangesPanel
           groups={view.groups}
           open={openGit}
@@ -481,17 +635,17 @@ function SelectedComparison(props: {
 function RestoreGitPrecheckView(props: { text: string | undefined; cancel: () => void; proceed: () => void }) {
   if (!props.text) return null;
   return (
-    <div role="status" className="mt-2 rounded-md border border-line p-3 text-xs">
-      <p className="text-body">{props.text}</p>
-      <div className="mt-2 flex gap-2">
-        <button type="button" className={BUTTON} onClick={props.cancel}>
+    <UiNotice tone="warn" title="恢复前确认" className="du-rpanel-notice">
+      <p>{props.text}</p>
+      <div className="du-notice-actions">
+        <Button size="sm" variant="ghost" onClick={props.cancel}>
           取消
-        </button>
-        <button type="button" className={BUTTON} onClick={props.proceed}>
+        </Button>
+        <Button size="sm" variant="primary" onClick={props.proceed}>
           继续恢复
-        </button>
+        </Button>
       </div>
-    </div>
+    </UiNotice>
   );
 }
 
@@ -502,34 +656,32 @@ function RestoreNoticeView(props: {
   merge: (batchId: string, path: string) => void;
 }) {
   const { notice } = props;
+  if (notice === NO_RESTORE) return null;
+  const tone = notice.tone === 'ok' ? 'ok' : notice.cleanOnly ? 'warn' : 'err';
   return (
-    <div
-      role="status"
-      hidden={notice === NO_RESTORE}
-      className="mt-2 flex flex-col gap-1 rounded-md border border-line p-3 text-xs"
-    >
-      <p className={`text-sm ${REVIEW_COLOR[notice.tone]}`}>{notice.text}</p>
-      <ul className="font-mono break-all text-body">
-        {notice.items.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap gap-2 empty:hidden">
-        <button
-          type="button"
-          hidden={!notice.cleanOnly}
-          onClick={() => props.restore(notice.cleanOnly!)}
-          className={BUTTON}
-        >
-          只恢复无冲突项
-        </button>
-        {notice.merge.map((path) => (
-          <button key={path} type="button" onClick={() => props.merge(notice.batchId!, path)} className={BUTTON}>
-            打开 Diff 手动合并：{path}
-          </button>
-        ))}
-      </div>
-    </div>
+    <UiNotice tone={tone} title={notice.text} className="du-rpanel-notice">
+      {notice.items.length > 0 && (
+        <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs break-all">
+          {notice.items.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+      {(notice.cleanOnly || notice.merge.length > 0) && (
+        <div className="du-notice-actions">
+          {notice.cleanOnly && (
+            <Button size="sm" variant="primary" onClick={() => props.restore(notice.cleanOnly!)}>
+              只恢复无冲突项
+            </Button>
+          )}
+          {notice.merge.map((path) => (
+            <Button key={path} size="sm" variant="ghost" onClick={() => props.merge(notice.batchId!, path)}>
+              打开 Diff 手动合并：{path}
+            </Button>
+          ))}
+        </div>
+      )}
+    </UiNotice>
   );
 }
 
@@ -546,60 +698,66 @@ function BatchCardView(props: {
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const card = batchCard(props.batch, { multiWorkspace: props.multiWorkspace });
+  const header = compactBatchHeader(props.batch, props.multiWorkspace);
   const rejectAll = restoreAll(props.batch);
+  const history = restoreHistory(props.batch);
   useEffect(() => {
     if (props.focused && props.visible) {
       revealFocused(true, cardRef.current);
     }
   }, [props.focused, props.focusSeq, props.visible]);
   return (
-    <div
-      ref={cardRef}
-      data-batch-id={props.batch.batchId}
-      data-focused={props.focused}
-      className={cx('rounded-md bg-subtle p-3 text-xs', props.focused && 'ring-2 ring-focus-ring')}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={`size-2 rounded-full ${DOT[card.status.tone]}`} />
-        <p className="font-medium text-primary">{card.title}</p>
-        {card.workspaceBadge && (
-          <span className={`rounded bg-base px-1.5 py-0.5 ${card.workspaceRemoved ? 'text-err' : 'text-active'}`}>
-            {card.workspaceBadge}
-          </span>
-        )}
-        <p className="text-body">{card.status.label}</p>
-        <span className="ml-auto flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={!card.acceptAll}
-            onClick={() => props.accept(card.acceptAll!)}
-            className={BUTTON}
-          >
+    <div ref={cardRef} data-batch-id={props.batch.batchId} data-focused={props.focused} className="du-rpanel-batch">
+      <div className="du-nav-h du-nav-h-row">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <StatusDot
+            state={TONE_TO_DOT[header.tone]}
+            label={header.title}
+            className="text-xs font-medium text-primary"
+          />
+          {header.workspaceLabel && (
+            <Tag tone="outline" className={header.workspaceRemoved ? 'du-rp-tag-err' : undefined}>
+              {header.workspaceRemoved ? `${header.workspaceLabel} · 已移除` : header.workspaceLabel}
+            </Tag>
+          )}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Button size="sm" variant="ghost" disabled={!card.acceptAll} onClick={() => props.accept(card.acceptAll!)}>
             整批接受
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
             disabled={!rejectAll}
             title={card.restoreDisabledReason}
             onClick={() => props.restore(rejectAll!)}
-            className={BUTTON}
           >
-            整批拒绝（恢复）
-          </button>
-        </span>
+            整批拒绝
+          </Button>
+        </div>
       </div>
+      <p className="px-2 text-xs text-muted">{header.countLabel}</p>
       {card.restoreDisabledReason && (
-        <p role="status" className="mt-2 rounded bg-base px-2 py-1 text-xs text-err">
+        <UiNotice tone="warn" className="du-rpanel-notice">
           {card.restoreDisabledReason}
-        </p>
+        </UiNotice>
+      )}
+      {history.length > 0 && (
+        <div className="px-2 text-xs text-muted">
+          {history.map(([k, v]) => (
+            <p key={`${k}:${v}`} className="break-all">
+              {k}：{v}
+            </p>
+          ))}
+        </div>
       )}
       {props.restored}
-      <Facts facts={[...card.facts, ...restoreHistory(props.batch)]} />
-      <ul className="mt-2 flex flex-col gap-2">
-        {card.files.map((row) => (
+      <ul className="flex flex-col gap-1 min-w-0">
+        {card.files.map((row, idx) => (
           <FileRowView
             key={row.path}
             row={row}
+            file={props.batch.files[idx]}
             restoreDisabledReason={card.restoreDisabledReason}
             open={() => props.open(props.batch, row.path)}
             accept={props.accept}
@@ -612,52 +770,64 @@ function BatchCardView(props: {
   );
 }
 
-const REVIEW_COLOR = { ok: 'text-ok', err: 'text-err', active: 'text-active' } as const;
-
 function FileRowView(props: {
   row: FileRow;
+  file?: ReviewFile;
   restoreDisabledReason?: string;
   open: () => void;
   accept: (request: AcceptChanges) => void;
   reject: RestoreChanges | undefined;
   restore: (request: RestoreChanges) => void;
 }) {
-  const { row, reject } = props;
+  const { row, file, reject } = props;
+  const { dir, name } = splitFilePath(row.path);
+  const icon = file ? changeRowIcon(file.change) : 'pencil';
+  const tags = file ? compactFileTags(file) : [];
   return (
-    <li className="rounded bg-base px-2 py-1.5">
-      <p className="flex flex-wrap items-center gap-2">
-        {row.workspaceLabel && (
-          <span className={`rounded bg-subtle px-1 ${row.workspaceRemoved ? 'text-err' : 'text-muted'}`}>
-            {row.workspaceRemoved ? `${row.workspaceLabel} · Workspace 已移除` : row.workspaceLabel}
+    <li className="min-w-0">
+      <div className="du-change-row">
+        <button type="button" onClick={props.open} className="du-change" title={`${row.path}（查看 Diff）`}>
+          <Icon name={icon} size={14} />
+          <span className="du-change-p">
+            {dir && <span className="du-change-dir">{dir}</span>}
+            <span className="du-change-name">{name}</span>
           </span>
-        )}
-        <span className="font-mono break-all text-primary">{row.path}</span>
-        <span className="break-all text-body">{row.change}</span>
-        {row.sources.map((source) => (
-          <span key={source} className="rounded bg-subtle px-1 text-active">
-            {source}
-          </span>
-        ))}
-        <span className={REVIEW_COLOR[row.review.tone]}>{row.review.label}</span>
-        <span className="ml-auto flex flex-wrap gap-2">
-          <button type="button" onClick={props.open} className={BUTTON}>
-            查看 Diff
-          </button>
-          <button type="button" disabled={!row.accept} onClick={() => props.accept(row.accept!)} className={BUTTON}>
-            接受此文件
-          </button>
-          <button
-            type="button"
+        </button>
+        <div className="du-change-acts">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!row.accept}
+            title={!row.accept && file ? acceptDisabledReason(file) : undefined}
+            onClick={() => props.accept(row.accept!)}
+          >
+            接受
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
             disabled={!reject}
             title={props.restoreDisabledReason}
             onClick={() => props.restore(reject!)}
-            className={BUTTON}
           >
-            拒绝此文件（恢复）
-          </button>
-        </span>
-      </p>
-      <Facts facts={row.versions} />
+            拒绝
+          </Button>
+        </div>
+      </div>
+      {(tags.length > 0 || row.workspaceLabel) && (
+        <div className="du-change-meta">
+          {row.workspaceLabel && (
+            <Tag tone="outline" className={row.workspaceRemoved ? 'du-rp-tag-err du-rp-tag-wrap' : 'du-rp-tag-wrap'}>
+              {row.workspaceRemoved ? `${row.workspaceLabel} · 已移除` : row.workspaceLabel}
+            </Tag>
+          )}
+          {tags.map((tag) => (
+            <Tag key={tag.label} tone={tag.tone} className="du-rp-tag-wrap">
+              {tag.label}
+            </Tag>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

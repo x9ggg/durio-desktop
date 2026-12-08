@@ -112,3 +112,116 @@ test('App.tsx removes all legacy vertical Panel cards, ShellRightPanelSlot stub,
     'App.tsx must pass rightPanelWide directly from rightWidthState to WorkbenchShellBody',
   );
 });
+
+test('T184: rightPanel.css is imported and references only CSS custom properties declared in tokens.css', () => {
+  const rightPanelSource = readFileSync(path.join(srcDir, 'rightPanel', 'RightPanel.tsx'), 'utf8');
+  assert.match(rightPanelSource, /import\s+['"]\.\/rightPanel\.css['"]/, 'RightPanel.tsx must import rightPanel.css');
+
+  const cssSource = readFileSync(path.join(srcDir, 'rightPanel', 'rightPanel.css'), 'utf8');
+  const tokensSource = readFileSync(path.join(srcDir, 'tokens.css'), 'utf8');
+  const declared = new Set([...tokensSource.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
+  const used = [...cssSource.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!);
+
+  assert.ok(used.length > 0, 'rightPanel.css should reference design system tokens');
+  for (const token of used) {
+    assert.ok(declared.has(token), `rightPanel.css references undeclared token ${token}`);
+  }
+});
+
+test('T184: 4 tabs align to design system components (CheckpointList, .du-dv, .du-vr, .du-steps, StatList, Popover, Dialog)', () => {
+  const reviewSource = readFileSync(path.join(srcDir, 'ReviewPanel.tsx'), 'utf8');
+  const diffSource = readFileSync(path.join(srcDir, 'DiffView.tsx'), 'utf8');
+  const branchSource = readFileSync(path.join(srcDir, 'GitBranchPicker.tsx'), 'utf8');
+  const controlsSource = readFileSync(path.join(srcDir, 'GitPanelControls.tsx'), 'utf8');
+  const verifySource = readFileSync(path.join(srcDir, 'VerificationPanel.tsx'), 'utf8');
+  const processSource = readFileSync(path.join(srcDir, 'rightPanel', 'ProcessTab.tsx'), 'utf8');
+  const usageCardSource = readFileSync(path.join(srcDir, 'UsageCard.tsx'), 'utf8');
+  const usageTabSource = readFileSync(path.join(srcDir, 'rightPanel', 'UsageTab.tsx'), 'utf8');
+
+  assert.doesNotMatch(reviewSource, /<Facts\b/, 'ReviewPanel must not render raw debug <Facts> tables');
+  assert.match(reviewSource, /<CheckpointList\b/, 'ReviewPanel must render CheckpointList timeline');
+  assert.match(reviewSource, /pin_change_batch/, 'ReviewPanel must wire pin_change_batch');
+  assert.match(reviewSource, /earliest_restorable/, 'ReviewPanel must wire earliest_restorable');
+  assert.match(reviewSource, /du-change/, 'ReviewPanel must render .du-change single-line file items');
+
+  assert.match(diffSource, /du-dv/, 'DiffView must use .du-dv container styling');
+
+  assert.match(branchSource, /<Popover\b/, 'GitBranchPicker must use Popover');
+  assert.match(branchSource, /anchorRef/, 'GitBranchPicker must pass anchorRef to Popover');
+  assert.match(branchSource, /du-bp/, 'GitBranchPicker must use .du-bp class');
+
+  assert.match(controlsSource, /<Dialog\b/, 'GitPanelControls must use Dialog for destructive confirmations');
+
+  assert.match(verifySource, /du-vr/, 'VerificationPanel must use .du-vr VerifyReport styling');
+
+  assert.match(processSource, /du-steps/, 'ProcessTab must use .du-steps StepList layout');
+  assert.match(processSource, /<KeyValueGrid\b/, 'ProcessTab must use KeyValueGrid instead of legacy Facts');
+
+  assert.match(usageCardSource, /<StatList\b/, 'UsageCard must use StatList');
+  assert.match(usageCardSource, /usageSummaryToStatItems/, 'UsageCard must project via usageSummaryToStatItems');
+  assert.match(usageTabSource, /du-step-link/, 'UsageTab must render .du-step-link to open Trace');
+});
+
+test('T184-R1: regression contracts for all 10 blind-review fixes', () => {
+  const processSource = readFileSync(path.join(srcDir, 'rightPanel', 'ProcessTab.tsx'), 'utf8');
+  const reviewSource = readFileSync(path.join(srcDir, 'ReviewPanel.tsx'), 'utf8');
+  const branchSource = readFileSync(path.join(srcDir, 'GitBranchPicker.tsx'), 'utf8');
+  const controlsSource = readFileSync(path.join(srcDir, 'GitPanelControls.tsx'), 'utf8');
+  const recoverySource = readFileSync(path.join(srcDir, 'RecoveryPanel.tsx'), 'utf8');
+  const cssSource = readFileSync(path.join(srcDir, 'rightPanel', 'rightPanel.css'), 'utf8');
+
+  // R1-001: ProcessTab binds focus expansion & scroll to focusToolCallSeq, never [view.toolSteps]
+  assert.match(processSource, /shouldAutoExpandFocusedStep/);
+  assert.match(processSource, /nextExpandedStepIdsOnFocus/);
+  assert.match(processSource, /focusToolCallSeq/);
+  assert.match(processSource, /handledFocusSeqRef/);
+  assert.doesNotMatch(processSource, /\},\s*\[view\.toolSteps\]\)/);
+
+  // R1-002: unlayered .du-tag.du-rp-tag-wrap replaces ineffective Tailwind utilities
+  assert.match(cssSource, /\.du-tag\.du-rp-tag-wrap\s*\{[\s\S]*white-space:\s*normal[\s\S]*overflow-wrap:\s*anywhere/);
+  assert.match(processSource, /du-rp-tag-wrap/);
+
+  // R1-003: ReviewPanel pin overrides pruning, workspace/mounted guards, and multi-batch pinningIds set
+  assert.match(reviewSource, /mergePinnedState/);
+  assert.match(reviewSource, /prunePinnedOverrides/);
+  assert.match(reviewSource, /pinningIds/);
+  assert.match(reviewSource, /activeWorkspaceRef/);
+  assert.match(reviewSource, /mountedRef/);
+
+  // R1-004: GitBranchPicker checks gitPanelSucceeded, renders errors inside Popover, constrains .du-mp-m
+  assert.match(branchSource, /gitPanelSucceeded/);
+  assert.match(branchSource, /title=\{meta\}/);
+  const popoverBlock = branchSource.match(/<Popover[\s\S]*?<\/Popover>/)?.[0] ?? '';
+  assert.match(popoverBlock, /read\.error/, 'read.error must be rendered visibly inside Popover');
+  assert.match(popoverBlock, /branchNotice/, 'branchNotice must be rendered visibly inside Popover');
+  assert.match(cssSource, /\.du-pop\.du-bp\s+\.du-mp-m\s*\{[\s\S]*max-width:\s*45%/);
+
+  // R1-005: 320px narrow-rail wrapping for batch header, form/notice buttons, and DiffView select
+  assert.match(cssSource, /\.du-rpanel-batch\s*>\s*\.du-nav-h-row\s*\{[\s\S]*flex-wrap:\s*wrap/);
+  assert.match(cssSource, /\.du-vr-form\s+\.du-btn[\s\S]*\.du-notice-actions\s+\.du-btn[\s\S]*white-space:\s*normal/);
+  assert.match(cssSource, /\.du-dv\s+\.du-select[\s\S]*max-width:\s*100%/);
+
+  // R1-006: ReviewPanel surfaces acceptDisabledReason on disabled accept button
+  assert.match(reviewSource, /acceptDisabledReason/);
+
+  // R1-007: VerificationPanel .du-vr-body resets double indentation and pads .du-tool-body
+  assert.match(cssSource, /\.du-vr\s+\.du-vr-body\s+\.du-vr-note[\s\S]*margin:\s*0/);
+  assert.match(cssSource, /\.du-vr\s+\.du-vr-body\s+\.du-tool-body[\s\S]*margin:\s*0[\s\S]*padding:/);
+
+  // R1-008: .du-stat-* styles cover .du-rpanel-card for TraceDetailPane host
+  assert.match(cssSource, /\.du-rpanel-card\s+\.du-stat-r/);
+  assert.match(cssSource, /\.du-rpanel-card\s+\.du-stat-l/);
+  assert.match(cssSource, /\.du-rpanel-card\s+\.du-stat-v/);
+
+  // R1-009: GitPanelControls removes dead cross-slot dialogNotice
+  assert.doesNotMatch(controlsSource, /dialogNotice/);
+
+  // R1-010: a11y focus rings, failed step sr-only label, RecoveryPanel useId+htmlFor & narrow kv2
+  assert.match(cssSource, /\.du-step-btn:focus-visible/);
+  assert.match(cssSource, /\.du-nav-h-row:focus-visible/);
+  assert.match(cssSource, /\.du-rpanel-notice\s+\.du-kv2/);
+  assert.match(processSource, /du-vh/);
+  assert.match(recoverySource, /useId/);
+  assert.match(recoverySource, /htmlFor=/);
+  assert.doesNotMatch(recoverySource, /<label[^>]*>(?:(?!<\/label>)[\s\S])*<div\s+className="du-field-box/);
+});

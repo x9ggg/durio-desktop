@@ -1,0 +1,333 @@
+/* 右侧栏四标签页（改动／验证／过程／用量）局部样式（票 184）。
+ * 全部自定义属性均引用 tokens.css 已声明变量；未分层复合选择器确保在 Tailwind v4 与 styles.css 级联下特异性胜出。 */
+
+.du-rpanel-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.du-rpanel-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.du-rpanel-batch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.du-rpanel-batch[data-focused='true'] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.du-rpanel-batch > .du-nav-h-row {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.du-rpanel-batch > .du-nav-h-row > :first-child {
+  flex: 1 1 120px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* 单行文件改动条目（避免 button 嵌套 button，保证 320px 窄栏零横滚） */
+.du-change-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.du-change-row > .du-change {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.du-change-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.du-change-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-1) 26px;
+  min-width: 0;
+}
+
+/* DiffView (.du-dv) */
+.du-dv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+
+.du-dv-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.du-dv-h > label {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.du-dv .du-select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.du-dv .du-select select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.du-dv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.du-dv-body {
+  min-width: 0;
+  height: 288px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.du-dv-body[data-shown='false'] {
+  display: none;
+}
+
+/* BranchPicker (.du-pop.du-bp) — 更高特异性覆盖 styles.css 未分层 .du-pop { width: 340px } */
+.du-bp-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.du-pop.du-bp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  width: 100%;
+  max-width: 100%;
+  z-index: 25;
+  box-shadow: var(--shadow-pop);
+}
+
+.du-pop.du-bp .du-mp-m {
+  flex: 0 1 auto;
+  max-width: 45%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.du-bp-create {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Checkpoint timeline wrapper */
+.du-cp-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+/* VerifyReport (.du-vr) 内嵌展开内容与窄栏表单 */
+.du-vr-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  min-width: 0;
+}
+
+.du-vr .du-vr-body .du-vr-note {
+  margin: 0;
+}
+
+.du-vr .du-vr-body .du-tool-body {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.du-vr-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.du-vr-form > .du-field-box {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.du-vr-form .du-btn,
+.du-notice-actions .du-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding-block: 4px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* ProcessTab StepList 扩展：支持可点击展开、焦点环与详情区 */
+.du-steps .du-step-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.du-steps .du-step-item[data-focused='true'] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  background: var(--bg-selected);
+}
+
+.du-steps .du-step-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.du-steps .du-step-btn:hover {
+  background: var(--bg-hover);
+}
+
+.du-steps .du-step-btn:focus-visible,
+.du-rpanel-card > .du-nav-h-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.du-steps .du-step-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2) 22px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+/* UsageTab / UsageCard StatList 窄栏换行保护（同时覆盖 RightPanel 与 TraceDetailPane 宿主） */
+.du-rpanel .du-stat-r,
+.du-rpanel-card .du-stat-r {
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.du-rpanel .du-stat-l,
+.du-rpanel-card .du-stat-l {
+  flex: none;
+}
+
+.du-rpanel .du-stat-v,
+.du-rpanel-card .du-stat-v {
+  text-align: right;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Notice 多按钮窄栏防溢出与窄 KeyValueGrid */
+.du-rpanel-notice .du-notice-a {
+  flex-wrap: wrap;
+}
+
+.du-rpanel-notice .du-kv2 {
+  grid-template-columns: 68px minmax(0, 1fr);
+}
+
+.du-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* 长内容 Tag 换行修饰（高特异性覆盖未分层 .du-tag { height: 20px; white-space: nowrap }） */
+.du-tag.du-rp-tag-wrap {
+  height: auto;
+  min-height: 20px;
+  padding-block: 2px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 语义强调 Tag 覆盖 */
+.du-tag-outline.du-rp-tag-err {
+  color: var(--ac-err);
+}
+
+.du-tag-outline.du-rp-tag-ok {
+  color: var(--ac-ok);
+}
+
+.du-tag-outline.du-rp-tag-active {
+  color: var(--ac-active);
+}
+
+/* 对齐 ContextBreakdown 卡片边界 */
+.du-rpanel [data-testid='right-panel-context-breakdown'] {
+  border-radius: var(--radius-md);
+  border-color: var(--line);
+  background: var(--bg-raised);
+}

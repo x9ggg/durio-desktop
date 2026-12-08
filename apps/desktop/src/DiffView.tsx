@@ -2,8 +2,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AcceptChanges, FileDiff, GitDiff, GitTreeStatus } from '@durio/protocol';
 import { useMonacoContainerLayout, useMonacoThemeSync } from './editor/monacoHost.ts';
-import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
-import { diffPane, type DiffPane } from './reviewView.ts';
 import {
   checkpointDiffPane,
   chooseDiff,
@@ -18,8 +16,10 @@ import {
   type DiffOptionGroup,
   type FileComparison,
 } from './gitDiffView.ts';
+import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
+import { diffPane, type DiffPane } from './reviewView.ts';
 import { useTheme } from './theme/index.ts';
-import { Button } from './ui/index.ts';
+import { Button, Icon, IconButton, Notice } from './ui/index.ts';
 
 async function readComparison(request: ComparisonRequest): Promise<DiffPane> {
   if (request.kind === 'git') return gitDiffPane(await invoke<GitDiff>('git_diff', request));
@@ -54,31 +54,33 @@ export function ComparisonPanel(props: {
     control.clear();
     setChoice(chooseDiff(choices, value, choice));
   };
+  const error = selectedDiffError(view, request, choice, status);
   return (
-    <div className="mt-3 rounded-md border border-line bg-raised p-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-body">
-          比较基线
-          <select
-            value={choice}
-            onChange={(event) => select(event.target.value)}
-            className="rounded border border-line bg-base px-2 py-1 text-primary"
-          >
-            {choices.map((group) => (
-              <Options key={group.label} group={group} />
-            ))}
-          </select>
+    <div className="du-dv">
+      <div className="du-dv-h">
+        <label className="flex items-center gap-2 min-w-0 text-xs text-muted">
+          <span className="shrink-0">比较基线</span>
+          <span className="du-select min-w-0">
+            <select aria-label="比较基线" value={choice} onChange={(event) => select(event.target.value)}>
+              {choices.map((group) => (
+                <Options key={group.label} group={group} />
+              ))}
+            </select>
+            <Icon name="chevron-down" size={14} className="du-select-ic" />
+          </span>
         </label>
-        <Button size="sm" variant="ghost" icon="x" onClick={props.close}>
-          关闭 Diff
-        </Button>
+        <IconButton icon="x" size="sm" label="关闭 Diff" onClick={props.close} />
       </div>
-      <p role="status" hidden={!view.loading} className="mt-2 text-muted">
-        正在读取比较内容…
-      </p>
-      <p role="status" className="mt-2 text-err empty:hidden">
-        {selectedDiffError(view, request, choice, status)}
-      </p>
+      {view.loading && (
+        <p role="status" className="text-xs text-muted">
+          正在读取比较内容…
+        </p>
+      )}
+      {error && (
+        <Notice tone="err" className="du-rpanel-notice">
+          {error}
+        </Notice>
+      )}
       <DiffView pane={selectedDiffPane(view, request)} visible={visible} accept={props.accept} />
     </div>
   );
@@ -104,14 +106,18 @@ export function DiffView(props: {
   const { pane, visible = true } = props;
   if (!pane) return null;
   return (
-    <div className="mt-3 flex flex-col gap-2 text-xs">
-      <p className="font-mono font-medium break-all text-primary">{pane.title}</p>
-      <p className="text-body">{pane.compared}</p>
-      <ul className="font-mono break-all text-muted">
-        {pane.notes.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-      </ul>
+    <div className="flex flex-col gap-2 min-w-0 text-xs">
+      <div className="min-w-0">
+        <p className="font-mono font-medium break-all text-primary">{pane.title}</p>
+        <p className="text-muted">{pane.compared}</p>
+      </div>
+      {pane.notes.length > 0 && (
+        <ul className="font-mono break-all text-muted">
+          {pane.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
       <InlineDiffView pane={pane} visible={visible} accept={props.accept} />
     </div>
   );
@@ -133,25 +139,21 @@ function InlineDiffView(props: { pane: DiffPane; visible: boolean; accept: (requ
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={view === NO_DIFF} onClick={view.previous}>
+      <div className="du-dv-bar">
+        <Button size="sm" variant="ghost" disabled={view === NO_DIFF} onClick={view.previous}>
           上一处
         </Button>
-        <Button size="sm" disabled={view === NO_DIFF} onClick={view.next}>
+        <Button size="sm" variant="ghost" disabled={view === NO_DIFF} onClick={view.next}>
           下一处
         </Button>
         <span className="flex-1" />
         {pane.accept && (
           <Button size="sm" variant="primary" onClick={() => props.accept(pane.accept!)}>
-            接受此文件（磁盘现在的版本）
+            接受此文件
           </Button>
         )}
       </div>
-      <div
-        ref={container}
-        data-shown={view !== NO_DIFF}
-        className="h-72 overflow-hidden rounded-md border border-line data-[shown=false]:hidden"
-      />
+      <div ref={container} data-shown={view !== NO_DIFF} className="du-dv-body" />
     </>
   );
 }

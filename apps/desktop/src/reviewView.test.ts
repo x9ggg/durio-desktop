@@ -3,14 +3,22 @@ import { test } from 'node:test';
 import type { Acceptance, FileDiff, ObjectVersion, ReviewFile } from '@durio/protocol';
 import type { SessionBatch } from './gitChangesView.ts';
 import {
+  acceptDisabledReason,
   acceptNotice,
   batchCard,
+  changeRowIcon,
+  compactBatchHeader,
+  compactFileTags,
   diffPane,
   emptyLine,
   isMultiWorkspaceReview,
+  mergePinnedState,
   noticeAfterDraftChange,
   PREFILLED,
+  projectCheckpointTimeline,
+  prunePinnedOverrides,
   REVIEW_NOTE,
+  splitFilePath,
   versionText,
   workspaceLabelFromPath,
 } from './reviewView.ts';
@@ -441,4 +449,182 @@ test('票 147: multi-workspace batches attribute source Workspace on batch and f
   });
   assert.equal(q3Card.restoreDisabledReason, q3Reason);
   assert.ok(q3Card.facts.some(([k, v]) => k === '只读审阅' && v === q3Reason));
+});
+
+test('T184: splitFilePath and changeRowIcon project compact single-line file rows', () => {
+  assert.deepEqual(splitFilePath('src/rightPanel/RightPanel.tsx'), {
+    dir: 'src/rightPanel/',
+    name: 'RightPanel.tsx',
+  });
+  assert.deepEqual(splitFilePath('README.md'), { dir: '', name: 'README.md' });
+  assert.deepEqual(splitFilePath('/root.ts'), { dir: '/', name: 'root.ts' });
+
+  assert.equal(changeRowIcon({ kind: 'created' }), 'file');
+  assert.equal(changeRowIcon({ kind: 'deleted' }), 'trash');
+  assert.equal(changeRowIcon({ kind: 'modified' }), 'pencil');
+  assert.equal(changeRowIcon({ kind: 'renamed', from: 'old.ts' }), 'pencil');
+  assert.equal(changeRowIcon({ kind: 'unconfirmed', reason: { kind: 'secretContent' } }), 'pencil');
+});
+
+test('T184: compactBatchHeader and compactFileTags omit raw ids while preserving review and source badges', () => {
+  const b = batch({ seq: 3, turnSeq: 2, workspaceLabel: 'demo' });
+  const single = compactBatchHeader(b, false);
+  assert.equal(single.title, '第 3 批 · 第 2 轮');
+  assert.equal(single.workspaceLabel, undefined);
+  assert.equal(single.workspaceRemoved, false);
+  assert.match(single.countLabel, /1 项改动/);
+
+  const multi = compactBatchHeader(
+    batch({ seq: 4, turnSeq: undefined, workspaceLabel: 'api', workspaceRemoved: true }),
+    false,
+  );
+  assert.equal(multi.title, '第 4 批');
+  assert.equal(multi.workspaceLabel, 'api');
+  assert.equal(multi.workspaceRemoved, true);
+
+  const fallbackWs = compactBatchHeader(
+    batch({ seq: 5, workspaceId: 'ws-fallback', workspaceLabel: '', rootPath: '' }),
+    true,
+  );
+  assert.equal(fallbackWs.workspaceLabel, 'ws-fallback');
+
+  const pendingFile = b.files[0]!;
+  assert.deepEqual(compactFileTags(pendingFile), [{ label: '待审阅', tone: 'brand' }]);
+
+  const supersededFile = {
+    ...pendingFile,
+    change: { kind: 'deleted' as const },
+    sources: [
+      'includesYourEdits' as const,
+      'attributionUncertain' as const,
+      'outsideAgentReach' as const,
+      'restored' as const,
+    ],
+    review: { state: 'pending' as const, superseded: acceptance(V1) },
+  };
+  assert.deepEqual(
+    compactFileTags(supersededFile).map((t) => t.label),
+    ['待审阅 · 已变更', '已移除', '含你的修改', '归属不确定', '范围外', '已恢复'],
+  );
+
+  const acceptedFile = {
+    ...pendingFile,
+    review: {
+      state: 'accepted' as const,
+      acceptance: acceptance(V2),
+    },
+  };
+  assert.deepEqual(compactFileTags(acceptedFile), [{ label: '已接受 vbbbb22', tone: 'default' }]);
+
+  const acceptedAbsent = {
+    ...pendingFile,
+    review: {
+      state: 'accepted' as const,
+      acceptance: acceptance({ kind: 'absent' }),
+    },
+  };
+  assert.deepEqual(compactFileTags(acceptedAbsent), [{ label: '已接受', tone: 'default' }]);
+});
+
+test('T184: projectCheckpointTimeline renders current head plus batch nodes with pin and restore gates', () => {
+  const empty = projectCheckpointTimeline([], {});
+  assert.equal(empty.length, 1);
+  assert.deepEqual(empty[0], {
+    id: 'current',
+    kind: 'current',
+    label: '现在',
+    meta: '当前工作区状态',
+    active: false,
+    pinned: false,
+    canPin: false,
+    canRestore: false,
+  });
+
+  const normal = batch({
+    batchId: 'b1',
+    seq: 2,
+    result: { checkpointId: 'cp1', capturedAt: Date.UTC(2026, 11, 8, 9, 30, 0) },
+  });
+  const cleared = batch({ batchId: 'b2', seq: 1, checkpointClearedAt: 500, files: [] });
+  const readonly = batch({ batchId: 'b3', seq: 3, relocationReadOnly: true });
+
+  const timeline = projectCheckpointTimeline([normal, cleared, readonly], { b1: true });
+  assert.equal(timeline.length, 4);
+
+  const n1 = timeline[1]!;
+  assert.equal(n1.batchId, 'b1');
+  assert.equal(n1.pinned, true);
+  assert.equal(n1.active, true);
+  assert.equal(n1.canPin, true);
+  assert.equal(n1.canRestore, true);
+  assert.match(n1.label, /第 2 批 · 1 个文件/);
+  assert.match(n1.meta, /09:30:00.*已固定/);
+
+  const n2 = timeline[2]!;
+  assert.equal(n2.pinned, false);
+  assert.equal(n2.canPin, false);
+  assert.equal(n2.canRestore, false);
+  assert.match(n2.meta, /已清理/);
+
+  const n3 = timeline[3]!;
+  assert.equal(n3.canPin, false);
+  assert.equal(n3.canRestore, false);
+});
+
+test('T184-R1-003: mergePinnedState and prunePinnedOverrides prevent stale local pin overrides from shadowing Trace updates', () => {
+  assert.deepEqual(mergePinnedState({ b1: true, b2: false }, { b2: true, b3: true }), {
+    b1: true,
+    b2: true,
+    b3: true,
+  });
+
+  // Unchanged context and unsynced override -> keeps same object reference
+  const overrides = { b1: true, b2: false };
+  assert.equal(prunePinnedOverrides(overrides, { b1: false, b2: true }, { b1: false, b2: true }), overrides);
+
+  // Synced override (nextContext matches override) -> pruned
+  assert.deepEqual(prunePinnedOverrides({ b1: true, b2: false }, { b1: false, b2: true }, { b1: true, b2: true }), {
+    b2: false,
+  });
+
+  // Context changed externally (e.g. Trace unpinned b1 from true -> false while local override was true) -> pruned
+  assert.deepEqual(prunePinnedOverrides({ b1: true }, { b1: true }, { b1: false }), {});
+});
+
+test('T184-R1-006: compactFileTags and acceptDisabledReason surface unconfirmed, unreadable, and renamed reasons', () => {
+  const unconfirmed = reviewFile({
+    change: { kind: 'unconfirmed', reason: { kind: 'secretContent' } },
+    result: null,
+  });
+  assert.ok(compactFileTags(unconfirmed).some((t) => t.label.includes('未确认')));
+  assert.match(acceptDisabledReason(unconfirmed) ?? '', /结果未确认/);
+
+  const unreadable = reviewFile({
+    current: { state: 'unreadable', detail: 'EACCES' },
+    currentObjectIdentity: null,
+  });
+  assert.ok(compactFileTags(unreadable).some((t) => t.label === '读不到：EACCES'));
+  assert.match(acceptDisabledReason(unreadable) ?? '', /EACCES/);
+
+  const renamedOk = reviewFile({
+    path: 'new.ts',
+    change: { kind: 'renamed', from: 'old.ts' },
+    renameSource: { path: 'old.ts', current: { state: 'read', version: { kind: 'absent' } }, objectIdentity: null },
+  });
+  assert.ok(compactFileTags(renamedOk).some((t) => t.label === '重命名自 old.ts'));
+  assert.equal(acceptDisabledReason(renamedOk), undefined);
+
+  const renamedUnreadable = reviewFile({
+    path: 'new.ts',
+    change: { kind: 'renamed', from: 'old.ts' },
+    renameSource: { path: 'old.ts', current: { state: 'unreadable', detail: 'EPERM' }, objectIdentity: null },
+  });
+  assert.ok(compactFileTags(renamedUnreadable).some((t) => t.label === '原路径读不到：EPERM'));
+  assert.match(acceptDisabledReason(renamedUnreadable) ?? '', /EPERM/);
+
+  const accepted = reviewFile({ review: { state: 'accepted', acceptance: acceptance(V2) } });
+  assert.equal(acceptDisabledReason(accepted), '当前版本已接受');
+
+  // Normal acceptable pending file without renameSource -> undefined (guards optional chaining)
+  assert.equal(acceptDisabledReason(reviewFile()), undefined);
 });

@@ -1,24 +1,28 @@
-// 票 75：请求与 Task 范围的 usage 汇总及参考费用。数值与未知的口径见 usageView.ts。
+// 票 75／184：请求与 Task 范围的 usage 汇总及参考费用。数值与未知的口径见 usageView.ts，绝不将缺失显示为 0。
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
 import type { PriceBook, RunSummary } from '@durio/protocol';
-import { Facts } from './RunsPanel.tsx';
 import { followTaskUsage, type TaskUsageState } from './runsPanelView.ts';
-import { readTaskUsage, type UsageSummary } from './usageView.ts';
+import { Notice, StatList } from './ui/index.ts';
+import { readTaskUsage, usageSummaryToStatItems, type UsageSummary } from './usageView.ts';
 
-export function UsageCard({ summary }: { summary: UsageSummary }) {
+export function UsageCard({
+  summary,
+  extraCostVersionLines,
+}: {
+  summary: UsageSummary;
+  extraCostVersionLines?: readonly string[];
+}) {
+  const items = usageSummaryToStatItems(summary, extraCostVersionLines);
   return (
-    <div className="rounded-md border border-line p-3 text-xs">
-      <p className="text-primary">usage 汇总 · {summary.scope}</p>
-      <p className="mt-1 text-muted">{summary.coverage}</p>
-      {summary.history && <p className="mt-1 text-err">{summary.history}</p>}
-      <Facts facts={summary.rows} />
-      <p className="mt-1 text-muted empty:hidden">{summary.late}</p>
-      {summary.cost.map((line) => (
-        <p key={line} className="mt-1 text-muted">
-          {line}
-        </p>
-      ))}
+    <div className="du-rpanel-card text-xs">
+      <p className="font-medium text-primary">{summary.scope}</p>
+      {summary.history && (
+        <Notice tone="err" className="du-rpanel-notice">
+          {summary.history}
+        </Notice>
+      )}
+      <StatList items={items} />
     </div>
   );
 }
@@ -37,6 +41,12 @@ export function TaskUsageCard({ run, revision, book }: { run: RunSummary; revisi
   }, [run.taskId, revision, reader, book]);
 
   if (state.taskId !== run.taskId) return null;
-  if (state.error) return <p className="text-xs text-err">{state.error}</p>;
+  if (state.error) {
+    return (
+      <Notice tone="err" className="du-rpanel-notice">
+        {state.error}
+      </Notice>
+    );
+  }
   return state.summary ? <UsageCard summary={state.summary} /> : null;
 }

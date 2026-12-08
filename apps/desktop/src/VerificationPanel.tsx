@@ -1,4 +1,4 @@
-// Verification（票 67、68）：当前 Workspace 最近一个 Task 的 Verification Plan——条目的来源、必需／补充／排除、按改动
+// Verification（票 67、68、184）：当前 Workspace 最近一个 Task 的 Verification Plan——条目的来源、必需／补充／排除、按改动
 // 影响的选择与最近的检查证据——可逐项调整（成为新版本，不需要审批）；以及问题面板中来自验证输出的条目，点击定位到
 // 文件。票 68：VerifyReport（与 Run 结束、改动接受分开）、修复预算与停止原因，以及确认需求、延长预算与带缺口结束三个
 // 用户决定。展示的一切都经宿主读回；判断都在 verificationView 的纯函数里。
@@ -20,28 +20,51 @@ import {
 import type { Editor } from './editorView.ts';
 import { LITERAL } from './literalInput.ts';
 import { composerTarget } from './runView.ts';
-import { createWatchCoalescer } from './watchCoalesce.ts';
+import {
+  Button,
+  cx,
+  Icon,
+  IconButton,
+  Notice,
+  Select,
+  StatList,
+  Tag,
+  type IconName,
+  type StatListItem,
+} from './ui/index.ts';
 import {
   crossWorkspaceEvidenceRows,
+  decisionForms,
   itemRows,
   NECESSITY,
-  decisionForms,
   planHeading,
   repairView,
   REPORT_NOTE,
   reportView,
   resultRate,
-  VERIFICATION_NOTE,
+  splitVerificationItems,
   submitAdjust,
   submitDecision,
-  type Decision,
+  VERIFICATION_NOTE,
   verificationProblems,
+  verifyReportSummary,
   type AdjustForm,
+  type Decision,
   type ItemRow,
+  type Tone,
 } from './verificationView.ts';
+import { createWatchCoalescer } from './watchCoalesce.ts';
 
-const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
-const TONE = { ok: 'text-ok', err: 'text-err', active: 'text-active', muted: 'text-muted' } as const;
+const NECESSITY_OPTIONS = (Object.entries(NECESSITY) as Array<[Necessity, string]>).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+function toneIcon(tone: Tone): { icon: IconName; cls: string } {
+  if (tone === 'ok') return { icon: 'check', cls: 'du-vr-ok' };
+  if (tone === 'err') return { icon: 'x', cls: 'du-vr-err' };
+  return { icon: 'circle-dashed', cls: 'du-vr-unverified' };
+}
 
 /** 当前 Project／Task／Workspace 的 Verification；Run 变化、项目任意根文件变化与回到窗口时经防抖单飞合流重新读取。 */
 function useVerification(
@@ -126,6 +149,7 @@ export function VerificationPanel({
   onViewChange?: (view: VerificationView | null) => void;
 }) {
   const [errState, setErrState] = useState<{ scopeKey: string; message?: string }>({ scopeKey: '' });
+  const [showNotes, setShowNotes] = useState(false);
   const projectId = project?.project.id;
   const workspaceId = composerTarget(workspace).id;
   const watchedWorkspaceIds = useMemo(() => {
@@ -167,69 +191,194 @@ export function VerificationPanel({
     void submitDecision((command, request) => invoke<DecisionOutcome>(command, { request }), view, kind, text)
       .then(setError, failed)
       .finally(refresh);
+
+  const summary = verifyReportSummary(view);
+  const report = reportView(view);
+  const repair = repairView(view);
+  const allRows = itemRows(view);
+  const { checks, requirements } = splitVerificationItems(allRows);
   const problems = verificationProblems(view);
   const crossWorkspaceEvidence = crossWorkspaceEvidenceRows(view);
+  const forms = decisionForms(view);
+  const verdictVisual = toneIcon(summary.verdictTone);
+
   return (
-    <section aria-label="验证计划与报告" className="flex flex-col gap-1">
-      <h2 className="text-sm font-semibold text-primary">验证（Verification）</h2>
-      <p className="text-xs text-muted">{VERIFICATION_NOTE}</p>
-      <p className="mt-2 text-sm text-primary">{planHeading(view)}</p>
-      <p role="status" className="mt-1 text-sm break-all text-err empty:hidden">
-        {error}
-      </p>
-      <ReportSection view={view} decide={decide} />
+    <section aria-label="验证计划与报告" className="du-rpanel-section">
+      {error && (
+        <Notice tone="err" className="du-rpanel-notice">
+          {error}
+        </Notice>
+      )}
+
+      <div className="du-vr">
+        <div className="du-vr-h">
+          <div className="min-w-0">
+            <div className="du-vr-t">验证报告{summary.planVersion !== null ? ` · v${summary.planVersion}` : ''}</div>
+            <div className="du-vr-sum">
+              <span className="du-vr-ok">{summary.passed} 项通过</span>
+              <span className="du-vr-err">{summary.failed} 项失败</span>
+              <span className="du-vr-unverified">{summary.unverified} 项未验证</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <IconButton
+              icon="info"
+              size="sm"
+              active={showNotes}
+              aria-pressed={showNotes}
+              label="验证口径说明"
+              onClick={() => setShowNotes((v) => !v)}
+            />
+            <IconButton icon="refresh" size="sm" label="刷新验证" onClick={refresh} />
+          </div>
+        </div>
+
+        <div className="px-3 py-2 text-xs text-muted border-b border-line">
+          <p className="text-primary">{planHeading(view)}</p>
+          {showNotes && (
+            <div className="mt-1.5 flex flex-col gap-1 text-muted">
+              <p>{VERIFICATION_NOTE}</p>
+              <p>{REPORT_NOTE}</p>
+            </div>
+          )}
+        </div>
+
+        {(report.gaps || report.unsaved) && (
+          <div className="flex flex-col gap-2 px-3 py-2 border-b border-line">
+            {report.gaps && (
+              <Notice tone="err" className="du-rpanel-notice">
+                {report.gaps}
+              </Notice>
+            )}
+            {report.unsaved && (
+              <Notice tone="warn" className="du-rpanel-notice">
+                {report.unsaved}
+              </Notice>
+            )}
+          </div>
+        )}
+
+        {checks.length > 0 && (
+          <div className="du-vr-sec">
+            <div className="du-vr-sh">自动检查项（{checks.length}）</div>
+            {checks.map((row) => (
+              <VerifyItemRow key={row.key} row={row} adjust={adjust} />
+            ))}
+          </div>
+        )}
+
+        {requirements.length > 0 && (
+          <div className="du-vr-sec">
+            <div className="du-vr-sh">需求关联项（{requirements.length}）</div>
+            {requirements.map((row) => (
+              <VerifyItemRow key={row.key} row={row} adjust={adjust} />
+            ))}
+          </div>
+        )}
+
+        <div className="du-vr-foot">
+          <Icon name={verdictVisual.icon} size={14} className={verdictVisual.cls} />
+          <div className="du-vr-verdict min-w-0 flex-1">
+            <p className="text-primary">{report.heading}</p>
+            {repair.summary && <p className="mt-0.5 text-xs text-muted">{repair.summary}</p>}
+          </div>
+        </div>
+      </div>
+
+      {repair.stop && (
+        <Notice tone="warn" title="自动修复已停止" className="du-rpanel-notice">
+          {repair.stop}
+        </Notice>
+      )}
+
+      {[...repair.grants, ...report.acceptances].map((line) => (
+        <Notice key={line} tone="info" className="du-rpanel-notice">
+          {line}
+        </Notice>
+      ))}
+
+      {forms.length > 0 && (
+        <div className="du-rpanel-card text-xs">
+          <div className="du-nav-h">
+            <span>用户决定</span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {forms.map((form) => (
+              <DecisionForm key={form.kind} {...form} decide={decide} />
+            ))}
+          </div>
+        </div>
+      )}
+
       <ResultRateSection projectId={projectId} workspaceId={workspaceId} view={view} onError={failed} />
-      <ul className="mt-3 flex flex-col gap-3">
-        {itemRows(view).map((row) => (
-          <ItemView key={row.key} row={row} adjust={adjust} />
-        ))}
-      </ul>
+
       {crossWorkspaceEvidence.length > 0 && (
-        <div className="mt-4 flex flex-col gap-1 text-xs">
-          <p className="font-medium text-primary">同任务其他工作目录的检查证据</p>
-          <ul className="flex flex-col gap-2">
-            {crossWorkspaceEvidence.map((row) => (
-              <li key={row.key} className="rounded-md bg-subtle p-2.5">
-                <p className="flex flex-wrap items-baseline gap-2">
-                  <span className="rounded border border-line px-1 font-mono text-body">
-                    {row.workspaceLabel}
-                    {row.workspaceRemoved ? ' · 已移除' : ''}
-                  </span>
-                  <span className="font-mono break-all text-primary">{row.command}</span>
-                  <span className={TONE[row.tone]}>{row.conclusion}</span>
-                </p>
-                <p className="mt-1 font-mono break-all text-muted">{row.facts}</p>
-                {row.notes.map((note) => (
-                  <p key={note} className="text-active">
-                    {note}
-                  </p>
-                ))}
+        <div className="du-vr">
+          <div className="du-vr-sec">
+            <div className="du-vr-sh">同任务其他工作目录的检查证据（{crossWorkspaceEvidence.length}）</div>
+            <ul className="flex flex-col gap-2 p-3 text-xs">
+              {crossWorkspaceEvidence.map((row) => {
+                const visual = toneIcon(row.tone);
+                return (
+                  <li key={row.key} className="du-rpanel-card">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Icon name={visual.icon} size={14} className={visual.cls} />
+                      <Tag tone="outline" className={row.workspaceRemoved ? 'du-rp-tag-err' : undefined}>
+                        {row.workspaceLabel}
+                        {row.workspaceRemoved ? ' · 已移除' : ''}
+                      </Tag>
+                      <span className="font-mono break-all text-primary">{row.command}</span>
+                      <span className={cx('ml-auto font-medium', visual.cls)}>{row.conclusion}</span>
+                    </div>
+                    <p className="font-mono break-all text-muted">{row.facts}</p>
+                    {row.notes.map((note) => (
+                      <p key={note} className="text-active">
+                        {note}
+                      </p>
+                    ))}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <div className="du-rpanel-card text-xs">
+        <div className="du-nav-h du-nav-h-row">
+          <span>
+            {problems.heading}（{problems.badge}）
+          </span>
+        </div>
+        <p className="text-muted">{problems.note}</p>
+        {problems.items.length > 0 && (
+          <ul className="flex flex-col gap-1 min-w-0">
+            {problems.items.map((item) => (
+              <li key={item.key} className="min-w-0">
+                <div className="du-change-row">
+                  <button
+                    type="button"
+                    onClick={() => void editor.navigate(item.path, item.at, item.workspaceId)}
+                    className="du-change"
+                    title={`${item.where} ${item.message}`}
+                  >
+                    <Icon name="alert" size={14} />
+                    <span className="du-change-p">
+                      <span className="du-change-name">{item.where}</span>
+                      <span className="du-change-dir"> {item.message}</span>
+                    </span>
+                  </button>
+                </div>
+                <div className="du-change-meta">
+                  <Tag tone="outline" className={item.stale ? undefined : 'du-rp-tag-err'}>
+                    {item.state}
+                  </Tag>
+                  <span className="font-mono text-muted break-all">{item.source}</span>
+                </div>
               </li>
             ))}
           </ul>
-        </div>
-      )}
-      <div className="mt-4 flex flex-col gap-1 text-xs">
-        <p className="font-medium text-primary">
-          {problems.heading}（{problems.badge}）
-        </p>
-        <p className="text-muted">{problems.note}</p>
-        <ul className="flex flex-col gap-0.5 font-mono">
-          {problems.items.map((item) => (
-            <li key={item.key}>
-              <button
-                type="button"
-                onClick={() => void editor.navigate(item.path, item.at, item.workspaceId)}
-                className={`text-left break-all ${item.color}`}
-              >
-                {item.where} {item.message}{' '}
-                <span className="text-muted">
-                  ［{item.source} · {item.state}］
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        )}
       </div>
     </section>
   );
@@ -275,11 +424,14 @@ function ResultRateSection(props: {
   }, [coalescer, view]);
   const results = state.scopeKey === scopeKey ? state.results : null;
   const rate = resultRate(results);
+  const statItems: StatListItem[] = [
+    { id: 'rate-heading', label: 'Task 结果率', value: rate.heading.replace(/^Task 结果率：/, '') },
+    ...(rate.scope ? [{ id: 'rate-scope', label: '统计范围', value: rate.scope }] : []),
+    { id: 'rate-basis', label: '口径', value: rate.basis },
+  ];
   return (
-    <div className="mt-3 flex flex-col gap-1 rounded-md bg-subtle p-3 text-xs">
-      <p className="text-sm font-medium text-primary">{rate.heading}</p>
-      <p className="text-muted">{rate.scope}</p>
-      <p className="text-muted">{rate.basis}</p>
+    <div className="du-rpanel-card text-xs">
+      <StatList items={statItems} />
       {rate.gaps.map((gap) => (
         <p key={gap} className="text-active">
           {gap}
@@ -289,137 +441,119 @@ function ResultRateSection(props: {
   );
 }
 
-function ItemView({ row, adjust }: { row: ItemRow; adjust: (key: string, form: AdjustForm) => void }) {
+function VerifyItemRow({ row, adjust }: { row: ItemRow; adjust: (key: string, form: AdjustForm) => void }) {
+  const [open, setOpen] = useState(row.evidence.tone === 'err');
   const [necessity, setNecessity] = useState<Necessity>('required');
   const [command, setCommand] = useState('');
   const [reason, setReason] = useState('');
+  const visual = toneIcon(row.evidence.tone);
+
   return (
-    <li className="rounded-md bg-subtle p-3 text-xs">
-      <p className="flex flex-wrap items-baseline gap-2">
-        <span className="font-medium text-primary">{row.kind}</span>
-        <span className="rounded border border-line px-1 text-body">{row.necessity}</span>
-        <span className="font-mono break-all text-body">{row.command}</span>
-      </p>
-      <p className="mt-1 text-muted">{row.reason}</p>
-      <p className="text-muted empty:hidden">{row.selection}</p>
-      <p className="text-active empty:hidden">{row.adjustment}</p>
-      <ul className="mt-1 font-mono break-all text-muted">
-        {row.sources.map((source) => (
-          <li key={source}>来源 {source}</li>
-        ))}
-      </ul>
-      <p className={`mt-1 ${TONE[row.evidence.tone]}`}>
-        {row.evidence.conclusion} · {row.evidence.outcome}
-      </p>
-      <p className="font-mono break-all text-muted empty:hidden">{row.evidence.facts}</p>
-      <ul className="text-active">
-        {row.evidence.notes.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-      </ul>
-      <form
-        className="mt-2 flex flex-wrap items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          adjust(row.key, { necessity, command, reason });
-        }}
-      >
-        <select
-          aria-label={`${row.key} 的必需性`}
-          value={necessity}
-          onChange={(e) => setNecessity(e.target.value as Necessity)}
-          className={BUTTON}
-        >
-          {Object.entries(NECESSITY).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <input
-          aria-label={`${row.key} 改用的命令`}
-          {...LITERAL}
-          placeholder="改用的命令（留空沿用）"
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-          className="min-w-40 flex-1 rounded-md border border-line px-2 py-1 font-mono"
-        />
-        <input
-          aria-label={`${row.key} 调整理由`}
-          placeholder="理由"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          className="min-w-32 flex-1 rounded-md border border-line px-2 py-1"
-        />
-        <button type="submit" className={BUTTON}>
-          调整
-        </button>
-      </form>
-    </li>
+    <div className={cx(row.evidence.tone === 'err' && 'du-vr-row-err')}>
+      <button type="button" className="du-vr-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className={cx('du-vr-ic', visual.cls)}>
+          <Icon name={visual.icon} size={14} />
+        </span>
+        <span className="du-vr-l">{row.kind}</span>
+        <span className="du-vr-d" title={row.command}>
+          {row.command}
+        </span>
+        <span className="du-vr-v">{row.evidence.conclusion}</span>
+        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={14} />
+      </button>
+
+      {open && (
+        <div className="du-vr-body text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Tag tone="outline">{row.necessity}</Tag>
+            {row.selection && <span className="text-muted">{row.selection}</span>}
+          </div>
+          {row.reason && <p className="du-vr-note">{row.reason}</p>}
+          {row.adjustment && <p className="text-active">{row.adjustment}</p>}
+          <div className="du-tool-body">
+            <p className="text-primary">
+              {row.evidence.conclusion} · {row.evidence.outcome}
+            </p>
+            {row.evidence.facts && <p className="mt-1 font-mono break-all text-muted">{row.evidence.facts}</p>}
+            {row.evidence.notes.length > 0 && (
+              <ul className="mt-1 flex flex-col gap-0.5 text-active">
+                {row.evidence.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            )}
+            {row.sources.length > 0 && (
+              <ul className="mt-1 font-mono break-all text-muted">
+                {row.sources.map((source) => (
+                  <li key={source}>来源 {source}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <form
+            className="du-vr-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              adjust(row.key, { necessity, command, reason });
+            }}
+          >
+            <Select
+              label={`${row.key} 的必需性`}
+              value={necessity}
+              onChange={(next) => setNecessity(next as Necessity)}
+              options={NECESSITY_OPTIONS}
+            />
+            <div className="du-field-box">
+              <input
+                aria-label={`${row.key} 改用的命令`}
+                {...LITERAL}
+                placeholder="改用的命令（留空沿用）"
+                value={command}
+                onChange={(e) => setCommand(e.target.value)}
+                className="du-field-mono"
+              />
+            </div>
+            <div className="du-field-box">
+              <input
+                aria-label={`${row.key} 调整理由`}
+                placeholder="理由"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </div>
+            <Button type="submit" size="sm">
+              调整
+            </Button>
+          </form>
+        </div>
+      )}
+    </div>
   );
 }
 
 type Decide = (kind: Decision, text: string) => void;
 
-/** VerifyReport：整体结论、逐项依据与失效原因、修复预算，以及用户决定。 */
-function ReportSection({ view, decide }: { view: VerificationView | null; decide: Decide }) {
-  const report = reportView(view);
-  const repair = repairView(view);
-  return (
-    <div className="mt-3 rounded-md border border-line p-3 text-xs">
-      <p className={`text-sm font-medium ${TONE[report.tone]}`}>{report.heading}</p>
-      <p className="text-muted">{REPORT_NOTE}</p>
-      <p className="text-err empty:hidden">{report.gaps}</p>
-      <p className="text-active empty:hidden">{report.unsaved}</p>
-      <ul className="mt-2 flex flex-col gap-1">
-        {report.rows.map((row) => (
-          <li key={row.key}>
-            <span className="text-primary">{row.label}</span> <span className={TONE[row.tone]}>{row.conclusion}</span>{' '}
-            <span className="text-muted">{row.basis}</span>
-            {[...row.stale, row.held].filter(Boolean).map((line) => (
-              <span key={line} className="block text-active">
-                {line}
-              </span>
-            ))}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-body empty:hidden">{repair.summary}</p>
-      <p className="text-err empty:hidden">{repair.stop}</p>
-      {[...repair.grants, ...report.acceptances].map((line) => (
-        <p key={line} className="text-muted">
-          {line}
-        </p>
-      ))}
-      <div className="mt-2 flex flex-col gap-1">
-        {decisionForms(view).map((form) => (
-          <DecisionForm key={form.kind} {...form} decide={decide} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function DecisionForm({ kind, label, hint, decide }: { kind: Decision; label: string; hint: string; decide: Decide }) {
   const [text, setText] = useState('');
   return (
     <form
-      className="flex flex-wrap items-center gap-2"
+      className="du-vr-form"
       onSubmit={(event) => {
         event.preventDefault();
         decide(kind, text);
       }}
     >
-      <input
-        aria-label={`${label}：${hint}`}
-        placeholder={hint}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="min-w-40 flex-1 rounded-md border border-line px-2 py-1"
-      />
-      <button type="submit" className={BUTTON}>
+      <div className="du-field-box">
+        <input
+          aria-label={`${label}：${hint}`}
+          placeholder={hint}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </div>
+      <Button type="submit" size="sm" variant={kind === 'end' ? 'danger' : 'default'}>
         {label}
-      </button>
+      </Button>
     </form>
   );
 }

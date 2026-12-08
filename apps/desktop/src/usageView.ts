@@ -1,6 +1,7 @@
 import type { AttemptView, HistoryGap, ModelRequestView, PriceBook, RunDetail, RunSummary } from '@durio/protocol';
 import { attemptCost, costSummaryLines, type CostScope } from './costView.ts';
 import { COUNTS, type Count } from './runView.ts';
+import type { StatListItem } from './ui/index.ts';
 
 /** 一个范围（请求或 Task）的 usage 汇总（票 75；票 11「已知消耗的汇总同时显示覆盖与缺失范围」）。 */
 export interface UsageSummary {
@@ -106,4 +107,40 @@ export async function readTaskUsage(taskId: string, call: Call, book: PriceBook)
     book,
     gaps,
   );
+}
+
+const STAT_LABEL: Readonly<Record<string, string>> = {
+  输入: '已知输入 tokens',
+  输出: '已知输出 tokens',
+  合计: '已知合计',
+};
+
+/** 将 UsageSummary 投影为设计系统 StatListItem[]，严格透传「未知」「无记录」「已知小计」「历史不完整」，绝不把缺失转为 0。 */
+export function usageSummaryToStatItems(
+  summary: UsageSummary,
+  extraCostVersionLines?: readonly string[],
+): StatListItem[] {
+  const items: StatListItem[] = summary.rows.map(([label, value], idx) => ({
+    id: `count-${idx}`,
+    label: STAT_LABEL[label] || label,
+    value,
+  }));
+  items.push({ kind: 'sep', id: 'usage-sep' });
+  items.push({ id: 'coverage', label: '用量覆盖与缺失', value: summary.coverage });
+  if (summary.late) {
+    items.push({ id: 'late', label: '迟到报告', value: summary.late });
+  }
+  const extraHint = extraCostVersionLines?.length ? extraCostVersionLines.join(' · ') : undefined;
+  summary.cost.forEach((line, idx) => {
+    items.push({
+      id: `cost-${idx}`,
+      label: idx === 0 ? '参考费用' : `参考费用 (${idx + 1})`,
+      value: line,
+      ...(idx === 0 && extraHint ? { hint: extraHint } : {}),
+    });
+  });
+  if (summary.history) {
+    items.push({ id: 'history', label: '历史缺口', value: summary.history });
+  }
+  return items;
 }

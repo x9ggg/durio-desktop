@@ -6,8 +6,20 @@ import { CLEARED } from '../contentCleanupView.ts';
 import { attemptCost, attemptCostLines, type AttemptCost } from '../costView.ts';
 import { gitEffectFacts } from '../gitEffectView.ts';
 import { pauseLine } from '../pauseView.ts';
-import { bindingFacts, describeRun, describeToolCall, requestSources, stopView, type Tone } from '../runView.ts';
+import {
+  bindingFacts,
+  classifyToolCategory,
+  describeRun,
+  describeToolCall,
+  formatDurationMs,
+  requestSources,
+  stopView,
+  summarizeToolTarget,
+  type ChatToolCategory,
+  type Tone,
+} from '../runView.ts';
 import { turnContextView, type ContextBreakdown } from '../turnContextView.ts';
+import type { StepKind } from '../ui/index.ts';
 import { requestUsage, type UsageSummary } from '../usageView.ts';
 
 export const RIGHT_PANEL_WIDTH_STANDARD = 320;
@@ -44,6 +56,11 @@ export type ProcessToolStep = {
   readonly gitEffectBadges: readonly string[];
   readonly facts: readonly [string, string][];
   readonly focused: boolean;
+  readonly stepKind: StepKind;
+  readonly verb: string;
+  readonly target: string;
+  readonly stepState: 'done' | 'running' | 'failed';
+  readonly durationText: string | null;
 };
 
 export type ProcessTabView = {
@@ -127,6 +144,21 @@ function gitEffectBadgesForTool(observation: ToolCallView['gitEffects']): string
   return badges;
 }
 
+const CATEGORY_TO_STEP_KIND: Record<ChatToolCategory, StepKind> = {
+  read: 'read',
+  write: 'write',
+  edit: 'edit',
+  bash: 'bash',
+  dev_server: 'tool',
+  other: 'tool',
+};
+
+function toolStepState(tone: Tone): 'done' | 'running' | 'failed' {
+  if (tone === 'err') return 'failed';
+  if (tone === 'active') return 'running';
+  return 'done';
+}
+
 function projectToolStep(
   tool: ToolCallView,
   detail: RunDetail,
@@ -134,6 +166,8 @@ function projectToolStep(
   focusedToolCallId?: string,
 ): ProcessToolStep {
   const shown = describeToolCall(tool, detail.modelRequests, cleared);
+  const meta = classifyToolCategory(tool.tool);
+  const durationText = tool.endedAt !== null ? formatDurationMs(tool.endedAt - tool.requestedAt) : null;
   return {
     id: tool.id,
     seq: tool.seq,
@@ -146,6 +180,11 @@ function projectToolStep(
     gitEffectBadges: gitEffectBadgesForTool(tool.gitEffects),
     facts: shown.facts,
     focused: tool.id === focusedToolCallId,
+    stepKind: CATEGORY_TO_STEP_KIND[meta.category],
+    verb: meta.verb,
+    target: cleared ? CLEARED : summarizeToolTarget(tool.command),
+    stepState: toolStepState(shown.tone),
+    durationText,
   };
 }
 
@@ -286,4 +325,37 @@ export function prepareTraceJump(
     pinRun: targetRun,
     clearWorkspaceFilter,
   };
+}
+
+/** 分支选择器大小写不敏感子串过滤（归属 rightPanelModel，避免触碰非授权文件 gitBranchView.ts）。 */
+export function filterBranchRows<T extends { readonly branch: { readonly name: string } }>(
+  rows: readonly T[],
+  query: string,
+): T[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...rows];
+  return rows.filter((row) => row.branch.name.toLowerCase().includes(needle));
+}
+
+/** 仅在新跳转序列（focusToolCallSeq 递增）且目标步骤存在时返回应自动展开的 ToolCall ID，避免阻断用户手动折叠。 */
+export function shouldAutoExpandFocusedStep(input: {
+  readonly focusedToolCallId?: string;
+  readonly focusToolCallSeq: number;
+  readonly handledFocusSeq: number;
+  readonly stepIds: readonly string[];
+}): string | null {
+  const { focusedToolCallId, focusToolCallSeq, handledFocusSeq, stepIds } = input;
+  if (!focusedToolCallId || focusToolCallSeq <= 0 || focusToolCallSeq === handledFocusSeq) return null;
+  return stepIds.includes(focusedToolCallId) ? focusedToolCallId : null;
+}
+
+/** 按新聚焦步骤更新展开集合；无需展开或已展开时保持原引用。 */
+export function nextExpandedStepIdsOnFocus(
+  expanded: ReadonlySet<string>,
+  focusedId: string | null,
+): ReadonlySet<string> {
+  if (!focusedId || expanded.has(focusedId)) return expanded;
+  const next = new Set(expanded);
+  next.add(focusedId);
+  return next;
 }
