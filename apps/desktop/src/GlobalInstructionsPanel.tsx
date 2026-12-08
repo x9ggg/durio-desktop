@@ -1,4 +1,4 @@
-// 应用顶层全局「指令」面板（票 155）：
+// 应用顶层全局「指令」面板（票 155、票 183）：
 // 编写、启停并保存跨所有项目生效的全局指令；展示 UTF-8 字节预算、≈ token 预览估算，
 // 以及「先存全局指令、后登记凭证」场景下的已知秘密拦截告警。
 import { invoke } from '@tauri-apps/api/core';
@@ -10,6 +10,7 @@ import {
   projectGlobalInstructions,
   reduceGlobalInstructions,
 } from './globalInstructionsView.ts';
+import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
 import { Button, Notice, Switch, Tag, TextField } from './ui/index.ts';
 
 export function GlobalInstructionsPanel({
@@ -95,25 +96,38 @@ export function GlobalInstructionsPanel({
   };
 
   return (
-    <section
-      ref={panelRef}
+    <SettingsSection
+      title="全局指令（应用顶层）"
+      description={view.statusLine}
+      sectionRef={panelRef}
       id="global-instructions-panel"
-      aria-label="全局指令"
-      tabIndex={-1}
-      className="rounded-xl border border-line bg-raised p-5 outline-none focus:ring-2 focus:ring-brand/40"
+      ariaLabel="全局指令"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-[15px] font-semibold text-primary">指令（全局）</h2>
-          <p className="mt-0.5 text-xs text-muted">{view.statusLine}</p>
-        </div>
+      <SettingRow
+        title="启用全局指令"
+        description="独立 32 KiB 预算；跨所有项目生效，随完整备份保留，不受项目清除影响。"
+      >
+        {view.ready && !state.draftEnabled && (
+          <Tag tone="outline" icon="eye-off">
+            已停用
+          </Tag>
+        )}
+        {view.ready && (
+          <Switch
+            id="global-instructions-enabled-switch"
+            label="启用全局指令"
+            checked={state.draftEnabled}
+            disabled={state.saving}
+            onChange={(enabled) => dispatch({ type: 'toggleEnabled', enabled })}
+          />
+        )}
         <Button size="sm" icon="refresh" disabled={state.loading || state.saving} onClick={() => void refresh(true)}>
           {state.loading ? '读取中…' : '重新核对'}
         </Button>
-      </div>
+      </SettingRow>
 
       {view.secretWarning && (
-        <div className="mt-3">
+        <div className="du-sset-body">
           <Notice tone="err" icon="eye-off" title="已知秘密告警">
             <span className="break-all">{view.secretWarning}</span>
           </Notice>
@@ -121,38 +135,19 @@ export function GlobalInstructionsPanel({
       )}
 
       {state.loadError && (
-        <p role="alert" className="mt-2 text-xs break-all text-err">
-          {state.loadError}
-        </p>
+        <div className="du-sset-body">
+          <Notice tone="err">{state.loadError}</Notice>
+        </div>
       )}
 
       {view.ready && (
         <form
-          className="mt-3 flex flex-col gap-3"
+          className="du-sset-body flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             void handleSave();
           }}
         >
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-primary">
-            <Switch
-              id="global-instructions-enabled-switch"
-              label="启用全局指令"
-              checked={state.draftEnabled}
-              disabled={state.saving}
-              onChange={(enabled) => dispatch({ type: 'toggleEnabled', enabled })}
-            />
-            <label htmlFor="global-instructions-enabled-switch" className="cursor-pointer font-medium">
-              启用全局指令
-            </label>
-            {!state.draftEnabled && (
-              <Tag tone="outline" icon="eye-off">
-                已停用
-              </Tag>
-            )}
-            <span className="text-muted">（独立 32 KiB 预算；跨所有项目生效，随完整备份保留，不受项目清除影响）</span>
-          </div>
-
           <TextField
             multiline
             mono
@@ -179,19 +174,15 @@ export function GlobalInstructionsPanel({
             <Button size="sm" disabled={!view.dirty || state.saving} onClick={() => dispatch({ type: 'resetDraft' })}>
               还原未保存修改
             </Button>
-            {state.notice && (
-              <p
-                role={state.notice.tone === 'err' ? 'alert' : 'status'}
-                className={`text-xs break-all ${
-                  state.notice.tone === 'err' ? 'text-err' : state.notice.tone === 'ok' ? 'text-ok' : 'text-active'
-                }`}
-              >
-                {state.notice.text}
-              </p>
-            )}
           </div>
+
+          {state.notice && (
+            <Notice tone={state.notice.tone === 'err' ? 'err' : state.notice.tone === 'ok' ? 'ok' : 'warn'}>
+              <span className="break-all">{state.notice.text}</span>
+            </Notice>
+          )}
         </form>
       )}
-    </section>
+    </SettingsSection>
   );
 }

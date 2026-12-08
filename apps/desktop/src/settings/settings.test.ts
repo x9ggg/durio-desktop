@@ -18,6 +18,7 @@ import {
   resolveSettingsSectionForCommand,
   SETTINGS_NAV_GROUPS,
   SETTINGS_SECTION_REGISTRY,
+  toneToNoticeTone,
 } from './settingsModel.ts';
 import { allShortcutItems, SHORTCUT_GROUPS, SHORTCUTS_READONLY_NOTICE } from './shortcutsData.ts';
 
@@ -220,4 +221,11 @@ test('票 173: execution concurrency setting exposes 1–4 (default 2) via Segme
   const settingsView = readSrc('./SettingsView.tsx');
   assert.match(settingsView, /同时运行上限/);
   assert.match(settingsView, /MAX_CONCURRENT_RUNS_OPTIONS/);
+});
+
+test('toneToNoticeTone maps every semantic tone deterministically to ui/Notice tone', () => {
+  assert.equal(toneToNoticeTone('ok'), 'ok');
+  assert.equal(toneToNoticeTone('err'), 'err');
+  assert.equal(toneToNoticeTone('active'), 'warn');
+  assert.equal(toneToNoticeTone('muted'), 'info');
 });

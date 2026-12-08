@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_GATEWAY_STATUS,
   EVENT_STORAGE_FULL,
@@ -20,7 +20,7 @@ import {
   type VerificationView,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
-import { viewGateway, type GatewayView } from './gatewayView.ts';
+import { GatewayPanel } from './GatewayPanel.tsx';
 import { EditorGlobalGates, EditorPanel, useEditor } from './EditorPanel.tsx';
 import { useEditHistoryMenu } from './editor/monacoHost.ts';
 import { CloneDialog } from './CloneDialog.tsx';
@@ -48,27 +48,20 @@ import { ChatStreamView } from './chat/index.ts';
 import { reconcileSelectedTask, resolveToolCallJumpRoute, useRunHost } from './runs/index.ts';
 import { SettingsView } from './settings/index.ts';
 import { TraceView } from './trace/index.ts';
+import { StartupDiagnosticsSection, StartupFallbackDiagnosticsSection } from './StartupPanel.tsx';
 import { StartupRecoveryPanel } from './StartupRecoveryPanel.tsx';
 import { hasAnyRecoveryOption } from './startupRecoveryView.ts';
 import { TerminalPanel } from './TerminalPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
-import {
-  exportNotice,
-  viewStartup,
-  viewStartupProgress,
-  type StartupStep,
-  type StartupView,
-  type StepState,
-} from './startupView.ts';
-import type { Tone } from './runView.ts';
+import { viewStartup, viewStartupProgress, type StartupView } from './startupView.ts';
 import {
   buildWorkbenchCommandContext,
   evaluateWorkbenchCommands,
   type WorkbenchCommandHandlers,
 } from './workbenchCommandView.ts';
 import { activeWorkbench, workbenchPanel } from './workspaceView.ts';
-import { Button, Icon, Mark, StatusDot, TONE_TO_DOT } from './ui/index.ts';
+import { Button, Icon, Mark } from './ui/index.ts';
 import {
   INITIAL_RIGHT_PANEL_WIDTH,
   RightPanel,
@@ -162,13 +155,7 @@ function BootstrapBody({
           {startup.blocked && hasAnyRecoveryOption(startup) && <StartupRecoveryPanel capabilities={startup} />}
         </>
       )}
-      {failure && (
-        <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
-          <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
-          <StatusLine tone="err" label="启动已阻止" detail={failure} />
-          <DiagnosticsExport />
-        </section>
-      )}
+      {failure && <StartupFallbackDiagnosticsSection failure={failure} />}
     </>
   );
 }
@@ -298,161 +285,7 @@ async function followStartup(
   }
 }
 
-const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
-  done: { mark: '✓', color: 'text-ok' },
-  warn: { mark: '!', color: 'text-active' },
-  failed: { mark: '✕', color: 'text-err' },
-  skipped: { mark: '–', color: 'text-muted' },
-  notReached: { mark: '·', color: 'text-muted' },
-};
-
-function StartupDiagnosticsSection({ view }: { view: StartupView }) {
-  const [retrying, setRetrying] = useState(false);
-  const [retryError, setRetryError] = useState<string>();
-
-  async function handleRetryStartup() {
-    if (retrying) return;
-    setRetrying(true);
-    setRetryError(undefined);
-    try {
-      await invoke('retry_blocked_startup');
-    } catch (error) {
-      setRetryError(`无法重启重试：${String(error)}`);
-      setRetrying(false);
-    }
-  }
-
-  return (
-    <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
-      <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
-      <StatusLine
-        tone={view.blocked ? 'err' : view.degraded ? 'active' : 'ok'}
-        label={view.title}
-        detail={view.summary}
-      />
-      <StartupSteps steps={view.steps} />
-      {view.storageRetryable && (
-        <div className="mt-3 flex flex-col gap-2">
-          <Button size="sm" className="self-start" disabled={retrying} onClick={() => void handleRetryStartup()}>
-            {retrying ? '正在重新启动…' : '释放空间后重新启动重试'}
-          </Button>
-          {retryError && <p className="text-xs text-err">{retryError}</p>}
-        </div>
-      )}
-      <DiagnosticsExport />
-    </section>
-  );
-}
-
-export function DiagnosticsExport() {
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: Tone; detail: string }>();
-  async function save() {
-    setBusy(true);
-    setNotice(undefined);
-    try {
-      setNotice(exportNotice(await invoke<string | null>('export_diagnostics')));
-    } catch (error) {
-      setNotice({ tone: 'err', detail: String(error) });
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="mt-3 flex flex-col gap-2 text-sm">
-      <Button icon="download" className="self-start" disabled={busy} onClick={() => void save()}>
-        {busy ? '正在导出诊断包…' : '导出诊断包'}
-      </Button>
-      {notice && <StatusLine tone={notice.tone} label="诊断包" detail={notice.detail} />}
-      <p className="text-muted">系统崩溃报告位于 ~/Library/Logs/DiagnosticReports。</p>
-    </div>
-  );
-}
-
-function StartupSteps({ steps }: { steps: StartupStep[] }) {
-  return (
-    <ol className="mt-3 flex flex-col gap-1 text-sm">
-      {steps.map((step) => (
-        <li key={step.label}>
-          <div className="grid grid-cols-[1rem_7rem_1fr] gap-2">
-            <span className={STEP_MARK[step.state].color}>{STEP_MARK[step.state].mark}</span>
-            <span className="text-primary">{step.label}</span>
-            <span className="break-all text-muted">{step.detail}</span>
-          </div>
-          {step.children && (
-            <div className="ml-6 mb-2">
-              <StartupSteps steps={step.children} />
-            </div>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function GatewayPanel({
-  status: rootStatus,
-  error: rootError,
-}: {
-  status?: GatewayStatus | null;
-  error?: string;
-} = {}) {
-  const managed = rootStatus !== undefined || rootError !== undefined;
-  const [localStatus, setLocalStatus] = useState<GatewayStatus>();
-  const [localError, setLocalError] = useState<string>();
-
-  useEffect(() => {
-    if (managed) return;
-    return followGatewayStatus(
-      {
-        subscribe: (onEvent) => listen<GatewayStatusUpdate>(EVENT_GATEWAY_STATUS, (event) => onEvent(event.payload)),
-        snapshot: () => invoke<GatewayStatusUpdate>('gateway_status'),
-      },
-      (update) => setLocalStatus(update.status),
-      (e) => setLocalError(`无法读取宿主状态：${String(e)}`),
-    );
-  }, [managed]);
-
-  const status = managed ? (rootStatus ?? undefined) : localStatus;
-  const error = managed ? rootError : localError;
-
-  return (
-    <section aria-label="Gateway 连接" className="rounded-xl border border-line bg-raised p-5">
-      <h2 className="mb-3 text-[15px] font-semibold text-primary">Gateway 连接</h2>
-      {error && <p className="mb-2 text-sm text-err">{error}</p>}
-      {status ? <GatewayDetail status={status} /> : <p className="text-sm text-muted">正在读取宿主状态…</p>}
-    </section>
-  );
-}
-
-function GatewayDetail({ status }: { status: GatewayStatus }) {
-  const view = viewGateway(status);
-  return (
-    <div className="flex flex-col gap-3">
-      <StatusLine tone={view.tone} label={view.label} detail={view.detail} />
-      {view.facts.length > 0 && (
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
-          {view.facts.map(([term, value]) => (
-            <Fragment key={term}>
-              <dt>{term}</dt>
-              <dd>{value}</dd>
-            </Fragment>
-          ))}
-        </dl>
-      )}
-      <p className="rounded-md bg-subtle px-3 py-2 text-sm text-body">Agent 执行 · {view.agent}</p>
-    </div>
-  );
-}
-
-function StatusLine({ tone, label, detail }: Pick<GatewayView, 'tone' | 'label' | 'detail'>) {
-  return (
-    <p className="flex items-start gap-2 text-sm">
-      <StatusDot state={TONE_TO_DOT[tone]} label={label} className="shrink-0 font-medium text-primary" />
-      <span className="text-muted">{detail}</span>
-    </p>
-  );
-}
+export { DiagnosticsExport } from './StartupPanel.tsx';
 
 /** 满屏桌面工作台属性契约（票 168 收口：移除过渡期顶层竖排卡片回调）。 */
 export type WorkbenchProps = {
@@ -1052,14 +885,7 @@ export function Workbench({
             diagnosticsSlot={
               <>
                 <GatewayPanel status={gatewayStatus} error={gatewayError} />
-                {startupView ? (
-                  <StartupDiagnosticsSection view={startupView} />
-                ) : (
-                  <section aria-label="启动诊断" className="rounded-xl border border-line bg-raised p-5">
-                    <h2 className="mb-3 text-[15px] font-semibold text-primary">启动诊断</h2>
-                    <DiagnosticsExport />
-                  </section>
-                )}
+                {startupView ? <StartupDiagnosticsSection view={startupView} /> : <StartupFallbackDiagnosticsSection />}
               </>
             }
             sectionRefs={settingsSectionRefs}

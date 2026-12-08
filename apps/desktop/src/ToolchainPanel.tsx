@@ -1,8 +1,9 @@
-// 项目工具链（票 54）：查看登记与此刻的核对结果，发现候选并明确确认登记。判断都在 toolchainView.ts。
+// 项目工具链（票 54、票 183）：查看登记与此刻的核对结果，发现候选并明确确认登记。判断都在 toolchainView.ts。
 import { invoke } from '@tauri-apps/api/core';
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import type { RegisterToolchain, ToolCandidate, ToolchainDiscovery, ToolchainView } from '@durio/protocol';
-import { DOT, type Tone } from './runView.ts';
+import { useEffect, useMemo, useState } from 'react';
+import type { RegisterToolchain, ToolchainDiscovery, ToolchainView } from '@durio/protocol';
+import { toneToNoticeTone } from './settings/settingsModel.ts';
+import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
 import {
   candidateFacts,
   commandLineToolsText,
@@ -10,6 +11,7 @@ import {
   executionFacts,
   followToolchain,
   INSTALL_GUIDE,
+  loginPathText,
   problemText,
   PURPOSE,
   TOOL_NAME,
@@ -18,8 +20,16 @@ import {
   TOOLCHAIN_CHECKED,
   type ToolchainState,
 } from './toolchainView.ts';
-import { Button } from './ui/index.ts';
-import { noticeView } from './workspaceView.ts';
+import {
+  Button,
+  KeyValueGrid,
+  Notice,
+  ResourceList,
+  StatusDot,
+  Switch,
+  TONE_TO_DOT,
+  type ResourceItem,
+} from './ui/index.ts';
 
 export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLElement | null> } = {}) {
   const [state, setState] = useState<ToolchainState>({ view: undefined, selection: [], busy: false });
@@ -51,88 +61,94 @@ export function ToolchainPanel({ panelRef }: { panelRef?: React.RefObject<HTMLEl
   }, [panel]);
 
   const shown = toolchainPanel(state);
+  const summary = state.view ? toolchainSummary(state.view) : undefined;
+
   return (
-    <section
-      ref={panelRef}
-      id="toolchain-panel"
-      aria-label="项目工具链"
-      tabIndex={-1}
-      className="rounded-xl border border-line bg-raised p-5 outline-none focus:ring-2 focus:ring-brand/40"
-    >
-      <h2 className="mb-3 text-[15px] font-semibold text-primary">项目工具链</h2>
-      {state.view ? <Registered view={state.view} /> : <p className="text-sm text-muted">正在读取工具链登记…</p>}
-      <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
-      <p className="mt-3 text-xs text-muted">
-        随包的 Node 只供 durio 自身使用，不作为项目工具链；缺少工具时请自行安装，durio 不代装。
-      </p>
-      <div className="mt-3 flex items-center gap-3">
-        <Button
-          variant="primary"
-          size="sm"
-          icon="refresh"
-          onClick={() => void panel.discover()}
-          disabled={shown.discover.disabled}
+    <>
+      <SettingsSection
+        title="已登记工具链资源"
+        description="随包的 Node 只供 durio 自身使用，不作为项目工具链；缺少工具时请自行安装，durio 不代装。"
+        sectionRef={panelRef}
+        id="toolchain-panel"
+        ariaLabel="项目工具链"
+      >
+        <SettingRow
+          title={summary ? summary.label : '工具链核对状态'}
+          description={summary ? summary.detail : '正在读取工具链登记…'}
         >
-          {shown.discover.label}
-        </Button>
-        <p className={`text-sm break-all empty:hidden ${shown.notice.className}`}>{shown.notice.text}</p>
-      </div>
+          {summary && <StatusDot state={TONE_TO_DOT[summary.tone]} label={summary.label} />}
+          <Button
+            variant="primary"
+            size="sm"
+            icon="refresh"
+            onClick={() => void panel.discover()}
+            disabled={shown.discover.disabled}
+          >
+            {shown.discover.label}
+          </Button>
+        </SettingRow>
+
+        {error && (
+          <div className="du-sset-body">
+            <Notice tone="err">{error}</Notice>
+          </div>
+        )}
+
+        {state.notice && (
+          <div className="du-sset-body">
+            <Notice tone={toneToNoticeTone(state.notice.tone)}>{state.notice.text}</Notice>
+          </div>
+        )}
+
+        {state.view && <Registered view={state.view} />}
+      </SettingsSection>
+
       <Discovery view={shown.discovery} onToggle={panel.toggle} onConfirm={() => void panel.register()} />
-    </section>
-  );
-}
-
-export function Line({ tone, label, detail }: { tone: Tone; label: string; detail: string }) {
-  return (
-    <p className="flex items-start gap-2 text-sm">
-      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[tone]}`} />
-      <span className="shrink-0 font-medium text-primary">{label}</span>
-      <span className="text-muted">{detail}</span>
-    </p>
-  );
-}
-
-function Facts({ facts }: { facts: Array<[string, string]> }) {
-  return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 font-mono text-xs text-muted">
-      {facts.map(([term, value]) => (
-        <Fragment key={term}>
-          <dt>{term}</dt>
-          <dd className="break-all">{value}</dd>
-        </Fragment>
-      ))}
-    </dl>
+    </>
   );
 }
 
 function Registered({ view }: { view: ToolchainView }) {
-  const clt = noticeView(commandLineToolsText(view.commandLineTools));
+  const clt = commandLineToolsText(view.commandLineTools);
+
+  const items: ResourceItem[] = view.tools.map((tool) => {
+    const check = describeCheck(tool.check);
+    return {
+      id: tool.registered.kind,
+      icon: 'terminal',
+      title: TOOL_NAME[tool.registered.kind],
+      tags: [
+        { label: PURPOSE[tool.registered.kind], tone: 'outline' },
+        { label: check.label, tone: check.tone === 'active' ? 'brand' : 'outline' },
+      ],
+      description: check.detail,
+      meta: (
+        <KeyValueGrid
+          entries={[
+            ...candidateFacts(tool.registered),
+            ['登记于', new Date(tool.registeredAt).toLocaleString('zh-CN')],
+          ]}
+        />
+      ),
+      control: <StatusDot state={TONE_TO_DOT[check.tone]} label={check.label} />,
+    };
+  });
+
   return (
-    <div className="flex flex-col gap-3">
-      <Line {...toolchainSummary(view)} />
-      {view.tools.map((tool) => (
-        <div key={tool.registered.kind} className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
-          <p className="text-sm text-primary">
-            <span className="font-medium">{TOOL_NAME[tool.registered.kind]}</span>
-            <span className="text-muted"> · {PURPOSE[tool.registered.kind]}</span>
-          </p>
-          <Line {...describeCheck(tool.check)} />
-          <Facts
-            facts={[
-              ...candidateFacts(tool.registered),
-              ['登记于', new Date(tool.registeredAt).toLocaleString('zh-CN')],
-            ]}
-          />
-        </div>
-      ))}
-      <p className={`text-sm ${clt.className}`}>{clt.text}</p>
-      {view.execution && (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm text-primary">受限执行将使用</p>
-          <Facts facts={executionFacts(view.execution)} />
+    <>
+      {items.length > 0 && <ResourceList items={items} />}
+      {clt.text && (
+        <div className="du-sset-body">
+          <Notice tone={toneToNoticeTone(clt.tone)}>{clt.text}</Notice>
         </div>
       )}
-    </div>
+      {view.execution && (
+        <div className="du-sset-body flex flex-col gap-2">
+          <p className="text-xs font-medium text-primary">受限执行将使用</p>
+          <KeyValueGrid entries={executionFacts(view.execution)} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -142,68 +158,62 @@ function Discovery(props: {
   onConfirm: () => void;
 }) {
   if (!props.view) return null;
-  const { discovery, selection, probe, confirm } = props.view;
+  const { discovery, selection, confirm } = props.view;
+  const probe = loginPathText(discovery);
+
+  const candidateItems: ResourceItem[] = discovery.candidates.map((candidate) => {
+    const checked = selection.includes(candidate.command);
+    return {
+      id: candidate.command,
+      icon: 'terminal',
+      title: TOOL_NAME[candidate.kind],
+      tags: [{ label: PURPOSE[candidate.kind], tone: 'outline' }],
+      meta: <KeyValueGrid entries={candidateFacts(candidate)} />,
+      control: (
+        <Switch
+          label={`选择登记 ${TOOL_NAME[candidate.kind]} (${candidate.command})`}
+          checked={checked}
+          onChange={() => props.onToggle(candidate.command)}
+        />
+      ),
+    };
+  });
+
+  const unusableItems: ResourceItem[] = discovery.unusable.map((tool) => ({
+    id: tool.command,
+    icon: 'alert',
+    title: `${TOOL_NAME[tool.kind]} · ${tool.command}`,
+    mono: true,
+    error: problemText(tool.problem),
+    off: true,
+  }));
+
   return (
-    <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
-      <p className={`text-sm ${probe.className}`}>{probe.text}</p>
-      {discovery.missing.map((kind) => (
-        <p key={kind} className="text-sm text-active">
-          {INSTALL_GUIDE[kind]}
-        </p>
-      ))}
-      <ul className="flex flex-col gap-2">
-        {discovery.candidates.map((candidate) => (
-          <Candidate
-            key={candidate.command}
-            candidate={candidate}
-            checked={selection.includes(candidate.command)}
-            onToggle={props.onToggle}
-          />
-        ))}
-      </ul>
-      <Unusable tools={discovery.unusable} />
-      <div className="flex items-center gap-3">
+    <SettingsSection title="扫描发现的候选工具" description="勾选确认后以只读路径登记到受控执行边界。">
+      {probe.text && (
+        <div className="du-sset-body">
+          <Notice tone={toneToNoticeTone(probe.tone)}>{probe.text}</Notice>
+        </div>
+      )}
+
+      {discovery.missing.length > 0 && (
+        <div className="du-sset-body flex flex-col gap-2">
+          {discovery.missing.map((kind) => (
+            <Notice key={kind} tone="warn">
+              {INSTALL_GUIDE[kind]}
+            </Notice>
+          ))}
+        </div>
+      )}
+
+      {candidateItems.length > 0 && <ResourceList items={candidateItems} />}
+      {unusableItems.length > 0 && <ResourceList dense items={unusableItems} />}
+
+      <SettingRow title="确认登记" description={confirm.problem || '将已勾选的候选工具登记为只读工具链资源。'}>
         <Button variant="primary" size="sm" onClick={props.onConfirm} disabled={confirm.disabled}>
           确认登记所选
         </Button>
-        <p className="text-sm text-muted empty:hidden">{confirm.problem}</p>
-      </div>
-    </div>
-  );
-}
-
-function Unusable({ tools }: { tools: ToolchainDiscovery['unusable'] }) {
-  if (tools.length === 0) return null;
-  return (
-    <ul className="flex flex-col gap-1 text-xs text-muted">
-      {tools.map((tool) => (
-        <li key={tool.command} className="break-all">
-          不能登记 {TOOL_NAME[tool.kind]} {tool.command}：{problemText(tool.problem)}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Candidate(props: { candidate: ToolCandidate; checked: boolean; onToggle: (command: string) => void }) {
-  const { candidate } = props;
-  return (
-    <li className="rounded-md bg-subtle px-3 py-2">
-      <label className="flex items-start gap-2">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={props.checked}
-          onChange={() => props.onToggle(candidate.command)}
-        />
-        <span className="flex flex-col gap-1">
-          <span className="text-sm text-primary">
-            <span className="font-medium">{TOOL_NAME[candidate.kind]}</span>
-            <span className="text-muted"> · {PURPOSE[candidate.kind]}</span>
-          </span>
-          <Facts facts={candidateFacts(candidate)} />
-        </span>
-      </label>
-    </li>
+      </SettingRow>
+    </SettingsSection>
   );
 }
