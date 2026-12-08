@@ -22,16 +22,21 @@ import { reconciledNote } from '../recoveryView.ts';
 import { classifyLiveRun, isLiveRun, type LiveRunStatusDescriptor } from '../runs/runStatus.ts';
 import { compareRunsLatestFirst } from '../runs/sessionTree.ts';
 import {
+  classifyToolCategory,
   describeChangeBatch,
   describeRun,
   followUpStateMeta,
+  formatDurationMs,
+  projectChatToolStep,
   queueItemStatusLine,
   runOutput,
   stopView,
   turnText,
+  type ChatToolCategory,
+  type ChatToolStep,
   type Tone,
 } from '../runView.ts';
-import type { NoticeTone, StatusDotState } from '../ui/index.ts';
+import type { IconName, NoticeTone, StatusDotState } from '../ui/index.ts';
 import { REPORT_NOTE, reportView } from '../verificationView.ts';
 
 export type ChatTurnNotice = {
@@ -105,10 +110,17 @@ export type FloatingRunBarModel =
       observation?: GatewayObservationBanner | null;
     };
 
+export type VerificationStripCounts = {
+  passed: number;
+  failed: number;
+  unverified: number;
+};
+
 export type VerificationStripModel = {
   shown: boolean;
   heading: string;
   tone: 'ok' | 'err' | 'active' | 'muted';
+  counts: VerificationStripCounts;
   gaps: string;
   unsaved: string;
   separationNote: string;
@@ -425,13 +437,27 @@ export function projectVerificationStrip(
   selectedTaskId: string | null,
 ): VerificationStripModel {
   if (!selectedTaskId || !view || view.taskId !== selectedTaskId) {
-    return { shown: false, heading: '', tone: 'muted', gaps: '', unsaved: '', separationNote: '' };
+    return {
+      shown: false,
+      heading: '',
+      tone: 'muted',
+      counts: { passed: 0, failed: 0, unverified: 0 },
+      gaps: '',
+      unsaved: '',
+      separationNote: '',
+    };
   }
   const report = reportView(view);
+  const counts: VerificationStripCounts = {
+    passed: report.rows.filter((r) => r.tone === 'ok').length,
+    failed: report.rows.filter((r) => r.tone === 'err').length,
+    unverified: report.rows.filter((r) => r.tone === 'active').length,
+  };
   return {
     shown: true,
     heading: report.heading,
     tone: report.tone,
+    counts,
     gaps: report.gaps,
     unsaved: report.unsaved,
     separationNote: REPORT_NOTE,
@@ -463,4 +489,170 @@ export function computeStreamBottomClearance(dockHeightPx: number, hasRunBar: bo
   const floor = hasRunBar ? MIN_CLEARANCE_WITH_RUNBAR : MIN_CLEARANCE_NO_RUNBAR;
   const measured = Number.isFinite(dockHeightPx) && dockHeightPx > 0 ? Math.ceil(dockHeightPx) + DOCK_EXTRA_PADDING : 0;
   return Math.max(floor, measured);
+}
+
+// ---------------------------------------------------------------------------
+// 票 181：三级折叠、RunBar 自动展开队列与 Composer 圆形主按钮状态机
+// ---------------------------------------------------------------------------
+
+export type ChatToolGroupEntry =
+  | {
+      kind: 'group';
+      key: string;
+      icon: IconName;
+      summary: string;
+      steps: ChatToolStep[];
+    }
+  | {
+      kind: 'single';
+      step: ChatToolStep;
+    };
+
+export type TurnToolsProjection = {
+  folded: boolean;
+  foldTitle: string;
+  foldedEntries: ChatToolGroupEntry[];
+  exposedEntries: ChatToolGroupEntry[];
+  exposedSteps: ChatToolStep[];
+};
+
+function summarizeToolGroup(steps: readonly ChatToolStep[]): { icon: IconName; summary: string } {
+  const order: ChatToolCategory[] = [];
+  const targets = new Map<ChatToolCategory, Set<string>>();
+  const counts = new Map<ChatToolCategory, number>();
+
+  for (const step of steps) {
+    if (!counts.has(step.category)) {
+      order.push(step.category);
+      counts.set(step.category, 0);
+      targets.set(step.category, new Set());
+    }
+    counts.set(step.category, (counts.get(step.category) ?? 0) + 1);
+    targets.get(step.category)!.add(step.target || step.id);
+  }
+
+  const parts = order.map((cat) => {
+    const meta = classifyToolCategory(cat);
+    const n = meta.deduplicateTarget ? targets.get(cat)!.size : counts.get(cat)!;
+    return meta.formatGroupCount(n);
+  });
+
+  const icon: IconName = order.length === 1 ? classifyToolCategory(order[0]!).icon : 'activity';
+  return { icon, summary: parts.join('，') };
+}
+
+function flushToolBuffer(buffer: ChatToolStep[], out: ChatToolGroupEntry[]) {
+  if (buffer.length === 0) return;
+  if (buffer.length === 1) {
+    out.push({ kind: 'single', step: buffer[0]! });
+  } else {
+    const { icon, summary } = summarizeToolGroup(buffer);
+    out.push({ kind: 'group', key: `group:${buffer[0]!.id}`, icon, summary, steps: [...buffer] });
+  }
+  buffer.length = 0;
+}
+
+export function groupChatToolSteps(steps: readonly ChatToolStep[]): ChatToolGroupEntry[] {
+  const out: ChatToolGroupEntry[] = [];
+  const buffer: ChatToolStep[] = [];
+  for (const step of steps) {
+    if (step.exemptFromFold) {
+      flushToolBuffer(buffer, out);
+      out.push({ kind: 'single', step });
+    } else {
+      buffer.push(step);
+    }
+  }
+  flushToolBuffer(buffer, out);
+  return out;
+}
+
+export function shouldFoldTurnTools(run: RunSummary, approvals: readonly ApprovalView[]): boolean {
+  return (
+    run.status.state === 'completed' &&
+    run.pause === null &&
+    run.unsettledProcesses === 0 &&
+    approvals.every((approval) => approval.state.state !== 'pending')
+  );
+}
+
+export function projectTurnTools(input: {
+  run: RunSummary;
+  toolCalls: readonly ToolCallView[];
+  approvals: readonly ApprovalView[];
+  cleared: boolean;
+  focusedToolCallId?: string;
+}): TurnToolsProjection {
+  const steps = input.toolCalls.map((tool) =>
+    projectChatToolStep(tool, {
+      approvals: input.approvals,
+      cleared: input.cleared,
+      focused: tool.id === input.focusedToolCallId,
+    }),
+  );
+  const exposedSteps = steps.filter((step) => step.exemptFromFold);
+  if (!shouldFoldTurnTools(input.run, input.approvals)) {
+    return {
+      folded: false,
+      foldTitle: '',
+      foldedEntries: [],
+      exposedEntries: groupChatToolSteps(steps),
+      exposedSteps,
+    };
+  }
+  const nonExempt = steps.filter((step) => !step.exemptFromFold);
+  if (nonExempt.length === 0) {
+    return {
+      folded: false,
+      foldTitle: '',
+      foldedEntries: [],
+      exposedEntries: exposedSteps.map((step) => ({ kind: 'single', step })),
+      exposedSteps,
+    };
+  }
+  const duration = input.run.endedAt !== null ? formatDurationMs(input.run.endedAt - input.run.acceptedAt) : null;
+  return {
+    folded: true,
+    foldTitle: duration ? `用时 ${duration}` : '过程步骤',
+    foldedEntries: groupChatToolSteps(nonExempt),
+    exposedEntries: exposedSteps.map((step) => ({ kind: 'single', step })),
+    exposedSteps,
+  };
+}
+
+export function findAutoConfirmQueueIds(queuedRuns: readonly QueuedRunView[], seenIds: ReadonlySet<string>): string[] {
+  return queuedRuns.filter((item) => item.needsUserConfirm && !seenIds.has(item.id)).map((item) => item.id);
+}
+
+export type ComposerPlaceholderState = {
+  placeholder: string;
+  ariaLabel: string;
+};
+
+export function composerPlaceholderState(hasActiveRun: boolean, continuing: boolean): ComposerPlaceholderState {
+  const text = hasActiveRun
+    ? '补充说明，或排一个后续请求'
+    : continuing
+      ? '继续这个任务，或说一个新目标'
+      : '说说你想做什么';
+  return { placeholder: text, ariaLabel: text };
+}
+
+export type ComposerPrimaryButtonState =
+  { mode: 'stop'; ariaLabel: string; disabled: false } | { mode: 'send'; ariaLabel: string; disabled: boolean };
+
+export function resolveComposerPrimaryButton(input: {
+  activeRun: RunSummary | undefined;
+  input: string;
+  sendEnabled: boolean;
+}): ComposerPrimaryButtonState {
+  const canStopActive = Boolean(input.activeRun && stopView(input.activeRun).canStop);
+  if (input.activeRun && input.input.trim() === '' && canStopActive) {
+    return { mode: 'stop', ariaLabel: '停止当前执行', disabled: false };
+  }
+  return {
+    mode: 'send',
+    ariaLabel: input.activeRun ? '追加指示' : '发送',
+    disabled: !input.sendEnabled,
+  };
 }

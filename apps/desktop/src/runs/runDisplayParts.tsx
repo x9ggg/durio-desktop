@@ -1,7 +1,8 @@
 // 跨工作台对话流、独立追踪详情与右侧面板复用的 Run 详情展示原语。
 import type { ModelRequestView, ToolCallRecords, ToolCallView } from '@durio/protocol';
-import { toolRecordsText } from '../runView.ts';
+import { parseToolOutputLines, toolRecordsText } from '../runView.ts';
 import type { ContextBreakdown } from '../turnContextView.ts';
+import { cx } from '../ui/index.ts';
 
 function ContextBreakdownBuckets({
   buckets,
@@ -71,20 +72,45 @@ export function ContextBreakdownView({
   );
 }
 
-/** 共享 ToolCall 完整输出与交给模型结果展示（供对话流步骤与独立追踪详情共用）。 */
+function StreamToolOutput({ output, maxHeightClass }: { readonly output: string; readonly maxHeightClass: string }) {
+  const parsed = parseToolOutputLines(output);
+  if (!parsed.isDiff) {
+    return <pre className={`du-out ${maxHeightClass}`}>{output}</pre>;
+  }
+  return (
+    <div className={`${maxHeightClass} overflow-auto py-1`}>
+      {parsed.lines.map((line) => (
+        <div
+          key={`${line.lineNo}:${line.kind}`}
+          className={cx('du-line', line.kind === 'add' && 'du-line-add', line.kind === 'del' && 'du-line-del')}
+        >
+          <span className="du-line-p">{line.prefix}</span>
+          <span>{line.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 共享 ToolCall 输出展示：'protocol' 呈现完整输出与模型视图（Trace）；'stream' 仅呈现干净输出/Diff（对话流）。 */
 export function ToolRecordsList({
   records,
   tool,
   requests,
   maxHeightClass = 'max-h-64',
+  variant = 'protocol',
 }: {
   readonly records?: ToolCallRecords;
   readonly tool: ToolCallView;
   readonly requests: ModelRequestView[];
   readonly maxHeightClass?: string;
+  readonly variant?: 'protocol' | 'stream';
 }) {
   if (!records) return null;
   const text = toolRecordsText(records, tool, requests);
+  if (variant === 'stream') {
+    return <StreamToolOutput output={records.output ?? text.output} maxHeightClass={maxHeightClass} />;
+  }
   const preClass = `${maxHeightClass} overflow-auto rounded bg-base p-2 font-mono text-[11px] text-body`;
   return (
     <div className="mt-2 flex flex-col gap-2">

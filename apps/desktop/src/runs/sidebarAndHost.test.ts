@@ -87,14 +87,16 @@ test('useRunHost, ChatStreamView, ChatComposer, and TraceView wire shared persis
   assert.match(chatStreamSrc, /runHost: RunHost/);
   assert.match(chatStreamSrc, /recordAcceptedRun/);
   assert.match(chatStreamSrc, /newSessionDraftStatus/);
-  assert.match(chatStreamSrc, /du-msg-ai whitespace-pre-wrap/);
+  assert.match(chatStreamSrc, /du-msg-ai/);
+  assert.match(chatStreamSrc, /<RichText\b/);
   assert.doesNotMatch(
     chatStreamSrc,
     /dangerouslySetInnerHTML/,
-    'Agent replies must stay strict plain text without Markdown/HTML injection',
+    'Agent replies must use controlled offline RichText without raw HTML injection',
   );
   assert.match(chatComposerSrc, /onOpenModelSettings/);
-  assert.doesNotMatch(floatingRunBarSrc, /du-runbar-q/, 'FloatingRunBar must not render fake multi-turn queue');
+  assert.match(floatingRunBarSrc, /du-runbar-pop/);
+  assert.match(floatingRunBarSrc, /queuedRuns=\{model\.queuedRuns\}/);
   assert.match(traceViewSrc, /runHost: RunHost/);
   assert.match(appSrc, /<ChatStreamView\b/);
   assert.match(appSrc, /<TraceView\b/);
@@ -114,9 +116,9 @@ test('ChatStreamView, FloatingRunBar, and ChatTurnControls enforce dock lifecycl
   assert.match(activeStreamBody, /useDockHeight\(/, 'ActiveChatStream must bind useDockHeight when .du-dock mounts');
   assert.doesNotMatch(chatViewBody, /useDockHeight\(/, 'outer ChatStreamView must not bind useDockHeight before mount');
 
-  // SPEC-1 / STD-3: per-turn trace button passes turn.run directly to handleOpenTrace without stale activeDetail closure.
+  // SPEC-1 / STD-3: per-turn tool trace link passes turn.run directly to handleOpenTrace without stale activeDetail closure.
   assert.match(chatStreamSrc, /onOpenTrace:\s*\(run:\s*RunSummary\)\s*=>\s*void/);
-  assert.match(chatStreamSrc, /onClick=\{\(\)\s*=>\s*onOpenTrace\(turn\.run\)\}/);
+  assert.match(chatStreamSrc, /onOpenTrace\(run\)/);
   assert.doesNotMatch(
     appSrc,
     /onOpenTrace=\{\(\)\s*=>\s*handleOpenTrace\(runHost\.activeDetail\?\.run/,

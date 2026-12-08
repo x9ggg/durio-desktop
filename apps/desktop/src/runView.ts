@@ -2,6 +2,7 @@
 import { CLEARED } from './contentCleanupView.ts';
 import { userReleaseLine } from './recoveryReleaseView.ts';
 import type {
+  ApprovalView,
   AttachmentRequest,
   AttemptRecords,
   AttemptState,
@@ -33,9 +34,10 @@ import type {
   ToolCallView,
   WorkspaceView,
 } from '@durio/protocol';
-import { accessFact } from './approvalView.ts';
+import { accessFact, restartNote } from './approvalView.ts';
 import { pauseLine } from './pauseView.ts';
 import { gitEffectFacts } from './gitEffectView.ts';
+import type { IconName } from './ui/icons.ts';
 
 export type Tone = 'ok' | 'err' | 'active';
 
@@ -618,4 +620,203 @@ function collectionFact(tool: ToolCallView): string {
   }
   const forced = collection.forced ? ' · 宽限期满后强制终止过' : '';
   return `已收束${forced} · 组长 pid ${tool.processLeader ?? '未知'} 的进程组里已没有运行中的成员`;
+}
+
+// ---------------------------------------------------------------------------
+// 票 181：对话流结构化工具步投影（纯函数，仅使用 src/ui/icons.ts 已登记图标）
+// ---------------------------------------------------------------------------
+
+export type ChatToolCategory = 'read' | 'write' | 'edit' | 'bash' | 'dev_server' | 'other';
+
+export type ChatToolCategoryMeta = {
+  category: ChatToolCategory;
+  icon: IconName;
+  verb: string;
+  deduplicateTarget: boolean;
+  formatGroupCount: (count: number) => string;
+};
+
+const TOOL_CATEGORIES: Record<ChatToolCategory, ChatToolCategoryMeta> = {
+  read: {
+    category: 'read',
+    icon: 'file',
+    verb: '读取',
+    deduplicateTarget: true,
+    formatGroupCount: (n) => `读取了 ${n} 个文件`,
+  },
+  write: {
+    category: 'write',
+    icon: 'file',
+    verb: '写入',
+    deduplicateTarget: true,
+    formatGroupCount: (n) => `写入了 ${n} 个文件`,
+  },
+  edit: {
+    category: 'edit',
+    icon: 'pencil',
+    verb: '编辑',
+    deduplicateTarget: true,
+    formatGroupCount: (n) => `编辑了 ${n} 个文件`,
+  },
+  bash: {
+    category: 'bash',
+    icon: 'terminal',
+    verb: '运行',
+    deduplicateTarget: false,
+    formatGroupCount: (n) => `运行了 ${n} 条命令`,
+  },
+  dev_server: {
+    category: 'dev_server',
+    icon: 'activity',
+    verb: '后台服务',
+    deduplicateTarget: false,
+    formatGroupCount: (n) => `启动了 ${n} 项后台服务`,
+  },
+  other: {
+    category: 'other',
+    icon: 'terminal',
+    verb: '调用',
+    deduplicateTarget: false,
+    formatGroupCount: (n) => `调用了 ${n} 次工具`,
+  },
+};
+
+export function classifyToolCategory(toolName: string): ChatToolCategoryMeta {
+  if (Object.hasOwn(TOOL_CATEGORIES, toolName)) {
+    return TOOL_CATEGORIES[toolName as ChatToolCategory];
+  }
+  return TOOL_CATEGORIES.other;
+}
+
+export function summarizeToolTarget(command: string, maxLen = 120): string {
+  const firstLine =
+    command
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? '';
+  const collapsed = firstLine.replace(/\s+/g, ' ');
+  if (collapsed.length <= maxLen) return collapsed;
+  return `${collapsed.slice(0, Math.max(1, maxLen - 1))}…`;
+}
+
+export function formatDurationMs(ms: number | null | undefined): string | null {
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return null;
+  if (ms < 1000) return '<1s';
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`;
+}
+
+export type ChatToolStep = {
+  id: string;
+  seq: number;
+  category: ChatToolCategory;
+  icon: IconName;
+  verb: string;
+  target: string;
+  state: 'running' | 'ok' | 'failed';
+  statusMeta: string | null;
+  durationText: string | null;
+  hasGitEffect: boolean;
+  warningText: string | null;
+  cleared: boolean;
+  focused: boolean;
+  exemptFromFold: boolean;
+  tool: ToolCallView;
+};
+
+type ResolvedChatToolState = {
+  state: 'running' | 'ok' | 'failed';
+  statusMeta: string | null;
+  stateDetail: string | null;
+};
+
+function resolveExitedToolState(
+  state: Extract<ToolCallState, { state: 'exited' }>,
+  collection: ToolCallView['collection'],
+): ResolvedChatToolState {
+  if (collection?.state === 'pending') {
+    return { state: 'failed', statusMeta: '进程未收束', stateDetail: collection.detail || null };
+  }
+  if (state.signal !== null) {
+    return { state: 'failed', statusMeta: `信号 ${state.signal}`, stateDetail: null };
+  }
+  if (state.exitCode === 0) {
+    return { state: 'ok', statusMeta: null, stateDetail: null };
+  }
+  return { state: 'failed', statusMeta: `exit ${state.exitCode}`, stateDetail: null };
+}
+
+function resolveChatToolState(tool: ToolCallView): ResolvedChatToolState {
+  if (tool.state.state === 'running') {
+    return { state: 'running', statusMeta: null, stateDetail: null };
+  }
+  if (tool.state.state === 'exited') {
+    return resolveExitedToolState(tool.state, tool.collection);
+  }
+  const statusMeta = tool.state.state === 'notStarted' ? '未执行' : '结果未知';
+  return { state: 'failed', statusMeta, stateDetail: tool.state.detail || null };
+}
+
+export function projectChatToolStep(
+  tool: ToolCallView,
+  options: { approvals: readonly ApprovalView[]; cleared: boolean; focused: boolean },
+): ChatToolStep {
+  const meta = classifyToolCategory(tool.tool);
+  const resolved = resolveChatToolState(tool);
+  const restart = restartNote(tool, [...options.approvals]);
+  const warningText = [resolved.stateDetail, restart].filter(Boolean).join(' · ') || null;
+  const durationText = tool.endedAt !== null ? formatDurationMs(tool.endedAt - tool.requestedAt) : null;
+  const exemptFromFold =
+    resolved.state === 'running' || resolved.state === 'failed' || options.focused || warningText !== null;
+
+  return {
+    id: tool.id,
+    seq: tool.seq,
+    category: meta.category,
+    icon: meta.icon,
+    verb: meta.verb,
+    target: options.cleared ? CLEARED : summarizeToolTarget(tool.command),
+    state: resolved.state,
+    statusMeta: resolved.statusMeta,
+    durationText,
+    hasGitEffect: tool.gitEffects != null,
+    warningText,
+    cleared: options.cleared,
+    focused: options.focused,
+    exemptFromFold,
+    tool,
+  };
+}
+
+export type ToolOutputLine = {
+  lineNo: number;
+  kind: 'add' | 'del' | 'context' | 'plain';
+  prefix: string;
+  text: string;
+};
+
+function classifyDiffLine(line: string, lineNo: number): ToolOutputLine {
+  if (line.startsWith('+') && !line.startsWith('+++')) {
+    return { lineNo, kind: 'add', prefix: '+', text: line.slice(1) };
+  }
+  if (line.startsWith('-') && !line.startsWith('---')) {
+    return { lineNo, kind: 'del', prefix: '-', text: line.slice(1) };
+  }
+  if (line.startsWith(' ')) {
+    return { lineNo, kind: 'context', prefix: ' ', text: line.slice(1) };
+  }
+  return { lineNo, kind: 'plain', prefix: '', text: line };
+}
+
+export function parseToolOutputLines(output: string): { isDiff: boolean; lines: ToolOutputLine[] } {
+  const rawLines = output.split(/\r?\n/);
+  const hasHunk = rawLines.some((l) => l.startsWith('@@ '));
+  const hasHeaders = rawLines.some((l) => l.startsWith('--- ')) && rawLines.some((l) => l.startsWith('+++ '));
+  if (!hasHunk && !hasHeaders) {
+    return { isDiff: false, lines: [] };
+  }
+  return { isDiff: true, lines: rawLines.map((line, i) => classifyDiffLine(line, i + 1)) };
 }

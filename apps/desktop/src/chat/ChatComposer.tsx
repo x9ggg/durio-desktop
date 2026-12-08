@@ -1,7 +1,7 @@
 // 对话主流底部居中 800px 悬浮 Composer（票 165）：
 // 集成目标工作目录选择、说明文件开关、下一步附件芯片、只读当前模型服务芯片（直达设置）、自然语言输入框与未保存门禁 SendGate。
 import { invoke } from '@tauri-apps/api/core';
-import { useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import type {
   FollowUpAcceptance,
   FollowUpSubmission,
@@ -10,9 +10,11 @@ import type {
   RunFollowUpView,
   RunReadiness,
   RunSummary,
+  StopAnswer,
   TurnSubmission,
   WorkspaceView,
 } from '@durio/protocol';
+import { workspaceDirName } from '../projectView.ts';
 import { SendGate, type Buffers } from '../RunsPanel.tsx';
 import {
   acceptanceOutcome,
@@ -33,8 +35,13 @@ import {
   type InstructionsToggleView,
   type NextTurn,
 } from '../turnContextView.ts';
-import { Button, Icon, Notice, SelectChip } from '../ui/index.ts';
-import { projectComposerModelChip } from './chatStreamModel.ts';
+import { ActionMenu, Button, cx, Icon, IconButton, Notice, SelectChip, type ActionMenuItem } from '../ui/index.ts';
+import {
+  composerPlaceholderState,
+  projectComposerModelChip,
+  resolveComposerPrimaryButton,
+  type ComposerPrimaryButtonState,
+} from './chatStreamModel.ts';
 import { ErrorLine } from './ChatTurnControls.tsx';
 
 export type ComposerTaskBinding = {
@@ -159,89 +166,111 @@ function AttachmentChips({
   );
 }
 
-function ComposerWorkspaceBar({
+function WorkspaceChipControl({
   selector,
   target,
+  shortLabel,
   onSelectWorkspace,
-  instructionsToggle,
-  onToggleInstructions,
 }: {
   selector: ComposerWorkspaceSelector;
   target: { id: string | undefined; line: string };
+  shortLabel: string;
   onSelectWorkspace: (workspaceId: string) => void;
-  instructionsToggle: InstructionsToggleView;
-  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+
+  if (!selector.visible) {
+    return (
+      <span className="du-chip cursor-default" title={target.line}>
+        <Icon name="folder" size={14} />
+        <span className="du-chip-v">{shortLabel}</span>
+      </span>
+    );
+  }
+
+  const items: ActionMenuItem[] = selector.options.map((opt) => ({
+    id: opt.id,
+    label: opt.label,
+    meta: opt.available ? undefined : '不可用',
+    icon: 'folder',
+    selected: opt.id === target.id,
+    onSelect: () => onSelectWorkspace(opt.id),
+  }));
+
   return (
-    <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
-      {selector.visible ? (
-        <label className="flex items-center gap-1.5 text-body">
-          <Icon name="folder" size={13} />
-          <span className="sr-only">目标工作目录</span>
-          <select
-            aria-label="下一 Run 的目标工作目录"
-            value={target.id ?? ''}
-            onChange={(e) => onSelectWorkspace(e.target.value)}
-            className="rounded-md border border-line bg-base px-2 py-0.5 font-mono text-xs text-primary"
-          >
-            {selector.options.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-                {opt.available ? '' : '（不可用）'}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <span className="flex items-center gap-1 font-mono text-[11px] break-all">
-          <Icon name="folder" size={13} />
-          {target.line}
-        </span>
-      )}
-      {instructionsToggle.shown && instructionsToggle.workspaceId && (
-        <label
-          className="flex items-center gap-1.5 rounded-md bg-subtle px-2 py-0.5 text-[11px] text-body"
-          title={`${instructionsToggle.statusText} · ${instructionsToggle.note}`}
-        >
-          <input
-            type="checkbox"
-            aria-label={`为工作目录 ${instructionsToggle.label} 加载说明文件`}
-            checked={instructionsToggle.enabled}
-            disabled={instructionsToggle.busy}
-            onChange={(e) => onToggleInstructions(instructionsToggle.workspaceId!, e.target.checked)}
-          />
-          <span>说明文件</span>
-        </label>
-      )}
-      <ErrorLine error={instructionsToggle.error} />
-    </div>
+    <span ref={anchorRef} className="relative inline-flex">
+      <SelectChip
+        icon="folder"
+        label={shortLabel}
+        title={target.line}
+        aria-label="下一 Run 的目标工作目录"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      />
+      <ActionMenu
+        open={open}
+        onClose={() => setOpen(false)}
+        label="选择目标工作目录"
+        anchorRef={anchorRef}
+        className="absolute bottom-full left-0 z-20 mb-1.5 w-64 max-w-[calc(100vw-2rem)]"
+        items={items}
+      />
+    </span>
   );
 }
 
-function ComposerActionBar({
+function ComposerSingleBar({
+  selector,
+  target,
+  shortWorkspaceLabel,
+  onSelectWorkspace,
+  instructionsToggle,
+  onToggleInstructions,
   task,
-  isFollowUp,
   modelChip,
-  hasDraft,
-  sendEnabled,
+  primaryButton,
   onAddSelection,
   onOpenModelSettings,
-  onClear,
+  onStopActiveRun,
 }: {
+  selector: ComposerWorkspaceSelector;
+  target: { id: string | undefined; line: string };
+  shortWorkspaceLabel: string;
+  onSelectWorkspace: (workspaceId: string) => void;
+  instructionsToggle: InstructionsToggleView;
+  onToggleInstructions: (workspaceId: string, enabled: boolean) => void;
   task: ComposerTaskBinding;
-  isFollowUp: boolean;
   modelChip: ReturnType<typeof projectComposerModelChip>;
-  hasDraft: boolean;
-  sendEnabled: boolean;
+  primaryButton: ComposerPrimaryButtonState;
   onAddSelection: () => void;
   onOpenModelSettings: () => void;
-  onClear: () => void;
+  onStopActiveRun: () => void;
 }) {
   return (
     <div className="du-composer-bar">
-      <Button size="sm" variant="ghost" icon="plus" onClick={onAddSelection}>
-        加入选区
-      </Button>
+      <IconButton icon="plus" size="sm" label="加入当前编辑器选区" onClick={onAddSelection} />
+      <WorkspaceChipControl
+        selector={selector}
+        target={target}
+        shortLabel={shortWorkspaceLabel}
+        onSelectWorkspace={onSelectWorkspace}
+      />
+      {instructionsToggle.shown && instructionsToggle.workspaceId && (
+        <button
+          type="button"
+          className={cx('du-chip', instructionsToggle.enabled && 'text-primary')}
+          aria-pressed={instructionsToggle.enabled}
+          aria-label={`为工作目录 ${instructionsToggle.label} 加载说明文件`}
+          disabled={instructionsToggle.busy}
+          title={`${instructionsToggle.statusText} · ${instructionsToggle.note}`}
+          onClick={() => onToggleInstructions(instructionsToggle.workspaceId!, !instructionsToggle.enabled)}
+        >
+          <Icon name="book" size={14} />
+          <span className="du-chip-v">说明文件</span>
+          <span className="du-chip-l">{instructionsToggle.enabled ? '开' : '关'}</span>
+        </button>
+      )}
       {task.line.continuing && (
         <Button size="sm" variant="ghost" onClick={task.reset} title={task.line.line}>
           新任务
@@ -255,14 +284,27 @@ function ComposerActionBar({
         aria-label={`当前模型服务：${modelChip.label}，点击前往设置`}
         onClick={onOpenModelSettings}
       />
-      {hasDraft && (
-        <Button size="sm" variant="ghost" onClick={onClear}>
-          清空
-        </Button>
+      {primaryButton.mode === 'stop' ? (
+        <button
+          type="button"
+          className="du-send du-send-stop"
+          aria-label={primaryButton.ariaLabel}
+          title={primaryButton.ariaLabel}
+          onClick={onStopActiveRun}
+        >
+          <Icon name="stop" size={16} />
+        </button>
+      ) : (
+        <button
+          type="submit"
+          className="du-send"
+          aria-label={primaryButton.ariaLabel}
+          title={primaryButton.ariaLabel}
+          disabled={primaryButton.disabled}
+        >
+          <Icon name="arrow-up" size={16} />
+        </button>
       )}
-      <Button type="submit" size="sm" variant="primary" icon="arrow-up" disabled={!sendEnabled}>
-        {isFollowUp ? '追加指示' : '发送'}
-      </Button>
     </div>
   );
 }
@@ -431,10 +473,34 @@ export function ChatComposer(props: ChatComposerProps) {
   } = props;
   const { input, edit: setInput } = next;
   const [selectionProblem, setSelectionProblem] = useState<string>();
+  const [stopError, setStopError] = useState<string>();
+  const activeRunIdRef = useRef<string | null>(activeRun?.id ?? null);
+  useEffect(() => {
+    activeRunIdRef.current = activeRun?.id ?? null;
+    setStopError(undefined);
+    return () => {
+      activeRunIdRef.current = null;
+    };
+  }, [activeRun?.id]);
+
   const target = composerTarget(workspace);
+  const shortWorkspaceLabel = workspace
+    ? (target.id ? selector.labels.get(target.id) : undefined) || workspaceDirName(target.line)
+    : target.line;
   const modelChip = projectComposerModelChip(readiness);
   const sendEnabled = canSend(input, readiness, workspace);
+  const placeholderState = composerPlaceholderState(Boolean(activeRun), task.line.continuing);
+  const primaryButton = resolveComposerPrimaryButton({ activeRun, input, sendEnabled });
   const sub = useComposerSubmission(props, target.id);
+
+  const handleStopActiveRun = () => {
+    if (!activeRun) return;
+    const runId = activeRun.id;
+    setStopError(undefined);
+    void invoke<StopAnswer>('stop_run', { runId }).catch((err: unknown) => {
+      if (activeRunIdRef.current === runId) setStopError(String(err));
+    });
+  };
 
   const triggerSend = () => {
     if (!sendEnabled) return;
@@ -469,20 +535,13 @@ export function ChatComposer(props: ChatComposerProps) {
     <form onSubmit={handleSubmit} aria-label="发送消息" className="du-composer">
       <SendGate buffers={buffers} choose={(choice) => void chooseGate(choice)} />
       <ComposerStatusStrip readiness={readiness} />
-      <ComposerWorkspaceBar
-        selector={selector}
-        target={target}
-        onSelectWorkspace={onSelectWorkspace}
-        instructionsToggle={instructionsToggle}
-        onToggleInstructions={onToggleInstructions}
-      />
       <AttachmentChips next={next} multiWorkspace={selector.visible} workspaceLabels={selector.labels} />
       <textarea
         ref={textareaRef}
         rows={2}
         value={input}
-        aria-label={activeRun ? '向进行中的 Run 追加指示' : '对 Pi 说一句话'}
-        placeholder="对 Pi 说一句话"
+        aria-label={placeholderState.ariaLabel}
+        placeholder={placeholderState.placeholder}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
       />
@@ -497,17 +556,21 @@ export function ChatComposer(props: ChatComposerProps) {
           {sub.queuedNotice}
         </Notice>
       )}
-      <ComposerActionBar
+      <ComposerSingleBar
+        selector={selector}
+        target={target}
+        shortWorkspaceLabel={shortWorkspaceLabel}
+        onSelectWorkspace={onSelectWorkspace}
+        instructionsToggle={instructionsToggle}
+        onToggleInstructions={onToggleInstructions}
         task={task}
-        isFollowUp={Boolean(activeRun)}
         modelChip={modelChip}
-        hasDraft={input.length > 0 || next.attachments.length > 0}
-        sendEnabled={sendEnabled}
+        primaryButton={primaryButton}
         onAddSelection={addSelection}
         onOpenModelSettings={onOpenModelSettings}
-        onClear={next.clear}
+        onStopActiveRun={handleStopActiveRun}
       />
-      <ErrorLine error={selectionProblem ?? sub.error} />
+      <ErrorLine error={selectionProblem ?? stopError ?? instructionsToggle.error ?? sub.error} />
     </form>
   );
 }

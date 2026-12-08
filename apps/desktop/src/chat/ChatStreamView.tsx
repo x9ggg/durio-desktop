@@ -1,6 +1,5 @@
-// 工作台居中 760px 对话主流 + Welcome 空白态 + 底部 800px 悬浮 RunBar／Composer（票 165）。
-// 严格遵守：Agent 回复仅渲染 React 纯文本节点 + whitespace-pre-wrap（零 Markdown 解析），
-// 底部安全留白随悬浮 dock 实高自适应，右侧栏关闭时全部阻塞动作（审批、暂停/继续、停止、恢复、SendGate）原地 100% 可达。
+// 工作台居中 760px 对话主流 + Welcome 空白态 + 底部 800px 悬浮 RunBar／Composer（票 181）。
+// 结构化工具步三级折叠 + 自动豁免展开、离线受控轻量 Markdown RichText、内联卡片对齐 .du-perm/.du-cc/.du-vr/.du-notice。
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -10,33 +9,47 @@ import type {
   RunAcceptance,
   RunSummary,
   ToolCallRecords,
-  ToolCallView,
   TurnSubmission,
   VerificationView,
   WorkspaceView,
 } from '@durio/protocol';
-import { restartNote } from '../approvalView.ts';
+import { CLEARED } from '../contentCleanupView.ts';
 import { describeGatewayObservation, type GatewayObservationBanner } from '../gatewayView.ts';
-import { revealFocused } from '../gitOperationLogView.ts';
+import { jumpToToolCall, revealFocused } from '../gitOperationLogView.ts';
 import type { EraseProjectProjection } from '../projectErasureView.ts';
 import { RecoveryPanel } from '../RecoveryPanel.tsx';
-import { Facts, type Buffers } from '../RunsPanel.tsx';
+import type { Buffers } from '../RunsPanel.tsx';
 import { isLiveRun, newSessionDraftStatus, ToolRecordsList, type RunHost, type SessionSummary } from '../runs/index.ts';
-import { acceptanceOutcome, describeToolCall, DOT } from '../runView.ts';
+import { acceptanceOutcome, type ChatToolStep as ChatToolStepModel } from '../runView.ts';
 import { composerTask, type NextTurn } from '../turnContextView.ts';
-import { Button, Icon, Mark, Notice, SelectChip, StatusDot, TONE_TO_DOT, Tag } from '../ui/index.ts';
+import { useCopyFeedback } from '../ui/CodeBlock.tsx';
+import {
+  Button,
+  cx,
+  Icon,
+  IconButton,
+  Mark,
+  Notice,
+  RichText,
+  SelectChip,
+  StatusDot,
+  TONE_TO_DOT,
+  Tag,
+} from '../ui/index.ts';
 import type { CurrentView } from '../workspaceView.ts';
 import { ChatComposer } from './ChatComposer.tsx';
 import {
   computeStreamBottomClearance,
   projectChatTurns,
   projectFloatingRunBar,
+  projectTurnTools,
   projectVerificationStrip,
   type ChatChangeBatchSummary,
+  type ChatToolGroupEntry,
   type ChatTurnItem,
   type VerificationStripModel,
 } from './chatStreamModel.ts';
-import { ApprovalCard, ErrorLine, StopButton, useClearableContent } from './ChatTurnControls.tsx';
+import { ApprovalCard, ErrorLine, useClearableContent } from './ChatTurnControls.tsx';
 import { FloatingRunBar } from './FloatingRunBar.tsx';
 
 export type ChatStreamViewProps = {
@@ -97,68 +110,239 @@ function ErasureNotice({ banner, onDismiss }: { banner?: EraseProjectProjection;
   );
 }
 
-function ChatToolStep({
-  tool,
+function ChatToolStepRow({
+  step,
+  run,
   requests,
-  restart,
-  focused,
   focusSeq,
-  cleared,
+  onOpenTrace,
 }: {
-  tool: ToolCallView;
+  step: ChatToolStepModel;
+  run: RunSummary;
   requests: ModelRequestView[];
-  restart: string;
-  focused: boolean;
   focusSeq: number;
-  cleared: boolean;
+  onOpenTrace: (run: RunSummary) => void;
 }) {
-  const [open, setOpen] = useState(focused);
+  const [open, setOpen] = useState(step.focused);
+  const [loading, setLoading] = useState(false);
   const stepRef = useRef<HTMLDivElement>(null);
-  const records = useClearableContent<ToolCallRecords>(cleared);
-  const shown = describeToolCall(tool, requests, cleared);
+  const records = useClearableContent<ToolCallRecords>(step.cleared);
+  const loadRecordsRef = useRef(records.load);
+  loadRecordsRef.current = records.load;
 
   useEffect(() => {
-    if (focused) {
+    if (step.focused) {
       setOpen(true);
       revealFocused(true, stepRef.current);
     }
-  }, [focused, focusSeq]);
+  }, [step.focused, focusSeq]);
 
-  const loadRecords = () => records.load(() => invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }));
+  useEffect(() => {
+    if (!open || step.cleared || records.value || loading) return;
+    setLoading(true);
+    loadRecordsRef.current(() =>
+      invoke<ToolCallRecords>('tool_call_records', { toolCallId: step.id }).finally(() => setLoading(false)),
+    );
+  }, [open, step.cleared, step.id, records.value, loading]);
+
+  const toggle = () => setOpen((v) => !v);
+
+  const openProtocolTrace = () => {
+    onOpenTrace(run);
+    requestAnimationFrame(() => jumpToToolCall({ runId: run.id, toolCallId: step.id }));
+  };
 
   return (
     <div
       ref={stepRef}
-      data-focused={focused}
-      data-tool-call-id={tool.id}
-      className="rounded-lg border border-line bg-subtle text-xs data-[focused=true]:ring-2 data-[focused=true]:ring-focus-ring"
+      data-focused={step.focused}
+      data-tool-call-id={step.id}
+      className="du-tool rounded-sm data-[focused=true]:ring-2 data-[focused=true]:ring-focus-ring"
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-hover"
-      >
-        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={13} className="shrink-0 text-muted" />
-        <span className={`size-2 shrink-0 rounded-full ${DOT[shown.tone]}`} />
-        <span className="min-w-0 flex-1 truncate font-medium text-primary">{shown.label}</span>
-        {tool.gitEffects != null && <Tag tone="outline">Git 效果</Tag>}
+      <button type="button" aria-expanded={open} onClick={toggle} className="du-tool-head">
+        <Icon name={step.icon} size={14} className="shrink-0" />
+        <span className="du-tool-verb">{step.verb}</span>
+        <span className="du-tool-target">{step.target}</span>
+        {step.state === 'running' && (
+          <span className="du-tool-run">
+            <StatusDot state="running" label="执行中" showLabel={false} />
+            <span>运行中</span>
+          </span>
+        )}
+        {step.state === 'failed' && step.statusMeta && <span className="du-tool-meta du-del">{step.statusMeta}</span>}
+        {step.state === 'ok' && step.durationText && <span className="du-tool-meta">{step.durationText}</span>}
+        {step.hasGitEffect && <Tag tone="outline">Git 效果</Tag>}
+        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={13} className="du-tool-chev shrink-0" />
       </button>
       {open && (
-        <div className="border-t border-line px-3 py-2.5">
-          <ErrorLine error={shown.detail} />
-          {restart && <p className="mb-1.5 text-active">{restart}</p>}
-          <Facts facts={shown.facts} />
-          {!cleared && (
-            <button type="button" onClick={loadRecords} className="mt-2 text-brand underline">
-              查看完整输出与交给模型的结果
-            </button>
+        <div className="du-tool-body">
+          {step.warningText && <div className="du-out text-err">{step.warningText}</div>}
+          {step.cleared ? (
+            <div className="du-out text-muted">{CLEARED}</div>
+          ) : loading && !records.value ? (
+            <div className="du-out text-muted">正在加载输出…</div>
+          ) : (
+            <ToolRecordsList
+              records={records.value}
+              tool={step.tool}
+              requests={requests}
+              maxHeightClass="max-h-60"
+              variant="stream"
+            />
           )}
           <ErrorLine error={records.error} />
-          <ToolRecordsList records={records.value} tool={tool} requests={requests} maxHeightClass="max-h-60" />
+          <div className="flex items-center justify-end border-t border-line px-3 py-1.5 font-sans text-xs">
+            <button type="button" onClick={openProtocolTrace} className="text-muted underline hover:text-primary">
+              在追踪中查看协议记录
+            </button>
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+function ChatToolGroupRow({
+  entry,
+  run,
+  requests,
+  focusSeq,
+  onOpenTrace,
+}: {
+  entry: Extract<ChatToolGroupEntry, { kind: 'group' }>;
+  run: RunSummary;
+  requests: ModelRequestView[];
+  focusSeq: number;
+  onOpenTrace: (run: RunSummary) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="du-group">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="du-tool-head">
+        <Icon name={entry.icon} size={14} className="shrink-0" />
+        <span className="du-group-t">{entry.summary}</span>
+        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={13} className="du-tool-chev shrink-0" />
+      </button>
+      {open && (
+        <div className="du-group-b">
+          {entry.steps.map((step) => (
+            <ChatToolStepRow
+              key={step.id}
+              step={step}
+              run={run}
+              requests={requests}
+              focusSeq={focusSeq}
+              onOpenTrace={onOpenTrace}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChatToolEntries({
+  entries,
+  run,
+  requests,
+  focusSeq,
+  onOpenTrace,
+}: {
+  entries: readonly ChatToolGroupEntry[];
+  run: RunSummary;
+  requests: ModelRequestView[];
+  focusSeq: number;
+  onOpenTrace: (run: RunSummary) => void;
+}) {
+  return (
+    <>
+      {entries.map((entry) =>
+        entry.kind === 'group' ? (
+          <ChatToolGroupRow
+            key={entry.key}
+            entry={entry}
+            run={run}
+            requests={requests}
+            focusSeq={focusSeq}
+            onOpenTrace={onOpenTrace}
+          />
+        ) : (
+          <ChatToolStepRow
+            key={entry.step.id}
+            step={entry.step}
+            run={run}
+            requests={requests}
+            focusSeq={focusSeq}
+            onOpenTrace={onOpenTrace}
+          />
+        ),
+      )}
+    </>
+  );
+}
+
+function TurnToolSection({
+  turn,
+  cleared,
+  focusedToolCallId,
+  focusSeq,
+  onOpenTrace,
+}: {
+  turn: ChatTurnItem;
+  cleared: boolean;
+  focusedToolCallId?: string;
+  focusSeq: number;
+  onOpenTrace: (run: RunSummary) => void;
+}) {
+  const [foldOpen, setFoldOpen] = useState(false);
+  const projection = useMemo(
+    () =>
+      projectTurnTools({
+        run: turn.run,
+        toolCalls: turn.toolCalls,
+        approvals: turn.approvals,
+        cleared,
+        focusedToolCallId,
+      }),
+    [turn.run, turn.toolCalls, turn.approvals, cleared, focusedToolCallId],
+  );
+
+  if (turn.toolCalls.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-1" aria-label="工具调用步骤">
+      {projection.folded && (
+        <div className="du-fold">
+          <button
+            type="button"
+            aria-expanded={foldOpen}
+            onClick={() => setFoldOpen((v) => !v)}
+            className="du-fold-head"
+          >
+            <Icon name={foldOpen ? 'chevron-down' : 'chevron-right'} size={13} />
+            <span>{projection.foldTitle}</span>
+          </button>
+          {foldOpen && (
+            <div className="du-fold-b">
+              <ChatToolEntries
+                entries={projection.foldedEntries}
+                run={turn.run}
+                requests={turn.modelRequests}
+                focusSeq={focusSeq}
+                onOpenTrace={onOpenTrace}
+              />
+            </div>
+          )}
+        </div>
+      )}
+      <ChatToolEntries
+        entries={projection.exposedEntries}
+        run={turn.run}
+        requests={turn.modelRequests}
+        focusSeq={focusSeq}
+        onOpenTrace={onOpenTrace}
+      />
+    </section>
   );
 }
 
@@ -169,27 +353,29 @@ function ChangeBatchSummaryCard({
   summary: ChatChangeBatchSummary;
   onOpenChangesTab: (batchId?: string) => void;
 }) {
+  const subParts = [
+    summary.latestLabel,
+    summary.pinnedCount > 0 ? `已固定 ${summary.pinnedCount} 批` : '',
+    summary.hasRetentionCleared ? '含已清理检查点' : '',
+  ].filter(Boolean);
+
   return (
-    <button
-      type="button"
-      onClick={() => onOpenChangesTab(summary.batches.at(-1)?.id)}
-      className="flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-raised px-3.5 py-2.5 text-left text-xs hover:bg-hover"
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <Icon name="file-diff" size={15} className="shrink-0 text-muted" />
-        <div className="min-w-0">
-          <p className="truncate font-medium text-primary">
-            改动批次（{summary.count} 批）· {summary.latestLabel}
-          </p>
-          <p className="text-[11px] text-muted">
-            点击展开右侧栏「改动」审阅与恢复
-            {summary.pinnedCount > 0 ? ` · 已固定 ${summary.pinnedCount} 批` : ''}
-            {summary.hasRetentionCleared ? ' · 含已清理检查点' : ''}
-          </p>
+    <section aria-label="改动批次摘要" className="du-cc">
+      <div className="du-cc-h">
+        <div className="du-cc-ic">
+          <Icon name="file-diff" size={18} />
+        </div>
+        <div className="du-cc-t">
+          <div className="du-cc-title">改动批次（{summary.count} 批）</div>
+          <div className="du-cc-n">{subParts.join(' · ')}</div>
+        </div>
+        <div className="du-cc-a">
+          <Button size="sm" onClick={() => onOpenChangesTab(summary.batches.at(-1)?.id)}>
+            查看变更
+          </Button>
         </div>
       </div>
-      <Icon name="chevron-right" size={14} className="shrink-0 text-muted" />
-    </button>
+    </section>
   );
 }
 
@@ -201,58 +387,71 @@ function VerificationSummaryStrip({
   onOpenVerificationTab: () => void;
 }) {
   if (!strip.shown) return null;
+  const countLabels: string[] = [];
+  if (strip.counts.passed > 0) countLabels.push(`${strip.counts.passed} 项通过`);
+  if (strip.counts.failed > 0) countLabels.push(`${strip.counts.failed} 项失败`);
+  if (strip.counts.unverified > 0) countLabels.push(`${strip.counts.unverified} 项未验证`);
+
   return (
-    <button
-      type="button"
-      onClick={onOpenVerificationTab}
-      aria-label={`项目验证摘要：${strip.heading}，点击展开右侧栏验证标签页`}
-      className="flex w-full items-start justify-between gap-3 rounded-lg border border-line bg-raised px-3.5 py-2.5 text-left text-xs hover:bg-hover"
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="flex items-center gap-2 font-medium text-primary">
-          <StatusDot state={TONE_TO_DOT[strip.tone]} label={strip.heading} showLabel={false} />
-          {strip.heading}
-        </span>
-        {strip.gaps && <span className="text-err">{strip.gaps}</span>}
-        {strip.unsaved && <span className="text-active">{strip.unsaved}</span>}
-        <span className="text-[11px] text-muted">{strip.separationNote}</span>
+    <section aria-label={`项目验证摘要：${strip.heading}`} className="du-vr">
+      <div className="du-vr-h">
+        <span className="du-vr-t">验证</span>
+        <StatusDot state={TONE_TO_DOT[strip.tone]} label={strip.heading} showLabel={false} />
+        <span className="du-vr-sum">{countLabels.length > 0 ? countLabels.join(' · ') : strip.heading}</span>
+        <Button size="sm" variant="ghost" onClick={onOpenVerificationTab}>
+          查看验证
+        </Button>
       </div>
-      <span className="flex shrink-0 items-center gap-1 pt-0.5 text-muted">
-        验证
-        <Icon name="chevron-right" size={14} />
-      </span>
-    </button>
+      {(strip.gaps || strip.unsaved || strip.separationNote) && (
+        <div className="du-vr-foot flex-col items-start gap-0.5">
+          {strip.gaps && <span className="text-err">{strip.gaps}</span>}
+          {strip.unsaved && <span className="text-active">{strip.unsaved}</span>}
+          <span className="text-[11px] text-muted">{strip.separationNote}</span>
+        </div>
+      )}
+    </section>
   );
 }
 
-function ChatTurnUserBubble({
-  turn,
-  onSelectRun,
-  onOpenTrace,
-}: {
-  turn: ChatTurnItem;
-  onSelectRun: () => void;
-  onOpenTrace: (run: RunSummary) => void;
-}) {
+function ChatTurnUserBubble({ turn }: { turn: ChatTurnItem }) {
   return (
     <div className="du-msg du-msg-user">
       <div className="du-msg-col">
         <div className="du-bubble whitespace-pre-wrap">{turn.userText}</div>
-        <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-muted">
-          <span>{turn.turnLabel}</span>
-          {turn.workspaceBadge && (
+        {turn.workspaceBadge && (
+          <div className="du-meta justify-end">
             <Tag mono>
               {turn.workspaceBadge.label}
               {turn.workspaceBadge.removed ? ' · 已移除' : ''}
             </Tag>
-          )}
-          <button type="button" onClick={onSelectRun} className="underline hover:text-primary">
-            {turn.isSelectedRun ? '当前选中' : '查看本轮明细'}
-          </button>
-          <button type="button" onClick={() => onOpenTrace(turn.run)} className="underline hover:text-primary">
-            追踪
-          </button>
-        </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AssistantReplyMessage({ turn }: { turn: ChatTurnItem }) {
+  const { copied, copy } = useCopyFeedback();
+  if (!turn.assistantText && !turn.assistantCleared) return null;
+  const binding = turn.detail?.binding;
+  const modelMeta = binding ? [binding.modelService, binding.modelId].filter(Boolean).join(' · ') : '';
+
+  return (
+    <div className="du-msg du-msg-ai flex flex-col gap-1.5">
+      {turn.assistantCleared ? <p className="du-muted">{CLEARED}</p> : <RichText text={turn.assistantText} />}
+      <div className="flex items-center justify-between gap-2">
+        {modelMeta ? <span className="du-meta">{modelMeta}</span> : <span />}
+        {!turn.assistantCleared && turn.assistantText && (
+          <div className={cx('du-msg-acts', copied && 'du-msg-acts-on')}>
+            <IconButton
+              icon={copied ? 'check' : 'copy'}
+              label={copied ? '已复制' : '复制原文'}
+              size="sm"
+              onClick={() => copy(turn.assistantText)}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -302,7 +501,6 @@ function ChatTurnBlock({
   revision,
   focusedToolCallId,
   focusToolCallSeq,
-  onSelectRun,
   onOpenChangesTab,
   onOpenTrace,
   onContinueRebuild,
@@ -314,7 +512,6 @@ function ChatTurnBlock({
   revision: number;
   focusedToolCallId?: string;
   focusToolCallSeq: number;
-  onSelectRun: () => void;
   onOpenChangesTab: (batchId?: string) => void;
   onOpenTrace: (run: RunSummary) => void;
   onContinueRebuild: () => void;
@@ -327,30 +524,16 @@ function ChatTurnBlock({
 
   return (
     <article data-run-id={turn.run.id} data-selected-run={turn.isSelectedRun} className="flex flex-col gap-3">
-      <ChatTurnUserBubble turn={turn} onSelectRun={onSelectRun} onOpenTrace={onOpenTrace} />
+      <ChatTurnUserBubble turn={turn} />
       <div className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span className={`size-2 shrink-0 rounded-full ${DOT[turn.statusTone]}`} />
-          <span className="font-medium text-primary">{turn.statusLabel}</span>
-          <StopButton runId={turn.run.id} canStop={turn.canStop} />
-        </div>
-        {turn.toolCalls.length > 0 && (
-          <section className="flex flex-col gap-1.5" aria-label="工具调用步骤">
-            {turn.toolCalls.map((tool) => (
-              <ChatToolStep
-                key={tool.id}
-                tool={tool}
-                requests={turn.modelRequests}
-                restart={restartNote(tool, turn.approvals)}
-                focused={tool.id === focusedToolCallId}
-                focusSeq={focusToolCallSeq}
-                cleared={cleared}
-              />
-            ))}
-          </section>
-        )}
-        {/* 严格纯文本 React 文本节点 + whitespace-pre-wrap（绝不做 Markdown 解析，保持原样字面量复制语义）。 */}
-        {turn.assistantText && <div className="du-msg du-msg-ai whitespace-pre-wrap">{turn.assistantText}</div>}
+        <TurnToolSection
+          turn={turn}
+          cleared={cleared}
+          focusedToolCallId={focusedToolCallId}
+          focusSeq={focusToolCallSeq}
+          onOpenTrace={onOpenTrace}
+        />
+        <AssistantReplyMessage turn={turn} />
         {turn.followups.length > 0 && (
           <section className="flex flex-col gap-2" aria-label="运行中追问">
             {turn.followups.map((item) => (
@@ -362,10 +545,9 @@ function ChatTurnBlock({
               >
                 <div className="du-msg-col">
                   <div className="du-bubble whitespace-pre-wrap">{item.text}</div>
-                  <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-muted">
+                  <div className="du-meta justify-end">
                     <StatusDot state={TONE_TO_DOT[item.tone]} label={item.label} showLabel={false} />
-                    <span>追问 #{item.followup.seqInRun}</span>
-                    <Tag tone="outline">{item.label}</Tag>
+                    <span>{item.label}</span>
                     {item.reason && <span className="text-err">{item.reason}</span>}
                     {item.requiresTwoChoice && !item.cleared && onResolveFollowUpChoice && (
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -712,7 +894,6 @@ function ActiveChatStream({
               revision={runHost.revision}
               focusedToolCallId={runHost.focusedToolCallId}
               focusToolCallSeq={runHost.focusToolCallSeq}
-              onSelectRun={() => runHost.selectRun(turn.run)}
               onOpenChangesTab={onOpenChangesTab}
               onOpenTrace={onOpenTrace}
               onContinueRebuild={onContinueRebuild}
