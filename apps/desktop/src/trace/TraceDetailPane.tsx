@@ -169,7 +169,7 @@ export function TraceDetailPane(props: TraceDetailPaneProps) {
         {shouldShowRunControls(detail) && (
           <RunControls key={detail.run.id} run={detail.run} controls={detail.controls} />
         )}
-        <RecoveryPanel key={detail.run.id} runId={detail.run.id} revision={revision} />
+        <RecoveryPanel key={`recovery:${detail.run.id}`} runId={detail.run.id} revision={revision} />
       </div>
 
       <div className="du-rd-tabs">

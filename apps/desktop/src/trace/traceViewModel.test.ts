@@ -580,8 +580,18 @@ test('T185 R1/R2 contracts: ARIA pairing, roleLabel, h4 heading, narrow-viewport
   assert.match(detailPane, /shouldShowRunControls\(detail\)/, 'RunControls must be gated by shouldShowRunControls');
   assert.match(
     detailPane,
+    /<RunControls\b[^>]*\bkey=\{detail\.run\.id\}/,
+    'RunControls must retain key={detail.run.id}',
+  );
+  assert.match(
+    detailPane,
+    /<RecoveryPanel\b[^>]*\bkey=\{`recovery:\$\{detail\.run\.id\}`\}/,
+    'RecoveryPanel must use namespaced key={`recovery:${detail.run.id}`} so stale error state resets without colliding with sibling RunControls',
+  );
+  assert.doesNotMatch(
+    detailPane,
     /<RecoveryPanel\b[^>]*\bkey=\{detail\.run\.id\}/,
-    'RecoveryPanel must be keyed by detail.run.id so stale error state resets on run switch',
+    'RecoveryPanel must not reuse bare key={detail.run.id} shared by sibling RunControls',
   );
 
   // T185-R2-001: narrow-viewport rules must beat styles.css regardless of Vite CSS bundle order,
