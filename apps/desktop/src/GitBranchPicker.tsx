@@ -156,7 +156,7 @@ export function GitBranchPicker({
           {read.error}
         </Notice>
       )}
-      {branchNotice && (
+      {!open && branchNotice && (
         <Notice tone="info" className="du-rpanel-notice">
           <pre className="whitespace-pre-wrap break-all font-sans text-xs">{branchNotice}</pre>
         </Notice>

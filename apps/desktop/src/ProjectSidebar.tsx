@@ -394,6 +394,11 @@ export function ProjectSidebarFooter({
   );
 }
 
+function isDocumentFocusLost(): boolean {
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  return !active || active === document.body || active === document.documentElement;
+}
+
 function ActiveProjectItem({
   row,
   expanded,
@@ -436,13 +441,19 @@ function ActiveProjectItem({
   const closeMenu = useCallback(() => setMenu(null), []);
 
   useEffect(() => {
-    setMenu((prev) => reconcileProjectMenuState(prev, { busy, renaming }));
+    setMenu((prev) => {
+      const next = reconcileProjectMenuState(prev, { busy, renaming });
+      if (prev !== null && next === null && busy && !pendingFocusRef.current) {
+        pendingFocusRef.current = menuAnchorRef.current ?? rowBtnRef.current;
+      }
+      return next;
+    });
   }, [busy, renaming]);
 
   useLayoutEffect(() => {
     if (wasRenamingRef.current && !renaming) {
       if (busy) pendingFocusRef.current = rowBtnRef.current;
-      else rowBtnRef.current?.focus();
+      else if (isDocumentFocusLost()) rowBtnRef.current?.focus();
     }
     wasRenamingRef.current = renaming;
   }, [renaming, busy]);
@@ -451,9 +462,7 @@ function ActiveProjectItem({
     if (wasBusyRef.current && !busy && !renaming && pendingFocusRef.current) {
       const target = pendingFocusRef.current;
       pendingFocusRef.current = null;
-      const active = typeof document !== 'undefined' ? document.activeElement : null;
-      const focusLost = !active || active === document.body || active === document.documentElement;
-      if (focusLost) {
+      if (isDocumentFocusLost()) {
         if (target.isConnected) target.focus();
         else rowBtnRef.current?.focus();
       }

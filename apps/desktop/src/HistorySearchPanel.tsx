@@ -216,7 +216,7 @@ export function HistorySearchPanel({
 }
 
 const FILTER_CHIP_CLASS =
-  'rounded-full border border-line px-2.5 py-0.5 text-xs text-body hover:bg-hover aria-pressed:border-line-strong aria-pressed:bg-selected aria-pressed:font-medium aria-pressed:text-primary';
+  'rounded-lg border border-line px-2.5 py-0.5 text-xs text-body hover:bg-hover aria-pressed:border-line-strong aria-pressed:bg-selected aria-pressed:font-medium aria-pressed:text-primary';
 
 function HistoryFilterChips({
   selectedChips,

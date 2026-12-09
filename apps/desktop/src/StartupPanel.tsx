@@ -9,7 +9,7 @@ import {
   type StartupView,
   type StepState,
 } from './startupView.ts';
-import { Button, Notice, StatusDot, Table, TONE_TO_DOT, type StatusDotState } from './ui/index.ts';
+import { Button, Notice, StatusDot, Table, TONE_TO_DOT, TONE_TO_NOTICE, type StatusDotState } from './ui/index.ts';
 
 const STEP_STATUS: Record<StepState, { dot: StatusDotState; label: string }> = {
   done: { dot: 'ok', label: '通过' },
@@ -110,7 +110,7 @@ export function DiagnosticsExport() {
       </SettingRow>
       {notice && (
         <div className="du-sset-body">
-          <Notice tone={notice.tone === 'ok' ? 'ok' : notice.tone === 'err' ? 'err' : 'warn'} title="诊断包">
+          <Notice tone={TONE_TO_NOTICE[notice.tone]} title="诊断包">
             {notice.detail}
           </Notice>
         </div>

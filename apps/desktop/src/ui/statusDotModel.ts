@@ -1,3 +1,5 @@
+import type { NoticeTone } from './Notice.tsx';
+
 export type StatusDotState = 'running' | 'waiting' | 'failed' | 'ok' | 'idle';
 
 export type StatusTone = 'ok' | 'err' | 'active' | 'muted';
@@ -16,4 +18,12 @@ export const TONE_TO_DOT: Readonly<Record<StatusTone, StatusDotState>> = {
   err: 'failed',
   active: 'running',
   muted: 'idle',
+};
+
+/** 视图语义 tone 到 Notice 语义色的唯一映射（项目页、克隆弹窗、设置页、全局指令与启动诊断共用）。 */
+export const TONE_TO_NOTICE: Readonly<Record<StatusTone, NoticeTone>> = {
+  ok: 'ok',
+  err: 'err',
+  active: 'warn',
+  muted: 'info',
 };

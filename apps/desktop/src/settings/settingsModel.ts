@@ -6,6 +6,7 @@ import { THEME_OPTIONS, type ThemeState } from '../theme/theme.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { NoticeTone } from '../ui/Notice.tsx';
 import type { SegmentedOption } from '../ui/Segmented.tsx';
+import { TONE_TO_NOTICE } from '../ui/statusDotModel.ts';
 import type { WorkbenchCommandId } from '../workbenchCommandView.ts';
 
 export type ConcurrencyLimitValue = '1' | '2' | '3' | '4';
@@ -190,14 +191,7 @@ export function describeAppearanceTheme(state: ThemeState): AppearanceSummary {
   };
 }
 
-const TONE_TO_NOTICE_MAP: Readonly<Record<Tone | 'muted', NoticeTone>> = {
-  ok: 'ok',
-  err: 'err',
-  active: 'warn',
-  muted: 'info',
-};
-
 /** 将领域语义 tone 单源映射为 ui/Notice 语义色，禁止从样式类名字符串反解。 */
 export function toneToNoticeTone(tone: Tone | 'muted'): NoticeTone {
-  return TONE_TO_NOTICE_MAP[tone];
+  return TONE_TO_NOTICE[tone];
 }

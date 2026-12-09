@@ -323,7 +323,7 @@ export function VerificationPanel({
                   <li key={row.key} className="du-rpanel-card">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Icon name={visual.icon} size={14} className={visual.cls} />
-                      <Tag tone="outline" className={row.workspaceRemoved ? 'du-rp-tag-err' : undefined}>
+                      <Tag tone="outline" className={cx('du-rp-tag-wrap', row.workspaceRemoved && 'du-rp-tag-err')}>
                         {row.workspaceLabel}
                         {row.workspaceRemoved ? ' · 已移除' : ''}
                       </Tag>

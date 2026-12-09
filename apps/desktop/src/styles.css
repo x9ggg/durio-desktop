@@ -566,6 +566,14 @@ body {
   color: var(--fg-body);
 }
 
+.du-tag-outline.du-tag-err {
+  color: var(--ac-err);
+}
+
+.du-tag-outline.du-tag-active {
+  color: var(--ac-active);
+}
+
 .du-tag-mono {
   font-family: var(--font-mono);
   font-size: 11px;

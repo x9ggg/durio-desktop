@@ -9,7 +9,6 @@ export type SettingsSectionProps = {
   readonly ariaLabel?: string;
   readonly sectionRef?: RefObject<HTMLElement | null>;
   readonly className?: string;
-  readonly cardClassName?: string;
 };
 
 export function SettingsSection({
@@ -20,7 +19,6 @@ export function SettingsSection({
   ariaLabel,
   sectionRef,
   className,
-  cardClassName,
 }: SettingsSectionProps) {
   return (
     <section
@@ -32,7 +30,7 @@ export function SettingsSection({
     >
       {title && <h2 className="du-sset-t">{title}</h2>}
       {description && <p className="du-sset-desc">{description}</p>}
-      <div className={cx('du-sset-card', cardClassName)}>{children}</div>
+      <div className="du-sset-card">{children}</div>
     </section>
   );
 }

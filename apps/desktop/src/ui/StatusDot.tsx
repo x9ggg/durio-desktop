@@ -1,7 +1,13 @@
 import { cx } from './cx.ts';
-import { STATUS_DOT_LABELS, TONE_TO_DOT, type StatusDotState, type StatusTone } from './statusDotModel.ts';
+import {
+  STATUS_DOT_LABELS,
+  TONE_TO_DOT,
+  TONE_TO_NOTICE,
+  type StatusDotState,
+  type StatusTone,
+} from './statusDotModel.ts';
 
-export { STATUS_DOT_LABELS, TONE_TO_DOT, type StatusDotState, type StatusTone };
+export { STATUS_DOT_LABELS, TONE_TO_DOT, TONE_TO_NOTICE, type StatusDotState, type StatusTone };
 
 export type StatusDotProps = {
   state: StatusDotState;
