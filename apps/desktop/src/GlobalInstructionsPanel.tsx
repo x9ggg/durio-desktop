@@ -11,7 +11,7 @@ import {
   reduceGlobalInstructions,
 } from './globalInstructionsView.ts';
 import { SettingRow, SettingsSection } from './settings/SettingsSection.tsx';
-import { Button, Notice, Switch, Tag, TextField } from './ui/index.ts';
+import { Button, Notice, Switch, Tag, TextField, TONE_TO_NOTICE } from './ui/index.ts';
 
 export function GlobalInstructionsPanel({
   panelRef,
@@ -177,7 +177,7 @@ export function GlobalInstructionsPanel({
           </div>
 
           {state.notice && (
-            <Notice tone={state.notice.tone === 'err' ? 'err' : state.notice.tone === 'ok' ? 'ok' : 'warn'}>
+            <Notice tone={TONE_TO_NOTICE[state.notice.tone]}>
               <span className="break-all">{state.notice.text}</span>
             </Notice>
           )}

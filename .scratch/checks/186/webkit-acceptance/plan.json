@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/checks/186-webkit-harness/audit.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/vite.config.ts",
+    ".scratch/checks/186-webkit-harness"
+  ],
+  "expectedTests": [
+    "Group 1: Exact control radii (8px/12px/18px) and 32x32 circular send/stop button across viewports and dual themes",
+    "Group 2: High-density noise reduction and overlay viewport containment (TitleBar 5 actions, sidebar pop, FilesPanel pop & QuickOpen 600px, TerminalPanel, side-foot)",
+    "Group 3: ChatStream RichText + XSS sanitization, ToolGroup/TurnFold collapse vs failed expand, FloatingRunBar pop, and ChatComposer stop/send switch",
+    "Group 4: SettingsView 0 nested cards, TraceView .du-dt + 440px .du-rd + durio:focus-tool-call + 900px narrow layout, Right 4 tabs, 23 commands cross-route focus & Esc restore, and A11y/hidden isolation",
+    "Zero WebKit pageerrors, zero console errors, and zero unhandled Tauri IPC calls"
+  ],
+  "timeoutMs": 240000,
+  "environment": "macOS arm64; real Playwright WebKit (webkit-2359/pw_run.sh); bundled apps/desktop/sidecars/node/bin/node; synthetic Tauri IPC bridge over intercepted https://layout.test/"
+}

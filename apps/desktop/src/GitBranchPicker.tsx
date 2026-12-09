@@ -151,12 +151,12 @@ export function GitBranchPicker({
         </Popover>
       </div>
 
-      {read.error && (
+      {!open && read.error && (
         <Notice tone="err" className="du-rpanel-notice">
           {read.error}
         </Notice>
       )}
-      {branchNotice && (
+      {!open && branchNotice && (
         <Notice tone="info" className="du-rpanel-notice">
           <pre className="whitespace-pre-wrap break-all font-sans text-xs">{branchNotice}</pre>
         </Notice>

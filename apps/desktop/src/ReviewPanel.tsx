@@ -77,6 +77,7 @@ import type { TurnDraft } from './turnContextView.ts';
 import {
   Button,
   CheckpointList,
+  cx,
   Icon,
   IconButton,
   Notice as UiNotice,
@@ -716,7 +717,7 @@ function BatchCardView(props: {
             className="text-xs font-medium text-primary"
           />
           {header.workspaceLabel && (
-            <Tag tone="outline" className={header.workspaceRemoved ? 'du-rp-tag-err' : undefined}>
+            <Tag tone="outline" className={cx('du-rp-tag-wrap', header.workspaceRemoved && 'du-rp-tag-err')}>
               {header.workspaceRemoved ? `${header.workspaceLabel} · 已移除` : header.workspaceLabel}
             </Tag>
           )}

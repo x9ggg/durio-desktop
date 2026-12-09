@@ -525,26 +525,13 @@ function collectUsedIconsOutsideUi(
   return used;
 }
 
-// Wave 1 (T179) 预置复合原语与新图标，供 Wave 2–4（T180–T185）消费，Wave 5（T186）验收时清空。
-const WAVE_1_PLANNED_EXPORTS = new Set<string>([
-  'CheckpointList', // T184
-  'CodeBlock', // T181/T182/T185
-  'ContextRing', // T181/T182
-  'DataTable', // T182/T185
-  'EventLine', // T181/T184
-  'Popover', // T181/T184
-  'ResourceList', // T183/T185
-  'RichText', // T181
-  'Select', // T183/T184/T185
-  'StatList', // T182
-  'StepList', // T182
-  'Table', // T182/T185
-  'toggleAllChecked', // T182/T185
-  'toggleRowChecked', // T182/T185
-]);
-
-const WAVE_1_PLANNED_ICONS = new Set<IconName>([
-  'sparkle', // T181/T184
+// #179 复合原语库契约保留导出（由 compositePrimitives.test.ts 锁定；Wave 2–4 采用了更贴合业务交互形态的对应实现）。
+const COMPOSITE_LIBRARY_RESERVED_EXPORTS = new Set<string>([
+  'ContextRing',
+  'EventLine',
+  'StepList',
+  'toggleAllChecked',
+  'toggleRowChecked',
 ]);
 
 test('every value export from src/ui/index.ts and all 49 icons in ICON_NAMES are used in production code outside src/ui/', () => {
@@ -555,7 +542,8 @@ test('every value export from src/ui/index.ts and all 49 icons in ICON_NAMES are
   assert.ok(exportedValues.length >= 28, 'src/ui/index.ts must export all base and Wave 1 composite Durio primitives');
   const unusedExports = exportedValues.filter(
     (symbol) =>
-      !WAVE_1_PLANNED_EXPORTS.has(symbol) && !prodFiles.some(({ source }) => fileImportsValueFromUi(source, symbol)),
+      !COMPOSITE_LIBRARY_RESERVED_EXPORTS.has(symbol) &&
+      !prodFiles.some(({ source }) => fileImportsValueFromUi(source, symbol)),
   );
   assert.deepEqual(
     unusedExports,
@@ -565,7 +553,7 @@ test('every value export from src/ui/index.ts and all 49 icons in ICON_NAMES are
 
   const iconSet = new Set<string>(ICON_NAMES);
   const usedIcons = collectUsedIconsOutsideUi(prodFiles, iconSet);
-  const unusedIcons = ICON_NAMES.filter((name) => !WAVE_1_PLANNED_ICONS.has(name) && !usedIcons.has(name));
+  const unusedIcons = ICON_NAMES.filter((name) => !usedIcons.has(name));
   assert.deepEqual(
     unusedIcons,
     [],
@@ -577,4 +565,61 @@ test('ProjectPage reuses shared TONE_TO_DOT from src/ui/ instead of duplicating 
   const projectPage = readFileSync(new URL('../ProjectPage.tsx', import.meta.url), 'utf8');
   assert.match(projectPage, /import\s*\{[^}]*\bTONE_TO_DOT\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
   assert.doesNotMatch(projectPage, /\bconst\s+TONE_TO_DOT\b/, 'ProjectPage must not redefine local TONE_TO_DOT');
+});
+
+test('T186 polish contracts: shared TONE_TO_NOTICE, global outline tag tones, focus guards, live-region dedupe, and radius cleanup', () => {
+  const stylesCss = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const settingsCss = readFileSync(new URL('../settings/settings.css', import.meta.url), 'utf8');
+  const projectPage = readFileSync(new URL('../ProjectPage.tsx', import.meta.url), 'utf8');
+  const cloneDialog = readFileSync(new URL('../CloneDialog.tsx', import.meta.url), 'utf8');
+  const globalInstructions = readFileSync(new URL('../GlobalInstructionsPanel.tsx', import.meta.url), 'utf8');
+  const startupPanel = readFileSync(new URL('../StartupPanel.tsx', import.meta.url), 'utf8');
+  const settingsModel = readFileSync(new URL('../settings/settingsModel.ts', import.meta.url), 'utf8');
+  const settingsSection = readFileSync(new URL('../settings/SettingsSection.tsx', import.meta.url), 'utf8');
+  const sidebar = readFileSync(new URL('../ProjectSidebar.tsx', import.meta.url), 'utf8');
+  const branchPicker = readFileSync(new URL('../GitBranchPicker.tsx', import.meta.url), 'utf8');
+  const reviewPanel = readFileSync(new URL('../ReviewPanel.tsx', import.meta.url), 'utf8');
+  const verificationPanel = readFileSync(new URL('../VerificationPanel.tsx', import.meta.url), 'utf8');
+  const historySearch = readFileSync(new URL('../HistorySearchPanel.tsx', import.meta.url), 'utf8');
+  const floatingRunBar = readFileSync(new URL('../chat/FloatingRunBar.tsx', import.meta.url), 'utf8');
+
+  // 1. Shared TONE_TO_NOTICE across all 5 consumers with zero local copies.
+  assert.match(projectPage, /import\s*\{[^}]*\bTONE_TO_NOTICE\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
+  assert.doesNotMatch(projectPage, /\bconst\s+TONE_TO_NOTICE\b/);
+  assert.match(cloneDialog, /import\s*\{[^}]*\bTONE_TO_NOTICE\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
+  assert.doesNotMatch(cloneDialog, /\bCLONE_TONE_TO_NOTICE\b/);
+  assert.match(globalInstructions, /TONE_TO_NOTICE\[state\.notice\.tone\]/);
+  assert.match(startupPanel, /TONE_TO_NOTICE\[notice\.tone\]/);
+  assert.match(settingsModel, /from\s*'\.\.\/ui\/statusDotModel\.ts'/);
+  assert.doesNotMatch(settingsModel, /\bTONE_TO_NOTICE_MAP\b/);
+
+  // 2. Unlayered .du-tag-outline.du-tag-err / .du-tag-active promoted to styles.css and used in ProjectPage & FloatingRunBar.
+  assert.match(stylesCss, /\.du-tag-outline\.du-tag-err\s*\{[^}]*color:\s*var\(--ac-err\);/);
+  assert.match(stylesCss, /\.du-tag-outline\.du-tag-active\s*\{[^}]*color:\s*var\(--ac-active\);/);
+  assert.doesNotMatch(projectPage, /<Tag\s+tone="outline"\s+className="text-err">/);
+  assert.match(projectPage, /<Tag\s+tone="outline"\s+className="du-tag-err">/);
+  assert.doesNotMatch(floatingRunBar, /<Tag\s+tone="outline"\s+className="border-active text-active"/);
+  assert.match(floatingRunBar, /<Tag\s+tone="outline"\s+className="du-tag-active"/);
+
+  // 3. ProjectSidebar focusLost guard on rename exit + pure effect pendingFocusRef capture on busy menu close.
+  assert.match(
+    sidebar,
+    /const next = reconcileProjectMenuState\(menu, \{ busy, renaming \}\);\s*if \(menu !== null && next === null\) \{\s*if \(busy && !pendingFocusRef\.current\) \{\s*pendingFocusRef\.current = menuAnchorRef\.current \?\? rowBtnRef\.current;\s*\}\s*setMenu\(null\);/,
+  );
+  assert.match(sidebar, /else if\s*\(isDocumentFocusLost\(\)\)\s*rowBtnRef\.current\?\.focus\(\)/);
+
+  // 4. SettingsSection unused cardClassName removed; settings.css .du-srow-c deduped.
+  assert.doesNotMatch(settingsSection, /\bcardClassName\b/);
+  const srowCBlock = /\.du-srow-c\s*\{([^}]*)\}/.exec(settingsCss)?.[1] ?? '';
+  assert.doesNotMatch(srowCBlock, /\bdisplay:\s*flex\b/);
+  assert.match(srowCBlock, /\bflex-wrap:\s*wrap\b/);
+
+  // 5. GitBranchPicker outer read.error & branchNotice guarded by !open; ReviewPanel & VerificationPanel workspace Tag wrap.
+  assert.match(branchPicker, /\{!open && read\.error && \(/);
+  assert.match(branchPicker, /\{!open && branchNotice && \(/);
+  assert.match(reviewPanel, /cx\('du-rp-tag-wrap',\s*header\.workspaceRemoved && 'du-rp-tag-err'\)/);
+  assert.match(verificationPanel, /cx\('du-rp-tag-wrap',\s*row\.workspaceRemoved && 'du-rp-tag-err'\)/);
+
+  // 6. HistorySearchPanel filter chips aligned to 8px control radius (rounded-lg).
+  assert.match(historySearch, /FILTER_CHIP_CLASS\s*=\s*\n?\s*'rounded-lg\b/);
 });

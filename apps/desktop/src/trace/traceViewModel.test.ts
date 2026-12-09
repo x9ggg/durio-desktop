@@ -586,7 +586,7 @@ test('T185 R1/R2 contracts: ARIA pairing, roleLabel, h4 heading, narrow-viewport
   assert.match(
     detailPane,
     /<RecoveryPanel\b[^>]*\bkey=\{`recovery:\$\{detail\.run\.id\}`\}/,
-    'RecoveryPanel must use namespaced key={`recovery:${detail.run.id}`} so stale error state resets without colliding with sibling RunControls',
+    'RecoveryPanel must use namespaced recovery:<runId> key so stale error state resets without colliding with sibling RunControls',
   );
   assert.doesNotMatch(
     detailPane,

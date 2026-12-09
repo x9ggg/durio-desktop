@@ -244,7 +244,7 @@ export function FloatingRunBar({
         </button>
         <div className="du-runbar-actions">
           {model.observation && (
-            <Tag tone="outline" className="border-active text-active" title={model.observation.detail}>
+            <Tag tone="outline" className="du-tag-active" title={model.observation.detail}>
               {model.observation.badge}
             </Tag>
           )}

@@ -28,7 +28,6 @@ import {
   visibleProgressLines,
   type CloneFormErrors,
   type ClonePlacementMode,
-  type CloneViewTone,
 } from './cloneView.ts';
 import {
   Button,
@@ -40,16 +39,9 @@ import {
   StatusDot,
   TextField,
   TONE_TO_DOT,
-  type NoticeTone,
+  TONE_TO_NOTICE,
   type ResourceItem,
 } from './ui/index.ts';
-
-const CLONE_TONE_TO_NOTICE: Record<CloneViewTone, NoticeTone> = {
-  ok: 'ok',
-  err: 'err',
-  active: 'warn',
-  muted: 'info',
-};
 
 export type CloneDialogProps = {
   open: boolean;
@@ -496,7 +488,7 @@ export function CloneDialog({
 
         {/* 当前无活动卡片时仍可见的状态通知 */}
         {!activeOp && state.notice && (
-          <Notice tone={CLONE_TONE_TO_NOTICE[state.notice.tone]}>
+          <Notice tone={TONE_TO_NOTICE[state.notice.tone]}>
             <span className="break-all">{state.notice.text}</span>
           </Notice>
         )}
@@ -671,7 +663,7 @@ function ActiveCloneCard({
         />
 
         {notice && (
-          <Notice tone={CLONE_TONE_TO_NOTICE[notice.tone]}>
+          <Notice tone={TONE_TO_NOTICE[notice.tone]}>
             <span className="break-all">{notice.text}</span>
           </Notice>
         )}

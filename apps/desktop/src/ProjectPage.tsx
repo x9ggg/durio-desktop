@@ -66,11 +66,11 @@ import {
   StatusDot,
   Switch,
   TONE_TO_DOT,
+  TONE_TO_NOTICE,
   Tag,
   TextField,
   type IconName,
   type KeyValueEntry,
-  type NoticeTone,
   type ResourceItem,
 } from './ui/index.ts';
 import {
@@ -88,12 +88,6 @@ const TONE_TEXT: Record<ViewTone, string> = {
   err: 'text-err',
   active: 'text-active',
   muted: 'text-muted',
-};
-const TONE_TO_NOTICE: Record<ViewTone, NoticeTone> = {
-  ok: 'ok',
-  err: 'err',
-  active: 'warn',
-  muted: 'info',
 };
 
 function workspaceGitIcon(status: GitTreeStatus | undefined): IconName {
@@ -1427,7 +1421,7 @@ function WorkspaceIdentificationCard({ workspace }: { workspace: WorkspaceIdenti
       <div className="du-sset-body flex flex-col gap-2 text-xs">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm font-medium text-primary">{workspace.label}</span>
-          <Tag tone="outline" className="text-err">
+          <Tag tone="outline" className="du-tag-err">
             {workspace.unavailableTitle}
           </Tag>
         </div>

@@ -23,7 +23,14 @@ export { Select, type SelectOption, type SelectProps } from './Select.tsx';
 export { SelectChip, type SelectChipProps } from './SelectChip.tsx';
 export { StatList, type StatListItem, type StatListProps } from './StatList.tsx';
 export { StatTile, StatTileGroup, type StatTileGroupProps, type StatTileProps } from './StatTile.tsx';
-export { StatusDot, TONE_TO_DOT, type StatusDotProps, type StatusDotState, type StatusTone } from './StatusDot.tsx';
+export {
+  StatusDot,
+  TONE_TO_DOT,
+  TONE_TO_NOTICE,
+  type StatusDotProps,
+  type StatusDotState,
+  type StatusTone,
+} from './StatusDot.tsx';
 export { StepList, type StepItem, type StepKind, type StepListProps } from './StepList.tsx';
 export { Switch, type SwitchProps } from './Switch.tsx';
 export { Table, type TableColumn, type TableProps } from './Table.tsx';
