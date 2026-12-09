@@ -28,7 +28,6 @@ import {
   visibleProgressLines,
   type CloneFormErrors,
   type ClonePlacementMode,
-  type CloneViewTone,
 } from './cloneView.ts';
 import {
   Button,

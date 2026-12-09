@@ -581,6 +581,7 @@ test('T186 polish contracts: shared TONE_TO_NOTICE, global outline tag tones, fo
   const reviewPanel = readFileSync(new URL('../ReviewPanel.tsx', import.meta.url), 'utf8');
   const verificationPanel = readFileSync(new URL('../VerificationPanel.tsx', import.meta.url), 'utf8');
   const historySearch = readFileSync(new URL('../HistorySearchPanel.tsx', import.meta.url), 'utf8');
+  const floatingRunBar = readFileSync(new URL('../chat/FloatingRunBar.tsx', import.meta.url), 'utf8');
 
   // 1. Shared TONE_TO_NOTICE across all 5 consumers with zero local copies.
   assert.match(projectPage, /import\s*\{[^}]*\bTONE_TO_NOTICE\b[^}]*\}\s*from\s*'\.\/ui\/index\.ts'/);
@@ -592,14 +593,19 @@ test('T186 polish contracts: shared TONE_TO_NOTICE, global outline tag tones, fo
   assert.match(settingsModel, /from\s*'\.\.\/ui\/statusDotModel\.ts'/);
   assert.doesNotMatch(settingsModel, /\bTONE_TO_NOTICE_MAP\b/);
 
-  // 2. Unlayered .du-tag-outline.du-tag-err / .du-tag-active promoted to styles.css and used in ProjectPage.
+  // 2. Unlayered .du-tag-outline.du-tag-err / .du-tag-active promoted to styles.css and used in ProjectPage & FloatingRunBar.
   assert.match(stylesCss, /\.du-tag-outline\.du-tag-err\s*\{[^}]*color:\s*var\(--ac-err\);/);
   assert.match(stylesCss, /\.du-tag-outline\.du-tag-active\s*\{[^}]*color:\s*var\(--ac-active\);/);
   assert.doesNotMatch(projectPage, /<Tag\s+tone="outline"\s+className="text-err">/);
   assert.match(projectPage, /<Tag\s+tone="outline"\s+className="du-tag-err">/);
+  assert.doesNotMatch(floatingRunBar, /<Tag\s+tone="outline"\s+className="border-active text-active"/);
+  assert.match(floatingRunBar, /<Tag\s+tone="outline"\s+className="du-tag-active"/);
 
-  // 3. ProjectSidebar focusLost guard on rename exit + pendingFocusRef capture on busy menu close.
-  assert.match(sidebar, /if\s*\(prev !== null && next === null && busy && !pendingFocusRef\.current\)/);
+  // 3. ProjectSidebar focusLost guard on rename exit + pure effect pendingFocusRef capture on busy menu close.
+  assert.match(
+    sidebar,
+    /const next = reconcileProjectMenuState\(menu, \{ busy, renaming \}\);\s*if \(menu !== null && next === null\) \{\s*if \(busy && !pendingFocusRef\.current\) \{\s*pendingFocusRef\.current = menuAnchorRef\.current \?\? rowBtnRef\.current;\s*\}\s*setMenu\(null\);/,
+  );
   assert.match(sidebar, /else if\s*\(isDocumentFocusLost\(\)\)\s*rowBtnRef\.current\?\.focus\(\)/);
 
   // 4. SettingsSection unused cardClassName removed; settings.css .du-srow-c deduped.
@@ -608,7 +614,8 @@ test('T186 polish contracts: shared TONE_TO_NOTICE, global outline tag tones, fo
   assert.doesNotMatch(srowCBlock, /\bdisplay:\s*flex\b/);
   assert.match(srowCBlock, /\bflex-wrap:\s*wrap\b/);
 
-  // 5. GitBranchPicker outer branchNotice guarded by !open; ReviewPanel & VerificationPanel workspace Tag wrap.
+  // 5. GitBranchPicker outer read.error & branchNotice guarded by !open; ReviewPanel & VerificationPanel workspace Tag wrap.
+  assert.match(branchPicker, /\{!open && read\.error && \(/);
   assert.match(branchPicker, /\{!open && branchNotice && \(/);
   assert.match(reviewPanel, /cx\('du-rp-tag-wrap',\s*header\.workspaceRemoved && 'du-rp-tag-err'\)/);
   assert.match(verificationPanel, /cx\('du-rp-tag-wrap',\s*row\.workspaceRemoved && 'du-rp-tag-err'\)/);

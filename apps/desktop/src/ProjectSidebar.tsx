@@ -441,14 +441,14 @@ function ActiveProjectItem({
   const closeMenu = useCallback(() => setMenu(null), []);
 
   useEffect(() => {
-    setMenu((prev) => {
-      const next = reconcileProjectMenuState(prev, { busy, renaming });
-      if (prev !== null && next === null && busy && !pendingFocusRef.current) {
+    const next = reconcileProjectMenuState(menu, { busy, renaming });
+    if (menu !== null && next === null) {
+      if (busy && !pendingFocusRef.current) {
         pendingFocusRef.current = menuAnchorRef.current ?? rowBtnRef.current;
       }
-      return next;
-    });
-  }, [busy, renaming]);
+      setMenu(null);
+    }
+  }, [menu, busy, renaming]);
 
   useLayoutEffect(() => {
     if (wasRenamingRef.current && !renaming) {

@@ -6,7 +6,7 @@
 >
 > - **工程实现与累计冻结边界（`#179`–`#186`）**：**PASS**。Wave 1–4 全部 7 票（`#179`–`#185`）均经独立盲审（`0 blocking`）与洁净验证后通过 Merge Gate 合入 `main`（`df7643374`）；Wave 5 `#186` 产品精修与轨道 A 夹具提交 `7580757b9`（`7580757b91cf13db17097eb3736b9babe8b659a5`）运行完整 `scripts/agent-checks/heavy.sh pnpm check` exit `0`（总计 **3,058 通过 / 0 失败 / 27 ignored**，较基线净增且零删减既有测试）。累计冻结边界 `git diff 531fddd38...HEAD -- crates/ packages/ apps/desktop/src-tauri/ apps/desktop/package.json apps/desktop/index.html apps/desktop/src/tokens.css` 完全为空（`SCHEMA_VERSION = 62`、`PROTOCOL_VERSION = 19` 零变动）。
 > - **轨道 A — Playwright WebKit 桩证据（`#186` Track A）**：**PASS（5/5 断言组全绿，0 产品缺陷）**。使用本机真实 Playwright WebKit（`webkit-2359`）加载真实 Vite 构建产物与合成 Tauri IPC 桥，覆盖 `900×640`、`1100×760`、`1280×820`、`1279↔1280` 往返及 `淡黄 · Custard` / `夜 · Husk` 双主题，实测 0 `pageerror` / 0 console error / 0 console warning / 0 未处理 IPC；回执存于 `.scratch/checks/186/webkit-acceptance/receipt.json`，16 张截图、`measurements.json`、`console-and-errors.log` 与 `sha256.txt` 归档于 `~/Durio-artifacts/ui-design-178/webkit/`（`shasum -a 256 -c sha256.txt` **18/18 OK**）。
-> - **轨道 B — cmux 原生 macOS `durio.app` 实机验收（`#186` Track B）**：**PASS（S0–S5 全项通过，含干净退出）**。在确切产品候选 `7580757b9` 上经 `scripts/agent-checks/heavy.sh` 构建并 ad-hoc deep-seal 真实 `durio.app`（`597.79 MiB`，`codesign --verify --deep --strict --verbose=4` exit `0`，**明确注明：非 Tier A Apple Development 签名**），在隔离短路径 `HOME=/tmp/d178/home`（84 字节 `supervisor.sock`）下以 `open -n --env HOME=...` 启动并由 `cmux-cua` 实机驱动完成 S0–S5 全链路走查与 25 张高清截图取证；通过 `⌘Q` → `QuitPanel` `.du-dialog` 干净退出（0 残留进程、0 残留 socket、`exit.marker` 0 字节、SQLite `user_version = 62` / `quick_check = ok`）；全部产物与 `sha256.txt` 归档于 `~/Durio-artifacts/ui-design-178/native/`（`shasum -a 256 -c sha256.txt` **38/38 OK**）。
+> - **轨道 B — cmux 原生 macOS `durio.app` 实机验收（`#186` Track B）**：**PASS（S0–S5 全项通过，含干净退出）**。在确切产品候选 `7580757b9` 上经 `scripts/agent-checks/heavy.sh` 构建并 ad-hoc deep-seal 真实 `durio.app`（`597.79 MiB`，`codesign --verify --deep --strict --verbose=4` exit `0`，**明确注明：非 Tier A Apple Development 签名**），在隔离短路径 `HOME=/tmp/d178/home`（84 字节 `supervisor.sock`）下以 `open -n --env HOME=...` 启动并由 `cmux-cua` 实机驱动完成 S0–S5 全链路走查与 25 张高清截图取证；通过 `⌘Q` → `QuitPanel` `.du-dialog` 干净退出（0 残留进程、0 残留 socket、`exit.marker` 0 字节、SQLite `user_version = 62` / `quick_check = ok`）；全部产物与 `sha256.txt` 归档于 `~/Durio-artifacts/ui-design-178/native/`（`shasum -a 256 -c sha256.txt` **38/38 OK**）。本轮 Fix R1 仅追加 3 处非阻断代码微调（`FloatingRunBar` tag 颜色、`ProjectSidebar` effect 纯化、`GitBranchPicker` 重复 alert 守卫）与 1 处未用类型导入清理（`CloneDialog.tsx`），均经 Track A WebKit 复验与全量 `pnpm check` 覆盖。
 
 ---
 
@@ -64,22 +64,22 @@
 | 独立夹具源码 | `.scratch/checks/186-webkit-harness/`（`audit.test.mjs`、`mockHost.js`、`entry.jsx`、`bootstrap.js`；原样保留 `169-webkit-harness/`） |
 | 仓库内 `check:evidence` 回执 | `.scratch/checks/186/webkit-acceptance/receipt.json`（`verdict: "PASS"`，5/5 全绿） |
 | 仓库外归档目录 | `~/Durio-artifacts/ui-design-178/webkit/`（16 张双主题多视口 PNG、`measurements.json`、`console-and-errors.log`、`sha256.txt`） |
-| `shasum -a 256 -c sha256.txt` | **18/18 OK**（`sha256.txt` 自身 SHA-256：`baf66667b812371cc9a9d1b3384a841f49b62e5089394f1f5767cf2bc3bf1be8`） |
+| `shasum -a 256 -c sha256.txt` | **18/18 OK**（`sha256.txt` 自身 SHA-256：`0dce7e55909fc691921c3ffdf7f0bcaf50bc1ecbacfb0c7f734c91e76972304e`） |
 
 ### 2.2 轨道 A 四大强制断言组量化实测汇总
 
 | 断言组 | 覆盖矩阵 | 结论 | 量化实测摘要（`measurements.json`） |
 | --- | --- | --- | --- |
-| 组 1：圆角与控件几何精确度 | `900×640`、`1100×760`、`1280×820`、`1279↔1280` × `淡黄 · Custard` & `夜 · Husk` | **PASS** | `.du-field-box` / `.du-select select` / `.du-btn` 计算圆角严格为 `'8px'`；`.du-sset-card` / `.du-vr` / `.du-dt-wrap` 严格为 `'12px'`；`.du-composer` 严格为 `'18px'`；`.du-send` / `.du-send-stop` 尺寸 `32×32px` 且圆角 `'999px'`；整窗横滚 `0px` |
-| 组 2：高密度降噪与浮层边界 | 顶栏、侧栏项目行、文件树、QuickOpen、终端左栏 | **PASS** | `TitleBar` 右侧动作按钮精确 `5` 个；活动项目行仅主行 + `⋯`（无 4 按钮墙），`.du-pop` 含「归档项目」且 100% 落于视口内；`.du-side-foot` 溢出 `0`、`v0.1.0` 无裁切；`FilesPanel` 无 8 按钮墙，`900×640` 下 `.du-pop` 与 `600×466px` `.du-qo` 均不越界；`TerminalPanel` `.du-term-s` 行高 `32px`、`overflowX: 0` |
+| 组 1：圆角与控件几何精确度 | `900×640`、`1100×760`、`1280×820`、`1279↔1280` × `淡黄 · Custard` & `夜 · Husk` | **PASS** | `.du-field-box` / `.du-select select` / `.du-btn` 计算圆角严格为 `'8px'`；`.du-sset-card` / `.du-cc` / `.du-vr` / `.du-dt-wrap` 严格为 `'12px'`；`.du-composer` 严格为 `'18px'`；`.du-send` / `.du-send-stop` 尺寸 `32×32px` 且圆角 `'999px'`；整窗横滚 `0px` |
+| 组 2：高密度降噪与浮层边界 | 顶栏、侧栏项目行、文件树、QuickOpen、终端左栏 | **PASS** | `TitleBar` 右侧动作按钮精确 `5` 个；活动项目行仅主行 + `⋯`（无 4 按钮墙），`.du-pop` 含「归档项目」且 100% 落于视口内；`.du-side-foot` 溢出 `0`、`v0.1.0` 无裁切；`FilesPanel` 在 `900×640` 真展开 `.du-shell-filetree`，`.du-files-h` 顶栏按钮实测 `6` 个（`filesToolbarButtons = 6`，无 8 按钮墙），点击文件行 `.du-tree-more` 展开 `.du-pop`（含重命名/删除/添加到上下文，实测 `204×275px`，`left=421.6, top=222, right=625.6, bottom=497`）与 `600×466px` `.du-qo` 均完整落于 `900×640` 视口内且横滚 `0px`；`TerminalPanel` `.du-term-s` 行高 `32px`、`overflowX: 0` |
 | 组 3：对话流 `RichText` / XSS / `ToolGroup` / `RunBar` / `Composer` | 富文本、恶意载荷、折叠豁免、队列弹层、停止/发送切换 | **PASS** | `.du-richtext` 渲染段落、列表、`.du-code`、`.du-codeblock` 一键复制；注入 `<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>` 后 `window.__xss === undefined` 且 DOM 中 `img`/`script` 为 `0`；`ToolGroup`/`TurnFold` 默认折叠常规完成步并自动展开失败步；`FloatingRunBar` 主条高 `40px <= 42px` 且 `.du-runbar-pop` 上浮不越界；活跃空输入呈 `.du-send-stop`、键入字符切换 `.du-send` |
-| 组 4：独立页、右侧 4 Tab、23 条命令与无障碍 | `SettingsView`、`TraceView`、右侧 4 Tab、23 条命令 5 路由、80 次 `Tab` | **PASS** | `SettingsView` 7 分组 `0` 双层套娃卡片；`TraceView` 渲染 `.du-dt` + `440px` `.du-rd` 三分段，`durio:focus-tool-call` 自动切入「上下文与工具」并落焦（`900×640` 窄口 `.du-dt` 与 `.du-rd` 均可见不塌陷）；右侧 4 Tab 元素齐全；23/23 `WORKBENCH_COMMAND_IDS` 跨页落焦与 `Esc` 回焦全绿；0 无标签图标按钮、隐藏面板 `display: none` 且 80 次 `Tab` 0 焦点泄漏；**0 `pageerror` / 0 console error / 0 console warning / 0 未处理 IPC** |
+| 组 4：独立页、右侧 4 Tab、23 条命令与无障碍 | `SettingsView`、`TraceView`、右侧 4 Tab、23 条命令抽检、80 次 `Tab` | **PASS** | `SettingsView` 7 分组 `0` 双层套娃卡片；`TraceView` 渲染 `.du-dt` + `440px` `.du-rd` 三分段，`durio:focus-tool-call` 自动切入「上下文与工具」并落焦（`900×640` 窄口 `.du-dt` 与 `.du-rd` 均可见不塌陷）；右侧 4 Tab 元素齐全；Track A WebKit 验证 `QuickOpen >` 暴露全部 23 条 `WORKBENCH_COMMAND_IDS` 并实测跨页落焦与 `Esc` 回焦抽检，全部 `23×5` 路由矩阵由 `apps/desktop/src/rightPanel/commandPipeline.test.ts` 覆盖；0 无标签图标按钮、隐藏面板 `display: none` 且 80 次 `Tab` 0 焦点泄漏；**0 `pageerror` / 0 console error / 0 console warning / 0 未处理 IPC** |
 
 ---
 
 ## 3. 轨道 B — cmux 原生 macOS `durio.app` 实机宿主验收（PASS — S0–S5 全项通过）
 
-> **严格分栏与签名属性声明**：本节全部证据来自真实 macOS arm64 `durio.app` 在隔离短路径 `HOME=/tmp/d178/home` 下通过 `/usr/bin/open -n --env HOME=...` 启动并由 `cmux-cua` 实机驱动的结果，与第 2 节 Playwright WebKit 桩证据严格分离。被测 `.app` 使用 **ad-hoc deep-seal debug 签名**（`codesign --force --deep --sign -`，`codesign --verify --deep --strict --verbose=4` exit `0`），**并非 Tier A Apple Development 签名构建**。
+> **严格分栏与签名属性声明**：本节全部证据来自真实 macOS arm64 `durio.app` 在隔离短路径 `HOME=/tmp/d178/home` 下通过 `/usr/bin/open -n --env HOME=...` 启动并由 `cmux-cua` 实机驱动的结果，与第 2 节 Playwright WebKit 桩证据严格分离。被测 `.app` 构建验收于产品提交 `7580757b9`，使用 **ad-hoc deep-seal debug 签名**（`codesign --force --deep --sign -`，`codesign --verify --deep --strict --verbose=4` exit `0`），**并非 Tier A Apple Development 签名构建**。本轮 Fix R1 仅追加 3 处非阻断代码微调（`FloatingRunBar` tag 颜色、`ProjectSidebar` effect 纯化、`GitBranchPicker` 重复 alert 守卫）与 1 处未用类型导入清理（`CloneDialog.tsx`），均经 Track A WebKit 复验与全量 `pnpm check` 覆盖。
 
 ### 3.1 被测原生构建与外部证据校验清单
 

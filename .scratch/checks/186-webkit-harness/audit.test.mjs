@@ -177,13 +177,17 @@ async function ensureFilesPanelOpen() {
   }
   const tree = page.locator('.du-shell-filetree');
   if (!(await tree.isVisible().catch(() => false))) {
-    const showTreeBtn = page.locator('button[aria-label*="文件树"]').first();
-    if (await showTreeBtn.isVisible().catch(() => false)) {
-      await showTreeBtn.click();
-      await tree.waitFor({ state: 'visible' });
-      await waitFrames(2);
-    }
+    const showTreeBtn = page.locator('button[aria-label="展开文件树"]');
+    await showTreeBtn.waitFor({ state: 'visible' });
+    await showTreeBtn.click();
+    await tree.waitFor({ state: 'visible' });
+    await waitFrames(3);
   }
+  const treeBox = await tree.boundingBox();
+  assert.ok(
+    treeBox && treeBox.width > 0 && treeBox.height > 0,
+    `.du-shell-filetree must be visibly expanded (got ${JSON.stringify(treeBox)})`,
+  );
 }
 
 async function ensureTerminalOpen() {
@@ -377,7 +381,7 @@ test('Group 1: Exact control radii (8px/12px/18px) and 32x32 circular send/stop 
     await setThemeViaSettings(theme.label);
     report.group1Geometry[theme.key] = {};
 
-    // Measure workbench controls (.du-btn, .du-composer, .du-send-stop, .du-vr)
+    // Measure workbench controls (.du-btn, .du-composer, .du-send-stop, .du-vr, .du-cc)
     await selectRightTab('验证');
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -398,6 +402,7 @@ test('Group 1: Exact control radii (8px/12px/18px) and 32x32 circular send/stop 
           composer: readRadius('.du-composer'),
           sendStop: readRadius('.du-send-stop'),
           vr: readRadius('.du-vr'),
+          cc: readRadius('.du-cc'),
         };
       });
 
@@ -410,6 +415,8 @@ test('Group 1: Exact control radii (8px/12px/18px) and 32x32 circular send/stop 
       if (wbMetrics.vr) {
         assert.equal(wbMetrics.vr.radius, '12px', `${theme.key}@${vp.name} .du-vr radius`);
       }
+      assert.ok(wbMetrics.cc, `${theme.key}@${vp.name} .du-cc must exist`);
+      assert.equal(wbMetrics.cc.radius, '12px', `${theme.key}@${vp.name} .du-cc radius`);
       report.group1Geometry[theme.key][vp.name] = wbMetrics;
       if (vp.name === '1280x820' || vp.name === '900x640') {
         await takeShot(`${theme.key}-${vp.name}-workbench`);
@@ -513,11 +520,27 @@ test('Group 2: High-density noise reduction and overlay viewport containment (Ti
   await page.setViewportSize({ width: 900, height: 640 });
   await waitFrames(3);
   await ensureFilesPanelOpen();
-  const filesToolbarButtons = await page.locator('.du-shell-filetree .du-tree-head button').count();
-  assert.ok(filesToolbarButtons <= 5, `FilesPanel header should be compact without 8-button wall (got ${filesToolbarButtons})`);
+  const filesToolbarButtons = await page.locator('.du-shell-filetree .du-files-h button').count();
+  assert.ok(
+    filesToolbarButtons > 0 && filesToolbarButtons <= 6,
+    `FilesPanel .du-files-h must expose compact controls without 8-button wall (got ${filesToolbarButtons})`,
+  );
+  const fileMoreBtn = page.locator('.du-shell-filetree button[aria-label="文件操作：README.md"]').first();
+  await fileMoreBtn.waitFor({ state: 'visible' });
+  await fileMoreBtn.click();
+  const filesPop = page.locator('.du-pop').first();
+  await filesPop.waitFor({ state: 'visible' });
+  await waitFrames(2);
+  const filesPopText = await filesPop.innerText();
+  assert.match(filesPopText, /重命名/, 'FilesPanel .du-pop must include 重命名');
+  assert.match(filesPopText, /删除/, 'FilesPanel .du-pop must include 删除');
+  assert.match(filesPopText, /添加到上下文/, 'FilesPanel .du-pop must include 添加到上下文');
+  const filesPopBox = await assertElementWithinViewport('.du-pop', 'FilesPanel .du-pop at 900x640');
   const ov900Files = await checkHorizontalOverflow();
   assert.ok(ov900Files.docOverflow <= 0, `900x640 FilesPanel overflow: ${JSON.stringify(ov900Files)}`);
   await takeShot('custard-900x640-files');
+  await page.keyboard.press('Escape');
+  await waitFrames(2);
 
   // Open QuickOpen at 900x640 and verify containment
   await page.keyboard.press('Meta+Shift+P');
@@ -561,6 +584,7 @@ test('Group 2: High-density noise reduction and overlay viewport containment (Ti
     projPopBox,
     sideFootMetrics,
     filesToolbarButtons,
+    filesPopBox,
     qoBox900,
     termRowMetrics,
   };
